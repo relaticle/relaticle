@@ -336,7 +336,7 @@ test('a provider-only user returns from confirmation with the enrolment modal al
 
     Livewire::test(ManageMfa::class)
         ->mountAction('enableMfa')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
 
     $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
     Socialite::fake('google', (new SocialiteUser)->map([
@@ -365,7 +365,7 @@ test('a provider-only user returns from confirmation with the mfa action already
 
     Livewire::test(ManageMfa::class)
         ->mountAction($action)
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
     $grantId = AuthenticationSession::pendingOperation()['id'];
 
     $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();

@@ -9,6 +9,8 @@ use App\Enums\CustomAttributeType;
 use App\Enums\FilterFieldKind;
 use App\Enums\FilterKind;
 use App\Queries\Filters\AssignedToMeFilter;
+use App\Queries\Filters\CompanyHistoryFilter;
+use App\Queries\Filters\IsOpenFilter;
 use App\Queries\Filters\StaleDaysFilter;
 use BackedEnum;
 use Spatie\QueryBuilder\Filters\Filter;
@@ -69,7 +71,7 @@ final readonly class FilterDefinition
     }
 
     /**
-     * @param  class-string<StaleDaysFilter|AssignedToMeFilter>  $filterClass
+     * @param  class-string<StaleDaysFilter|AssignedToMeFilter|IsOpenFilter|CompanyHistoryFilter>  $filterClass
      */
     public static function computed(string $filterClass): self
     {
@@ -83,7 +85,7 @@ final readonly class FilterDefinition
             FilterKind::DateTime => FilterFieldKind::Date,
             FilterKind::Enum => FilterFieldKind::Choice,
             FilterKind::Members => FilterFieldKind::Member,
-            FilterKind::Relation => FilterFieldKind::Relation,
+            FilterKind::Relation => in_array($this->related, CrmEntity::linkable(), true) ? FilterFieldKind::Relation : null,
             FilterKind::Computed => $this->filterClass === StaleDaysFilter::class ? FilterFieldKind::Inactivity : null,
         };
     }

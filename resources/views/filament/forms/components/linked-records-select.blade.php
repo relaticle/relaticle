@@ -83,6 +83,7 @@
 
     <div
         x-ref="panel"
+        data-sheet="closePanel"
         x-cloak
         x-float.placement.bottom-start.flip.offset.size="{ offset: 6, size: { padding: 16 } }"
         x-on:mousedown="if ($event.target !== $refs.search) $event.preventDefault()"

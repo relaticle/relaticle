@@ -467,40 +467,41 @@ trait HasBoardCards
 
     private function cardHistoryDate(string $key): TextEntry
     {
-        $labels = $this->storedBoardState()->showLabels;
-        $history = array_values(array_intersect($this->cardAttributeKeys(), ['created_at', 'updated_at']));
-        $timezone = FilamentTimezone::get();
-
         return TextEntry::make($key)
             ->hiddenLabel()
             ->color('gray')
             ->size(TextSize::ExtraSmall)
             ->grow(false)
-            ->state(static function (Model $record) use ($key, $labels, $history, $timezone): ?string {
-                $date = $record->getAttribute($key)?->setTimezone($timezone);
-
-                if (! $date instanceof CarbonImmutable) {
-                    return null;
-                }
-
-                $value = $date->isoFormat($date->isCurrentYear() ? __('formats.iso.date_without_year') : 'll');
-
-                if ($labels) {
-                    return $value;
-                }
-
-                $other = $key === 'created_at' ? 'updated_at' : 'created_at';
-                $paired = count($history) === 2 && $record->getAttribute($other)?->setTimezone($timezone)->isSameDay($date);
-
-                if ($paired && $key !== $history[0]) {
-                    return null;
-                }
-
-                $caption = $paired ? 'created_and_updated' : $key;
-
-                return __("filament/pages/boards.card_attributes.{$caption}", ['date' => $value]);
-            })
+            ->state(fn (Model $record): ?string => $this->historyCaption($record, $key))
             ->visible(fn (?string $state): bool => filled($state));
+    }
+
+    protected function historyCaption(Model $record, string $key): ?string
+    {
+        $timezone = FilamentTimezone::get();
+        $date = $record->getAttribute($key)?->setTimezone($timezone);
+
+        if (! $date instanceof CarbonImmutable) {
+            return null;
+        }
+
+        $value = $date->isoFormat($date->isCurrentYear() ? __('formats.iso.date_without_year') : 'll');
+
+        if ($this->storedBoardState()->showLabels) {
+            return $value;
+        }
+
+        $history = array_values(array_intersect($this->cardAttributeKeys(), ['created_at', 'updated_at']));
+        $other = $key === 'created_at' ? 'updated_at' : 'created_at';
+        $paired = count($history) === 2 && $record->getAttribute($other)?->setTimezone($timezone)->isSameDay($date);
+
+        if ($paired && $key !== $history[0]) {
+            return null;
+        }
+
+        $caption = $paired ? 'created_and_updated' : $key;
+
+        return __("filament/pages/boards.card_attributes.{$caption}", ['date' => $value]);
     }
 
     private function cardDeadline(?Entry $entry, bool $dateOnly): ?TextEntry
@@ -512,13 +513,9 @@ trait HasBoardCards
         $timezone = FilamentTimezone::get();
         $now = now($timezone);
         $prefix = $dateOnly ? 'filament/pages/boards.opportunities.badges' : 'filament/pages/boards.tasks.badges';
-        $status = $this->defaultBoardColumnField();
-        $terminal = $status?->terminalOptionIds() ?? [];
-        $finished = static fn (HasCustomAttributes $record): bool => $status && in_array((string) $record->getCustomAttributeValue($status), $terminal, true);
-
-        // A close date is a calendar day. Only task deadlines are UTC instants.
-        $cutoff = $dateOnly ? Date::parse($now->toDateString(), 'UTC') : $now;
-        $overdue = static fn (?string $state, HasCustomAttributes $record): bool => filled($state) && Date::parse($state)->lt($cutoff) && ! $finished($record);
+        $finished = $this->isFinishedOnBoard(...);
+        $cutoff = $this->deadlineCutoff($dateOnly);
+        $overdue = fn (?string $state, HasCustomAttributes $record): bool => $this->isPastDeadline($state, $record, $dateOnly);
 
         return $entry
             ->visible(fn (?string $state): bool => filled($state))
@@ -540,6 +537,26 @@ trait HasBoardCards
                     default => $value,
                 };
             });
+    }
+
+    // A close date is a calendar day. Only task deadlines are UTC instants.
+    private function deadlineCutoff(bool $dateOnly): CarbonImmutable
+    {
+        $now = now(FilamentTimezone::get());
+
+        return $dateOnly ? Date::parse($now->toDateString(), 'UTC') : $now;
+    }
+
+    protected function isPastDeadline(?string $state, HasCustomAttributes $record, bool $dateOnly): bool
+    {
+        return filled($state) && Date::parse($state)->lt($this->deadlineCutoff($dateOnly)) && ! $this->isFinishedOnBoard($record);
+    }
+
+    private function isFinishedOnBoard(HasCustomAttributes $record): bool
+    {
+        $status = $this->defaultBoardColumnField();
+
+        return $status instanceof CustomAttribute && in_array((string) $record->getCustomAttributeValue($status), $status->terminalOptionIds(), true);
     }
 
     private function cardLabel(string $key, Closure $shown): Text

@@ -284,6 +284,24 @@ return [
         'cta' => 'Bloquer ce changement',
     ],
 
+    'sign_in_account_connected' => [
+        'subject' => 'Un compte :provider se connecte désormais à Relaticle',
+        'preheader' => 'C\'était vous ?',
+        'heading' => 'Un compte :provider a été associé',
+        'body' => 'Vous pouvez désormais vous connecter à Relaticle avec :account.',
+        'warning' => 'Si ce n\'était pas vous, dissociez-le dans Sécurité, déconnectez les autres sessions et changez votre mot de passe.',
+        'cta' => 'Ouvrir Sécurité',
+    ],
+
+    'sign_in_account_disconnected' => [
+        'subject' => 'Un compte :provider ne se connecte plus à Relaticle',
+        'preheader' => 'C\'était vous ?',
+        'heading' => 'Un compte :provider a été dissocié',
+        'body' => 'Vous ne pouvez plus vous connecter à Relaticle avec :account.',
+        'warning' => 'Si ce n\'était pas vous, déconnectez les autres sessions dans Sécurité et changez votre mot de passe.',
+        'cta' => 'Ouvrir Sécurité',
+    ],
+
     'reset_password' => [
         'subject' => 'Réinitialisez votre mot de passe',
         'preheader' => 'Ce lien expire dans :count minutes',
@@ -291,5 +309,15 @@ return [
         'body' => 'Choisissez un nouveau mot de passe pour votre compte Relaticle. Ce lien expire dans :count minutes.',
         'ignore' => 'Vous n\'avez pas demandé de réinitialisation ? Ignorez cet e-mail et votre mot de passe reste inchangé.',
         'cta' => 'Réinitialiser le mot de passe',
+    ],
+
+    'password_changed' => [
+        'subject' => 'Votre mot de passe Relaticle a été modifié',
+        'preheader' => 'C\'était vous ?',
+        'heading' => 'Votre mot de passe a été modifié',
+        'body' => 'Un lien envoyé à :email a servi à définir un nouveau mot de passe. Vos autres appareils sont déconnectés.',
+        'ways_in' => 'Ces méthodes ouvrent aussi votre compte. Si vous n\'en reconnaissez pas une, retirez-la dans Sécurité.',
+        'warning' => 'Si ce n\'était pas vous, quelqu\'un peut peut-être lire vos e-mails. Sécurisez votre boîte mail, puis réinitialisez à nouveau votre mot de passe.',
+        'cta' => 'Ouvrir Sécurité',
     ],
 ];

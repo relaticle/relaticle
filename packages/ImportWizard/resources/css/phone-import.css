@@ -1,0 +1,343 @@
+/* The import steps on a phone: progress on top, one value per line, and the way forward pinned above the tab bar. */
+@media (width < 40rem) {
+    .fi-import-steps {
+        @apply mb-5;
+
+        & ol {
+            @apply grid grid-cols-4 gap-2;
+        }
+
+        & li {
+            @apply border-t-3 border-gray-200 dark:border-gray-700;
+
+            & > * {
+                @apply min-h-11 w-full;
+            }
+
+            & > * > span:first-child {
+                @apply hidden;
+            }
+
+            &.fi-import-step-reached {
+                @apply border-primary-600 dark:border-primary-500;
+            }
+
+            &[aria-current] {
+                @apply font-semibold;
+            }
+        }
+    }
+
+    .fi-import-nav {
+        @apply sticky bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom))] z-20 -mx-4 mt-4 gap-2 bg-white px-4 py-3 dark:bg-gray-900;
+
+        & .fi-btn {
+            @apply min-h-12 rounded-xl text-base;
+        }
+
+        & > .fi-btn:last-child,
+        & > :last-child:not(.fi-btn) {
+            @apply flex-1;
+        }
+
+        & > a {
+            @apply min-h-12 pe-2;
+        }
+    }
+
+    .fi-import-panel {
+        @apply -mx-4 overflow-visible rounded-none border-0 bg-transparent dark:bg-transparent;
+
+        & > * {
+            @apply rounded-none px-4;
+        }
+    }
+
+    .fi-import-field {
+        @apply gap-2 bg-transparent! px-4 py-3;
+
+        & > div:first-child > span {
+            @apply text-base/6 font-medium;
+
+            & + span {
+                @apply text-sm/5 font-normal;
+            }
+        }
+
+        & button[role='combobox'] {
+            @apply min-h-12 text-base;
+
+            & > span {
+                @apply text-base;
+            }
+
+            & > [role='button'] {
+                @apply -my-1 -me-2.5 flex size-11 items-center justify-center;
+            }
+        }
+    }
+
+    .fi-import-panel > div:has(> .fi-import-field, > .fi-import-value, > .fi-import-link, .fi-import-record) {
+        @apply px-0;
+    }
+
+    /* The columns become a strip, and the ones that need a fix come first. */
+    .fi-import-columns {
+        @apply -mx-4 max-h-none overflow-visible rounded-none border-0 bg-transparent dark:bg-transparent;
+
+        & > div:first-child {
+            @apply hidden;
+        }
+
+        & > div {
+            @apply flex gap-2 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none];
+        }
+    }
+
+    .fi-import-column {
+        @apply order-1 min-h-12 w-auto max-w-56 shrink-0 rounded-xl border border-gray-200 py-1.5 last:border-b dark:border-white/10;
+
+        &.fi-active {
+            @apply border-primary-600 dark:border-primary-500;
+        }
+
+        &.fi-import-column-problem {
+            @apply order-0;
+
+            & > div > span:last-child {
+                @apply size-2 bg-warning-500;
+            }
+        }
+    }
+
+    .fi-import-panel h3 {
+        @apply text-base/6;
+
+        & + p {
+            @apply text-sm/5;
+        }
+    }
+
+    .fi-import-filters {
+        & > div > * {
+            @apply w-full;
+        }
+
+        & > div > div:first-child {
+            @apply -mx-4 w-screen gap-2 overflow-x-auto px-4 [scrollbar-width:none];
+
+            & > button {
+                @apply min-h-11 shrink-0 rounded-full px-3 text-sm;
+            }
+        }
+
+        & > div > div:last-child > div:first-child {
+            @apply min-w-0 flex-1;
+
+            & > input {
+                @apply h-11 w-full rounded-lg text-base;
+            }
+        }
+
+        & [data-picker] > button {
+            @apply h-11 rounded-lg px-3 text-sm;
+        }
+    }
+
+    [data-picker] > [data-sheet] button:not(.fi-phone-bar-btn) {
+        @apply min-h-12 text-base;
+    }
+
+    [data-submenu] {
+        & > .fi-sheet-bar + div {
+            @apply border-0 bg-transparent px-3 pb-0 dark:bg-transparent;
+        }
+
+        & [role='menuitem'] {
+            @apply min-h-14;
+
+            & span {
+                @apply text-base;
+            }
+
+            & p {
+                @apply text-sm;
+            }
+        }
+    }
+
+    [data-sheet] > [data-sheet-search] {
+        & > input {
+            @apply h-12 ps-9 text-base;
+        }
+
+        & > svg {
+            @apply start-4 size-4;
+        }
+    }
+
+    .fi-import-value {
+        @apply flex-col items-stretch gap-1.5 px-4 py-3;
+
+        & > div {
+            @apply w-full p-0;
+        }
+
+        & > div:first-child {
+            @apply justify-between text-gray-500;
+
+            & > span {
+                @apply text-sm text-gray-500 dark:text-gray-400;
+            }
+        }
+
+        & .rounded.border {
+            @apply min-h-12 overflow-clip rounded-lg;
+        }
+
+        & :is(input:not([type^='date']), button[role='combobox'], [data-multi-value-input] > button) {
+            @apply min-h-12 text-base;
+        }
+
+        & .rounded.border span {
+            @apply text-base;
+        }
+
+        & [data-multi-value-input] > button > div > span:first-of-type {
+            @apply max-w-full;
+        }
+
+        & .border-l {
+            @apply self-stretch bg-transparent dark:bg-transparent;
+
+            & button {
+                @apply flex size-12 items-center justify-center;
+            }
+        }
+
+        & input[type^='date'] {
+            @apply w-[calc(100%-6.25rem)];
+        }
+
+        & p {
+            @apply text-sm;
+        }
+    }
+
+    .fi-import-tabs {
+        @apply bg-transparent py-0 dark:bg-transparent;
+
+        & > div {
+            @apply -mx-4 gap-2 overflow-x-auto px-4 pb-2 text-sm [scrollbar-width:none];
+        }
+
+        & button {
+            @apply min-h-11 shrink-0 rounded-full px-3;
+        }
+    }
+
+    .fi-import-tabs + div > div {
+        @apply text-sm;
+    }
+
+    /* A record to import reads as its name, then every other value on the lines under it. */
+    .fi-import-record {
+        @apply block py-3 ps-12 pe-4 text-sm/6;
+
+        & > div {
+            @apply inline-block w-auto max-w-full border-0 p-0;
+
+            &:not(:has(*)) {
+                @apply hidden;
+            }
+        }
+
+        & > div:first-child {
+            @apply float-start -ms-8;
+
+            & > svg {
+                @apply mt-1 size-5;
+            }
+        }
+
+        & > [data-label]:has(*) {
+            @apply me-3 text-gray-500 dark:text-gray-400;
+
+            &::before {
+                content: attr(data-label) ' ';
+            }
+
+            & > span {
+                @apply text-sm whitespace-normal;
+            }
+        }
+
+        & > [data-label]:nth-child(2):has(*) {
+            @apply me-0 block text-base/6 font-medium;
+
+            &::before {
+                content: none;
+            }
+
+            & > span {
+                @apply text-base/6;
+            }
+        }
+    }
+
+    .fi-import-link {
+        @apply min-h-14 items-center px-4;
+
+        & > div {
+            @apply border-0;
+        }
+
+        & > div:first-child {
+            @apply justify-start;
+        }
+
+        & > div:nth-child(2) {
+            @apply w-auto flex-1 ps-0;
+
+            & > span {
+                @apply text-base;
+            }
+        }
+
+        & > div:nth-child(3) {
+            @apply w-auto shrink-0;
+        }
+
+        & > div:last-child {
+            @apply flex-none pe-0;
+        }
+    }
+
+    .fi-import-pages {
+        @apply bg-transparent py-3 dark:bg-transparent;
+
+        & > button {
+            @apply min-h-11 rounded-lg px-4 text-sm;
+        }
+
+        & > span {
+            @apply text-sm;
+        }
+    }
+
+    .fi-import-done {
+        @apply flex-wrap;
+
+        & > p {
+            @apply flex-1 text-base;
+        }
+
+        & > div {
+            @apply ms-0 w-full text-sm;
+        }
+
+        & .fi-btn {
+            @apply min-h-12 w-full rounded-xl text-base;
+        }
+    }
+}

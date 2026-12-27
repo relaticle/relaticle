@@ -28,7 +28,7 @@ function rawTokenFor(WorkspaceInvitation $invitation): string
     return $rawToken;
 }
 
-test('valid invitation can be accepted', function () {
+test('valid invitation can be accepted', function (): void {
     $invitation = WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,
         'email' => $this->user->email,
@@ -72,7 +72,7 @@ test('accepting an invitation lands the user in the app panel with a visible con
         ->assertSee(__('workspaces.accept.joined', ['workspace' => $this->workspace->name]));
 });
 
-test('the accept page names the account that will join', function () {
+test('the accept page names the account that will join', function (): void {
     $invitation = WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,
         'email' => $this->user->email,
@@ -85,7 +85,7 @@ test('the accept page names the account that will join', function () {
         ->assertSeeInOrder([__('workspaces.invitation.joining_as'), $this->user->email]);
 });
 
-test('expired invitation shows the expired state', function () {
+test('expired invitation shows the expired state', function (): void {
     $invitation = WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,
         'email' => $this->user->email,
@@ -105,7 +105,7 @@ test('expired invitation shows the expired state', function () {
     expect($this->workspace->fresh()->hasUser($this->user))->toBeFalse();
 });
 
-test('null expires_at is treated as expired', function () {
+test('null expires_at is treated as expired', function (): void {
     $invitation = WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,
         'email' => $this->user->email,
@@ -123,7 +123,7 @@ test('null expires_at is treated as expired', function () {
         ->assertViewHas('state', 'expired');
 });
 
-test('invitation with wrong email shows the wrong-account screen, not a 403', function () {
+test('invitation with wrong email shows the wrong-account screen, not a 403', function (): void {
     $invitedUser = User::factory()->withPersonalWorkspace()->create(['email' => 'invited@example.com']);
     $wrongUser = User::factory()->withPersonalWorkspace()->create(['email' => 'wrong@example.com']);
 
@@ -180,7 +180,7 @@ test('every accept-invitation exit link points into the app panel, not the marke
         ->assertSee($appUrl, false);
 });
 
-test('an unknown token shows the expired state rather than leaking whether it exists', function () {
+test('an unknown token shows the expired state rather than leaking whether it exists', function (): void {
     WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,
         'email' => $this->user->email,
@@ -193,7 +193,7 @@ test('an unknown token shows the expired state rather than leaking whether it ex
         ->assertViewHas('state', 'expired');
 });
 
-test('accepting invitation deletes the invitation record', function () {
+test('accepting invitation deletes the invitation record', function (): void {
     $invitation = WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,
         'email' => $this->user->email,
@@ -207,7 +207,7 @@ test('accepting invitation deletes the invitation record', function () {
     expect(WorkspaceInvitation::count())->toBe(0);
 });
 
-test('a user scheduled for deletion is sent to the deletion interstitial instead of the invitation', function () {
+test('a user scheduled for deletion is sent to the deletion interstitial instead of the invitation', function (): void {
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion()->create();
 
     $workspace = Workspace::factory()->create();

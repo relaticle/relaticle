@@ -964,7 +964,9 @@ it('classifies a DRAFT-labeled message as an inbound draft', function (): void {
         ->and($data->folder)->toBe(EmailFolder::Drafts);
 });
 
-it('excludes drafts from the initial backfill listing', function (): void {
+it('lists the whole mailbox without drafts and bulk mail, but keeps the last 90 days of Updates where contact forms land', function (): void {
+    $this->travelTo('2026-09-09 12:00:00');
+
     $account = ConnectedAccount::factory()->make();
     $captured = [];
 
@@ -990,7 +992,7 @@ it('excludes drafts from the initial backfill listing', function (): void {
     new GmailService($account, $gmail)->initialBackfill();
 
     expect($captured['userId'])->toBe('me')
-        ->and($captured['params']['q'])->toBe('-in:drafts -category:promotions -category:social -category:forums -category:updates');
+        ->and($captured['params']['q'])->toBe('-in:drafts -category:promotions -category:social -category:forums {-category:updates after:1781179200}');
 });
 
 it('keeps the draft exclusion when the initial backfill is date-capped', function (): void {
@@ -1018,9 +1020,9 @@ it('keeps the draft exclusion when the initial backfill is date-capped', functio
     $gmail->users = $users;
     $gmail->users_messages = $messages;
 
-    new GmailService($account, $gmail)->initialBackfill(90);
+    new GmailService($account, $gmail)->initialBackfill(30);
 
-    expect($captured['q'])->toBe('-in:drafts -category:promotions -category:social -category:forums -category:updates after:1781179200');
+    expect($captured['q'])->toBe('-in:drafts -category:promotions -category:social -category:forums {-category:updates after:1781179200} after:1786363200');
 });
 
 it('flags mail Gmail filed under a bulk category', function (string $label): void {

@@ -292,11 +292,37 @@ it('fits the in-place editor on a phone', function (): void {
     $pick->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
     $opportunity = inlineOpportunity($this);
 
-    $page = opportunityPage($this, $opportunity, 390, 844)->click(inlineRow('stage_pick'));
+    $page = opportunityPage($this, $opportunity, 390, 844)
+        ->click('.fi-phone-details-link')
+        ->assertVisible('.fi-record-details-sheet[data-open]')
+        ->click(inlineRow('stage_pick'));
     waitUntil($page, sprintf('document.querySelector(`%s .fi-dropdown-panel`)?.checkVisibility() === true', inlineRow('stage_pick')));
 
     $bounds = $page->script(sprintf('(() => { const box = document.querySelector(`%s .fi-dropdown-panel`).getBoundingClientRect(); return box.left >= 0 && box.right <= window.innerWidth; })()', inlineRow('stage_pick')));
 
     expect($bounds)->toBeTrue()
         ->and($page->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue();
+});
+
+it('edits a list inside the phone details sheet, and Escape closes only the editor', function (): void {
+    inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);
+    $input = inlineRow('contact_emails').' [x-ref=panel] input';
+
+    $page = opportunityPage($this, $opportunity, 390, 844)
+        ->click('.fi-phone-details-link')
+        ->assertVisible('.fi-record-details-sheet[data-open]')
+        ->click(inlineRow('contact_emails').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s`) === true', $input));
+
+    $page->assertScript(sprintf('getComputedStyle(document.querySelector(`%s [x-ref=panel]`)).position', inlineRow('contact_emails')), 'static')
+        ->keys($input, 'Escape');
+    waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('contact_emails')));
+
+    $page->assertVisible('.fi-record-details-sheet[data-open]')
+        ->assertScript("document.querySelectorAll('.fi-record-details-sheet .fi-sheet-bar').length", 1);
+
+    $page->script("document.querySelector('.fi-topbar').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))");
+
+    $page->assertMissing('.fi-record-details-sheet')->assertNoJavaScriptErrors();
 });

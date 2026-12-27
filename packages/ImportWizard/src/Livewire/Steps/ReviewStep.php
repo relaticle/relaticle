@@ -56,9 +56,11 @@ final class ReviewStep extends Component
     public ColumnData $selectedColumn;
 
     /** @var array<string, string> Column source => batch ID */
+    #[Locked]
     public array $batchIds = [];
 
     /** @var array<string, bool> */
+    #[Locked]
     public array $failedColumns = [];
 
     #[Locked]

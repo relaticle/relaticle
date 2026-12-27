@@ -91,7 +91,7 @@ it('drops the previous page heading when the next page has none', function (): v
         ->and($heading())->toBe('NONE', 'the dashboard inherited the previous page title');
 });
 
-it('shows a long record name in full on a phone by cutting the trail to its icon', function (): void {
+it('names the kind of record in the top bar of a phone while the full name shows below it', function (): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -100,21 +100,13 @@ it('shows a long record name in full on a phone by cutting the trail to its icon
 
     $page = visitAs($user, "/app/{$workspace->slug}/opportunities/{$opportunity->getKey()}", 393, 852);
 
-    $heading = json_decode((string) $page->script(<<<'JS'
-        (() => {
-            const heading = document.querySelector('.fi-topbar-start [data-page-heading]');
-            const title = heading.querySelector('.fi-topbar-page-title');
-            const trail = heading.querySelector('.fi-record-breadcrumb-link');
-    
-            return JSON.stringify({
-                titleCut: title.scrollWidth > title.clientWidth,
-                trailWidth: Math.round(trail.getBoundingClientRect().width),
-                trailName: trail.textContent.trim(),
-            });
-        })();
-    JS), true);
+    $page->assertSeeIn('.fi-topbar-start [data-page-heading] .fi-phone-record-kind', 'Opportunity')
+        ->assertSeeIn('.fi-phone-record-header', 'Apple Developer Program')
+        ->assertScript('(() => { const name = document.querySelector(".fi-phone-record-header .truncate"); return name.scrollWidth <= name.clientWidth && name.scrollHeight <= name.clientHeight; })()', true);
 
-    expect($heading)->toBe(['titleCut' => false, 'trailWidth' => 28, 'trailName' => 'Opportunities']);
+    $page->script('(() => { document.querySelector(".fi-main").style.paddingBottom = "60rem"; window.scrollTo(0, 400); })()');
+
+    $page->assertScript('new Promise((resolve) => setTimeout(() => resolve([document.querySelector(".fi-phone-record-kind").checkVisibility(), document.querySelector(".fi-topbar-start .fi-topbar-page-title").innerText.trim()]), 400))', [false, 'Apple Developer Program']);
 
     $page->resize(1440, 900);
 

@@ -2,9 +2,9 @@
 title: Conecte su cuenta de Google
 description: Haga clic en Conectar cuenta de Google en Correo electrónico y calendario, dentro de la configuración, y Gmail y su calendario aparecen en sus registros.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-22"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: e522f6b2c32f
+source: ce44f0f31e9a
 ---
 
 Abra **Configuración del espacio de trabajo**, luego **Correo electrónico y calendario**, y haga clic en **Conectar cuenta de Google**. Permita el acceso que Google indica, y Relaticle importa ese buzón y su calendario en segundo plano mientras usted sigue trabajando.
@@ -25,7 +25,7 @@ Abra **Configuración del espacio de trabajo**, luego **Correo electrónico y ca
 - **Send email**, para que lo que escribe en Relaticle salga desde su dirección.
 - **See and change your calendar events**, para que las reuniones aparezcan y su respuesta a una invitación llegue a su calendario.
 
-La primera importación abarca todo el buzón. Omite sus borradores y las categorías de Gmail Promotions, Social, Forums y Updates. Después siguen llegando los correos y eventos nuevos.
+La primera importación abarca todo el buzón. Omite sus borradores y las categorías de Gmail Promotions, Social, Forums y Updates. Los mensajes de formularios de contacto que llegaron a Updates en los últimos 90 días sí se importan. Después siguen llegando los correos y eventos nuevos.
 
 Lo que su espacio de trabajo ve de cada correo depende del nivel de uso compartido del buzón. Un espacio de trabajo nuevo empieza en **Solo participantes**. Para compartir menos, cambie el nivel una vez conectado el buzón, como explica [Elija quién ve su correo](/es/help/email-and-calendar/choose-who-sees-your-email). El cambio también se aplica al correo ya sincronizado.
 

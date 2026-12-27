@@ -24,6 +24,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\RecentRecords;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use Filament\Actions\Action;
@@ -54,6 +55,7 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -67,6 +69,8 @@ use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfol
  */
 trait HasRecordPageLayout
 {
+    use HasPhoneRecord;
+
     /**
      * @return array<int, Entry>
      */
@@ -100,7 +104,13 @@ trait HasRecordPageLayout
 
         if ($isEmbedded) {
             $this->activeRelationManager = null;
+
+            return;
         }
+
+        $crmRecord = $this->crmRecord();
+
+        resolve(RecentRecords::class)->remember($crmRecord->workspace_id, $crmRecord->getMorphClass(), (string) $crmRecord->getKey());
     }
 
     public function infolist(Schema $schema): Schema
@@ -112,6 +122,9 @@ trait HasRecordPageLayout
         $editable = $this->canEditFields();
 
         return $schema->columns(1)->components([
+            View::make('filament.app.phone-record-header')
+                ->viewData(fn (): array => ['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg'), 'line' => array_filter($this->phoneRecordLine(), filled(...))]),
+            $this->phoneDeletedNotice(),
             Flex::make([
                 RecordChipEntry::make('name')
                     ->hiddenLabel()
@@ -124,11 +137,29 @@ trait HasRecordPageLayout
                 ->verticallyAlignCenter()
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
-            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries(), $editable, $editable ? null : EditableField::lockedReason($this->crmRecord())),
-            CommunicationIntelligenceInfolist::section()
-                ->contained(false)
-                ->extraAttributes(['class' => 'fi-record-rail-section']),
-            RecordDetails::recordInfo(),
+            Group::make([
+                View::make('filament.app.phone-record-details-bar'),
+                RecordDetails::section($this->crmRecord(), static::nativeDetailEntries(), $editable, $editable ? null : EditableField::lockedReason($this->crmRecord())),
+                CommunicationIntelligenceInfolist::section()
+                    ->contained(false)
+                    ->extraAttributes(['class' => 'fi-record-rail-section']),
+                RecordDetails::recordInfo(),
+                View::make('filament.app.phone-record-details-edit')
+                    ->visible(fn (): bool => ! $this->crmRecord()->trashed() && Gate::allows('update', $this->crmRecord())),
+            ])->extraAttributes([
+                'class' => 'fi-record-details-sheet',
+                'data-sheet' => '',
+                'x-data' => 'phoneDetails',
+                'x-bind:data-open' => 'isOpen',
+                'x-bind:role' => "isOpen && 'dialog'",
+                'x-bind:aria-modal' => "isOpen && 'true'",
+                'x-bind:aria-label' => 'isOpen && '.Js::from(__('filament/record-page.sections.details')),
+                'x-trap.noreturn' => 'isOpen && ! hasValueMenu',
+                'x-on:value-menu.window' => 'valueMenuToggled($event.detail)',
+                'x-on:phone-details.window' => 'open($event.detail)',
+                'x-on:phone-details-close.window' => 'isOpen && close()',
+                'x-on:keydown.escape.window' => 'isOpen && ! hasValueMenu && ! $wire.editingField && close()',
+            ]),
         ]);
     }
 
@@ -197,6 +228,7 @@ trait HasRecordPageLayout
             'url' => $resource::getUrl('index'),
             'icon' => $resource::getNavigationIcon(),
             'label' => $resource::getTitleCasePluralModelLabel(),
+            'kind' => $this->phoneRecordKind(),
         ])->render());
     }
 
@@ -424,7 +456,7 @@ trait HasRecordPageLayout
             $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
             $field->save($this->editingUser(), $this->crmRecord(), $value, $expected);
         } catch (StaleRecordException|InvalidFormatException) {
-            $this->refreshRecordPage();
+            $this->reloadRecord();
             $this->notifyStale();
             $this->dispatch('inline-edit-refused', row: $this->editingRow);
 
@@ -447,13 +479,6 @@ trait HasRecordPageLayout
         return is_string($key) ? EditableField::resolve($this->crmRecord(), $key, self::nativeKeys()) : null;
     }
 
-    private function refreshRecordPage(): void
-    {
-        $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
-
-        $this->refreshRelatedRecordCounts();
-    }
-
     #[On('related-records-changed')]
     #[On('related-record-created')]
     public function refreshRelatedRecordCounts(): void
@@ -471,14 +496,17 @@ trait HasRecordPageLayout
     private function quickActions(): Actions
     {
         return Actions::make([
-            ComposeEmailAction::make()->size(Size::Small),
+            ...($this->isEmbedded ? [] : $this->phoneQuickActions()),
+            ComposeEmailAction::make()->size(Size::Small)->extraAttributes(['data-phone-label' => __('filament/record-page.phone.email')]),
             $this->quickCreateAction(CreateAction::make('createNote'), __('filament/record-page.actions.new_note'))
+                ->extraAttributes(['data-phone-label' => __('filament/record-page.phone.note')])
                 ->model(Note::class)
                 ->icon(CrmEntity::Note->icon())
                 ->authorize(fn (): bool => Gate::allows('create', Note::class))
                 ->relationship(fn (): MorphToMany => $this->crmRecord()->notes())
                 ->schema(fn (Schema $schema): Schema => NoteForm::get($schema, [$this->crmRecord()->getTable()])),
             $this->quickCreateAction(CreateTaskAction::make('createTask'), __('filament/record-page.actions.new_task'))
+                ->extraAttributes(['data-phone-label' => __('filament/record-page.phone.task')])
                 ->model(Task::class)
                 ->icon(CrmEntity::Task->icon())
                 ->authorize(fn (): bool => Gate::allows('create', Task::class))
@@ -560,6 +588,13 @@ trait HasRecordPageLayout
         return array_map(fn (Entry $entry): string => $entry->getName(), static::nativeDetailEntries());
     }
 
+    protected function reloadRecord(): void
+    {
+        $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
+
+        $this->refreshRelatedRecordCounts();
+    }
+
     private function crmRecord(): Company|People|Opportunity
     {
         /** @var Company|People|Opportunity */
@@ -577,6 +612,19 @@ trait HasRecordPageLayout
                 ->using(fn (array $data): Model => EditableField::update($this->editingUser(), $this->crmRecord(), $data))
                 ->after(fn () => $this->refreshRelatedRecordCounts()),
             ActionGroup::make([
+                ActionGroup::make([
+                    Action::make('editOnPhone')
+                        ->label(__('filament/record-page.phone.edit'))
+                        ->icon('lucide-square-pen')
+                        ->extraAttributes(['class' => 'fi-phone-only'])
+                        ->authorize('update')
+                        ->alpineClickHandler("close(); \$wire.mountAction('edit', {}, ".Js::from(['recordKey' => $this->crmRecord()->getKey(), 'schemaComponent' => 'infolist.recordActions']).')'),
+                    Action::make('askOnPhone')
+                        ->label(__('filament/record-page.phone.ask', ['name' => (string) config('chat.assistant_name')]))
+                        ->icon('lucide-messages-square')
+                        ->extraAttributes(['class' => 'fi-phone-only'])
+                        ->alpineClickHandler("close(); window.Livewire.dispatch('chat:open-panel')"),
+                ])->dropdown(false),
                 FavoriteMenuActions::group($this->crmRecord()),
                 ActionGroup::make([
                     CopyToClipboardAction::make('copyPageUrl')

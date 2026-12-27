@@ -71,6 +71,16 @@ it('retrieves the model from openai with the credentials a chat turn uses', func
         && $request->hasHeader('Authorization', 'Bearer test-key'));
 });
 
+it('retrieves the model from google with the credentials a chat turn uses', function (): void {
+    Http::fake();
+
+    configuredCheck('gemini', 'gemini-3.8-flash')->run();
+
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+        && $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash'
+        && $request->hasHeader('x-goog-api-key', 'test-key'));
+});
+
 it('never sends a generation request', function (): void {
     Http::fake();
 

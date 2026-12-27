@@ -2,9 +2,9 @@
 title: Connecter votre boîte mail Google
 description: Cliquez sur Connecter une boîte mail Google sous E-mail et agenda, dans les paramètres, et Gmail et votre agenda Google apparaissent sur vos enregistrements.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-22"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: e522f6b2c32f
+source: ce44f0f31e9a
 ---
 
 Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**, et cliquez sur **Connecter une boîte mail Google**. Accordez les autorisations indiquées par Google, et Relaticle importe cette boîte mail et son agenda en arrière-plan pendant que vous continuez à travailler.
@@ -25,7 +25,7 @@ Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**, et cli
 - **Send email**, pour que ce que vous écrivez dans Relaticle parte de votre adresse.
 - **See and change your calendar events**, pour que les réunions apparaissent et que votre réponse à une invitation atteigne votre agenda.
 
-Le premier import couvre toute la boîte mail. Il ignore vos brouillons et les catégories Gmail Promotions, Social, Forums et Updates. Ensuite, les nouveaux e-mails et événements continuent d'arriver.
+Le premier import couvre toute la boîte mail. Il ignore vos brouillons et les catégories Gmail Promotions, Social, Forums et Updates. Les messages de formulaires de contact classés dans Updates ces 90 derniers jours sont tout de même importés. Ensuite, les nouveaux e-mails et événements continuent d'arriver.
 
 Ce que votre espace de travail voit de chaque e-mail dépend du niveau de partage de la boîte mail. Un nouvel espace de travail commence sur **Participants uniquement**. Pour partager moins, changez le niveau une fois la boîte mail connectée, comme l'explique [Choisir qui voit vos e-mails](/fr/help/email-and-calendar/choose-who-sees-your-email). Le changement s'applique aussi aux e-mails déjà synchronisés.
 

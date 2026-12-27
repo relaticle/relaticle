@@ -25,7 +25,6 @@ use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
@@ -44,7 +43,7 @@ mutates(
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 });
 
@@ -309,6 +308,8 @@ it('filters every relation of every entity alike on the api and mcp', function (
     'opportunity company' => ['opportunities', 'company', 'companies'],
     'opportunity contact' => ['opportunities', 'contact', 'people'],
     'opportunity creator' => ['opportunities', 'creator', null],
+    'opportunity tasks' => ['opportunities', 'tasks', 'tasks'],
+    'opportunity notes' => ['opportunities', 'notes', 'notes'],
     'task companies' => ['tasks', 'companies', 'companies'],
     'task people' => ['tasks', 'people', 'people'],
     'task opportunities' => ['tasks', 'opportunities', 'opportunities'],
@@ -334,7 +335,7 @@ it('covers every relation the registry defines', function (): void {
     expect($defined)->toEqualCanonicalizing([
         'companies.people', 'companies.opportunities', 'companies.creator', 'companies.accountOwner',
         'people.company', 'people.creator',
-        'opportunities.company', 'opportunities.contact', 'opportunities.creator',
+        'opportunities.company', 'opportunities.contact', 'opportunities.creator', 'opportunities.tasks', 'opportunities.notes',
         'tasks.companies', 'tasks.people', 'tasks.opportunities', 'tasks.creator', 'tasks.assignees',
         'notes.companies', 'notes.people', 'notes.opportunities', 'notes.creator',
     ]);

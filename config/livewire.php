@@ -26,4 +26,20 @@ return [
         'max_calls' => 50,
         'max_components' => 20,
     ],
+
+    /*
+    |---------------------------------------------------------------------------
+    | Release Token
+    |---------------------------------------------------------------------------
+    |
+    | A tab opened on another release must reload before it saves. Its state may
+    | use names this release no longer reads, which clears the stored values.
+    |
+    | Published images set APP_VERSION. relaticle.com and source installs use the
+    | default, so move it to the next letter in a change that renames or removes
+    | state an open tab still sends, and leave it alone otherwise.
+    |
+    */
+
+    'release_token' => env('APP_VERSION') ?: 'a',
 ];

@@ -3,6 +3,7 @@
     data-filter-bar
     data-state="{{ json_encode($this->getFilterBarData()) }}"
     x-data="filterBar"
+    x-bind:data-filtered="filterCount() > 0"
     x-effect="open && measureRoom()"
     x-on:click.document="outside($event)"
     x-on:keydown.escape="escape($event)"
@@ -11,6 +12,8 @@
 >
     <div class="fi-filter-bar-scroll" data-filter-scroll>
     <div class="fi-filter-bar-start" x-ref="strip" x-on:scroll.passive="fade()" x-on:focusin="$event.target.matches(':focus-visible') && revealFocus($event.target)" wire:ignore role="group" aria-label="{{ __('filament/panel.tables.filters.bar') }}">
+        @include('filament.app.tables.phone-tools')
+
         @include('filament.app.tables.filter-sort')
 
         <template x-if="groups.length > 0">
@@ -35,6 +38,8 @@
 
             <template x-if="isOpen('group', 'main')">
             <div class="fi-filter-pop" x-anchor.bottom-start.offset.6.fixed="$el.parentElement" data-pop data-sheet x-bind:data-open="isOpen('group', 'main')" role="menu" aria-label="{{ __('filament/panel.tables.filters.group_by') }}" x-on:keydown="navigate($event)">
+                @include('filament.app.sheet-bar', ['title' => __('filament/panel.tables.filters.group_by'), 'backWhen' => 'fromTools'])
+
                 <div class="fi-filter-options">
                     <template x-for="group in groups" x-bind:key="group.id">
                         <button
@@ -88,6 +93,26 @@
                 x-bind:class="{ 'fi-pending': ! complete(chip) }"
                 x-bind:aria-label="label(chip)"
             >
+                <button
+                    type="button"
+                    class="fi-phone-chip sm:hidden"
+                    data-pop-trigger
+                    data-phone-chip
+                    x-show="complete(chip)"
+                    x-text="label(chip)"
+                    aria-haspopup="dialog"
+                    x-on:click="toggle(chip.id, conditionOf(chip).takesValue ? 'val' : 'cond', $event)"
+                ></button>
+                <button
+                    type="button"
+                    class="fi-phone-chip-remove sm:hidden"
+                    x-show="complete(chip)"
+                    x-bind:aria-label="@js(__('filament/panel.tables.filters.remove')) + ': ' + label(chip)"
+                    x-on:click="remove(chip)"
+                >
+                    <x-filament::icon icon="lucide-x" />
+                </button>
+
                 <div class="fi-filter-part">
                     <button
                         type="button"
@@ -127,6 +152,8 @@
 
                     <template x-if="isOpen(chip.id, 'cond')">
                     <div class="fi-filter-pop" x-anchor.bottom-start.offset.6.fixed="$el.parentElement" data-pop data-sheet x-bind:data-open="isOpen(chip.id, 'cond')" role="listbox" x-bind:aria-label="@js(__('filament/panel.tables.filters.conditions_for')).replace(':chip', () => fieldOf(chip).label)" x-on:keydown="navigate($event)">
+                        @include('filament.app.sheet-bar', ['heading' => 'fieldOf(chip)?.label', 'backWhen' => 'canGoBack()'])
+
                         <template x-for="condition in fieldOf(chip)?.conditions ?? []" x-bind:key="condition.value">
                             <button
                                 type="button"
@@ -180,6 +207,13 @@
 
                         <template x-if="isOpen(chip.id, 'val')">
                         <div class="fi-filter-pop" x-anchor.bottom-start.offset.6.fixed="$el.parentElement" data-pop data-sheet x-bind:data-open="isOpen(chip.id, 'val')" role="dialog" x-bind:aria-label="@js(__('filament/panel.tables.filters.value_for')).replace(':chip', () => label(chip))" x-on:keydown="navigate($event)">
+                            @include('filament.app.sheet-bar', ['heading' => 'fieldOf(chip)?.label', 'backWhen' => 'canGoBack()'])
+
+                            <button type="button" class="fi-filter-item fi-phone-condition sm:hidden" data-pop-item data-phone-condition x-on:click="step(chip.id, 'cond')">
+                                <span x-text="conditionOf(chip)?.label"></span>
+                                <x-filament::icon icon="lucide-chevron-right" class="ms-auto" />
+                            </button>
+
                             <template x-if="isListEditor(chip)">
                                 <div class="fi-filter-searchable">
                                     <template x-if="showSearch(chip)">
@@ -304,6 +338,10 @@
                                     <span class="fi-filter-suffix" x-show="fieldOf(chip).kind === 'inactivity'" x-text="unitOf('days')?.label"></span>
                                 </div>
                             </template>
+
+                            <div class="fi-sheet-footer">
+                                <x-filament::button class="w-full" x-on:click="finish()">{{ __('filament/panel.phone.show_results') }}</x-filament::button>
+                            </div>
                         </div>
                         </template>
                     </div>
@@ -362,6 +400,8 @@
 
                     <template x-if="isOpen('deleted', 'val')">
                     <div class="fi-filter-pop" x-anchor.bottom-start.offset.6.fixed="$el.parentElement" data-pop data-sheet x-bind:data-open="isOpen('deleted', 'val')" role="menu" aria-label="{{ __('filament/panel.tables.filters.deleted_records') }}" x-on:keydown="navigate($event)">
+                        @include('filament.app.sheet-bar', ['title' => __('filament/panel.tables.filters.deleted_records')])
+
                         <button type="button" tabindex="0" role="menuitemradio" class="fi-filter-item" data-pop-item data-deleted-mode="included" x-bind:aria-checked="(deleted === 'included').toString()" x-on:click="setDeleted('included')">
                             <span>{{ __('filament/panel.tables.filters.deleted_included') }}</span>
                             <x-filament::icon icon="lucide-check" class="fi-menu-check" x-show="deleted === 'included'" />

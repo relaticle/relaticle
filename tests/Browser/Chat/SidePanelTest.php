@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Company;
+use App\Models\People;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Chat\Livewire\App\Chat\ChatSidePanel;
@@ -149,11 +150,12 @@ it('covers the page instead of docking below the xl breakpoint', function (): vo
 it('keeps the history popover inside a phone viewport', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
-    $assistantName = config('chat.assistant_name');
+    $person = People::factory()->recycle([$user, $workspace])->create();
+    $ask = __('filament/record-page.phone.ask', ['name' => config('chat.assistant_name')]);
 
-    $page = visitAs($user, "/app/{$workspace->slug}/people")
-        ->resize(320, 640)
-        ->click("button[aria-label=\"Ask {$assistantName}\"]")
+    $page = visitAs($user, "/app/{$workspace->slug}/people/{$person->getKey()}", 320, 640)
+        ->click('.fi-phone-heading-end button >> nth=-1')
+        ->click(".fi-dropdown-list-item:has-text(\"{$ask}\"):visible")
         ->assertVisible('[data-chat-side-panel]')
         ->click('[data-chat-side-panel] button[aria-label="View history"]')
         ->assertVisible('[data-chat-side-panel] [role="dialog"][aria-label="Chat history"]');

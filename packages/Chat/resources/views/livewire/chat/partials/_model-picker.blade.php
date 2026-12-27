@@ -6,6 +6,9 @@
             this.$root.style.setProperty('--menu-room', `${this.$refs.modelTrigger.getBoundingClientRect().top - 24}px`);
             this.menuOpen = ! this.menuOpen;
         },
+        close() {
+            this.menuOpen = false;
+        },
     }"
     x-on:keydown.escape.window="menuOpen = false"
     x-effect="if (!menuOpen) lockedModelHint = false"
@@ -43,7 +46,11 @@
         class="chat-menu-panel absolute bottom-full end-0 z-10 mb-2 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] w-64 flex-col overflow-hidden"
         data-model-menu
         data-menu-panel
+        data-sheet
+        x-bind:data-open="menuOpen"
     >
+        @include('filament.app.sheet-bar', ['title' => __('Select AI model')])
+
         <div role="listbox" aria-label="{{ __('AI model options') }}" class="min-h-0 overflow-y-auto overscroll-contain" data-model-options>
             <template x-for="opt in modelOptions" :key="opt.value">
                 <button
@@ -52,7 +59,7 @@
                     :aria-selected="selectedModel === opt.value"
                     :aria-disabled="! allowedModels.includes(opt.value)"
                     x-on:click="selectModel(opt.value); if (allowedModels.includes(opt.value)) menuOpen = false"
-                    class="chat-menu-row"
+                    class="chat-menu-row max-sm:min-h-12 max-sm:gap-3 max-sm:px-3 max-sm:text-base"
                     :class="allowedModels.includes(opt.value) ? 'text-gray-950 dark:text-white' : 'cursor-default text-gray-500 dark:text-gray-400'"
                     data-model-option
                 >

@@ -43,7 +43,7 @@ final class HealthServiceProvider extends ServiceProvider
                 ->failWhenMoreConnectionsThan(80),
 
             DatabaseSizeCheck::new()
-                ->failWhenSizeAboveGb(errorThresholdGb: 10.0),
+                ->failWhenSizeAboveGb(errorThresholdGb: 15.0),
 
             DatabaseTableSizeCheck::new()
                 ->table('custom_attribute_values', maxSizeInMb: 5_000)
@@ -85,6 +85,14 @@ final class HealthServiceProvider extends ServiceProvider
 
             ...$this->applicationChecks(),
         ]);
+
+        $this->app->booted($this->registerChatProviderChecks(...));
+    }
+
+    // ChatServiceProvider boots after this one and puts the stored model catalog into config.
+    private function registerChatProviderChecks(): void
+    {
+        Health::checks(ChatProviderCheck::forConfiguredProviders());
     }
 
     /**
@@ -113,7 +121,6 @@ final class HealthServiceProvider extends ServiceProvider
     private function applicationChecks(): array
     {
         return [
-            ...ChatProviderCheck::forConfiguredProviders(),
             ChatTurnFailureRateCheck::new(),
             TorExitListCheck::new(),
             ...(filled(config('health.secret_access_status_path')) ? [SecretFileAccessCheck::new()] : []),

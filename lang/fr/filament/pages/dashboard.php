@@ -90,6 +90,7 @@ return [
         'view_all' => 'Tout voir',
         'create_action_label' => 'Nouvelle tâche',
         'complete' => 'Marquer comme terminée',
+        'completed' => 'Tâche terminée',
         'empty' => [
             'title' => 'Gardez le contrôle de votre travail',
             'description' => 'Créez des tâches pour vous ou votre équipe afin de suivre les prochaines étapes',

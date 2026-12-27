@@ -115,7 +115,6 @@
     "By :column, ascending": "Nach :column, aufsteigend",
     "By :column, descending": "Nach :column, absteigend",
     "CC": "CC",
-    "CSV file has no data rows": "Die CSV-Datei enthält keine Datenzeilen",
     "CSV file is empty": "Die CSV-Datei ist leer",
     "Cancel": "Abbrechen",
     "Cancel email": "E-Mail abbrechen",
@@ -358,7 +357,6 @@
     "Not sent": "Nicht gesendet",
     "Not shown there": "Dort nicht angezeigt",
     "Note": "Notiz",
-    "Noted. Go on, or ask me a question.": "Notiert. Fahren Sie fort oder stellen Sie mir eine Frage.",
     "Notes": "Notizen",
     "Nothing to change. The field already has these options in this order.": "Nichts zu ändern. Das Attribut hat diese Optionen bereits in dieser Reihenfolge.",
     "Notification Preferences": "Benachrichtigungseinstellungen",
@@ -606,6 +604,7 @@
     "The file is empty.": "Die Datei ist leer.",
     "The file must be UTF-8 text.": "Die Datei muss UTF-8-Text sein.",
     "The file must be a CSV, TXT or MD file.": "Die Datei muss eine CSV-, TXT- oder MD-Datei sein.",
+    "The first row is read as column names, and this file has no rows below it. Add one record per row, then upload the file again.": "Die erste Zeile wird als Spaltennamen gelesen, und diese Datei hat darunter keine Zeilen. Fügen Sie einen Eintrag pro Zeile hinzu und laden Sie die Datei erneut hoch.",
     "The model declined to answer this. Try rephrasing your request.": "Das Modell hat die Antwort abgelehnt. Formulieren Sie Ihre Anfrage anders.",
     "The options being removed are used by :count records in total. This assistant moves at most :max records in one approval.": "Die zu entfernenden Optionen werden insgesamt in :count Einträgen verwendet. Dieser Assistent verschiebt pro Genehmigung höchstens :max Einträge.",
     "The options being removed touch :count records in total. This assistant clears or moves at most :max records in one approval.": "Die zu entfernenden Optionen betreffen insgesamt :count Einträge. Dieser Assistent leert oder verschiebt pro Genehmigung höchstens :max Einträge.",
@@ -768,5 +767,6 @@
     "Preparing saved view changes…": "Änderungen an der gespeicherten Ansicht werden vorbereitet…",
     "Reading your saved views…": "Ihre gespeicherten Ansichten werden gelesen…",
     "Update Saved View": "Gespeicherte Ansicht aktualisieren",
-    "Update saved view \":name\"": "Gespeicherte Ansicht „:name“ aktualisieren"
+    "Update saved view \":name\"": "Gespeicherte Ansicht „:name“ aktualisieren",
+    "This reply came back empty, so nothing was changed. Ask again, or carry on.": "Diese Antwort kam leer zurück, daher wurde nichts geändert. Fragen Sie erneut oder machen Sie weiter."
 }

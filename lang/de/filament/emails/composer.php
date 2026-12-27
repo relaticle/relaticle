@@ -35,6 +35,7 @@ return [
 
     'mass_send' => [
         'summary' => '{0}Noch keine Empfänger|{1}Senden an 1 Empfänger|[2,*]Separate E-Mail an jeden von :count Empfängern',
+        'recipients' => '{1}1 Empfänger|[2,*]:count Empfänger',
         'toggle' => 'Massenversand',
         'send_button' => 'E-Mails senden (:count)',
         'add_recipients' => 'Empfänger hinzufügen',
@@ -47,6 +48,7 @@ return [
         'attach' => 'Dateien anhängen',
         'signature' => 'Signatur',
         'template' => 'Vorlage verwenden',
+        'formatting' => 'Textformatierung',
         'create_signature' => 'Neue Signatur',
         'create_template' => 'Als Vorlage speichern',
         'variable' => 'Variable einfügen',

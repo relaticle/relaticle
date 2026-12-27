@@ -177,7 +177,7 @@ it('leaves the SPA for the provider round trip so the OAuth redirect is followed
     $component = livewire(ManagePasskeys::class)
         ->mountAction('registerPasskey')
         ->assertMountedActionModalSee(__('auth.confirm.continue_with_provider', ['provider' => 'Google']))
-        ->mountAction('confirmWithProvider')
+        ->mountAction('confirmWithGoogle')
         ->assertRedirect(route('auth.socialite.confirm.redirect', ['provider' => 'google']));
 
     expect($component->effects)->not->toHaveKey('redirectUsingNavigate');
@@ -193,7 +193,7 @@ it('resumes first passkey registration after returning from the linked provider'
 
     livewire(ManagePasskeys::class)
         ->mountAction('registerPasskey')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
     $grantId = AuthenticationSession::pendingOperation()['id'];
     $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))
         ->assertRedirect();
@@ -226,7 +226,7 @@ it('does not reopen the modal when the provider round trip was abandoned', funct
 
     livewire(ManagePasskeys::class)
         ->mountAction('registerPasskey')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
     $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
 
     livewire(ManagePasskeys::class)->assertActionNotMounted();
@@ -242,7 +242,7 @@ it('does not reopen an action recorded for another user', function (): void {
 
     livewire(ManagePasskeys::class)
         ->mountAction('registerPasskey')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
     IdentityConfirmation::markConfirmed();
 
     $this->actingAs(User::factory()->withWorkspace()->create());
@@ -260,7 +260,7 @@ it('does not reopen the modal once the descriptor has expired', function (): voi
 
     livewire(ManagePasskeys::class)
         ->mountAction('registerPasskey')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
     $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
     Socialite::fake('google', (new SocialiteUser)->map([
         'id' => $account->provider_id,
@@ -285,7 +285,7 @@ it('does not reopen the action on a component it was not recorded for', function
 
     livewire(ManagePasskeys::class)
         ->mountAction('registerPasskey')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
     $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
     Socialite::fake('google', (new SocialiteUser)->map([
         'id' => $account->provider_id,
@@ -310,7 +310,7 @@ it('resumes the modal after the mfa follow-up that a provider confirmation trigg
 
     livewire(ManagePasskeys::class)
         ->mountAction('registerPasskey')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
     $grantId = AuthenticationSession::pendingOperation()['id'];
     $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
     Socialite::fake('google', (new SocialiteUser)->map([

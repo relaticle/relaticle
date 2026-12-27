@@ -19,14 +19,7 @@
         default => __('Read Relaticle guides, comparisons and engineering posts on self-hosting, MCP, custom attributes and moving CRM records.'),
     }.($pageLabel !== null ? ' '.$pageLabel.'.' : '');
 
-    // Listings paginate, so page 2+ must self-canonicalise or a post reachable only
-    // from there has no canonical page pointing at it. Only `page` is carried over,
-    // so search and tracking params stay out. Search results are noindex,follow: they
-    // are an infinite, low-value URL space that should not be indexed.
     $searchQuery = request()->query('q');
-    $canonical = $currentPage > 1
-        ? url()->current().'?page='.$currentPage
-        : url()->current();
     $linkClass = 'font-medium text-gray-950 underline decoration-gray-300 underline-offset-4 hover:decoration-gray-950 dark:text-white dark:decoration-gray-600 dark:hover:decoration-white';
 @endphp
 
@@ -34,8 +27,8 @@
     :title="$title"
     :description="$description"
     :ogTitle="$title"
-    :canonical="$canonical"
-    :robots="$searchQuery ? 'noindex,follow' : null">
+    :canonical="LocalizedUrl::canonical()"
+    :robots="LocalizedUrl::isListingSearch() ? 'noindex,follow' : null">
     @push('header')
         <x-cloud::blog.feed-link />
     @endpush

@@ -144,6 +144,7 @@ final class ManagePasskeys extends BaseLivewireComponent
     public function deletePasskeyAction(): ConfirmIdentityAction
     {
         return ConfirmIdentityAction::make('deletePasskey')
+            ->label(__('profile.sections.passkeys.remove'))
             ->modalHeading(__('profile.sections.passkeys.remove_confirm_title'))
             ->modalDescription(__('profile.sections.passkeys.remove_confirm'))
             ->modalSubmitActionLabel(__('profile.sections.passkeys.remove'))
@@ -182,6 +183,7 @@ final class ManagePasskeys extends BaseLivewireComponent
 
         $this->loadPasskeys();
 
+        $this->dispatch('sign-in-methods:changed');
         $this->sendNotification(__('profile.notifications.passkey_removed.success'));
     }
 

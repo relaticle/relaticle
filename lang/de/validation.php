@@ -62,11 +62,13 @@ return [
         'members_ids_only' => ':name akzeptiert $in, $not_in oder $is_empty.',
         'stale_days' => 'stale_days erwartet {"$gte": <ganze Tage von 1 bis :max>}.',
         'assigned_to_me' => 'assigned_to_me erwartet {"$eq": true}.',
+        'no_won_stage' => 'Der Filter für offene Verkaufschancen braucht ein aktives Phasen-Attribut mit einer als gewonnen markierten Phase.',
         'relation_operator' => ':name unterstützt :operator nicht. Verwenden Sie $in, $not_in, $is_empty oder Bedingungen für den verknüpften Eintrag.',
         'node_object' => 'Jede Bedingung muss ein Objekt mit Feldbedingungen sein.',
         'logic_list' => ':keyword erwartet eine nicht leere Liste von Bedingungsobjekten.',
         'unknown_name' => 'Unbekannter Filter :name. Verwenden Sie einen von: :available.',
         'unknown_name_suggestion' => 'Unbekannter Filter :name. Meinten Sie :suggestion? Verwenden Sie einen von: :available.',
+        'custom_attribute_name' => ':name ist ein benutzerdefiniertes Attribut. Filtern Sie es unter custom_attributes: {"custom_attributes": {":name": {...}}}.',
         'not_object' => 'Der Filter muss ein Objekt sein.',
         'not_utf8' => 'Der Filter muss gültiges UTF-8 sein.',
         'body_not_object' => 'Der Anfragekörper muss ein JSON-Objekt sein.',
@@ -223,6 +225,7 @@ return [
     'uppercase' => ':Attribute muss in Großbuchstaben sein.',
     'url' => ':Attribute muss eine URL sein.',
     'uuid' => ':Attribute muss eine UUID sein.',
+    'without_web_link' => ':Attribute darf keinen Weblink enthalten.',
     'custom' => [
         'custom_fields' => [
             'prohibited' => 'custom_fields wurde umbenannt. Senden Sie Werte benutzerdefinierter Attribute als custom_attributes.',

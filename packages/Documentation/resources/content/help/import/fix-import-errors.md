@@ -2,7 +2,7 @@
 title: Fix import errors
 description: What each refused upload and flagged value means, how to correct or skip it on Review, and how to download the rows that failed.
 order: 4
-updated: "2026-12-06"
+updated: "2026-12-27"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
 ---
 
@@ -20,7 +20,7 @@ The message appears under the upload area.
 |---|---|
 | Maximum {{ fact:import.max_rows }} rows allowed. | Split the file into parts of up to {{ fact:import.max_rows }} rows and import each |
 | Row 2 is not UTF-8 text. In Excel, choose File > Save As > CSV UTF-8, then upload the file again. | Save the file as CSV UTF-8, as the message says, and upload it again |
-| CSV file has no data rows | Add rows under the column names |
+| The first row is read as column names, and this file has no rows below it. Add one record per row, then upload the file again. | Write the column names in the first row and one record per row below them |
 | CSV file is empty | The file has no column names. Export it again from its source |
 | Duplicate column names found. | Rename one of the columns that share a name |
 

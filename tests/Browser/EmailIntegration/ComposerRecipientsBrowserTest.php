@@ -236,7 +236,7 @@ it('keeps mass sending in reach on a phone by leaving the composer full screen',
         ->assertNoJavaScriptErrors();
 });
 
-it('stacks the mass send recipients under the compose column on a phone', function (): void {
+it('picks mass send recipients in a step of their own on a phone', function (): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -248,10 +248,34 @@ it('stacks the mass send recipients under the compose column on a phone', functi
         ->waitForText(__('filament/emails/composer.title'))
         ->click('label[for="composer-mass-send-toggle"]')
         ->waitForText(__('filament/emails/composer.title_mass_send'))
-        ->assertScript("document.querySelector('#email-composer-subject').getBoundingClientRect().width >= 260", true)
+        ->assertMissing('aside input[type="text"]')
         ->assertScript("document.querySelector('.email-composer-body-ctn').getBoundingClientRect().width >= 300", true)
-        ->assertScript("(() => { const aside = document.querySelector('aside').getBoundingClientRect(); const subject = document.querySelector('#email-composer-subject').getBoundingClientRect(); return aside.width === innerWidth && aside.top > subject.bottom; })()", true)
-        ->assertScript("(() => { const aside = document.querySelector('aside').getBoundingClientRect(); const footer = document.querySelector('#composer-mass-send-toggle').closest('.border-t').getBoundingClientRect(); return Math.abs(footer.top - aside.bottom) <= 2; })()", true)
+        ->click('[data-composer-window] .ei-composer-fields button:has-text("'.__('filament/emails/composer.mass_send.add_recipients').'")')
+        ->assertVisible('aside input[type="text"]')
+        ->assertScript("(() => { const step = document.querySelector('aside').getBoundingClientRect(); return step.width === innerWidth && step.height === innerHeight; })()", true)
+        ->click('aside button[aria-label="'.__('filament/panel.tables.views.back').'"]')
+        ->assertMissing('aside input[type="text"]')
+        ->assertVisible('#email-composer-subject')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps a minimized email open from page to page on a phone', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    connectSendingMailbox($user);
+
+    visitAs($user, "/app/{$workspace->slug}/email", 393, 852)
+        ->click(__('filament/concerns/email-compose.actions.compose.label'))
+        ->waitForText(__('filament/emails/composer.title'))
+        ->type('#email-composer-subject', 'Half-written plan')
+        ->click('[data-composer-window] button[aria-label="'.__('filament/emails/composer.actions.minimize').'"]')
+        ->assertVisible('[data-composer-window="minimized"]')
+        ->click('.fi-bottom-nav-item[data-tab="tasks"]')
+        ->assertPathIs("/app/{$workspace->slug}/tasks")
+        ->click('[data-composer-window="minimized"] .ei-composer-title')
+        ->assertValue('#email-composer-subject', 'Half-written plan')
         ->assertNoJavaScriptErrors();
 });
 

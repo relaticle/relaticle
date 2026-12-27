@@ -66,7 +66,7 @@
         <p class="mt-2 text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
     @enderror
 
-    <div class="mt-auto pt-6">
+    <div class="fi-onboarding-actions mt-auto pt-6">
         <x-filament::button type="submit" size="lg" class="w-full" wire:target="saveSharing">
             {{ __('filament/pages/workspaces.create_workspace.actions.continue') }}
         </x-filament::button>

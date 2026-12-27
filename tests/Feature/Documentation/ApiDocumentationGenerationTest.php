@@ -16,7 +16,6 @@ use App\Support\CustomAttributes\CustomAttributeOptionMap;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Symfony\Component\Yaml\Yaml;
@@ -91,7 +90,7 @@ it('generates the complete API documentation with company ownership fields', fun
         ->and($queryBody['page']['description'])->toBe($listParameters['page']['description']);
 
     $user = User::factory()->withPersonalWorkspace()->create();
-    Sanctum::actingAs($user);
+    actingWithToken($user);
 
     $entities = [
         'companies' => CrmEntity::Company,

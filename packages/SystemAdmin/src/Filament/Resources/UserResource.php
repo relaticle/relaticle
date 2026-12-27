@@ -97,8 +97,9 @@ final class UserResource extends Resource
                     ->dehydrated(fn (?string $state): bool => filled($state))
                     ->required(fn (string $operation): bool => $operation === 'create'),
                 Select::make('current_workspace_id')
+                    ->hiddenOn('create')
                     ->searchable()
-                    ->relationship('currentWorkspace', 'name'),
+                    ->relationship('currentWorkspace', 'name', fn (Builder $query, User $record): Builder => $query->whereKey($record->accessibleWorkspaceIds())),
                 Section::make('Notifications')
                     ->description('Overrides what this user receives. Mirrors their own notification settings page.')
                     ->schema(self::notificationPreferenceFields())

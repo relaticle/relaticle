@@ -224,7 +224,7 @@ final class EntityConfigurationData extends Data
 
     public function getFeatures(): array
     {
-        return $this->features?->map(fn (EntityFeature $f) => $f->value)->all() ?? [];
+        return $this->features?->map(fn (EntityFeature $f): string => $f->value)->all() ?? [];
     }
 
     public function getPriority(): int

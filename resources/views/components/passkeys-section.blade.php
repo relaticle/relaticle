@@ -18,6 +18,7 @@
                     await new Promise((resolve) => setTimeout(resolve, 600));
 
                     $wire.loadPasskeys();
+                    $wire.$dispatch('sign-in-methods:changed');
                     $wire.call('unmountAction');
                 } catch (e) {
                     this.stopProcessing();

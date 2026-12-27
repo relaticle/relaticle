@@ -1,4 +1,6 @@
 <div class="fi-filter-pop fi-filter-pop-picker" x-anchor.bottom-start.offset.6.fixed="$el.parentElement" data-pop data-sheet x-bind:data-open="isOpen({{ $id }}, 'field')" x-on:keydown="navigate($event)">
+    @include('filament.app.sheet-bar', ['title' => __('filament/panel.tables.filters.add'), 'backWhen' => 'canGoBack()'])
+
     <label class="fi-filter-find">
         <x-filament::icon icon="lucide-search" />
         <input
@@ -10,6 +12,20 @@
             x-on:keydown.enter.prevent="pickFirst()"
         />
     </label>
+@unless ($forChip)
+    <template x-if="find.trim() === '' && filterCount() > 0">
+        <div class="fi-phone-filters-on sm:hidden" role="group" aria-label="{{ __('filament/panel.phone.filters_on') }}">
+            <template x-for="chip in chips.filter((chip) => complete(chip))" x-bind:key="chip.id">
+                <button type="button" class="fi-filter-item" data-pop-item data-filter-on x-on:click="step(chip.id, conditionOf(chip).takesValue ? 'val' : 'cond')">
+                    <x-filament::icon icon="lucide-check" />
+                    <span class="truncate" x-text="label(chip)"></span>
+                    <x-filament::icon icon="lucide-chevron-right" class="ms-auto" />
+                </button>
+            </template>
+            <div class="fi-filter-rule" aria-hidden="true"></div>
+        </div>
+    </template>
+@endunless
     <div role="listbox" x-bind:aria-label="@js($label){{ $forChip ? ".replace(':chip', () => label(chip))" : '' }}">
         <template x-for="field in matchingFields()" x-bind:key="field.key">
             <button

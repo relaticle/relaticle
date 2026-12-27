@@ -18,7 +18,6 @@ use App\Support\ActivityLog\RelationChangeLog;
 use App\Support\ActivityLog\RequestActivityBatch;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
-use Laravel\Sanctum\Sanctum;
 
 mutates(RelationChangeLog::class);
 mutates(LogsRelationChanges::class);
@@ -28,7 +27,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create(['name' => 'John']);
     $this->workspace = $this->user->personalWorkspace();
     $this->actingAs($this->user);
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     Filament::setTenant($this->workspace);
 
     $this->acme = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Old']);

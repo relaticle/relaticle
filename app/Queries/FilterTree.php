@@ -60,7 +60,7 @@ final readonly class FilterTree
             throw FilterErrors::at('filter', __('validation.filter.not_utf8'));
         }
 
-        $conditions = self::walk($filter, EntityFilters::definitions($entity), 'filter', 0, 0);
+        $conditions = self::walk($filter, $entity, 'filter', 0, 0);
 
         if ($conditions > self::MAX_CONDITIONS) {
             throw FilterErrors::at('filter', __('validation.filter.too_many_conditions', ['max' => self::MAX_CONDITIONS, 'count' => $conditions]));
@@ -90,9 +90,23 @@ final readonly class FilterTree
      */
     public static function customAttributeCodes(array $filter): array
     {
-        // A relation key is not walked: its custom_attributes name another entity's codes.
-        $customAttributes = $filter['custom_attributes'] ?? null;
-        $codes = is_array($customAttributes) ? array_map(strval(...), array_keys($customAttributes)) : [];
+        $codes = [];
+
+        foreach (self::conditions($filter, 'custom_attributes') as $attributes) {
+            array_push($codes, ...array_map(strval(...), array_keys($attributes)));
+        }
+
+        return $codes;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $filter
+     * @return list<array<array-key, mixed>>
+     */
+    public static function conditions(array $filter, string $name): array
+    {
+        // Only logic branches refer to this entity. Relation branches describe another record.
+        $conditions = is_array($filter[$name] ?? null) ? [$filter[$name]] : [];
 
         foreach (LogicFilter::KEYWORDS as $keyword) {
             $value = $filter[$keyword] ?? null;
@@ -103,12 +117,12 @@ final readonly class FilterTree
 
             foreach (array_is_list($value) ? $value : [$value] as $branch) {
                 if (is_array($branch)) {
-                    array_push($codes, ...self::customAttributeCodes($branch));
+                    array_push($conditions, ...self::conditions($branch, $name));
                 }
             }
         }
 
-        return $codes;
+        return $conditions;
     }
 
     /**
@@ -122,14 +136,14 @@ final readonly class FilterTree
 
     /**
      * @param  array<array-key, mixed>  $node
-     * @param  array<string, FilterDefinition>  $definitions
      */
-    private static function walk(array $node, array $definitions, string $path, int $depth, int $hops): int
+    private static function walk(array $node, CrmEntity $entity, string $path, int $depth, int $hops): int
     {
         if ($node === []) {
             throw FilterErrors::at($path, __('validation.filter.empty_node', ['name' => $path]));
         }
 
+        $definitions = EntityFilters::definitions($entity);
         $conditions = 0;
 
         foreach ($node as $name => $value) {
@@ -137,7 +151,7 @@ final readonly class FilterTree
             $child = "{$path}.{$name}";
 
             if (in_array($name, LogicFilter::KEYWORDS, true)) {
-                $conditions += self::walkLogic($name, $value, $definitions, $child, $depth, $hops);
+                $conditions += self::walkLogic($name, $value, $entity, $child, $depth, $hops);
 
                 continue;
             }
@@ -150,6 +164,10 @@ final readonly class FilterTree
                 $conditions += self::walkCustomAttributes($value, $child, $path === 'filter');
 
                 continue;
+            }
+
+            if (! isset($definitions[$name]) && self::isFilterableBuiltInAttribute($entity, $name)) {
+                throw FilterErrors::at($child, __('validation.filter.custom_attribute_name', ['name' => $name]));
             }
 
             $definition = $definitions[$name] ?? throw FilterErrors::unknownName(
@@ -174,10 +192,18 @@ final readonly class FilterTree
         return $conditions;
     }
 
-    /**
-     * @param  array<string, FilterDefinition>  $definitions
-     */
-    private static function walkLogic(string $keyword, mixed $value, array $definitions, string $path, int $depth, int $hops): int
+    private static function isFilterableBuiltInAttribute(CrmEntity $entity, string $name): bool
+    {
+        foreach ($entity->customAttributeFields()::cases() as $field) {
+            if ($field->value === $name) {
+                return CustomAttributeFilterSchema::operatorsForType($field->getFieldType()) !== [];
+            }
+        }
+
+        return false;
+    }
+
+    private static function walkLogic(string $keyword, mixed $value, CrmEntity $entity, string $path, int $depth, int $hops): int
     {
         if ($depth + 1 > self::MAX_LOGIC_DEPTH) {
             throw FilterErrors::at($path, __('validation.filter.too_deep', ['max' => self::MAX_LOGIC_DEPTH]));
@@ -192,7 +218,7 @@ final readonly class FilterTree
         $conditions = 0;
 
         foreach ($branches as $index => $branch) {
-            $conditions += self::walk(is_array($branch) ? $branch : [], $definitions, $keyword === '$not' ? $path : "{$path}.{$index}", $depth + 1, $hops);
+            $conditions += self::walk(is_array($branch) ? $branch : [], $entity, $keyword === '$not' ? $path : "{$path}.{$index}", $depth + 1, $hops);
         }
 
         return $conditions;
@@ -232,7 +258,7 @@ final readonly class FilterTree
             return $conditions;
         }
 
-        return $conditions + self::walk($nested, EntityFilters::definitions($definition->related), $path, $depth, $hops + 1);
+        return $conditions + self::walk($nested, $definition->related, $path, $depth, $hops + 1);
     }
 
     private static function walkCustomAttributes(mixed $value, string $path, bool $topLevel): int

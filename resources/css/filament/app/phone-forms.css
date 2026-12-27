@@ -1,0 +1,311 @@
+/* Forms on a phone. A form fills the visible screen, so its main button sits on the keyboard, and a field is 48px tall. */
+@media (width < 40rem) {
+    .fi-modal > .fi-modal-window-ctn {
+        inset-block: var(--visible-top, 0px) var(--keyboard-height, 0px);
+        min-height: 0;
+    }
+
+    .fi-modal:is(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+        height: calc(100dvh - var(--visible-top, 0px) - var(--keyboard-height, 0px));
+        scroll-padding-block: 5rem 6.5rem;
+    }
+
+    .fi-modal:not(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+        max-height: calc(90dvh - var(--visible-top, 0px) - var(--keyboard-height, 0px));
+    }
+
+    .fi-modal:not(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window.fi-modal-window-fills-phone {
+        height: calc(100dvh - var(--visible-top, 0px) - var(--keyboard-height, 0px));
+        max-height: none;
+        padding-bottom: 0;
+        border-radius: 0;
+    }
+
+    .fi-modal-window .fi-modal-footer-actions > .fi-btn {
+        @apply min-h-11 text-base;
+    }
+
+    .fi-modal:not(.fi-modal-slide-over, .fi-width-screen) .fi-modal-footer:not(.fi-align-center) > .fi-modal-footer-actions > .fi-btn {
+        @apply flex-auto;
+    }
+
+    .fi-modal.fi-modal-slide-over > .fi-modal-window-ctn > .fi-modal-window {
+        & > :is(.fi-modal-header, .fi-modal-content, .fi-modal-footer) {
+            @apply px-4;
+        }
+
+        & > .fi-modal-header .fi-modal-heading {
+            @apply text-base/6;
+        }
+
+        & > .fi-modal-content > .fi-sc,
+        & > .fi-modal-content > form > .fi-sc {
+            @apply gap-5;
+        }
+
+        & > .fi-modal-footer {
+            @apply pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))];
+
+            & > .fi-modal-footer-actions {
+                @apply flex-nowrap gap-2;
+
+                & > .fi-btn {
+                    @apply min-h-12 min-w-0 shrink-0 rounded-xl;
+                }
+
+                & > .fi-btn:first-child {
+                    @apply flex-1;
+                }
+            }
+        }
+
+        /* Close already sits at the top, so the row below holds only what saves. */
+        &.fi-modal-window-has-close-btn > .fi-modal-footer [x-on\:click='close()']:not(:only-child) {
+            @apply hidden;
+        }
+    }
+
+    .fi-fo-field .fi-input-wrp {
+        @apply min-h-12;
+
+        & :is(input.fi-input, select.fi-select-input, .fi-select-input-btn, .fi-fo-date-time-picker-display-text-input) {
+            @apply min-h-12 py-2.5 text-base;
+        }
+
+        &:is(.fi-fo-multi-value-input, .fi-fo-phone-input) :is([x-ref='trigger'], [x-ref^='countryTrigger']) {
+            @apply min-h-12;
+
+            & :is(a, span) {
+                @apply text-base;
+            }
+
+            /* The whole field opens its list, so an address here is text and not a link to the mail app. */
+            & a {
+                @apply pointer-events-none max-w-full text-inherit no-underline;
+            }
+
+            & div:has(> a) {
+                @apply min-w-0;
+
+                & > button {
+                    @apply hidden;
+                }
+            }
+        }
+
+        & .fi-select-input-ctn-multiple {
+            @apply flex min-h-12 items-center text-base;
+
+            & .fi-badge {
+                @apply h-8 text-sm;
+            }
+        }
+
+        & > .fi-input-wrp-suffix .fi-icon-btn {
+            @apply size-11;
+        }
+
+        & .fi-select-input-value-remove-btn {
+            @apply end-7 size-11;
+            mask-size: 1rem;
+        }
+
+        & .fi-linked-records-field {
+            @apply min-h-12 py-2 text-base;
+        }
+
+        & .fi-linked-records-field .fi-linked-records-chip {
+            @apply h-8 text-sm;
+        }
+    }
+
+    .fi-fo-field input[type='number'] {
+        appearance: textfield;
+
+        &::-webkit-inner-spin-button {
+            appearance: none;
+        }
+    }
+
+    .fi-fo-field textarea {
+        @apply text-base;
+    }
+
+    /* The whole row flips a switch, because its name is the switch's own label. */
+    .fi-fo-field:has(> .fi-fo-field-content-col > .fi-fo-field-content-ctn > .fi-fo-field-content > .fi-toggle) {
+        @apply grid-cols-[minmax(0,1fr)_auto] items-center;
+
+        & .fi-fo-field-label {
+            @apply min-h-12 items-center;
+        }
+    }
+
+    .fi-fo-field-label:has(> :is(.fi-toggle, .fi-checkbox-input)) {
+        @apply min-h-12 items-center;
+
+        & > * {
+            @apply mt-0;
+        }
+    }
+
+    /* A lone checkbox sits at the end of its row, and the whole row ticks it. */
+    .fi-fo-field:has(> .fi-fo-field-content-col > .fi-checkbox-input) {
+        @apply grid-cols-[minmax(0,1fr)_auto] items-center;
+
+        & .fi-fo-field-label {
+            @apply min-h-12 items-center;
+        }
+    }
+
+    .fi-fo-field :is(.fi-checkbox-input, .fi-radio-input) {
+        @apply size-5;
+    }
+
+    .fi-fo-field .fi-radio-input {
+        @apply rounded-full;
+    }
+
+    .fi-fo-field :is(.fi-fo-checkbox-list-options, .fi-fo-radio) {
+        @apply mt-0! gap-0;
+    }
+
+    .fi-fo-field .fi-fo-checkbox-list-option-ctn {
+        @apply pt-0!;
+    }
+
+    .fi-fo-field :is(.fi-fo-checkbox-list-option, .fi-fo-radio-label) {
+        @apply min-h-11 items-center pt-0!;
+
+        & > * {
+            @apply mt-0! text-base;
+        }
+    }
+
+    .fi-fo-toggle-buttons-btn-ctn > .fi-btn {
+        @apply min-h-11 text-base;
+    }
+
+    .fi-fo-tags-input .fi-badge {
+        @apply h-9 text-sm;
+
+        & .fi-badge-label-ctn {
+            @apply self-center;
+        }
+
+        & .fi-badge-delete-btn {
+            @apply -me-2 flex size-11 items-center justify-center;
+        }
+    }
+
+    /* The phone's own date picker lies over the field, which still shows the date as the rest of the app writes it. */
+    .fi-fo-date-time-picker .fi-async-component-content {
+        @apply relative;
+    }
+
+    .fi-phone-date {
+        @apply absolute inset-0 size-full cursor-pointer opacity-0;
+    }
+
+    .fi-fo-rich-editor-toolbar {
+        @apply flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:none];
+    }
+
+    .fi-fo-rich-editor-toolbar-group {
+        @apply shrink-0 flex-nowrap;
+    }
+
+    .fi-fo-rich-editor-tool {
+        @apply size-11 shrink-0;
+    }
+
+    .fi-slash-menu-item {
+        @apply min-h-11;
+    }
+
+    .fi-slash-menu-item-label {
+        @apply text-base;
+    }
+}
+
+/* A field's own picker. It opens as the same bottom sheet as a menu, tall when it can be searched, so the list holds still while it narrows. */
+[data-sheet] {
+    @media (width < 40rem) {
+        bottom: var(--keyboard-height, 0px) !important;
+        max-height: calc(85dvh - var(--visible-top, 0px) - var(--keyboard-height, 0px)) !important;
+
+        &:has([data-sheet-search], .fi-select-input-search-ctn, .fi-linked-records-search) {
+            height: calc(85dvh - var(--visible-top, 0px) - var(--keyboard-height, 0px));
+        }
+
+        & :is([data-sheet-search], .fi-select-input-search-ctn, .fi-linked-records-search) {
+            @apply sticky top-13 z-10 -mx-2 min-h-12 border-b border-gray-100 bg-white px-4 dark:border-white/5 dark:bg-gray-900;
+        }
+
+        & .fi-select-input-search-ctn .fi-input {
+            @apply min-h-12 px-1;
+        }
+
+        & .fi-linked-records-panel-body,
+        & .fi-linked-records-list,
+        & [data-sheet-list] {
+            @apply max-h-none overflow-visible;
+        }
+
+        & .fi-linked-records-selected {
+            @apply max-h-none gap-2 px-2;
+        }
+
+        & .fi-linked-records-selected .fi-linked-records-chip {
+            @apply h-11 pe-0 text-sm;
+        }
+
+        & .fi-linked-records-remove {
+            @apply size-11;
+        }
+
+        & .fi-linked-records-option,
+        & [data-sheet-list] [role='option'] {
+            @apply min-h-12 text-base;
+        }
+
+        & [data-sheet-list] [role='option'] span {
+            @apply text-base;
+        }
+
+        & .fi-linked-records-option-hint {
+            @apply text-sm;
+        }
+
+        & [data-sheet-row] {
+            @apply min-h-12 py-0;
+
+            & a {
+                @apply text-base;
+            }
+
+            & button {
+                @apply static flex size-11 items-center justify-center bg-none opacity-100;
+            }
+        }
+    }
+}
+
+.fi-discard {
+    @apply fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-none rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-gray-950 shadow-xl backdrop:bg-gray-950/50 dark:bg-gray-900 dark:text-white dark:ring-1 dark:ring-white/20;
+
+    & form {
+        @apply grid gap-2;
+    }
+
+    & h2 {
+        @apply text-base/6 font-semibold;
+    }
+
+    & p {
+        @apply mb-3 text-sm text-gray-500 dark:text-gray-400;
+    }
+
+    & .fi-btn {
+        @apply min-h-12 rounded-xl text-base;
+    }
+}

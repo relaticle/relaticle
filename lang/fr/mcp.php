@@ -24,13 +24,11 @@ return [
             'personal' => 'Personnel',
             'paused' => 'En pause. Abonnez-vous pour vous connecter',
             'all_paused' => 'Tous les espaces de travail de ce compte sont en pause. Abonnez-vous à une offre Cloud avant de vous connecter. Un connecteur autorisé sur un espace de travail en pause ne peut lire ni écrire aucune donnée.',
-            'none' => [
-                'heading' => 'Vous n\'appartenez à aucun espace de travail.',
-                'description' => 'Créez ou rejoignez un espace de travail dans Relaticle avant d\'autoriser ce connecteur.',
-            ],
         ],
 
         'permissions' => [
+            'records' => 'Fiches',
+            'email' => 'E-mail',
             'heading' => ':client pourra',
             'read' => 'Lire et rechercher vos enregistrements',
             'write' => 'Les créer et les modifier',

@@ -26,6 +26,7 @@ return [
         'position' => ':position de :total en :label',
     ],
     'overview' => [
+        'opportunities' => 'Oportunidades',
         'label' => 'Resumen',
         'highlights' => 'Destacados',
         'activity' => 'Actividad',
@@ -65,4 +66,20 @@ return [
     'show_all' => 'Ver todo',
     'show_less' => 'Ver menos',
     'resize_details' => 'Cambiar el tamaño del panel de detalles',
+    'phone' => [
+        'email' => 'Correo',
+        'note' => 'Nota',
+        'task' => 'Tarea',
+        'call' => 'Llamar',
+        'autofill' => 'Rellenar',
+        'move' => 'Mover',
+        'edit' => 'Editar',
+        'all_details' => 'Ver y editar todos los detalles',
+        'read_details' => 'Ver todos los detalles',
+        'next_task' => 'Próxima tarea',
+        'more' => 'Más acciones',
+        'ask' => 'Preguntar a :name sobre esto',
+        'complete' => 'Marcar «:name» como completada',
+        'deleted' => 'Este registro está eliminado.',
+    ],
 ];

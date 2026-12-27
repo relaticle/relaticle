@@ -120,12 +120,16 @@ it('clears a value from the menu and shows the change in the table', function ()
         ->assertNoJavaScriptErrors();
 });
 
-it('opens the value menu on a long press at a phone width and takes the next tap', function (): void {
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/people", 390, 844);
+it('opens the value menu on a long press in the details of a record on a phone and takes the next tap', function (): void {
+    $person = People::query()->withoutGlobalScopes()->where('name', 'Nora Reyes')->sole();
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/people/{$person->getKey()}", 390, 844)
+        ->click('.fi-phone-details-link')
+        ->assertVisible('.fi-record-details-sheet[data-open]')
+        ->wait(0.5);
 
     $page->script(<<<'JS'
         (() => {
-            const value = document.querySelector('[class~="fi-ta-cell-custom-attributes.job-title"] [data-value-menu]');
+            const value = [...document.querySelectorAll('.fi-record-details-sheet [data-value-menu]')].find((element) => element.innerText.includes('Advisor'));
             const box = value.getBoundingClientRect();
             return value.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', clientX: box.left + 4, clientY: box.top + 4 }));
         })()
@@ -137,7 +141,7 @@ it('opens the value menu on a long press at a phone width and takes the next tap
 
     $page->script(<<<'JS'
         (() => {
-            const value = document.querySelector('[class~="fi-ta-cell-custom-attributes.job-title"] [data-value-menu]');
+            const value = [...document.querySelectorAll('.fi-record-details-sheet [data-value-menu]')].find((element) => element.innerText.includes('Advisor'));
             return value.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
         })()
         JS);

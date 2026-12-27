@@ -14,12 +14,15 @@ use Relaticle\Cloud\Docs\Support\LlmsTxt;
 use Relaticle\Cloud\Marketing\Http\Controllers\ComparisonController;
 use Relaticle\Cloud\Marketing\Http\Controllers\HomeController;
 use Relaticle\Cloud\Marketing\Http\Middleware\AddVaryAcceptHeader;
+use Relaticle\Cloud\Marketing\Http\Middleware\CanonicalizeMarkdownResponse;
+use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Support\DocMarkdown;
 use Relaticle\Documentation\Support\DocPage;
 use Relaticle\Documentation\Support\DocsRepository;
 use Relaticle\Documentation\Support\DocUrl;
+use Relaticle\Ink\Models\Post;
 
-mutates(DocumentationController::class, HelpController::class, DocResponder::class, DocMarkdown::class, HomeController::class, ComparisonController::class, AddVaryAcceptHeader::class, DetectsPublicMarkdownRequest::class);
+mutates(DocumentationController::class, HelpController::class, DocResponder::class, DocMarkdown::class, HomeController::class, ComparisonController::class, AddVaryAcceptHeader::class, CanonicalizeMarkdownResponse::class, LocalizedUrl::class, DetectsPublicMarkdownRequest::class);
 
 it('serves every page as markdown from its source', function (string $locale): void {
     $pages = app(DocsRepository::class)->pages($locale);
@@ -252,4 +255,34 @@ it('declares Vary: Accept on both variants of a content-negotiated route', funct
 
     expect($htmlVary)->toContain('Accept')
         ->and($markdownVary)->toContain('Accept');
+});
+
+it('lets ai crawlers index a public page and names its html url as canonical', function (string $path, string $canonical): void {
+    Http::fake(['api.github.com/*' => Http::response(['stargazers_count' => 42], 200)]);
+    Post::factory()->published()->count(config('ink.per_page') + 1)->create();
+    Post::factory()->published()->create(['slug' => 'crawled-post']);
+
+    foreach (['fresh', 'cached'] as $reply) {
+        $this->get($path, ['Accept' => '*/*', 'User-Agent' => 'Mozilla/5.0 (compatible; GPTBot/1.2)'])
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/markdown; charset=UTF-8')
+            ->assertHeaderMissing('X-Robots-Tag')
+            ->assertHeader('Link', '<'.url($canonical).'>; rel="canonical"');
+    }
+})->with([
+    'homepage' => ['/', '/'],
+    'pricing with tracking' => ['/pricing?utm_source=ai&page=2', '/pricing'],
+    'md suffix' => ['/pricing.md', '/pricing'],
+    'german alternative' => ['/de/alternatives/attio', '/de/alternatives/attio'],
+    'blog post' => ['/blog/crawled-post', '/blog/crawled-post'],
+    'second blog page' => ['/blog?page=2&utm_source=ai', '/blog?page=2'],
+]);
+
+it('keeps blog search results out of search in markdown', function (): void {
+    foreach (['fresh', 'cached'] as $reply) {
+        $this->get('/blog?q=laravel', ['User-Agent' => 'Mozilla/5.0 (compatible; GPTBot/1.2)'])
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/markdown; charset=UTF-8')
+            ->assertHeader('X-Robots-Tag', 'noindex');
+    }
 });

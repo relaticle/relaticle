@@ -26,7 +26,7 @@
         @endif
 
         <span class="pointer-events-none relative min-w-0 flex-1">
-            <span class="block truncate text-sm leading-6">
+            <span class="block break-words text-sm leading-6 sm:truncate">
                 <span class="text-gray-500 dark:text-gray-400">{{ $step['followUpLabel'] }}</span>
                 <span class="font-semibold text-gray-900 dark:text-white">{{ $lineName }}</span>
             </span>

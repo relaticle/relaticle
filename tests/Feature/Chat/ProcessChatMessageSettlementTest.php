@@ -7,7 +7,6 @@ use App\Features\Billing;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\SelfHostedEntitlements;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -22,6 +21,7 @@ use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\Chat\Services\ModelRegistry;
+use Relaticle\Chat\Support\TurnPresence;
 use Relaticle\Chat\Support\WebSources;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Tests\Helpers\AnthropicSse;
@@ -284,7 +284,8 @@ it('writes no ledger rows when a self-hosted turn is cancelled', function (): vo
 
     AnthropicSse::fake(AnthropicSse::reply('Three deals.', 'claude-opus-5-20260301'));
     Queue::fake();
-    Cache::put('chat:cancel:c-sh-cancel', true);
+    TurnPresence::begin('c-sh-cancel', turnId: $turnId, message: 'How is my pipeline?');
+    TurnPresence::requestStop('c-sh-cancel');
 
     (new ProcessChatMessage(
         user: $user, workspace: $workspace, message: 'How is my pipeline?', conversationId: 'c-sh-cancel',
@@ -345,7 +346,8 @@ it('records a cancelled turn on the model it streamed and still charges one cred
 
     AnthropicSse::fake(AnthropicSse::reply('Three deals.', 'claude-opus-5-20260301'));
     Queue::fake();
-    Cache::put('chat:cancel:c-6', true);
+    TurnPresence::begin('c-6', turnId: $turnId, message: 'How is my pipeline?');
+    TurnPresence::requestStop('c-6');
 
     (new ProcessChatMessage(
         user: $user, workspace: $workspace, message: 'How is my pipeline?', conversationId: 'c-6',
@@ -497,7 +499,7 @@ it('refunds a turn that ends with no text and no tool call and stores an acknowl
         turnId: $turnId,
     ))->handle(resolve(CreditService::class));
 
-    $acknowledgement = __('Noted. Go on, or ask me a question.');
+    $acknowledgement = __('This reply came back empty, so nothing was changed. Ask again, or carry on.');
 
     $resolution = AiCreditTransaction::query()
         ->where('workspace_id', $workspace->getKey())
@@ -755,10 +757,10 @@ it('refunds a blank turn and stores copy chosen by how the model stopped', funct
         ->and(json_decode((string) $assistant->steps, true)[0]['content'])->toBe($expected)
         ->and(json_decode((string) $assistant->document, true)['content'][0]['content'][0]['text'])->toBe($expected);
 })->with([
-    'whitespace-only reply' => ["\n", 'end_turn', 'Noted. Go on, or ask me a question.'],
+    'whitespace-only reply' => ["\n", 'end_turn', 'This reply came back empty, so nothing was changed. Ask again, or carry on.'],
     'ran out of room' => ['', 'max_tokens', 'This reply ran out of room before it said anything. Ask again, or ask for a shorter answer.'],
     'declined by the model' => ['', 'refusal', 'The model declined to answer this. Try rephrasing your request.'],
-    'unrecognised stop reason' => ['', 'something_new', 'Noted. Go on, or ask me a question.'],
+    'unrecognised stop reason' => ['', 'something_new', 'This reply came back empty, so nothing was changed. Ask again, or carry on.'],
 ]);
 
 it('lists the pages a web research reply cited as its sources', function (): void {

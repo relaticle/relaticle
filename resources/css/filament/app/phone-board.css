@@ -1,0 +1,193 @@
+/* The board on a phone: every stage in one list, under a heading that stays while its rows scroll by. */
+.fi-phone-board {
+    @apply pb-4 sm:hidden;
+}
+
+@media (width < 40rem) {
+    /* The page scrolls, not a box inside it, or the headings would have nothing to stick to. */
+    .fi-app-layout .fi-main:has(.fi-board-header),
+    .fi-page:has(.fi-board-header),
+    .fi-page:has(.fi-board-header) :is(.fi-page-header-main-ctn, .fi-page-main, .fi-page-content, .fi-page-content > div, .ff-page, .ff-board) {
+        @apply block h-auto max-h-none min-h-0 overflow-visible;
+    }
+
+    .fi-board-layout-toggles {
+        @apply hidden!;
+    }
+
+    .fi-page .fi-board-header .fi-board-bar-row {
+        @apply gap-0 border-b-0 pe-0;
+    }
+
+    /* The columns are for wide screens. Each stage's own menu still opens from here as a sheet, so they are out of sight, not gone. */
+    .ff-board-body {
+        @apply invisible absolute size-0 overflow-hidden;
+
+        & :is(.ff-tray, .ff-cell, .ff-lane-header, .ff-column-actions, .ff-add-column, .ff-lanes-more) {
+            @apply hidden!;
+        }
+
+        & .ff-column-menu .fi-dropdown-panel {
+            @apply visible;
+        }
+    }
+}
+
+.fi-phone-stage-header {
+    @apply sticky top-13 z-2 flex h-[calc(2.75rem+1px)] items-center border-b border-(--border-subtle) bg-gray-50 pe-1 dark:bg-gray-900;
+}
+
+.fi-phone-stage-heading {
+    @apply h-full min-w-0 flex-1;
+}
+
+.fi-phone-stage-toggle {
+    @apply flex size-full items-center gap-2 ps-4 text-start text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset;
+}
+
+.fi-phone-stage-dot {
+    @apply inline-block size-2 shrink-0 rounded-full bg-(--color-500,var(--color-gray-400));
+}
+
+.fi-phone-stage-avatar {
+    @apply size-5 shrink-0 rounded-full;
+}
+
+.fi-phone-stage-name {
+    @apply min-w-0 truncate font-semibold text-gray-950 dark:text-white;
+}
+
+.fi-phone-stage-count {
+    @apply shrink-0 text-gray-500 tabular-nums dark:text-gray-400;
+}
+
+.fi-phone-stage-chevron {
+    @apply size-4 shrink-0 text-gray-400 transition-transform motion-reduce:transition-none dark:text-gray-500;
+
+    [aria-expanded='false'] > & {
+        @apply -rotate-90;
+    }
+}
+
+.fi-phone-stage-sum {
+    @apply ms-auto shrink-0 ps-2 pe-2 text-gray-600 tabular-nums dark:text-gray-300;
+
+    .fi-phone-stage-header:not(:has(.fi-phone-deal-more)) & {
+        @apply pe-3;
+    }
+}
+
+.fi-phone-stage-rows[data-cut] > .fi-phone-deal:nth-of-type(n + 6) {
+    @apply hidden;
+}
+
+.fi-phone-deal {
+    @apply relative flex min-h-16 items-center pe-1 after:absolute after:end-0 after:bottom-0 after:start-4 after:h-px after:bg-(--border-subtle) after:content-[''] aria-busy:opacity-50;
+}
+
+.fi-phone-deal-open {
+    @apply grid min-h-16 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 py-2.5 ps-4 pe-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset;
+
+    &:is(a, button) {
+        @apply active:bg-gray-100 dark:active:bg-white/5;
+    }
+}
+
+/* Compact cards have a title only, so a row needs one line. */
+.fi-page:has(.fi-board-header[data-board-card-size='compact']) :is(.fi-phone-deal, .fi-phone-deal-open) {
+    @apply min-h-12;
+}
+
+.fi-phone-deal-title {
+    @apply col-start-1 truncate text-base/6 font-medium text-gray-950 dark:text-white;
+}
+
+.fi-phone-deal-details {
+    @apply col-start-1 truncate text-sm/5 text-gray-500 dark:text-gray-400;
+
+    & > span + span::before {
+        @apply ms-0.5 me-1.5 content-['·'];
+    }
+
+    & .fi-phone-stage-dot {
+        @apply me-1.5 align-middle;
+    }
+}
+
+.fi-phone-deal-end {
+    @apply col-start-2 row-span-2 row-start-1 text-sm text-gray-600 tabular-nums dark:text-gray-300;
+}
+
+.fi-phone-late {
+    @apply text-danger-600 dark:text-danger-400;
+}
+
+.fi-phone-deal-more {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-lg text-gray-500 outline-none active:bg-gray-100 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:active:bg-white/5;
+
+    & > svg {
+        @apply size-5;
+    }
+}
+
+.fi-phone-show-all {
+    @apply flex h-12 w-full items-center border-b border-(--border-subtle) px-4 text-sm font-medium text-primary-600 outline-none active:bg-gray-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset dark:text-primary-400 dark:active:bg-white/5;
+}
+
+.fi-phone-add-stage {
+    @apply flex h-12 items-center gap-2 ps-4 pe-2 text-gray-500 dark:text-gray-400;
+
+    & > svg {
+        @apply size-5 shrink-0;
+    }
+
+    & > input {
+        @apply h-11 min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-gray-950 outline-none placeholder:text-gray-500 focus:ring-0 dark:text-white dark:placeholder:text-gray-400;
+    }
+
+    & > input:placeholder-shown + button {
+        @apply invisible;
+    }
+}
+
+.fi-phone-add-stage-error {
+    @apply px-4 text-sm text-danger-600 dark:text-danger-400;
+}
+
+.fi-phone-divided {
+    @apply mt-1 border-t border-(--border-subtle);
+}
+
+.fi-phone-layouts {
+    @apply mx-3 mb-2 grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-gray-100 p-1 dark:bg-white/5;
+}
+
+.fi-phone-layout {
+    @apply flex h-11 min-w-0 items-center justify-center truncate rounded-lg px-2 text-sm font-medium text-gray-600 outline-none focus-visible:ring-2 focus-visible:ring-primary-500 aria-[current]:bg-white aria-[current]:text-gray-950 aria-[current]:shadow-sm dark:text-gray-300 dark:aria-[current]:bg-gray-700 dark:aria-[current]:text-white;
+}
+
+@media (width < 40rem) {
+    .fi-board-stage-menu {
+        @apply pb-2;
+
+        & [data-stage-add-card] {
+            @apply px-1;
+        }
+
+        & [data-stage-edit] > div:first-child {
+            @apply h-12 rounded-xl;
+        }
+
+        & [data-stage-color-trigger] {
+            @apply relative size-5 after:absolute after:-inset-3 after:content-[''];
+        }
+
+        & [data-stage-name-input] {
+            @apply h-full text-base;
+        }
+
+        & .fi-board-switch-row {
+            @apply min-h-12 px-3 text-base;
+        }
+    }
+}

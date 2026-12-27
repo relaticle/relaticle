@@ -1,0 +1,93 @@
+/* Rela on a phone. The chat ends at the keyboard, and everything it draws can be tapped. */
+@media (width < 40rem) {
+    /* Label over value, so a long label and two 44px buttons both fit beside a value on a 320px screen. */
+    .chat-block-elevated .chat-field {
+        @apply grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-0;
+    }
+
+    .chat-block-elevated .chat-field-label {
+        @apply col-start-1 row-start-1 w-auto self-end pt-1.5 pb-0;
+    }
+
+    .chat-block-elevated .chat-field-main {
+        @apply col-start-1 row-start-2 self-start;
+    }
+
+    .chat-block-elevated .chat-field-value {
+        @apply pt-0 pb-1.5;
+    }
+
+    .chat-block-elevated .chat-field > button {
+        @apply row-span-2 row-start-1;
+    }
+
+    /* A field that cannot be left out keeps its pencil in the pencils' column. */
+    .chat-block-elevated .chat-field-main + button:last-child:not([wire\:click^='toggleField']) {
+        @apply me-11;
+    }
+
+    .chat-block-elevated .chat-field-editor {
+        @apply col-span-full row-start-2 pt-1.5 pb-3;
+    }
+
+    /* Both decisions are off until the field is saved, and the keyboard needs their room for Save. */
+    html[data-typing] .chat-block-elevated:has(.chat-field-editor) > .chat-block-footer {
+        @apply hidden;
+    }
+
+    .chat-block-elevated > .chat-block-footer > div {
+        @apply w-full;
+
+        & > .chat-button {
+            @apply px-3 text-base whitespace-nowrap max-[22.5rem]:text-sm;
+        }
+
+        & > .chat-button:last-child {
+            @apply flex-1 justify-center;
+        }
+    }
+
+    [data-record-field-row] .chat-field {
+        @apply min-h-11 items-center;
+    }
+
+    .chat-block td {
+        @apply h-11;
+    }
+
+    .chat-button {
+        @apply px-4 text-sm;
+    }
+
+    [data-chat-side-panel] .chat-icon-button:is([aria-expanded], [data-close-chat]) > svg {
+        @apply size-5;
+    }
+
+    .chat-menu-row {
+        @apply min-h-11 gap-3 px-3 text-base;
+    }
+
+    .chat-line {
+        @apply min-h-11;
+    }
+
+    button.chat-chip {
+        @apply min-h-11 px-3.5 text-sm;
+    }
+
+    /* Small on purpose, so only the area that answers a tap grows. */
+    a.chat-chip,
+    .chat-link,
+    .chat-chip > .chat-icon-button,
+    [data-proposal-field-row] .chat-icon-button {
+        @apply relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''];
+    }
+
+    .chat-chip > .chat-icon-button {
+        @apply after:-inset-3;
+    }
+
+    .chat-editor {
+        @apply min-h-11;
+    }
+}

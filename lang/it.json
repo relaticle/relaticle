@@ -115,7 +115,6 @@
     "By :column, ascending": "Per :column, crescente",
     "By :column, descending": "Per :column, decrescente",
     "CC": "CC",
-    "CSV file has no data rows": "Il file CSV non contiene righe di dati",
     "CSV file is empty": "Il file CSV è vuoto",
     "Cancel": "Annulla",
     "Cancel email": "Annulla email",
@@ -358,7 +357,6 @@
     "Not sent": "Non inviato",
     "Not shown there": "Non mostrato lì",
     "Note": "Nota",
-    "Noted. Go on, or ask me a question.": "Preso nota. Continua pure o fammi una domanda.",
     "Notes": "Note",
     "Nothing to change. The field already has these options in this order.": "Nulla da modificare. Il campo ha già queste opzioni in quest'ordine.",
     "Notification Preferences": "Preferenze di notifica",
@@ -606,6 +604,7 @@
     "The file is empty.": "Il file è vuoto.",
     "The file must be UTF-8 text.": "Il file deve essere testo UTF-8.",
     "The file must be a CSV, TXT or MD file.": "Il file deve essere un file CSV, TXT o MD.",
+    "The first row is read as column names, and this file has no rows below it. Add one record per row, then upload the file again.": "La prima riga viene letta come nomi delle colonne e questo file non ha righe sotto. Aggiungi un record per riga, poi carica di nuovo il file.",
     "The model declined to answer this. Try rephrasing your request.": "Il modello si è rifiutato di rispondere. Prova a riformulare la richiesta.",
     "The options being removed are used by :count records in total. This assistant moves at most :max records in one approval.": "Le opzioni da rimuovere sono usate da :count record in totale. Con una sola approvazione questo assistente può spostare al massimo :max record.",
     "The options being removed touch :count records in total. This assistant clears or moves at most :max records in one approval.": "Le opzioni da rimuovere riguardano :count record in totale. Con una sola approvazione questo assistente può svuotare o spostare al massimo :max record.",
@@ -768,5 +767,6 @@
     "Preparing saved view changes…": "Preparazione delle modifiche alla vista salvata…",
     "Reading your saved views…": "Lettura delle tue viste salvate…",
     "Update Saved View": "Aggiorna vista salvata",
-    "Update saved view \":name\"": "Aggiorna la vista salvata \":name\""
+    "Update saved view \":name\"": "Aggiorna la vista salvata \":name\"",
+    "This reply came back empty, so nothing was changed. Ask again, or carry on.": "Questa risposta è arrivata vuota, quindi non è stato modificato nulla. Chiedi di nuovo o continua pure."
 }

@@ -2,9 +2,9 @@
 title: Mit Verkaufschancen arbeiten
 description: Eine Verkaufschance erfasst einen laufenden Verkauf mit Betrag, Abschlussdatum und Phase, verknüpft mit Unternehmen und Person, im Board oder als Liste.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
-source: dea71e62e0c7
+source: 578d6aaad4b7
 ---
 
 Eine Verkaufschance erfasst einen laufenden Verkauf: seinen Betrag, sein Abschlussdatum, seine Phase, das Unternehmen, mit dem er läuft, und Ihren Ansprechpartner dort. **Verkaufschancen** in der Seitenleiste öffnet das Board **Pipeline**, auf dem jede Verkaufschance eine Karte in der Spalte ihrer Phase ist, und **Vorschau öffnen** auf der Karte zeigt den ganzen Eintrag.
@@ -18,6 +18,7 @@ Eine Verkaufschance erfasst einen laufenden Verkauf: seinen Betrag, sein Abschlu
 2. Fahren Sie mit der Maus über eine Karte und klicken Sie auf **Vorschau öffnen**, um die Verkaufschance in einem Seitenbereich zu lesen. **Eintrag öffnen** dort öffnet ihre ganze Seite.
 3. Um sie zu ändern, klicken Sie auf die Karte, ändern Sie **Name**, **Unternehmen**, **Ansprechpartner** oder ein anderes Feld und klicken Sie auf **Absenden**. Auf der Seite der Verkaufschance öffnet **Bearbeiten** dieselben Felder mit **Speichern**.
 4. Um sie im Board in eine andere Phase zu verschieben, ziehen Sie die Karte in diese Spalte, oder klicken Sie auf die Schaltfläche **Aktionen** der Karte und wählen Sie **Verschieben nach**.
+5. Wählen Sie nach **Verschieben nach** die neue Phase. Die Karte wechselt in diese Spalte.
 ::::
 
 ## Die Felder

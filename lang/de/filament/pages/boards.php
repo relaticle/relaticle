@@ -84,6 +84,18 @@ return [
     ],
     'move_denied' => 'Sie haben keine Berechtigung, diese Karte zu verschieben.',
     'sorted_no_reorder' => 'Die Karten sind nach :field sortiert. Heben Sie die Sortierung auf, um sie von Hand anzuordnen.',
+    'phone' => [
+        'closes' => 'Abschluss :date',
+        'row_actions' => 'Aktionen für :name',
+        'show_all' => 'Alle :count anzeigen',
+        'more' => 'Mehr anzeigen',
+        'fold' => 'Alle einklappen',
+        'unfold' => 'Alle ausklappen',
+        'layout' => 'Layout',
+        'more_lanes' => 'Weitere Gruppen anzeigen',
+        'add' => 'Hinzufügen',
+    ],
+
     'move_to' => [
         'label' => 'Verschieben nach',
         'moved' => 'Nach :column verschoben',

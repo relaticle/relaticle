@@ -14,7 +14,7 @@
         </p>
     </div>
 
-    <div class="mt-auto pt-6">
+    <div class="fi-onboarding-actions mt-auto pt-6">
         <x-filament::button type="submit" size="lg" class="w-full" wire:target="finish">
             <span
                 x-data

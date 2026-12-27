@@ -1,6 +1,6 @@
 <div class="fi-record-overview-related">
     @foreach ($sections as $section)
-        <section class="fi-record-overview-section">
+        <section @class(['fi-record-overview-section', $section['class'] ?? ''])>
             <header class="fi-record-overview-related-header">
                 <h3 class="fi-record-overview-related-title">
                     {{ $section['label'] }}
@@ -36,10 +36,10 @@
                 <ul class="fi-record-overview-card fi-record-overview-list">
                     @foreach ($section['items'] as $item)
                         <li>
-                            <button
-                                type="button"
+                            @php($tag = isset($item['url']) ? 'a' : 'button')
+                            <{{ $tag }}
                                 class="fi-record-overview-item"
-                                x-on:click="{{ $item['open'] }}"
+                                @isset($item['url']) {{ \Filament\Support\generate_href_html($item['url']) }} @else type="button" x-on:click="{{ $item['open'] }}" @endisset
                             >
                                 @if ($item['author'])
                                     <x-filament::avatar :src="$item['author']->getFilamentAvatarUrl()" :alt="$item['author']->name" size="xs" class="fi-record-overview-item-avatar" />
@@ -70,7 +70,7 @@
                                 @if ($item['time'])
                                     <span class="fi-record-overview-item-meta">{{ $item['time'] }}</span>
                                 @endif
-                            </button>
+                            </{{ $tag }}>
                         </li>
                     @endforeach
                 </ul>

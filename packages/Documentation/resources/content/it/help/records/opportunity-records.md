@@ -2,9 +2,9 @@
 title: Lavorare con i record delle opportunità
 description: Un record opportunità contiene una vendita in corso con importo, data di chiusura e fase, collegata a un'azienda e a una persona, in bacheca o in elenco.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
-source: dea71e62e0c7
+source: 578d6aaad4b7
 ---
 
 Un record opportunità contiene una vendita in corso: il suo importo, la data di chiusura, la fase, l'azienda con cui la stai trattando e la persona con cui lavori lì. **Opportunità** nella barra laterale apre la bacheca **Pipeline**, dove ogni opportunità è una scheda nella colonna della sua fase e **Apri l'anteprima** sulla scheda mostra l'intero record.
@@ -18,6 +18,7 @@ Un record opportunità contiene una vendita in corso: il suo importo, la data di
 2. Passa il mouse su una scheda e fai clic su **Apri l'anteprima** per leggere l'opportunità in un pannello laterale. Lì, **Apri il record** apre la sua pagina completa.
 3. Per modificarla, fai clic sulla scheda, cambia **Nome**, **Azienda**, **Referente** o qualsiasi altro campo e fai clic su **Invia**. Nella pagina dell'opportunità, **Modifica** apre gli stessi campi con **Salva**.
 4. Per spostarla in un'altra fase dalla bacheca, trascina la scheda in quella colonna, oppure fai clic sul pulsante **Azioni** della scheda e scegli **Sposta in**.
+5. Dopo **Sposta in**, scegli la nuova fase. La scheda passa a quella colonna.
 ::::
 
 ## I campi

@@ -82,33 +82,7 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
             ->emptyStateHeading($this->accessRequestsEmptyHeading(...))
             ->emptyStateDescription($this->accessRequestsEmptyDescription(...))
             ->emptyStateActions($isHistory ? $this->historyEmptyActions() : [])
-            ->columns([
-                TextColumn::make('requester.name')
-                    ->label(__('filament/pages/email-access-requests.columns.requested_by'))
-                    ->searchable($isHistory)
-                    ->visible(fn (): bool => ! $this->isShowingSent()),
-                TextColumn::make('owner.name')
-                    ->label(__('filament/pages/email-access-requests.columns.sent_to'))
-                    ->searchable($isHistory)
-                    ->visible($this->isShowingSent(...)),
-                TextColumn::make('email.subject')
-                    ->label(__('filament/pages/email-access-requests.columns.email'))
-                    ->searchable($isHistory, query: $this->searchVisibleEmailSubject(...))
-                    ->getStateUsing(fn (EmailAccessRequest $request): string => $request->visibleSubject($this->authUser()))
-                    ->description(fn (EmailAccessRequest $request): ?string => $request->visibleContext($this->authUser()))
-                    ->wrap()
-                    ->extraAttributes(['class' => 'wrap-anywhere max-sm:[&_.fi-ta-text-item]:line-clamp-none!']),
-                TextColumn::make('tier_requested')
-                    ->label(__('filament/pages/email-access-requests.columns.access'))
-                    ->badge()
-                    ->description($this->sharingWarning(...))
-                    ->formatStateUsing(fn (EmailAccessRequest $request): string => $request->accessLabel()),
-                TextColumn::make('status')->badge(),
-                TextColumn::make('created_at')
-                    ->label(__('filament/pages/email-access-requests.columns.requested'))
-                    ->since()
-                    ->sortable($isHistory),
-            ])
+            ->columns($this->columns($isHistory))
             ->filters($isHistory ? [
                 $this->directionFilter(),
                 SelectFilter::make('status')
@@ -122,6 +96,44 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
                 $this->denyAccessRequestAction(),
                 $this->cancelAccessRequestAction(),
             ]);
+    }
+
+    /** @return list<TextColumn> */
+    private function columns(bool $isHistory): array
+    {
+        return [
+            TextColumn::make('requester.name')
+                ->label(__('filament/pages/email-access-requests.columns.requested_by'))
+                ->extraCellAttributes(['data-column-title' => '1'])
+                ->searchable($isHistory)
+                ->visible(fn (): bool => ! $this->isShowingSent()),
+            TextColumn::make('owner.name')
+                ->label(__('filament/pages/email-access-requests.columns.sent_to'))
+                ->extraCellAttributes(['data-column-title' => '1'])
+                ->searchable($isHistory)
+                ->visible($this->isShowingSent(...)),
+            TextColumn::make('email.subject')
+                ->label(__('filament/pages/email-access-requests.columns.email'))
+                ->searchable($isHistory, query: $this->searchVisibleEmailSubject(...))
+                ->getStateUsing(fn (EmailAccessRequest $request): string => $request->visibleSubject($this->authUser()))
+                ->description(fn (EmailAccessRequest $request): ?string => $request->visibleContext($this->authUser()))
+                ->wrap()
+                ->extraAttributes(['class' => 'wrap-anywhere']),
+            TextColumn::make('tier_requested')
+                ->label(__('filament/pages/email-access-requests.columns.access'))
+                ->badge()
+                ->description($this->sharingWarning(...))
+                ->formatStateUsing(fn (EmailAccessRequest $request): string => $request->accessLabel()),
+            TextColumn::make('status')->badge(),
+            TextColumn::make('created_at')
+                ->label(__('filament/pages/email-access-requests.columns.requested'))
+                ->extraCellAttributes(fn (EmailAccessRequest $request): array => [
+                    'data-column-trailing' => '1',
+                    'data-phone-date' => $request->created_at?->diffForHumans(short: true),
+                ])
+                ->since()
+                ->sortable($isHistory),
+        ];
     }
 
     private function directionFilter(): SelectFilter

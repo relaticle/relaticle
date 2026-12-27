@@ -130,13 +130,14 @@
                 x-transition:leave-end="opacity-0"
             @endunless
             x-ref="panel"
+            @unless ($isInline) data-sheet="close" @endunless
             :id="$id('panel')"
             role="listbox"
             :aria-multiselectable="allowMultiple ? 'true' : 'false'"
             aria-label="{{ __('custom-attributes::custom-attributes.record.select_label') }}"
             @class(['absolute z-50 w-full overflow-hidden rounded-menu popover-surface transition' => ! $isInline, 'w-full' => $isInline])
         >
-            <div class="flex items-center gap-2 border-b border-gray-100 px-3 py-2 dark:border-gray-800">
+            <div @unless ($isInline) data-sheet-search @endunless class="flex items-center gap-2 border-b border-gray-100 px-3 py-2 dark:border-gray-800">
                 <template x-if="!isSearching">
                     <x-filament::icon icon="lucide-search" class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
                 </template>
@@ -171,7 +172,7 @@
                 </div>
             </template>
 
-            <div x-ref="optionsList" class="max-h-[280px] overflow-y-auto">
+            <div x-ref="optionsList" @unless ($isInline) data-sheet-list @endunless class="max-h-[280px] overflow-y-auto">
                 <template x-if="sortedOptions.length === 0 && !isSearching && emptyStateMessage">
                     <div class="px-3 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
                         <span x-text="emptyStateMessage"></span>

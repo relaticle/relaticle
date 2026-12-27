@@ -3,23 +3,23 @@
     $mailboxSyncing = $mailboxConnected && $this->isMailboxSyncing();
 @endphp
 
-<div class="mt-14 max-sm:mt-8" data-testid="meetings-home">
-    <div class="mb-3 flex items-center justify-between gap-3">
-        <h2 class="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            <x-filament::icon icon="lucide-calendar" class="size-4 shrink-0 text-gray-400 dark:text-gray-500" />
+<div class="mt-14 max-sm:mt-3" data-testid="meetings-home">
+    <div class="mb-3 flex items-center justify-between gap-3 max-sm:mb-1">
+        <h2 class="fi-home-heading flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            <x-filament::icon icon="lucide-calendar" class="size-4 shrink-0 text-gray-400 max-sm:hidden dark:text-gray-500" />
             <span>{{ __('filament/pages/dashboard.meetings.heading') }}</span>
             @if ($mailboxConnected && ! $mailboxSyncing)
                 <span class="text-gray-400 dark:text-gray-500">{{ $this->meetings->count() }}</span>
             @endif
         </h2>
         @if (! $mailboxSyncing)
-            <div class="flex shrink-0 items-center gap-1 max-sm:gap-0">
+            <div class="flex shrink-0 items-center gap-1 max-sm:-me-3 max-sm:gap-0">
                 {{-- The prefix is server-rendered and the date comes from the picker's
                      own state, so a click anywhere on "Today, Sep 10" opens the calendar. --}}
                 <div class="fi-meetings-date flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                     <span
                         aria-hidden="true"
-                        class="cursor-pointer max-sm:text-base"
+                        class="cursor-pointer max-sm:text-base max-[22.5rem]:hidden"
                         x-on:click="$el.parentElement.querySelector('.fi-meetings-date-trigger')?.click()"
                     >{{ $this->datePrefix() }}</span>
                     {{ $this->getSchema('datePickerSchema') }}
@@ -28,7 +28,7 @@
                 <x-filament::icon-button
                     color="gray"
                     size="xs"
-                    class="max-sm:size-8"
+                    class="max-sm:m-0 max-sm:size-11"
                     icon="lucide-chevron-left"
                     :label="__('filament/pages/dashboard.meetings.previous_day')"
                     wire:click="previousDay"
@@ -36,7 +36,7 @@
                 <x-filament::icon-button
                     color="gray"
                     size="xs"
-                    class="max-sm:size-8"
+                    class="max-sm:m-0 max-sm:size-11"
                     icon="lucide-chevron-right"
                     :label="__('filament/pages/dashboard.meetings.next_day')"
                     wire:click="nextDay"
@@ -47,6 +47,7 @@
                         <x-filament::icon-button
                             color="gray"
                             size="sm"
+                            class="max-sm:m-0 max-sm:size-11"
                             icon="lucide-ellipsis-vertical"
                             :label="__('filament/pages/dashboard.meetings.more_actions')"
                         />
@@ -136,11 +137,11 @@
                     wire:key="meeting-home-{{ $meetingKey }}"
                     data-testid="meeting-card"
                 >
-                    <div class="flex items-center gap-3 overflow-hidden pl-4 transition hover:bg-gray-50 dark:hover:bg-white/5">
+                    <div class="flex items-center gap-3 overflow-hidden pl-4 transition max-sm:min-h-13 hover:bg-gray-50 dark:hover:bg-white/5">
                         <button
                             type="button"
                             data-testid="meeting-card-row"
-                            class="flex flex-1 cursor-pointer items-center gap-3 py-3 pr-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-default"
+                            class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pr-4 max-sm:flex-wrap max-sm:gap-y-0 max-sm:py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-default"
                             wire:click="{{ $openTarget }}"
                             wire:loading.attr="disabled"
                             wire:loading.class="pointer-events-none opacity-60"
@@ -178,7 +179,7 @@
                             <span
                                 data-testid="meeting-card-title"
                                 @class([
-                                    'min-w-0 flex-1 truncate text-sm',
+                                    'min-w-0 flex-1 truncate text-sm max-sm:text-base',
                                     'text-gray-400 line-through dark:text-gray-500' => $isPast,
                                     'text-gray-900 dark:text-white' => ! $isPast,
                                 ])
@@ -187,12 +188,12 @@
                             </span>
 
                             <time
-                                class="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"
+                                class="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500 max-sm:basis-full max-sm:ps-7 max-sm:text-sm dark:text-gray-400"
                                 datetime="{{ $time['datetime'] }}"
                             >
                                 <x-filament::icon
                                     :icon="$timeIcon"
-                                    class="size-3.5 shrink-0 text-gray-400 dark:text-gray-500"
+                                    class="size-3.5 shrink-0 text-gray-400 max-sm:hidden dark:text-gray-500"
                                 />
                                 <span class="whitespace-nowrap tabular-nums">{{ $time['range'] }}</span>
                                 @if ($happeningNow)
@@ -213,7 +214,7 @@
                 data-testid="meetings-load-more"
                 wire:click="loadMore"
                 wire:loading.attr="disabled"
-                class="mt-1 w-full rounded-sm py-2 text-center text-xs text-gray-500 transition hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-wait dark:text-gray-400 dark:hover:text-white"
+                class="mt-1 w-full rounded-sm py-2 max-sm:min-h-11 max-sm:text-sm text-center text-xs text-gray-500 transition hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-wait dark:text-gray-400 dark:hover:text-white"
             >
                 {{ __('filament/pages/dashboard.meetings.load_more') }}
             </button>

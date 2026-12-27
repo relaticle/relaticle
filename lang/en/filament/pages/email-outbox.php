@@ -37,6 +37,12 @@ return [
         'reschedule' => 'Reschedule',
         'retry' => 'Retry',
     ],
+    'cancel_confirmation' => [
+        'heading' => 'Cancel this email?',
+        'description' => 'It will not be sent.',
+        'submit' => 'Cancel email',
+        'keep' => 'Keep email',
+    ],
     'notifications' => [
         'cancelled' => 'Cancelled',
         'rescheduled' => 'Rescheduled',

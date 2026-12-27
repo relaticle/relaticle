@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Number;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 
 abstract class BaseExporter extends Exporter
@@ -137,6 +139,18 @@ abstract class BaseExporter extends Exporter
                 return $column;
             })
             ->all();
+    }
+
+    /**
+     * Filament 5 passes the style to Row::fromValues(), where openspout 5 expects a row height.
+     *
+     * @param  array<array-key, string|null>  $values
+     */
+    public function makeXlsxRow(array $values, ?Style $style = null): Row
+    {
+        return $style instanceof Style
+            ? Row::fromValuesWithStyle($values, $style)
+            : Row::fromValues($values);
     }
 
     /**

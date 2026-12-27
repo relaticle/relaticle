@@ -37,6 +37,12 @@ return [
         'reschedule' => 'Riprogramma',
         'retry' => 'Riprova',
     ],
+    'cancel_confirmation' => [
+        'heading' => 'Annullare questa email?',
+        'description' => 'Non verrà inviata.',
+        'submit' => 'Annulla email',
+        'keep' => 'Mantieni email',
+    ],
     'notifications' => [
         'cancelled' => 'Invio annullato',
         'rescheduled' => 'Invio riprogrammato',

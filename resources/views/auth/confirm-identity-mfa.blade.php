@@ -1,5 +1,5 @@
 <x-layouts::filament-standalone :title="__('auth.confirm.heading')">
-    <div class="flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-8 sm:px-6">
+    <div class="flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-8 max-sm:justify-start max-sm:gap-5 sm:px-6">
         <header class="flex justify-center">
             <a href="{{ url('/') }}">
                 <x-brand.logo-lockup size="md" class="text-black dark:text-white" />

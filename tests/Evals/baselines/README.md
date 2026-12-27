@@ -1,6 +1,6 @@
 # Eval baselines
 
-Each JSON file here is one full `composer test:evals` run of the forty Rela cases, copied from
+Each JSON file here is one full `composer test:evals` run of the Rela cases, copied from
 `storage/evals/`. The file name carries the run date and the judged model.
 
 | Column | Meaning |
@@ -21,9 +21,16 @@ Each case records the metrics of its last sample, and the number of samples it r
 |---|---|---|---|---|---|---|
 | claude-sonnet-5 | claude-opus-5-5 | 2026-11-08 | 26/40 (65.0%) | 90236 | 3070 | cf9d4b157 |
 | gpt-5.5 | claude-opus-5-5 | 2026-11-08 | 35/40 (87.5%) | 47155 | 4185 | cf9d4b157 |
+| claude-sonnet-5 | claude-opus-5-5 | 2026-12-22 | 67/74 (90.5%) | 110142 | 1713 | ea1c31fc6 |
+| gpt-5.5 | claude-opus-5-5 | 2026-12-22 | 66/74 (89.2%) | 59505 | 2755 | ea1c31fc6 |
 
 Each run happened once, on the commit above, with no change to the Rela code under test. The date is the UTC day in `started_at`.
-GPT 5.5 reports itself as `gpt-6-luna` in stored `meta.model`.
+GPT 5.5 reported itself as `gpt-6-luna` in the November run and as `gpt-5.5-2026-04-23` in the December one.
+
+The December run is the first by `rela-evals.yml`, and it sets that workflow's `min_pass_rate`: 84 for Sonnet 5
+and 83 for GPT 5.5. Each floor is the pass rate less the 5.6 points that unchanged code moved between the plan
+runs below, rounded down. Five more failing cases turn a job red. Raise a floor when a new baseline scores higher.
+The Sonnet run cost $3.43 before the judge. `Prices` holds no price for the GPT model or the judge's calls.
 
 
 ## Plan runner baseline

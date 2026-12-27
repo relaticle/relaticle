@@ -319,6 +319,7 @@
                             x-transition:leave-end="opacity-0"
                         @endunless
                         x-ref="panel"
+                        @unless ($isInline) data-sheet="closePanel" @endunless
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.values.manage') }}"
@@ -330,11 +331,13 @@
                                 <div
                                     x-sortable
                                     x-on:end.stop="reorderValues($event)"
+                                    @unless ($isInline) data-sheet-list @endunless
                                     class="max-h-menu-max overflow-y-auto overflow-x-hidden rounded-t-menu"
                                 >
                                     <template x-for="(value, index) in state" :key="`${value}-${index}`">
                                         <div
                                             :x-sortable-item="index"
+                                            data-sheet-row
                                             class="fi-values-item group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
                                         >
                                             {{-- Drag Handle --}}
@@ -396,7 +399,7 @@
 
                         {{-- Add New Value --}}
                         <template x-if="canAddMore">
-                            <div @class(['fi-values-add flex items-center gap-2 px-3 py-2', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
+                            <div data-sheet-row @class(['fi-values-add flex items-center gap-2 px-3 py-2', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
                                 {{-- Plus Icon (Left) --}}
                                 <x-filament::icon icon="lucide-plus" class="size-4 text-gray-400 shrink-0" aria-hidden="true" />
 

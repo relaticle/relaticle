@@ -1,0 +1,350 @@
+/* A record on a phone: a short header, its actions in one row, tabs that stay in reach, and every detail in a sheet. */
+.fi-phone-record-header,
+.fi-phone-record-kind,
+.fi-phone-record-deleted,
+.fi-phone-next-task,
+.fi-phone-details-link,
+.fi-phone-only,
+.fi-dropdown-list:has(> .fi-phone-only) {
+    @apply sm:hidden!;
+}
+
+.fi-record-details-sheet > .fi-sc > .fi-grid-col:has(> .fi-sc-component > :is(.fi-sheet-bar, .fi-sheet-footer)) {
+    @apply sm:hidden;
+}
+
+/* A phone part that a wide screen hides must not leave its row's gap behind. */
+.fi-grid-col:has(> .fi-sc-component > :is(.fi-phone-record-header, .fi-phone-record-deleted, .fi-phone-next-task, .fi-phone-details-link)) {
+    @apply sm:hidden;
+}
+
+@media (width < 40rem) {
+    .fi-phone-record-kind {
+        @apply min-w-0 truncate;
+    }
+
+    html:not([data-record-named]) .fi-topbar-page-heading:has(.fi-phone-record-kind) .fi-topbar-page-title {
+        @apply sr-only;
+    }
+
+    html[data-record-named] .fi-phone-record-kind {
+        @apply hidden;
+    }
+
+    .fi-page-header-main-ctn:has(.fi-record-rail) {
+        @apply gap-0 py-0;
+    }
+
+    .fi-record-page .fi-record-layout,
+    .fi-record-page .fi-record-rail > .fi-sc,
+    .fi-record-page .fi-record-rail > .fi-sc > .fi-grid-col > .fi-sc-component > .fi-sc {
+        @apply gap-0;
+    }
+
+    .fi-phone-record-header {
+        @apply grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 py-3;
+
+        & .fi-record-chip {
+            @apply contents;
+
+            & > :first-child {
+                @apply row-span-2 size-12;
+            }
+
+            & > .truncate {
+                @apply line-clamp-2 text-xl/6 font-semibold break-words whitespace-normal text-gray-950 dark:text-white;
+            }
+        }
+    }
+
+    .fi-phone-record-line {
+        @apply col-start-2 mt-0.5 truncate text-sm/5 text-gray-500 dark:text-gray-400;
+    }
+
+    .fi-record-rail .fi-record-header {
+        @apply block;
+
+        & > .fi-growable,
+        & .fi-ac > :not(.fi-dropdown),
+        & .fi-ac > .fi-dropdown > .fi-dropdown-trigger {
+            @apply hidden;
+        }
+    }
+
+    /* One word under each icon, because an icon alone does not say what it does. */
+    .fi-record-rail-quick-actions .fi-ac {
+        @apply grid auto-cols-fr grid-flow-col gap-2 pb-2;
+
+        & > .fi-btn {
+            @apply flex h-14 min-w-0 flex-col justify-center gap-0 rounded-xl bg-gray-100 px-1 text-[0px] text-gray-950 shadow-none ring-0 active:bg-gray-200 dark:bg-white/5 dark:text-white dark:active:bg-white/10;
+
+            & > .fi-icon {
+                @apply size-5 text-gray-700 dark:text-gray-200;
+            }
+
+            &::after {
+                @apply mt-1 max-w-full truncate text-xs/4 font-medium;
+                content: attr(data-phone-label);
+            }
+        }
+    }
+
+    /* A deleted record offers one thing: to come back. */
+    .fi-phone-record-deleted {
+        @apply mb-2 flex-row items-center justify-between gap-3 rounded-xl bg-danger-50 py-1 ps-4 pe-2 dark:bg-danger-400/10;
+
+        & .fi-sc-text {
+            @apply text-base/6 text-danger-700 dark:text-danger-400;
+        }
+
+        & .fi-btn {
+            @apply min-h-11;
+        }
+    }
+
+    .fi-record-rail:has(.fi-phone-record-deleted) .fi-record-rail-quick-actions {
+        @apply hidden;
+    }
+
+    .fi-record-details-sheet:not([data-open]) {
+        @apply hidden;
+    }
+
+    .fi-record-details-sheet[data-open] {
+        @apply max-h-[92dvh]! bg-white dark:bg-gray-900;
+
+        & > .fi-sc {
+            @apply gap-0;
+        }
+
+        & .fi-record-rail-section {
+            @apply px-3 py-3;
+        }
+
+        & .fi-sheet-bar + *,
+        & .fi-grid-col:nth-child(2) .fi-record-rail-section {
+            @apply border-t-0 pt-0;
+        }
+
+        & .fi-grid-col:nth-child(2) .fi-record-rail-section > .fi-section > .fi-section-header {
+            @apply hidden;
+        }
+
+        & .fi-grid-col:nth-child(2) .fi-record-rail-section > .fi-section > .fi-section-content-ctn {
+            @apply visible! block! h-auto!;
+        }
+
+        & .fi-in-entry.fi-in-entry-has-inline-label {
+            @apply min-h-11 items-center;
+        }
+
+        & .fi-section-header {
+            @apply min-h-11;
+        }
+
+        & .fi-record-details-toggle {
+            @apply min-h-11;
+        }
+    }
+
+    .fi-record-page .fi-record-pane .fi-tabs:not(.fi-contained) {
+        @apply sticky top-13 z-20 -mx-4 gap-x-5 overflow-x-auto bg-white px-4 [scrollbar-width:none] dark:bg-gray-900;
+        mask-image: linear-gradient(to left, transparent, #000 1.5rem);
+        scroll-padding-inline: 1rem;
+
+        &::after {
+            @apply w-2 shrink-0 content-[''];
+        }
+
+        & .fi-tabs-item {
+            @apply my-0 h-11 shrink-0 gap-x-1 rounded-none bg-transparent px-0 active:bg-transparent;
+
+            & > .fi-icon {
+                @apply hidden;
+            }
+
+            & .fi-badge {
+                @apply min-w-0 bg-transparent p-0 text-sm font-normal text-gray-500 ring-0 dark:text-gray-400;
+            }
+
+            &.fi-active::after {
+                @apply bottom-0;
+            }
+
+            &.fi-record-overview-tab:first-child {
+                @apply me-0 before:hidden;
+            }
+        }
+    }
+
+    .fi-record-pane .fi-sc-tabs-tab.fi-active {
+        @apply mt-0;
+    }
+
+    .fi-record-pane .fi-record-overview {
+        @apply gap-6 pt-5 pb-6;
+    }
+
+    .fi-record-overview .fi-record-overview-section > .fi-section > .fi-section-header,
+    .fi-record-overview .fi-record-overview-related-header {
+        @apply mb-2;
+    }
+
+    .fi-record-overview-section .fi-record-overview-view-all,
+    .fi-record-overview-section .fi-section-header .fi-link {
+        @apply -my-2 min-h-11 items-center;
+
+        & > .fi-link-label {
+            @apply self-center;
+        }
+    }
+
+    .fi-phone-next-task {
+        & > h3 {
+            @apply mb-2 text-sm font-medium text-gray-600 dark:text-gray-400;
+        }
+
+        & > .fi-record-overview-card {
+            @apply relative flex min-h-16 items-center;
+        }
+    }
+
+    .fi-phone-next-task-open {
+        @apply flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 ps-4 pe-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset active:bg-gray-100 dark:active:bg-white/5;
+
+        .fi-phone-tick + & {
+            @apply ps-14;
+        }
+    }
+
+    /* The highlight cards of a wide screen become one list of rows. */
+    .fi-record-page .fi-record-pane .fi-record-highlights > .fi-section > .fi-section-content-ctn {
+        @apply overflow-hidden rounded-xl bg-(--surface-block-bg) ring-1 ring-(--surface-block-border);
+
+        & .fi-grid {
+            @apply gap-0!;
+        }
+
+        & .fi-section-content > .fi-sc {
+            @apply gap-0;
+        }
+
+        & .fi-grid-col:not(:has(.fi-grid-col)):has(.fi-record-next-task, [data-next-task]) {
+            @apply hidden;
+        }
+    }
+
+    .fi-record-page .fi-record-pane .fi-record-highlight {
+        @apply grid min-h-12 grid-cols-[9rem_minmax(0,1fr)] items-center gap-3 rounded-none border-b border-(--border-subtle) bg-transparent px-4 py-2 ring-0;
+
+        & .fi-in-entry-label-ctn {
+            @apply flex-row justify-start gap-2;
+        }
+
+        & .fi-in-entry-content {
+            @apply text-base/6 font-normal;
+        }
+
+        & .fi-record-stage {
+            @apply gap-1.5;
+        }
+
+        & .fi-record-stage-name {
+            @apply text-base/6 font-normal;
+        }
+    }
+
+    .fi-phone-details-link {
+        @apply flex h-12 w-full items-center px-4 text-start text-base font-medium text-primary-600 outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset active:bg-gray-100 dark:text-primary-400 dark:active:bg-white/5;
+    }
+
+    .fi-record-pane .fi-record-overview-item {
+        @apply min-h-16 px-2;
+    }
+
+    .fi-record-pane .fi-record-overview-item-text {
+        @apply flex-col items-stretch gap-0;
+    }
+
+    .fi-record-pane .fi-record-overview-item-title {
+        @apply text-base/6;
+    }
+
+    /* A value is a link a thumb can hit. */
+    .fi-record-page :is(.fi-record-highlight, .fi-record-details-sheet) .fi-in-entry-content a {
+        @apply relative after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''];
+    }
+
+    /* Tables in a tab are the rows of the main lists, plus a menu, because these actions have no other home. */
+    .fi-record-pane .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title]) {
+        @apply grid-cols-[fit-content(60%)_minmax(0,1fr)_auto_2.75rem] pe-1;
+
+        & > td:has(.fi-ta-actions .fi-dropdown) {
+            @apply contents!;
+
+            & .fi-ta-actions {
+                @apply contents;
+
+                & > .fi-dropdown {
+                    @apply relative z-1 col-start-4 row-span-2 row-start-1;
+                }
+            }
+
+            & .fi-dropdown-trigger .fi-icon-btn {
+                @apply m-0 size-11 text-gray-500 dark:text-gray-400;
+            }
+        }
+
+        &:not(:has(.fi-ta-text-item:not(td[data-column-title] *, td[data-column-trailing] *))) > td[data-column-title] {
+            @apply row-span-2;
+        }
+
+        & > td.fi-ta-selection-cell {
+            @apply hidden!;
+        }
+    }
+
+    .fi-record-pane .fi-ta-header {
+        @apply px-0 py-3;
+
+        & .fi-ta-header-heading {
+            @apply sr-only;
+        }
+
+        & .fi-ta-actions {
+            @apply grid w-full auto-cols-fr grid-flow-col gap-2;
+        }
+
+        & .fi-btn {
+            @apply min-h-11 w-full whitespace-nowrap;
+        }
+    }
+
+    .fi-record-pane .fi-ta-header-toolbar {
+        @apply px-0 py-2;
+    }
+
+    .fi-record-pane :is(.fi-ta-content-ctn, .ei-emails-relation-manager) {
+        @apply -mx-4;
+    }
+
+    .fi-record-overview-section > .fi-section > .fi-section-header,
+    .fi-record-overview-section > .fi-section > .fi-section-header > .fi-section-header-content {
+        @apply items-center;
+    }
+
+    .fi-record-pane .fi-ta-ctn {
+        @apply overflow-visible;
+    }
+}
+
+/* The narrowest phones give the room of the label's icon to the value. */
+@media (width < 22.5rem) {
+    .fi-record-page .fi-record-pane .fi-record-highlight {
+        @apply grid-cols-[7.25rem_minmax(0,1fr)];
+
+        & .fi-in-entry-label-ctn svg {
+            @apply hidden;
+        }
+    }
+}

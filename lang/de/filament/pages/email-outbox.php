@@ -37,6 +37,12 @@ return [
         'reschedule' => 'Neu terminieren',
         'retry' => 'Wiederholen',
     ],
+    'cancel_confirmation' => [
+        'heading' => 'Diese E-Mail abbrechen?',
+        'description' => 'Sie wird nicht gesendet.',
+        'submit' => 'E-Mail abbrechen',
+        'keep' => 'E-Mail behalten',
+    ],
     'notifications' => [
         'cancelled' => 'Abgebrochen',
         'rescheduled' => 'Neu terminiert',

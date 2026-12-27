@@ -8,6 +8,7 @@ use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
 use App\Support\Locales;
+use Dom\HTMLDocument;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -231,13 +232,14 @@ it('shows a toggle change in the reader language, whatever language wrote it', f
 
     Locales::apply($locale);
 
-    livewire(ActivityLogLivewire::class, [
+    $log = livewire(ActivityLogLivewire::class, [
         'subjectClass' => $company::class,
         'subjectKey' => $company->getKey(),
         'perPage' => 20,
-    ])
-        ->assertSeeText($yes)
-        ->assertDontSeeText('Yes');
+    ]);
+    $document = HTMLDocument::createFromString($log->html(), LIBXML_NOERROR);
+
+    expect(trim($document->querySelector('dd > span:last-child')?->textContent ?? ''))->toBe($yes);
 })->with([
     'de' => ['de', 'Ja'],
     'es' => ['es', 'Sí'],

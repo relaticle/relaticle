@@ -66,6 +66,24 @@ it('rejects unauthenticated requests', function (): void {
     $this->postJson(route('chat.transcribe'))->assertUnauthorized();
 });
 
+it('403s an account that has not verified its email', function (): void {
+    Transcription::fake(['ok']);
+    $this->actingAs(User::factory()->unverified()->withPersonalWorkspace()->create());
+
+    $this->postJson(route('chat.transcribe'), ['audio' => audioUpload()])->assertForbidden();
+
+    Transcription::assertNothingGenerated();
+});
+
+it('403s an account that has no workspace', function (): void {
+    Transcription::fake(['ok']);
+    $this->actingAs(User::factory()->create());
+
+    $this->postJson(route('chat.transcribe'), ['audio' => audioUpload()])->assertForbidden();
+
+    Transcription::assertNothingGenerated();
+});
+
 it('404s when voice input is disabled', function (): void {
     config(['chat.voice_enabled' => false]);
 

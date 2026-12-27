@@ -2,9 +2,9 @@
 title: Renombre, cree o elimine un espacio de trabajo
 description: El propietario renombra y elimina un espacio de trabajo con un plazo para cancelar. Crear espacio de trabajo agrega otro con sus propios registros.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
-source: 03ef39fdcea4
+source: 41ee3d5dbf69
 ---
 
 El propietario renombra un espacio de trabajo en **Configuración del espacio de trabajo**, **General**, y lo elimina con {{ fact:deletion.grace_days }} días para cancelar, salvo el personal o uno con plan facturado por Relaticle. **Crear espacio de trabajo**, en el menú bajo su nombre, crea otro con sus registros, miembros y plan, hasta {{ fact:workspaces.max_owned }} de su propiedad.
@@ -61,5 +61,6 @@ No puede eliminar su espacio de trabajo personal original desde esta página. Se
 | Plan que factura Relaticle | El espacio de trabajo no se puede eliminar hasta que terminemos el plan |
 | Plazo | {{ fact:deletion.grace_days }} días, después la eliminación no se puede deshacer |
 | Espacios de trabajo de los que es propietario | Hasta {{ fact:workspaces.max_owned }}. **Crear espacio de trabajo** muestra entonces "Límite de espacios de trabajo alcanzado" |
+| Nombre | No puede contener un enlace web. Un dominio simple como `acme.com` se acepta |
 | Slug | Letras minúsculas, números y guiones, que no use otro espacio de trabajo y que no sea una palabra reservada |
 | Invitaciones | No se pueden enviar mientras haya una eliminación programada |

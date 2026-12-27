@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Concerns;
 
 use App\Enums\CrmEntity;
+use App\Enums\CustomAttributeType;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
 use App\Filament\Pages\Workspace\CustomAttributes as CustomAttributesPage;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
@@ -106,21 +107,7 @@ trait HasCustomAttributeColumns
         $fields = $builder->getFields()->keyBy(fn (CustomAttribute $field): string => $field->getFieldName());
 
         $columns = $builder->columns()
-            ->map(function (Column $column) use ($fields): Column {
-                $field = $fields->get($column->getName());
-
-                if (! $field instanceof CustomAttribute) {
-                    return $column;
-                }
-
-                $this->originalTableColumnLabels[$column->getName()] = $field->name;
-
-                // The column menu reads the attribute from the header to offer Edit attribute.
-                $before = new HtmlString('<span hidden data-column-attribute="'.e((string) $field->getKey()).'"></span>'.SourceMark::before($field)?->toHtml());
-                $after = SourceMark::after($field);
-
-                return $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeIcon(), $after, $before));
-            })
+            ->map(fn (Column $column): Column => $this->attributeColumn($column, $fields->get($column->getName())))
             ->all();
 
         $titleColumn = $this->getTableTitleColumn();
@@ -156,6 +143,25 @@ trait HasCustomAttributeColumns
                 ->pushColumns($columns)
                 ->filters([ConditionsFilter::make($this->healedFilterRules(...)), TrashedFilter::make()->indicateUsing(fn (): array => [])]),
         );
+    }
+
+    private function attributeColumn(Column $column, ?CustomAttribute $field): Column
+    {
+        if (! $field instanceof CustomAttribute) {
+            return $column;
+        }
+
+        $this->originalTableColumnLabels[$column->getName()] = $field->name;
+
+        if (CustomAttributeType::tryFrom($field->type)?->isDateOrAmount()) {
+            $this->dateAndAmountColumns[$column->getName()] = $field;
+        }
+
+        // The column menu reads the attribute from the header to offer Edit attribute.
+        $before = new HtmlString('<span hidden data-column-attribute="'.e((string) $field->getKey()).'"></span>'.SourceMark::before($field)?->toHtml());
+        $after = SourceMark::after($field);
+
+        return $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeIcon(), $after, $before));
     }
 
     // The actions column takes the width the data columns leave, so its header carries the Add column button.

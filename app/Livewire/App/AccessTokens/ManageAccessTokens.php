@@ -42,13 +42,14 @@ final class ManageAccessTokens extends BaseLivewireComponent implements HasTable
                     ->where('tokenable_id', $user->getKey()),
             )
             ->columns([
-                TextColumn::make('name')->label(__('access-tokens.table.columns.name'))->searchable(),
+                TextColumn::make('name')->label(__('access-tokens.table.columns.name'))->searchable()->extraCellAttributes(['data-column-title' => '1']),
                 TextColumn::make('workspace.name')
                     ->label(__('access-tokens.table.columns.workspace'))
                     ->placeholder(__('access-tokens.table.placeholders.no_workspace')),
                 TextColumn::make('abilities')
                     ->label(__('access-tokens.table.columns.abilities'))
                     ->badge()
+                    ->visibleFrom('sm')
                     ->formatStateUsing(
                         fn (string $state): string => $state === '*'
                             ? __('access-tokens.permissions.all')
@@ -56,10 +57,13 @@ final class ManageAccessTokens extends BaseLivewireComponent implements HasTable
                     ),
                 TextColumn::make('expires_at')
                     ->label(__('access-tokens.table.columns.expires_at'))
+                    ->extraAttributes(['data-phone-label' => __('access-tokens.table.columns.expires_at')])
                     ->date()
                     ->placeholder(__('access-tokens.table.placeholders.never')),
                 TextColumn::make('last_used_at')
                     ->label(__('access-tokens.table.columns.last_used_at'))
+                    ->extraCellAttributes(['data-phone-line' => '1'])
+                    ->extraAttributes(['data-phone-label' => __('access-tokens.table.columns.last_used_at')])
                     ->since()
                     ->dateTimeTooltip()
                     ->placeholder(__('access-tokens.table.placeholders.never')),

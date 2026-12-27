@@ -12,6 +12,7 @@ final readonly class Attribution
         'google', 'bing', 'duckduckgo', 'github', 'producthunt', 'linkedin',
         'youtube', 'reddit', 'facebook', 'twitter', 'chatgpt', 'claude',
         'gemini', 'perplexity', 'newsletter', 'discord', 'hackernews',
+        'instagram', 'threads',
     ];
 
     private const array REFERRERS = [
@@ -21,7 +22,12 @@ final readonly class Attribution
         'facebook.com' => 'facebook', 'twitter.com' => 'twitter', 'x.com' => 'twitter',
         'chatgpt.com' => 'chatgpt', 'chat.openai.com' => 'chatgpt', 'claude.ai' => 'claude',
         'gemini.google.com' => 'gemini', 'perplexity.ai' => 'perplexity', 'discord.com' => 'discord',
-        'news.ycombinator.com' => 'hackernews',
+        'news.ycombinator.com' => 'hackernews', 'm.youtube.com' => 'youtube',
+        't.co' => 'twitter', 'com.twitter.android' => 'twitter',
+        'lnkd.in' => 'linkedin', 'com.linkedin.android' => 'linkedin',
+        'instagram.com' => 'instagram', 'l.instagram.com' => 'instagram',
+        'threads.com' => 'threads', 'l.threads.com' => 'threads',
+        'threads.net' => 'threads', 'l.threads.net' => 'threads',
     ];
 
     public static function optedOut(Request $request): bool
