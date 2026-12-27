@@ -11,8 +11,8 @@ Press `/` to find any record by its name, email, domain, phone number or text. P
 ::::steps
 1. Press `/`.
 2. Type a name, an email, a domain or any text the record holds. The best match comes first.
-3. Move through the results with the arrow keys. The panel on the right shows the highlighted record's attributes.
-4. Press **Enter** to open the record, or **⌘Enter** (**Ctrl Enter**) to open it in a new tab.
+3. Move through the results with the arrow keys, or click one. The panel on the right shows the highlighted record's attributes.
+4. Press **Enter** or click the highlighted record to open it, or **⌘Enter** (**Ctrl Enter**) to open it in a new tab.
 ::::
 
 ![The search window with linear typed in. Linear comes first, then an opportunity, a task and a person at Linear. The panel on the right lists the company's attributes](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)

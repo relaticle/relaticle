@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Livewire\App\CommandMenu;
 use App\Models\Company;
 use App\Models\User;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
 pest()->group('webkit');
 
@@ -68,6 +69,42 @@ it('moves with the arrows, shows the highlighted record and opens it with enter'
         ->assertPathEndsWith("/companies/{$this->google->getKey()}")
         ->assertMissing(COMMAND_INPUT)
         ->assertNoJavaScriptErrors();
+});
+
+it('shows a clicked record, then opens it on the next click', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'goo')
+        ->assertVisible(commandRow($this->goodwill).'[aria-selected="true"]')
+        ->hover(commandRow($this->google))
+        ->assertVisible(commandRow($this->goodwill).'[aria-selected="true"]')
+        ->click(commandRow($this->google))
+        ->assertVisible(commandRow($this->google).'[aria-selected="true"]')
+        ->assertSeeIn('[data-command-preview]', 'Google')
+        ->assertPathEndsWith('/companies')
+        ->click(commandRow($this->google))
+        ->assertPathEndsWith("/companies/{$this->google->getKey()}")
+        ->assertMissing(COMMAND_INPUT)
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens the highlighted first record with one click', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'goo')
+        ->assertVisible(commandRow($this->goodwill).'[aria-selected="true"]')
+        ->click(commandRow($this->goodwill))
+        ->assertPathEndsWith("/companies/{$this->goodwill->getKey()}");
+});
+
+it('opens a record with one click where the window has no side panel', function (): void {
+    openCompaniesPage(700, 900)
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'goo')
+        ->assertVisible(commandRow($this->goodwill).'[aria-selected="true"]')
+        ->assertMissing('[data-command-preview]')
+        ->click(commandRow($this->google))
+        ->assertPathEndsWith("/companies/{$this->google->getKey()}");
 });
 
 it('opens the record in a new tab with command and enter', function (): void {
@@ -243,4 +280,27 @@ it('labels a record with its type and marks a favorite', function (): void {
         ->assertSeeIn(commandRow($this->google).' [data-row-favorite]', 'Favorite')
         ->assertVisible(commandRow($this->goodwill))
         ->assertMissing(commandRow($this->goodwill).' [data-row-favorite]');
+});
+
+it('goes to the meetings on home, and shows them without a reload when home is open', function (): void {
+    ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+        'workspace_id' => $this->workspace->getKey(),
+        'user_id' => $this->user->getKey(),
+    ]));
+
+    $page = openCompaniesPage(1440, 500)
+        ->keys('.fi-body', 'Control+k')
+        ->click(commandRow('meetings'))
+        ->assertMissing(COMMAND_INPUT)
+        ->assertVisible('#meetings');
+
+    $page->script('document.querySelector("#meetings").dataset.kept = "yes"; window.scrollTo(0, 0)');
+
+    $page->keys('.fi-body', 'Control+k')
+        ->click(commandRow('meetings'))
+        ->assertMissing(COMMAND_INPUT)
+        ->assertVisible('#meetings[data-kept="yes"]')
+        ->assertScript('document.querySelector("#meetings").getBoundingClientRect().top < window.innerHeight')
+        ->assertScript('document.querySelector("#meetings").getAnimations().length > 0')
+        ->assertNoJavaScriptErrors();
 });

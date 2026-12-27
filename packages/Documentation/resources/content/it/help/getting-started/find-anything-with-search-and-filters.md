@@ -12,8 +12,8 @@ Premi `/` per trovare qualsiasi record per nome, email, dominio, numero di telef
 ::::steps
 1. Premi `/`.
 2. Scrivi un nome, un'email, un dominio o un testo contenuto nel record. Il risultato migliore compare per primo.
-3. Scorri i risultati con le frecce. Il pannello a destra mostra gli attributi del record evidenziato.
-4. Premi **Invio** per aprire il record, o **⌘Invio** (**Ctrl Invio**) per aprirlo in una nuova scheda.
+3. Scorri i risultati con le frecce o fai clic su uno. Il pannello a destra mostra gli attributi del record evidenziato.
+4. Premi **Invio** o fai clic sul record evidenziato per aprirlo, o **⌘Invio** (**Ctrl Invio**) per aprirlo in una nuova scheda.
 ::::
 
 ![La finestra di ricerca con linear digitato. Linear compare per primo, poi un'opportunità, un'attività e una persona di Linear. Il pannello a destra mostra gli attributi dell'azienda](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)

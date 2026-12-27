@@ -12,8 +12,8 @@ Drücken Sie `/`, um einen Eintrag über Name, E-Mail-Adresse, Domain, Telefonnu
 ::::steps
 1. Drücken Sie `/`.
 2. Geben Sie einen Namen, eine E-Mail-Adresse, eine Domain oder einen Text aus dem Eintrag ein. Der beste Treffer steht oben.
-3. Bewegen Sie sich mit den Pfeiltasten durch die Ergebnisse. Der Bereich rechts zeigt die Attribute des markierten Eintrags.
-4. Drücken Sie **Enter**, um den Eintrag zu öffnen, oder **⌘Enter** (**Strg Enter**) für einen neuen Tab.
+3. Bewegen Sie sich mit den Pfeiltasten durch die Ergebnisse oder klicken Sie eines an. Der Bereich rechts zeigt die Attribute des markierten Eintrags.
+4. Drücken Sie **Enter** oder klicken Sie auf den markierten Eintrag, um ihn zu öffnen, oder **⌘Enter** (**Strg Enter**) für einen neuen Tab.
 ::::
 
 ![Das Suchfenster mit der Eingabe linear. Linear steht oben, darunter eine Verkaufschance, eine Aufgabe und eine Person bei Linear. Der Bereich rechts zeigt die Attribute des Unternehmens](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)

@@ -136,7 +136,7 @@ trait ListsCommands
     private function meetingCommands(): array
     {
         return $this->hasCalendar()
-            ? [new QuickActionData('meetings', __('filament/command-menu.groups.upcoming'), __('filament/command-menu.commands.view_meetings'), 'lucide-calendar-days', $this->visit(Dashboard::getUrl()))]
+            ? [new QuickActionData('meetings', __('filament/command-menu.groups.upcoming'), __('filament/command-menu.commands.view_meetings'), 'lucide-calendar-days', $this->visit(Dashboard::getUrl().'#meetings'))]
             : [];
     }
 

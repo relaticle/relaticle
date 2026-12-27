@@ -12,8 +12,8 @@ Appuyez sur `/` pour trouver un enregistrement par son nom, son e-mail, son doma
 ::::steps
 1. Appuyez sur `/`.
 2. Saisissez un nom, un e-mail, un domaine ou un texte de l'enregistrement. Le meilleur résultat arrive en premier.
-3. Parcourez les résultats avec les flèches. Le panneau de droite affiche les attributs de l'enregistrement en surbrillance.
-4. Appuyez sur **Entrée** pour l'ouvrir, ou sur **⌘Entrée** (**Ctrl Entrée**) pour l'ouvrir dans un nouvel onglet.
+3. Parcourez les résultats avec les flèches ou cliquez sur l'un d'eux. Le panneau de droite affiche les attributs de l'enregistrement en surbrillance.
+4. Appuyez sur **Entrée** ou cliquez sur l'enregistrement en surbrillance pour l'ouvrir, ou sur **⌘Entrée** (**Ctrl Entrée**) pour l'ouvrir dans un nouvel onglet.
 ::::
 
 ![La fenêtre de recherche avec linear saisi. Linear arrive en premier, puis une opportunité, une tâche et une personne de Linear. Le panneau de droite affiche les attributs de l'entreprise](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)

@@ -485,10 +485,19 @@
                 }, PREVIEW_DELAY)
             },
 
-            highlight(row) {
-                if (this.menuIndex === null) {
-                    this.highlighted = row.key
+            // The first click shows a row's side panel and the next one opens it. Below 48rem the panel is hidden.
+            pick(row, newTab) {
+                const showsPreview = row.kind && window.matchMedia('(min-width: 48rem)').matches
+
+                if (newTab || !showsPreview || row.key === this.activeKey) {
+                    this.run(row, newTab)
+
+                    return
                 }
+
+                this.menuIndex = null
+                this.highlighted = row.key
+                this.$refs.input.focus()
             },
 
             move(step) {
@@ -555,7 +564,24 @@
                 }
 
                 this.close()
-                window.Livewire.navigate(url)
+
+                if (!this.showSection(url)) {
+                    window.Livewire.navigate(url)
+                }
+            },
+
+            // A link to a part of the open page would only reload it, so the part is shown and flashed instead.
+            showSection(url) {
+                const { pathname, hash } = new URL(url, window.location.origin)
+                const section = hash && pathname === window.location.pathname ? document.querySelector(hash) : null
+
+                section?.scrollIntoView({ block: 'nearest' })
+                section?.animate(
+                    [{ outline: '2px solid var(--primary-500)', outlineOffset: '8px' }, { outline: '2px solid transparent', outlineOffset: '8px' }],
+                    { duration: 1200, easing: 'ease-in' },
+                )
+
+                return section !== null
             },
 
             dispatch({ event }) {

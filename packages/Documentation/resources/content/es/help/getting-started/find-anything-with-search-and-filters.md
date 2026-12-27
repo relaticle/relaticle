@@ -12,8 +12,8 @@ Pulse `/` para encontrar cualquier registro por su nombre, correo, dominio, tel�
 ::::steps
 1. Pulse `/`.
 2. Escriba un nombre, un correo, un dominio o cualquier texto del registro. El mejor resultado aparece primero.
-3. Recorra los resultados con las flechas. El panel de la derecha muestra los atributos del registro resaltado.
-4. Pulse **Intro** para abrir el registro, o **⌘Intro** (**Ctrl Intro**) para abrirlo en una pestaña nueva.
+3. Recorra los resultados con las flechas o haga clic en uno. El panel de la derecha muestra los atributos del registro resaltado.
+4. Pulse **Intro** o haga clic en el registro resaltado para abrirlo, o **⌘Intro** (**Ctrl Intro**) para abrirlo en una pestaña nueva.
 ::::
 
 ![La ventana de búsqueda con linear escrito. Linear aparece primero, seguido de una oportunidad, una tarea y una persona de Linear. El panel de la derecha muestra los atributos de la empresa](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)

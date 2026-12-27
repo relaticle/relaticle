@@ -38,10 +38,11 @@ Design and implementation in one place. Issue: #1503. Pull request: #1507. The l
 - A note's text takes the full width, without a label
 - A meeting shows its time, the member's reply and its guests
 - A command shows no side panel
+- The first row starts highlighted. Hovering a row changes nothing in the panel. A click highlights a row and shows its panel, and a click on the highlighted row opens it. A command runs on the first click, and so does any row where the window is too narrow for the panel. ⌘-click opens a record in a new tab at once
 
 ### Quick actions
 
-- **Meetings:** up to 3 upcoming and 3 recent. Enter opens the meeting details, which hold the reply buttons. "View upcoming meetings" goes to Home. A meeting in progress and an all-day meeting today count as upcoming. A meeting synced from several mailboxes is listed once. The group needs a connected mailbox and the email feature
+- **Meetings:** up to 3 upcoming and 3 recent. Enter opens the meeting details, which hold the reply buttons. "View upcoming meetings" goes to the Meetings section of Home. On Home it scrolls there and flashes the section, without a reload. A meeting in progress and an all-day meeting today count as upcoming. A meeting synced from several mailboxes is listed once. The group needs a connected mailbox and the email feature
 - **This record:** on a company, person or opportunity page: create task, create note, write email, copy link, add to or remove from favorites
 - **This list:** see the next section
 - **Create:** task, note, company, person, opportunity

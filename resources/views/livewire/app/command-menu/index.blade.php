@@ -109,8 +109,7 @@
                                             x-bind:id="rowId(row)"
                                             x-bind:data-command-row="row.key"
                                             x-bind:aria-selected="row.key === activeKey"
-                                            x-on:mousemove="highlight(row)"
-                                            x-on:click="run(row, $event.metaKey || $event.ctrlKey)"
+                                            x-on:click="pick(row, $event.metaKey || $event.ctrlKey)"
                                             class="command-menu-row"
                                         >
                                             <template x-if="row.icon">
