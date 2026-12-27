@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\CustomAttributeType;
 use App\Filament\Components\Tables\RecordChipColumn;
 use App\Models\Company;
@@ -281,6 +282,44 @@ it('keeps a long record name inside its phone row, clear of its checkbox', funct
     openPhoneTool($page, 'select')
         ->assertVisible('.fi-ta-record-checkbox')
         ->assertScript($titleClearOfCheckbox, true)
+        ->assertNoJavaScriptErrors();
+});
+
+it('shortens a long company name before the status beside it on a narrow phone', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Northwind Traders International Holdings Group']);
+
+    TenantContextService::setTenantId($workspace->getKey());
+    $fields = CustomAttribute::query()->with('options')->forEntity(Task::class)->get()->keyBy('code');
+    $status = $fields[TaskField::STATUS->value];
+    $status->options->firstWhere('name', 'In progress')->update(['name' => 'Waiting for the customer to answer']);
+
+    foreach (['To do', 'Waiting for the customer to answer'] as $label) {
+        $task = Task::factory()->recycle([$user, $workspace])->create();
+        $task->companies()->attach($company);
+        $task->saveCustomAttributeValue($status, $status->options->firstWhere('name', $label)->getKey());
+        $task->saveCustomAttributeValue($fields[TaskField::DUE_DATE->value], now()->addYear());
+    }
+    TenantContextService::setTenantId(null);
+
+    $cutFromStatus = <<<'JS'
+        ((status, side) => {
+            const badge = [...document.querySelectorAll('.fi-ta-row [class~="fi-ta-cell-custom-attributes.status"] .fi-badge')].find((badge) => badge.textContent.trim() === status);
+            const word = document.createRange();
+            word.selectNodeContents(badge);
+
+            return Math.round(Math.abs(word.getBoundingClientRect()[side] - badge.getBoundingClientRect()[side]));
+        })
+    JS;
+
+    visitAs($user, "/app/{$workspace->slug}/tasks", 360, 780)
+        ->assertVisible('.fi-ta-row >> nth=0')
+        ->assertScript("{$cutFromStatus}('To do', 'left')", 0)
+        ->assertScript("{$cutFromStatus}('To do', 'right')", 0)
+        ->assertScript("{$cutFromStatus}('Waiting for the customer to answer', 'left')", 0)
         ->assertNoJavaScriptErrors();
 });
 
