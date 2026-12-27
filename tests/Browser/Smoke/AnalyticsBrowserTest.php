@@ -159,6 +159,21 @@ it('bounds app path metadata and strips queries and referrer details from every 
         ->assertNoJavaScriptErrors();
 });
 
+it('names the site behind a public visit and never its page', function (string $referrer, string $site): void {
+    $script = analyticsBrowserScript(false);
+    $page = $this->visit('/up');
+    $page->script(analyticsBrowserTracker());
+    $page->script('Object.defineProperty(document, "referrer", { value: '.json_encode($referrer, JSON_THROW_ON_ERROR).' });');
+    $page->script($script);
+
+    $page->assertScript('window.analyticsCalls.map(call => call.r)', [$site])
+        ->assertNoJavaScriptErrors();
+})->with([
+    'listing site' => ['https://selfh.st/weekly/private-issue?ref=private', 'https://selfh.st'],
+    'Reddit app on Android' => ['android-app://com.reddit.frontpage/', 'android-app://com.reddit.frontpage'],
+    'address on a private network' => ['http://100.64.0.7:3000/private', ''],
+]);
+
 it('sends bounded engagement for the page being left without raw metadata or duplicate departures', function (): void {
     $script = analyticsBrowserScript();
     $page = $this->visit('/up');

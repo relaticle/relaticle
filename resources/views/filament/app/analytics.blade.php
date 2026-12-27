@@ -118,8 +118,11 @@
         function safeReferrer() {
             try {
                 const referrer = new URL(document.referrer);
-                return referrer.protocol === 'https:' && ['relaticle.com', 'www.relaticle.com', 'app.relaticle.com', 'google.com', 'www.google.com', 'bing.com', 'www.bing.com', 'github.com'].includes(referrer.hostname)
-                    ? referrer.origin : '';
+                // Inside the app an unlisted site can be a customer's own system, so it stays unnamed.
+                const named = settings.panel
+                    ? referrer.protocol === 'https:' && ['relaticle.com', 'www.relaticle.com', 'app.relaticle.com', 'google.com', 'www.google.com', 'bing.com', 'www.bing.com', 'github.com'].includes(referrer.hostname)
+                    : ['https:', 'android-app:'].includes(referrer.protocol);
+                return named ? `${referrer.protocol}//${referrer.host}` : '';
             } catch {
                 return '';
             }
