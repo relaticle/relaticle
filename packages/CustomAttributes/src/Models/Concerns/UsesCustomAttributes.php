@@ -89,6 +89,11 @@ trait UsesCustomAttributes
      */
     protected static array $customAttributesSavedWithRecordWrite = [];
 
+    /**
+     * @var array<int, true>
+     */
+    protected static array $lockedForCustomAttributes = [];
+
     protected static function bootUsesCustomAttributes(): void
     {
         static::saving(function (Model $model): void {
@@ -206,7 +211,23 @@ trait UsesCustomAttributes
         try {
             $this->saveCustomAttributes(self::$tempCustomAttributes[$objectId]);
         } finally {
-            unset(self::$tempCustomAttributes[$objectId], self::$customAttributesSavedWithRecordWrite[$objectId]);
+            unset(self::$tempCustomAttributes[$objectId], self::$customAttributesSavedWithRecordWrite[$objectId], self::$lockedForCustomAttributes[$objectId]);
+        }
+    }
+
+    public function lockForCustomAttributeWrite(): void
+    {
+        $objectId = spl_object_id($this);
+
+        // A save that wrote the record's row, or locked it for an earlier value, holds it until its transaction ends.
+        if (isset(self::$customAttributesSavedWithRecordWrite[$objectId]) || isset(self::$lockedForCustomAttributes[$objectId])) {
+            return;
+        }
+
+        $this->newQueryWithoutScopes()->whereKey($this->getKey())->lockForUpdate()->first();
+
+        if (isset(self::$tempCustomAttributes[$objectId])) {
+            self::$lockedForCustomAttributes[$objectId] = true;
         }
     }
 
@@ -380,6 +401,7 @@ trait UsesCustomAttributes
             $customAttributeValue->mergeCasts([$customAttribute->getValueColumn() => 'encrypted']);
         }
 
+        $customAttributeValue->setRelation('entity', $this);
         $customAttributeValue->setValue($value);
         $context = CustomAttributes::writeContext();
         $targeted = $context->attributeCode === null || $context->attributeCode === $customAttribute->code;
