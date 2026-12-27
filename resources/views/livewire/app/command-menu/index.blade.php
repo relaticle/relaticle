@@ -150,8 +150,13 @@
                         </div>
                     </div>
 
-                    <aside x-show="hasPreview" x-html="preview" data-command-preview
-                           class="command-menu-preview"></aside>
+                    <aside x-show="hasPreview" x-bind:aria-busy="isPreviewSlow" data-command-preview
+                           class="command-menu-preview">
+                        <div x-show="! isPreviewSlow" x-html="preview"></div>
+                        <div x-show="isPreviewSlow" data-command-preview-loading class="command-menu-preview-loading">
+                            <x-filament::loading-indicator class="size-5 text-gray-400" aria-hidden="true"/>
+                        </div>
+                    </aside>
                 </div>
 
                 <div x-show="menuIndex !== null" role="menu"
