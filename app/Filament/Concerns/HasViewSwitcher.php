@@ -38,8 +38,6 @@ use Relaticle\Flowforge\Contracts\HasBoard;
  */
 trait HasViewSwitcher
 {
-    private const array VIEW_TONES = ['list' => 'success', 'board' => 'orange', 'cards' => 'info'];
-
     /** @var array<string, list<string>> */
     private array $viewOrderCache = [];
 
@@ -358,6 +356,15 @@ trait HasViewSwitcher
         };
     }
 
+    private function viewSwitcherTone(string $kind): string
+    {
+        return match ($kind) {
+            'list' => SavedViewType::Table->tone(),
+            'board' => SavedViewType::Board->tone(),
+            default => 'info',
+        };
+    }
+
     private function builtInEntryAction(bool $canApply, string $kind): ?string
     {
         return match (true) {
@@ -399,7 +406,7 @@ trait HasViewSwitcher
                 'action' => $this->builtInEntryAction($canApply, $kind),
                 'label' => $page['label'],
                 'icon' => $this->viewSwitcherIcon($kind),
-                'tone' => self::VIEW_TONES[$kind],
+                'tone' => $this->viewSwitcherTone($kind),
                 'url' => $this->viewSwitcherEntryUrl($kind, $page),
                 'active' => $page['active'] && (! in_array($kind, ['list', 'board'], true) || $activeId === null || ! $views->contains('id', $activeId)),
                 'createdLabel' => null,
@@ -421,7 +428,7 @@ trait HasViewSwitcher
                 'action' => $canApply && $pages[$layout]['active'] ? "applySavedView('{$view->getKey()}')" : null,
                 'label' => $view->name,
                 'icon' => $this->viewSwitcherIcon($layout),
-                'tone' => self::VIEW_TONES[$layout],
+                'tone' => $view->type->tone(),
                 'url' => static::getResource()::getUrl($pages[$layout]['name'], ['view' => $view->getKey()]),
                 'active' => $view->getKey() === $activeId,
                 'createdLabel' => __('filament/panel.tables.views.created_on', ['date' => $date]),

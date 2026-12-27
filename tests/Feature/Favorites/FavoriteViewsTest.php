@@ -6,6 +6,7 @@ use App\Actions\Favorites\AddFavoriteRecord;
 use App\Actions\Favorites\RemoveFavoriteRecord;
 use App\Actions\Views\DeleteSavedView;
 use App\Enums\CrmEntity;
+use App\Enums\SavedViewType;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Livewire\App\CommandMenu;
 use App\Livewire\App\FavoritesSidebarNav;
@@ -75,6 +76,16 @@ it('lists a favorite view that opens the view', function (): void {
         ->assertSee('Enterprise accounts')
         ->assertSeeHtml("/app/{$this->workspace->slug}/companies?view={$this->view->getKey()}\"");
 });
+
+it('draws a favorite view in the color of its type', function (SavedViewType $type, string $tile): void {
+    $this->view->update(['type' => $type]);
+    resolve(AddFavoriteRecord::class)->execute($this->user, $this->view);
+
+    livewire(FavoritesSidebarNav::class)->assertSeeHtml($tile);
+})->with([
+    'table' => [SavedViewType::Table, 'fi-view-tile-success'],
+    'board' => [SavedViewType::Board, 'fi-view-tile-orange'],
+]);
 
 it('opens a favorite notes table on the notes list, not the cards', function (): void {
     $this->view->update(['entity' => CrmEntity::Note]);

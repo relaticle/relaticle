@@ -7,7 +7,7 @@
     $isActive = $url !== null && $currentUrl === $url;
     $logo = $favorite->record instanceof \Filament\Models\Contracts\HasAvatar ? $favorite->record->getFilamentAvatarUrl() : null;
     $accessibleName = $name.', '.$entity->label();
-    $icon = \Filament\Support\generate_icon_html($isView ? $favorite->record->type->getIcon() : $entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
+    $icon = \Filament\Support\generate_icon_html($entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
 @endphp
 
 <li
@@ -44,7 +44,9 @@
         @if ($favorite->parent_id !== null) x-bind:class="{ 'ps-7': expanded }" @endif
         class="fi-sidebar-item-btn pe-8 max-sm:pe-13 group-hover/favorite-item:bg-(--surface-sidebar-hover-bg) [@media(hover:hover)]:group-has-[[aria-haspopup=menu][aria-expanded=true]]/favorite-item:bg-(--surface-sidebar-hover-bg)"
     >
-        @if (filled($logo))
+        @if ($isView)
+            <span class="fi-view-tile fi-view-tile-{{ $favorite->record->type->tone() }}"><x-filament::icon :icon="$favorite->record->type->getIcon()" /></span>
+        @elseif (filled($logo))
             <span x-data="{ broken: false }" class="contents">
                 <img
                     src="{{ $logo }}"

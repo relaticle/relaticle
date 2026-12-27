@@ -247,6 +247,10 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
             @apply -mx-2 w-auto max-w-none;
         }
 
+        .fi-sidebar-favorites {
+            @apply -mr-2;
+        }
+
         .fi-sidebar-item-btn {
             @apply px-2;
         }

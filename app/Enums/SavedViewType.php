@@ -25,6 +25,14 @@ enum SavedViewType: string implements HasIcon, HasLabel
         };
     }
 
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Table => 'success',
+            self::Board => 'orange',
+        };
+    }
+
     public function getDescription(): string
     {
         return __("filament/panel.tables.views.type_descriptions.{$this->value}");
