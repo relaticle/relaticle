@@ -172,7 +172,7 @@ it('shows a spinner instead of the previous record while the side panel loads sl
 
     $page->click(commandRow($this->google))
         ->assertVisible('[data-command-preview-loading]')
-        ->assertScript('document.querySelector("[data-command-preview]").innerText.trim() === ""')
+        ->assertScript('document.querySelector("[data-command-preview]").innerText.trim() === "Loading…"')
         ->click(commandRow($this->goodwill).':not([aria-selected="true"])')
         ->assertMissing('[data-command-preview-loading]')
         ->assertSeeIn('[data-command-preview]', 'Goodwill')

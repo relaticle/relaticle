@@ -155,6 +155,7 @@
                         <div x-show="! isPreviewSlow" x-html="preview"></div>
                         <div x-show="isPreviewSlow" data-command-preview-loading class="command-menu-preview-loading">
                             <x-filament::loading-indicator class="size-5 text-gray-400" aria-hidden="true"/>
+                            <span>{{ __('Loading…') }}</span>
                         </div>
                     </aside>
                 </div>

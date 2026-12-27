@@ -2,7 +2,7 @@
 ;(() => {
     const SEARCH_DELAY = 200
     const PREVIEW_DELAY = 100
-    const SPINNER_DELAY = 300
+    const SPINNER_DELAY = 150
 
     const normalize = (text) =>
         String(text ?? '')
