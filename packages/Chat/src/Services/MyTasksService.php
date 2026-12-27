@@ -43,21 +43,7 @@ final readonly class MyTasksService
         $meta = $this->resolveFieldMetadata($workspace);
         $dueFieldId = $meta->dueFieldId;
 
-        $query = DB::table('tasks as t')
-            ->join('task_user as tu', 'tu.task_id', '=', 't.id')
-            ->where('t.workspace_id', $workspace->getKey())
-            ->where('tu.user_id', $user->getKey())
-            ->whereNull('t.deleted_at')
-            ->when($meta->terminalOptionIds !== [], function (Builder $query) use ($meta): void {
-                $query->whereNotExists(function (Builder $sub) use ($meta): void {
-                    $sub->select(DB::raw(1))
-                        ->from('custom_attribute_values as st')
-                        ->whereColumn('st.entity_id', 't.id')
-                        ->where('st.entity_type', 'task')
-                        ->where('st.custom_attribute_id', $meta->statusFieldId)
-                        ->whereIn('st.string_value', $meta->terminalOptionIds);
-                });
-            });
+        $query = $this->openTasks($user, $workspace, $meta);
 
         if ($dueFieldId !== null) {
             $query
@@ -75,6 +61,7 @@ final readonly class MyTasksService
         }
 
         $rows = $query
+            ->selectSub($this->companyName(), 'company_name')
             ->latest('t.created_at')
             ->limit(self::MAX_ITEMS)
             ->get();
@@ -90,8 +77,41 @@ final readonly class MyTasksService
                 dueAt: $dueAt,
                 severity: $dueAt instanceof CarbonImmutable ? $this->severity($dueAt, $startOfToday, $startOfDayAfter) : null,
                 editUrl: $urls->buildOrFail(CrmEntity::Task, (string) $row->id, $workspace),
+                companyName: $row->company_name,
             );
         })->values();
+    }
+
+    private function openTasks(User $user, Workspace $workspace, MyTasksFieldMetadata $meta): Builder
+    {
+        return DB::table('tasks as t')
+            ->join('task_user as tu', 'tu.task_id', '=', 't.id')
+            ->where('t.workspace_id', $workspace->getKey())
+            ->where('tu.user_id', $user->getKey())
+            ->whereNull('t.deleted_at')
+            ->when($meta->terminalOptionIds !== [], function (Builder $query) use ($meta): void {
+                $query->whereNotExists(function (Builder $sub) use ($meta): void {
+                    $sub->select(DB::raw(1))
+                        ->from('custom_attribute_values as st')
+                        ->whereColumn('st.entity_id', 't.id')
+                        ->where('st.entity_type', 'task')
+                        ->where('st.custom_attribute_id', $meta->statusFieldId)
+                        ->whereIn('st.string_value', $meta->terminalOptionIds);
+                });
+            });
+    }
+
+    private function companyName(): Builder
+    {
+        return DB::table('taskables as link')
+            ->join('companies as c', 'c.id', '=', 'link.taskable_id')
+            ->select('c.name')
+            ->whereColumn('link.task_id', 't.id')
+            ->whereColumn('c.workspace_id', 't.workspace_id')
+            ->where('link.taskable_type', CrmEntity::Company->value)
+            ->whereNull('c.deleted_at')
+            ->oldest('link.id')
+            ->limit(1);
     }
 
     /**

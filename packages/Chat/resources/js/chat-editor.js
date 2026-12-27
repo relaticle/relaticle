@@ -83,7 +83,7 @@ export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, mention
                 content: { type: 'doc', content: [{ type: 'paragraph' }] },
                 editorProps: {
                     attributes: {
-                        class: 'chat-editor prose prose-sm max-w-none focus:outline-none min-h-[64px] max-h-[40vh] overflow-y-auto px-4 pt-3 pb-2 text-sm leading-6',
+                        class: 'chat-editor prose prose-sm max-w-none dark:prose-invert focus:outline-none sm:min-h-[64px] max-h-[40vh] overflow-y-auto px-4 pt-3 pb-2 text-sm leading-6',
                     },
                     handleKeyDown: (view, event) => {
                         if (event.key === 'Enter' && !event.shiftKey) {
@@ -125,7 +125,7 @@ export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, mention
             editorByEl.set(this.editorEl, editor);
             this.text = editor.getText();
 
-            this.$nextTick(() => editorByEl.get(this.editorEl)?.commands.focus('end'));
+            this.$nextTick(() => this.refocus());
         },
 
         destroy() {
@@ -192,6 +192,11 @@ export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, mention
 
         focus() {
             editorByEl.get(this.editorEl)?.commands.focus('end');
+        },
+
+        // For focus nobody asked for. A touch screen would raise its keyboard over the page.
+        refocus() {
+            if (! window.matchMedia('(pointer: coarse)').matches) this.focus();
         },
 
         isEmpty() {

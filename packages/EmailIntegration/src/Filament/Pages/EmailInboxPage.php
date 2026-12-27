@@ -7,8 +7,11 @@ namespace Relaticle\EmailIntegration\Filament\Pages;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Pages\Page;
+use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Relaticle\EmailIntegration\Enums\EmailPageTab;
@@ -20,6 +23,11 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 
+/**
+ * @property-read EmailPageTab $activeTab
+ * @property-read bool $hasConnectedMailbox
+ * @property-read array<string, int> $tabCounts
+ */
 final class EmailInboxPage extends Page
 {
     use HasEmailFeatureFlag;
@@ -47,6 +55,25 @@ final class EmailInboxPage extends Page
     public function getHeadingIcon(): string|\BackedEnum|Htmlable|null
     {
         return self::getNavigationIcon();
+    }
+
+    #[Unexposed]
+    public function getHeadingEnd(): ?View
+    {
+        return $this->getSelectionLabel() === null ? null : view('email-integration::components.select-button');
+    }
+
+    /** What the phone's top bar says while rows are being ticked. */
+    #[Unexposed]
+    public function getSelectionLabel(): ?string
+    {
+        if (! $this->hasConnectedMailbox || $this->tabCounts[$this->activeTab->value] === 0) {
+            return null;
+        }
+
+        $records = $this->activeTab === EmailPageTab::TEMPLATES ? $this->activeTab->getLabel() : $this->getTitle();
+
+        return __('filament/panel.phone.select', ['records' => Str::lower($records)]);
     }
 
     /**

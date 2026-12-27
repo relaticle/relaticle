@@ -152,8 +152,7 @@ function listedToolNamesIn(User $user, array $abilities, Workspace $workspace): 
     auth()->forgetGuards();
 
     return test()
-        ->withToken($user->createToken('test-'.Str::random(6), $abilities)->plainTextToken)
-        ->withHeader('X-Workspace-Id', $workspace->id)
+        ->withToken($user->createToken('test-'.Str::random(6), $abilities, workspaceId: $workspace->id)->plainTextToken)
         ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])
         ->assertOk()
         ->json('result.tools.*.name');
@@ -1751,7 +1750,7 @@ it('refuses a reply aimed at the caller own unsent mail', function (EmailStatus 
     'queued' => EmailStatus::QUEUED,
 ]);
 
-it('follows the workspace an unpinned token names in a header for the send role', function (): void {
+it('reads the send role from the workspace the token belongs to', function (): void {
     $other = Workspace::factory()->create();
     $other->users()->attach($this->viewer, ['role' => WorkspaceRole::Viewer->value]);
 

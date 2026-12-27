@@ -38,6 +38,8 @@
             aria-label="{{ __('filament/panel.tables.filters.sort_by') }}"
             x-on:keydown="navigate($event)"
         >
+            @include('filament.app.sheet-bar', ['title' => __('filament/panel.tables.filters.sort_by'), 'backWhen' => 'canGoBack()'])
+
             <template x-if="choosingSort()">
                 <div class="fi-filter-searchable">
                     <label class="fi-filter-find">

@@ -1,6 +1,6 @@
 {
     "private": true,
-    "packageManager": "pnpm@12.30.1",
+    "packageManager": "pnpm@12.31.0",
     "type": "module",
     "engines": {
         "node": ">=22.22.0"
@@ -23,7 +23,7 @@
         "postcss": "^8.5.35",
         "postcss-nesting": "^14.0.3",
         "tailwindcss": "^4.3.5",
-        "vite": "^8.4.5"
+        "vite": "^8.4.6"
     },
     "dependencies": {
         "@alpinejs/collapse": "^3.17.6",
@@ -42,7 +42,7 @@
         "@tiptap/suggestion": "^3.35.3",
         "alpinejs": "^3.17.6",
         "dompurify": "^3.5.2",
-        "laravel-echo": "^2.6.4",
+        "laravel-echo": "^2.6.5",
         "marked": "^18.4.4",
         "motion": "^15.0.3",
         "pusher-js": "^8.6.0"

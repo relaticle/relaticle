@@ -1,7 +1,7 @@
 @use('Illuminate\Support\Number')
 
 <div
-    class="flex flex-col h-full overflow-hidden"
+    class="flex flex-col h-full sm:overflow-hidden"
     x-data="{
         timer: null,
         matchTimer: null,
@@ -24,9 +24,9 @@
         $wire.on('match-resolution-complete', () => { clearInterval(matchTimer); matchTimer = null; });
     "
 >
-    <div class="flex-1 flex flex-col overflow-hidden min-h-[20rem]">
+    <div class="flex-1 flex flex-col sm:overflow-hidden min-h-[20rem]">
         @if($this->isCompleted)
-            <div class="flex items-center gap-3 px-4 py-3 mb-3 shrink-0 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl">
+            <div class="fi-import-done flex items-center gap-3 px-4 py-3 mb-3 shrink-0 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl">
                 <x-lucide-circle-check class="h-5 w-5 text-success-600 dark:text-success-400 shrink-0" />
                 <p class="text-sm font-medium text-gray-900 dark:text-white">{{ __('Import Complete') }}</p>
 
@@ -95,8 +95,8 @@
             @endif
         @endif
 
-        <div class="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col flex-1 overflow-hidden">
-            <div class="px-3 py-2 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700 rounded-t-xl shrink-0">
+        <div class="fi-import-panel border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col flex-1 overflow-hidden">
+            <div class="fi-import-tabs px-3 py-2 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700 rounded-t-xl shrink-0">
                 <div class="flex gap-1 text-xs">
                     <button
                         wire:click="setActiveTab('all')"
@@ -146,8 +146,8 @@
                 </div>
 
                 <div class="flex-1 overflow-auto">
-                    <div class="min-w-max">
-                        <div class="flex items-stretch text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 sticky top-0 z-10">
+                    <div class="sm:min-w-max">
+                        <div class="max-sm:hidden flex items-stretch text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 sticky top-0 z-10">
                             <div class="w-8 shrink-0 border-r border-gray-200 dark:border-gray-700 py-1.5"></div>
                             @foreach($this->columns as $column)
                                 <div class="w-36 shrink-0 px-2 flex items-center gap-1 border-r border-gray-200 dark:border-gray-700 py-1.5" title="{{ $column->getLabel() }}">
@@ -160,7 +160,7 @@
                         @forelse($this->previewRows as $row)
                             <div
                                 wire:key="row-{{ $row->row_number }}"
-                                class="flex items-stretch border-b border-gray-100 dark:border-gray-800 text-sm"
+                                class="fi-import-record flex items-stretch border-b border-gray-100 dark:border-gray-800 text-sm"
                             >
                                 <div class="w-8 shrink-0 flex items-center justify-center border-r border-gray-200 dark:border-gray-700 py-2">
                                     @if($row->match_action)
@@ -171,7 +171,7 @@
                                     @endif
                                 </div>
                                 @foreach($this->columns as $column)
-                                    <div class="w-36 shrink-0 px-2 min-w-0 flex flex-col justify-center border-r border-gray-200 dark:border-gray-700 py-2">
+                                    <div data-label="{{ $column->getLabel() }}" class="w-36 shrink-0 px-2 min-w-0 flex flex-col justify-center border-r border-gray-200 dark:border-gray-700 py-2">
                                         @if($column->isEntityLinkMapping())
                                             @php
                                                 $relMatch = $row->relationships?->first(fn ($m) => $m->relationship === $column->entityLink);
@@ -215,7 +215,7 @@
                 </div>
 
                 @if($this->previewRows->lastPage() > 1)
-                    <div class="px-3 py-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0 flex items-center justify-between">
+                    <div class="fi-import-pages px-3 py-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0 flex items-center justify-between">
                         <button
                             wire:click="previousPage"
                             @disabled($this->previewRows->onFirstPage())
@@ -251,7 +251,7 @@
                     </div>
                 </div>
 
-                <div class="flex items-stretch text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 bg-gray-50/50 dark:bg-gray-800/30 border-b border-gray-200 dark:border-gray-700">
+                <div class="max-sm:hidden flex items-stretch text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 bg-gray-50/50 dark:bg-gray-800/30 border-b border-gray-200 dark:border-gray-700">
                     <div class="w-8 shrink-0 border-r border-gray-200 dark:border-gray-700 py-1.5"></div>
                     <div class="w-2/5 px-2 py-1.5 border-r border-gray-200 dark:border-gray-700 flex items-center gap-1">
                         <x-filament::icon icon="lucide-tag" class="w-3 h-3 shrink-0"/>
@@ -269,7 +269,7 @@
 
                 <div class="flex-1 overflow-y-auto">
                     @forelse($this->relationshipSummary as $entry)
-                        <div class="flex items-stretch border-b border-gray-100 dark:border-gray-800 text-sm">
+                        <div class="fi-import-link flex items-stretch border-b border-gray-100 dark:border-gray-800 text-sm">
                             <div class="w-8 shrink-0 flex items-center justify-center border-r border-gray-200 dark:border-gray-700 py-2">
                                 @if($entry['action'] === 'link')
                                     <x-filament::icon icon="lucide-link" class="w-4 h-4 text-primary-500"/>
@@ -305,7 +305,7 @@
                 </div>
 
                 @if($this->relationshipSummary->lastPage() > 1)
-                    <div class="px-3 py-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0 flex items-center justify-between">
+                    <div class="fi-import-pages px-3 py-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0 flex items-center justify-between">
                         <button
                             wire:click="previousPage"
                             @disabled($this->relationshipSummary->onFirstPage())
@@ -332,7 +332,7 @@
     <x-filament-actions::modals />
 
     @if(! $this->isImporting && ! $this->isCompleted)
-        <div class="flex justify-end gap-3 pt-4 mt-6 border-t border-gray-200 dark:border-gray-700 pb-1">
+        <div class="fi-import-nav flex justify-end gap-3 pt-4 mt-6 border-t border-gray-200 dark:border-gray-700 pb-1">
             <x-filament::button
                 color="gray"
                 wire:click="$parent.goBack()"

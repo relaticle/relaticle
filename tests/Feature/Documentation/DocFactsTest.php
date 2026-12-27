@@ -36,7 +36,6 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Enums\WebAccess;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
@@ -233,7 +232,7 @@ it('states the API limits the API enforces', function (): void {
 });
 
 it('states the page size an API list returns by default', function (): void {
-    Sanctum::actingAs(User::factory()->withPersonalWorkspace()->create());
+    actingWithToken(User::factory()->withPersonalWorkspace()->create());
 
     $facts = new DocFacts;
     CoreFacts::register($facts);
@@ -243,7 +242,7 @@ it('states the page size an API list returns by default', function (): void {
 });
 
 it('states the largest page size the API accepts', function (): void {
-    Sanctum::actingAs(User::factory()->withPersonalWorkspace()->create());
+    actingWithToken(User::factory()->withPersonalWorkspace()->create());
 
     $facts = new DocFacts;
     CoreFacts::register($facts);
@@ -254,7 +253,7 @@ it('states the largest page size the API accepts', function (): void {
 });
 
 it('states the highest page number the API accepts', function (): void {
-    Sanctum::actingAs(User::factory()->withPersonalWorkspace()->create());
+    actingWithToken(User::factory()->withPersonalWorkspace()->create());
 
     $facts = new DocFacts;
     CoreFacts::register($facts);
@@ -265,7 +264,7 @@ it('states the highest page number the API accepts', function (): void {
 });
 
 it('states the query body size the API accepts', function (): void {
-    Sanctum::actingAs(User::factory()->withPersonalWorkspace()->create());
+    actingWithToken(User::factory()->withPersonalWorkspace()->create());
 
     $facts = new DocFacts;
     CoreFacts::register($facts);
@@ -297,7 +296,7 @@ it('states how many matching ids an upsert conflict lists', function (): void {
             'json_value' => json_encode(['acme.com']),
         ]));
 
-    Sanctum::actingAs($user);
+    actingWithToken($user);
 
     $response = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],

@@ -6,6 +6,7 @@
     shift
     size
     class="fi-view-switcher"
+    :data-sheet-title="__('filament/panel.phone.views')"
 >
     <x-slot name="trigger">
         <x-filament::button
@@ -79,6 +80,8 @@
 
                 this.rowView = { ...view, isFirst: keys[0] === view.key, isLast: keys.at(-1) === view.key }
 
+                panel.querySelector('.fi-sheet-title').textContent = view.label
+
                 setTimeout(() => {
                     panel.open(trigger)
 
@@ -136,7 +139,7 @@
                                 size="sm"
                                 :label="__('filament/panel.tables.views.actions', ['name' => $entry['label']])"
                                 data-view-actions
-                                x-on:click="openRowMenu($el, $event, {{ Js::from(['key' => $entry['key'], 'isView' => $canApply && $entry['kind'] === 'view', 'createdLabel' => $entry['createdLabel']]) }})"
+                                x-on:click="openRowMenu($el, $event, {{ Js::from(['key' => $entry['key'], 'label' => $entry['label'], 'isView' => $canApply && $entry['kind'] === 'view', 'createdLabel' => $entry['createdLabel']]) }})"
                             />
                         </div>
                     </div>

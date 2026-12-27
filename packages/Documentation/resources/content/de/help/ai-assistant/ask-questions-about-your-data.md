@@ -4,7 +4,7 @@ description: Fragen Sie Rela in einfachen Worten zu Unternehmen, Personen, Verka
 order: 1
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: 0dbe6e38a16e
+source: f6e58a8a59a7
 ---
 
 Rela, der integrierte KI-Assistent, beantwortet Fragen in einfacher Sprache zu Ihren Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen und verlinkt jeden Eintrag, den Rela nennt. Schreiben Sie auf der Startseite in **Fragen Sie, was Sie möchten…** oder klicken Sie oben auf **Rela fragen**, mit bis zu 5.000 Zeichen und einer Datei bis {{ fact:chat.max_attachment_size }} pro Nachricht.

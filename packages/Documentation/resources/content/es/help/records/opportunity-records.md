@@ -2,9 +2,9 @@
 title: Trabaje con registros de oportunidades
 description: Una oportunidad contiene una venta en curso con su monto, fecha de cierre y etapa, vinculada a una empresa y una persona, en el tablero o en una lista.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
-source: dea71e62e0c7
+source: 578d6aaad4b7
 ---
 
 Un registro de oportunidad contiene una venta en curso: su monto, fecha de cierre y etapa, la empresa con la que se negocia y su persona de contacto allí. **Oportunidades** en la barra lateral abre el tablero **Pipeline**, donde cada oportunidad es una tarjeta en la columna de su etapa y **Abrir vista previa** muestra el registro completo.
@@ -18,6 +18,7 @@ Un registro de oportunidad contiene una venta en curso: su monto, fecha de cierr
 2. Pase el cursor sobre una tarjeta y haga clic en **Abrir vista previa** para leer la oportunidad en un panel lateral. **Abrir registro** allí abre su página completa.
 3. Para cambiarla, haga clic en la tarjeta, cambie **Nombre**, **Empresa**, **Persona de contacto** o cualquier otro campo y haga clic en **Enviar**. En la página de la oportunidad, **Editar** abre los mismos campos con **Guardar cambios**.
 4. Para pasarla a otra etapa desde el tablero, arrastre la tarjeta a esa columna, o haga clic en el botón **Acciones** de la tarjeta y elija **Mover a**.
+5. Después de **Mover a**, elija la nueva etapa. La tarjeta pasa a esa columna.
 ::::
 
 ## Los campos

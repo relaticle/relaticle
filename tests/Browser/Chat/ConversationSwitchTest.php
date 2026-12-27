@@ -112,7 +112,7 @@ it('places the conversation title in the topbar and the toggle beside the worksp
         ->resize(390, 844)
         ->assertVisible('[data-page-heading]')
         ->assertScript('(() => Array.from(document.querySelectorAll("nav[aria-label=Topbar] button[aria-label^=Expand]")).filter((button) => button.getClientRects().length > 0).length === 0)()')
-        ->assertVisible('.fi-bottom-nav button[aria-controls=fi-main-sidebar]')
+        ->assertVisible('.fi-bottom-nav [data-tab=rela][aria-current=page]')
         ->assertScript('(() => getComputedStyle(document.querySelector("[data-sidebar-workspace-toggle]")).display === "none")()');
 
     $page->script(<<<JS
@@ -122,6 +122,30 @@ it('places the conversation title in the topbar and the toggle beside the worksp
     JS);
 
     $page->assertSeeIn('[data-page-heading]', 'Updated pipeline review');
+});
+
+it('keeps chat history and offers a new chat once the first message names the chat on a phone', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'New chat');
+
+    $page = visitAs($user, "/app/{$workspace->slug}/chats", 390, 844)
+        ->assertVisible('.fi-phone-heading-end [aria-label="Chat history"]')
+        ->assertMissing('.fi-phone-heading-end [aria-label="New chat"]');
+
+    $page->script(<<<JS
+        (() => {
+            const chat = window.Alpine.\$data(document.querySelector('[data-chat-context="conversation"]'));
+            chat.conversationId = '{$conversationId}';
+            window.dispatchEvent(new CustomEvent('chat:conversation-created', { detail: { id: '{$conversationId}' } }));
+            window.dispatchEvent(new CustomEvent('chat:renamed', { detail: { conversationId: '{$conversationId}', title: 'Pipeline review' } }));
+        })();
+    JS);
+
+    $page->assertSeeIn('[data-page-heading] h1', 'Pipeline review')
+        ->assertVisible('.fi-phone-heading-end [aria-label="Chat history"]')
+        ->assertVisible('.fi-phone-heading-end [aria-label="New chat"]')
+        ->assertNoJavaScriptErrors();
 });
 
 it('does not scroll sideways on a phone', function (): void {

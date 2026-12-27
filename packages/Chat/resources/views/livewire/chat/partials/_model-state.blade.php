@@ -28,6 +28,7 @@ modelOptions: @js(app(\Relaticle\Chat\Services\ModelRegistry::class)->pickerOpti
         'auto' => svg('lucide-sparkles', 'size-full')->toHtml(),
         'anthropic' => svg('ri-claude-fill', 'size-full')->toHtml(),
         'openai' => svg('ri-openai-fill', 'size-full')->toHtml(),
+        'gemini' => svg('ri-gemini-fill', 'size-full')->toHtml(),
         'ollama' => svg('lucide-server', 'size-full')->toHtml(),
         'selfhosted' => svg('lucide-server', 'size-full')->toHtml(),
     ]),

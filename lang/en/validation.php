@@ -225,6 +225,7 @@ return [
     'uppercase' => 'The :attribute field must be uppercase.',
     'url' => 'The :attribute field must be a valid URL.',
     'uuid' => 'The :attribute field must be a valid UUID.',
+    'without_web_link' => 'The :attribute field must not contain a web link.',
     'custom' => [
         'custom_fields' => [
             'prohibited' => 'custom_fields was renamed. Send custom attribute values as custom_attributes.',

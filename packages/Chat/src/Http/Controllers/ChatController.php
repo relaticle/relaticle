@@ -18,7 +18,6 @@ use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -292,13 +291,7 @@ final readonly class ChatController
             404,
         );
 
-        Cache::put(
-            "chat:cancel:{$conversationId}",
-            (string) $user->getKey(),
-            now()->addMinutes(5),
-        );
-
-        return response()->json(['cancelled' => true]);
+        return response()->json(['cancelled' => TurnPresence::requestStop($conversationId)]);
     }
 
     public function turn(Request $request, string $conversationId): JsonResponse

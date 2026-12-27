@@ -236,23 +236,15 @@ it('offers no group control on a list that groups nothing', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('draws no empty header row under the filter row on a phone for a viewer', function (): void {
+it('draws no header row above the rows on a phone', function (bool $owns): void {
     $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
 
-    openOn($viewer, $this->workspace, 'companies', 390)
+    openOn($owns ? $this->user : $viewer, $this->workspace, 'companies', 390)
         ->assertScript(filterBarWaitFor('document.querySelectorAll(".fi-ta-table-stacked-header-row").length > 0'), true)
         ->assertScript('[...document.querySelectorAll(".fi-ta-table-stacked-header-row")].filter((row) => row.checkVisibility()).length === 0', true)
         ->assertNoJavaScriptErrors();
-});
-
-it('keeps the select row under the filter row on a phone for an owner', function (): void {
-    $visibleRows = '[...document.querySelectorAll(".fi-ta-table-stacked-header-row")].filter((row) => row.checkVisibility())';
-
-    openOn($this->user, $this->workspace, 'companies', 390)
-        ->assertScript(filterBarWaitFor("{$visibleRows}.length === 1 && {$visibleRows}[0].querySelector('.fi-ta-page-checkbox')"), true)
-        ->assertNoJavaScriptErrors();
-});
+})->with(['owner' => true, 'viewer' => false]);
 
 it('changes the field of an unfinished chip in place and opens its conditions', function (): void {
     $page = ($this->open)();
@@ -434,14 +426,14 @@ it('marks the current field in the field list of a chip', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('draws the unsorted sort control with its own sort arrow at every width', function (int $width): void {
-    $page = ($this->open)($width);
+it('draws the unsorted sort control with its own sort arrow', function (): void {
+    $page = ($this->open)();
     $paths = fn (string $html): array => (preg_match_all('/ d="([^"]+)"/', $html, $matches) ? $matches[1] : []);
     $shown = $page->script('[...document.querySelectorAll("[data-filter-sort] svg:not(.fi-filter-sorted-icon)")].filter((svg) => svg.checkVisibility()).map((svg) => [...svg.querySelectorAll("path")].map((path) => path.getAttribute("d")))[0]');
 
     expect($shown)->toBe($paths(svg('lucide-arrow-down-wide-narrow')->toHtml()));
     $page->assertNoJavaScriptErrors();
-})->with([390, 1440]);
+});
 
 it('turns the sort control icon to the sort direction', function (string $direction, string $icon): void {
     $page = ($this->open)();

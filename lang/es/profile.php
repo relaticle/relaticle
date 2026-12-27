@@ -64,7 +64,7 @@ return [
         'delete_account' => [
             'title' => 'Eliminar cuenta',
             'description' => 'Elimine su cuenta de forma permanente después de un período de gracia de :days días.',
-            'notice' => 'Su perfil y su cuenta de inicio de sesión se eliminarán de forma permanente después de :days días. Los espacios de trabajo a los que solo pertenece usted, incluidos sus datos de CRM, también se eliminarán. Los registros de los espacios de trabajo compartidos permanecerán sin su perfil. Inicie sesión antes de la fecha de eliminación para cancelarla.',
+            'notice' => 'Su perfil y su cuenta de Relaticle se eliminarán de forma permanente después de :days días. Los espacios de trabajo a los que solo pertenece usted, incluidos sus datos de CRM, también se eliminarán. Los registros de los espacios de trabajo compartidos permanecerán sin su perfil. Inicie sesión antes de la fecha de eliminación para cancelarla.',
             'confirm_email_label' => 'Escriba el correo electrónico de su cuenta para confirmar',
             'confirm_email_mismatch' => 'No coincide con el correo electrónico de su cuenta.',
         ],
@@ -129,6 +129,21 @@ return [
             'remove_confirm_title' => 'Quitar llave de acceso',
             'remove_confirm' => 'Ya no podrá usarla para iniciar sesión.',
         ],
+        'sign_in_accounts' => [
+            'title' => 'Cuentas de inicio de sesión',
+            'description' => 'Cuentas de Google y Microsoft que abren su cuenta de Relaticle.',
+            'empty' => 'Aún no hay cuentas de inicio de sesión. Agregue una para iniciar sesión sin contraseña.',
+            'added' => 'Agregada :time',
+            'address_unknown' => 'Su dirección aparecerá la próxima vez que inicie sesión con ella',
+            'connect' => 'Agregar inicio de sesión con :provider',
+            'connect_description' => 'Confirmamos su identidad y después abrimos :provider para que elija la cuenta.',
+            'continue' => 'Continuar',
+            'disconnect' => 'Desconectar',
+            'disconnect_account' => 'Desconectar :account',
+            'disconnect_heading' => '¿Desconectar esta cuenta?',
+            'disconnect_description' => 'Ya no podrá iniciar sesión en Relaticle con :account.',
+            'only_method' => 'Su única forma de iniciar sesión',
+        ],
     ],
 
     'actions' => [
@@ -152,6 +167,7 @@ return [
         'delete_account_blocked' => [
             'title' => 'Eliminación de la cuenta bloqueada',
         ],
+        'sign_in_account_disconnected' => 'Cuenta desconectada.',
         'passkey_removed' => [
             'success' => 'Llave de acceso quitada.',
         ],
@@ -171,7 +187,7 @@ return [
 
     'modals' => [
         'delete_account' => [
-            'notice' => 'Su perfil y su cuenta de inicio de sesión se eliminarán después de :days días. Los espacios de trabajo a los que solo pertenece usted también se eliminarán. Los registros de los espacios de trabajo compartidos permanecerán. Inicie sesión antes de la fecha de eliminación para cancelarla.',
+            'notice' => 'Su perfil y su cuenta de Relaticle se eliminarán después de :days días. Los espacios de trabajo a los que solo pertenece usted también se eliminarán. Los registros de los espacios de trabajo compartidos permanecerán. Inicie sesión antes de la fecha de eliminación para cancelarla.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Cerrar las demás sesiones del navegador',
@@ -184,7 +200,7 @@ return [
     'scheduled_deletion_interstitial' => [
         'heading' => 'La eliminación de su cuenta está programada',
         'details' => [
-            'account' => 'Su perfil y su cuenta de inicio de sesión se eliminarán de forma permanente.',
+            'account' => 'Su perfil y su cuenta de Relaticle se eliminarán de forma permanente.',
             'deletion_date' => 'Fecha de eliminación:',
             'workspaces' => 'También se eliminarán :count espacio de trabajo de su propiedad exclusiva y sus datos de CRM.|También se eliminarán :count espacios de trabajo de su propiedad exclusiva y sus datos de CRM.',
             'shared_records' => 'Los registros de los espacios de trabajo compartidos permanecerán sin su perfil.',

@@ -37,6 +37,12 @@ return [
         'reschedule' => 'Reprogrammer',
         'retry' => 'Réessayer',
     ],
+    'cancel_confirmation' => [
+        'heading' => 'Annuler cet e-mail ?',
+        'description' => 'Il ne sera pas envoyé.',
+        'submit' => 'Annuler l\'e-mail',
+        'keep' => 'Garder l\'e-mail',
+    ],
     'notifications' => [
         'cancelled' => 'Annulé',
         'rescheduled' => 'Reprogrammé',

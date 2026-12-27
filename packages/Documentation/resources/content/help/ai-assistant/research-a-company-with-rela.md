@@ -2,14 +2,14 @@
 title: Research a company with Rela
 description: Let Rela search the web for a company or person your records don't cover yet, and choose whether it asks first, always may, or never does.
 order: 6
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
 ---
 
 When a question needs facts your records don't hold, Rela, the built-in AI assistant, can search the web with a Claude or GPT model, up to {{ fact:chat.max_web_searches }} searches per reply. It asks before searching unless you chose **Always allow**, and on Relaticle Cloud each search costs {{ fact:chat.web_search_credits }} credits on top of the message.
 
 ::::steps
-1. Ask in plain words, for example "Research Filaforms and tell me if they could be a fit for us".
+1. Ask in plain words, for example "Research Filaforms and check if the company could be a good fit".
 2. When Rela needs the web, a card above the message box says what it wants to search for and why. Click **Allow** for this request only, **Always allow** to stop the question, or **Deny** to keep Rela on your workspace data.
 3. While Rela works, the chat shows what it searches for and which page it reads.
 4. Read the reply. It ends with **Sources**, one link per page Rela cited.

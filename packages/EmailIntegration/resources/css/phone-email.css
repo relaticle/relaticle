@@ -1,0 +1,443 @@
+/* Email on a phone. The composer and the reader each fill the visible screen, with Send at the top and Reply at the thumb. */
+@media (width < 40rem) {
+    .ei-composer-tool {
+        @apply flex size-11 shrink-0 items-center justify-center p-0 text-gray-500 dark:text-gray-400;
+
+        & > svg {
+            @apply size-5;
+        }
+    }
+
+    .ei-composer-formatting[aria-pressed='true'] {
+        @apply bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400;
+    }
+
+    [data-composer-window='open'] {
+        & > .ei-composer-bar {
+            @apply h-14 gap-0 bg-white ps-1 pe-2 dark:bg-gray-900;
+
+            /* Close, title, minimize, Send: the buttons share one row, and Send comes up from the tools below. */
+            & > div {
+                @apply contents;
+            }
+
+            & .ei-composer-close {
+                @apply order-first;
+            }
+
+            & .ei-composer-title {
+                @apply h-11 text-base font-semibold;
+
+                & > svg {
+                    @apply hidden;
+                }
+            }
+
+            & :is(.ei-composer-close, .ei-composer-minimize) {
+                @apply flex size-11 shrink-0 items-center justify-center p-0 text-gray-600 dark:text-gray-300;
+
+                & > svg {
+                    @apply size-5.5;
+                }
+            }
+
+            &:has(~ * .ei-composer-send, ~ .ei-composer-tools) {
+                @apply pe-[calc(var(--composer-send-width)+1rem)];
+            }
+        }
+
+        & .ei-composer-send {
+            @apply absolute end-2 top-[calc(env(safe-area-inset-top)+0.375rem)] h-11 w-(--composer-send-width) px-2;
+
+            & > .fi-icon:not(.fi-loading-indicator) {
+                @apply hidden;
+            }
+        }
+
+        & > .ei-composer-tools {
+            @apply h-auto px-1 py-0.5 pb-[calc(env(safe-area-inset-bottom)+0.125rem)];
+
+            & > p {
+                @apply px-3 pt-2;
+            }
+
+            & > div > div:last-child,
+            & > div > div:last-child > div:has(> div:only-child) {
+                @apply gap-0;
+            }
+
+            & label {
+                @apply pe-2 text-sm/4.5;
+            }
+
+            /* The title already says "mass email" where the smallest screens run out of room beside Discard. */
+            & div:has(+ .ei-composer-tool) > label {
+                @apply max-[22.5rem]:sr-only;
+            }
+        }
+
+        & .email-composer-body-ctn {
+            @apply overscroll-contain pt-1 pb-0;
+        }
+    }
+
+    html[data-typing] :is([data-composer-window='open'] > .ei-composer-tools, [data-inline-composer] .ei-composer-tools) {
+        @apply pb-0.5;
+    }
+
+    /* One row of tools until text formatting is asked for, and then its own row sits right above them. */
+    .email-composer-body .fi-fo-rich-editor-toolbar {
+        @apply hidden;
+    }
+
+    [data-formatting='true'] .email-composer-body .fi-fo-rich-editor-toolbar {
+        @apply sticky bottom-0 z-10 order-last -mx-4 flex flex-nowrap overflow-x-auto border-t border-b-0 bg-white px-1 py-0.5 dark:bg-gray-900;
+        scrollbar-width: none;
+
+        & > * {
+            @apply shrink-0;
+        }
+
+        & .fi-fo-rich-editor-dropdown-tool-trigger {
+            @apply min-h-11;
+        }
+    }
+
+    [data-composer-window] {
+        --composer-send-width: 7.5rem;
+
+        &:has(.ei-composer-recipients) {
+            --composer-send-width: 9rem;
+        }
+    }
+
+    /* The people a mass email goes to are a step of their own, over the message they will get. */
+    .ei-composer-recipients {
+        @apply absolute inset-0 z-20 hidden min-h-0 border-t-0 bg-white pt-[env(safe-area-inset-top)] dark:bg-gray-900;
+
+        [data-picking-recipients='true'] & {
+            @apply flex;
+        }
+
+        & > div:nth-child(2) {
+            @apply px-4 pt-0;
+        }
+
+        & li {
+            @apply min-h-14 px-4;
+
+            & p:first-child {
+                @apply text-base;
+            }
+
+            & p + p {
+                @apply text-sm;
+            }
+        }
+    }
+
+    [data-composer-window='minimized'] {
+        & > .ei-composer-bar {
+            @apply pe-0.5;
+        }
+
+        & .ei-composer-title {
+            @apply h-12;
+        }
+
+        & .ei-composer-minimize {
+            @apply hidden;
+        }
+
+        & .ei-composer-close {
+            @apply flex size-11 items-center justify-center p-0;
+        }
+    }
+
+    /* The bar of an email in progress floats, so the page ends above it. */
+    .fi-body:has([data-composer-window='minimized']) .fi-main {
+        @apply pb-16;
+    }
+
+    .ei-composer-fields {
+        @apply flex flex-col;
+
+        & > div,
+        & > div > label {
+            @apply min-h-12;
+        }
+
+        & > div > span:first-child:not(:only-child),
+        & > div > label > span {
+            @apply h-12 text-sm font-normal tracking-normal text-gray-500 normal-case dark:text-gray-400;
+        }
+
+        & #email-composer-subject {
+            @apply h-12 text-base;
+        }
+
+        & > .ei-composer-from {
+            @apply order-last border-t border-gray-100 dark:border-white/5;
+
+            & > span:last-child {
+                @apply h-12;
+            }
+
+            & select {
+                @apply min-h-11 text-base;
+            }
+        }
+    }
+
+    .ei-composer-copies {
+        @apply -me-2 h-12 space-x-0 text-sm;
+
+        & > button {
+            @apply min-h-11 min-w-11;
+        }
+    }
+
+    .ei-recipient-chip {
+        @apply h-8 py-0 ps-1 pe-0 text-sm;
+
+        & > span:first-child {
+            @apply size-6;
+        }
+
+        & > button {
+            @apply relative flex size-8 items-center justify-center after:absolute after:-inset-y-1.5 after:-start-1 after:-end-2 after:content-[''];
+
+            & > svg {
+                @apply size-4;
+            }
+        }
+    }
+
+    .ei-reader {
+        @apply top-(--visible-top,0px) bottom-(--keyboard-height,0px) p-0;
+
+        & .fi-email-reader-panel {
+            @apply h-full rounded-none pt-[env(safe-area-inset-top)] ring-0;
+
+            & > div:first-child {
+                @apply h-13 pe-1;
+            }
+
+            &:has(.ei-reader-replies > button) > div:last-child {
+                @apply pb-[calc(env(safe-area-inset-bottom)+4rem)];
+            }
+
+            /* A reply being written brings its own row of tools and Send. */
+            &:has([data-inline-composer] .ei-composer-tools) {
+                & > div:last-child {
+                    @apply pb-0;
+                }
+
+                & .ei-reader-replies > button {
+                    @apply hidden;
+                }
+            }
+        }
+
+        & .fi-email-reader-action.fi-icon-btn {
+            @apply size-11;
+
+            & .fi-icon {
+                @apply size-5;
+            }
+        }
+    }
+
+    .ei-reader-replies:has(> button) {
+        @apply contents;
+    }
+
+    .ei-reader-replies > button {
+        @apply absolute bottom-0 z-20 h-[calc(env(safe-area-inset-bottom)+3.5rem)] w-1/3 gap-1.5 rounded-none border-t border-gray-200 bg-white px-1 pb-[env(safe-area-inset-bottom)] text-sm font-medium text-gray-700 dark:border-white/10 dark:bg-gray-900 dark:text-gray-200;
+
+        & > .fi-icon {
+            @apply size-5 shrink-0;
+        }
+
+        &:nth-of-type(1) {
+            @apply start-0 text-primary-600 dark:text-primary-400;
+        }
+
+        &:nth-of-type(2) {
+            @apply start-1/3;
+        }
+
+        &:nth-of-type(3) {
+            @apply start-2/3;
+        }
+    }
+
+    [data-inline-composer] .ei-composer-tools {
+        @apply h-auto px-1 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))];
+
+        & .ei-composer-send {
+            @apply me-1 min-h-11;
+        }
+    }
+
+    [data-inline-composer] [data-formatting='true'] .email-composer-body .fi-fo-rich-editor-toolbar {
+        @apply bottom-13;
+    }
+
+    /* A draft, an email waiting to go and a template have no page of their own, so what can be done to one stays on its row. */
+    .ei-mail-table .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title]) {
+        @apply grid-cols-[fit-content(60%)_minmax(0,1fr)_auto_auto];
+
+        /* A long list of recipients gives way to the status after it, never the other way round. */
+        &:has(> td.fi-ta-cell-status) {
+            @apply grid-cols-[fit-content(calc(100%-11rem))_minmax(0,1fr)_auto_auto];
+
+            & > td.fi-ta-cell-status .fi-badge {
+                @apply block truncate;
+            }
+        }
+
+        & > td[data-column-title]:not(:has(~ td[class*='fi-ta-cell-']:not([data-column-trailing], [class*=':fi-visible']))) {
+            @apply row-span-2;
+        }
+
+        & .fi-ta-text-description {
+            @apply line-clamp-1 text-sm/5;
+        }
+
+        & > td:has(.fi-ta-actions) {
+            @apply col-start-4 row-span-2 row-start-1 -me-3 ms-1 block overflow-visible!;
+
+            & .fi-ta-actions {
+                @apply static z-1 -my-1 flex-nowrap gap-0 p-0;
+            }
+
+            /* Actions with a name get a line of their own under the email. */
+            &:has(.fi-link-label) {
+                @apply col-span-full col-start-1 row-span-1 row-start-4 mx-0 -mb-1.5;
+
+                & .fi-ta-actions {
+                    @apply my-0 justify-start gap-5;
+                }
+
+                & .fi-link {
+                    @apply relative z-1 flex min-h-11 items-center;
+
+                    & > * {
+                        @apply self-center;
+                    }
+                }
+            }
+
+            & :is(.fi-icon-btn, .fi-link:not(:has(.fi-link-label))) {
+                @apply relative z-1 m-0 flex size-11 items-center justify-center;
+
+                & > .fi-icon {
+                    @apply size-5;
+                }
+            }
+        }
+
+        & .fi-badge {
+            @apply justify-start;
+        }
+
+        & > td.fi-ta-cell-last-error {
+            @apply col-span-full row-start-3 block pt-1! text-sm/5 text-danger-600! dark:text-danger-400!;
+
+            & .fi-ta-text-item {
+                @apply whitespace-normal;
+            }
+        }
+    }
+
+    .ei-mail-table {
+        & :is(.fi-ta-header, .fi-ta-header-toolbar) .fi-btn {
+            @apply min-h-11;
+        }
+
+        & .fi-ta-filter-indicators :is(.fi-badge-delete-btn, .fi-icon-btn) {
+            @apply relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''];
+        }
+    }
+}
+
+/* Email settings on a phone. A request is who asked, for which email and how much of it, then the answers with their names. */
+@media (width < 40rem) {
+    .ei-access-requests .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title]) {
+        & > td.fi-ta-cell-email\.subject {
+            @apply col-span-full! col-start-1! row-start-2! block! pt-0.5!;
+
+            & :is(.fi-ta-text-item, .fi-ta-text-description) {
+                @apply whitespace-normal;
+            }
+        }
+
+        & > td:is(.fi-ta-cell-tier-requested, .fi-ta-cell-status) {
+            @apply row-start-3! block! pt-1! text-sm/5 text-gray-500 dark:text-gray-400;
+        }
+
+        & > td.fi-ta-cell-tier-requested {
+            @apply col-start-1!;
+
+            & .fi-ta-cell-content::before {
+                content: none !important;
+            }
+        }
+
+        & > td[data-column-trailing] {
+            @apply row-span-1!;
+        }
+
+        & > td.fi-ta-cell-status {
+            @apply col-start-2! col-end-[-1]!;
+
+            & .fi-ta-cell-content::before {
+                @apply mx-1.5 content-['·'];
+            }
+        }
+
+        & > td:has(.fi-ta-actions) {
+            @apply col-span-full col-start-1 row-span-1 row-start-4 mx-0;
+
+            & .fi-ta-actions {
+                @apply flex-wrap justify-start gap-x-5;
+            }
+
+            & :is(.fi-link, .fi-btn) {
+                @apply relative z-1 flex min-h-11 items-center;
+
+                & > .fi-link-label {
+                    @apply self-center;
+                }
+            }
+        }
+    }
+
+    /* The addresses run edge to edge like every other list. */
+    :has(> .ei-stacked-table) {
+        @apply -mx-4 rounded-none border-x-0;
+    }
+
+    .ei-visibility-search .fi-input-wrp,
+    .ei-visibility-search .fi-input {
+        @apply h-11;
+    }
+
+    .ei-stacked-table .ei-stacked-table-heading {
+        @apply text-base/6;
+    }
+
+    .ei-stacked-table .ei-stacked-table-actions :is(.fi-icon-btn, .fi-link) {
+        @apply m-0 flex size-11 items-center justify-center;
+    }
+
+    .ei-stacked-table label,
+    .ei-enforcement-picker-trigger {
+        @apply min-h-11;
+    }
+
+    .ei-email-settings .fi-icon-btn:not(.fi-modal *) {
+        @apply -m-1.5 size-11;
+    }
+}

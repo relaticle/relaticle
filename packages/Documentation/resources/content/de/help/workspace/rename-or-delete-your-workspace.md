@@ -2,9 +2,9 @@
 title: Arbeitsbereich umbenennen, erstellen, löschen
 description: Der Inhaber benennt einen Arbeitsbereich um und löscht ihn mit Frist zum Abbrechen. Arbeitsbereich erstellen legt einen mit eigenen Einträgen an.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
-source: 03ef39fdcea4
+source: 41ee3d5dbf69
 ---
 
 Der Inhaber benennt einen Arbeitsbereich unter **Einstellungen des Arbeitsbereichs**, **Allgemein** um und löscht ihn dort mit {{ fact:deletion.grace_days }} Tagen Frist zum Abbrechen, außer dem persönlichen Arbeitsbereich oder einem mit von Relaticle abgerechnetem Tarif. **Arbeitsbereich erstellen** im Menü unter seinem Namen legt einen weiteren mit eigenen Einträgen, Mitgliedern und Tarif an, bis zu {{ fact:workspaces.max_owned }} als Inhaber.
@@ -61,5 +61,6 @@ Ihren ursprünglichen persönlichen Arbeitsbereich können Sie auf dieser Seite 
 | Von Relaticle abgerechneter Tarif | Der Arbeitsbereich lässt sich erst löschen, wenn wir den Tarif beenden |
 | Frist | {{ fact:deletion.grace_days }} Tage, danach lässt sich die Löschung nicht rückgängig machen |
 | Arbeitsbereiche, deren Inhaber Sie sind | Bis zu {{ fact:workspaces.max_owned }}. **Arbeitsbereich erstellen** zeigt dann „Limit für Arbeitsbereiche erreicht“ |
+| Name | Darf keinen Weblink enthalten. Eine einfache Domain wie `acme.com` ist erlaubt |
 | Slug | Kleinbuchstaben, Zahlen und Bindestriche, nicht von einem anderen Arbeitsbereich belegt und kein reserviertes Wort |
 | Einladungen | Solange eine Löschung geplant ist, lassen sich keine senden |

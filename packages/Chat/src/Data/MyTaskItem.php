@@ -14,5 +14,6 @@ final readonly class MyTaskItem
         public ?CarbonImmutable $dueAt,
         public ?string $severity,
         public string $editUrl,
+        public ?string $companyName = null,
     ) {}
 }

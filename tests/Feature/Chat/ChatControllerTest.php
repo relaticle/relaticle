@@ -13,7 +13,7 @@ use Tests\Helpers\ChatDocument;
 
 mutates(ChatController::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);

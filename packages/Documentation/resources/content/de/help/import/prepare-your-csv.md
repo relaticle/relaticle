@@ -4,7 +4,7 @@ description: Speichern Sie eine UTF-8-CSV mit Spaltennamen in der ersten Zeile u
 order: 1
 updated: "2026-12-06"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: d164fbc2a4b4
+source: 4492c1b3322a
 ---
 
 Speichern Sie die Datei als CSV UTF-8, mit den Spaltennamen in der ersten Zeile und einem Eintrag pro Zeile, bis zu {{ fact:import.max_rows }} Zeilen und {{ fact:import.max_file_size }}. Benennen Sie jede Spalte nach dem Attribut, das sie füllt, damit der Import sie selbst zuordnet.

@@ -28,6 +28,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\RenderHook;
 use Filament\Schemas\Schema;
@@ -69,11 +70,15 @@ final class Login extends \Filament\Auth\Pages\Login
     #[Locked]
     public ?string $socialProvider = null;
 
+    #[Locked]
+    public ?string $signInError = null;
+
     public HoneypotData $extraFields;
 
     public function mount(): void
     {
         $this->extraFields = new HoneypotData;
+        $this->signInError = AuthenticationSession::pullSignInError();
 
         parent::mount();
     }
@@ -85,6 +90,7 @@ final class Login extends \Filament\Auth\Pages\Login
                 Html::make(fn (): string => $this->getInvitationContentHtml())
                     ->visible(fn (): bool => $this->getInvitationContentHtml() !== ''),
                 Html::make(fn (): string => Blade::render('<x-honeypot livewire-model="extraFields" />')),
+                $this->getSignInErrorComponent(),
                 RenderHook::make(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE),
                 $this->getFormContentComponent(),
                 Html::make(fn (): string => $this->getDiscoveryHintHtml())
@@ -92,6 +98,21 @@ final class Login extends \Filament\Auth\Pages\Login
                 $this->getMultiFactorChallengeFormContentComponent(),
                 RenderHook::make(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER),
             ]);
+    }
+
+    private function getSignInErrorComponent(): Callout
+    {
+        return Callout::make(__('auth.provider.failed_title'))
+            ->description(fn (): ?string => $this->signInError)
+            ->danger()
+            ->extraAttributes(['role' => 'alert'])
+            ->actions([
+                Action::make('resetPassword')
+                    ->label(__('auth.login.social_reset'))
+                    ->url(filament()->getRequestPasswordResetUrl())
+                    ->visible(fn (): bool => AuthenticationSession::linkSuggestion() !== []),
+            ])
+            ->visible(fn (): bool => $this->signInError !== null);
     }
 
     public function getMaxWidth(): Width
@@ -386,10 +407,17 @@ final class Login extends \Filament\Auth\Pages\Login
         }
 
         if ($this->authMethod === 'social') {
-            return Blade::render(
-                '<p role="status" class="mt-3 text-center text-sm text-gray-500 dark:text-gray-400">{{ __(\'auth.login.social_hint\', [\'provider\' => $provider]) }}</p>',
-                ['provider' => SocialiteProvider::from((string) $this->socialProvider)->label()],
-            );
+            return Blade::render(<<<'BLADE'
+                <div role="status" class="mt-3 space-y-2 text-center text-sm text-gray-500 dark:text-gray-400">
+                    <p>{{ __('auth.login.social_hint', ['provider' => $provider]) }}</p>
+                    @if (filament()->hasPasswordReset())
+                        <p>
+                            {{ __('auth.login.social_reset_question', ['provider' => $provider]) }}
+                            <x-filament::link :href="filament()->getRequestPasswordResetUrl()">{{ __('auth.login.social_reset') }}</x-filament::link>
+                        </p>
+                    @endif
+                </div>
+            BLADE, ['provider' => SocialiteProvider::from((string) $this->socialProvider)->label()]);
         }
 
         return '';
@@ -404,6 +432,7 @@ final class Login extends \Filament\Auth\Pages\Login
         $this->assertDiscoveryIsNotRateLimited($email);
 
         $this->discoveredEmail = $email;
+        AuthenticationSession::rememberSignInEmail($email);
 
         /**
          * The Timebox pads every branch to the same duration so the response

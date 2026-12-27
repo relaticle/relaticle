@@ -90,6 +90,7 @@ return [
         'view_all' => 'Ver todas',
         'create_action_label' => 'Nueva tarea',
         'complete' => 'Marcar como completada',
+        'completed' => 'Tarea completada',
         'empty' => [
             'title' => 'Mantenga el trabajo al día',
             'description' => 'Cree tareas para usted o su equipo para dar seguimiento a los próximos pasos',

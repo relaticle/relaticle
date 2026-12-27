@@ -11,6 +11,7 @@ use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailPageTab;
+use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Enums\SendFailureRemedy;
@@ -316,6 +317,15 @@ it('previews the draft body on one line under its subject', function (): void {
         ->loadTable()
         ->assertTableColumnHasDescription('subject', 'Hi Dana, thanks & talk soon', $draft)
         ->assertTableColumnDoesNotExist('participants_to');
+});
+
+it('names who a draft without a subject is for', function (): void {
+    $draft = makeDraft($this->user, $this->account, ['subject' => null]);
+    $draft->participants()->create(['email_address' => 'dana@halden.test', 'role' => EmailParticipantRole::TO]);
+
+    Livewire::test(DraftsTable::class)
+        ->loadTable()
+        ->assertSee([__('filament/pages/email-inbox.subject.none'), 'dana@halden.test']);
 });
 
 it('opens a draft in the composer', function (): void {

@@ -2,9 +2,9 @@
 title: Rinomina, crea o elimina uno spazio di lavoro
 description: Il proprietario rinomina uno spazio di lavoro e lo elimina, con un periodo per annullare. Crea spazio di lavoro ne apre un altro con i suoi record.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
-source: 03ef39fdcea4
+source: 41ee3d5dbf69
 ---
 
 Il proprietario rinomina uno spazio di lavoro in **Impostazioni dello spazio di lavoro**, **Generale**, e lo elimina da lì con {{ fact:deletion.grace_days }} giorni per annullare, tranne uno spazio personale o con un piano fatturato da Relaticle. **Crea spazio di lavoro**, nel menu sotto il suo nome, ne apre un altro, fino a {{ fact:workspaces.max_owned }} di cui sei proprietario.
@@ -61,5 +61,6 @@ Non puoi eliminare il tuo spazio di lavoro personale originale da questa pagina.
 | Piano fatturato da Relaticle | Lo spazio di lavoro non si può eliminare finché non chiudiamo il piano |
 | Periodo di tolleranza | {{ fact:deletion.grace_days }} giorni, poi l'eliminazione non si può annullare |
 | Spazi di lavoro di cui sei proprietario | Fino a {{ fact:workspaces.max_owned }}. **Crea spazio di lavoro** mostra poi "Limite di spazi di lavoro raggiunto" |
+| Nome | Non può contenere un link web. Un semplice dominio come `acme.com` va bene |
 | Slug | Lettere minuscole, numeri e trattini, non usato da un altro spazio di lavoro e non una parola riservata |
 | Inviti | Non se ne possono inviare mentre un'eliminazione è programmata |

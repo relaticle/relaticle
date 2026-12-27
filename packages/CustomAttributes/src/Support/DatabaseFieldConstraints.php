@@ -170,6 +170,9 @@ final class DatabaseFieldConstraints
 
     /**
      * Apply the stricter constraint between user and database rules.
+     *
+     * @param  array<int, mixed>  $rules
+     * @param  array<string, mixed>  $dbConstraints
      */
     private static function applyStricterConstraint(
         array $rules,

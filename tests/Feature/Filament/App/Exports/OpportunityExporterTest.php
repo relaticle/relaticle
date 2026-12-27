@@ -24,7 +24,7 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(OpportunityExporter::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Event::fake()->except([
         WorkspaceCreated::class,
         Authenticated::class,
@@ -40,7 +40,7 @@ beforeEach(function () {
     Filament::setTenant($this->workspace);
 });
 
-test('exports opportunity records', function () {
+test('exports opportunity records', function (): void {
     openList(ListOpportunities::class)
         ->assertActionExists('export')
         ->callAction('export')
@@ -54,7 +54,7 @@ test('exports opportunity records', function () {
         ->and($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('exports respect workspace scoping', function () {
+test('exports respect workspace scoping', function (): void {
     $otherWorkspace = Workspace::factory()->create(['personal_workspace' => false]);
     $this->user->workspaces()->attach($otherWorkspace);
 
@@ -67,7 +67,7 @@ test('exports respect workspace scoping', function () {
     expect($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('export columns include system-seeded custom attributes', function () {
+test('export columns include system-seeded custom attributes', function (): void {
     TenantContextService::setTenantId($this->workspace->id);
 
     $columns = OpportunityExporter::getColumns();
@@ -78,7 +78,7 @@ test('export columns include system-seeded custom attributes', function () {
     }
 });
 
-test('export columns include user-created custom attributes', function () {
+test('export columns include user-created custom attributes', function (): void {
     TenantContextService::setTenantId($this->workspace->id);
 
     CustomAttribute::forceCreate([
@@ -99,7 +99,7 @@ test('export columns include user-created custom attributes', function () {
     expect($columnLabels)->toContain('Win Probability');
 });
 
-test('export generates CSV with correct data', function () {
+test('export generates CSV with correct data', function (): void {
     Storage::fake('local');
 
     Opportunity::factory()->create([

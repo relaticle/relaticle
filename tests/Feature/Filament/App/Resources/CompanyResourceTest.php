@@ -24,7 +24,7 @@ use Tests\Helpers\RecordFieldFixture;
 
 mutates(CompanyResource::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;

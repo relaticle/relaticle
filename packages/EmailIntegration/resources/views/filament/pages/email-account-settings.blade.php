@@ -15,7 +15,7 @@
 
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="break-all text-xl font-semibold tracking-tight text-gray-950 dark:text-white">
+                    <h2 class="max-sm:hidden break-all text-xl font-semibold tracking-tight text-gray-950 dark:text-white">
                         {{ $account->email_address }}
                     </h2>
 

@@ -16,7 +16,16 @@
             init() {
                 $wire.$interceptMessage(({ onFinish }) => onFinish(() => this.opening = false))
             },
+            moveToPage() {
+                const page = JSON.parse(document.querySelector('[data-composer-page]').dataset.composerPage)
+                const mounted = [$wire.pageTo, $wire.pageRecordType, $wire.pageRecordId]
+
+                if (($wire.isOpen && ! $wire.isMinimized) || page.some((value, index) => value !== mounted[index])) {
+                    $wire.movedToPage(...page)
+                }
+            },
         }"
+        x-on:livewire:navigated.document="moveToPage()"
         x-on:composer:open.window="opening = ! $wire.isOpen"
         x-on:keydown.window="(() => {
             if ($event.key === 'c'
@@ -108,7 +117,8 @@
 
                         editor?.focus()
 
-                        return Boolean(editor)
+                        {{-- The editor mounts hidden, where a focus is dropped without a word. --}}
+                        return Boolean(editor) && editor === document.activeElement
                     }
 
                     if (! body || focusEditor()) {
@@ -117,7 +127,7 @@
 
                     const observer = new MutationObserver(() => focusEditor() && observer.disconnect())
 
-                    observer.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['contenteditable'] })
+                    observer.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['contenteditable', 'style', 'class'] })
                 },
                 closeOnEscape(event) {
                     if (event.defaultPrevented || document.querySelector('.fi-modal-open, .fi-dropdown-panel[style*=\'display: block\']')) {
@@ -143,7 +153,10 @@
             @endif
 
             <div
-                x-data
+                x-data="{ isPickingRecipients: false, isFormatting: false }"
+                x-bind:data-picking-recipients="isPickingRecipients"
+                x-bind:data-formatting="isFormatting"
+                @if ($isFloating) data-composer-window="{{ $isMinimized ? 'minimized' : 'open' }}" @endif
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="translate-y-4 opacity-0"
                 x-transition:enter-end="translate-y-0 opacity-100"
@@ -158,7 +171,7 @@
                     'max-w-5xl' => $isModal && ! $isMassSendLayout,
                     'max-w-6xl' => $isModal && $isMassSendLayout,
                     // A phone has no room for a corner window, so an open composer takes the screen.
-                    'max-sm:inset-0 max-sm:h-dvh max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)] max-sm:ring-0' => $isFloating && ! $isMinimized,
+                    'max-sm:inset-x-0 max-sm:top-(--visible-top,0px) max-sm:bottom-(--keyboard-height,0px) max-sm:h-auto max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:ring-0' => $isFloating && ! $isMinimized,
                     'max-sm:inset-x-2 max-sm:bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+0.5rem)] max-sm:w-auto' => $isFloating && $isMinimized,
                 ])
             >
@@ -168,13 +181,13 @@
                     <x-email-integration::composer-draft-bar class="sticky top-0 z-10 h-10 border-t-2 border-dashed border-gray-200 bg-white px-4 dark:border-gray-700 dark:bg-gray-900 sm:px-6" />
                 @else
                     <div @class([
-                        'flex h-12 shrink-0 items-center justify-between gap-2 bg-gray-50 pl-4 pr-2 dark:bg-white/5',
+                        'ei-composer-bar flex h-12 shrink-0 items-center justify-between gap-2 bg-gray-50 pl-4 pr-2 dark:bg-white/5',
                         'border-b border-gray-200 dark:border-white/10' => ! $isMinimized,
                     ])>
                         <button
                             type="button"
                             wire:click="{{ $isMinimized ? 'restore' : 'minimize' }}"
-                            class="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium text-gray-900 dark:text-gray-100"
+                            class="ei-composer-title flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium text-gray-900 dark:text-gray-100"
                         >
                             <x-lucide-mail class="h-4 w-4 shrink-0 text-primary-500" />
                             <span class="truncate">{{ filled($subject) ? $subject : ($isMassSend ? __('filament/emails/composer.title_mass_send') : __('filament/emails/composer.title')) }}</span>
@@ -186,7 +199,7 @@
                                 wire:click="{{ $isMinimized ? 'restore' : 'minimize' }}"
                                 aria-label="{{ $minimizeLabel }}"
                                 x-tooltip="{ content: @js($minimizeLabel), theme: $store.theme }"
-                                class="{{ $chromeButton }}"
+                                class="{{ $chromeButton }} ei-composer-minimize"
                             >
                                 <x-dynamic-component :component="$isMinimized ? 'lucide-chevron-up' : 'lucide-minus'" class="h-4 w-4" />
                             </button>
@@ -219,7 +232,7 @@
                                 x-on:click="closing = true"
                                 aria-label="{{ $closeLabel }}"
                                 x-tooltip="{ content: @js($closeLabel), theme: $store.theme }"
-                                class="{{ $chromeButton }}"
+                                class="{{ $chromeButton }} ei-composer-close"
                             >
                                 <x-lucide-x class="h-4 w-4" />
                             </button>
@@ -293,18 +306,17 @@
 
                     {{-- Bottom bar --}}
                     <div @class([
-                        'flex shrink-0 flex-col gap-2 border-t border-gray-200 px-3 dark:border-white/10 sm:px-5',
+                        'ei-composer-tools flex shrink-0 flex-col gap-2 border-t border-gray-200 px-3 dark:border-white/10 sm:px-5',
                         'sticky bottom-0 z-10 bg-white dark:bg-gray-900' => ! $isFloating,
                         'py-3' => $showMassSendToggle && $isMassSend,
-                        'h-14 justify-center max-sm:h-auto max-sm:py-3' => ! ($showMassSendToggle && $isMassSend),
+                        'h-14 justify-center' => ! ($showMassSendToggle && $isMassSend),
                     ])>
                         @if ($showMassSendToggle && $isMassSend)
                             <x-email-integration::composer-mass-send-outbox-hint />
                         @endif
 
-                        {{-- A phone has no room for one row, so Send takes a full-width row of its own under the tools. --}}
-                        <div class="flex items-center justify-between gap-3 max-sm:flex-wrap max-sm:gap-y-3">
-                        <div class="flex items-center gap-1">
+                        <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-1 max-sm:gap-0">
                             <x-email-integration::composer-icon-button icon="lucide-paperclip" :label="__('filament/emails/composer.actions.attach')" x-on:click="$refs.attachments.click()" />
                             <input type="file" x-ref="attachments" wire:model="attachments" multiple accept="{{ \App\Support\Media\UploadAllowlist::emailAccept() }}" class="hidden" />
 
@@ -329,10 +341,18 @@
                                 create-click="mountAction('createTemplate')"
                             />
 
+                            <x-email-integration::composer-icon-button
+                                icon="lucide-type"
+                                :label="__('filament/emails/composer.actions.formatting')"
+                                x-on:click="isFormatting = ! isFormatting"
+                                x-bind:aria-pressed="isFormatting.toString()"
+                                class="ei-composer-formatting sm:hidden"
+                            />
+
                             <span wire:loading wire:target="attachments" class="pl-1 text-xs text-gray-400">{{ __('filament/emails/composer.actions.uploading') }}</span>
                         </div>
 
-                        <div class="flex items-center gap-3 max-sm:contents">
+                        <div class="flex items-center gap-3">
                             <x-email-integration::composer-mass-send-footer-actions
                                 :show-toggle="$showMassSendToggle"
                                 :is-mass-send="$isMassSend"
@@ -344,7 +364,7 @@
                             wire:loading.attr="disabled"
                             wire:target="send, attachments"
                             icon="lucide-send"
-                            class="max-sm:basis-full"
+                            class="ei-composer-send"
                         >
                             @if ($isMassSend)
                                 {{ __('filament/emails/composer.mass_send.send_button', ['count' => count($massRecipients)]) }}

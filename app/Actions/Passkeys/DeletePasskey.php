@@ -23,11 +23,8 @@ final class DeletePasskey extends VendorDeletePasskey
             abort_unless($passkey->user_id === $lockedUser->getKey(), 403);
 
             $ownedPasskey = $lockedUser->passkeys()->whereKey($passkey->getKey())->firstOrFail();
-            $hasAlternative = $lockedUser->hasPassword()
-                || $lockedUser->passkeys()->whereKeyNot($ownedPasskey->getKey())->exists()
-                || $lockedUser->socialAccounts()->available()->exists();
 
-            if (! $hasAlternative) {
+            if (! $lockedUser->canSignInWithout($ownedPasskey)) {
                 throw ValidationException::withMessages(['identity' => __('auth.link.last_method')]);
             }
 

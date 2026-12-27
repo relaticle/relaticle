@@ -4,7 +4,7 @@ description: Lassen Sie Rela im Web suchen, was Ihre Einträge nicht abdecken, u
 order: 6
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
-source: f4a4c7954d02
+source: e546c47d2c4a
 ---
 
 Braucht eine Frage Fakten, die Ihre Einträge nicht enthalten, kann Rela, der integrierte KI-Assistent, mit einem Claude- oder GPT-Modell im Web suchen, bis zu {{ fact:chat.max_web_searches }} Suchen pro Antwort. Rela fragt vor der Suche, außer Sie haben **Immer zulassen** gewählt, und in Relaticle Cloud kostet jede Suche zusätzlich zur Nachricht {{ fact:chat.web_search_credits }} Credits.

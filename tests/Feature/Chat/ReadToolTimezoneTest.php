@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\Chat\Tools\Task\GetTaskTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
 
@@ -106,7 +105,7 @@ it('leaves the rest api on utc, because the conversion belongs to the chat layer
         'updated_at' => Date::parse('2026-08-18 23:30:00', 'UTC'),
     ]);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->getJson('/api/v1/tasks/'.$task->getKey())
         ->assertOk()

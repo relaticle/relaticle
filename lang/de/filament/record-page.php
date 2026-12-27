@@ -26,6 +26,7 @@ return [
         'position' => ':position von :total in :label',
     ],
     'overview' => [
+        'opportunities' => 'Verkaufschancen',
         'label' => 'Übersicht',
         'highlights' => 'Auf einen Blick',
         'activity' => 'Aktivität',
@@ -52,4 +53,20 @@ return [
     'view_all' => 'Alle anzeigen',
     'show_less' => 'Weniger anzeigen',
     'resize_details' => 'Größe des Detailbereichs ändern',
+    'phone' => [
+        'email' => 'E-Mail',
+        'note' => 'Notiz',
+        'task' => 'Aufgabe',
+        'call' => 'Anrufen',
+        'autofill' => 'Ausfüllen',
+        'move' => 'Verschieben',
+        'edit' => 'Bearbeiten',
+        'all_details' => 'Alle Details ansehen und bearbeiten',
+        'read_details' => 'Alle Details ansehen',
+        'next_task' => 'Nächste Aufgabe',
+        'more' => 'Weitere Aktionen',
+        'ask' => ':name dazu fragen',
+        'complete' => '„:name“ als erledigt markieren',
+        'deleted' => 'Dieser Datensatz ist gelöscht.',
+    ],
 ];

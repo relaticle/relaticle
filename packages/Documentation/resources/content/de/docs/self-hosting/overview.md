@@ -2,9 +2,9 @@
 title: Relaticle mit Docker Compose selbst hosten
 description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf Ihrem eigenen Server. Dazu Updates, Sicherungen, Proxys und Hosting-Plattformen.
 order: 1
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: a6c3b61dc4b6
+source: 2acada7feb52
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -138,8 +138,8 @@ Ohne Websocket funktioniert der Chat weiter. Jede Antwort erscheint wenige Sekun
 Diese brauchen die [Override-Datei](#einstellungen-an-die-container-übergeben).
 
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: die Anmeldung mit Google. Die Google-Schaltfläche erscheint nur, wenn die Client-ID gesetzt ist.
-- `GOOGLE_REDIRECT_URI`: der Callback. Verwenden Sie den Pfad `/auth/callback/google` auf Ihrem Host, oder nur den Pfad, damit der Host aus der Anfrage kommt.
-- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: die Anmeldung mit Microsoft über Entra ID. Registrieren Sie `/auth/callback/microsoft` auf Ihrem Host als Umleitungs-URI.
+- `GOOGLE_REDIRECT_URI`: der Callback. Verwenden Sie den Pfad `/auth/callback/google` auf Ihrem Host, oder nur den Pfad, damit der Host aus der Anfrage kommt. Registrieren Sie auch `/auth/confirm/callback/google` und `/auth/link/callback/google`. Darüber bestätigt man eine Änderung und fügt ein Anmeldekonto hinzu.
+- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: die Anmeldung mit Microsoft über Entra ID. Registrieren Sie `/auth/callback/microsoft` auf Ihrem Host als Umleitungs-URI. Registrieren Sie auch `/auth/confirm/callback/microsoft` und `/auth/link/callback/microsoft`. Darüber bestätigt man eine Änderung und fügt ein Anmeldekonto hinzu.
 - `SENTRY_LARAVEL_DSN`: sendet Fehler an Sentry.
 - `FATHOM_ANALYTICS_SITE_ID`: Fathom Analytics.
 
@@ -444,7 +444,34 @@ Lassen Sie `RELATICLE_CLOUD` aus der Umgebung heraus. Es lädt `packages/Cloud`,
 
 Der Container `app` führt ausstehende Migrationen aus und baut seine Caches neu auf, bevor er Anfragen bedient. Sie führen also keinen weiteren Befehl aus.
 
+Verbundene KI-Apps behalten ihren Zugriff, weil die Schlüssel, die ihn signieren, im Storage-Volume bleiben. Version 3.22.0 und ältere bewahrten sie im Container auf. Kopieren Sie die Schlüssel in das Volume, bevor Sie von einer dieser Versionen aktualisieren. Sonst wird jede verbundene App abgewiesen, bis sie ihren Zugriff erneuert:
+
+```bash
+docker compose exec app sh -c 'mkdir -p -m 700 storage/app/passport && cp -p storage/oauth-*.key storage/app/passport/'
+```
+
+Bitten Sie die Mitglieder, ihre Arbeit vor der Aktualisierung zu speichern. Eine Seite, die währenddessen geöffnet war, fordert zum Neuladen auf und speichert bis dahin nichts. Um nicht gespeicherten Text zu behalten, wählen Sie **Abbrechen**, kopieren Sie den Text und laden Sie die Seite dann neu. Eine Installation aus dem Quellcode, etwa eine [manuelle Bereitstellung](#manuelle-bereitstellung), hat keine Version gesetzt, daher fordern ihre Seiten nur selten dazu auf. Bitten Sie die Mitglieder dort, jede geöffnete Seite neu zu laden. Ein vor der Aktualisierung geöffnetes Formular kann beim Speichern Werte benutzerdefinierter Attribute leeren.
+
 Eine vor Oktober 2026 heruntergeladene `compose.yml` hat keinen Container `reverb`, und ihre Chat-Antworten erscheinen einige Sekunden nach dem Speichern. Laden Sie die Datei erneut herunter, um Live-Streaming zu erhalten, und führen Sie dann `docker compose up -d` aus. Übertragen Sie vorher Ihre Änderungen an der alten Datei in die `compose.override.yml`. Die neuere Datei übergibt auch die Variablen der KI-Anbieter. Ihre Container teilen einen Redis-Cache, sodass die Stopp-Schaltfläche des Chats den Worker erreicht.
+
+### API-Skripte von vor 3.17.1 anpassen
+
+Version 3.17.1 hat `custom_fields` in der REST-API in `custom_attributes` umbenannt. Bestehende Tokens funktionieren weiter. Ändern Sie diese Teile eines Skripts, wenn Sie über diese Version hinaus aktualisieren:
+
+| Alter Name | Neuer Name | Was der alte Name jetzt bewirkt |
+|---|---|---|
+| `custom_fields` beim Erstellen oder Aktualisieren | `custom_attributes` | Liefert `422` und speichert nichts |
+| `custom_fields` in einem Filter | `custom_attributes` | Liefert `422` |
+| `custom_fields` in einer Antwort | `custom_attributes` | Der Schlüssel fehlt |
+| `/api/v1/custom-fields` | `/api/v1/custom-attributes` | Liefert `404` |
+
+### Jedem Zugriffstoken einen Arbeitsbereich geben
+
+Versionen nach 3.23.0 antworten mit `403` auf ein Zugriffstoken ohne Arbeitsbereich. Ein Token, das seit Version 3.1.0 auf der Seite **Zugriffstoken** erstellt wurde, hat immer einen. Einem älteren oder im Code erzeugten Token kann er fehlen.
+
+Das Update gibt einem solchen Token den Arbeitsbereich seines Besitzers, wenn dieser nur einen hat. Ein Besitzer mit mehreren Arbeitsbereichen erstellt für jeden ein neues Token, wie unter [Ein Token erstellen](/de/developers/rest-api/authentication#ein-token-erstellen) beschrieben. **Zugriffstoken verwalten** zeigt bei einem Token ohne Arbeitsbereich einen Strich in der Spalte **Arbeitsbereich**.
+
+Der Header `X-Workspace-Id` wählt keinen Arbeitsbereich mehr aus. Ein Skript, das ihn gesendet hat, braucht ein Token pro Arbeitsbereich.
 
 ## Update-Prüfung
 
@@ -471,21 +498,41 @@ docker compose stop app horizon scheduler reverb
 docker compose exec -T postgres psql -U relaticle -d postgres -c "DROP DATABASE IF EXISTS relaticle WITH (FORCE);"
 docker compose exec -T postgres psql -U relaticle -d postgres -c "CREATE DATABASE relaticle OWNER relaticle;"
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U relaticle -d relaticle < backup-20260320.sql
-docker compose start app horizon scheduler reverb
+docker compose up -d
+docker compose exec -T app php artisan cache:clear
 ```
 
 Wenn Sie einen Dump direkt in eine bereits migrierte Datenbank einspielen, schlagen bestehende Tabellen und Schlüssel fehl, während `psql` trotzdem mit `0` beendet. Durch das Neuerstellen der Datenbank erhalten Sie eine saubere Wiederherstellung, und `ON_ERROR_STOP=1` bricht beim ersten SQL-Fehler ab.
 
+Der letzte Befehl leert den Cache in Redis, den der Datenbankimport unverändert lässt. Ohne ihn können Seiten `500` liefern, nachdem Sie ein Backup einer älteren Version wiederhergestellt haben.
+
+Um zu einer älteren Version zurückzukehren, setzen Sie deren Image-Tag und führen Sie dann diese Schritte mit dem Backup von vor der Aktualisierung aus. Der Tag allein genügt nicht: Die ältere Version kann die aktualisierte Datenbank nicht lesen.
+
 Sichern Sie hochgeladene Dateien aus dem Storage-Volume:
 
 ```bash
-docker compose cp app:/var/www/html/storage/app ./storage-backup
+docker compose cp app:/var/www/html/storage/app/. ./storage-backup
 ```
+
+Für die Wiederherstellung starten Sie die Container, kopieren die Dateien zurück und machen `www-data`, den Benutzer, unter dem die App läuft, zu ihrem Eigentümer:
+
+```bash
+docker compose cp ./storage-backup/. app:/var/www/html/storage/app
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
+```
+
+Behalten Sie das `/.` in beiden Kopierbefehlen bei. Ohne es können die Dateien in einem verschachtelten Ordner landen, den die App nicht liest. Ohne `chown` können Bilder `404` liefern und Uploads fehlschlagen, obwohl der Kopierbefehl Erfolg meldet. Falls Sie die App vor dem `chown` neu gestartet haben, führen Sie zusätzlich `docker compose up -d --force-recreate app` aus.
+
+Die Wiederherstellung ersetzt Dateien mit demselben Namen. Sie löscht keine Dateien, die nach dem Backup hinzugekommen sind.
+
+Bewahren Sie eine Kopie von `.env` an einem sicheren Ort außerhalb des Servers auf. Die Backups der Datenbank und der Dateien enthalten sie nicht. Verwenden Sie beim Umzug auf einen neuen Server denselben `APP_KEY`. Ohne ihn lassen sich verschlüsselte Daten im Backup nicht lesen, etwa die Zugriffstoken verbundener Postfächer.
+
+Das Backup der Dateien enthält den privaten Schlüssel, der den Zugriff verbundener KI-Apps signiert. Bewahren Sie es so sicher auf wie `.env`.
 
 Sichern Sie die Datenbank jede Nacht um 03:00 Uhr mit einem Cron-Eintrag:
 
 ```bash
-0 3 * * * cd /path/to/relaticle && docker compose exec -T postgres pg_dump -U relaticle relaticle | gzip > /backups/relaticle-$(date +\%Y\%m\%d).sql.gz
+0 3 * * * cd /path/to/relaticle && f=/backups/relaticle-$(date +\%Y\%m\%d).sql && docker compose exec -T postgres pg_dump -U relaticle relaticle > $f && gzip -f $f
 ```
 
 ## Manuelle Bereitstellung
@@ -701,8 +748,14 @@ Bei einer manuellen Installation ist `RELATICLE_CLOUD` in der `.env` oder der Se
 ### Berechtigungsfehler im Storage
 
 ```bash
-docker compose exec app chown -R www-data:www-data /var/www/html/storage
-docker compose exec app chmod -R 775 /var/www/html/storage
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage
+docker compose exec -u root app chmod -R u+rwX /var/www/html/storage
+```
+
+Eine frühere Fassung dieser Anleitung verwendete `chmod -R 775`. Der Befehl öffnet auch die Schlüsseldateien, die den Zugriff verbundener KI-Apps signieren, und deren Anfragen schlagen dann fehl. Falls Sie ihn ausgeführt haben, schließen Sie die Dateien wieder:
+
+```bash
+docker compose exec app chmod 600 storage/oauth-private.key storage/oauth-public.key
 ```
 
 ### Datenbankverbindung abgelehnt

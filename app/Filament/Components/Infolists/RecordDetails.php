@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final readonly class RecordDetails
@@ -59,9 +60,13 @@ final readonly class RecordDetails
     /**
      * @param  array<int, Entry>  $entries
      */
-    public static function highlights(array $entries): Section
+    public static function highlights(array $entries, bool $canUpdate): Section
     {
-        return Section::make(__('filament/record-page.overview.highlights'))
+        return Section::make(new HtmlString(sprintf(
+            '<span class="max-sm:hidden">%s</span><span class="sm:hidden">%s</span>',
+            e(__('filament/record-page.overview.highlights')),
+            e(__('filament/record-page.sections.details')),
+        )))
             ->contained(false)
             ->schema([
                 Grid::make(['default' => 1, 'sm' => 2, 'xl' => 3])->schema(array_map(
@@ -70,6 +75,7 @@ final readonly class RecordDetails
                         ->extraEntryWrapperAttributes(['class' => 'fi-record-highlight'], merge: true),
                     $entries,
                 )),
+                View::make('filament.app.phone-record-details-link')->viewData(['canUpdate' => $canUpdate]),
             ])
             ->extraAttributes(['class' => 'fi-record-overview-section fi-record-highlights']);
     }

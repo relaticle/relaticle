@@ -1,0 +1,93 @@
+/* Sign-in, joining and setup on a phone. The same pages in the same order, with controls a thumb can hit. */
+@media (width < 40rem) {
+    :is(.fi-simple-layout, .fi-standalone) {
+        & .fi-btn:not(.fi-size-sm, .divide-y *) {
+            @apply min-h-12 rounded-xl text-base;
+        }
+
+        & .fi-btn.fi-size-sm {
+            @apply min-h-11;
+        }
+
+        & .fi-input-wrp {
+            @apply min-h-12;
+
+            & input {
+                @apply min-h-12 text-base;
+            }
+
+            & .fi-icon-btn {
+                @apply size-11;
+            }
+        }
+
+        & .fi-one-time-code-input-digit {
+            @apply h-13 text-xl;
+        }
+
+        & .fi-link {
+            @apply -my-2.5 inline-flex min-h-11 items-center;
+
+            & .fi-link-label {
+                @apply self-center;
+            }
+        }
+
+        & header a {
+            @apply inline-flex min-h-11 items-center;
+        }
+    }
+
+    /* The page itself says where the reset link went. */
+    .fi-body:has(.fi-reset-sent) .fi-no-notification.fi-status-success {
+        @apply hidden;
+    }
+
+    /* Setup runs edge to edge, and its main button rests on the bottom of the visible screen. */
+    .fi-onboarding-wizard {
+        & .fi-simple-layout {
+            min-height: 100dvh;
+        }
+
+        & .fi-simple-main {
+            @apply my-0 py-0;
+        }
+
+        & .fi-onboarding-card {
+            @apply overflow-visible rounded-none bg-transparent shadow-none ring-0 dark:bg-transparent;
+        }
+
+        & h1 {
+            @apply text-2xl/8;
+
+            & + p {
+                @apply text-base/6;
+            }
+        }
+
+        & .fi-onboarding-actions {
+            @apply sticky bottom-(--keyboard-height,0px) z-10 -mx-4 bg-white px-4 pt-3 pb-3 dark:bg-gray-950;
+        }
+
+        & .fi-onboarding-card .fi-onboarding-link {
+            @apply text-sm;
+        }
+
+        /* A long address must leave room for the handle typed after it. */
+        & .fi-input-wrp-prefix {
+            @apply max-w-1/2 shrink;
+
+            & .fi-input-wrp-label {
+                @apply truncate;
+            }
+        }
+
+        & .fi-fo-toggle-buttons-btn-ctn .fi-btn {
+            @apply min-h-12 px-4;
+        }
+
+        & .fi-fo-toggle-buttons.fi-inline {
+            @apply gap-2.5;
+        }
+    }
+}

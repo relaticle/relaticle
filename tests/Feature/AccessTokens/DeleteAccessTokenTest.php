@@ -9,7 +9,7 @@ use Laravel\Jetstream\Features;
 
 mutates(User::class);
 
-test('api tokens can be deleted', function () {
+test('api tokens can be deleted', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $token = $user->tokens()->create([

@@ -16,14 +16,14 @@ use Filament\Schemas\Components\Livewire as LivewireComponent;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Mail;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
     Filament::setTenant($this->workspace);
 });
 
-test('the general tab owns workspace name and deletion', function () {
+test('the general tab owns workspace name and deletion', function (): void {
     $page = app(EditWorkspace::class);
     $page->tenant = $this->workspace;
 
@@ -36,7 +36,7 @@ test('the general tab owns workspace name and deletion', function () {
         ->and($components)->not->toContain(WorkspaceMembers::class);
 });
 
-test('the members tab owns invitations and membership', function () {
+test('the members tab owns invitations and membership', function (): void {
     $page = app(Members::class);
 
     $components = collect($page->form(Schema::make($page))->getComponents())
@@ -48,7 +48,7 @@ test('the members tab owns invitations and membership', function () {
         ->and($components)->toContain(WorkspaceMembers::class);
 });
 
-test('the members tab is the invite form followed by one roster, and nothing else', function () {
+test('the members tab is the invite form followed by one roster, and nothing else', function (): void {
     $page = app(Members::class);
 
     $components = collect($page->form(Schema::make($page))->getComponents())
@@ -60,7 +60,7 @@ test('the members tab is the invite form followed by one roster, and nothing els
     expect($components)->toBe([InviteWorkspaceMembers::class, WorkspaceMembers::class]);
 });
 
-test('admin invites by email and the invitation appears in the roster', function () {
+test('admin invites by email and the invitation appears in the roster', function (): void {
     Mail::fake();
 
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
@@ -80,7 +80,7 @@ test('admin invites by email and the invitation appears in the roster', function
     Mail::assertQueued(WorkspaceInvitationMail::class);
 });
 
-test('inviting keeps the admin on the members tab and announces the new invitation', function () {
+test('inviting keeps the admin on the members tab and announces the new invitation', function (): void {
     Mail::fake();
 
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
@@ -95,7 +95,7 @@ test('inviting keeps the admin on the members tab and announces the new invitati
         ->toBe(['invitee@example.com']);
 });
 
-test('the roster picks up an invitation announced by the invite form', function () {
+test('the roster picks up an invitation announced by the invite form', function (): void {
     Mail::fake();
 
     $roster = livewire(WorkspaceMembers::class, ['workspace' => $this->workspace]);
@@ -112,7 +112,7 @@ test('the roster picks up an invitation announced by the invite form', function 
         ->assertSee('invitee@example.com');
 });
 
-test('admin can resend a pending invitation', function () {
+test('admin can resend a pending invitation', function (): void {
     Mail::fake();
 
     $invitation = WorkspaceInvitation::factory()->create([
@@ -131,7 +131,7 @@ test('admin can resend a pending invitation', function () {
     );
 });
 
-test('admin can revoke a pending invitation', function () {
+test('admin can revoke a pending invitation', function (): void {
     $invitation = WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -143,7 +143,7 @@ test('admin can revoke a pending invitation', function () {
     expect(WorkspaceInvitation::query()->whereKey($invitation->getKey())->exists())->toBeFalse();
 });
 
-test('extend action is removed from the invitation rows', function () {
+test('extend action is removed from the invitation rows', function (): void {
     $invitation = WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);

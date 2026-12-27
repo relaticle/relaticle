@@ -8,12 +8,19 @@
 
     <button
         type="button"
-        wire:click="discard"
-        x-on:click="closing = true"
+        x-on:click="
+            const written = $el.closest('[wire\\:id]').querySelector('.tiptap')?.textContent.trim()
+
+            if (! written || await window.confirmDiscard()) {
+                closing = true
+                $wire.discard()
+            }
+        "
         aria-label="{{ __('filament/emails/composer.actions.discard') }}"
         x-tooltip="{ content: @js(__('filament/emails/composer.actions.discard')), theme: $store.theme }"
-        class="rounded-lg p-1.5 text-gray-400 transition hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-400/10 dark:hover:text-danger-400"
+        class="ei-composer-tool rounded-lg p-1.5 text-gray-400 transition hover:bg-danger-50 hover:text-danger-600 dark:hover:bg-danger-400/10 dark:hover:text-danger-400"
     >
-        <x-lucide-x class="h-4 w-4" />
+        <x-lucide-x class="h-4 w-4 max-sm:hidden" />
+        <x-lucide-trash-2 class="h-4 w-4 sm:hidden" />
     </button>
 </div>

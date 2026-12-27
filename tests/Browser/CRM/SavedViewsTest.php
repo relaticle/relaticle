@@ -36,10 +36,12 @@ it('applies a view from the switcher and shows no discard or save control after 
         'state' => new TableStateData(sort: 'name:desc'),
     ]);
 
+    $views = $width < 640 ? '.fi-phone-views-btn' : '.fi-view-switcher .fi-dropdown-trigger button';
+
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", $width, $height)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
+        ->click($views)
         ->click('Hot leads')
-        ->assertSeeIn('.fi-view-switcher-trigger', 'Hot leads');
+        ->assertSeeIn($views, 'Hot leads');
 
     changeViewByRule($page);
     $page->assertScript(savedViewsWaitFor('document.querySelectorAll("[data-filter-chip]").length === 1'), true)
@@ -69,31 +71,30 @@ it('reads a view changed in one request back changed after a reload', function (
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps a tabbed-to chip control inside the strip on a phone', function (): void {
+it('keeps a tabbed-to chip control inside the strip and clear of its faded edges on a phone', function (): void {
     SavedView::factory()->for($this->user)->for($this->workspace)->create([
         'name' => 'Team pipeline',
         'state' => new TableStateData(sort: 'name:desc'),
     ]);
 
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 390, 844)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
+        ->click('.fi-phone-views-btn')
         ->click('Team pipeline');
     $page->script("Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', Array.from({ length: 3 }, (_, index) => ({ field: 'name', condition: 'contains', value: 'chip' + index })))");
     $page->assertScript('document.querySelectorAll("[data-filter-chip]").length === 3', true);
 
-    $inside = 'document.activeElement.matches("[data-probe-target]") && (() => { const strip = document.querySelector(".fi-filter-bar-start").getBoundingClientRect(); const box = document.activeElement.getBoundingClientRect(); return box.left >= strip.left + 31 && box.right <= strip.right - 31; })()';
+    $inside = 'document.activeElement.matches("[data-probe-target]") && (() => { const strip = document.querySelector(".fi-filter-bar-start").getBoundingClientRect(); const box = document.activeElement.getBoundingClientRect(); const faded = (side) => document.querySelector(".fi-filter-bar-scroll").hasAttribute(`data-fade-${side}`) ? 31 : 0; return box.left >= strip.left + faded("start") && box.right <= strip.right - faded("end"); })()';
 
-    $page->script('document.querySelector(".fi-filter-bar-start").scrollLeft = 0; const chips = document.querySelectorAll("[data-filter-chip]"); chips[1].querySelector("[data-filter-more]").setAttribute("data-probe-prev", ""); chips[2].querySelector("[data-filter-segment=condition]").setAttribute("data-probe-cond", ""); chips[2].querySelector("button[data-filter-segment=value]").setAttribute("data-probe-value", ""); chips[2].querySelector("[data-filter-more]").setAttribute("data-probe-more", "")');
-    $page->keys('[data-probe-prev]', 'Tab')
-        ->keys('[data-probe-cond]', 'Tab')
+    $page->script('document.querySelector(".fi-filter-bar-start").scrollLeft = 0; const chips = document.querySelectorAll("[data-filter-chip]"); chips[1].querySelector(".fi-phone-chip-remove").setAttribute("data-probe-previous", ""); chips[2].querySelector("[data-phone-chip]").setAttribute("data-probe-chip", ""); chips[2].querySelector(".fi-phone-chip-remove").setAttribute("data-probe-remove", "")');
+    $page->keys('[data-probe-previous]', 'Tab')
         ->script('document.activeElement.setAttribute("data-probe-target", "")');
-    $page->assertScript('document.activeElement === document.querySelector("[data-probe-value]")', true)
+    $page->assertScript('document.activeElement === document.querySelector("[data-probe-chip]")', true)
         ->assertScript(savedViewsWaitFor($inside), true);
 
     $page->script('document.activeElement.removeAttribute("data-probe-target")');
-    $page->keys('[data-probe-value]', 'Tab')
+    $page->keys('[data-probe-chip]', 'Tab')
         ->script('document.activeElement.setAttribute("data-probe-target", "")');
-    $page->assertScript('document.activeElement === document.querySelector("[data-probe-more]")', true)
+    $page->assertScript('document.activeElement === document.querySelector("[data-probe-remove]")', true)
         ->assertScript(savedViewsWaitFor($inside), true)
         ->assertNoJavaScriptErrors();
 });
@@ -144,7 +145,7 @@ it('closes a view confirmation from its close button on a phone, where the switc
     $view = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Hot leads']);
 
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 390, 844)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button');
+        ->click('.fi-phone-views-btn');
 
     $page->hover('.fi-ta-views-row:has([title="Hot leads"])')->click('[aria-label="Actions for Hot leads"]');
     $page->script('[...document.querySelectorAll(".fi-ta-views-row-menu .fi-dropdown-list-item")].find((item) => item.offsetParent !== null && item.textContent.trim() === "Delete view").click()');
@@ -424,13 +425,14 @@ it('keeps the switcher usable as a sheet on a phone', function (): void {
     $alpha = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Alpha', 'state' => new TableStateData(sort: 'name:desc')]);
 
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 390, 844)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
+        ->click('.fi-phone-views-btn')
         ->assertVisible('.fi-ta-views-search input')
+        ->wait(0.3)
         ->assertScript('(() => { const box = document.querySelector(".fi-ta-views-panel").getBoundingClientRect(); return box.left >= 0 && box.right <= document.documentElement.clientWidth && box.bottom <= window.innerHeight; })()', true)
         ->assertScript(switcherKeys(), ['list', $alpha->getKey()]);
 
     $page->click('Alpha')
-        ->assertSeeIn('.fi-view-switcher-trigger', 'Alpha')
+        ->assertSeeIn('.fi-phone-views-btn', 'Alpha')
         ->assertNoJavaScriptErrors();
 });
 

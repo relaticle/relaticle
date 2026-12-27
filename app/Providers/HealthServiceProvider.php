@@ -85,6 +85,14 @@ final class HealthServiceProvider extends ServiceProvider
 
             ...$this->applicationChecks(),
         ]);
+
+        $this->app->booted($this->registerChatProviderChecks(...));
+    }
+
+    // ChatServiceProvider boots after this one and puts the stored model catalog into config.
+    private function registerChatProviderChecks(): void
+    {
+        Health::checks(ChatProviderCheck::forConfiguredProviders());
     }
 
     /**
@@ -113,7 +121,6 @@ final class HealthServiceProvider extends ServiceProvider
     private function applicationChecks(): array
     {
         return [
-            ...ChatProviderCheck::forConfiguredProviders(),
             ChatTurnFailureRateCheck::new(),
             TorExitListCheck::new(),
             ...(filled(config('health.secret_access_status_path')) ? [SecretFileAccessCheck::new()] : []),

@@ -87,6 +87,7 @@ final class AutofillActions
         return Action::make('autofill')
             ->label(__('enrichment::enrichment.autofill.run'))
             ->tooltip(__('enrichment::enrichment.autofill.run'))
+            ->extraAttributes(['data-phone-label' => __('filament/record-page.phone.autofill')])
             ->button()
             ->hiddenLabel(fn (ViewPeople|ViewCompany $livewire): bool => ! $livewire->isEmbedded)
             ->color('gray')

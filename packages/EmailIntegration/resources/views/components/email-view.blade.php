@@ -93,7 +93,7 @@
 
     {{-- Subject row: title, category pill, and sharing actions. Snippet sits on
          the line below so the headline stays scannable. --}}
-    <div class="flex shrink-0 items-start gap-3 border-b border-gray-100 dark:border-gray-800 px-4 py-3 pr-12 sm:px-6 sm:pr-14">
+    <div class="flex shrink-0 items-start gap-3 border-b border-gray-100 dark:border-gray-800 px-4 py-3 max-sm:pr-1 sm:px-6 sm:pr-14">
         {{-- Back to the list on narrow viewports, where the two panes alternate.
              The relation-manager ViewAction has no selectedEmailId; hide the control there. --}}
         @if (property_exists($this, 'selectedEmailId'))
@@ -101,7 +101,7 @@
                 wire:click="deselectEmail"
                 type="button"
                 aria-label="{{ __('filament/pages/email-inbox.back_to_list') }}"
-                class="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300 lg:hidden"
+                class="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 max-sm:hidden dark:hover:bg-gray-800 dark:hover:text-gray-300 lg:hidden"
             >
                 <x-lucide-arrow-left class="h-5 w-5" />
             </button>
@@ -125,13 +125,13 @@
 
                 {{-- gap-2, not gap-1: adjacent hit targets want ~8px between them so they do
                      not read as one blob and are not mis-tapped. --}}
-                <div class="flex shrink-0 items-center gap-2">
+                <div class="flex shrink-0 items-center gap-2 max-sm:-mt-2 max-sm:gap-0">
                     <x-email-integration::detail-action-bar :email="$record" />
                 </div>
             </div>
 
             @if ($canViewSubject && filled($snippet))
-                <p class="mt-1.5 flex items-start gap-1.5 text-sm leading-snug text-gray-500 dark:text-gray-400">
+                <p class="mt-1.5 flex items-start gap-1.5 max-sm:hidden text-sm leading-snug text-gray-500 dark:text-gray-400">
                     @if ($isReply)
                         <x-lucide-reply class="mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                     @else
@@ -157,7 +157,9 @@
              * forces the position only if the draft was never actually reached.
              */
             scrollToDraft() {
-                const region = () => document.querySelector('[data-email-scroll-region]')
+                // A phone scrolls the header along with the message, so there the box around both is what moves.
+                const region = () => [this.$root.closest('.ei-reader-scroll'), document.querySelector('[data-email-scroll-region]')]
+                    .find((el) => el && el.scrollHeight > el.clientHeight)
 
                 ;[150, 500].forEach((delay) => setTimeout(() => {
                     const el = region()
@@ -183,7 +185,7 @@
         {{-- A draft that comes back with its email was not opened by a click here, so
              the composer says when it has docked and the reader scrolls to it. --}}
         x-on:composer:opened-inline.window="scrollToDraft()"
-        class="relative z-10 shrink-0 border-b border-gray-100 dark:border-gray-800 px-4 py-3 sm:px-6"
+        class="relative z-10 shrink-0 border-b border-gray-100 max-sm:static dark:border-gray-800 px-4 py-3 sm:px-6"
     >
         <div class="flex items-start gap-3">
             <x-email-integration::person-avatar :src="$record->senderMemberAvatarUrl()" :alt="$senderName" />
@@ -201,7 +203,7 @@
                         x-bind:aria-expanded="detailsOpen.toString()"
                         aria-controls="email-participant-details-{{ $record->getKey() }}"
                         aria-label="{{ __('filament/pages/email-inbox.recipients.details') }}"
-                        class="min-w-0 max-w-full rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                        class="min-w-0 max-w-full rounded-md text-left max-sm:min-h-11 outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     >
                         <span class="flex flex-wrap items-baseline gap-x-1">
                             <span class="text-sm font-medium text-gray-900 dark:text-white">
@@ -240,7 +242,7 @@
                         id="email-participant-details-{{ $record->getKey() }}"
                         class="absolute left-0 top-full z-30 pt-1.5"
                     >
-                        <div class="w-max max-w-xl rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-left shadow-lg ring-1 ring-black/5 dark:border-gray-600 dark:bg-gray-800 dark:ring-white/10">
+                        <div class="w-max max-w-xl max-sm:max-w-[calc(100vw-5.5rem)] rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-left shadow-lg ring-1 ring-black/5 dark:border-gray-600 dark:bg-gray-800 dark:ring-white/10">
                             <div class="space-y-1.5">
                                 @foreach ($participantGroups as $group)
                                     @continue($group['participants']->isEmpty())
@@ -250,14 +252,14 @@
                                             <span class="w-10 shrink-0 text-xs font-medium text-gray-400 dark:text-gray-400">
                                                 {{ $index === 0 ? $group['label'] : '' }}
                                             </span>
-                                            <span class="whitespace-nowrap text-sm">
+                                            <span class="min-w-0 text-sm sm:whitespace-nowrap">
                                                 @if (filled($participant['name']))
                                                     <span class="font-medium text-gray-950 dark:text-white">{{ $participant['name'] }}</span>
                                                 @endif
                                                 @if (filled($participant['email']))
                                                     <span @class([
                                                         'text-gray-500 dark:text-gray-300',
-                                                        'ml-1.5' => filled($participant['name']),
+                                                        'ml-1.5 max-sm:ml-0 max-sm:block' => filled($participant['name']),
                                                     ])>{{ $participant['email'] }}</span>
                                                 @endif
                                             </span>
@@ -270,7 +272,7 @@
                 @endif
             </div>
 
-            <div class="flex shrink-0 items-center gap-2">
+            <div class="ei-reader-replies flex shrink-0 items-center gap-2">
                 @if ($canViewBody)
                     @foreach ([
                         'reply'     => ['lucide-reply', __('filament/pages/email-inbox.reply_forward.modal_headings.reply')],
@@ -291,12 +293,13 @@
                             class="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300"
                         >
                             <x-filament::icon :icon="$icon" class="h-4 w-4" />
+                            <span class="min-w-0 truncate sm:hidden" aria-hidden="true">{{ $label }}</span>
                         </button>
                     @endforeach
                 @endif
 
                 @if ($record->sent_at)
-                    <time class="ml-2 hidden whitespace-nowrap text-xs text-gray-400 dark:text-gray-500 sm:block">
+                    <time class="text-xs text-gray-400 max-sm:mt-0.5 max-sm:max-w-24 max-sm:text-end sm:ml-2 sm:whitespace-nowrap dark:text-gray-500">
                         {{ $record->sentAtForViewer()?->isoFormat('ll · LT') }}
                     </time>
                 @endif
@@ -390,7 +393,7 @@
             >
                 <div
                     x-bind:class="ready ? '' : 'min-h-0 flex-1'"
-                    class="relative w-full overflow-hidden bg-white px-6 py-6 sm:px-8 lg:px-10 dark:bg-gray-900"
+                    class="relative w-full overflow-hidden bg-white px-6 py-6 sm:px-8 lg:px-10 max-sm:px-4 max-sm:py-4 dark:bg-gray-900"
                 >
                     <div
                         x-show="! ready"
@@ -415,7 +418,7 @@
                 </div>
             </div>
         @else
-            <div class="shrink-0 px-6 py-6 sm:px-8 lg:px-10">
+            <div class="shrink-0 px-6 py-6 sm:px-8 lg:px-10 max-sm:px-4 max-sm:py-4">
                 @if ($record->body?->body_text)
                     <pre class="max-w-prose whitespace-pre-wrap font-sans text-sm leading-relaxed text-gray-700 dark:text-gray-300">{{ $record->body->body_text }}</pre>
                 @else

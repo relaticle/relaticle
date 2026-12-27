@@ -84,6 +84,18 @@ return [
     ],
     'move_denied' => 'Non hai il permesso di spostare questa scheda.',
     'sorted_no_reorder' => 'Le schede sono ordinate per :field. Rimuovi l\'ordinamento per disporle a mano.',
+    'phone' => [
+        'closes' => 'chiusura :date',
+        'row_actions' => 'Azioni per :name',
+        'show_all' => 'Mostra tutte le :count',
+        'more' => 'Mostra altro',
+        'fold' => 'Comprimi tutto',
+        'unfold' => 'Espandi tutto',
+        'layout' => 'Layout',
+        'more_lanes' => 'Mostra altri gruppi',
+        'add' => 'Aggiungi',
+    ],
+
     'move_to' => [
         'label' => 'Sposta in',
         'moved' => 'Spostata in :column',

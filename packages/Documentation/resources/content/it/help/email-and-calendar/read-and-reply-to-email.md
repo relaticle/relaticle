@@ -4,7 +4,7 @@ description: Apri la scheda Email di un'azienda, una persona o un'opportunità p
 order: 3
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
-source: aab3b6a62347
+source: f6bf8ac1fb15
 ---
 
 Apri un'azienda, una persona o un'opportunità e clicca la sua scheda **Email** per leggere le conversazioni sincronizzate di cui fa parte, nei limiti del livello di condivisione di ogni casella di posta. Apri un'email e clicca **Rispondi**, **Rispondi a tutti** o **Inoltra**, oppure clicca **Scrivi email** in cima al record per scriverne una nuova.

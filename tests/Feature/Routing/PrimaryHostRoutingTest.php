@@ -13,7 +13,7 @@ use Laravel\Socialite\Two\InvalidStateException;
 
 mutates(RedirectToPrimaryHost::class, DenyIndexingOnSecondaryHosts::class);
 
-describe('public pages on secondary hosts', function () {
+describe('public pages on secondary hosts', function (): void {
     it('permanently redirects a public page to the primary host', function (): void {
         $this->get('http://sysadmin.relaticle.test/.well-known/security.txt')
             ->assertStatus(301)
@@ -37,7 +37,7 @@ describe('public pages on secondary hosts', function () {
     });
 });
 
-describe('app plumbing on secondary hosts', function () {
+describe('app plumbing on secondary hosts', function (): void {
     it('leaves POST requests untouched', function (): void {
         $this->post('http://app.relaticle.test/logout')
             ->assertStatus(302)
@@ -136,7 +136,7 @@ describe('app plumbing on secondary hosts', function () {
     });
 });
 
-describe('indexing on secondary hosts', function () {
+describe('indexing on secondary hosts', function (): void {
     it('marks every secondary-host response noindex', function (): void {
         $this->get('http://sysadmin.relaticle.test/.well-known/security.txt')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');

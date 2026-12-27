@@ -43,6 +43,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(
@@ -484,15 +485,9 @@ function openPlainBoard(): Testable
 
 function switcherRowHtml(string $html, string $key): string
 {
-    $start = strpos($html, 'data-view-key="'.$key.'"');
+    $row = (new Crawler($html))->filter('[data-view-key="'.$key.'"]');
 
-    if ($start === false) {
-        return '';
-    }
-
-    $end = strpos($html, 'data-view-key=', $start + 1);
-
-    return substr($html, $start, $end === false ? null : $end - $start);
+    return $row->count() === 0 ? '' : $row->outerHtml();
 }
 
 it('saves the current board as a view and opens it', function (): void {

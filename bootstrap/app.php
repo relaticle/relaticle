@@ -23,6 +23,7 @@ use App\Http\Middleware\ThrottleBeforeAuthentication;
 use App\Http\Middleware\ValidateSignature;
 use App\Models\ActivityLog\Activity;
 use App\Models\Notification;
+use App\Support\Auth\AuthenticationSession;
 use App\Support\Http\JsonErrors;
 use App\Support\Locales;
 use Filament\Facades\Filament;
@@ -301,11 +302,15 @@ return Application::configure(basePath: dirname(__DIR__))
             $wait = __('auth.throttle', ['seconds' => $e->getHeaders()['Retry-After'] ?? 60]);
 
             if ($request->routeIs('auth.socialite.*')) {
+                if ($request->user() === null) {
+                    AuthenticationSession::rememberSignInError($wait);
+
+                    return to_route('login');
+                }
+
                 FilamentNotification::make()->title(__('auth.provider.failed_title'))->body($wait)->danger()->persistent()->send();
 
-                return $request->user() === null
-                    ? to_route('login')
-                    : redirect()->intended(Fortify::redirects('password-confirmation'));
+                return redirect()->intended(Fortify::redirects('password-confirmation'));
             }
 
             $form = match (true) {

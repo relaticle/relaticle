@@ -21,7 +21,7 @@
     @filamentStyles
     @vite(['resources/css/filament/app/theme.css'])
 </head>
-<body class="font-sans antialiased">
+<body class="fi-standalone font-sans antialiased">
     {{ $slot }}
 
     @livewireScripts

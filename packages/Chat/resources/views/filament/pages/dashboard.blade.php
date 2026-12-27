@@ -1,17 +1,18 @@
 <x-filament-panels::page>
     <div
         x-data="dashboardChatInput(@js(\App\Filament\Pages\ChatConversation::getUrl()), @js(auth()->user()?->ai_preferences['default_model'] ?? 'auto'))"
-        class="mx-auto w-full max-w-3xl py-16 max-sm:py-6"
+        class="mx-auto w-full max-w-3xl py-16 max-sm:flex max-sm:flex-col max-sm:pt-1 max-sm:pb-4 max-sm:[&_.fi-btn]:min-h-11"
     >
-        <div class="text-center">
-            <h1 class="font-display text-3xl font-semibold tracking-tight text-gray-950 dark:text-white">
+        {{-- On a phone the message box moves up between the greeting and the recent chat. --}}
+        <div class="text-center max-sm:contents">
+            <h1 class="font-display text-3xl font-semibold tracking-tight text-gray-950 max-sm:-order-2 max-sm:text-start max-sm:text-[1.625rem]/8 dark:text-white">
                 {{ $this->getGreeting() }}
             </h1>
 
             @if($recentChatId)
                 <a
                     href="{{ \App\Filament\Pages\ChatConversation::getUrl(['conversationId' => $recentChatId]) }}"
-                    class="mt-2 inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md text-sm text-gray-500 transition hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-400 dark:hover:text-white"
+                    class="mt-2 inline-flex min-w-0 max-w-full max-sm:mt-1 max-sm:min-h-11 max-sm:self-start items-center gap-1.5 rounded-md text-sm text-gray-500 transition hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-400 dark:hover:text-white"
                 >
                     <x-lucide-message-square class="h-3.5 w-3.5 shrink-0" />
                     <span class="truncate" title="{{ $recentChatTitle ?? __('Untitled chat') }}">{{ __('Recent chat') }} &middot; {{ \Illuminate\Support\Str::limit($recentChatTitle ?? __('Untitled chat'), 50) }}</span>
@@ -20,7 +21,7 @@
         </div>
 
         {{-- Chat input --}}
-        <form @submit.prevent="submit()" class="mt-10">
+        <form @submit.prevent="submit()" class="mt-10 max-sm:-order-1 max-sm:mt-4">
             <div
                 x-data="chatEditor({
                     placeholder: @js(__('Ask anything...')),
@@ -59,6 +60,8 @@
             ></div>
 
         </form>
+
+        @include('filament.app.phone-home-setup')
 
         {{ \Filament\Support\Facades\FilamentView::renderHook(\App\Filament\Pages\Dashboard::AFTER_COMPOSER_RENDER_HOOK) }}
 

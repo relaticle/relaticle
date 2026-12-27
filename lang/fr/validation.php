@@ -225,6 +225,7 @@ return [
     'uppercase' => 'Le champ :attribute doit être en majuscules.',
     'url' => 'Le format de l\'URL de :attribute n\'est pas valide.',
     'uuid' => 'Le champ :attribute doit être un UUID valide.',
+    'without_web_link' => 'Le champ :attribute ne doit pas contenir de lien web.',
     'custom' => [
         'custom_fields' => [
             'prohibited' => 'custom_fields a été renommé. Envoyez les valeurs des attributs personnalisés dans custom_attributes.',
