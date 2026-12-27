@@ -310,8 +310,9 @@ it('shortens a long company name before the status beside it on a narrow phone',
             const badge = [...document.querySelectorAll('.fi-ta-row [class~="fi-ta-cell-custom-attributes.status"] .fi-badge')].find((badge) => badge.textContent.trim() === status);
             const word = document.createRange();
             word.selectNodeContents(badge);
+            const cut = word.getBoundingClientRect()[side] - badge.getBoundingClientRect()[side];
 
-            return Math.round(Math.abs(word.getBoundingClientRect()[side] - badge.getBoundingClientRect()[side]));
+            return Math.round(Math.max(0, side === 'left' ? -cut : cut));
         })
     JS;
 
@@ -320,6 +321,60 @@ it('shortens a long company name before the status beside it on a narrow phone',
         ->assertScript("{$cutFromStatus}('To do', 'left')", 0)
         ->assertScript("{$cutFromStatus}('To do', 'right')", 0)
         ->assertScript("{$cutFromStatus}('Waiting for the customer to answer', 'left')", 0)
+        ->assertNoJavaScriptErrors();
+});
+
+it('gives a stage with no second field beside it the whole line on a narrow phone', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $opportunity = Opportunity::factory()->recycle([$user, $workspace])->create();
+
+    TenantContextService::setTenantId($workspace->getKey());
+    $fields = CustomAttribute::query()->with('options')->forEntity(Opportunity::class)->get()->keyBy('code');
+    $stage = $fields[OpportunityField::STAGE->value];
+    $opportunity->saveCustomAttributeValue($stage, $stage->options->firstWhere('name', 'Proposal/Price Quote')->getKey());
+    $opportunity->saveCustomAttributeValue($fields[OpportunityField::AMOUNT->value], 19800);
+    TenantContextService::setTenantId(null);
+
+    visitAs($user, "/app/{$workspace->slug}/opportunities?view=all", 320, 568)
+        ->assertVisible('.fi-ta-row')
+        ->assertScript('((badge) => badge.scrollWidth - badge.clientWidth)(document.querySelector(\'.fi-ta-row [class~="fi-ta-cell-custom-attributes.stage"] .fi-badge\'))', 0)
+        ->assertNoJavaScriptErrors();
+});
+
+it('shortens a long member name before the event beside it in the phone activity log', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create(['name' => 'Alexandra Whitfield-Montgomery']);
+    $workspace = $user->ownedWorkspaces()->first();
+    $this->actingAs($user);
+    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Zoom']);
+    $company->update(['name' => 'Northwind Traders International Holdings Group']);
+
+    $cutFromEvent = <<<'JS'
+        ((event) => {
+            const badge = [...document.querySelectorAll('.fi-ta-row .fi-ta-cell-event .fi-badge')].find((badge) => badge.textContent.trim() === event);
+
+            return badge.scrollWidth - badge.clientWidth;
+        })
+    JS;
+
+    $changeEndsInEllipsis = <<<'JS'
+        (() => {
+            const text = [...document.querySelectorAll('.fi-ta-row [data-phone-line] .fi-ta-text-item')].find((text) => text.scrollWidth > text.clientWidth);
+            const style = getComputedStyle(text);
+
+            return style.display === 'block' && style.textOverflow === 'ellipsis';
+        })()
+    JS;
+
+    visitAs($user, "/app/{$workspace->slug}/workspace/activity", 360, 780)
+        ->assertVisible('.fi-ta-row >> nth=0')
+        ->assertScript("{$cutFromEvent}('Created')", 0)
+        ->assertScript("{$cutFromEvent}('Updated')", 0)
+        ->assertScript($changeEndsInEllipsis, true)
         ->assertNoJavaScriptErrors();
 });
 
