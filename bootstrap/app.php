@@ -52,6 +52,7 @@ use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Exceptions\PayloadTooLargeException;
 use Livewire\Exceptions\PublicPropertyNotFoundException;
 use Livewire\Features\SupportComputed\CannotCallComputedDirectlyException;
+use Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException;
 use Livewire\Features\SupportLifecycleHooks\DirectlyCallingLifecycleHooksNotAllowedException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
@@ -336,6 +337,7 @@ return Application::configure(basePath: dirname(__DIR__))
             DirectlyCallingLifecycleHooksNotAllowedException::class,
             MethodNotFoundException::class,
             CannotCallComputedDirectlyException::class,
+            MissingFileUploadsTraitException::class,
         ];
         $isLivewireTamper = fn (Throwable $e): bool => Arr::first(
             $livewireTamperExceptions,
