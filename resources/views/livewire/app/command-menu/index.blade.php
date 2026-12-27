@@ -1,14 +1,21 @@
+@php
+    use App\Enums\CrmEntity;
+    use App\Filament\Pages\ChatConversation;
+    use App\Filament\Pages\Search;
+    use App\Support\IconPath;
+    use Filament\Support\Enums\Platform;
+@endphp
 <div>
     <div
         wire:ignore
         x-data="commandMenu({
             commands: @js($this->commands()),
-            askUrl: @js(\App\Filament\Pages\ChatConversation::getUrl()),
-            searchUrl: @js(\App\Filament\Pages\Search::getUrl()),
+            askUrl: @js(ChatConversation::getUrl()),
+            searchUrl: @js(Search::getUrl()),
             icons: @js([
-                'without-record' => \App\Support\IconPath::for(\App\Enums\CrmEntity::Note->icon()),
-                'create-new' => \App\Support\IconPath::for('lucide-plus'),
-                'create-attribute' => \App\Support\IconPath::for('lucide-plus'),
+                'without-record' => IconPath::for(CrmEntity::Note->icon()),
+                'create-new' => IconPath::for('lucide-plus'),
+                'create-attribute' => IconPath::for('lucide-plus'),
             ]),
             messages: @js([
                 ...__('filament/command-menu.window'),
@@ -45,9 +52,11 @@
                 class="command-menu"
             >
                 <div class="command-menu-header">
-                    <x-lucide-search x-show="step === null" class="size-menu-icon shrink-0 text-gray-400" aria-hidden="true" />
-                    <button type="button" x-show="step !== null" x-on:click="back()" data-command-back class="command-menu-hint" aria-label="{{ __('filament/command-menu.window.back') }}">
-                        <x-lucide-arrow-left class="size-menu-icon" aria-hidden="true" />
+                    <x-lucide-search x-show="step === null" class="size-menu-icon shrink-0 text-gray-400"
+                                     aria-hidden="true"/>
+                    <button type="button" x-show="step !== null" x-on:click="back()" data-command-back
+                            class="command-menu-hint" aria-label="{{ __('filament/command-menu.window.back') }}">
+                        <x-lucide-arrow-left class="size-menu-icon" aria-hidden="true"/>
                     </button>
                     <input
                         x-ref="input"
@@ -72,22 +81,27 @@
                 </div>
 
                 <div class="command-menu-body">
-                    <div class="command-menu-results" x-ref="results" x-bind:class="{ 'command-menu-found-nothing': showsNothingFound }">
+                    <div class="command-menu-results" x-ref="results"
+                         x-bind:class="{ 'command-menu-found-nothing': showsNothingFound }">
                         <p x-show="failed" data-command-failed class="command-menu-note">
                             <span x-text="isExpired ? messages.expired : messages.failed"></span>
-                            <button type="button" x-on:click="retry()" x-text="isExpired ? messages.reload : messages.retry"></button>
+                            <button type="button" x-on:click="retry()"
+                                    x-text="isExpired ? messages.reload : messages.retry"></button>
                         </p>
                         <p x-show="isEmpty && ! showsNothingFound" x-text="emptyText" class="command-menu-note"></p>
                         <div x-show="showsNothingFound" data-command-empty class="command-menu-empty">
-                            <x-lucide-package-search aria-hidden="true" />
+                            <x-lucide-package-search aria-hidden="true"/>
                             <p x-text="messages.none"></p>
-                            <span x-show="offersCreate" data-command-empty-offer>{{ __('filament/command-menu.window.none_offer') }}</span>
+                            <span x-show="offersCreate"
+                                  data-command-empty-offer>{{ __('filament/command-menu.window.none_offer') }}</span>
                         </div>
 
-                        <div id="command-menu-list" role="listbox" aria-label="{{ __('filament/command-menu.window.results') }}">
+                        <div id="command-menu-list" role="listbox"
+                             aria-label="{{ __('filament/command-menu.window.results') }}">
                             <template x-for="group in groups" x-bind:key="group.name">
                                 <div role="group" x-bind:aria-label="group.name || null">
-                                    <p class="command-menu-heading" x-show="group.name" x-text="group.name" aria-hidden="true"></p>
+                                    <p class="command-menu-heading" x-show="group.name" x-text="group.name"
+                                       aria-hidden="true"></p>
                                     <template x-for="row in group.rows" x-bind:key="row.key">
                                         <div
                                             role="option"
@@ -99,8 +113,11 @@
                                             class="command-menu-row"
                                         >
                                             <template x-if="row.icon">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true">
-                                                    <path x-bind:d="row.icon" />
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+                                                     class="size-menu-icon shrink-0 text-gray-500 dark:text-gray-400"
+                                                     aria-hidden="true">
+                                                    <path x-bind:d="row.icon"/>
                                                 </svg>
                                             </template>
                                             <template x-if="row.html">
@@ -110,13 +127,18 @@
                                                 <span class="min-w-0 truncate" x-text="row.name"></span>
                                             </template>
                                             <span class="command-menu-row-hint" x-text="row.hint"></span>
-                                            @foreach (\App\Enums\CrmEntity::cases() as $entity)
-                                                <template x-if="row.kind === 'record' && row.type === @js($entity->value)">
-                                                    <x-filament::badge color="info" size="sm" icon-size="xs" :icon="$entity->icon()" class="shrink-0" data-row-type>{{ $entity->label() }}</x-filament::badge>
+                                            @foreach (CrmEntity::cases() as $entity)
+                                                <template
+                                                    x-if="row.kind === 'record' && row.type === @js($entity->value)">
+                                                    <x-filament::badge color="info" size="sm" icon-size="xs"
+                                                                       :icon="$entity->icon()" class="shrink-0"
+                                                                       data-row-type>{{ $entity->label() }}</x-filament::badge>
                                                 </template>
                                             @endforeach
                                             <template x-if="row.favorite">
-                                                <x-filament::badge color="warning" size="sm" icon-size="xs" icon="lucide-star" class="shrink-0" data-row-favorite>{{ __('filament/command-menu.window.favorite') }}</x-filament::badge>
+                                                <x-filament::badge color="warning" size="sm" icon-size="xs"
+                                                                   icon="lucide-star" class="shrink-0"
+                                                                   data-row-favorite>{{ __('filament/command-menu.window.favorite') }}</x-filament::badge>
                                             </template>
                                             <template x-for="key in row.keys ?? []">
                                                 <kbd class="chat-kbd" x-text="key"></kbd>
@@ -128,10 +150,12 @@
                         </div>
                     </div>
 
-                    <aside x-show="hasPreview" x-html="preview" data-command-preview class="command-menu-preview"></aside>
+                    <aside x-show="hasPreview" x-html="preview" data-command-preview
+                           class="command-menu-preview"></aside>
                 </div>
 
-                <div x-show="menuIndex !== null" role="menu" aria-label="{{ __('filament/command-menu.window.actions') }}" class="command-menu-actions">
+                <div x-show="menuIndex !== null" role="menu"
+                     aria-label="{{ __('filament/command-menu.window.actions') }}" class="command-menu-actions">
                     <template x-for="(item, index) in menuItems" x-bind:key="item.id">
                         <div
                             role="menuitem"
@@ -147,13 +171,19 @@
                 </div>
 
                 <div class="command-menu-footer">
-                    <span class="command-menu-hint" aria-hidden="true"><kbd class="chat-kbd">↑</kbd><kbd class="chat-kbd">↓</kbd>{{ __('filament/command-menu.window.navigate') }}</span>
+                    <span class="command-menu-hint" aria-hidden="true"><kbd class="chat-kbd">↑</kbd><kbd
+                            class="chat-kbd">↓</kbd>{{ __('filament/command-menu.window.navigate') }}</span>
                     <span class="flex items-center gap-3">
-                        <button type="button" x-show="menuItems.length > 0" x-on:click="toggleMenu()" x-bind:aria-expanded="menuIndex !== null" aria-haspopup="menu" class="command-menu-hint">
+                        <button type="button" x-show="menuItems.length > 0" x-on:click="toggleMenu()"
+                                x-bind:aria-expanded="menuIndex !== null" aria-haspopup="menu"
+                                class="command-menu-hint">
                             {{ __('filament/command-menu.window.actions') }}
-                            <kbd class="chat-kbd">{{ \Filament\Support\Enums\Platform::detect() === \Filament\Support\Enums\Platform::Mac ? '⌘K' : 'Ctrl K' }}</kbd>
+                            <kbd
+                                class="chat-kbd">{{ Platform::detect() === Platform::Mac ? '⌘K' : 'Ctrl K' }}</kbd>
                         </button>
-                        <span class="command-menu-hint" x-show="active" aria-hidden="true"><span x-text="active?.kind && step === null ? messages.open : messages.select"></span><kbd class="chat-kbd">↵</kbd></span>
+                        <span class="command-menu-hint" x-show="active" aria-hidden="true"><span
+                                x-text="active?.kind && step === null ? messages.open : messages.select"></span><kbd
+                                class="chat-kbd">↵</kbd></span>
                     </span>
                 </div>
 
@@ -162,5 +192,5 @@
         </div>
     </div>
 
-    <x-filament-actions::modals />
+    <x-filament-actions::modals/>
 </div>
