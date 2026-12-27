@@ -81,11 +81,13 @@ it('resolves Monday on Wednesday', function (): void {
 });
 
 it('pauses from a phone, returns to the same row and rejects stale work', function (): void {
-    $page = visitAs($this->user, $this->progress, 390, 844)->assertVisible('[data-pause-run]')->assertSeeIn('[data-timeline]', 'Overdue')
+    $page = visitAs($this->user, $this->progress, 390, 844)->assertVisible('[data-contact-made]')->assertMissing('[data-pause-run]')->assertSeeIn('[data-timeline]', 'Overdue')
         ->assertScript('document.querySelector("[data-run-menu]").getBoundingClientRect().top - document.querySelector("[data-outcome=sent]").getBoundingClientRect().top', 0)
-        ->keys('[data-pause-run]', 'Enter')->assertFocused('[data-run-reason]')
-        ->keys('[data-run-reason]', 'Escape')->assertFocused('[data-pause-run]')
-        ->click('[data-pause-run]')->type('[data-run-reason]', 'Awaiting review')->keys('[data-confirm-step]', 'Enter')
+        ->resize(852, 393)->assertVisible('[data-pause-run]')->resize(320, 568)->assertMissing('[data-contact-made]')->assertMissing('[data-pause-run]')
+        ->resize(390, 844)->assertVisible('[data-contact-made]')
+        ->click('[data-run-menu]')->assertMissing('[data-folded=contacted]')->keys('[data-folded=paused]', 'Enter')->assertFocused('[data-run-reason]')
+        ->keys('[data-run-reason]', 'Escape')->assertFocused('[data-run-menu]')->assertScript('document.querySelector("[data-run-actions]").closest("[role=menu]").style.display', 'none')
+        ->click('[data-run-menu]')->click('[data-folded=paused]')->type('[data-run-reason]', 'Awaiting review')->keys('[data-confirm-step]', 'Enter')
         ->assertSeeIn('[data-timeline]', 'Awaiting review')->assertVisible('[data-resume-run]')
         ->assertScript('document.documentElement.scrollWidth', 390)->keys('[data-resume-run]', 'Escape')
         ->assertFocused("[data-target='{$this->person->id}']")->keys(':focus', 'Enter')
@@ -181,19 +183,20 @@ it('takes a skipped task off the list and keeps its page as history of the run',
         ->assertVisible('[data-run-link]')->assertMissing('[data-outcome=completed]')->assertNoJavaScriptErrors();
 });
 
-it('updates the record overview after a run action and keeps the panel, its message and focus', function (string $choice, string $message): void {
+it('updates the record overview after a run action and keeps the panel, its message and focus', function (string $choice, string $confirm, string $label, string $message): void {
     $page = visitAs($this->user, "$this->path/people/{$this->person->id}", 1440, 900)
         ->assertSeeIn('.fi-record-highlights', 'Send pricing')->assertSeeIn('.fi-record-overview-related', 'Send pricing');
     if ($choice === '[data-stop-run]') {
         $page->click('[data-run-menu]');
     }
-    $page->click($choice)->type('[data-run-reason]', 'Customer is away')->click('[data-confirm-step]')
-        ->assertSeeIn('.fi-no', $message)
+    $page->click($choice)->type('[data-run-reason]', 'Customer is away')
+        ->assertScript('[...document.querySelectorAll("[data-confirm-step], [data-confirm-stop]")].filter((button) => button.checkVisibility()).map((button) => button.innerText.trim()).join()', $label)
+        ->click($confirm)->assertSeeIn('.fi-no', $message)
         ->assertDontSeeIn('.fi-record-highlights', 'Send pricing')->assertDontSeeIn('.fi-record-overview-related', 'Send pricing')
         ->assertSeeIn('.fi-no', $message)->assertFocused('[data-step-controls]')->assertNoJavaScriptErrors();
 })->with([
-    'pause' => ['[data-pause-run]', 'Paused'],
-    'stop' => ['[data-stop-run]', 'Stopped'],
+    'pause' => ['[data-pause-run]', '[data-confirm-step]', 'Confirm', 'Paused'],
+    'stop' => ['[data-stop-run]', '[data-confirm-stop]', 'Stop', 'Stopped'],
 ]);
 
 it('links a viewer to a sequence only while they may open it', function (): void {

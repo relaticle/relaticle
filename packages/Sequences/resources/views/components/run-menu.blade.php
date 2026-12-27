@@ -10,6 +10,12 @@
         @if (in_array('skipped', $outcomes, true))
             <x-filament::dropdown.list.item icon="lucide-skip-forward" data-outcome="skipped" x-on:click="choose($event, 'skipped')">{{ __('sequences::work.skipped') }}</x-filament::dropdown.list.item>
         @endif
+        @if ($canContact)
+            <x-filament::dropdown.list.item icon="lucide-handshake" data-folded="contacted" x-bind:hidden="! folded.includes('contacted')" x-on:click="choose($event, 'contacted')">{{ __('sequences::work.contacted') }}</x-filament::dropdown.list.item>
+        @endif
+        @if ($canPause)
+            <x-filament::dropdown.list.item icon="lucide-pause" data-folded="paused" x-bind:hidden="! folded.includes('paused')" x-on:click="choose($event, 'paused')">{{ __('sequences::work.paused') }}</x-filament::dropdown.list.item>
+        @endif
         @if ($canManage && in_array($state, ['waiting', 'open', 'paused']) && ! $step->isUnattended())
             <x-filament::dropdown.list.item icon="lucide-user-round-cog" data-reassign-step x-on:click="choose($event, 'reassigned')">{{ __('sequences::work.reassigned') }}</x-filament::dropdown.list.item>
         @endif

@@ -2,9 +2,9 @@
 title: Lavora sui passaggi
 description: Vedi chi è a quale passaggio, registra com'è andata, rispondi a una domanda su una risposta e metti in pausa, riassegna o interrompi una o più persone.
 order: 3
-updated: "2026-12-25"
+updated: "2026-12-27"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: a2ec711d821a
+source: 7fd6bbec4543
 ---
 
 Apri la sequenza, fai clic su **Destinatari** e scegli una persona. Vedi il passaggio attuale, quelli che mancano e ciò che è già successo.
@@ -29,7 +29,7 @@ Puoi anche segnare l'attività come completata in **Attività**. Questo registra
 
 ## Cambia l'esecuzione di una persona
 
-**Metti in pausa** e **Riprendi** sono accanto al passaggio attuale. **Salta passaggio**, **Riassegna**, **Registra rinuncia** e **Interrompi** sono in **Altre azioni**. Finché un'email aspetta l'approvazione o un passaggio è bloccato, anche **Salta passaggio** è un pulsante. Per mettere in pausa o interrompere serve un motivo.
+**Metti in pausa** e **Riprendi** sono accanto al passaggio attuale. Sul telefono, un pulsante che non entra nella riga si sposta in **Altre azioni**. **Salta passaggio**, **Riassegna**, **Registra rinuncia** e **Interrompi** sono in **Altre azioni**. Finché un'email aspetta l'approvazione o un passaggio è bloccato, anche **Salta passaggio** è un pulsante. Per mettere in pausa o interrompere serve un motivo.
 
 ## Cambiane molte insieme
 

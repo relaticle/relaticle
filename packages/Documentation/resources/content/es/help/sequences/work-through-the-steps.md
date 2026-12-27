@@ -2,9 +2,9 @@
 title: Complete los pasos
 description: Vea quién está en cada paso, anote el resultado, responda una pregunta sobre una respuesta y pause, reasigne o detenga a una persona o a muchas a la vez.
 order: 3
-updated: "2026-12-25"
+updated: "2026-12-27"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: a2ec711d821a
+source: 7fd6bbec4543
 ---
 
 Abra la secuencia, haga clic en **Destinatarios** y elija a una persona. Verá el paso actual, los que faltan y lo que ya ocurrió.
@@ -29,7 +29,7 @@ También puede marcar la tarea como completada en **Tareas**. Eso registra el pa
 
 ## Cambie la ejecución de una persona
 
-**Pausar** y **Reanudar** están junto al paso actual. **Omitir paso**, **Reasignar**, **Registrar baja** y **Detener** están en **Más acciones**. Mientras un correo espera aprobación o un paso está retenido, **Omitir paso** también es un botón. Al pausar o detener se pide un motivo.
+**Pausar** y **Reanudar** están junto al paso actual. En el teléfono, un botón que no cabe en la fila pasa a **Más acciones**. **Omitir paso**, **Reasignar**, **Registrar baja** y **Detener** están en **Más acciones**. Mientras un correo espera aprobación o un paso está retenido, **Omitir paso** también es un botón. Al pausar o detener se pide un motivo.
 
 ## Cambie muchas a la vez
 
