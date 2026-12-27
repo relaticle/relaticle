@@ -855,9 +855,9 @@ it('opens no data arrived turn for a teammate who is not the workspace owner', f
 it('picks the model for the setup workspace, not the owner\'s current workspace', function (): void {
     Queue::fake([ProcessChatMessage::class]);
     $seen = new ArrayObject;
-    app()->instance(Entitlements::class, new class(new SelfHostedEntitlements, $seen) implements Entitlements
+    app()->instance(Entitlements::class, new readonly class(new SelfHostedEntitlements, $seen) implements Entitlements
     {
-        public function __construct(private readonly SelfHostedEntitlements $inner, private readonly ArrayObject $seen) {}
+        public function __construct(private SelfHostedEntitlements $inner, private ArrayObject $seen) {}
 
         public function metersCredits(Workspace $workspace): bool
         {
