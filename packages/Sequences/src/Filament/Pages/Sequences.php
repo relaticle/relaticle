@@ -372,7 +372,7 @@ final class Sequences extends Page
 
         return [
             'offer' => match (true) {
-                $opensAt !== null => __('sequences::subscribe.offer_date', ['date' => $opensAt->timezone($user->effectiveTimezone())->translatedFormat(__('formats.php.date'))]),
+                $opensAt !== null => __('sequences::subscribe.offer_date', ['date' => str_replace(' ', "\u{00A0}", $opensAt->timezone($user->effectiveTimezone())->translatedFormat(__('formats.php.date')))]),
                 $awaitsPayment => __('sequences::subscribe.offer_payment'),
                 ! $managesBilling => $workspace->owner === null ? __('sequences::subscribe.ask') : __('sequences::subscribe.ask_owner', ['owner' => $workspace->owner->name]),
                 $status === BillingStatus::Trialing => __('sequences::subscribe.offer_trial'),
