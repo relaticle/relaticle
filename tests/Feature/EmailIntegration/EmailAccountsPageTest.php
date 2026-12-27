@@ -350,6 +350,16 @@ it('hides setDefault for the account that is already default', function (): void
         ->assertActionVisible(TestAction::make('setDefault')->arguments(['account_id' => $this->account->id]));
 });
 
+it('hides setDefault for an account that was disconnected in another tab', function (): void {
+    $page = livewire(EmailAccountsPage::class)
+        ->assertActionVisible(TestAction::make('setDefault')->arguments(['account_id' => $this->account->id]));
+
+    ConnectedAccount::withoutEvents(fn () => $this->account->delete());
+
+    $page->call('$refresh')
+        ->assertActionHidden(TestAction::make('setDefault')->arguments(['account_id' => $this->account->id]));
+});
+
 it('does not expose setDefault for another user\'s account', function (): void {
     $otherUser = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([

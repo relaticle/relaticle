@@ -103,7 +103,7 @@ final class EmailAccountsPage extends Page
     /** @param array<string, mixed> $arguments */
     protected function findAccount(array $arguments): ?ConnectedAccount
     {
-        return $this->connectedAccounts->find((string) $arguments['account_id']);
+        return $this->connectedAccounts->whereNull('deleted_at')->find((string) $arguments['account_id']);
     }
 
     protected function afterAccountChanged(): void
