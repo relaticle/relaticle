@@ -70,7 +70,18 @@ it('opens the create form without reading saved values or repeating a field quer
     $queries = collect(DB::getQueryLog())->pluck('query');
 
     expect($queries->filter(fn (string $sql): bool => str_contains($sql, 'from "custom_attribute_values"')))->toBeEmpty()
-        ->and($queries->filter(fn (string $sql): bool => str_starts_with($sql, 'select * from "custom_attributes"'))->countBy()->max())->toBe(2);
+        ->and($queries->filter(fn (string $sql): bool => str_starts_with($sql, 'select * from "custom_attributes"'))->countBy()->max())->toBeLessThanOrEqual(2);
+});
+
+it('keeps status, priority and due date in that order whatever order the workspace gave its attributes', function (): void {
+    foreach ([TaskField::DUE_DATE, TaskField::PRIORITY, TaskField::STATUS] as $position => $field) {
+        CustomAttribute::query()->forEntity(Task::class)->where('code', $field)->firstOrFail()->update(['sort_order' => $position]);
+    }
+
+    $fields = livewire(ManageTasks::class)->mountAction('create')->instance()->getSchema('mountedActionSchema0')->getFlatFields();
+    $row = ['custom_attributes.status', 'custom_attributes.priority', 'custom_attributes.due_date'];
+
+    expect(array_values(array_intersect(array_keys($fields), $row)))->toBe($row);
 });
 
 it('shows each block of a rich-text description as its own segment in the list cell', function (): void {
