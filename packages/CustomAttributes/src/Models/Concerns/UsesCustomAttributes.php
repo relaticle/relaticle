@@ -160,7 +160,11 @@ trait UsesCustomAttributes
             return parent::save($options);
         }
 
-        return (bool) $this->getConnection()->transaction(fn (): bool => parent::save($options));
+        try {
+            return (bool) $this->getConnection()->transaction(fn (): bool => parent::save($options));
+        } finally {
+            $this->forgetCustomAttributeSave();
+        }
     }
 
     /**
@@ -207,12 +211,19 @@ trait UsesCustomAttributes
             return;
         }
 
-        // A rejected payload rolls its record back, and PHP reuses object ids, so the entry goes either way.
         try {
             $this->saveCustomAttributes(self::$tempCustomAttributes[$objectId]);
         } finally {
-            unset(self::$tempCustomAttributes[$objectId], self::$customAttributesSavedWithRecordWrite[$objectId], self::$lockedForCustomAttributes[$objectId]);
+            $this->forgetCustomAttributeSave();
         }
+    }
+
+    // A failed save rolls its record back and frees the lock, and PHP reuses object ids, so nothing of it may stay.
+    protected function forgetCustomAttributeSave(): void
+    {
+        $objectId = spl_object_id($this);
+
+        unset(self::$tempCustomAttributes[$objectId], self::$customAttributesSavedWithRecordWrite[$objectId], self::$lockedForCustomAttributes[$objectId]);
     }
 
     public function lockForCustomAttributeWrite(): void

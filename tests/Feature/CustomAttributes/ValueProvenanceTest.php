@@ -100,7 +100,25 @@ it('does not query a new record again for each value it saves', function (): voi
         'custom_attributes' => ['lead_source' => 'referral', 'segment' => 'smb'],
     ]));
 
-    expect($queries->count())->toBeLessThanOrEqual(1);
+    expect($queries->count())->toBeLessThanOrEqual(1)
+        ->and($queries->filter(fn (string $sql): bool => str_contains($sql, 'for update')))->toBeEmpty();
+});
+
+it('locks the record for the next value after a save that failed, and drops the values of that save', function (): void {
+    $segment = $this->company->customAttributes()->where('code', 'segment')->sole();
+    Company::updated(fn () => throw new RuntimeException('listener failed'));
+
+    expect(fn () => $this->company->update(['name' => 'Renamed', 'custom_attributes' => ['lead_source' => 'referral']]))
+        ->toThrow(RuntimeException::class);
+
+    $queries = companyRowQueriesDuring(fn () => $this->company->saveCustomAttributeValue($segment, 'smb'));
+
+    expect($queries)->toHaveCount(1)
+        ->and($queries->first())->toContain('for update');
+
+    $this->company->refresh()->save();
+
+    expect(CustomAttributeValue::query()->where('entity_id', $this->company->getKey())->whereRelation('customAttribute', 'code', 'lead_source')->exists())->toBeFalse();
 });
 
 it('locks the record once in each save that changes only its values', function (): void {
