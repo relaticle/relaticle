@@ -2,9 +2,9 @@
 title: Correggi gli errori di importazione
 description: Cosa significa ogni caricamento rifiutato e ogni valore segnalato, come correggerlo o saltarlo in Rivedi e come scaricare le righe non riuscite.
 order: 4
-updated: "2026-12-06"
+updated: "2026-12-27"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
-source: 97462c6cbaee
+source: 9ceceecabd5b
 ---
 
 Correggi o salta ogni valore che l'importazione segnala in **Rivedi** prima di fare clic su **Avvia importazione**, perché un valore ancora segnalato non viene importato. Le righe che non riescono durante l'importazione tornano come CSV con **Scarica le righe non riuscite**, così puoi correggerle e importare solo quelle righe.
@@ -21,7 +21,7 @@ Il messaggio compare sotto l'area di caricamento.
 |---|---|
 | Sono consentite al massimo {{ fact:import.max_rows }} righe. | Dividi il file in parti di al massimo {{ fact:import.max_rows }} righe e importale una per una |
 | La riga 2 non è testo UTF-8. In Excel, scegli File > Salva con nome > CSV UTF-8, poi carica di nuovo il file. | Salva il file come CSV UTF-8, come dice il messaggio, e caricalo di nuovo |
-| Il file CSV non contiene righe di dati | Aggiungi righe sotto i nomi delle colonne |
+| La prima riga viene letta come nomi delle colonne e questo file non ha righe sotto. Aggiungi un record per riga, poi carica di nuovo il file. | Scrivi i nomi delle colonne nella prima riga e, sotto, un record per riga |
 | Il file CSV è vuoto | Il file non ha nomi di colonna. Esportalo di nuovo dalla sua origine |
 | Trovati nomi di colonna duplicati. | Rinomina una delle colonne che hanno lo stesso nome |
 

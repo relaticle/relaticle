@@ -2,9 +2,9 @@
 title: Corriger les erreurs d'import
 description: Ce que signifie chaque téléversement refusé ou valeur signalée, comment la corriger ou l'ignorer à l'étape Vérifier, et récupérer les lignes en échec.
 order: 4
-updated: "2026-12-06"
+updated: "2026-12-27"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
-source: 97462c6cbaee
+source: 9ceceecabd5b
 ---
 
 Corrigez ou ignorez chaque valeur que l'import signale à l'étape **Vérifier** avant de cliquer sur **Démarrer l'import**, car une valeur encore signalée n'est pas importée. Les lignes qui échouent pendant l'import reviennent sous forme de CSV avec **Télécharger les lignes en échec** : vous les corrigez et n'importez que ces lignes.
@@ -21,7 +21,7 @@ Le message s'affiche sous la zone de téléversement.
 |---|---|
 | Maximum {{ fact:import.max_rows }} lignes autorisées. | Découpez le fichier en parties de {{ fact:import.max_rows }} lignes au plus et importez chacune |
 | La ligne 2 n'est pas du texte UTF-8. Dans Excel, choisissez Fichier > Enregistrer sous > CSV UTF-8, puis importez à nouveau le fichier. | Enregistrez le fichier au format CSV UTF-8, comme l'indique le message, et téléversez-le de nouveau |
-| Le fichier CSV ne contient aucune ligne de données | Ajoutez des lignes sous les noms de colonnes |
+| La première ligne est lue comme noms de colonnes et ce fichier n'a aucune ligne en dessous. Ajoutez un enregistrement par ligne, puis importez à nouveau le fichier. | Écrivez les noms de colonnes en première ligne et, en dessous, un enregistrement par ligne |
 | CSV file is empty | Le fichier n'a pas de noms de colonnes. Exportez-le de nouveau depuis sa source. Ce message s'affiche en anglais |
 | Noms de colonnes en double détectés. | Renommez l'une des colonnes qui portent le même nom |
 

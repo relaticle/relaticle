@@ -112,7 +112,7 @@
                 <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
                     {{ __('Max :rows rows • Max 10MB', ['rows' => Number::format($maxRows)]) }}
                 </p>
-                <div class="flex items-center gap-4 mt-6 w-full max-w-xs max-sm:hidden">
+                <div class="flex items-center gap-4 mt-6 mx-auto w-full max-w-xs max-sm:hidden">
                     <div class="flex-1 border-t border-dashed border-gray-300 dark:border-gray-600"></div>
                     <span class="text-sm text-gray-500 dark:text-gray-500">{{ __('or') }}</span>
                     <div class="flex-1 border-t border-dashed border-gray-300 dark:border-gray-600"></div>
