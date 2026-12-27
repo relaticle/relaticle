@@ -576,7 +576,8 @@ After each change, while iterating:
 
 Once, before pushing:
 
-3. `vendor/bin/rector --dry-run`: if rector suggests changes, apply them with `vendor/bin/rector`
+3. `composer test:refactor`: rector over the app, then over the tests with `rector-tests.php`.
+   `vendor/bin/rector --dry-run` alone skips the tests. Apply what it suggests with `composer lint`
 4. `vendor/bin/phpstan analyse`: ensure no new static analysis errors
 5. `composer test:lint`: `--dirty` only covers uncommitted files, so a file committed
    earlier in the branch is checked here (`pint --test --parallel`, whole repo)
