@@ -9,7 +9,7 @@ use Filament\Facades\Filament;
 
 mutates(CheckScheduledDeletion::class, ScheduledDeletionInterstitial::class);
 
-test('user with scheduled deletion is redirected to interstitial from panel', function () {
+test('user with scheduled deletion is redirected to interstitial from panel', function (): void {
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion()->create();
 
     $this->actingAs($user)
@@ -17,7 +17,7 @@ test('user with scheduled deletion is redirected to interstitial from panel', fu
         ->assertRedirect(route('filament.app.scheduled-deletion'));
 });
 
-test('user without scheduled deletion is not redirected to interstitial', function () {
+test('user without scheduled deletion is not redirected to interstitial', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     $response = $this->actingAs($user)->get('/app');
@@ -25,7 +25,7 @@ test('user without scheduled deletion is not redirected to interstitial', functi
     expect($response->headers->get('Location'))->not->toBe(route('filament.app.scheduled-deletion'));
 });
 
-test('interstitial component renders for user with scheduled deletion', function () {
+test('interstitial component renders for user with scheduled deletion', function (): void {
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion()->create();
 
     $this->actingAs($user);
@@ -38,7 +38,7 @@ test('interstitial component renders for user with scheduled deletion', function
         ->assertSee('Records in shared workspaces will remain without your profile.');
 });
 
-test('interstitial footer links the configured legal pages', function () {
+test('interstitial footer links the configured legal pages', function (): void {
     config()->set('relaticle.legal.privacy_url', 'https://legal.example.test/privacy');
     config()->set('relaticle.legal.terms_url', 'https://legal.example.test/terms');
 
@@ -49,7 +49,7 @@ test('interstitial footer links the configured legal pages', function () {
         ->assertSee('href="https://legal.example.test/terms"', escape: false);
 });
 
-test('interstitial footer shows no legal links when none are configured', function () {
+test('interstitial footer shows no legal links when none are configured', function (): void {
     config()->set('relaticle.legal.privacy_url', null);
     config()->set('relaticle.legal.terms_url', null);
 
@@ -61,7 +61,7 @@ test('interstitial footer shows no legal links when none are configured', functi
         ->assertDontSee(__('auth.footer.terms_of_service'));
 });
 
-test('cancel confirmation explains that account access will be restored', function () {
+test('cancel confirmation explains that account access will be restored', function (): void {
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion()->create();
 
     $this->actingAs($user);
@@ -72,7 +72,7 @@ test('cancel confirmation explains that account access will be restored', functi
         ->assertMountedActionModalSee('You will regain access to your account and workspaces.');
 });
 
-test('interstitial redirects non-scheduled user to home', function () {
+test('interstitial redirects non-scheduled user to home', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     $this->actingAs($user);
@@ -82,7 +82,7 @@ test('interstitial redirects non-scheduled user to home', function () {
         ->assertRedirect(Filament::getHomeUrl());
 });
 
-test('user can cancel deletion from interstitial', function () {
+test('user can cancel deletion from interstitial', function (): void {
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion()->create();
 
     $this->actingAs($user);
@@ -95,7 +95,7 @@ test('user can cancel deletion from interstitial', function () {
     expect($user->refresh()->scheduled_deletion_at)->toBeNull();
 });
 
-test('interstitial route lives under panel path in path mode', function () {
+test('interstitial route lives under panel path in path mode', function (): void {
     $panelPath = config('app.app_panel_path', 'app');
     $url = route('filament.app.scheduled-deletion');
 
@@ -106,7 +106,7 @@ test('interstitial route lives under panel path in path mode', function () {
     }
 });
 
-test('middleware redirect targets same host as interstitial route', function () {
+test('middleware redirect targets same host as interstitial route', function (): void {
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion()->create();
 
     $response = $this->actingAs($user)->get('/app');
@@ -118,7 +118,7 @@ test('middleware redirect targets same host as interstitial route', function () 
         ->toBe(parse_url($interstitialUrl, PHP_URL_HOST));
 });
 
-test('user can logout from interstitial', function () {
+test('user can logout from interstitial', function (): void {
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion()->create();
 
     $this->actingAs($user);

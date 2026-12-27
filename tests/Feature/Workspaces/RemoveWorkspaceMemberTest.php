@@ -35,7 +35,7 @@ use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 
 mutates(User::class);
 
-test('workspace members can be removed from workspaces', function () {
+test('workspace members can be removed from workspaces', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $user->currentWorkspace->users()->attach(
@@ -49,7 +49,7 @@ test('workspace members can be removed from workspaces', function () {
     expect($user->currentWorkspace->fresh()->users)->toBeEmpty();
 });
 
-test('removed workspace member receives notification', function () {
+test('removed workspace member receives notification', function (): void {
     Notification::fake();
 
     $this->actingAs($user = User::factory()->withWorkspace()->create());
@@ -65,7 +65,7 @@ test('removed workspace member receives notification', function () {
     Notification::assertSentTo($otherUser, WorkspaceMemberRemovedNotification::class);
 });
 
-test('editor cannot remove workspace members', function () {
+test('editor cannot remove workspace members', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
     $user->currentWorkspace->users()->attach(
@@ -80,7 +80,7 @@ test('editor cannot remove workspace members', function () {
         ->assertStatus(403);
 });
 
-test('admin cannot remove the workspace owner', function () {
+test('admin cannot remove the workspace owner', function (): void {
     Event::fake([TeamMemberRemoved::class]);
 
     $user = User::factory()->withWorkspace()->create();
@@ -99,7 +99,7 @@ test('admin cannot remove the workspace owner', function () {
     expect($user->currentWorkspace->fresh()->owner->id)->toBe($user->id);
 });
 
-test('admin cannot remove a peer admin', function () {
+test('admin cannot remove a peer admin', function (): void {
     Event::fake([TeamMemberRemoved::class]);
 
     $owner = User::factory()->withWorkspace()->create();
@@ -121,7 +121,7 @@ test('admin cannot remove a peer admin', function () {
     expect(WorkspaceRole::keyIsAdmin($adminB->fresh()->membershipRole($workspace->fresh())))->toBeTrue();
 });
 
-test('admin can still remove an editor', function () {
+test('admin can still remove an editor', function (): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
 
@@ -140,7 +140,7 @@ test('admin can still remove an editor', function () {
     expect($workspace->fresh()->users()->where('users.id', $editor->id)->exists())->toBeFalse();
 });
 
-test('admin can still leave the workspace themselves', function () {
+test('admin can still leave the workspace themselves', function (): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
 
@@ -167,7 +167,7 @@ function syncingMailbox(User $member, Workspace $workspace, array $attributes = 
     ]));
 }
 
-test('removing a member disconnects their mailbox and stops its sync', function () {
+test('removing a member disconnects their mailbox and stops its sync', function (): void {
     Bus::fake([IncrementalEmailSyncJob::class]);
     Http::fake(['oauth2.googleapis.com/*' => Http::response()]);
 
@@ -189,7 +189,7 @@ test('removing a member disconnects their mailbox and stops its sync', function 
     Bus::assertNotDispatched(IncrementalEmailSyncJob::class);
 });
 
-test('removing a member leaves their mailbox in another workspace connected', function () {
+test('removing a member leaves their mailbox in another workspace connected', function (): void {
     Http::fake();
 
     $owner = User::factory()->withWorkspace()->create();
@@ -216,7 +216,7 @@ test('removing a member leaves their mailbox in another workspace connected', fu
     Http::assertNothingSent();
 });
 
-test('removing a member leaves a teammate mailbox connected', function () {
+test('removing a member leaves a teammate mailbox connected', function (): void {
     Http::fake();
 
     $owner = User::factory()->withWorkspace()->create();
@@ -230,7 +230,7 @@ test('removing a member leaves a teammate mailbox connected', function () {
     expect($ownersMailbox->fresh()->trashed())->toBeFalse();
 });
 
-test('removing a member disconnects their other mailboxes when one disconnect fails', function () {
+test('removing a member disconnects their other mailboxes when one disconnect fails', function (): void {
     Http::fake();
     Exceptions::fake();
 
@@ -253,7 +253,7 @@ test('removing a member disconnects their other mailboxes when one disconnect fa
     Exceptions::assertReported(RuntimeException::class);
 });
 
-test('removing a member cancels the mail they had queued and leaves a teammate mail queued', function () {
+test('removing a member cancels the mail they had queued and leaves a teammate mail queued', function (): void {
     Http::fake();
 
     $owner = User::factory()->withWorkspace()->create();
@@ -278,7 +278,7 @@ test('removing a member cancels the mail they had queued and leaves a teammate m
         ->and($ownersMail->fresh()->status)->toBe(EmailStatus::QUEUED);
 });
 
-test('removing a member deletes their notifications from that workspace only', function () {
+test('removing a member deletes their notifications from that workspace only', function (): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
     $otherWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
@@ -295,7 +295,7 @@ test('removing a member deletes their notifications from that workspace only', f
         ->and($owner->notifications()->pluck('id')->all())->toBe([$teammateRow->getKey()]);
 });
 
-test('removing a member deletes their favorites and folders from that workspace only', function () {
+test('removing a member deletes their favorites and folders from that workspace only', function (): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
     $otherWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
@@ -313,7 +313,7 @@ test('removing a member deletes their favorites and folders from that workspace 
     expect(Favorite::query()->withoutGlobalScopes()->pluck('id')->all())->toEqualCanonicalizing([$kept->getKey(), $teammate->getKey()]);
 });
 
-test('removing a member keeps them in the workspace when the notification purge fails', function () {
+test('removing a member keeps them in the workspace when the notification purge fails', function (): void {
     Event::fake([TeamMemberRemoved::class]);
 
     $owner = User::factory()->withWorkspace()->create();
@@ -334,7 +334,7 @@ test('removing a member keeps them in the workspace when the notification purge 
     Event::assertNotDispatched(TeamMemberRemoved::class);
 });
 
-test('removing a member cancels their open access requests and leaves a teammate request open', function () {
+test('removing a member cancels their open access requests and leaves a teammate request open', function (): void {
     Feature::for(null)->activate(EmailIntegration::class);
 
     $owner = User::factory()->withWorkspace()->create();

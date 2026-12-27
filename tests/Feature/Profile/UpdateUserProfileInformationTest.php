@@ -33,7 +33,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(UpdateUserProfileInformation::class, UpdateProfileInformationComponent::class, RequestEmailChange::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->action = new UpdateUserProfileInformation;
     $this->user = User::factory()->create([
         'name' => 'John Doe',
@@ -42,8 +42,8 @@ beforeEach(function () {
     ]);
 });
 
-describe('profile component functionality', function () {
-    test('profile information component renders correctly', function () {
+describe('profile component functionality', function (): void {
+    test('profile information component renders correctly', function (): void {
         $user = User::factory()->withWorkspace()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -59,7 +59,7 @@ describe('profile component functionality', function () {
             ]);
     });
 
-    test('can update name without changing email', function () {
+    test('can update name without changing email', function (): void {
         $user = User::factory()->withWorkspace()->create([
             'email' => 'stable@example.com',
             'email_verified_at' => now(),
@@ -94,8 +94,8 @@ describe('profile component functionality', function () {
     });
 });
 
-describe('email change verification', function () {
-    beforeEach(function () {
+describe('email change verification', function (): void {
+    beforeEach(function (): void {
         Notification::fake();
 
         $this->verifiedUser = User::factory()->withWorkspace()->create([
@@ -116,7 +116,7 @@ describe('email change verification', function () {
         expect($this->verifiedUser->fresh()->email)->toBe('original@example.com');
     });
 
-    test('email change does not update email immediately', function () {
+    test('email change does not update email immediately', function (): void {
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm([
                 'name' => $this->verifiedUser->name,
@@ -133,7 +133,7 @@ describe('email change verification', function () {
             ->email_verified_at->not->toBeNull();
     });
 
-    test('email change sends verification to new email', function () {
+    test('email change sends verification to new email', function (): void {
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm([
                 'name' => $this->verifiedUser->name,
@@ -147,7 +147,7 @@ describe('email change verification', function () {
         Notification::assertSentOnDemand(VerifyEmailChange::class);
     });
 
-    test('email change sends notice to old email with block link', function () {
+    test('email change sends notice to old email with block link', function (): void {
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm([
                 'name' => $this->verifiedUser->name,
@@ -161,7 +161,7 @@ describe('email change verification', function () {
         Notification::assertSentTo($this->verifiedUser, NoticeOfEmailChangeRequest::class);
     });
 
-    test('same email does not trigger verification', function () {
+    test('same email does not trigger verification', function (): void {
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm([
                 'name' => 'New Name',
@@ -174,7 +174,7 @@ describe('email change verification', function () {
         Notification::assertSentOnDemandTimes(VerifyEmailChange::class, 0);
     });
 
-    test('email change resets form email to current value', function () {
+    test('email change resets form email to current value', function (): void {
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm([
                 'name' => $this->verifiedUser->name,
@@ -188,7 +188,7 @@ describe('email change verification', function () {
             ]);
     });
 
-    test('name change is saved even when email change is deferred', function () {
+    test('name change is saved even when email change is deferred', function (): void {
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm([
                 'name' => 'Updated Name',
@@ -342,10 +342,10 @@ describe('email change verification', function () {
     });
 });
 
-describe('photo upload', function () {
+describe('photo upload', function (): void {
     beforeEach(fn () => Storage::fake('public'));
 
-    test('action does not error when profile_photo_path key is absent from input', function () {
+    test('action does not error when profile_photo_path key is absent from input', function (): void {
         $this->action->update($this->user, [
             'name' => 'Renamed Without Photo Key',
             'email' => $this->user->email,
@@ -356,7 +356,7 @@ describe('photo upload', function () {
             ->profile_photo_path->toBeNull();
     });
 
-    test('can upload valid photo', function ($format) {
+    test('can upload valid photo', function ($format): void {
         $photo = UploadedFile::fake()->image("avatar.{$format}", 300, 300);
 
         // Store the file first (simulating what Filament does)
@@ -373,7 +373,7 @@ describe('photo upload', function () {
             ->and(Storage::disk('public')->exists($user->profile_photo_path))->toBeTrue();
     })->with(['jpg', 'jpeg', 'png']);
 
-    test('refuses a photo update that also swaps the email', function () {
+    test('refuses a photo update that also swaps the email', function (): void {
         Notification::fake();
         $photo = UploadedFile::fake()->image('avatar.png', 400, 400);
 
@@ -392,7 +392,7 @@ describe('photo upload', function () {
         Notification::assertNothingSent();
     });
 
-    test('handles a photo update that keeps the email', function () {
+    test('handles a photo update that keeps the email', function (): void {
         Notification::fake();
         $photo = UploadedFile::fake()->image('avatar.png', 400, 400);
 
@@ -410,7 +410,7 @@ describe('photo upload', function () {
             ->profile_photo_path->toBe($photoPath);
     });
 
-    test('refuses a photo path another user owns, leaving their file in place', function () {
+    test('refuses a photo path another user owns, leaving their file in place', function (): void {
         Storage::fake('public');
         Storage::disk('public')->put('profile-photos/victim.png', onePixelPng());
         User::factory()->create(['profile_photo_path' => 'profile-photos/victim.png']);
@@ -427,7 +427,7 @@ describe('photo upload', function () {
             ->and(Storage::disk('public')->exists('profile-photos/victim.png'))->toBeTrue();
     });
 
-    test('refuses a photo path that is not an uploaded raster photo', function (string $path, string $contents) {
+    test('refuses a photo path that is not an uploaded raster photo', function (string $path, string $contents): void {
         Storage::fake('public');
         Storage::disk('public')->put($path, $contents);
 
@@ -445,7 +445,7 @@ describe('photo upload', function () {
         'an svg in the photo directory' => ['profile-photos/avatar.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
     ]);
 
-    test('null profile_photo_path does not delete existing photo', function () {
+    test('null profile_photo_path does not delete existing photo', function (): void {
         Storage::fake('public');
 
         $photo = UploadedFile::fake()->image('avatar.png', 300, 300);
@@ -469,7 +469,7 @@ describe('photo upload', function () {
             ->and(Storage::disk('public')->exists($photoPath))->toBeTrue();
     });
 
-    test('empty string profile_photo_path does not delete existing photo', function () {
+    test('empty string profile_photo_path does not delete existing photo', function (): void {
         Storage::fake('public');
 
         $photo = UploadedFile::fake()->image('avatar.png', 300, 300);
@@ -491,7 +491,7 @@ describe('photo upload', function () {
             ->and(Storage::disk('public')->exists($photoPath))->toBeTrue();
     });
 
-    test('removeProfilePhoto livewire method deletes photo and file', function () {
+    test('removeProfilePhoto livewire method deletes photo and file', function (): void {
         Storage::fake('public');
         $user = User::factory()->withWorkspace()->create([
             'email' => 'remove-photo@example.com',
@@ -512,7 +512,7 @@ describe('photo upload', function () {
             ->and(Storage::disk('public')->exists($photoPath))->toBeFalse();
     });
 
-    test('removeProfilePhoto also clears pending FileUpload state', function () {
+    test('removeProfilePhoto also clears pending FileUpload state', function (): void {
         $user = User::factory()->withWorkspace()->create([
             'email' => 'pending-photo@example.com',
         ]);
@@ -533,7 +533,7 @@ describe('photo upload', function () {
             ->and($user->fresh()->profile_photo_path)->toBeNull();
     });
 
-    test('can update profile through livewire component with photo', function () {
+    test('can update profile through livewire component with photo', function (): void {
         Storage::fake('public');
         $user = User::factory()->withWorkspace()->create([
             'email' => 'photo-test@example.com',
@@ -558,7 +558,7 @@ describe('photo upload', function () {
             ->profile_photo_path->not->toBeNull();
     });
 
-    test('refuses an svg profile photo', function () {
+    test('refuses an svg profile photo', function (): void {
         Storage::fake('public');
         $user = User::factory()->withWorkspace()->create(['email' => 'svg-photo@example.com']);
         $this->actingAs($user);
@@ -581,8 +581,8 @@ describe('photo upload', function () {
     });
 });
 
-describe('validation', function () {
-    test('validates required fields through livewire component', function () {
+describe('validation', function (): void {
+    test('validates required fields through livewire component', function (): void {
         $user = User::factory()->withWorkspace()->create();
         $this->actingAs($user);
 
@@ -595,7 +595,7 @@ describe('validation', function () {
             ->assertHasFormErrors(['name', 'email']);
     });
 
-    test('rejects duplicate email through livewire component', function () {
+    test('rejects duplicate email through livewire component', function (): void {
         User::factory()->create(['email' => 'existing@example.com']);
         $user = User::factory()->withWorkspace()->create();
         $this->actingAs($user);
@@ -610,8 +610,8 @@ describe('validation', function () {
     });
 });
 
-describe('photo url generation', function () {
-    beforeEach(function () {
+describe('photo url generation', function (): void {
+    beforeEach(function (): void {
         Storage::fake('public');
 
         Route::get('/_test/avatar-url', function () {
@@ -619,7 +619,7 @@ describe('photo url generation', function () {
         })->middleware(['web', 'auth']);
     });
 
-    test('avatar url uses current request host instead of APP_URL', function () {
+    test('avatar url uses current request host instead of APP_URL', function (): void {
         config(['app.url' => 'https://relaticle.test']);
 
         $user = User::factory()->create([
@@ -633,7 +633,7 @@ describe('photo url generation', function () {
         expect($response->getContent())->toBe('https://app.relaticle.test/storage/profile-photos/test.png');
     });
 
-    test('avatar url falls back to absolute disk url when request host is localhost', function () {
+    test('avatar url falls back to absolute disk url when request host is localhost', function (): void {
         config(['app.url' => 'https://relaticle.test']);
         Storage::fake('public', ['url' => 'https://relaticle.test/storage']);
 
@@ -649,7 +649,7 @@ describe('photo url generation', function () {
             ->toStartWith('https://relaticle.test/storage/profile-photos/');
     });
 
-    test('SameOriginUrl rewrites disk url to current request host', function () {
+    test('SameOriginUrl rewrites disk url to current request host', function (): void {
         config(['app.url' => 'https://relaticle.test']);
 
         Route::get('/_test/rewrite-url', fn () => SameOriginUrl::rewrite('https://relaticle.test/storage/profile-photos/x.png'))
@@ -662,7 +662,7 @@ describe('photo url generation', function () {
         expect($response->getContent())->toBe('https://app.relaticle.test/storage/profile-photos/x.png');
     });
 
-    test('SameOriginUrl leaves external host URLs untouched', function () {
+    test('SameOriginUrl leaves external host URLs untouched', function (): void {
         config(['app.url' => 'https://relaticle.test']);
 
         Route::get('/_test/external-url', fn () => SameOriginUrl::rewrite('https://my-bucket.s3.amazonaws.com/profile-photos/x.png?X-Amz-Signature=abc'))
@@ -675,7 +675,7 @@ describe('photo url generation', function () {
         expect($response->getContent())->toBe('https://my-bucket.s3.amazonaws.com/profile-photos/x.png?X-Amz-Signature=abc');
     });
 
-    test('avatar url preserves query string from disk url', function () {
+    test('avatar url preserves query string from disk url', function (): void {
         config(['app.url' => 'https://relaticle.test']);
 
         $user = User::factory()->create([
@@ -703,8 +703,8 @@ describe('photo url generation', function () {
     });
 });
 
-describe('timezone', function () {
-    test('form is prefilled with the stored timezone', function () {
+describe('timezone', function (): void {
+    test('form is prefilled with the stored timezone', function (): void {
         $user = User::factory()->withWorkspace()->create(['timezone' => 'Asia/Tokyo']);
         $this->actingAs($user);
 
@@ -712,7 +712,7 @@ describe('timezone', function () {
             ->assertFormSet(['timezone' => 'Asia/Tokyo']);
     });
 
-    test('can set a timezone through the component', function () {
+    test('can set a timezone through the component', function (): void {
         $user = User::factory()->withWorkspace()->create([
             'email' => 'tz@example.com',
             'timezone' => null,
@@ -731,7 +731,7 @@ describe('timezone', function () {
         expect($user->fresh()->timezone)->toBe('America/New_York');
     });
 
-    test('clearing the select writes null so the app default applies again', function () {
+    test('clearing the select writes null so the app default applies again', function (): void {
         $user = User::factory()->withWorkspace()->create([
             'email' => 'tz-clear@example.com',
             'timezone' => 'Asia/Tokyo',
@@ -750,7 +750,7 @@ describe('timezone', function () {
         expect($user->fresh()->timezone)->toBeNull();
     });
 
-    test('timezone survives a deferred email change', function () {
+    test('timezone survives a deferred email change', function (): void {
         Notification::fake();
 
         $user = User::factory()->withWorkspace()->create([
@@ -774,7 +774,7 @@ describe('timezone', function () {
             ->email->toBe('tz-email@example.com');
     });
 
-    test('rejects an identifier that is not a real timezone', function () {
+    test('rejects an identifier that is not a real timezone', function (): void {
         $user = User::factory()->withWorkspace()->create(['timezone' => 'Asia/Tokyo']);
 
         expect(fn () => $this->action->update($user, [
@@ -786,7 +786,7 @@ describe('timezone', function () {
         expect($user->fresh()->timezone)->toBe('Asia/Tokyo');
     });
 
-    test('action leaves the timezone untouched when the key is absent from input', function () {
+    test('action leaves the timezone untouched when the key is absent from input', function (): void {
         $user = User::factory()->withWorkspace()->create(['timezone' => 'Asia/Tokyo']);
 
         $this->action->update($user, [
@@ -800,8 +800,8 @@ describe('timezone', function () {
     });
 });
 
-describe('the raw profile-information route', function () {
-    test('a direct request cannot change the account email without an identity proof', function () {
+describe('the raw profile-information route', function (): void {
+    test('a direct request cannot change the account email without an identity proof', function (): void {
         $user = User::factory()->withWorkspace()->create([
             'email' => 'owner@example.com',
             'email_verified_at' => now(),
@@ -830,7 +830,7 @@ describe('the raw profile-information route', function () {
         expect($this->user->fresh()->name)->toBe('John Doe');
     });
 
-    test('a direct request may still update non-credential fields', function () {
+    test('a direct request may still update non-credential fields', function (): void {
         $user = User::factory()->withWorkspace()->create([
             'name' => 'Original Name',
             'email' => 'owner@example.com',
@@ -849,10 +849,10 @@ describe('the raw profile-information route', function () {
     });
 });
 
-describe('language', function () {
+describe('language', function (): void {
     afterEach(fn () => Locales::apply(config('app.default_locale')));
 
-    test('saves and clears the language from the profile', function () {
+    test('saves and clears the language from the profile', function (): void {
         $user = User::factory()->withPersonalWorkspace()->create(['email' => 'lang@example.com', 'locale' => null]);
         $this->actingAs($user);
         Filament::setTenant($user->currentWorkspace);
@@ -873,7 +873,7 @@ describe('language', function () {
         expect($user->fresh()->locale)->toBeNull();
     });
 
-    test('reloads the page in the new language after a change', function () {
+    test('reloads the page in the new language after a change', function (): void {
         $user = User::factory()->withPersonalWorkspace()->create(['email' => 'reload@example.com', 'locale' => 'en']);
         $this->actingAs($user);
         Filament::setTenant($user->currentWorkspace);
@@ -886,7 +886,7 @@ describe('language', function () {
         $this->get(EditProfile::getUrl(tenant: $user->currentWorkspace))->assertSeeHtml('lang="fr"');
     });
 
-    test('stays on the page when the language is unchanged', function () {
+    test('stays on the page when the language is unchanged', function (): void {
         $user = User::factory()->withPersonalWorkspace()->create(['email' => 'same@example.com', 'locale' => 'de']);
         $this->actingAs($user);
         Filament::setTenant($user->currentWorkspace);
@@ -898,7 +898,7 @@ describe('language', function () {
             ->assertNoRedirect();
     });
 
-    test('rejects a language outside the list', function () {
+    test('rejects a language outside the list', function (): void {
         $user = User::factory()->withWorkspace()->create(['locale' => 'de']);
 
         expect(fn () => $this->action->update($user, [
@@ -910,7 +910,7 @@ describe('language', function () {
         expect($user->fresh()->locale)->toBe('de');
     });
 
-    test('action leaves the language untouched when the key is absent from input', function () {
+    test('action leaves the language untouched when the key is absent from input', function (): void {
         $user = User::factory()->withWorkspace()->create(['locale' => 'es']);
 
         $this->action->update($user, ['name' => 'Renamed', 'email' => $user->email]);
@@ -918,7 +918,7 @@ describe('language', function () {
         expect($user->fresh()->locale)->toBe('es');
     });
 
-    test('sends the saved notice in the new language', function () {
+    test('sends the saved notice in the new language', function (): void {
         app('translator')->addLines(['*.Saved' => 'Gespeichert'], 'de');
         $user = User::factory()->withPersonalWorkspace()->create(['email' => 'notice@example.com', 'locale' => 'en']);
         $this->actingAs($user);
@@ -930,7 +930,7 @@ describe('language', function () {
             ->assertNotified('Gespeichert');
     });
 
-    test('reloads in the new language once a combined email change is confirmed', function () {
+    test('reloads in the new language once a combined email change is confirmed', function (): void {
         Notification::fake();
 
         $user = User::factory()->withPersonalWorkspace()->create([
@@ -953,7 +953,7 @@ describe('language', function () {
             ->assertRedirect(EditProfile::getUrl(tenant: $user->currentWorkspace));
     });
 
-    test('reloads in the new language when the email confirmation is dismissed', function () {
+    test('reloads in the new language when the email confirmation is dismissed', function (): void {
         Notification::fake();
 
         $user = User::factory()->withPersonalWorkspace()->create([
@@ -975,7 +975,7 @@ describe('language', function () {
         expect($user->fresh())->locale->toBe('es')->email->toBe('dismiss@example.com');
     });
 
-    test('a stored language that is no longer listed does not block saving', function () {
+    test('a stored language that is no longer listed does not block saving', function (): void {
         $user = User::factory()->withWorkspace()->create(['email' => 'stale@example.com', 'locale' => 'xx']);
         $this->actingAs($user);
 

@@ -12,7 +12,8 @@ document.addEventListener('livewire:init', () => {
         onFinish(() => pendingLoads.delete(action))
     })
 
-    // Livewire reads the body outside its own try, so a cancel while it arrives would surface as an unhandled rejection.
+    // Livewire reads the body outside its own try: a cancel there would surface as an unhandled rejection,
+    // and a dropped connection would leave the component waiting forever, refusing every later request.
     window.Livewire.interceptRequest(({ request, onResponse }) => {
         onResponse(({ response }) => {
             const readBody = response.text.bind(response)
@@ -20,6 +21,9 @@ document.addEventListener('livewire:init', () => {
             response.text = () =>
                 readBody().catch((error) => {
                     if (!request.isCancelled()) {
+                        request.invokeOnFailure({ error })
+                        request.invokeOnFinish()
+
                         throw error
                     }
 

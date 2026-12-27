@@ -896,7 +896,7 @@
     "No. Relaticle holds neither certification today. The code is open source, so the controls on this page can be read rather than taken on trust.": "No. Relaticle holds neither certification today. The code is open source, so the controls on this page can be read rather than taken on trust.",
     "No. Relaticle never changes, moves or deletes a message, and never imports your drafts. On your calendar, it changes only your own answer to an invitation.": "No. Relaticle never changes, moves or deletes a message, and never imports your drafts. On your calendar, it changes only your own answer to an invitation.",
     "Node/NestJS + Redis + Postgres + background workers": "Node/NestJS + Redis + Postgres + background workers",
-    "Normalized page paths and events, without query strings, account identifiers or CRM content": "Normalized page paths and events, without query strings, account identifiers or CRM content",
+    "Normalized page paths, the referring site and events, without query strings, account identifiers or CRM content": "Normalized page paths, the referring site and events, without query strings, account identifiers or CRM content",
     "Northwind platform expansion": "Northwind platform expansion",
     "Northwind renewal": "Northwind renewal",
     "Not a community edition.": "Not a community edition.",

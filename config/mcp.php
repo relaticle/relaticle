@@ -36,6 +36,7 @@ return [
         'https://app.rakazo.com',
         'https://mcp.docker.com',
         'https://api.devin.ai',
+        'https://api.viktor.com',
         'http://localhost',
     ],
 

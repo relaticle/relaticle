@@ -24,7 +24,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 mutates(Company::class);
 
-test('company belongs to workspace', function () {
+test('company belongs to workspace', function (): void {
     $workspace = Workspace::factory()->create();
     $company = Company::factory()->create([
         'workspace_id' => $workspace->getKey(),
@@ -34,7 +34,7 @@ test('company belongs to workspace', function () {
         ->and($company->workspace->getKey())->toBe($workspace->getKey());
 });
 
-test('company belongs to creator', function () {
+test('company belongs to creator', function (): void {
     $user = User::factory()->create();
     $company = Company::factory()->create([
         'creator_id' => $user->getKey(),
@@ -44,7 +44,7 @@ test('company belongs to creator', function () {
         ->and($company->creator->getKey())->toBe($user->getKey());
 });
 
-test('company belongs to account owner', function () {
+test('company belongs to account owner', function (): void {
     $user = User::factory()->create();
     $company = Company::factory()->create([
         'account_owner_id' => $user->getKey(),
@@ -54,7 +54,7 @@ test('company belongs to account owner', function () {
         ->and($company->accountOwner->getKey())->toBe($user->getKey());
 });
 
-test('company has many people', function () {
+test('company has many people', function (): void {
     $company = Company::factory()->create();
     $people = People::factory()->create([
         'company_id' => $company->getKey(),
@@ -64,7 +64,7 @@ test('company has many people', function () {
         ->and($company->people()->withoutGlobalScope(WorkspaceScope::class)->first()->getKey())->toBe($people->getKey());
 });
 
-test('company has many opportunities', function () {
+test('company has many opportunities', function (): void {
     $company = Company::factory()->create();
     $opportunity = Opportunity::factory()->create([
         'company_id' => $company->getKey(),
@@ -74,7 +74,7 @@ test('company has many opportunities', function () {
         ->and($company->opportunities()->withoutGlobalScope(WorkspaceScope::class)->first()->getKey())->toBe($opportunity->getKey());
 });
 
-test('company morph to many tasks', function () {
+test('company morph to many tasks', function (): void {
     $company = Company::factory()->create();
     $task = Task::factory()->create();
 
@@ -84,7 +84,7 @@ test('company morph to many tasks', function () {
         ->and($company->tasks()->withoutGlobalScope(WorkspaceScope::class)->first()->getKey())->toBe($task->getKey());
 });
 
-test('company morph to many notes', function () {
+test('company morph to many notes', function (): void {
     $company = Company::factory()->create();
     $note = Note::factory()->create();
 
@@ -94,7 +94,7 @@ test('company morph to many notes', function () {
         ->and($company->notes()->withoutGlobalScope(WorkspaceScope::class)->first()->getKey())->toBe($note->getKey());
 });
 
-test('company logo is null until one is uploaded', function () {
+test('company logo is null until one is uploaded', function (): void {
     $company = Company::factory()->create([
         'name' => 'Test Company',
     ]);
@@ -108,7 +108,7 @@ test('company logo is null until one is uploaded', function () {
     expect($company->refresh()->logo)->toContain('logo.png');
 });
 
-test('company prefers a stored logo, then Brandfetch, then nothing', function () {
+test('company prefers a stored logo, then Brandfetch, then nothing', function (): void {
     config()->set('services.brandfetch.client_id', 'test-client');
     $company = Company::factory()->create(['custom_attributes' => [CompanyField::DOMAINS->value => ['example.com']]]);
 
@@ -127,7 +127,7 @@ test('company prefers a stored logo, then Brandfetch, then nothing', function ()
         ->and($company->fresh()->getFilamentAvatarUrl())->toBeNull();
 });
 
-test('company builds one clean Brandfetch url from messy domains', function (array $domains, ?string $expected) {
+test('company builds one clean Brandfetch url from messy domains', function (array $domains, ?string $expected): void {
     config()->set('services.brandfetch.client_id', 'test-client');
     $company = Company::factory()->create(['custom_attributes' => [CompanyField::DOMAINS->value => $domains]]);
 
@@ -149,14 +149,14 @@ test('company builds one clean Brandfetch url from messy domains', function (arr
     'empty' => [[''], null],
 ]);
 
-test('company asks Brandfetch for nothing without a client id', function () {
+test('company asks Brandfetch for nothing without a client id', function (): void {
     config()->set('services.brandfetch.client_id', null);
     $company = Company::factory()->create(['custom_attributes' => [CompanyField::DOMAINS->value => ['example.com']]]);
 
     expect($company->fresh()->brandfetchUrl())->toBeNull();
 });
 
-test('company logos add no query per row on the companies and people lists', function (string $page) {
+test('company logos add no query per row on the companies and people lists', function (string $page): void {
     config()->set('services.brandfetch.client_id', 'test-client');
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
@@ -186,7 +186,7 @@ test('company logos add no query per row on the companies and people lists', fun
     expect($listQueryCount())->toBe($withOneRow);
 })->with([ListCompanies::class, ListPeople::class]);
 
-test('company ignores a domain stored against another workspace field', function () {
+test('company ignores a domain stored against another workspace field', function (): void {
     config()->set('services.brandfetch.client_id', 'test-client');
     $user = User::factory()->withWorkspace()->create();
     $otherWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
@@ -206,14 +206,14 @@ test('company ignores a domain stored against another workspace field', function
     expect($company->fresh()->brandfetchUrl())->toBeNull();
 });
 
-test('company uses media library', function () {
+test('company uses media library', function (): void {
     $company = Company::factory()->create();
 
     expect(class_implements($company))->toContain(HasMedia::class)
         ->and(class_uses_recursive($company))->toContain(InteractsWithMedia::class);
 });
 
-test('company uses custom attributes', function () {
+test('company uses custom attributes', function (): void {
     $company = Company::factory()->create();
 
     expect(class_implements($company))->toContain(HasCustomAttributes::class)
