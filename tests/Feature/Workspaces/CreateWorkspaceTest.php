@@ -16,7 +16,7 @@ use Livewire\Livewire;
 
 mutates(Workspace::class);
 
-test('workspaces can be created', function () {
+test('workspaces can be created', function (): void {
     $this->actingAs($user = User::factory()->withPersonalWorkspace()->create());
 
     Livewire::test(CreateTeamForm::class)
@@ -27,7 +27,7 @@ test('workspaces can be created', function () {
     expect($user->fresh()->ownedWorkspaces()->where('name', 'Test Workspace')->exists())->toBeTrue();
 });
 
-test('reserved slug is rejected on workspace creation', function () {
+test('reserved slug is rejected on workspace creation', function (): void {
     $this->actingAs(User::factory()->withPersonalWorkspace()->create());
 
     Livewire::test(CreateTeamForm::class)

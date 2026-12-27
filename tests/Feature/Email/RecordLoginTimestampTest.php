@@ -8,7 +8,7 @@ use Illuminate\Auth\Events\Login;
 
 mutates(RecordLoginTimestampListener::class);
 
-test('login event updates last_login_at on the user', function () {
+test('login event updates last_login_at on the user', function (): void {
     $user = User::factory()->withWorkspace()->create(['last_login_at' => null]);
 
     expect($user->last_login_at)->toBeNull();
@@ -23,7 +23,7 @@ test('login event updates last_login_at on the user', function () {
         ->and($user->last_login_at->format('H:i'))->toBe('14:30');
 });
 
-test('login event updates last_login_at for returning users', function () {
+test('login event updates last_login_at for returning users', function (): void {
     $oldLogin = now()->subDays(10);
     $user = User::factory()->withWorkspace()->create(['last_login_at' => $oldLogin]);
 
@@ -36,7 +36,7 @@ test('login event updates last_login_at for returning users', function () {
     expect($user->last_login_at->gt($oldLogin))->toBeTrue();
 });
 
-test('same-day re-logins do not write to the database', function () {
+test('same-day re-logins do not write to the database', function (): void {
     $this->travelTo(now()->setTime(9, 0, 0));
 
     $user = User::factory()->withWorkspace()->create(['last_login_at' => now()]);

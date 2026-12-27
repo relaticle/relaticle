@@ -24,7 +24,7 @@ test('a token cannot receive the retired enrichment permission', function (): vo
     expect($user->tokens()->count())->toBe(0);
 })->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('the expiration field defaults to 180 days', function () {
+test('the expiration field defaults to 180 days', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     livewire(CreateAccessToken::class)
@@ -42,7 +42,7 @@ test('the expiration field defaults to 180 days', function () {
     expect($token->expires_at->startOfDay()->equalTo(now()->addDays(180)->startOfDay()))->toBeTrue();
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('api tokens can be created with workspace and expiration', function () {
+test('api tokens can be created with workspace and expiration', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     livewire(CreateAccessToken::class)
@@ -67,7 +67,7 @@ test('api tokens can be created with workspace and expiration', function () {
     expect($token->expires_at->startOfDay()->equalTo(now()->addDays(30)->startOfDay()))->toBeTrue();
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('a token belongs to the workspace picked on the form, not the one that is open', function () {
+test('a token belongs to the workspace picked on the form, not the one that is open', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $picked = Workspace::factory()->create();
     $picked->users()->attach($user, ['role' => WorkspaceRole::Member->value]);
@@ -87,7 +87,7 @@ test('a token belongs to the workspace picked on the form, not the one that is o
         ->and($user->fresh()->tokens->sole()->workspace_id)->toBe($picked->id);
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('token with no expiration stores null expires_at', function () {
+test('token with no expiration stores null expires_at', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     livewire(CreateAccessToken::class)
@@ -103,7 +103,7 @@ test('token with no expiration stores null expires_at', function () {
     expect($user->fresh()->tokens->first()->expires_at)->toBeNull();
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('cannot create token for a workspace user does not belong to', function () {
+test('cannot create token for a workspace user does not belong to', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
     $otherWorkspace = Workspace::factory()->create();
 
@@ -119,7 +119,7 @@ test('cannot create token for a workspace user does not belong to', function () 
     expect($user->fresh()->tokens)->toBeEmpty();
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('token name is required', function () {
+test('token name is required', function (): void {
     $this->actingAs(User::factory()->withWorkspace()->create());
 
     livewire(CreateAccessToken::class)
@@ -131,7 +131,7 @@ test('token name is required', function () {
         ->assertHasFormErrors(['name' => 'required']);
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('token name must be unique per user', function () {
+test('token name must be unique per user', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $user->tokens()->create([
@@ -149,7 +149,7 @@ test('token name must be unique per user', function () {
         ->assertHasFormErrors(['name' => 'unique']);
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('permissions are required', function () {
+test('permissions are required', function (): void {
     $this->actingAs(User::factory()->withWorkspace()->create());
 
     livewire(CreateAccessToken::class)
@@ -161,7 +161,7 @@ test('permissions are required', function () {
         ->assertHasFormErrors(['permissions' => 'required']);
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('plain text token is shown after creation', function () {
+test('plain text token is shown after creation', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $component = livewire(CreateAccessToken::class)
@@ -177,7 +177,7 @@ test('plain text token is shown after creation', function () {
     expect($component->get('plainTextToken'))->not->toBeNull();
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('workspace_id and expiration are required', function () {
+test('workspace_id and expiration are required', function (): void {
     $this->actingAs(User::factory()->withWorkspace()->create());
 
     livewire(CreateAccessToken::class)
@@ -191,7 +191,7 @@ test('workspace_id and expiration are required', function () {
         ->assertHasFormErrors(['workspace_id' => 'required', 'expiration' => 'required']);
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('a viewer is offered read and email read and draft, and cannot create a token that writes', function () {
+test('a viewer is offered read and email read and draft, and cannot create a token that writes', function (): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
     $viewer = User::factory()->create();
@@ -213,7 +213,7 @@ test('a viewer is offered read and email read and draft, and cannot create a tok
     expect($viewer->fresh()->tokens)->toBeEmpty();
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('a member creates a pinned token holding every email ability', function () {
+test('a member creates a pinned token holding every email ability', function (): void {
     $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
     $member = User::factory()->create();
     $workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
@@ -233,7 +233,7 @@ test('a member creates a pinned token holding every email ability', function () 
     expect($member->fresh()->tokens->first()->abilities)->toBe(['read', 'email:read', 'email:draft', 'email:send']);
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('a token not pinned to a workspace is offered no email ability', function () {
+test('a token not pinned to a workspace is offered no email ability', function (): void {
     $this->actingAs(User::factory()->withWorkspace()->create());
 
     livewire(CreateAccessToken::class)
@@ -242,7 +242,7 @@ test('a token not pinned to a workspace is offered no email ability', function (
             && array_filter(array_keys($field->getOptions()), fn (int|string $key): bool => str_starts_with((string) $key, 'email:')) === []);
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
-test('the token permission labels follow the user language', function () {
+test('the token permission labels follow the user language', function (): void {
     $this->actingAs(User::factory()->withWorkspace()->create());
     Locales::apply('de');
 

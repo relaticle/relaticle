@@ -67,12 +67,12 @@ it('denies guest and customer blog gates for classes and records in every panel 
     }
 })->with(['outside a panel' => null, 'customer panel' => 'app', 'staff panel' => 'sysadmin']);
 
-describe('SystemAdmin Security', function () {
-    beforeEach(function () {
+describe('SystemAdmin Security', function (): void {
+    beforeEach(function (): void {
         Filament::setCurrentPanel('sysadmin');
     });
 
-    it('enforces complete authentication isolation', function () {
+    it('enforces complete authentication isolation', function (): void {
         $admin = SystemAdministrator::factory()->create();
         $user = User::factory()->create();
 
@@ -84,7 +84,7 @@ describe('SystemAdmin Security', function () {
         $this->assertGuest('web');
     });
 
-    it('enforces role-based authorization', function () {
+    it('enforces role-based authorization', function (): void {
         $superAdmin = SystemAdministrator::factory()->create([
             'role' => SystemAdministratorRole::SuperAdministrator,
         ]);
@@ -102,7 +102,7 @@ describe('SystemAdmin Security', function () {
             ->and(auth('sysadmin')->user()->can('delete', $superAdmin))->toBeFalse();
     });
 
-    it('redirects unauthenticated visitors to sysadmin login', function (string $route) {
+    it('redirects unauthenticated visitors to sysadmin login', function (string $route): void {
         $this->get($route)->assertRedirect('/sysadmin/login');
     })->with([
         'dashboard' => '/sysadmin',
@@ -113,7 +113,7 @@ describe('SystemAdmin Security', function () {
         'system-administrators' => '/sysadmin/system-administrators',
     ]);
 
-    it('blocks regular app users from accessing sysadmin panel', function (string $route) {
+    it('blocks regular app users from accessing sysadmin panel', function (string $route): void {
         $user = User::factory()->create();
 
         $this->actingAs($user, 'web')
@@ -125,7 +125,7 @@ describe('SystemAdmin Security', function () {
         'users' => '/sysadmin/users',
     ]);
 
-    it('denies a customer every ability the sysadmin policies answer', function (string $model) {
+    it('denies a customer every ability the sysadmin policies answer', function (string $model): void {
         $user = User::factory()->create();
 
         expect($user->can('viewAny', $model))->toBeFalse()
@@ -141,7 +141,7 @@ describe('SystemAdmin Security', function () {
         'tags' => Tag::class,
     ]);
 
-    it('blocks unverified sysadmin from accessing panel routes', function () {
+    it('blocks unverified sysadmin from accessing panel routes', function (): void {
         $unverifiedAdmin = SystemAdministrator::factory()->unverified()->create();
 
         $this->actingAs($unverifiedAdmin, 'sysadmin')
@@ -149,7 +149,7 @@ describe('SystemAdmin Security', function () {
             ->assertForbidden();
     });
 
-    it('allows verified sysadmin to access panel routes', function () {
+    it('allows verified sysadmin to access panel routes', function (): void {
         $admin = SystemAdministrator::factory()->create();
 
         $this->actingAs($admin, 'sysadmin')
@@ -159,8 +159,8 @@ describe('SystemAdmin Security', function () {
 
 });
 
-describe('Administrator role', function () {
-    beforeEach(function () {
+describe('Administrator role', function (): void {
+    beforeEach(function (): void {
         Feature::define(Billing::class, true);
         Filament::setCurrentPanel(Filament::getPanel('sysadmin'));
 
@@ -168,7 +168,7 @@ describe('Administrator role', function () {
         $this->actingAs($this->administrator, 'sysadmin');
     });
 
-    it('reads every panel index it is allowed to see', function (string $route) {
+    it('reads every panel index it is allowed to see', function (string $route): void {
         $this->get($route)->assertOk();
     })->with([
         'dashboard' => '/sysadmin/instance',
@@ -183,7 +183,7 @@ describe('Administrator role', function () {
         ] : []),
     ]);
 
-    it('writes but never deletes', function (string $model) {
+    it('writes but never deletes', function (string $model): void {
         $administrator = auth('sysadmin')->user();
 
         expect($administrator->can('viewAny', $model))->toBeTrue()
@@ -208,7 +208,7 @@ describe('Administrator role', function () {
         'tags' => Tag::class,
     ]);
 
-    it('is offered no delete action on a record it may edit', function () {
+    it('is offered no delete action on a record it may edit', function (): void {
         $user = User::factory()->withPersonalWorkspace()->create();
 
         livewire(EditUser::class, ['record' => $user->getKey()])
@@ -216,14 +216,14 @@ describe('Administrator role', function () {
             ->assertActionHidden(TestAction::make('delete'));
     });
 
-    it('cannot reach the system administrators resource on any route', function (string $route) {
+    it('cannot reach the system administrators resource on any route', function (string $route): void {
         $this->get($route)->assertForbidden();
     })->with([
         'index' => '/sysadmin/system-administrators',
         'create' => '/sysadmin/system-administrators/create',
     ]);
 
-    it('cannot reach its own administrator record', function () {
+    it('cannot reach its own administrator record', function (): void {
         $this->get('/sysadmin/system-administrators/'.$this->administrator->getKey().'/edit')
             ->assertForbidden();
 
@@ -234,7 +234,7 @@ describe('Administrator role', function () {
             ->and(auth('sysadmin')->user()->can('viewAny', PersonalAccessToken::class))->toBeFalse();
     });
 
-    it('keeps the writes that are not deletes', function () {
+    it('keeps the writes that are not deletes', function (): void {
         $balance = AiCreditBalance::factory()->create();
 
         expect(auth('sysadmin')->user()->can('transfer', Subscription::class))->toBeTrue()
@@ -244,12 +244,12 @@ describe('Administrator role', function () {
     });
 });
 
-describe('Second factor', function () {
-    beforeEach(function () {
+describe('Second factor', function (): void {
+    beforeEach(function (): void {
         Filament::setCurrentPanel('sysadmin');
     });
 
-    it('sends an unenrolled administrator to the enrolment page instead of the panel', function (string $route) {
+    it('sends an unenrolled administrator to the enrolment page instead of the panel', function (string $route): void {
         $administrator = SystemAdministrator::factory()->unenrolled()->create();
 
         $this->actingAs($administrator, 'sysadmin')
@@ -262,7 +262,7 @@ describe('Second factor', function () {
         'profile' => '/sysadmin/profile',
     ]);
 
-    it('lets an unenrolled administrator reach the enrolment page and sign out', function () {
+    it('lets an unenrolled administrator reach the enrolment page and sign out', function (): void {
         $administrator = SystemAdministrator::factory()->unenrolled()->create();
 
         $this->actingAs($administrator, 'sysadmin')
@@ -273,7 +273,7 @@ describe('Second factor', function () {
         $this->assertGuest('sysadmin');
     });
 
-    it('guards every authenticated sysadmin route', function () {
+    it('guards every authenticated sysadmin route', function (): void {
         $panel = Filament::getPanel('sysadmin');
 
         $exempt = [
@@ -292,14 +292,14 @@ describe('Second factor', function () {
         expect($unguarded)->toBeEmpty();
     });
 
-    it('renders the staff sign-in without a remember-me checkbox', function () {
+    it('renders the staff sign-in without a remember-me checkbox', function (): void {
         livewire(Login::class)
             ->assertFormFieldExists('email')
             ->assertFormFieldExists('password')
             ->assertFormFieldDoesNotExist('remember');
     });
 
-    it('challenges a password sign-in for a one-time code', function () {
+    it('challenges a password sign-in for a one-time code', function (): void {
         $secret = app(Google2FA::class)->generateSecretKey(16);
         $administrator = SystemAdministrator::factory()->create([
             'app_authentication_secret' => $secret,
@@ -323,7 +323,7 @@ describe('Second factor', function () {
         $this->assertAuthenticatedAs($administrator, 'sysadmin');
     });
 
-    it('refuses a sign-in that answers the challenge with a wrong code', function () {
+    it('refuses a sign-in that answers the challenge with a wrong code', function (): void {
         $administrator = SystemAdministrator::factory()->create();
 
         livewire(Login::class)
@@ -339,7 +339,7 @@ describe('Second factor', function () {
         $this->assertGuest('sysadmin');
     });
 
-    it('spends a recovery code once', function () {
+    it('spends a recovery code once', function (): void {
         $administrator = SystemAdministrator::factory()->create();
         $provider = AppAuthentication::make()->recoverable();
         $codes = $provider->generateRecoveryCodes();
@@ -360,7 +360,7 @@ describe('Second factor', function () {
         expect($administrator->refresh()->getAppAuthenticationRecoveryCodes())->toHaveCount(count($codes) - 1);
     });
 
-    it('keeps the secret and the recovery codes out of serialisation', function () {
+    it('keeps the secret and the recovery codes out of serialisation', function (): void {
         $administrator = SystemAdministrator::factory()->create();
         AppAuthentication::make()->recoverable()->saveRecoveryCodes($administrator, ['code-one']);
 
@@ -370,19 +370,19 @@ describe('Second factor', function () {
     });
 });
 
-describe('Staff passkeys', function () {
-    beforeEach(function () {
+describe('Staff passkeys', function (): void {
+    beforeEach(function (): void {
         Filament::setCurrentPanel('sysadmin');
     });
 
-    it('keeps staff credentials in their own table', function () {
+    it('keeps staff credentials in their own table', function (): void {
         $administrator = SystemAdministrator::factory()->create();
 
         expect($administrator->passkeys()->getRelated()->getTable())->toBe('system_administrator_passkeys')
             ->and($administrator->passkeys()->getRelated())->toBeInstanceOf(SystemAdministratorPasskey::class);
     });
 
-    it('binds staff credentials to the panel host, not the customer relying party', function () {
+    it('binds staff credentials to the panel host, not the customer relying party', function (): void {
         config()->set('app.sysadmin_domain', 'sysadmin.example.test');
 
         expect(SystemAdministratorPasskey::relyingPartyId())->toBe('sysadmin.example.test');
@@ -393,7 +393,7 @@ describe('Staff passkeys', function () {
         expect(SystemAdministratorPasskey::relyingPartyId())->toBe('example.test');
     });
 
-    it('allows the sysadmin origin to complete a ceremony', function () {
+    it('allows the sysadmin origin to complete a ceremony', function (): void {
         $panelUrl = Filament::getPanel('sysadmin')->getUrl();
         $parsed = parse_url((string) $panelUrl);
         $origin = $parsed['scheme'].'://'.$parsed['host'].(isset($parsed['port']) ? ':'.$parsed['port'] : '');
@@ -401,7 +401,7 @@ describe('Staff passkeys', function () {
         expect(StaffWebAuthn::allowedOrigin())->toBe($origin);
     });
 
-    it('signs in a staff assertion minted on the sysadmin origin', function () {
+    it('signs in a staff assertion minted on the sysadmin origin', function (): void {
         $administrator = SystemAdministrator::factory()->create();
 
         $options = $this->getJson('/sysadmin/passkeys/login/options')->json('options');
@@ -421,13 +421,13 @@ describe('Staff passkeys', function () {
         $response->assertCookieMissing(auth('sysadmin')->getRecallerName());
     });
 
-    it('serves the staff sign-in page without a remember-me label', function () {
+    it('serves the staff sign-in page without a remember-me label', function (): void {
         $this->get('/sysadmin/login')
             ->assertOk()
             ->assertDontSee(__('filament-panels::auth/pages/login.form.remember.label'));
     });
 
-    it('refuses a staff assertion minted on the customer panel origin', function () {
+    it('refuses a staff assertion minted on the customer panel origin', function (): void {
         config()->set('passkeys.allowed_origins', [StaffWebAuthn::allowedOrigin(), 'https://app.example.test']);
 
         $administrator = SystemAdministrator::factory()->create();
@@ -448,7 +448,7 @@ describe('Staff passkeys', function () {
         $this->assertGuest('sysadmin');
     });
 
-    it('keeps the sysadmin origin and every path out of the customer allowed origins', function (array $app) {
+    it('keeps the sysadmin origin and every path out of the customer allowed origins', function (array $app): void {
         config()->set('app.url', $app['url']);
         config()->set('app.app_panel_domain', $app['app_panel_domain']);
         config()->set('app.sysadmin_domain', $app['sysadmin_domain']);
@@ -477,7 +477,7 @@ describe('Staff passkeys', function () {
         ]],
     ]);
 
-    it('builds the staff origin from the panel host, scheme and port', function (array $app) {
+    it('builds the staff origin from the panel host, scheme and port', function (array $app): void {
         config()->set('app.url', $app['url']);
         config()->set('app.sysadmin_domain', $app['sysadmin_domain']);
 
@@ -500,14 +500,14 @@ describe('Staff passkeys', function () {
         ]],
     ]);
 
-    it('cannot derive the same webauthn handle as a customer with the same key', function () {
+    it('cannot derive the same webauthn handle as a customer with the same key', function (): void {
         $administrator = SystemAdministrator::factory()->create();
         $customer = User::factory()->create();
 
         expect($administrator->getPasskeyUserHandle())->not->toBe($customer->getPasskeyUserHandle());
     });
 
-    it('offers passkey sign-in to a guest and refuses it to a signed-in administrator', function () {
+    it('offers passkey sign-in to a guest and refuses it to a signed-in administrator', function (): void {
         $this->getJson('/sysadmin/passkeys/login/options')
             ->assertOk()
             ->assertJsonStructure(['options' => ['challenge', 'rpId']]);
@@ -517,14 +517,14 @@ describe('Staff passkeys', function () {
             ->assertRedirect();
     });
 
-    it('scopes the ceremony to the sysadmin relying party', function () {
+    it('scopes the ceremony to the sysadmin relying party', function (): void {
         $response = $this->getJson('/sysadmin/passkeys/login/options')->assertOk();
 
         expect($response->json('options.rpId'))->toBe(SystemAdministratorPasskey::relyingPartyId())
             ->and($response->json('options.userVerification'))->toBe('required');
     });
 
-    it('refuses a malformed credential at the sysadmin sign-in', function () {
+    it('refuses a malformed credential at the sysadmin sign-in', function (): void {
         $this->postJson('/sysadmin/passkeys/login', [
             'credential' => [
                 'id' => 'Zm9v',
@@ -537,7 +537,7 @@ describe('Staff passkeys', function () {
         $this->assertGuest('sysadmin');
     });
 
-    it('withholds passkey registration until the second factor is enrolled', function (string $route) {
+    it('withholds passkey registration until the second factor is enrolled', function (string $route): void {
         $this->actingAs(SystemAdministrator::factory()->unenrolled()->create(), 'sysadmin')
             ->get($route)
             ->assertRedirect(Filament::getPanel('sysadmin')->getSetUpRequiredMultiFactorAuthenticationUrl());
@@ -545,12 +545,12 @@ describe('Staff passkeys', function () {
         'options' => '/sysadmin/passkeys/options',
     ]);
 
-    it('refuses passkey registration to a guest', function () {
+    it('refuses passkey registration to a guest', function (): void {
         $this->get('/sysadmin/passkeys/options')->assertRedirect('/sysadmin/login');
         $this->post('/sysadmin/passkeys')->assertRedirect('/sysadmin/login');
     });
 
-    it('refuses to register a credential on a session that never answered the code prompt', function () {
+    it('refuses to register a credential on a session that never answered the code prompt', function (): void {
         $administrator = SystemAdministrator::factory()->create();
 
         $this->actingAs($administrator, 'sysadmin')
@@ -562,14 +562,14 @@ describe('Staff passkeys', function () {
             ->assertForbidden();
     });
 
-    it('refuses to register a credential on an expired code prompt', function () {
+    it('refuses to register a credential on an expired code prompt', function (): void {
         $this->actingAs(SystemAdministrator::factory()->create(), 'sysadmin')
             ->withSession([PasskeyRegistrationRequest::GRANT_KEY => now()->subSecond()])
             ->get('/sysadmin/passkeys/options')
             ->assertForbidden();
     });
 
-    it('issues registration options bound to the administrator', function () {
+    it('issues registration options bound to the administrator', function (): void {
         $administrator = SystemAdministrator::factory()->create();
 
         $response = $this->actingAs($administrator, 'sysadmin')
@@ -597,7 +597,7 @@ describe('Staff passkeys', function () {
         expect($administrator->passkeys()->sole()->credential_id)->toBe($credential['id']);
     });
 
-    it('removes only the administrator own credential', function () {
+    it('removes only the administrator own credential', function (): void {
         $administrator = SystemAdministrator::factory()->create();
         $other = SystemAdministrator::factory()->create();
 
@@ -613,7 +613,7 @@ describe('Staff passkeys', function () {
         expect(SystemAdministratorPasskey::query()->whereKey($passkey->getKey())->exists())->toBeTrue();
     });
 
-    it('drops staff credentials with the administrator', function () {
+    it('drops staff credentials with the administrator', function (): void {
         $administrator = SystemAdministrator::factory()->create();
 
         $administrator->passkeys()->create([
@@ -628,13 +628,13 @@ describe('Staff passkeys', function () {
     });
 });
 
-describe('Passkey management proof of identity', function () {
-    beforeEach(function () {
+describe('Passkey management proof of identity', function (): void {
+    beforeEach(function (): void {
         Filament::setCurrentPanel('sysadmin');
         config()->set('app.sysadmin_domain', 'sysadmin.example.test');
     });
 
-    it('never offers to turn the required factor off, but keeps recovery codes regenerable', function () {
+    it('never offers to turn the required factor off, but keeps recovery codes regenerable', function (): void {
         $this->actingAs(SystemAdministrator::factory()->create(), 'sysadmin');
 
         $names = array_map(
@@ -646,7 +646,7 @@ describe('Passkey management proof of identity', function () {
             ->and($names)->toContain('regenerateAppAuthenticationRecoveryCodes');
     });
 
-    it('offers no passkey registration while staff and customer credentials share a relying party', function (array $app) {
+    it('offers no passkey registration while staff and customer credentials share a relying party', function (array $app): void {
         config()->set('app.sysadmin_domain', $app['sysadmin_domain']);
         config()->set('passkeys.relying_party_id', $app['customer_relying_party_id']);
         $this->actingAs(SystemAdministrator::factory()->create(), 'sysadmin');
@@ -669,7 +669,7 @@ describe('Passkey management proof of identity', function () {
         ]],
     ]);
 
-    it('offers passkey registration once the panel has its own relying party', function () {
+    it('offers passkey registration once the panel has its own relying party', function (): void {
         $this->actingAs(SystemAdministrator::factory()->create(), 'sysadmin');
 
         expect(SystemAdministratorPasskey::hasDedicatedRelyingParty())->toBeTrue();
@@ -677,7 +677,7 @@ describe('Passkey management proof of identity', function () {
         livewire(EditProfile::class)->assertActionVisible(TestAction::make('registerPasskey'));
     });
 
-    it('refuses an authenticator code that was already spent on this account', function () {
+    it('refuses an authenticator code that was already spent on this account', function (): void {
         $secret = app(Google2FA::class)->generateSecretKey(16);
         $administrator = SystemAdministrator::factory()->create(['app_authentication_secret' => $secret]);
         $this->actingAs($administrator, 'sysadmin');
@@ -698,7 +698,7 @@ describe('Passkey management proof of identity', function () {
         expect(session()->has(PasskeyRegistrationRequest::GRANT_KEY))->toBeFalse();
     });
 
-    it('stops guessing authenticator codes after five attempts', function () {
+    it('stops guessing authenticator codes after five attempts', function (): void {
         $administrator = SystemAdministrator::factory()->create();
         $this->actingAs($administrator, 'sysadmin');
 

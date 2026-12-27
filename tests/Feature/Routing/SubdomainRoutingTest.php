@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
 use Relaticle\Documentation\Support\DocUrl;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
 });
 
-describe('API routing - default path mode', function () {
+describe('API routing - default path mode', function (): void {
     it('serves API at /api/v1 prefix', function (): void {
         actingWithToken($this->user);
 
@@ -27,7 +27,7 @@ describe('API routing - default path mode', function () {
     });
 });
 
-describe('API routing - subdomain mode', function () {
+describe('API routing - subdomain mode', function (): void {
     it('serves root JSON info on API subdomain', function (): void {
         config(['app.api_domain' => 'api.example.com']);
 
@@ -69,7 +69,7 @@ describe('API routing - subdomain mode', function () {
     });
 });
 
-describe('Scribe config matches API route prefixes', function () {
+describe('Scribe config matches API route prefixes', function (): void {
     it('uses api/v1 prefix when no API_DOMAIN is set', function (): void {
         config(['app.api_domain' => null]);
 
@@ -89,13 +89,13 @@ describe('Scribe config matches API route prefixes', function () {
     });
 });
 
-describe('MCP routing - default path mode', function () {
+describe('MCP routing - default path mode', function (): void {
     it('serves MCP at /mcp path', function (): void {
         $this->get('/mcp')->assertStatus(405);
     });
 });
 
-describe('MCP routing - subdomain mode', function () {
+describe('MCP routing - subdomain mode', function (): void {
     /**
      * Mount the real MCP server at the subdomain root exactly as routes/ai.php
      * does when MCP_DOMAIN is set, so the globally prepended

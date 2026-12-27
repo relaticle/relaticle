@@ -12,6 +12,7 @@ use Pest\Rector\Rules\UseToMatchRector;
 use Pest\Rector\Rules\UseToThrowRector;
 use Pest\Rector\Set\PestSetList;
 use Rector\Config\RectorConfig;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
 use RectorLaravel\Rector\StaticCall\CarbonSetTestNowToTravelToRector;
 use RectorLaravel\Rector\StaticCall\CarbonToDateFacadeRector;
 
@@ -33,6 +34,7 @@ return RectorConfig::configure()
         ],
     ])
     ->withRules([
+        AddClosureVoidReturnTypeWhereNoReturnRector::class,
         // Same immutability guard as rector.php, plus the test-clock equivalent:
         // Carbon::setTestNow() steers the mutable class, travelTo() steers the
         // factory the code under test actually reads.

@@ -44,7 +44,7 @@ use Relaticle\SystemAdmin\Models\SystemAdministrator;
 
 mutates(UpdateCustomerRecord::class, EditCustomerRecord::class, User::class, Workspace::class, Company::class, People::class, Task::class, Note::class, Opportunity::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = SystemAdministrator::factory()->create();
     $this->actingAs($this->admin, 'sysadmin');
     Filament::setCurrentPanel('sysadmin');
@@ -161,7 +161,7 @@ it('does not move customer records through navigation actions', function (string
     'note' => [Note::class, ListNotes::class, ViewNote::class],
 ])->with(['list' => true, 'view' => false]);
 
-it('can render the users list page', function () {
+it('can render the users list page', function (): void {
     $users = User::factory(3)->withWorkspace()->create();
 
     livewire(ListUsers::class)
@@ -169,7 +169,7 @@ it('can render the users list page', function () {
         ->assertCanSeeTableRecords($users);
 });
 
-it('can render the workspaces list page', function () {
+it('can render the workspaces list page', function (): void {
     $workspaces = Workspace::factory(3)->create();
 
     livewire(ListWorkspaces::class)
@@ -177,7 +177,7 @@ it('can render the workspaces list page', function () {
         ->assertCanSeeTableRecords($workspaces);
 });
 
-it('can render the companies list page', function () {
+it('can render the companies list page', function (): void {
     $companies = Company::withoutEvents(fn () => Company::factory(3)
         ->for($this->workspace)
         ->create(['creator_id' => $this->workspaceOwner->id]));
@@ -187,7 +187,7 @@ it('can render the companies list page', function () {
         ->assertCanSeeTableRecords($companies);
 });
 
-it('can render the people list page', function () {
+it('can render the people list page', function (): void {
     $people = People::withoutEvents(fn () => People::factory(3)
         ->for($this->workspace)
         ->create());
@@ -197,7 +197,7 @@ it('can render the people list page', function () {
         ->assertCanSeeTableRecords($people);
 });
 
-it('can render the tasks list page', function () {
+it('can render the tasks list page', function (): void {
     $tasks = Task::withoutEvents(fn () => Task::factory(3)
         ->for($this->workspace)
         ->create(['creator_id' => $this->workspaceOwner->id]));
@@ -207,7 +207,7 @@ it('can render the tasks list page', function () {
         ->assertCanSeeTableRecords($tasks);
 });
 
-it('can render the notes list page', function () {
+it('can render the notes list page', function (): void {
     $notes = Note::withoutEvents(fn () => Note::factory(3)
         ->for($this->workspace)
         ->create());
@@ -217,7 +217,7 @@ it('can render the notes list page', function () {
         ->assertCanSeeTableRecords($notes);
 });
 
-it('can render the opportunities list page', function () {
+it('can render the opportunities list page', function (): void {
     $opportunities = Opportunity::withoutEvents(fn () => Opportunity::factory(3)
         ->for($this->workspace)
         ->create());
@@ -227,7 +227,7 @@ it('can render the opportunities list page', function () {
         ->assertCanSeeTableRecords($opportunities);
 });
 
-it('can render the imports list page', function () {
+it('can render the imports list page', function (): void {
     $imports = collect(range(1, 3))->map(fn () => Import::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->workspaceOwner->id,
@@ -246,7 +246,7 @@ it('can render the imports list page', function () {
         ->assertCanSeeTableRecords($imports);
 });
 
-it('has trashed filter on soft-deletable resources', function (string $listPageClass) {
+it('has trashed filter on soft-deletable resources', function (string $listPageClass): void {
     livewire($listPageClass)
         ->assertTableFilterExists('trashed');
 })->with([
@@ -257,7 +257,7 @@ it('has trashed filter on soft-deletable resources', function (string $listPageC
     'opportunities' => ListOpportunities::class,
 ]);
 
-it('can open the view page of a soft deleted company', function () {
+it('can open the view page of a soft deleted company', function (): void {
     $company = Company::withoutEvents(fn (): Company => Company::factory()
         ->for($this->workspace)
         ->create(['creator_id' => $this->workspaceOwner->id]));
@@ -268,7 +268,7 @@ it('can open the view page of a soft deleted company', function () {
         ->assertOk();
 });
 
-it('links relation columns to the related record', function () {
+it('links relation columns to the related record', function (): void {
     Company::withoutEvents(fn (): Company => Company::factory()
         ->for($this->workspace)
         ->create(['creator_id' => $this->workspaceOwner->id]));
@@ -279,7 +279,7 @@ it('links relation columns to the related record', function () {
         ->assertSee(UserResource::getUrl('view', ['record' => $this->workspaceOwner->id]), escape: false);
 });
 
-it('does not link a relation column when the related record is missing', function () {
+it('does not link a relation column when the related record is missing', function (): void {
     Company::withoutEvents(fn (): Company => Company::factory()
         ->for($this->workspace)
         ->create(['creator_id' => null]));
@@ -289,7 +289,7 @@ it('does not link a relation column when the related record is missing', functio
         ->assertDontSee(UserResource::getUrl('view', ['record' => $this->workspaceOwner->id]), escape: false);
 });
 
-it('renders every source badge with real shade classes on the companies list', function () {
+it('renders every source badge with real shade classes on the companies list', function (): void {
     $this->get(ListCompanies::getUrl())->assertSuccessful();
 
     foreach (CreationSource::cases() as $source) {
