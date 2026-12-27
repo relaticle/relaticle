@@ -68,6 +68,10 @@ it('renders upload form on mount', function (): void {
         ->and($component->get('rowCount'))->toBe(0);
 });
 
+it('lets the file picker offer a CSV that Android stored as text/csv', function (): void {
+    mountUploadStep($this)->assertSeeHtml('accept=".csv,text/csv"');
+});
+
 it('states the configured row limit with the grouping of the user language', function (): void {
     Locales::apply('de');
     config(['import-wizard.max_rows' => 12345]);
