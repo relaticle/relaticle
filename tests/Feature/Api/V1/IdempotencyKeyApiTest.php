@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceRole;
 use App\Http\Middleware\HandleIdempotencyKey;
 use App\Models\Note;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\Cache;
 
 mutates(HandleIdempotencyKey::class);
@@ -78,8 +80,10 @@ it('isolates idempotency keys across workspaces', function (): void {
         ->postJson('/api/v1/tasks', ['title' => 'Shared title'])
         ->assertCreated();
 
-    $otherUser = User::factory()->withPersonalWorkspace()->create();
-    actingWithToken($otherUser);
+    $otherWorkspace = Workspace::factory()->create();
+    $otherWorkspace->users()->attach($this->user, ['role' => WorkspaceRole::Member->value]);
+    $this->user->fresh()->switchWorkspace($otherWorkspace);
+    actingWithToken($this->user->fresh());
 
     $second = $this->withHeader('Idempotency-Key', 'shared-key-001')
         ->postJson('/api/v1/tasks', ['title' => 'Shared title'])
@@ -87,6 +91,24 @@ it('isolates idempotency keys across workspaces', function (): void {
         ->assertHeaderMissing('Idempotency-Replayed');
 
     expect($second->json('data.id'))->not->toBe($first->json('data.id'));
+});
+
+it('isolates idempotency keys across members of one workspace', function (): void {
+    actingWithToken($this->user);
+
+    $this->withHeader('Idempotency-Key', 'member-key-001')
+        ->postJson('/api/v1/tasks', ['title' => 'Call the supplier'])
+        ->assertCreated();
+
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    actingWithToken($viewer->fresh());
+
+    $this->withHeader('Idempotency-Key', 'member-key-001')
+        ->postJson('/api/v1/tasks', ['title' => 'Call the supplier'])
+        ->assertForbidden()
+        ->assertHeaderMissing('Idempotency-Replayed');
 });
 
 it('isolates idempotency keys across endpoints', function (): void {
@@ -123,6 +145,7 @@ it('returns 409 conflict when an identical idempotency key is already in progres
 
     $cacheKey = 'api:idempotency:'.hash('sha256', implode('|', [
         $this->workspace->id,
+        $this->user->id,
         'POST',
         'api/v1/tasks',
         'in-flight-key',
