@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Data\QuickActionData;
 use App\Enums\CustomAttributeType;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
@@ -184,7 +185,7 @@ it('has no side panel for a deleted or foreign record', function (): void {
         ->and(($this->menu)()->preview('workspace', $this->workspace->getKey()))->toBeNull();
 });
 
-/** @return list<array<string, mixed>> */
+/** @return list<QuickActionData> */
 function commandsOn(string $path): array
 {
     return livewireOn($path)->instance()->commands();
@@ -207,7 +208,7 @@ it('lists every command to an owner', function (): void {
         'go-home', 'go-companies', 'go-people', 'go-opportunities', 'go-tasks', 'go-notes', 'go-emails', 'settings',
         'search', 'ask', 'compose', 'invite',
         'help-center',
-    ])->and(collect($commands)->every(fn (array $command): bool => $command['label'] !== '' && $command['icon'] !== '' && ! str_contains($command['label'].$command['group'], 'command-menu')))->toBeTrue();
+    ])->and(collect($commands)->every(fn (QuickActionData $command): bool => $command->label !== '' && $command->icon !== '' && ! str_contains($command->label.$command->group, 'command-menu')))->toBeTrue();
 });
 
 it('hides commands a viewer may not use', function (): void {
@@ -217,7 +218,7 @@ it('hides commands a viewer may not use', function (): void {
     $this->actingAs($viewer->refresh());
     $company = Company::factory()->for($this->workspace)->create();
 
-    $ids = collect(commandsOn("/companies/{$company->getKey()}"))->reject(fn (array $command): bool => isset($command['scope']))->pluck('id')->all();
+    $ids = collect(commandsOn("/companies/{$company->getKey()}"))->reject(fn (QuickActionData $command): bool => $command->scope !== null)->pluck('id')->all();
 
     expect(collect($ids)->filter(fn (string $id): bool => str_starts_with($id, 'create-') || $id === 'invite')->all())->toBe([])
         ->and($ids)->toContain('copy-link', 'favorite', 'go-companies', 'search');
@@ -233,7 +234,7 @@ it('hides email commands while the email feature is off', function (): void {
 it('sends a member without a mailbox to connect one', function (): void {
     $commands = collect(commandsOn(''))->keyBy('id');
 
-    expect($commands['compose']['run'])->toBe(['do' => 'visit', 'url' => EmailAccountsPage::getUrl(), 'newTab' => false])
+    expect($commands['compose']->run)->toBe(['do' => 'visit', 'url' => EmailAccountsPage::getUrl(), 'newTab' => false])
         ->and($commands->has('meetings'))->toBeFalse();
 });
 
@@ -241,12 +242,12 @@ it('puts the open record first on its page', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Halden Solar']);
 
     $commands = commandsOn("/companies/{$company->getKey()}");
-    $ofRecord = array_values(array_filter($commands, fn (array $command): bool => $command['group'] === 'Halden Solar'));
+    $ofRecord = array_values(array_filter($commands, fn (QuickActionData $command): bool => $command->group === 'Halden Solar'));
 
     expect(array_column($ofRecord, 'id'))->toBe(['create-task', 'create-note', 'compose', 'copy-link', 'favorite'])
-        ->and($commands[0]['id'])->toBe('create-task')
+        ->and($commands[0]->id)->toBe('create-task')
         ->and(array_column($commands, 'id'))->toBe(array_values(array_unique(array_column($commands, 'id'))))
-        ->and($ofRecord[3]['run'])->toBe(['do' => 'copyLink', 'url' => url("/app/{$this->workspace->slug}/companies/{$company->getKey()}")]);
+        ->and($ofRecord[3]->run)->toBe(['do' => 'copyLink', 'url' => url("/app/{$this->workspace->slug}/companies/{$company->getKey()}")]);
 });
 
 it('has no record group on a list page', function (): void {
@@ -261,9 +262,9 @@ it('lists the support entries the user menu shows', function (): void {
 
     $commands = collect(commandsOn(''))->keyBy('id');
 
-    expect($commands['support-bug'])->toMatchArray(['label' => 'Report a bug'])
-        ->and($commands['support-bug']['run'])->toMatchArray(['do' => 'visit', 'newTab' => true])
-        ->and($commands['support-bug']['run']['url'])->toStartWith('https://form.maxforms.com/relbug')
+    expect($commands['support-bug']->label)->toBe('Report a bug')
+        ->and($commands['support-bug']->run)->toMatchArray(['do' => 'visit', 'newTab' => true])
+        ->and($commands['support-bug']->run['url'])->toStartWith('https://form.maxforms.com/relbug')
         ->and($commands->has('support-contact'))->toBeFalse();
 });
 
