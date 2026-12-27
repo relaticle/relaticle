@@ -2,8 +2,9 @@
    amount at the end. A yes or no icon is skipped, because it says nothing without its header. ResizableColumns marks the
    title and the dates and amounts, and the column order in the markup picks the rest, as View settings sets it. */
 @media (width < 40rem) {
+    /* The two fields split a tight line, and the second starts 2rem ahead, so a long name gives way to the status after it. */
     .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title]) {
-        @apply relative grid min-h-16 border-0 grid-cols-[fit-content(60%)_minmax(0,1fr)_auto] content-center items-center px-4 py-2.5 active:bg-gray-100 dark:active:bg-white/5;
+        @apply relative grid min-h-16 border-0 grid-cols-[minmax(0,max-content)_minmax(2rem,auto)_max-content] content-center items-center px-4 py-2.5 active:bg-gray-100 dark:active:bg-white/5;
 
         --phone-row-start: 1rem;
 
@@ -27,8 +28,9 @@
             @apply pointer-events-none;
         }
 
+        /* Contained, a long title does not widen the two fields below it. */
         & > td[data-column-title] {
-            @apply col-span-2 col-start-1 row-start-1 block;
+            @apply col-span-2 col-start-1 row-start-1 block contain-inline-size;
 
             & .fi-ta-col {
                 @apply static outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-primary-500 focus-visible:after:ring-inset;
@@ -106,8 +108,13 @@
                 @apply hidden;
             }
 
+            /* A flex box centres its text and cannot end it with an ellipsis. */
             & .fi-badge {
-                @apply bg-transparent p-0 font-normal ring-0;
+                @apply inline-block max-w-full bg-transparent p-0 align-middle font-normal ring-0;
+
+                & > .fi-icon {
+                    @apply inline-block align-text-bottom;
+                }
             }
         }
 
