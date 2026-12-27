@@ -28,9 +28,9 @@ use function Filament\Support\generate_icon_html;
 
 /**
  * The per-account action menu shared by the accounts list and a single account's
- * settings page. Every action resolves its account through
- * {@see self::ownedAccountsQuery()}, so a tampered account_id can never reach
- * another user's mailbox.
+ * settings page. A click reads its account through {@see self::findOwnedAccountOrFail()},
+ * so a tampered account_id can never reach another user's mailbox.
+ * {@see self::findAccount()} only decides what a menu shows.
  *
  * Pages react to a mutation by overriding {@see self::afterAccountChanged()} /
  * {@see self::afterAccountDisconnected()}.
