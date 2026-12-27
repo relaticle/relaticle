@@ -184,7 +184,7 @@ it('takes a skipped task off the list and keeps its page as history of the run',
 });
 
 it('updates the record overview after a run action and keeps the panel, its message and focus', function (string $choice, string $confirm, string $label, string $message): void {
-    $page = visitAs($this->user, "$this->path/people/{$this->person->id}", 1440, 900)
+    $page = visitAs($this->user, "$this->path/people/{$this->person->id}", 900, 1600)
         ->assertSeeIn('.fi-record-highlights', 'Send pricing')->assertSeeIn('.fi-record-overview-related', 'Send pricing');
     if ($choice === '[data-stop-run]') {
         $page->click('[data-run-menu]');
