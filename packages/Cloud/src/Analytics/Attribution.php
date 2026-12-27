@@ -38,13 +38,14 @@ final readonly class Attribution
     /** @return array{source: string, medium: ?string, campaign: ?string, landing: string, captured_at: int} */
     public static function capture(Request $request): array
     {
-        $source = $request->query('utm_source');
+        $tag = $request->query('utm_source');
+        // ChatGPT tags its links with its host, utm_source=chatgpt.com.
+        $source = is_string($tag) ? self::REFERRERS[$tag] ?? $tag : null;
         $medium = $request->query('utm_medium');
         $campaign = $request->query('utm_campaign');
 
         return [
-            'source' => is_string($source) && in_array($source, self::SOURCES, true)
-                ? $source : self::referrerSource($request),
+            'source' => in_array($source, self::SOURCES, true) ? $source : self::referrerSource($request),
             'medium' => is_string($medium) && in_array($medium, ['organic', 'referral', 'social', 'email', 'cpc', 'paid'], true)
                 ? $medium : null,
             'campaign' => is_string($campaign) && strlen($campaign) <= 64

@@ -159,9 +159,9 @@ it('bounds app path metadata and strips queries and referrer details from every 
         ->assertNoJavaScriptErrors();
 });
 
-it('names the site behind a public visit and never its page', function (string $referrer, string $site): void {
+it('names the site behind a public visit and never its page', function (string $referrer, string $site, string $address = '/up'): void {
     $script = analyticsBrowserScript(false);
-    $page = $this->visit('/up');
+    $page = $this->visit($address);
     $page->script(analyticsBrowserTracker());
     $page->script('Object.defineProperty(document, "referrer", { value: '.json_encode($referrer, JSON_THROW_ON_ERROR).' });');
     $page->script($script);
@@ -172,6 +172,9 @@ it('names the site behind a public visit and never its page', function (string $
     'listing site' => ['https://selfh.st/weekly/private-issue?ref=private', 'https://selfh.st'],
     'Reddit app on Android' => ['android-app://com.reddit.frontpage/', 'android-app://com.reddit.frontpage'],
     'address on a private network' => ['http://100.64.0.7:3000/private', ''],
+    'ChatGPT link without a referrer' => ['', 'https://chatgpt.com', '/up?utm_source=chatgpt.com'],
+    'unknown tag without a referrer' => ['', '', '/up?utm_source=private.example'],
+    'ChatGPT link shared on Reddit' => ['https://www.reddit.com/r/private', 'https://www.reddit.com', '/up?utm_source=chatgpt.com'],
 ]);
 
 it('sends bounded engagement for the page being left without raw metadata or duplicate departures', function (): void {
