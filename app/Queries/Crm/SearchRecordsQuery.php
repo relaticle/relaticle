@@ -49,8 +49,8 @@ final readonly class SearchRecordsQuery
         return collect($entities)
             ->flatMap(fn (CrmEntity $entity): Collection => $this->forEntity($user, $entity, $search, $limit)->load($entity->rowRelations()))
             ->sortBy([
-                fn (Model $a, Model $b): int => $a->getAttribute(self::RANK) <=> $b->getAttribute(self::RANK),
-                fn (Model $a, Model $b): int => $b->getAttribute('updated_at') <=> $a->getAttribute('updated_at'),
+                [self::RANK, 'asc'],
+                ['updated_at', 'desc'],
             ])
             ->take($limit)
             ->values();

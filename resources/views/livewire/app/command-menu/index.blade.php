@@ -2,6 +2,7 @@
     use App\Enums\CrmEntity;
     use App\Filament\Pages\ChatConversation;
     use App\Filament\Pages\Search;
+    use App\Queries\Crm\SearchRecordsQuery;
     use App\Support\IconPath;
     use Filament\Support\Enums\Platform;
 @endphp
@@ -69,7 +70,7 @@
                         aria-autocomplete="list"
                         autocomplete="off"
                         spellcheck="false"
-                        maxlength="{{ \App\Queries\Crm\SearchRecordsQuery::MAX_SEARCH_LENGTH }}"
+                        maxlength="{{ SearchRecordsQuery::MAX_SEARCH_LENGTH }}"
                         x-bind:aria-activedescendant="activeId"
                         x-bind:placeholder="prompt"
                         x-bind:aria-label="prompt"
