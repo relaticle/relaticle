@@ -85,7 +85,7 @@ it('shows both numbers of a rate on the card of Rela, and says when no mailbox c
         ->pipe(static fn ($flat) => $flat->get(preg_replace('/label$/', 'value', (string) $flat->search($label))));
 
     expect($value($connected, 'Reply rate'))->toBe('50% · 1 of 2 people who got an email replied')
-        ->and($value($connected, 'Contact rate'))->toBe('50% · contact made with 1 of 2 people who started')
+        ->and($value($connected, 'Contact rate'))->toBe('50% · Contact made with 1 of 2 people who started')
         ->and($value($alone, 'Reply rate'))->toBe('No mailbox is connected, so replies cannot be found.');
 });
 
@@ -138,18 +138,31 @@ it('shows as many rows as the total of all runs says, with and without a date ra
     }
 });
 
-it('shows what each rate counts, and why there is no reply rate without a mailbox', function (): void {
-    $connected = ($this->list)($this->range);
+it('names each rate, says what it counts, and shows no reply numbers while no reply could be found', function (): void {
+    $connected = ($this->list)($this->range)->html();
+    $unsent = ($this->list)(['to' => '2027-01-04'])->html();
     DB::table('connected_accounts')->update(['status' => 'disconnected']);
-    $alone = ($this->list)($this->range);
+    $alone = ($this->list)($this->range)->html();
     $read = static fn (string $html, string $part): string => trim((string) preg_replace('/\s+/', ' ', (string) HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8')->querySelector($part)?->textContent));
 
-    expect($read($connected->html(), '[data-rate=reply_rate]'))->toBe('50% 1 of 2 people who got an email replied')
-        ->and($read($connected->html(), '[data-rate=contact_rate]'))->toBe('50% contact made with 1 of 2 people who started')
-        ->and($read($connected->html(), "[data-step-result='$this->first']"))->toBe('1 · Send the offer 2 1 of 2')
-        ->and($read($connected->html(), "[data-step-result='$this->second']"))->toEndWith('no email')
-        ->and($read($alone->html(), '[data-rate=reply_rate]'))->toBe('No mailbox is connected, so replies cannot be found.')
-        ->and($read($alone->html(), "[data-step-result='$this->first']"))->toBe('1 · Send the offer 2 —');
+    expect($read($connected, '[data-rate=reply_rate]'))->toBe('Reply rate 50% 1 of 2 people who got an email replied')
+        ->and($read($connected, '[data-rate=contact_rate]'))->toBe('Contact rate 50% Contact made with 1 of 2 people who started')
+        ->and($read($connected, "[data-step-result='$this->first']"))->toBe('1 · Send the offer 2 1 of 2')
+        ->and($read($connected, "[data-step-result='$this->second']"))->toEndWith('no email')
+        ->and($read($connected, '[data-weekly-chart] tbody td:last-child'))->toBe('1')
+        ->and($read($unsent, '[data-rate=reply_rate]'))->toStartWith('Reply rate')->toEndWith('No email was sent yet.')->not->toContain('%')
+        ->and($read($unsent, "[data-step-result='$this->first']"))->toBe('1 · Send the offer 1')
+        ->and($read($unsent, '[data-weekly-chart] tbody td:last-child'))->not->toBe('0')
+        ->and($read($alone, '[data-rate=reply_rate]'))->toEndWith('No mailbox is connected, so replies cannot be found.')
+        ->and($read($alone, "[data-step-result='$this->first']"))->toBe('1 · Send the offer 2');
+});
+
+it('says there is nothing to count for days on which nobody started, and keeps the totals when only the outcome has no match', function (): void {
+    ($this->list)(['from' => '2026-01-01', 'to' => '2026-02-01'])
+        ->assertSee(__('sequences::insights.empty'))->assertDontSeeHtml('data-total="emails_sent"');
+
+    ($this->list)(['outcome' => 'bounces'])
+        ->assertDontSee(__('sequences::insights.empty'))->assertSeeHtml('data-total="emails_sent"');
 });
 
 it('draws the weeks of the report and leaves the replies out when no mailbox could see one', function (): void {

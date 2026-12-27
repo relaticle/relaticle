@@ -10,6 +10,7 @@ return [
     'no_mailbox' => 'Kein Postfach ist verbunden, daher werden keine Antworten gefunden.',
     'without_mailbox' => 'kein Postfach',
     'no_emails' => 'Es wurde noch keine E-Mail gesendet.',
+    'empty' => 'Hier gibt es nichts zu zählen. Wählen Sie andere Daten oder setzen Sie die Filter zurück.',
     'range' => 'Startdatum',
     'started' => 'Start jederzeit',
     'last' => 'Start in den letzten :days Tagen',

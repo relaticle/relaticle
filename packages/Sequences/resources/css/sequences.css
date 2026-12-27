@@ -179,6 +179,19 @@
         @apply text-inherit;
     }
 
+    /* The totals of a report stand in columns, so none is left alone at a line end. A long one wraps, and a finger gets 44px. */
+    .sequence-totals {
+        @apply -ms-2.5 grid grid-cols-[repeat(2,auto)] justify-start gap-x-2 @lg:grid-cols-[repeat(3,auto)] @5xl:grid-cols-[repeat(6,auto)];
+
+        & > .sequence-total {
+            @apply block h-auto py-2 text-start whitespace-normal pointer-coarse:py-3.5;
+        }
+
+        & > .sequence-total > span {
+            @apply ms-0.5;
+        }
+    }
+
     .sequence-total-decision,
     .sequence-total-decision > span {
         @apply text-warning-700;
@@ -209,6 +222,35 @@
         @apply bg-warning-400/15 text-warning-200;
     }
 
+    /* The step table and the owner table stand under each other, so their columns have the same width. */
+    .sequence-results {
+        @apply w-full table-fixed text-xs;
+
+        & thead {
+            @apply text-gray-500 dark:text-gray-400;
+        }
+
+        & tr {
+            @apply align-baseline;
+        }
+
+        & th {
+            @apply pb-1 ps-3 text-end font-medium;
+        }
+
+        & td {
+            @apply py-1 ps-3 text-end tabular-nums;
+        }
+
+        & th:first-child {
+            @apply ps-0 text-start;
+        }
+
+        & tbody th {
+            @apply py-1 font-normal wrap-anywhere;
+        }
+    }
+
     /* The chart stands inside the report, so the card, the padding and the large heading of a widget go. */
     .sequence-chart {
         & .fi-section {
@@ -227,8 +269,9 @@
             @apply text-xs font-medium text-gray-500 dark:text-gray-400;
         }
 
+        /* Beside a long table the chart grows with its rows, so no gap stays under it. It never outgrows the open report. */
         & .fi-wi-chart-frame {
-            @apply aspect-auto! h-40;
+            @apply aspect-auto! h-40 lg:h-[clamp(10rem,calc(var(--rows)*1.5rem-4rem),min(20rem,calc(100dvh-37rem)))];
         }
     }
 

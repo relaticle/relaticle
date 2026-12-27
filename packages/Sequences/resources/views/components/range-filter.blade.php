@@ -32,7 +32,7 @@
             @endforeach
         </div>
         {{-- A year typed digit by digit is a valid date long before it is the one meant. --}}
-        <div class="grid grid-cols-2 gap-2 border-t border-gray-100 p-3 dark:border-white/10">
+        <div class="grid grid-cols-2 gap-2 border-t border-gray-100 px-2 py-3 max-sm:px-3 dark:border-white/10">
             @foreach (['from' => 'max', 'to' => 'min'] as $end => $limit)
                 <label class="sequence-hint min-w-0">
                     {{ __('sequences::insights.'.$end) }}

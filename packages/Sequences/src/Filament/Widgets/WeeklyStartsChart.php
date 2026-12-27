@@ -42,7 +42,7 @@ final class WeeklyStartsChart extends ChartWidget
     protected function getData(): array
     {
         $bars = static fn (string $label, array $counts, string $color): array => [
-            'label' => $label, 'data' => $counts, 'backgroundColor' => $color, 'borderWidth' => 0, 'borderRadius' => 3, 'maxBarThickness' => 28, 'grouped' => false,
+            'label' => $label, 'data' => $counts, 'backgroundColor' => $color, 'hoverBackgroundColor' => $color, 'borderWidth' => 0, 'borderRadius' => 3, 'maxBarThickness' => 28, 'grouped' => false,
         ];
         $replied = array_column($this->weeks, 'replied');
 
@@ -58,14 +58,22 @@ final class WeeklyStartsChart extends ChartWidget
 
     protected function getOptions(): RawJs
     {
-        // Filament gives its text color to the legend only, and the default gray of an axis is too dark on a dark card.
+        // Filament sets its text color and the font of the page on the chart, but an axis, the legend and the tooltip read their own.
         return RawJs::make(<<<'JS'
             {
                 interaction: { mode: 'index', intersect: false },
-                plugins: { legend: { reverse: true } },
+                plugins: {
+                    legend: { reverse: true, labels: { font: ({ chart }) => chart.options.font } },
+                    tooltip: {
+                        boxPadding: 4,
+                        itemSort: (first, second) => second.datasetIndex - first.datasetIndex,
+                        titleFont: ({ chart }) => ({ family: chart.options.font.family, weight: 600 }),
+                        bodyFont: ({ chart }) => chart.options.font,
+                    },
+                },
                 scales: {
-                    x: { ticks: { maxRotation: 0, autoSkipPadding: 12, color: ({ chart }) => chart.options.color } },
-                    y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 5, color: ({ chart }) => chart.options.color } },
+                    x: { ticks: { maxRotation: 0, autoSkipPadding: 8, color: ({ chart }) => chart.options.color, font: ({ chart }) => chart.options.font } },
+                    y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 5, color: ({ chart }) => chart.options.color, font: ({ chart }) => chart.options.font } },
                 },
             }
             JS);

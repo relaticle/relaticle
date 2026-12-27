@@ -475,7 +475,7 @@ it('says how many runs hold the events of a total when the two numbers differ, a
         ->and(array_column($report['owners'], 'runs', 'name'))->toBe(['Olivia Owner' => 1, 'Tom Teammate' => 1])
         ->and($mine['events'][0]['criteria'])->toBe(['sequence_id' => $this->sequence->id, 'outcome' => 'emails_sent', 'owner' => $this->owner->id]);
     ($this->list)(['outcome' => 'emails_sent'])->assertSeeHtml('data-active-filter="emails_sent"')
-        ->assertSee(trans_choice('sequences::report.in_runs', 2, ['events' => 3]));
+        ->assertSeeText(trans_choice('sequences::report.in_runs', 2, ['events' => 3]));
 });
 
 it('counts a real send once and keeps an uncertain one under held until its owner settles it', function (): void {
