@@ -25,7 +25,7 @@ use Knuckles\Scribe\Attributes\Group;
 Route::prefix('v1')
     ->middleware([ForceJsonResponse::class, 'auth:sanctum,api', SetApiWorkspaceContext::class, 'throttle:api', EnsureTokenHasAbility::class, SetCurrentSource::class.':api', EnsureHostedWorkspaceAccess::class, HandleIdempotencyKey::class])
     ->group(function (): void {
-        Route::get('user', #[Group('Authentication', 'Check which member an access token acts as.')] #[Endpoint('Get the member a token acts as', 'Returns the member the token acts as. Use it to test a new token.')] function (Request $request) {
+        Route::get('user', #[Group('Authentication', 'Check which member an access token acts as.')] #[Endpoint('Get the member a token acts as', 'Returns the member the token acts as. Use it to test a new token.')] function (Request $request): UserResource {
             return new UserResource($request->user());
         });
 

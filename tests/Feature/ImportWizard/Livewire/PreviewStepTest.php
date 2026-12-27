@@ -396,7 +396,7 @@ it('startImport dispatches ExecuteImportJob and sets status to Importing', funct
     $component = mountPreviewStep($this);
     $component->call('startImport');
 
-    Bus::assertBatched(function ($batch) {
+    Bus::assertBatched(function ($batch): bool {
         return $batch->jobs->count() === 1
             && $batch->jobs->first() instanceof ExecuteImportJob
             && $batch->queue() === 'imports';
@@ -440,7 +440,7 @@ it('startImport proceeds even when rows have validation errors', function (): vo
     $component = mountPreviewStep($this);
     $component->call('startImport');
 
-    Bus::assertBatched(function ($batch) {
+    Bus::assertBatched(function ($batch): bool {
         return $batch->jobs->count() === 1
             && $batch->jobs->first() instanceof ExecuteImportJob;
     });

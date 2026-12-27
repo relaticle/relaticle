@@ -69,7 +69,7 @@ describe('rate limiting', function (): void {
     });
 
     it('enforces separate write rate limit', function (): void {
-        RateLimiter::for('api', function () {
+        RateLimiter::for('api', function (): array {
             return [
                 Limit::perMinute(100)->by('workspace:test'),
                 Limit::perMinute(2)->by('token:test:write'),
