@@ -298,6 +298,21 @@ it('only loads the authenticated user\'s accounts in the current team on mount',
         ->not->toContain($otherAccount->id);
 });
 
+it('reads the accounts once, not again for every account menu', function (): void {
+    ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->count(2)->create([
+        'workspace_id' => $this->workspace->id,
+        'user_id' => $this->user->id,
+    ]));
+
+    DB::enableQueryLog();
+    livewire(EmailAccountsPage::class)->assertCount('connectedAccounts', 3);
+
+    $reads = collect(DB::getQueryLog())->pluck('query')
+        ->filter(fn (string $sql): bool => str_starts_with($sql, 'select * from "connected_accounts"'));
+
+    expect($reads)->toHaveCount(1);
+});
+
 it('promotes an account to default and demotes the previous default on setDefault', function (): void {
     $current = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->default()->create([
         'workspace_id' => $this->workspace->id,

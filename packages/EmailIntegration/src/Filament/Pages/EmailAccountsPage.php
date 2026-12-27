@@ -100,6 +100,12 @@ final class EmailAccountsPage extends Page
         return filament()->getTenant();
     }
 
+    /** @param array<string, mixed> $arguments */
+    protected function findAccount(array $arguments): ?ConnectedAccount
+    {
+        return $this->connectedAccounts->find((string) $arguments['account_id']);
+    }
+
     protected function afterAccountChanged(): void
     {
         $this->refreshAccounts();

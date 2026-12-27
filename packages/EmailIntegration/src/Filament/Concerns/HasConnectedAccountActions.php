@@ -86,10 +86,14 @@ trait HasConnectedAccountActions
             ->color('gray')
             ->size(Size::Small)
             ->visible(fn (array $arguments): bool => $this->findAccount($arguments) instanceof ConnectedAccount)
-            ->url(function (array $arguments): string {
-                $account = $this->findOwnedAccountOrFail($arguments);
+            ->url(function (array $arguments): ?string {
+                $account = $this->findAccount($arguments);
+                /** @var Workspace $workspace */
+                $workspace = filament()->getTenant();
 
-                return MailboxOAuthWorkspace::redirectUrl($account->provider->value, $account->workspace);
+                return $account instanceof ConnectedAccount
+                    ? MailboxOAuthWorkspace::redirectUrl($account->provider->value, $workspace)
+                    : null;
             }, true);
     }
 
