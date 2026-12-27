@@ -182,8 +182,9 @@
                                     </time>
                                 @endisset
                             </div>
-                            <input data-words wire:model.live.blur="{{ $binding }}.title" maxlength="255" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.title') }}"
-                                class="-mx-1.5 block h-8 text-ellipsis w-[calc(100%+0.75rem)] rounded-md border-0 bg-transparent px-1.5 text-base font-semibold text-gray-950 enabled:hover:bg-gray-950/5 focus:bg-transparent focus:ring-0 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500 dark:text-white dark:enabled:hover:bg-white/5" />
+                            <textarea data-words wire:model.live.blur="{{ $binding }}.title" rows="1" maxlength="255" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.title') }}"
+                                x-on:keydown.enter.prevent x-on:input="if ($el.value.includes('\n')) $el.value = $el.value.replace(/\s*\n\s*/g, ' ')"
+                                class="field-sizing-content -mx-1.5 block w-[calc(100%+0.75rem)] resize-none rounded-md border-0 bg-transparent px-1.5 py-1 text-base/6 font-semibold text-gray-950 enabled:hover:bg-gray-950/5 focus:bg-transparent focus:ring-0 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500 dark:text-white dark:enabled:hover:bg-white/5"></textarea>
                         </div>
                     </div>
                     <div class="px-4 sm:ps-15">
@@ -201,7 +202,7 @@
                             @endif
                         @else
                             @unless ($step->isUnattended() && blank($step->notes))
-                            <textarea wire:model="{{ $binding }}.notes" rows="2" maxlength="10000" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
+                            <textarea data-notes wire:model="{{ $binding }}.notes" rows="2" maxlength="10000" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
                                 class="field-sizing-content -mx-1.5 mb-2 block min-h-7 w-[calc(100%+0.75rem)] resize-none rounded-md border-0 bg-transparent px-1.5 py-1 text-sm placeholder:text-gray-500 enabled:hover:bg-gray-950/5 focus:bg-transparent focus:ring-0 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500 dark:placeholder:text-gray-400 dark:enabled:hover:bg-white/5"></textarea>
                             @endunless
                         @endif

@@ -76,13 +76,13 @@ it('keeps a renamed person in review when switching rows with unsaved notes', fu
         ->type('[data-add-record]', 'Alex')->assertMissing("[data-row='$lee->id']")->assertSeeIn('[data-plan]', 'Lee Park');
 
     $lee->update(['name' => 'Lee Martin']);
-    $page->type('[data-plan] textarea >> nth=0', 'Ask about the pilot')->click("[data-row='$alex->id']")
+    $page->type('[data-plan] [data-notes] >> nth=0', 'Ask about the pilot')->click("[data-row='$alex->id']")
         ->assertSeeIn('[data-plan]', 'Alex Kim')->assertDontSee('Lee Martin')
         ->click('[data-start]')->assertPresent("[data-target='$alex->id']");
 
     expect(Enrollment::pluck('target_id')->all())->toBe([$alex->id]);
     $page->assertSeeIn('.fi-no', 'Review the updated preview')->assertSeeIn('[data-plan]', 'Lee Martin')
-        ->assertValue('[data-plan] textarea >> nth=0', 'Ask about the pilot')->click('[data-start]')
+        ->assertValue('[data-plan] [data-notes] >> nth=0', 'Ask about the pilot')->click('[data-start]')
         ->assertMissing('dialog[open]')->assertSeeIn('[data-tab=recipients]', '2')
         ->assertSeeIn('[data-timeline]', 'Ask about the pilot')->assertNoJavaScriptErrors();
     expect(Enrollment::where('target_id', $lee->id)->sole()->protected_values['target'])->toBe('Lee Martin');
@@ -97,8 +97,8 @@ it('starts unchanged people on the first submission with notes pending on switch
         ->click('thead th.fi-ta-selection-cell .fi-ta-page-checkbox')->click('[data-enroll-bulk]')->assertSee('2 ready')
         ->click("[data-row='$lee->id']")->assertSeeIn('[data-plan]', 'Lee Park')
         ->type('[data-add-record]', 'Alex')->assertMissing("[data-row='$lee->id']")
-        ->type('[data-plan] textarea >> nth=0', 'Ask about the pilot')->click("[data-row='$alex->id']")
-        ->assertSeeIn('[data-plan]', 'Alex Kim')->type('[data-plan] textarea >> nth=0', 'Confirm the kickoff')
+        ->type('[data-plan] [data-notes] >> nth=0', 'Ask about the pilot')->click("[data-row='$alex->id']")
+        ->assertSeeIn('[data-plan]', 'Alex Kim')->type('[data-plan] [data-notes] >> nth=0', 'Confirm the kickoff')
         ->click('[data-start]')->assertMissing('dialog[open]')->assertSeeIn('[data-tab=recipients]', '2')
         ->assertSeeIn('[data-timeline]', 'Confirm the kickoff')->click("[data-target='$lee->id']")
         ->assertSeeIn('[data-timeline]', 'Ask about the pilot')->assertNoJavaScriptErrors();

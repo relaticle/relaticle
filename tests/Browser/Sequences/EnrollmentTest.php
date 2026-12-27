@@ -63,7 +63,7 @@ it('restores confirmed choices after a failed recipient, target or sequence chan
     $page = visitAs($this->user, "$this->path/notes?view=cards", 1440, 900)
         ->click('Confirm choices')->click('[data-enroll-record]')->select('[data-follow]', 'company:'.$companies[0]->id)
         ->select('[data-recipient]', $alice->id)->assertSee('1 ready')->assertSeeIn('dialog[open] aside', 'Alice')
-        ->type('[data-plan] textarea', 'Keep this note');
+        ->type('[data-plan] [data-notes]', 'Keep this note');
     $page->script('window.confirm = () => true');
     $page->script('window.online = window.fetch; void 0');
     $offline = 'window.fetch = () => Promise.reject(new TypeError("Offline")); void 0';
@@ -73,7 +73,7 @@ it('restores confirmed choices after a failed recipient, target or sequence chan
         $page->select("[data-$field]", $value)->assertSeeIn('.fi-no-notification', 'Check your connection and try again.')
             ->click('.fi-no-notification-close-btn')->assertMissing('.fi-no-notification')->script('window.fetch = window.online; void 0');
         $page->click('[data-retry]')->assertMissing('[data-retry]')->assertVisible('[data-start]')
-            ->assertSeeIn('dialog[open] aside', 'Alice')->assertValue('[data-plan] textarea', 'Keep this note');
+            ->assertSeeIn('dialog[open] aside', 'Alice')->assertValue('[data-plan] [data-notes]', 'Keep this note');
         $restored[$field] = $page->script("document.querySelector('[data-$field]').selectedOptions[0].textContent.trim()");
     }
     expect($restored)->toBe(['recipient' => 'Alice', 'follow' => 'Company · Northwind', 'choose-version' => 'Trial follow-up']);
@@ -119,13 +119,13 @@ it('keeps only the pending edit when typing during a row switch', function (): v
             return new Promise(resolve => window.finishSelection = () => resolve(original(input, init)));
         })(window.fetch);
         JS);
-    $page->click("[data-row='$lee->id']")->assertScript('!!window.finishSelection')->type('[data-plan] textarea', 'Check dates');
+    $page->click("[data-row='$lee->id']")->assertScript('!!window.finishSelection')->type('[data-plan] [data-notes]', 'Check dates');
     $page->script('window.finishSelection()');
-    $page->assertSeeIn('[data-plan]', 'Lee Park')->assertValue('[data-plan] textarea', '');
+    $page->assertSeeIn('[data-plan]', 'Lee Park')->assertValue('[data-plan] [data-notes]', '');
     expect($page->script("Alpine.\$data(document.querySelector('[data-plan]')).\$wire.rows['$alex->id'].overrides"))->toBe([
         $this->step => ['notes' => 'Check dates'],
     ]);
-    $page->click("[data-row='$alex->id']")->assertValue('[data-plan] textarea', 'Check dates')->assertValue('[data-words]', 'Check in')
+    $page->click("[data-row='$alex->id']")->assertValue('[data-plan] [data-notes]', 'Check dates')->assertValue('[data-words]', 'Check in')
         ->assertNoJavaScriptErrors();
 });
 
@@ -143,12 +143,12 @@ it('keeps unsaved wording, date and address per person on keyboard and pointer s
         ->click("[data-address='$alex->id']")->assertVisible('[data-option="kim@northwind.test"]')->keys("[data-address='$alex->id']", 'Escape')
         ->assertScript('document.activeElement.hasAttribute("data-address") && !!document.querySelector("dialog[open]")')
         ->click("[data-address='$alex->id']")->click('[data-option="kim@northwind.test"]')->assertSee('2 ready')
-        ->type('[data-words]', 'Alex only')->select('[data-first-wait] select', 'calendar')->type('[data-wait]', '3')->type('[data-plan] textarea', 'Ask about timing')
+        ->type('[data-words]', 'Alex only')->select('[data-first-wait] select', 'calendar')->type('[data-wait]', '3')->type('[data-plan] [data-notes]', 'Ask about timing')
         ->keys("[data-row='$lee->id']", 'Enter')->assertSeeIn('[data-plan]', 'Lee Park')
         ->assertValue('[data-words]', 'Check in')->assertValue('[data-wait]', '0')->type('[data-words]', 'Lee only')
         ->click("[data-row='$alex->id']")->assertSeeIn('[data-plan]', 'Alex Kim')
         ->type('[data-wait]', '')->assertVisible('[data-wait]')->type('[data-wait]', '3')
-        ->assertValue('[data-words]', 'Alex only')->assertValue('[data-wait]', '3')->assertValue('[data-plan] textarea', 'Ask about timing')
+        ->assertValue('[data-words]', 'Alex only')->assertValue('[data-wait]', '3')->assertValue('[data-plan] [data-notes]', 'Ask about timing')
         ->assertSeeIn("[data-address='$alex->id']", 'kim@northwind.test')
         ->click("[data-address='$alex->id']")->assertVisible('[data-option="kim@northwind.test"]')->keys("[data-address='$alex->id']", 'Escape')
         ->assertScript('document.activeElement.hasAttribute("data-address") && !!document.querySelector("dialog[open]")')
@@ -182,8 +182,10 @@ it('previews the publication on a phone without touching the editor draft', func
     visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 390, 844)
         ->click('[data-enroll-version]')->assertVisible('[data-choose-version]')->assertFocused('#enrollment-heading')->type('[data-add-record]', 'Northwind')->click("[data-result='$company->id']")
         ->click("[data-row='$company->id']")->assertVisible('[data-plan-name]')->assertSeeIn('[data-plan-name]', 'Northwind')->assertFocused('[data-back-records]')->assertVisible('[data-plan]')->assertValue('[data-words]', 'Check in')
-        ->select('[data-recipient]', $person->id)->assertSee('1 ready')->type('[data-words]', 'Changed')
-        ->click('[data-back-records]')->assertMissing('[data-plan-name]')->click("[data-row='$company->id']")->assertValue('[data-words]', 'Changed')
+        ->select('[data-recipient]', $person->id)->assertSee('1 ready')->type('[data-words]', "Write down what was agreed\nand who signs the plan this year")
+        ->assertValue('[data-words]', 'Write down what was agreed and who signs the plan this year')->keys('[data-words]', 'Enter')
+        ->assertScript('(({ scrollWidth, clientWidth, scrollHeight, clientHeight }) => scrollWidth <= clientWidth && scrollHeight <= clientHeight)(document.querySelector("[data-words]"))')
+        ->click('[data-back-records]')->assertMissing('[data-plan-name]')->click("[data-row='$company->id']")->assertValue('[data-words]', 'Write down what was agreed and who signs the plan this year')
         ->assertAttribute("[data-row='$company->id']", 'aria-current', 'true')->assertAttributeMissing("[data-row='$company->id']", 'aria-pressed')
         ->assertScript('(window.confirm = () => window.leaves ?? false)()', false)->click('[data-cancel-enrollment]')->assertVisible('dialog[open]')
         ->assertScript('window.leaves = true')->assertScript('document.documentElement.scrollWidth', 390)->assertScript('document.querySelector("dialog[open]").scrollWidth <= 390')
