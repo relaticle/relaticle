@@ -150,6 +150,43 @@ it('keeps the newest results when an older search answers late', function (): vo
         ->assertMissing(commandRow($this->goodwill));
 });
 
+it('shows a spinner instead of the previous record while the side panel loads slowly', function (): void {
+    $page = openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'goo')
+        ->assertSeeIn('[data-command-preview]', 'Goodwill')
+        ->assertMissing('[data-command-preview-loading]');
+
+    $page->script(<<<'JS'
+        (() => {
+            const send = window.fetch;
+            window.fetch = async (url, options) => {
+                const reply = await send(url, options);
+                if (String(options?.body).includes('"method":"preview"')) {
+                    await new Promise((resolve) => { window.releasePreview = resolve });
+                }
+                return reply;
+            };
+        })()
+    JS);
+
+    $page->click(commandRow($this->google))
+        ->assertVisible('[data-command-preview-loading]')
+        ->assertScript('document.querySelector("[data-command-preview]").innerText.trim() === ""')
+        ->click(commandRow($this->goodwill).':not([aria-selected="true"])')
+        ->assertMissing('[data-command-preview-loading]')
+        ->assertSeeIn('[data-command-preview]', 'Goodwill')
+        ->keys(COMMAND_INPUT, 'ArrowDown')
+        ->assertVisible('[data-command-preview-loading]')
+        ->assertScript('typeof window.releasePreview === "function"');
+
+    $page->script('window.releasePreview()');
+
+    $page->assertSeeIn('[data-command-preview]', 'Google')
+        ->assertMissing('[data-command-preview-loading]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('says a search failed and offers to try again', function (): void {
     $page = openCompaniesPage()->keys('.fi-body', '/')->assertVisible(commandRow($this->google));
     $page->script('window.realFetch = window.fetch; window.fetch = async () => { throw new TypeError("Failed to fetch") }; true');

@@ -38,6 +38,7 @@ Design and implementation in one place. Issue: #1503. Pull request: #1507. The l
 - A note's text takes the full width, without a label
 - A meeting shows its time, the member's reply and its guests
 - A command shows no side panel
+- A panel that takes longer than 300 ms to load shows a spinner in place of the previous record
 - The first row starts highlighted. Hovering a row changes nothing in the panel. A click highlights a row and shows its panel, and a click on the highlighted row opens it. A command runs on the first click, and so does any row where the window is too narrow for the panel. ⌘-click opens a record in a new tab at once
 
 ### Quick actions

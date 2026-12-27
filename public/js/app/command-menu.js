@@ -2,6 +2,7 @@
 ;(() => {
     const SEARCH_DELAY = 200
     const PREVIEW_DELAY = 100
+    const SPINNER_DELAY = 300
 
     const normalize = (text) =>
         String(text ?? '')
@@ -35,9 +36,11 @@
             highlighted: null,
             preview: '',
             previews: {},
+            isPreviewSlow: false,
             request: 0,
             searchTimer: null,
             previewTimer: null,
+            spinnerTimer: null,
 
             init() {
                 wire = this.$wire
@@ -54,6 +57,7 @@
                 interceptors.forEach((release) => release())
                 clearTimeout(this.searchTimer)
                 clearTimeout(this.previewTimer)
+                clearTimeout(this.spinnerTimer)
             },
 
             get text() {
@@ -463,6 +467,7 @@
                 const row = this.active
 
                 clearTimeout(this.previewTimer)
+                this.stopSpinner()
 
                 if (!row?.kind) {
                     return
@@ -474,6 +479,9 @@
                     return
                 }
 
+                // A quick answer replaces the panel directly, so the spinner does not flash on every row.
+                this.spinnerTimer = setTimeout(() => (this.isPreviewSlow = true), SPINNER_DELAY)
+
                 this.previewTimer = setTimeout(async () => {
                     const html = await wire.preview(row.type, row.id).catch(() => null)
 
@@ -481,8 +489,14 @@
 
                     if (this.activeKey === row.key) {
                         this.preview = this.previews[row.key]
+                        this.stopSpinner()
                     }
                 }, PREVIEW_DELAY)
+            },
+
+            stopSpinner() {
+                clearTimeout(this.spinnerTimer)
+                this.isPreviewSlow = false
             },
 
             // The first click shows a row's side panel and the next one opens it. Below 48rem the panel is hidden.
