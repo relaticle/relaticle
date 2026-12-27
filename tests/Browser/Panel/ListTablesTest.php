@@ -324,6 +324,26 @@ it('shortens a long company name before the status beside it on a narrow phone',
         ->assertNoJavaScriptErrors();
 });
 
+it('gives a stage with no second field beside it the whole line on a narrow phone', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $opportunity = Opportunity::factory()->recycle([$user, $workspace])->create();
+
+    TenantContextService::setTenantId($workspace->getKey());
+    $fields = CustomAttribute::query()->with('options')->forEntity(Opportunity::class)->get()->keyBy('code');
+    $stage = $fields[OpportunityField::STAGE->value];
+    $opportunity->saveCustomAttributeValue($stage, $stage->options->firstWhere('name', 'Proposal/Price Quote')->getKey());
+    $opportunity->saveCustomAttributeValue($fields[OpportunityField::AMOUNT->value], 19800);
+    TenantContextService::setTenantId(null);
+
+    visitAs($user, "/app/{$workspace->slug}/opportunities?view=all", 320, 568)
+        ->assertVisible('.fi-ta-row')
+        ->assertScript('((badge) => badge.scrollWidth - badge.clientWidth)(document.querySelector(\'.fi-ta-row [class~="fi-ta-cell-custom-attributes.stage"] .fi-badge\'))', 0)
+        ->assertNoJavaScriptErrors();
+});
+
 it('shortens a long member name before the event beside it in the phone activity log', function (): void {
     $this->withVite();
 

@@ -147,7 +147,7 @@
 
         /* The Activity log: a long member name gives way to the event after it, as in the main lists. */
         &:has(> td.fi-ta-cell-event) {
-            @apply grid-cols-[minmax(0,max-content)_minmax(2rem,auto)_max-content];
+            @apply grid-cols-[minmax(0,max-content)_auto_max-content];
 
             & > td[data-phone-line] {
                 @apply contain-inline-size;
