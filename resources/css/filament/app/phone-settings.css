@@ -145,6 +145,15 @@
     .fi-page-has-sub-navigation .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title]) {
         @apply grid-cols-[fit-content(60%)_minmax(0,1fr)_auto_auto];
 
+        /* The Activity log: a long member name gives way to the event after it, as in the main lists. */
+        &:has(> td.fi-ta-cell-event) {
+            @apply grid-cols-[minmax(0,max-content)_minmax(2rem,auto)_max-content];
+
+            & > td[data-phone-line] {
+                @apply contain-inline-size;
+            }
+        }
+
         & > td[data-column-title] {
             @apply col-span-2;
         }
@@ -168,7 +177,8 @@
                 @apply w-full;
             }
 
-            & .fi-ta-text {
+            /* One value alone stays a block, because a flex box cannot end it with an ellipsis. */
+            & .fi-ta-text:not(.fi-ta-text-item) {
                 @apply flex! w-full flex-row! gap-x-1 p-0;
 
                 & > ul {

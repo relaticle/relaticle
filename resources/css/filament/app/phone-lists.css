@@ -108,9 +108,9 @@
                 @apply hidden;
             }
 
-            /* A flex box centres its text and cannot end it with an ellipsis. */
+            /* A flex box centres its text and cannot end it with an ellipsis. The tight tracking clips a last "t" without 1px of room. */
             & .fi-badge {
-                @apply inline-block max-w-full bg-transparent p-0 align-middle font-normal ring-0;
+                @apply inline-block max-w-full bg-transparent p-0 pe-px align-middle font-normal ring-0;
 
                 & > .fi-icon {
                     @apply inline-block align-text-bottom;
