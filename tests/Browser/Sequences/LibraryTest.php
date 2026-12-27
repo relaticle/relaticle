@@ -5,7 +5,10 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Models\People;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\Sequences;
@@ -398,5 +401,22 @@ it('opens the menu of a card and the people to share with as sheets nothing draw
         ->assertScript($covered('[data-add-person-panel]'))
         ->click("[data-person=\"{$member->getKey()}\"]")
         ->assertVisible("[data-shared-with=\"{$member->getKey()}\"]")
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows a reader every step whole on a small phone', function (): void {
+    $member = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $file = EmailAttachment::composeImagesDirectory((string) $this->workspace->getKey()).'/plans.pdf';
+    Storage::fake(EmailAttachment::disk())->put($file, 'Plans');
+    $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up', 'steps' => [
+        ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send the plans', 'subject' => 'The plans', 'body' => '<p>Here they are.</p>',
+            'attachments' => [['path' => $file, 'name' => 'All yearly plans for the northern region 2027.pdf', 'size' => 5]]],
+        ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call about the plans', 'gap' => 2],
+    ]], 0);
+    $sequence->update(['access' => SequenceAccess::View]);
+
+    visitAs($member, $this->path.'/'.$sequence->id, 320, 568)->assertSee('Call about the plans')
+        ->assertScript('[...document.querySelectorAll("[data-read-step]")].every((step) => step.getBoundingClientRect().right <= innerWidth)')
         ->assertNoJavaScriptErrors();
 });

@@ -60,6 +60,7 @@ return [
     'view_only' => 'Puede ver esta secuencia. Solo quienes pueden editarla cambian sus pasos.',
     'enroll_only' => 'Puede inscribir a personas y gestionar sus propias inscripciones. Solo quienes pueden editar la secuencia cambian sus pasos.',
     'no_steps' => 'Todavía no hay pasos',
+    'overdue_ask' => 'Esperar hasta que esté hecho u omitido',
     'hidden_name' => 'Una secuencia que no puede abrir',
     'ended_heading' => 'Su plan ya no incluye secuencias',
     'ended_body' => 'Aún puede ver quién está en una secuencia y detenerla para esas personas. No empieza nada nuevo ni se envía nada.',

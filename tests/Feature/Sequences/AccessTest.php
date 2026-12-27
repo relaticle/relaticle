@@ -120,6 +120,34 @@ it('opens a sequence to read for someone who cannot edit it', function (Sequence
     livewire(SequenceEditor::class, ['sequenceId' => $this->sequence->id])->assertForbidden();
 })->with(['view' => [SequenceAccess::View, false], 'enroll' => [SequenceAccess::Enroll, true]]);
 
+it('tells a reader how records enter, how long each step waits and what happens to a late one', function (): void {
+    ($this->publish)([
+        ['id' => $this->manual, 'kind' => 'email', 'title' => 'Send the offer', 'subject' => 'Your offer', 'body' => '<p>Here is the offer.</p>', 'notes' => 'Check the price first', 'policy' => 'ask'],
+        ['id' => $this->auto, 'kind' => 'task', 'title' => 'Check the answer', 'gap' => 2, 'unit' => 'business', 'assignee_id' => $this->owner->id],
+    ], ['trigger' => ['entity' => 'people', 'event' => 'created']]);
+    $this->sequence->update(['access' => SequenceAccess::View]);
+    ($this->as)(($this->member)(WorkspaceRole::Member, 'Mia Member'));
+
+    $this->get(EditSequence::getUrl(['sequenceId' => $this->sequence->id]))->assertOk()->assertSeeTextInOrder([
+        'When a person is created', 'Set up, off', 'Step 1 starts', 'right away',
+        'Send the offer', 'Your offer', 'Here is the offer.', 'Instructions', 'Check the price first', 'Remind a person', 'Enrollment owner', 'Wait until it is done or skipped',
+        'Wait', '2 business days', 'Check the answer', $this->owner->name, 'Close it after 14 days',
+    ])->assertDontSeeText('Ask me');
+});
+
+it('tells a reader which parts of a draft are still empty', function (): void {
+    $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => [
+        ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send the offer', 'mode' => 'draft'],
+        ['id' => (string) Str::ulid(), 'kind' => 'note', 'title' => 'Log the offer'],
+        ['id' => (string) Str::ulid(), 'kind' => 'update', 'title' => 'Update the company', 'entity' => 'company'],
+    ]], 0);
+    $this->sequence->update(['access' => SequenceAccess::View]);
+    ($this->as)(($this->member)(WorkspaceRole::Member, 'Mia Member'));
+
+    $this->get(EditSequence::getUrl(['sequenceId' => $this->sequence->id]))->assertOk()
+        ->assertSeeTextInOrder(['Enrolled by hand', 'No subject yet', 'No message yet', 'No text yet', 'Changes the company', 'No field to change yet']);
+});
+
 it('closes an open sequence when its reader loses access', function (): void {
     ($this->publish)($this->manualSteps);
     $member = ($this->member)(WorkspaceRole::Member, 'Mia Member');

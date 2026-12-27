@@ -15,6 +15,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\EntryQuery;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\VariableValuesQuery;
 
@@ -108,6 +109,7 @@ final class EditSequence extends Page
             'enrolls' => $user->can('enroll', $sequence),
             'ended' => Sequences::planEnded() ? Sequences::subscription($user) : null,
             'definition' => $definition,
+            'entry' => resolve(EntryQuery::class)->state($user, $sequence)['state'],
             'members' => User::query()->memberOf($workspace)->pluck('name', 'id'),
             'variables' => resolve(VariableValuesQuery::class)->catalog($workspace, $definition->steps),
             'writes' => array_map(static fn (Step $step): array => $changes->listed($workspace->id, $step, $definition->timezone), array_column($written, null, 'id')),

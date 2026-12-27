@@ -103,7 +103,7 @@ final readonly class RecordChangesQuery
         return $inputs;
     }
 
-    /** @return list<array{key: string, label: string, text: ?string}> */
+    /** @return list<array{key: string, label: string, text: ?string, gone: bool}> */
     public function listed(string $workspaceId, Step $step, string $zone): array
     {
         $fields = $step->entity === null ? collect() : $this->fields($workspaceId, $step->entity);
@@ -113,7 +113,7 @@ final readonly class RecordChangesQuery
 
             return [
                 'key' => $key, 'label' => $key === 'name' ? (string) __('sequences::record.name') : ($field->name ?? Str::after($key, 'custom_attributes.')),
-                'text' => $this->proposed($step, $field, $key, $zone)['text'],
+                'text' => $this->proposed($step, $field, $key, $zone)['text'], 'gone' => $key !== 'name' && ! $field instanceof CustomAttribute,
             ];
         }, $step->changedFields());
     }

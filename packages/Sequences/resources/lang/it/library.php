@@ -60,6 +60,7 @@ return [
     'view_only' => 'Puoi vedere questa sequenza. Solo chi può modificarla ne cambia i passaggi.',
     'enroll_only' => 'Puoi iscrivere persone e gestire le tue iscrizioni. Solo chi può modificare la sequenza ne cambia i passaggi.',
     'no_steps' => 'Nessun passaggio per ora',
+    'overdue_ask' => 'Attendi che sia fatto o saltato',
     'hidden_name' => 'Una sequenza che non puoi aprire',
     'ended_heading' => 'Il tuo piano non include più le sequenze',
     'ended_body' => 'Puoi ancora vedere chi è in una sequenza e interromperla per quelle persone. Non parte nulla di nuovo e non viene inviato nulla.',

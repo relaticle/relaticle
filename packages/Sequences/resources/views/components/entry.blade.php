@@ -30,9 +30,7 @@
             @if ($publishedTrigger || $incomplete || $version && $rule != $published)
                 <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1" x-bind:hidden="expanded && !preview">
                     @if ($publishedTrigger)
-                        <x-filament::badge size="sm" :color="match (true) { $held => 'warning', in_array($state, [Trigger::REVIEW, Trigger::AUTOMATIC], true) => 'success', default => 'gray' }">
-                            {{ __($state === Trigger::REVIEW ? 'sequences::trigger.review' : 'sequences::trigger.state_'.$state) }}
-                        </x-filament::badge>
+                        <x-sequences::entry-state :$state />
                     @endif
                     @if ($incomplete)
                         <span class="text-xs text-warning-700 dark:text-warning-400">{{ __('sequences::trigger.needs_value') }}</span>

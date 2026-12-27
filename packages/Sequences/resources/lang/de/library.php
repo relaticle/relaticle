@@ -60,6 +60,7 @@ return [
     'view_only' => 'Sie können diese Sequenz ansehen. Ihre Schritte ändern nur Personen, die sie bearbeiten dürfen.',
     'enroll_only' => 'Sie können Personen aufnehmen und Ihre eigenen Aufnahmen verwalten. Die Schritte ändern nur Personen, die die Sequenz bearbeiten dürfen.',
     'no_steps' => 'Noch keine Schritte',
+    'overdue_ask' => 'Warten, bis er erledigt oder übersprungen ist',
     'hidden_name' => 'Eine Sequenz, die Sie nicht öffnen können',
     'ended_heading' => 'Ihr Tarif enthält keine Sequenzen mehr',
     'ended_body' => 'Sie sehen weiterhin, wer in einer Sequenz ist, und können Aufnahmen stoppen. Es beginnt nichts Neues, und es wird nichts gesendet.',

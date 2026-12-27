@@ -60,6 +60,7 @@ return [
     'view_only' => 'Vous pouvez consulter cette séquence. Seules les personnes qui peuvent la modifier changent ses étapes.',
     'enroll_only' => 'Vous pouvez inscrire des personnes et gérer vos propres inscriptions. Seules les personnes qui peuvent modifier la séquence changent ses étapes.',
     'no_steps' => 'Aucune étape pour l’instant',
+    'overdue_ask' => 'Attendre qu’elle soit terminée ou passée',
     'hidden_name' => 'Une séquence que vous ne pouvez pas ouvrir',
     'ended_heading' => 'Votre offre n’inclut plus les séquences',
     'ended_body' => 'Vous pouvez toujours voir qui est dans une séquence et arrêter ces personnes. Rien de nouveau ne démarre et rien n’est envoyé.',

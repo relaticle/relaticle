@@ -64,7 +64,7 @@
                         </x-filament::input.wrapper>
                         @break
                     @case('gone')
-                        <span class="flex-1 text-danger-600 dark:text-danger-400">{{ __('sequences::record.field_gone') }}</span>
+                        <span class="flex-1 text-danger-600 dark:text-danger-400">{{ __('sequences::record.field_gone') }} {{ __('sequences::record.field_remove') }}</span>
                         @break
                     @default
                         <x-filament::input.wrapper class="{{ $control }}">
@@ -95,12 +95,5 @@
     @error("steps.$index.changes")<p role="alert" class="mt-1 text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
 </div>
 <div hidden x-bind:hidden="!preview" data-read-changes="{{ $id }}" wire:key="read-changes-{{ $id }}" class="space-y-1 py-3 pointer-coarse:text-base">
-    <p class="sequence-hint">{{ __('sequences::record.terms_change_'.$step['entity']) }}</p>
-    <x-sequences::changes :changes="array_intersect_key($chosen, $inputs)" />
-    @foreach (array_diff_key($chosen, $inputs) as $write)
-        <p class="wrap-anywhere text-danger-600 dark:text-danger-400">{{ $write['label'] }}: {{ __('sequences::record.field_gone') }}</p>
-    @endforeach
-    @if ($chosen === [])
-        <p class="text-gray-500 dark:text-gray-400">{{ __('sequences::record.changes_missing') }}</p>
-    @endif
+    <x-sequences::read-changes :entity="$step['entity']" :changes="$chosen" />
 </div>

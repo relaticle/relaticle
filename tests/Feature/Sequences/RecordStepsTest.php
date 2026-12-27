@@ -30,7 +30,9 @@ use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\RunDueStep;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Execution\Models\RunEvent;
+use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
@@ -387,12 +389,15 @@ it('holds the run and writes nothing when a value can no longer be written', fun
     'its field was turned off' => [fn (CustomAttribute $field) => $field->forceFill(['active' => false])->save()],
 ]);
 
-it('names a field that was turned off when the steps are read in the editor', function (): void {
+it('names a field that was turned off to an editor and to a reader', function (): void {
     $field = ($this->field)('Tier', 'select', ['Gold', 'Bronze']);
     ($this->publish)([($this->raise)(['custom_attributes' => ['quote' => 150, 'tier' => (string) $field->options->firstWhere('name', 'Bronze')->id]])]);
     $field->forceFill(['active' => false])->save();
 
     ($this->editor)()->assertSeeText('tier: '.__('sequences::record.field_gone'));
+    $this->sequence->update(['access' => SequenceAccess::View]);
+    ($this->as)(($this->member)(WorkspaceRole::Member, 'Mia Member'));
+    livewire(EditSequence::class, ['sequenceId' => $this->sequence->id])->assertSeeText('tier: '.__('sequences::record.field_gone'));
 });
 
 it('lets a record step that can no longer run be skipped', function (): void {

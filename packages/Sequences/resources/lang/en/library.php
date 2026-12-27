@@ -60,6 +60,7 @@ return [
     'view_only' => 'You can view this sequence. Only people who can edit it change its steps.',
     'enroll_only' => 'You can enroll people and manage the ones you enrolled. Only people who can edit it change its steps.',
     'no_steps' => 'No steps yet',
+    'overdue_ask' => 'Wait until it is done or skipped',
     'hidden_name' => 'A sequence you cannot open',
     'ended_heading' => 'Your plan no longer includes sequences',
     'ended_body' => 'You can still see who is in a sequence and stop them. Nothing new starts and nothing is sent.',
