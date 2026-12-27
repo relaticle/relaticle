@@ -309,7 +309,8 @@ it('applies the optional initial_days cap as a receivedDateTime filter', functio
     resolve(MicrosoftGraphServiceFactory::class)->make(makeAzureAccount())->initialBackfill(90);
 
     Http::assertSent(fn (Request $r): bool => str_contains((string) $r->url(), '/inbox-folder-id/messages/delta')
-        && str_contains(urldecode((string) $r->url()), 'receivedDateTime ge'));
+        && $r->data()['$select'] === 'id,isRead'
+        && str_starts_with($r->data()['$filter'], 'receivedDateTime ge '));
 });
 
 it('applies the same receivedDateTime filter when the next folder backfill starts', function (): void {
