@@ -330,6 +330,7 @@ it('marks a repetition whose turn failed or never ran as errored on its result l
     expect(array_column(reportResultLines(), 'errored'))->toBe([false, true, true]);
 });
 
+/** @param  list<array<string, mixed>>  $lines */
 function writeRunFixture(string $name, array $lines, string $suffix = ''): string
 {
     $directory = (string) EvalReport::$directory.'/'.$name;
@@ -571,6 +572,7 @@ it('keeps the runner and the retry count when an envelope is rebuilt', function 
         ->and(TurnEnvelope::failed('boom')->runner)->toBe('api');
 });
 
+/** @param  list<array<string, mixed>>  $lines */
 function runnerFixture(string $name, string $runner, array $lines): string
 {
     return writeRunFixture($name, array_map(fn (array $line): array => $line + ['runner' => $runner], $lines));

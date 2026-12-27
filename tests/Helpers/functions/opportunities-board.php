@@ -53,6 +53,7 @@ function freshOpportunitiesBoard(): Testable
     return livewire(OpportunitiesBoard::class);
 }
 
+/** @param  list<string>  $options */
 function opportunitySelectField(object $test, string $name, array $options): CustomAttribute
 {
     return resolve(CreateCustomAttribute::class)->execute($test->user, ['name' => $name, 'type' => 'select', 'entity_type' => 'opportunity', 'options' => array_map(fn (string $option): array => ['name' => $option], $options)]);

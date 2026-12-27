@@ -671,6 +671,7 @@ function startFakeClaude(string ...$tools): ClaudeCodeProcess
     ], $tools));
 }
 
+/** @param  list<array{string, string, array<string, mixed>}>  $calls */
 function toolMessage(string $id, array $calls, ?string $text = null): array
 {
     return ['do' => 'message', 'id' => $id, 'stop' => 'tool_use', 'blocks' => [

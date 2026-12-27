@@ -1492,7 +1492,7 @@ function retriedProposalTurn(string $tool, array $input, int $extraTurns = 0): a
     return ['user' => $user, 'conversationId' => $conversationId, 'turnId' => $turnId, 'job' => $job, 'credits' => $credits];
 }
 
-/** @return list<array<string, mixed>> */
+/** @param  array<string, mixed>  $turn */
 function decideRetriedProposal(array $turn, string $decision): void
 {
     test()->actingAs($turn['user']);

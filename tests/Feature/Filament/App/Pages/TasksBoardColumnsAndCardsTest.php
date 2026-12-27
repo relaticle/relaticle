@@ -63,6 +63,7 @@ beforeEach(function (): void {
         ->first();
 });
 
+/** @param  list<string>  $options */
 function taskSelectField(object $test, string $name, array $options, string $type = 'select'): CustomAttribute
 {
     return resolve(CreateCustomAttribute::class)->execute($test->user, ['name' => $name, 'type' => $type, 'entity_type' => 'task', 'options' => array_map(fn (string $option): array => ['name' => $option], $options)]);
