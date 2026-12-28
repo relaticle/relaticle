@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
+use App\Http\Controllers\CompanyAttributeController;
+use App\Http\Controllers\CompanyExportController;
 use App\Http\Controllers\CompanyFavoriteController;
 use App\Http\Controllers\CompanyFilterOptionController;
 use App\Http\Controllers\CompanyLinkController;
@@ -32,6 +34,9 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
     Route::delete('views/{view}', [CompanyViewController::class, 'destroy'])->name('views.destroy');
     Route::post('views/{view}/copy', [CompanyViewCopyController::class, 'store'])->name('views.copy');
     Route::post('records/{change}', [CompanyRecordsController::class, 'update'])->name('records.update')->whereIn('change', CompanyRecordsController::CHANGES);
+    Route::post('attributes', [CompanyAttributeController::class, 'store'])->name('attributes.store');
+    Route::get('export', [CompanyExportController::class, 'create'])->name('export.create');
+    Route::post('export', [CompanyExportController::class, 'store'])->name('export.store');
     Route::post('images', [RecordImageController::class, 'store'])->name('forms.images')->middleware('throttle:60,1');
     Route::get('options', [RecordOptionController::class, 'index'])->name('forms.options');
     Route::get('conflicts/{attribute}', [RecordLinkConflictController::class, 'show'])->name('forms.conflicts');

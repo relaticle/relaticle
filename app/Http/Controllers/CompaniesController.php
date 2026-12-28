@@ -33,6 +33,7 @@ use Inertia\Response;
 use Inertia\Support\Header;
 use Laravel\Pennant\Feature;
 use Relaticle\CustomAttributes\CustomAttributesPlugin;
+use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
 
@@ -79,6 +80,7 @@ final readonly class CompaniesController
             ],
             'bulk' => fn (): array => $this->props->bulkActions($user),
             'attributeTypes' => fn (): array => $this->props->attributeTypes($user, $workspace),
+            'attributeTargets' => Entities::getLookupOptions(...),
             'urls' => [
                 'list' => CompanyResource::getUrl(),
                 'import' => ImportCompanies::getUrl(),
@@ -90,6 +92,8 @@ final readonly class CompaniesController
                 ...$this->strings('filament/panel.tables'),
                 'phone' => $this->strings('filament/panel.phone'),
                 'company' => $this->strings('filament/resources/company'),
+                'export' => $this->strings('filament-actions::export.modal'),
+                'no_columns' => $this->strings('filament-actions::export.notifications.no_columns'),
                 'ui' => $this->props->interfaceStrings(),
                 'form' => $this->form->interfaceStrings(),
             ],

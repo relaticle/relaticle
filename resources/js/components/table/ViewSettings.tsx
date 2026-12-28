@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight, EllipsisVertical, EyeOff, GripVertical, Pin, Plus, SlidersHorizontal, Tag } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { openDialog } from '../../lib/dialogs';
+import { openNewAttribute } from '../../lib/new-attribute';
 import { useDragOrder } from '../../lib/drag-order';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
@@ -27,7 +27,7 @@ export function ViewSettings({ table, isOpen, onToggle, onClose, onBack, onLabel
 
     const create = () => {
         close();
-        openDialog('createTableAttribute');
+        openNewAttribute();
     };
 
     const leaveAdding = () => {

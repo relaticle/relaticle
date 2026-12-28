@@ -1,7 +1,7 @@
 import { ChevronLeft, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { openDialog } from '../../lib/dialogs';
+import { openNewAttribute } from '../../lib/new-attribute';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
 import { Popover } from '../Popover';
@@ -88,7 +88,7 @@ function AttributeTypes({ types, onBack, onDone }: { types: AttributeType[]; onB
                             aria-label={t('views.create_attribute_type', { type: label })}
                             onClick={() => {
                                 onDone();
-                                openDialog('createTableAttribute', { type });
+                                openNewAttribute(type);
                             }}
                         >
                             <span className="flex items-center gap-2">

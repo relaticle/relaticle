@@ -7,7 +7,9 @@ import { Questions } from '../../components/Questions';
 import { PageHeading } from '../../components/PageHeading';
 import { Popover } from '../../components/Popover';
 import { DataTable } from '../../components/table/DataTable';
+import { ExportDialog } from '../../components/table/ExportDialog';
 import { FilterBar } from '../../components/table/FilterBar';
+import { NewAttribute } from '../../components/table/NewAttribute';
 import { usePanels } from '../../components/table/open-panel';
 import type { Column } from '../../components/table/types';
 import { useCompaniesTable, type CompaniesTable } from '../../components/table/useCompaniesTable';
@@ -15,7 +17,7 @@ import { ViewSettings } from '../../components/table/ViewSettings';
 import { useSelection } from '../../components/table/useSelection';
 import { BUILT_IN, ViewSwitcher } from '../../components/table/ViewSwitcher';
 import { Button, MenuButton, MenuItem } from '../../components/ui';
-import { openDialog } from '../../lib/dialogs';
+import { openExport } from '../../lib/export';
 import { openForm } from '../../lib/record-form';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
@@ -91,7 +93,7 @@ export default function Index() {
                                                         icon={Download}
                                                         onClick={() => {
                                                             panels.close('transfer');
-                                                            openDialog('export');
+                                                            openExport();
                                                         }}
                                                     >
                                                         {t('company.pages.list.actions.export.label')}
@@ -122,6 +124,8 @@ export default function Index() {
                 </div>
             </div>
             <Questions />
+            {table.page.attributeTypes.length > 0 && <NewAttribute table={table} />}
+            {can.export && <ExportDialog url={urls.list} />}
             <RecordForm url={urls.list} onSaved={() => table.read()} />
             {labelling && (
                 <LabelDialog

@@ -8,24 +8,29 @@ use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Http\Controllers\CompaniesController;
+use App\Http\Controllers\CompanyAttributeController;
+use App\Http\Controllers\CompanyExportController;
 use App\Http\Controllers\CompanyFavoriteController;
 use App\Http\Controllers\CompanyRecordsController;
 use App\Http\Middleware\ServeReactCompanies;
 use App\Models\Company;
+use App\Models\Export;
 use App\Models\Favorite;
 use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
 use App\Services\Companies\CompanyRecordProps;
 use App\Support\CurrentWorkspace;
+use Filament\Actions\ExportAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(CompaniesController::class, CompanyFavoriteController::class, CompanyRecordsController::class, CompanyRecordProps::class, ServeReactCompanies::class, ReactCompanies::class);
+mutates(CompaniesController::class, CompanyAttributeController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyRecordsController::class, CompanyRecordProps::class, ServeReactCompanies::class, ReactCompanies::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -264,12 +269,93 @@ it('restores the free companies and names the one whose domain was taken', funct
         ->and($blocked->fresh()->trashed())->toBeTrue();
 });
 
+it('exports the companies the list shows, with the columns and labels the reader picked', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    Storage::fake('local');
+    [$globex, $acme] = [
+        Company::factory()->for($this->workspace)->create(['name' => 'Globex']),
+        Company::factory()->for($this->workspace)->create(['name' => 'Acme']),
+    ];
+    Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create(['name' => 'Globex']);
+    $rows = function (): array {
+        $export = Export::query()->latest('id')->firstOrFail();
+        $csv = collect(Storage::disk('local')->files($export->getFileDirectory()))->filter(fn (string $file): bool => str_ends_with($file, '.csv'))->sort();
+
+        return $csv->sortByDesc(fn (string $file): bool => str_ends_with($file, 'headers.csv'))->flatMap(fn (string $file): array => explode("\n", trim(Storage::disk('local')->get($file), "\u{FEFF}\n")))->values()->all();
+    };
+    $columns = [['name' => 'name', 'label' => 'Account'], ['name' => 'id', 'label' => 'ID']];
+
+    expect(array_column($this->getJson("{$this->url}/export")->assertOk()->json(), 'label'))->toContain('Company Name', 'Domains');
+
+    $filter = http_build_query(['filters' => ['conditions' => ['rules' => [['field' => 'name', 'condition' => 'contains', 'value' => 'glo']]]]]);
+    $this->postJson("{$this->url}/export?{$filter}", ['columns' => $columns])->assertOk();
+    expect($rows())->toBe(['ID,Account', "{$globex->id},Globex"]);
+
+    $this->postJson("{$this->url}/export", ['columns' => $columns, 'ids' => [$acme->id]])->assertOk();
+    expect($rows())->toBe(['ID,Account', "{$acme->id},Acme"]);
+
+    $this->postJson("{$this->url}/export", ['columns' => [['name' => 'secret', 'label' => 'Secret']]])->assertJsonValidationErrors('columns.0.name');
+    $this->postJson("{$this->url}/export", ['columns' => []])->assertJsonValidationErrors('columns');
+});
+
+it('says an export has started when a worker runs it', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('queue.default', 'redis');
+    ExportAction::fake();
+    Company::factory()->for($this->workspace)->count(2)->create();
+
+    $this->postJson("{$this->url}/export", ['columns' => [['name' => 'name', 'label' => 'Name']]])->assertOk()
+        ->assertJsonPath('status', 'success')
+        ->assertJsonPath('title', 'Export started');
+
+    expect(Export::query()->sole())->total_rows->toBe(2)->workspace_id->toBe($this->workspace->getKey());
+});
+
+it('keeps the export from a member who may not take data out', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+
+    $this->actingAs($viewer)->getJson("{$this->url}/export")->assertForbidden();
+    $this->postJson("{$this->url}/export", ['columns' => [['name' => 'name', 'label' => 'Name']]])->assertForbidden();
+
+    expect(Export::query()->count())->toBe(0);
+});
+
+it('creates an attribute for companies and shows its column', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $create = fn (array $data): TestResponse => $this->postJson("{$this->url}/attributes", $data);
+
+    $create(['name' => 'Tier', 'type' => 'select', 'options' => [['name' => 'Gold'], ['name' => 'Silver']], 'entity_type' => 'people'])->assertOk()
+        ->assertJsonPath('title', 'Tier added to this view');
+
+    $tier = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'tier');
+    $column = collect($this->get($this->url)->inertiaProps('table.columns'))->firstWhere('attribute', $tier->getKey());
+    expect($tier->options()->withoutGlobalScopes()->orderBy('sort_order')->pluck('name')->all())->toBe(['Gold', 'Silver'])
+        ->and($column)->label->toBe('Tier')->shown->toBeTrue();
+
+    $create(['name' => 'tier', 'type' => 'text'])->assertJsonValidationErrors(['name' => 'An attribute named tier already exists.']);
+    $create(['name' => 'Size', 'type' => 'select', 'options' => [['name' => 'Big'], ['name' => 'big']]])->assertJsonValidationErrors(['options.1.name' => 'This option is already listed.']);
+});
+
+it('keeps a member who may not manage fields from creating an attribute', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $member->switchWorkspace($this->workspace);
+
+    $this->actingAs($member)->postJson("{$this->url}/attributes", ['name' => 'Tier', 'type' => 'text'])->assertForbidden();
+
+    expect($this->get($this->url)->inertiaProps('attributeTypes'))->toBe([]);
+});
+
 /** @return list<TestResponse> */
 function callCompanyRoutes(string $url, Company $company): array
 {
     return array_map(fn (array $route): TestResponse => test()->call($route[0], "{$url}/{$route[1]}"), [
         ['PUT', 'table'], ['GET', 'table/options'], ['GET', "table/{$company->id}/links/x"],
-        ['POST', 'records/delete'], ['PUT', 'views/order'], ['POST', 'views'], ['PUT', 'views/x'], ['DELETE', 'views/x'], ['POST', 'views/x/copy'],
+        ['POST', 'records/delete'], ['GET', 'export'], ['POST', 'export'], ['POST', 'attributes'], ['PUT', 'views/order'], ['POST', 'views'], ['PUT', 'views/x'], ['DELETE', 'views/x'], ['POST', 'views/x/copy'],
         ['PUT', "{$company->id}/favorite"], ['DELETE', "{$company->id}/favorite"],
     ]);
 }

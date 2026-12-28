@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Companies;
 
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\OpenedTable;
 use App\Data\TableColumn;
 use App\Enums\CustomAttributeType;
@@ -79,7 +80,7 @@ final readonly class CompaniesTableProps
     }
 
     /**
-     * @return array{width: array{min: int, max: int}, label: int, perPage: list<int>}
+     * @return array{width: array{min: int, max: int}, label: int, perPage: list<int>, attributeName: int, attributeOptions: int}
      */
     public function limits(): array
     {
@@ -87,6 +88,8 @@ final readonly class CompaniesTableProps
             'width' => ['min' => ResizableColumns::MIN_WIDTH, 'max' => ResizableColumns::MAX_WIDTH],
             'label' => ListCompanies::COLUMN_LABEL_MAX_LENGTH,
             'perPage' => CompaniesTable::PAGE_SIZES,
+            'attributeName' => CustomAttributeDefinitionValidator::NAME_MAX_LENGTH,
+            'attributeOptions' => CustomAttributeDefinitionValidator::maxOptions(),
         ];
     }
 
@@ -135,7 +138,7 @@ final readonly class CompaniesTableProps
     }
 
     /**
-     * @return list<array{type: string, label: string, icon: ?string}>
+     * @return list<array{type: string, label: string, icon: ?string, hasOptions: bool, isLink: bool}>
      */
     public function attributeTypes(User $user, Workspace $workspace): array
     {
@@ -147,6 +150,8 @@ final readonly class CompaniesTableProps
             'type' => $type,
             'label' => CustomAttributesType::getFieldType($type)->label,
             'icon' => $this->iconPath(CustomAttributeType::from($type)->icon()),
+            'hasOptions' => in_array($type, CreateCustomAttribute::CHOICE_TYPES, true),
+            'isLink' => CustomAttributesType::getFieldType($type)->requiresRelationship,
         ], CustomAttributeDefinitionValidator::creatableTypes());
     }
 
@@ -173,6 +178,8 @@ final readonly class CompaniesTableProps
             'previous' => 'filament::components/pagination.actions.previous.label',
             'next' => 'filament::components/pagination.actions.next.label',
             'empty' => 'filament-tables::table.empty.heading',
+            'delete_option' => 'filament-forms::components.repeater.actions.delete.label',
+            'move_option' => 'filament-forms::components.repeater.actions.reorder.label',
             'copy' => 'custom-attributes::custom-attributes.values.copy',
             'copied' => 'custom-attributes::custom-attributes.values.copied',
             'more_hidden' => 'custom-attributes::custom-attributes.values.more_hidden',

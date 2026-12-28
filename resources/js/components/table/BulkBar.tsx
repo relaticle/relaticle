@@ -2,6 +2,7 @@ import { ChevronDown, Send, Sparkles, Trash, Undo2, X, type LucideIcon } from 'l
 import { useState } from 'react';
 import { ask, changeCompanies, type Change } from '../../lib/ask';
 import { openBulkDialog } from '../../lib/dialogs';
+import { openExport } from '../../lib/export';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { Popover } from '../Popover';
@@ -25,6 +26,12 @@ export function BulkBar({ actions, selection, deleted, url, onChanged }: Props) 
     const more = fitting.filter(({ name }) => IN_MORE.includes(name));
 
     const run = ({ name, question }: BulkAction) => {
+        if (name === 'export') {
+            openExport(ids);
+
+            return;
+        }
+
         if (!question) {
             openBulkDialog(name, ids);
 

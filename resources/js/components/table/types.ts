@@ -63,7 +63,7 @@ export type Row = { id: string; url: string; deleted: boolean; cells: Record<str
 export type Palettes = Record<string, Record<string, string>>;
 export type Rows = { data: Row[]; palettes: Palettes; total: number; overview: string; page: number; lastPage: number; pages: string[] };
 export type BulkAction = { name: 'massSend' | 'autofillSelected' | 'export' | Change; label: string; question?: { title: string; submit: string } };
-export type AttributeType = { type: string; label: string; icon: string };
+export type AttributeType = { type: string; label: string; icon: string; hasOptions: boolean; isLink: boolean };
 export type ViewEntry = { key: string; label: string; created: string | null };
 
 export type CompaniesPage = {
@@ -71,13 +71,14 @@ export type CompaniesPage = {
     fields: Field[];
     views: { active: string | null; entries: ViewEntry[] };
     rows?: Rows;
-    limits: { width: { min: number; max: number }; label: number; perPage: number[] };
+    limits: { width: { min: number; max: number }; label: number; perPage: number[]; attributeName: number; attributeOptions: number };
     periodUnits: PeriodUnit[];
     icon: string;
     viewerId: string;
     can: { create: boolean; import: boolean; export: boolean; manageAttributes: boolean };
     bulk: BulkAction[];
     attributeTypes: AttributeType[];
+    attributeTargets: Record<string, string>;
     urls: { list: string; import: string; editAttribute: string; sortHelp: string; back: string };
 };
 
