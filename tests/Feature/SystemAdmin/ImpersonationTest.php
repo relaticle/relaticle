@@ -371,6 +371,15 @@ it('answers a livewire request with page expired once the impersonation has laps
     expect(session('impersonation.target_id'))->toBeNull();
 });
 
+it('answers a request of a React page with page expired once the impersonation has lapsed', function (): void {
+    $this->get(impersonationLink($this->customer));
+
+    $this->travel(30)->minutes();
+
+    $this->get(url()->getAppUrl("{$this->customer->currentWorkspace->slug}/companies"), ['X-Inertia' => 'true'])
+        ->assertStatus(419);
+});
+
 it('answers a script request with page expired once the impersonation has lapsed', function (): void {
     $this->get(impersonationLink($this->customer));
 
