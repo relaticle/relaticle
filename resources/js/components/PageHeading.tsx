@@ -15,9 +15,8 @@ type Props = {
     selection?: ReactNode;
 };
 
-/** The title of the page. The top bar is not React, so it is drawn into the place the layout keeps for it. */
-export function PageHeading({ children, icon, backUrl, view, end, selection }: Props) {
-    const t = useStrings();
+/** The top bar is not React, so what a page shows there is drawn into the place the layout keeps for it. */
+export function TopbarSlot({ children }: { children: ReactNode }) {
     const [target, setTarget] = useState(() => document.getElementById('page-heading'));
 
     useEffect(() => {
@@ -29,31 +28,32 @@ export function PageHeading({ children, icon, backUrl, view, end, selection }: P
         return () => document.removeEventListener('alpine:initialized', find);
     }, []);
 
+    return target && createPortal(children, target);
+}
+
+export function PageHeading({ children, icon, backUrl, view, end, selection }: Props) {
+    const t = useStrings();
     const title = <h1 className="fi-topbar-page-title">{children}</h1>;
 
     return (
-        target &&
-        createPortal(
-            <>
-                <a href={backUrl} aria-label={t('phone.back')} className="fi-phone-back sm:hidden">
-                    <ChevronLeft className="fi-icon fi-size-md" />
-                </a>
-                <PathIcon d={icon} className="lucide fi-icon fi-size-md fi-topbar-page-icon" />
-                {view ? (
-                    <div className="fi-phone-views">
-                        {title}
-                        <button type="button" aria-haspopup="menu" aria-label={view.label} className="fi-phone-views-btn sm:hidden" onClick={view.onOpen}>
-                            <span className="truncate">{view.name}</span>
-                            <ChevronDown className="fi-icon fi-size-md" />
-                        </button>
-                    </div>
-                ) : (
-                    title
-                )}
-                {end && <div className="fi-phone-heading-end sm:hidden">{end}</div>}
-                {selection && <div className="fi-phone-selecting">{selection}</div>}
-            </>,
-            target,
-        )
+        <TopbarSlot>
+            <a href={backUrl} aria-label={t('phone.back')} className="fi-phone-back sm:hidden">
+                <ChevronLeft className="fi-icon fi-size-md" />
+            </a>
+            <PathIcon d={icon} className="lucide fi-icon fi-size-md fi-topbar-page-icon" />
+            {view ? (
+                <div className="fi-phone-views">
+                    {title}
+                    <button type="button" aria-haspopup="menu" aria-label={view.label} className="fi-phone-views-btn sm:hidden" onClick={view.onOpen}>
+                        <span className="truncate">{view.name}</span>
+                        <ChevronDown className="fi-icon fi-size-md" />
+                    </button>
+                </div>
+            ) : (
+                title
+            )}
+            {end && <div className="fi-phone-heading-end sm:hidden">{end}</div>}
+            {selection && <div className="fi-phone-selecting">{selection}</div>}
+        </TopbarSlot>
     );
 }

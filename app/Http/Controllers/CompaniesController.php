@@ -6,25 +6,31 @@ namespace App\Http\Controllers;
 
 use App\Data\OpenedTable;
 use App\Enums\CrmEntity;
+use App\Features\EmailIntegration;
 use App\Filament\Pages\Records;
 use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\CompanyDialogs;
-use App\Http\Tables\CompaniesTable;
-use App\Http\Tables\CompaniesTableProps;
-use App\Http\Tables\CompanyCells;
+use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Companies\CompanyTableQuery;
+use App\Services\Companies\CompaniesTable;
+use App\Services\Companies\CompaniesTableProps;
+use App\Services\Companies\CompanyCells;
+use App\Services\Companies\CompanyDetails;
+use App\Services\Companies\CompanyRecordProps;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Number;
 use Inertia\Inertia;
 use Inertia\Response;
 use Inertia\Support\Header;
+use Laravel\Pennant\Feature;
 use Relaticle\CustomAttributes\CustomAttributesPlugin;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
@@ -38,6 +44,8 @@ final readonly class CompaniesController
         private CompaniesTableProps $props,
         private CompanyCells $cells,
         private CompanyTableQuery $companies,
+        private CompanyRecordProps $record,
+        private CompanyDetails $details,
     ) {}
 
     public function index(Request $request, #[CurrentUser] User $user): Response|RedirectResponse
@@ -57,7 +65,7 @@ final readonly class CompaniesController
             'fields' => fn (): array => $this->props->fields($user, $workspace, $opened),
             'views' => fn (): array => $this->props->views($opened, FilamentTimezone::get()),
             'rows' => Inertia::defer(fn (): array => $this->rows($user, $workspace, $opened, max(1, $request->integer('page', 1)))),
-            'periodUnits' => fn (): array => $this->props->periodUnits(),
+            'periodUnits' => $this->props->periodUnits(...),
             'icon' => CrmEntity::Company->iconPath(),
             'viewerId' => $user->getKey(),
             'can' => fn (): array => [
@@ -82,6 +90,43 @@ final readonly class CompaniesController
                 'ui' => $this->props->interfaceStrings(),
             ],
         ])->withViewData('dialogs', CompanyDialogs::class);
+    }
+
+    public function show(#[RouteParameter('record')] string $record, #[CurrentUser] User $user): Response
+    {
+        $workspace = $this->table->workspace();
+        $company = CompanyResource::resolveRecordRouteBinding($record);
+        abort_unless($company instanceof Company, 404);
+        CompanyResource::authorizeView($company);
+        $zone = FilamentTimezone::get();
+
+        return Inertia::render('Companies/Show', [
+            'company' => fn (): array => $this->record->company($company, $workspace),
+            'can' => fn (): array => $this->record->can($user, $company),
+            'compose' => fn (): ?array => $this->record->compose($user, $workspace, $company),
+            'favorite' => fn (): array => $this->record->favorite($user, $company),
+            'details' => fn (): array => $this->details->all($company, $workspace, $zone),
+            'highlights' => fn (): array => $this->details->highlights($company, $zone),
+            'recordInfo' => fn (): array => $this->details->recordInfo($company, $zone),
+            'nextTask' => fn (): ?array => $this->record->nextTask($company),
+            'tabs' => fn (): array => $this->record->tabs($company),
+            'lateBadges' => Inertia::defer(fn (): array => $this->record->lateBadges($company), 'badges'),
+            'activity' => Inertia::defer(fn (): array => $this->record->latestActivity($company), 'activity'),
+            'related' => Inertia::defer(fn (): array => $this->record->related($company), 'related'),
+            'communication' => Inertia::optional(fn (): array => $this->details->communicationIntelligence($company, $user, $zone)),
+            'hasEmail' => Feature::active(EmailIntegration::class),
+            'assistant' => config()->string('chat.assistant_name'),
+            'icon' => CrmEntity::Company->iconPath(),
+            'urls' => ['list' => CompanyResource::getUrl()],
+            'strings' => fn (): array => [
+                'record' => $this->strings('filament/record-page'),
+                'favorites' => $this->strings('favorites.actions'),
+                'communication' => __('filament/communication-intelligence.heading'),
+                'phone' => $this->strings('filament/panel.phone'),
+                'views' => $this->strings('filament/panel.tables.views'),
+                'ui' => [...$this->props->interfaceStrings(), ...$this->record->interfaceStrings()],
+            ],
+        ])->withViewData(['dialogs' => ViewCompany::class, 'dialogProps' => ['record' => $record, 'isBesideReact' => true]]);
     }
 
     private function openView(Request $request, User $user, Workspace $workspace): RedirectResponse

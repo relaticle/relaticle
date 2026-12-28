@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\Views\DuplicateSavedView;
-use App\Http\Tables\CompaniesTable;
 use App\Models\SavedView;
 use App\Models\User;
+use App\Services\Companies\CompaniesTable;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\RedirectResponse;

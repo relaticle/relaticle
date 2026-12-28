@@ -1,3 +1,5 @@
+@use(Illuminate\Support\Js)
+
 <div class="fi-record-overview-related">
     @foreach ($sections as $section)
         <section @class(['fi-record-overview-section', $section['class'] ?? ''])>
@@ -11,7 +13,7 @@
 
                 <div class="fi-record-overview-related-actions">
                     @if ($section['viewAll'] ?? null)
-                        <button type="button" class="fi-record-overview-view-all" x-on:click="{{ $section['viewAll'] }}">
+                        <button type="button" class="fi-record-overview-view-all" x-on:click="{{ '$wire.$parent.set(\'activeRelationManager\', '.Js::from($section['viewAll']).')' }}">
                             {{ __('filament/record-page.overview.view_all') }}
                         </button>
                     @endif
@@ -23,7 +25,7 @@
                             size="sm"
                             :label="$section['createLabel']"
                             :tooltip="$section['createLabel']"
-                            :x-on:click="$section['create']"
+                            :x-on:click="'$wire.$parent.mountAction('.Js::from($section['create']).', {}, '.Js::from(['schemaComponent' => 'infolist.quickActions']).')'"
                             class="fi-record-overview-add"
                         />
                     @endif
@@ -39,7 +41,7 @@
                             @php($tag = isset($item['url']) ? 'a' : 'button')
                             <{{ $tag }}
                                 class="fi-record-overview-item"
-                                @isset($item['url']) {{ \Filament\Support\generate_href_html($item['url']) }} @else type="button" x-on:click="{{ $item['open'] }}" @endisset
+                                @isset($item['url']) {{ \Filament\Support\generate_href_html($item['url']) }} @else type="button" x-on:click="{{ '$wire.$parent.mountAction('.Js::from($item['open'][0]).', '.Js::from($item['open'][1]).')' }}" @endisset
                             >
                                 @if ($item['author'])
                                     <x-filament::avatar :src="$item['author']->getFilamentAvatarUrl()" :alt="$item['author']->name" size="xs" class="fi-record-overview-item-avatar" />

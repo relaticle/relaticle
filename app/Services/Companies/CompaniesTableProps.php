@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Tables;
+namespace App\Services\Companies;
 
 use App\Data\OpenedTable;
 use App\Data\TableColumn;

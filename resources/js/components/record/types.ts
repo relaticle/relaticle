@@ -1,0 +1,59 @@
+import type { RowAction } from '../../lib/record-dialogs';
+import type { Cell, Column, Palettes } from '../table/types';
+
+export type DetailCell = Omit<Cell, 'badges'> & {
+    html?: string;
+    placeholder?: string;
+    badges?: { label: string; color: string | null; classes?: string }[];
+};
+
+export type Detail = { name: string; label: string; icon: string; kind: Column['kind']; cell: DetailCell };
+export type Due = { label: string; tone: string };
+export type Person = { name: string; image: string | null };
+export type NextTask = { id: string; title: string; due: Due | null; assignee: string | null; canTick: boolean };
+
+export type RelatedItem = {
+    title: string;
+    snippet: string | null;
+    icon: string;
+    author: Person | null;
+    assignee: Person | null;
+    due: Due | null;
+    time: string | null;
+    url?: string;
+    open?: [string, Record<string, string>];
+};
+
+export type RelatedSection = {
+    label: string;
+    count: string;
+    class: string;
+    items: RelatedItem[];
+    empty?: string | null;
+    emptyIcon: string | null;
+    viewAll?: string | null;
+    create?: RowAction | null;
+    createLabel?: string;
+};
+
+export type RecordTab = { key: string; label: string; icon: string; badge: string | null };
+
+export type CompanyPage = {
+    company: { id: string; name: string; kind: string; image: string | null; deleted: boolean; url: string; phoneLine: string | null };
+    can: { update: boolean; delete: boolean; restore: boolean; createNote: boolean; createTask: boolean; autofill: boolean };
+    compose: { settingsUrl: string | null } | null;
+    favorite: { isStarred: boolean; folder: string | null; folders: { id: string; name: string }[] };
+    details: { fields: Detail[]; palettes: Palettes };
+    highlights: (string | Detail)[];
+    recordInfo: Detail[];
+    nextTask: NextTask | null;
+    tabs: RecordTab[];
+    lateBadges?: Record<string, string | null>;
+    activity?: { id: string; html: string }[];
+    related?: RelatedSection[];
+    communication?: Detail[];
+    hasEmail: boolean;
+    assistant: string;
+    icon: string;
+    urls: { list: string };
+};

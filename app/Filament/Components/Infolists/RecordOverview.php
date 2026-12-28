@@ -67,8 +67,6 @@ final readonly class RecordOverview
 
     private const int LISTED_OPPORTUNITIES = 5;
 
-    private const string FROM_CHILD = '$wire.$parent';
-
     /**
      * @param  array<int, Entry>  $nativeEntries
      * @param  array<int, string>  $highlights
@@ -257,7 +255,7 @@ final readonly class RecordOverview
                     ->label(__('filament/record-page.overview.view_all'))
                     ->link()
                     ->color('gray')
-                    ->alpineClickHandler(self::selectTab($tabKey)),
+                    ->alpineClickHandler('$wire.set(\'activeRelationManager\', '.Js::from($tabKey).')'),
             ]))
             ->schema([
                 Livewire::make(ActivityPreview::class, self::deferOnPageLoad())->key('activityPreview'),
@@ -280,8 +278,8 @@ final readonly class RecordOverview
                 'tasks' => CrmEntity::Task->icon(),
                 default => 'lucide-mail',
             },
-            'viewAll' => $tabKey === null || (int) ($tabCount ?? $count) === 0 ? null : self::selectTab($tabKey, self::FROM_CHILD),
-            'create' => $createAction === null ? null : self::mountQuickAction($createAction),
+            'viewAll' => (int) ($tabCount ?? $count) === 0 ? null : $tabKey,
+            'create' => $createAction,
             'createLabel' => $createLabel,
             'items' => $items,
         ];
@@ -343,7 +341,7 @@ final readonly class RecordOverview
                 'assignee' => null,
                 'due' => null,
                 'time' => $note->created_at?->diffForHumans(),
-                'open' => self::mountRecordAction(self::EDIT_NOTE_ACTION, ['note' => (string) $note->getKey()], self::FROM_CHILD),
+                'open' => [self::EDIT_NOTE_ACTION, ['note' => (string) $note->getKey()]],
             ])
             ->all();
     }
@@ -364,7 +362,7 @@ final readonly class RecordOverview
                 'assignee' => $task['assignee'],
                 'due' => $task['due'] === null ? null : self::due($task['due']),
                 'time' => null,
-                'open' => self::mountRecordAction(self::EDIT_TASK_ACTION, ['task' => $task['id']], self::FROM_CHILD),
+                'open' => [self::EDIT_TASK_ACTION, ['task' => $task['id']]],
             ])
             ->all();
     }
@@ -372,7 +370,7 @@ final readonly class RecordOverview
     /**
      * @return array{label: string, tone: string}
      */
-    private static function due(CarbonInterface $due): array
+    public static function due(CarbonInterface $due): array
     {
         $local = $due->clone()->setTimezone(FilamentTimezone::get());
         $date = $local->isoFormat($local->isCurrentYear() ? __('formats.iso.date_without_year') : 'll');
@@ -385,28 +383,18 @@ final readonly class RecordOverview
         };
     }
 
-    private static function selectTab(string $tabKey, string $wire = '$wire'): string
-    {
-        return $wire.'.set(\'activeRelationManager\', '.Js::from($tabKey).')';
-    }
-
-    private static function mountQuickAction(string $name): string
-    {
-        return self::FROM_CHILD.'.mountAction('.Js::from($name).', {}, '.Js::from(['schemaComponent' => 'infolist.quickActions']).')';
-    }
-
     /**
      * @param  array<string, string>  $arguments
      */
-    private static function mountRecordAction(string $name, array $arguments, string $wire = '$wire'): string
+    private static function mountRecordAction(string $name, array $arguments): string
     {
-        return $wire.'.mountAction('.Js::from($name).', '.Js::from($arguments).')';
+        return '$wire.mountAction('.Js::from($name).', '.Js::from($arguments).')';
     }
 
     /**
      * @return array{count: int, items: Collection<int, OpenTask>}
      */
-    private static function openTasks(Company|People|Opportunity $record): array
+    public static function openTasks(Company|People|Opportunity $record): array
     {
         $fields = CustomAttribute::query()
             ->forEntity(Task::class)

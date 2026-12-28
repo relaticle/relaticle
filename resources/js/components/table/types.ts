@@ -40,7 +40,7 @@ export type TableState = {
     pinned: string[];
 };
 
-export type LinkValue = { href: string; label: string; copy: string; external: boolean };
+export type LinkValue = { href: string; label: string; title: string; copy: string; external: boolean };
 export type RecordValue = { id: string; name: string; avatarUrl: string | null; avatarShape: string; icon: string | null; url: string | null; provenance: string | null };
 
 export type Cell = {

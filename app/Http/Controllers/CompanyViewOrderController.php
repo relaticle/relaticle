@@ -6,8 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\Views\ReorderViews;
 use App\Enums\CrmEntity;
-use App\Http\Tables\CompaniesTable;
 use App\Models\User;
+use App\Services\Companies\CompaniesTable;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -58,7 +58,7 @@ final readonly class CompanyTableQuery
             $this->sort($query, $sort['column'], $sort['direction']);
         }
 
-        return $query->orderByDesc('companies.created_at')->orderByDesc('companies.id');
+        return $query->latest('companies.created_at')->orderByDesc('companies.id');
     }
 
     /**

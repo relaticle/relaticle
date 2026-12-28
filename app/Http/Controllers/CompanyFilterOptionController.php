@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Filament\Tables\FilterBar\FilterField;
-use App\Http\Tables\CompaniesTable;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\Companies\CompaniesTable;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

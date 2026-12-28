@@ -1409,7 +1409,7 @@ html.fi-record-stacked .fi-record-layout {
 
     /* Safari clips a fixed submenu to this scroller, so the "..." menu's folder submenu was cut at the rail's edge.
        Sticky makes the rail a stacking context, so it rises to the top while its menu is open or the pane's timeline paints over it. */
-    &:has(.fi-record-rail-actions .fi-dropdown-trigger [aria-expanded='true']) {
+    &:has(.fi-record-rail-actions .fi-dropdown [aria-expanded='true']) {
         @apply z-infinity overflow-visible;
     }
 }
@@ -1574,7 +1574,8 @@ html.fi-record-stacked .fi-record-layout {
     .fi-record-overview-activity {
         @apply px-2 py-1.5;
 
-        & ol > li > [data-type] {
+        & ol > li > [data-type],
+        & ol > li > div > [data-type] {
             @apply grid-cols-[20px_minmax(0,1fr)_auto] items-start gap-x-2.5 px-2 py-1.5;
 
             & > div:first-child {

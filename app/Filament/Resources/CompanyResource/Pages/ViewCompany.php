@@ -12,6 +12,8 @@ use App\Filament\Resources\CompanyResource;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
+use Livewire\Attributes\Locked;
+use Override;
 use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
 use Relaticle\Enrichment\Filament\AutofillActions;
 
@@ -21,6 +23,12 @@ final class ViewCompany extends ViewRecord
     use ProvidesComposerToAddress;
 
     protected static string $resource = CompanyResource::class;
+
+    protected static string|array $routeMiddleware = 'react.companies:show';
+
+    /** React draws the page. This class then draws only the forms, the questions and the open tab. */
+    #[Locked]
+    public bool $isBesideReact = false;
 
     public static function highlightNames(): array
     {
@@ -41,6 +49,12 @@ final class ViewCompany extends ViewRecord
                 ->label(__('filament/resources/company.pages.view.infolist.fields.account_owner.label'))
                 ->beforeLabel(Icon::make('lucide-circle-user')),
         ];
+    }
+
+    #[Override]
+    public function getView(): string
+    {
+        return $this->isBesideReact ? 'filament.app.company-record-dialogs' : parent::getView();
     }
 
     /** @return list<?string> */

@@ -5,7 +5,7 @@ type FilamentNotification = { title(title: string): FilamentNotification; status
 declare global {
     interface Window {
         FilamentNotification?: new () => FilamentNotification;
-        Livewire?: { find<Component>(id: string): Component | undefined };
+        Livewire?: { find<Component>(id: string): Component | undefined; dispatch(event: string, detail?: object): void };
     }
 }
 

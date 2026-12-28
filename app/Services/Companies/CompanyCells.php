@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Tables;
+namespace App\Services\Companies;
 
 use App\Data\TableColumn;
 use App\Enums\CellKind;
@@ -95,6 +95,37 @@ final readonly class CompanyCells
     }
 
     /**
+     * A value as the page of one company shows it: whole, where a cell of the list cuts it short.
+     *
+     * @return array{kind: CellKind, cell: array<string, mixed>}
+     */
+    public function detail(Company $company, TableColumn $column, string $zone): array
+    {
+        $attribute = $column->attribute;
+
+        if (! $attribute instanceof CustomAttribute) {
+            return ['kind' => $column->kind, 'cell' => $this->filled($this->builtIn($company, $column->name, $zone))];
+        }
+
+        $isPlainChoice = $column->kind === CellKind::Badges
+            && CellKind::isSortable(CustomAttributeType::from($attribute->type))
+            && ! $attribute->settings->enable_option_colors;
+
+        $cell = match (true) {
+            $isPlainChoice => ['text' => $this->choice->resolve($company, $attribute)],
+            $column->kind === CellKind::Badges => $this->badges($company, $attribute, shown: null),
+            $column->kind === CellKind::Records => ['records' => $this->linkedRecords($company->loadMissing(['outgoingLinks.createdBy', 'incomingLinks.createdBy']), $attribute)],
+            $column->kind === CellKind::RichText => ['html' => $this->html($company->getCustomAttributeValue($attribute))],
+            default => $this->attribute($company, $column, $attribute, $zone),
+        };
+
+        return [
+            'kind' => $isPlainChoice ? CellKind::Text : $column->kind,
+            'cell' => $this->filled([...$cell, 'marks' => $this->decoded(ValueMenuTarget::attributes($company, $attribute))]),
+        ];
+    }
+
+    /**
      * The companies that wait for a value, by column.
      *
      * @param  Collection<int, Company>  $companies
@@ -121,7 +152,7 @@ final readonly class CompanyCells
     {
         $attribute = $column->attribute;
 
-        return array_filter([
+        return $this->filled([
             ...$attribute instanceof CustomAttribute
                 ? $this->attribute($company, $column, $attribute, $zone) + ($records[$column->name][$company->getKey()] ?? [])
                 : $this->builtIn($company, $column->name, $zone),
@@ -132,7 +163,16 @@ final readonly class CompanyCells
             'pending' => $attribute instanceof CustomAttribute && in_array(ValueMenuTarget::key($company), $pending[$column->name] ?? [], true)
                 ? (CustomAttributes::valueActionFor($attribute)?->pendingLabel)()
                 : null,
-        ], static fn (mixed $value): bool => $value !== null && $value !== []);
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $cell
+     * @return array<string, mixed>
+     */
+    private function filled(array $cell): array
+    {
+        return array_filter($cell, static fn (mixed $value): bool => $value !== null && $value !== []);
     }
 
     /**
@@ -179,9 +219,14 @@ final readonly class CompanyCells
         return $text === '' ? null : $text;
     }
 
-    private function dateTime(mixed $value, string $zone): ?string
+    public function dateTime(mixed $value, string $zone): ?string
     {
         return $value instanceof CarbonInterface ? $value->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) : null;
+    }
+
+    private function html(mixed $value): ?string
+    {
+        return is_string($value) && filled($value) ? Str::sanitizeHtml($value) : null;
     }
 
     /**
@@ -205,7 +250,7 @@ final readonly class CompanyCells
     /**
      * @return array{badges: list<array{label: string, color: ?string}>, more: ?int}
      */
-    private function badges(Company $company, CustomAttribute $attribute): array
+    private function badges(Company $company, CustomAttribute $attribute, ?int $shown = self::SHOWN_BADGES): array
     {
         $labels = array_values(array_filter(CellKind::isSortable(CustomAttributeType::from($attribute->type))
             ? [$this->choice->resolve($company, $attribute)]
@@ -217,44 +262,44 @@ final readonly class CompanyCells
         return [
             'badges' => array_map(
                 static fn (string $label): array => ['label' => $label, 'color' => $colors[$label] ?? null],
-                array_slice($labels, 0, self::SHOWN_BADGES),
+                array_slice($labels, 0, $shown),
             ),
-            'more' => count($labels) > self::SHOWN_BADGES ? count($labels) - self::SHOWN_BADGES : null,
+            'more' => $shown !== null && count($labels) > $shown ? count($labels) - $shown : null,
         ];
     }
 
     /**
-     * @return list<array{href: string, label: string, copy: string, external: bool}>
+     * @return list<array{href: string, label: string, title: string, copy: string, external: bool}>
      */
     private function links(CustomAttribute $attribute, mixed $value): array
     {
         $type = CustomAttributeType::from($attribute->type);
 
         return array_values(array_map(fn (string $entry): array => match ($type) {
-            CustomAttributeType::EMAIL => ['href' => "mailto:{$entry}", 'label' => $entry, 'copy' => $entry, 'external' => false],
+            CustomAttributeType::EMAIL => ['href' => "mailto:{$entry}", 'label' => $entry, 'title' => $entry, 'copy' => $entry, 'external' => false],
             CustomAttributeType::PHONE => $this->phone($entry),
             default => $this->webLink($entry),
         }, array_filter(Arr::wrap($value instanceof Collection ? $value->all() : $value), static fn (mixed $entry): bool => is_string($entry) && $entry !== '')));
     }
 
     /**
-     * @return array{href: string, label: string, copy: string, external: bool}
+     * @return array{href: string, label: string, title: string, copy: string, external: bool}
      */
     private function phone(string $number): array
     {
         $display = $this->phones->formatForDisplay($number);
 
-        return ['href' => 'tel:'.$this->phones->dialNumber($number), 'label' => $display, 'copy' => $display, 'external' => false];
+        return ['href' => 'tel:'.$this->phones->dialNumber($number), 'label' => $display, 'title' => $display, 'copy' => $display, 'external' => false];
     }
 
     /**
-     * @return array{href: string, label: string, copy: string, external: bool}
+     * @return array{href: string, label: string, title: string, copy: string, external: bool}
      */
     private function webLink(string $url): array
     {
         $href = Str::startsWith($url, ['http://', 'https://']) ? $url : "https://{$url}";
 
-        return ['href' => $href, 'label' => (string) preg_replace('#^(https?://)?(www\.)?#i', '', $url), 'copy' => $href, 'external' => true];
+        return ['href' => $href, 'label' => (string) preg_replace('#^(https?://)?(www\.)?#i', '', $url), 'title' => $url, 'copy' => $href, 'external' => true];
     }
 
     /**
@@ -272,7 +317,7 @@ final readonly class CompanyCells
         $linked = $companies->mapWithKeys(fn (Company $company): array => [$company->getKey() => $this->linkedIds($company, $attribute)]);
         $keyName = $entity->createModelInstance()->getKeyName();
         $existing = $entity->newQuery()->whereKey($linked->flatten()->unique()->values()->all())->pluck($keyName)->flip();
-        $shown = $linked->map(static fn (array $ids): array => array_values(array_filter($ids, static fn (string $id): bool => $existing->has($id))));
+        $shown = $linked->map(static fn (array $ids): array => array_values(array_filter($ids, $existing->has(...))));
         $first = $this->chips->withAvatarRelations($entity, $entity->newQuery()->whereKey($shown->map(static fn (array $ids): ?string => $ids[0] ?? null)->filter()->unique()->values()->all())->get())->keyBy($keyName);
 
         return $companies->mapWithKeys(function (Company $company) use ($attribute, $entity, $first, $shown): array {
@@ -321,15 +366,21 @@ final readonly class CompanyCells
     }
 
     /**
-     * The package writes these for Blade, which prints them unescaped, and React escapes for itself.
-     *
      * @return array<string, string>
      */
     private function marks(Company $company, CustomAttribute $attribute): array
     {
-        return array_map(
-            static fn (string|bool $value): string => is_string($value) ? html_entity_decode($value, ENT_QUOTES | ENT_HTML5) : '1',
-            [...SourceMark::cellAttributes($company, $attribute), ...ValueMenuTarget::attributes($company, $attribute)],
-        );
+        return $this->decoded([...SourceMark::cellAttributes($company, $attribute), ...ValueMenuTarget::attributes($company, $attribute)]);
+    }
+
+    /**
+     * The package writes these for Blade, which prints them unescaped, and React escapes for itself.
+     *
+     * @param  array<string, string|bool>  $marks
+     * @return array<string, string>
+     */
+    private function decoded(array $marks): array
+    {
+        return array_map(static fn (string|bool $value): string => is_string($value) ? html_entity_decode($value, ENT_QUOTES | ENT_HTML5) : '1', $marks);
     }
 }

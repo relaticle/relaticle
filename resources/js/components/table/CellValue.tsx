@@ -81,9 +81,9 @@ export function CellValue({ cell, column, icon, linksUrl, palettes, onPreview }:
     }
 }
 
-function Badge({ label, palette }: { label: string; palette?: Record<string, string> }) {
+export function Badge({ label, palette, classes = '' }: { label: string; palette?: Record<string, string>; classes?: string }) {
     return (
-        <span className={`fi-badge fi-size-sm ${palette ? 'fi-color' : ''}`} style={palette}>
+        <span className={`fi-badge fi-size-sm ${palette ? 'fi-color' : ''} ${classes}`} style={palette}>
             {label}
         </span>
     );
@@ -153,7 +153,7 @@ function LinksCell({ links, marks, label }: { links: LinkValue[]; marks?: Record
     );
 }
 
-function CopyableLink({ link }: { link: LinkValue }) {
+export function CopyableLink({ link, isInCell = true }: { link: LinkValue; isInCell?: boolean }) {
     const t = useStrings();
     const [copied, setCopied] = useState(false);
 
@@ -171,9 +171,9 @@ function CopyableLink({ link }: { link: LinkValue }) {
                 href={link.href}
                 target={link.external ? '_blank' : undefined}
                 rel={link.external ? 'noopener noreferrer' : undefined}
-                title={link.label}
-                className="block max-w-full truncate text-sm text-primary-600 underline decoration-gray-300 decoration-1 underline-offset-2 dark:text-primary-400 dark:decoration-gray-600"
-                onClick={(event) => event.stopPropagation()}
+                title={link.title}
+                className={`block max-w-full truncate text-primary-600 underline decoration-gray-300 decoration-1 underline-offset-2 dark:text-primary-400 dark:decoration-gray-600 ${isInCell ? 'text-sm' : ''}`}
+                onClick={isInCell ? (event) => event.stopPropagation() : undefined}
             >
                 {link.label}
             </a>

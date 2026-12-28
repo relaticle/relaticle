@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Tables;
+namespace App\Services\Companies;
 
 use App\Actions\Views\CreateSavedView;
 use App\Actions\Views\SaveTableState;
@@ -71,7 +71,7 @@ final readonly class CompaniesTable
         $state = $view instanceof SavedView && ($opensFirst || $isUntouched) ? $this->viewState($view, $preference) : $stored->state ?? new TableStateData;
         $state = $this->normalized($user, $workspace, $this->withQuery($state, $query));
 
-        if ($opensFirst && $stored instanceof TablePreference && ! ($isUntouched && $stored->active_view_id === $first->getKey())) {
+        if ($opensFirst && $stored instanceof TablePreference && (! $isUntouched || $stored->active_view_id !== $first->getKey())) {
             $this->save->execute($user, $workspace, CrmEntity::Company, $state, $first, $state->withoutWidths()->hash());
         }
 

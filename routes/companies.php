@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\CompanyFavoriteController;
 use App\Http\Controllers\CompanyFilterOptionController;
 use App\Http\Controllers\CompanyLinkController;
 use App\Http\Controllers\CompanyTableController;
@@ -20,4 +21,6 @@ Route::prefix('companies')->name('companies-table.')->middleware(Middleware::cla
     Route::put('views/{view}', [CompanyViewController::class, 'update'])->name('views.update');
     Route::delete('views/{view}', [CompanyViewController::class, 'destroy'])->name('views.destroy');
     Route::post('views/{view}/copy', [CompanyViewCopyController::class, 'store'])->name('views.copy');
+    Route::put('{company}/favorite', [CompanyFavoriteController::class, 'update'])->name('favorite.update');
+    Route::delete('{company}/favorite', [CompanyFavoriteController::class, 'destroy'])->name('favorite.destroy');
 });

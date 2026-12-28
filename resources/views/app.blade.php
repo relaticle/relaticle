@@ -9,6 +9,9 @@
     @inertia
 
     @isset($dialogs)
-        @livewire($dialogs)
+        {{-- React moves the open tab from here into its own page. --}}
+        <div hidden><div id="company-tab"></div></div>
+
+        @livewire($dialogs, $dialogProps ?? [])
     @endisset
 </x-filament-panels::layout>
