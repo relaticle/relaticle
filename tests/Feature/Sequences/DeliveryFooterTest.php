@@ -63,6 +63,6 @@ it('ends with the wording the author picked, in the language of the sender, and 
 
     $text = e(Lang::get("sequences::mail.unsubscribe.$wording", locale: 'de'));
     $body = $this->requests[0]['body_html'];
-    expect($body)->toMatch('#^<p>Hello, the offer is attached\.</p><p data-sequence-unsubscribe><a href="[^"]+/unsubscribe/[^"]+">'.preg_quote($text, '#').'</a></p>$#')
+    expect($body)->toMatch('#^<p>Hello, the offer is attached\.</p><p data-sequence-unsubscribe><a href="[^"]+/unsubscribe/[^"]+" style="[^"]+">'.preg_quote($text, '#').'</a></p>$#')
         ->and($text)->not->toContain('sequences::')->not->toBe(e(Lang::get("sequences::mail.unsubscribe.$wording", locale: 'en')));
 })->with(Definition::UNSUBSCRIBE);

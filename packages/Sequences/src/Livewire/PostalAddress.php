@@ -53,6 +53,7 @@ final class PostalAddress extends BaseLivewireComponent
                             ->label(__('sequences::mail.address.label'))
                             ->helperText(__('sequences::mail.address.help'))
                             ->rows(3)
+                            ->autosize()
                             ->maxLength(255),
                         Actions::make([
                             Action::make('save')

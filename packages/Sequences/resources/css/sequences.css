@@ -519,6 +519,11 @@
     @apply underline;
 }
 
+/* The email carries its own gray for the recipient, which is too dark on a dark card. */
+.sequence-text :is([data-sequence-unsubscribe] a, [data-sequence-address]) {
+    @apply dark:text-gray-400!;
+}
+
 .sequence-value {
     @apply rounded-sm bg-primary-50 px-0.5 text-primary-800;
 }

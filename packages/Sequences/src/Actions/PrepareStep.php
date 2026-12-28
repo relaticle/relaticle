@@ -29,6 +29,8 @@ use Relaticle\Sequences\Queries\VariableValuesQuery;
 
 final readonly class PrepareStep
 {
+    private const string SMALL_PRINT = 'style="font-size:12px;color:#6b7280"';
+
     public function __construct(private VariableValuesQuery $values, private EnrollmentPreviewQuery $previews, private PlanTermsQuery $terms, private ConversationQuery $conversation, private HtmlSanitizerService $sanitizer) {}
 
     public function execute(User $user, Enrollment $enrollment, string $stepId): PreparedStep
@@ -104,8 +106,8 @@ final readonly class PrepareStep
         $text = e(__("sequences::mail.unsubscribe.$wording", locale: $owner->preferredLocale()));
         $postal = trim((string) $workspace->sequence_settings->postalAddress);
 
-        return '<p data-sequence-unsubscribe><a href="'.e(UnsubscribeLink::for($workspace, $address)).'">'.$text.'</a></p>'
-            .($postal === '' ? '' : '<p data-sequence-address>'.nl2br(e($postal)).'</p>');
+        return '<p data-sequence-unsubscribe><a href="'.e(UnsubscribeLink::for($workspace, $address)).'" '.self::SMALL_PRINT.'>'.$text.'</a></p>'
+            .($postal === '' ? '' : '<p data-sequence-address '.self::SMALL_PRINT.'>'.nl2br(e($postal)).'</p>');
     }
 
     /**

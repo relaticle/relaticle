@@ -13,9 +13,9 @@ return [
     ],
     'address' => [
         'title' => 'Sequences',
-        'description' => 'What every email of a sequence ends with.',
+        'description' => 'The address at the end of your sequence emails.',
         'label' => 'Postal address',
-        'help' => 'Optional. It stands under the unsubscribe link of every email a sequence sends. US law asks for one in marketing email. Emails that are already prepared stay as they are.',
+        'help' => 'Optional. It goes under the unsubscribe link in every email a sequence sends. US law requires one in marketing email. Emails that are already prepared don’t change.',
     ],
     'files' => 'Files',
     'too_many' => 'One email can hold up to :files files.',

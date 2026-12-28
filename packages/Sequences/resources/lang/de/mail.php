@@ -13,7 +13,7 @@ return [
     ],
     'address' => [
         'title' => 'Sequenzen',
-        'description' => 'Womit jede E-Mail einer Sequenz endet.',
+        'description' => 'Die Anschrift am Ende Ihrer Sequenz-E-Mails.',
         'label' => 'Postanschrift',
         'help' => 'Optional. Sie steht unter dem Abmeldelink jeder E-Mail, die eine Sequenz sendet. In den USA verlangt das Gesetz sie in Werbe-E-Mails. Bereits vorbereitete E-Mails bleiben, wie sie sind.',
     ],

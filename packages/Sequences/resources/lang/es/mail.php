@@ -13,7 +13,7 @@ return [
     ],
     'address' => [
         'title' => 'Secuencias',
-        'description' => 'Con qué termina cada correo de una secuencia.',
+        'description' => 'La dirección al final de los correos de sus secuencias.',
         'label' => 'Dirección postal',
         'help' => 'Opcional. Aparece bajo el enlace de baja de cada correo que envía una secuencia. La ley de EE. UU. la exige en los correos comerciales. Los correos ya preparados no cambian.',
     ],

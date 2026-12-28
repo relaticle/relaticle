@@ -13,7 +13,7 @@ return [
     ],
     'address' => [
         'title' => 'Séquences',
-        'description' => 'Ce qui termine chaque e-mail d’une séquence.',
+        'description' => 'L’adresse à la fin de vos e-mails de séquence.',
         'label' => 'Adresse postale',
         'help' => 'Facultatif. Elle figure sous le lien de désabonnement de chaque e-mail envoyé par une séquence. La loi américaine l’exige dans les e-mails commerciaux. Les e-mails déjà préparés ne changent pas.',
     ],
