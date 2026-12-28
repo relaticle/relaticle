@@ -16,7 +16,7 @@ return [
     ],
     'new_email_hint' => 'Diese Person hat eine neue E-Mail geschrieben, statt zu antworten. Der Lauf pausiert, bis Sie entscheiden.',
     'yes' => 'Ja. Lauf beenden',
-    'yes_bounce' => 'Ja. Adresse sperren',
+    'yes_bounce' => 'Ja. Nichts mehr an diese Adresse senden',
     'no' => 'Nein. Weiter',
     'deadline' => 'Ohne Antwort endet der Lauf am :date.',
     'away' => 'Nicht im Büro. Der Lauf geht am :date von selbst weiter.',

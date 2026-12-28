@@ -16,7 +16,7 @@ return [
     ],
     'new_email_hint' => 'Questa persona ha scritto una nuova email invece di rispondere. L’esecuzione resta in pausa finché non decidi.',
     'yes' => 'Sì. Termina l’esecuzione',
-    'yes_bounce' => 'Sì. Sopprimi l’indirizzo',
+    'yes_bounce' => 'Sì. Non inviare più a questo indirizzo',
     'no' => 'No. Continua',
     'deadline' => 'Senza una risposta, l’esecuzione termina il :date.',
     'away' => 'Fuori ufficio. L’esecuzione riprende da sola il :date.',

@@ -65,11 +65,11 @@
     }
 
     /* Under a finger every control is 44px. Safari centers a date by padding, not by height. */
-    [data-enrollment] .fi-btn {
+    :is([data-enrollment], [data-suppressions]) .fi-btn {
         @apply pointer-coarse:min-h-11;
     }
 
-    :is([data-enrollment], [data-sequence-settings], [data-step-form], [data-change-runs], [data-message-editor]) :is(.fi-input, .fi-select-input) {
+    :is([data-enrollment], [data-sequence-settings], [data-step-form], [data-change-runs], [data-message-editor], [data-suppressions]) :is(.fi-input, .fi-select-input) {
         @apply pointer-coarse:py-2.5;
     }
 

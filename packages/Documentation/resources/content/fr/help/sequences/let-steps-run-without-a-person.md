@@ -4,7 +4,7 @@ description: Une séquence peut envoyer d'elle-même des e-mails, ajouter des no
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 2a0c6f148e8a
+source: 783e2df572ad
 ---
 
 Publiez la séquence, activez-la, puis ouvrez ses **Paramètres** et cliquez sur **Activer la version 1** sous **Travail sans personne**. D'ici là, ces étapes sont retenues et rien n'est envoyé.
@@ -77,17 +77,17 @@ Une étape est retenue, avec le motif affiché, quand une vérification échoue.
 
 Si votre fournisseur de messagerie ne confirme pas un e-mail, Relaticle ne le renvoie jamais de lui-même. Regardez dans votre dossier **Envoyés**, puis marquez-le comme envoyé ou envoyez-le de nouveau.
 
-## Adresses supprimées des envois
+## Liste d'exclusion
 
-Aucune séquence de l'espace de travail n'écrit à une adresse supprimée des envois. Un rappel pour elle devient toujours une tâche, avec un avis.
+Aucune séquence de l'espace de travail n'écrit à une adresse de cette liste. Un rappel pour elle devient toujours une tâche, avec un avis.
 
-| Motif | Peut-on lever la suppression ? |
+| Pourquoi l'adresse y figure | Peut-on la retirer ? |
 |---|---|
 | La personne a cliqué sur le lien de désinscription | Non |
 | Vous avez choisi **Enregistrer le désabonnement** dans le menu **Plus d’actions** d'une exécution | Oui, par un propriétaire ou un administrateur |
 | Un e-mail envoyé à la personne a été rejeté définitivement | Oui, par un propriétaire ou un administrateur |
 
-Dans **Séquences**, cliquez sur **Adresses supprimées des envois** pour voir la liste, ajouter une adresse ou en **Lever** une.
+Dans **Séquences**, cliquez sur **Liste d’exclusion** pour la voir, ajouter une adresse ou en **Retirer** une.
 
 ## Quand une valeur a changé entre-temps
 

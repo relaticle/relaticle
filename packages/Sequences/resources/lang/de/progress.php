@@ -103,7 +103,7 @@ return [
     'subject_hidden' => '(Betreff ausgeblendet)',
     'messages' => 'Verknüpfte E-Mails',
     'opted_out' => 'Abmeldung vermerkt',
-    'bounced' => 'Dauerhaft unzustellbar. Adresse gesperrt',
+    'bounced' => 'Dauerhaft unzustellbar. Sequenzen senden nichts mehr an diese Adresse',
     'delivery_delayed' => 'Zustellung verzögert',
     'match_bounce' => 'Mögliche Unzustellbarkeit',
     'match_bounce_report' => 'In einer verknüpften Unterhaltung kam ein Zustellbericht an, der nicht eindeutig sagt, dass E-Mails an diese Adresse dauerhaft fehlschlagen. Der Lauf pausiert, bis Sie entscheiden.',

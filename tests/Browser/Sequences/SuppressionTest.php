@@ -62,19 +62,21 @@ it('adds, finds and lifts a suppressed address from the library by keyboard', fu
     visitAs($this->owner, "/app/{$this->workspace->slug}/sequences", 1440, 900)
         ->click('[data-open-suppressions]:visible')
         ->assertSeeIn('[data-suppression-list]', 'kim@harborline.test')->assertSeeIn('[data-suppression-list]', 'Unsubscribed with the link')
-        ->assertCount('[data-lift]', 1)->assertSee('An address that unsubscribed with the link stays suppressed.')
+        ->assertCount('[data-lift]', 1)->assertSee('An address that unsubscribed with the link stays on the list.')
         ->assertSeeIn('[data-suppression-list]', 'Jan 4, 2027 09:00')
         ->type('[data-suppression-search]', 'nobody')->assertSeeIn('[data-suppression-list]', 'No matching addresses')
+        ->type('[data-suppress-address]', 'Lee')->click('[data-add-suppression]')
+        ->assertSeeIn('#suppression-error', 'Enter a complete email address, such as name@company.com.')->assertFocused('[data-suppress-address]')
         ->type('[data-suppress-address]', 'Lee@Northwind.test')->click('[data-add-suppression]')
-        ->assertSeeIn('.fi-no', 'lee@northwind.test is suppressed.')->assertFocused('[data-suppress-address]')
-        ->assertSeeIn('[data-suppression-list]', 'lee@northwind.test')->assertSeeIn('[data-suppression-list]', 'Opt-out recorded · Olivia Owner')
+        ->assertSeeIn('.fi-no', 'Sequences no longer email lee@northwind.test.')->assertFocused('[data-suppress-address]')
+        ->assertSeeIn('[data-suppression-list]', 'lee@northwind.test')->assertSeeIn('[data-suppression-list]', 'Olivia Owner')
         ->assertValue('[data-suppress-address]', '')
         ->type('[data-suppression-search]', 'harbor')
         ->assertDontSeeIn('[data-suppression-list]', 'lee@northwind.test')
-        ->keys('[data-lift]', 'Enter')->assertFocused('[data-confirm-lift]')
+        ->keys('[data-lift]', 'Enter')->assertFocused('[data-confirm-lift]')->assertMissing('[data-lift]')
         ->keys('[data-confirm-lift]', 'Escape')->assertFocused('[data-lift]')
         ->keys('[data-lift]', 'Enter')->keys('[data-confirm-lift]', 'Enter')
-        ->assertSeeIn('[data-suppression-list]', 'No matching addresses')->assertFocused('[data-suppress-address]')
+        ->assertSeeIn('[data-suppression-list]', 'No matching addresses')->assertFocused('[data-suppress-address]')->assertSee('The address is off the list.')
         ->assertScript('document.documentElement.scrollWidth', 1440)->assertNoJavaScriptErrors();
 
     expect(($this->rows)())->toBe([
@@ -92,6 +94,6 @@ it('shows a member the list without the lift control on a phone', function (): v
     visitAs($member, "/app/{$this->workspace->slug}/sequences", 390, 844)
         ->click('[data-open-suppressions]:visible')
         ->assertSeeIn('[data-suppression-list]', 'kim@harborline.test')
-        ->assertMissing('[data-lift]')->assertSee('An owner or admin can lift a suppression.')
+        ->assertMissing('[data-lift]')->assertSee('Only an owner or admin can remove an address.')
         ->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();
 });

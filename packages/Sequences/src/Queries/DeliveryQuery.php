@@ -123,6 +123,7 @@ final readonly class DeliveryQuery
             'rows' => $rows,
             'more' => $more,
             'members' => User::query()->inWorkspace($workspace->id)->whereKey($rows->pluck('recorded_by')->filter()->unique()->all())->pluck('name', 'id')->all(),
+            'canAdd' => $user->can('create', Sequence::class),
             'canLift' => $user->hasWorkspaceCapability($workspace->id, AuthorityQuery::ACTIVATES),
         ];
     }

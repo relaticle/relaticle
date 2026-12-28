@@ -76,17 +76,17 @@ A step is held, with the reason shown, when a check fails. Examples are a discon
 
 If your mail provider doesn't confirm an email, Relaticle never sends it again by itself. Look in your **Sent** folder, then mark it as sent or send it again.
 
-## Suppressed addresses
+## Do-not-email list
 
-No sequence in the workspace sends to a suppressed address. A reminder for it still becomes a task, with a notice.
+No sequence in the workspace emails an address on this list. A reminder for it still becomes a task, with a notice.
 
-| Reason | Can it be lifted? |
+| Why the address is on it | Can it be removed? |
 |---|---|
 | The person clicked the unsubscribe link | No |
 | You chose **Record opt-out** in a run's **More actions** menu | Yes, by an owner or admin |
 | An email to the person hard-bounced | Yes, by an owner or admin |
 
-On **Sequences**, click **Suppressed addresses** to see the list, add an address or **Lift** one.
+On **Sequences**, click **Do-not-email list** to see it, add an address or **Remove** one.
 
 ## When a value changed meanwhile
 

@@ -103,7 +103,7 @@ return [
     'subject_hidden' => '(subject hidden)',
     'messages' => 'Linked emails',
     'opted_out' => 'Opt-out recorded',
-    'bounced' => 'Hard bounce. Address suppressed',
+    'bounced' => 'Hard bounce. Sequences stop emailing this address',
     'delivery_delayed' => 'Delivery delayed',
     'match_bounce' => 'Possible bounce',
     'match_bounce_report' => 'A delivery report arrived in a linked conversation, and it does not clearly say that mail to this address failed for good. The run is paused until you decide.',

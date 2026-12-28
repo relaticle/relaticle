@@ -103,7 +103,7 @@ return [
     'subject_hidden' => '(oggetto nascosto)',
     'messages' => 'Email collegate',
     'opted_out' => 'Rinuncia registrata',
-    'bounced' => 'Mancata consegna permanente. Indirizzo soppresso',
+    'bounced' => 'Mancata consegna permanente. Le sequenze non inviano più a questo indirizzo',
     'delivery_delayed' => 'Consegna in ritardo',
     'match_bounce' => 'Possibile mancata consegna',
     'match_bounce_report' => 'In una conversazione collegata è arrivato un rapporto di consegna che non dice chiaramente che la posta a questo indirizzo è fallita in modo permanente. L’esecuzione resta in pausa finché non decidi.',

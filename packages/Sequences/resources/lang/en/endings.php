@@ -16,7 +16,7 @@ return [
     ],
     'new_email_hint' => 'This person wrote a new email instead of replying. The run is paused until you decide.',
     'yes' => 'Yes. End the run',
-    'yes_bounce' => 'Yes. Suppress the address',
+    'yes_bounce' => 'Yes. Stop emailing this address',
     'no' => 'No. Keep going',
     'deadline' => 'Without an answer, the run ends on :date.',
     'away' => 'Out of office. The run goes on by itself on :date.',

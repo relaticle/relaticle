@@ -4,7 +4,7 @@ description: Eine Sequenz kann selbst E-Mails senden, Notizen anlegen oder Felde
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 2a0c6f148e8a
+source: 783e2df572ad
 ---
 
 Veröffentlichen Sie die Sequenz, schalten Sie sie ein, öffnen Sie dann ihre **Einstellungen** und klicken Sie unter **Arbeit ohne Person** auf **Version 1 aktivieren**. Bis dahin werden diese Schritte angehalten, und nichts wird gesendet.
@@ -77,17 +77,17 @@ Ein Schritt wird mit sichtbarem Grund angehalten, wenn eine Prüfung fehlschläg
 
 Bestätigt Ihr Mailanbieter eine E-Mail nicht, sendet Relaticle sie nie von selbst noch einmal. Sehen Sie in Ihrem Ordner **Gesendet** nach und markieren Sie sie als gesendet oder senden Sie sie erneut.
 
-## Gesperrte Adressen
+## Ausschlussliste
 
-Keine Sequenz im Arbeitsbereich sendet an eine gesperrte Adresse. Eine Erinnerung dafür wird weiterhin zur Aufgabe, mit einem Hinweis.
+Keine Sequenz im Arbeitsbereich sendet an eine Adresse auf dieser Liste. Eine Erinnerung dafür wird weiterhin zur Aufgabe, mit einem Hinweis.
 
-| Grund | Lässt sich die Sperre aufheben? |
+| Warum die Adresse darauf steht | Lässt sie sich entfernen? |
 |---|---|
 | Die Person hat auf den Abmeldelink geklickt | Nein |
 | Sie haben im Menü **Weitere Aktionen** eines Laufs **Abmeldung vermerken** gewählt | Ja, durch einen Inhaber oder Administrator |
 | Eine E-Mail an die Person war dauerhaft unzustellbar | Ja, durch einen Inhaber oder Administrator |
 
-Klicken Sie unter **Sequenzen** auf **Gesperrte Adressen**, um die Liste zu sehen, eine Adresse hinzuzufügen oder eine mit **Aufheben** freizugeben.
+Klicken Sie unter **Sequenzen** auf **Ausschlussliste**, um sie zu sehen, eine Adresse hinzuzufügen oder eine mit **Entfernen** herauszunehmen.
 
 ## Wenn sich ein Wert inzwischen geändert hat
 

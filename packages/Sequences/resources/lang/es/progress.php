@@ -103,7 +103,7 @@ return [
     'subject_hidden' => '(asunto oculto)',
     'messages' => 'Correos vinculados',
     'opted_out' => 'Baja registrada',
-    'bounced' => 'Rebote permanente. Dirección suprimida',
+    'bounced' => 'Rebote permanente. Las secuencias ya no envían a esta dirección',
     'delivery_delayed' => 'Entrega retrasada',
     'match_bounce' => 'Posible rebote',
     'match_bounce_report' => 'Llegó un informe de entrega en una conversación vinculada y no deja claro que el correo a esta dirección falló de forma permanente. La ejecución queda en pausa hasta que usted decida.',

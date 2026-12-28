@@ -4,7 +4,7 @@ description: Una sequenza può inviare email, aggiungere note o cambiare campi d
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 2a0c6f148e8a
+source: 783e2df572ad
 ---
 
 Pubblica la sequenza, attivala, poi apri le sue **Impostazioni** e fai clic su **Attiva la versione 1** in **Lavoro senza una persona**. Fino ad allora questi passaggi restano bloccati e non viene inviato nulla.
@@ -77,17 +77,17 @@ Un passaggio resta bloccato, con il motivo visibile, quando un controllo non rie
 
 Se il tuo provider di posta non conferma un'email, Relaticle non la invia mai di nuovo da solo. Guarda nella cartella **Posta inviata**, poi contrassegnala come inviata o inviala di nuovo.
 
-## Indirizzi soppressi
+## Lista di esclusione
 
-Nessuna sequenza dello spazio di lavoro scrive a un indirizzo soppresso. Un promemoria per quell'indirizzo diventa comunque un'attività, con un avviso.
+Nessuna sequenza dello spazio di lavoro scrive a un indirizzo di questa lista. Un promemoria per quell'indirizzo diventa comunque un'attività, con un avviso.
 
-| Motivo | Si può revocare? |
+| Perché l'indirizzo è nella lista | Si può rimuovere? |
 |---|---|
 | La persona ha fatto clic sul link per annullare l'iscrizione | No |
 | Hai scelto **Registra rinuncia** nel menu **Altre azioni** di un'esecuzione | Sì, da un proprietario o un amministratore |
 | Un'email inviata alla persona è stata respinta in modo definitivo | Sì, da un proprietario o un amministratore |
 
-In **Sequenze**, fai clic su **Indirizzi soppressi** per vedere l'elenco, aggiungere un indirizzo o usare **Revoca** su uno.
+In **Sequenze**, fai clic su **Lista di esclusione** per vederla, aggiungere un indirizzo o usare **Rimuovi** su uno.
 
 ## Quando un valore è cambiato nel frattempo
 

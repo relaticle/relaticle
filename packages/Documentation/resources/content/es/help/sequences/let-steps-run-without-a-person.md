@@ -4,7 +4,7 @@ description: Una secuencia puede enviar correo, agregar notas o cambiar campos s
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 2a0c6f148e8a
+source: 783e2df572ad
 ---
 
 Publique la secuencia, actívela, abra después sus **Ajustes** y haga clic en **Activar la versión 1** en **Trabajo sin una persona**. Hasta entonces estos pasos quedan retenidos y no se envía nada.
@@ -77,17 +77,17 @@ Un paso queda retenido, con el motivo a la vista, cuando falla una comprobación
 
 Si su proveedor de correo no confirma un correo, Relaticle nunca lo envía otra vez por su cuenta. Mire en su carpeta **Enviados** y márquelo como enviado o envíelo de nuevo.
 
-## Direcciones suprimidas
+## Lista de exclusión
 
-Ninguna secuencia del espacio de trabajo envía correo a una dirección suprimida. Un recordatorio para ella sigue convirtiéndose en tarea, con un aviso.
+Ninguna secuencia del espacio de trabajo envía correo a una dirección de esta lista. Un recordatorio para ella sigue convirtiéndose en tarea, con un aviso.
 
-| Motivo | ¿Se puede levantar? |
+| Por qué está la dirección en ella | ¿Se puede quitar? |
 |---|---|
 | La persona hizo clic en el enlace para darse de baja | No |
 | Usted eligió **Registrar baja** en el menú **Más acciones** de una ejecución | Sí, por un propietario o administrador |
 | Un correo a esa persona rebotó de forma permanente | Sí, por un propietario o administrador |
 
-En **Secuencias**, haga clic en **Direcciones suprimidas** para ver la lista, agregar una dirección o **Levantar** una supresión.
+En **Secuencias**, haga clic en **Lista de exclusión** para verla, agregar una dirección o **Quitar** una.
 
 ## Cuando un valor cambió entretanto
 

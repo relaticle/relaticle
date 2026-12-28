@@ -467,8 +467,26 @@ it('keeps one suppression for one address in any letter case and from any source
     resolve(SuppressAddress::class)->execute($this->workspace, 'Lee@northwind.test', SequenceSuppression::BOUNCED, 'signal:1');
 
     expect(($this->suppressions)()->pluck('address')->all())->toBe(['lee@northwind.test']);
-    livewire(Suppressions::class)->set('address', 'not an address')->call('add')->assertHasErrors('address')
-        ->set('address', 'kim@harborline.test')->call('add')->assertHasNoErrors()->assertNotified('kim@harborline.test is suppressed.');
+    livewire(Suppressions::class)->set('address', 'not an address')->call('add')->assertHasErrors('address')->assertSee('Enter a complete email address, such as name@company.com.')
+        ->set('address', 'kim@harborline.test')->call('add')->assertHasNoErrors()->assertNotified('Sequences no longer email kim@harborline.test.');
+});
+
+it('says when an address is off the list, and nothing when it had to stay', function (): void {
+    livewire(Suppressions::class)->set('address', 'kim@harborline.test')->call('add');
+    $this->post(UnsubscribeLink::for($this->workspace, 'lee@northwind.test'))->assertOk();
+    $ids = ($this->suppressions)()->pluck('id', 'address');
+
+    livewire(Suppressions::class)->call('lift', $ids['lee@northwind.test'])->assertNotNotified('The address is off the list.')
+        ->call('lift', $ids['kim@harborline.test'])->assertNotified('The address is off the list.')
+        ->assertSee('lee@northwind.test')->assertDontSee('kim@harborline.test');
+});
+
+it('shows a viewer the list without the form they may not use', function (): void {
+    livewire(Suppressions::class)->assertSeeHtml('data-add-suppression')->set('address', 'kim@harborline.test')->call('add');
+    ($this->as)(($this->member)(WorkspaceRole::Viewer, 'Vera Viewer'));
+
+    livewire(Suppressions::class)->assertSee('kim@harborline.test')->assertDontSeeHtml('data-add-suppression')
+        ->set('address', 'lee@northwind.test')->call('add')->assertForbidden();
 });
 
 it('keeps the choice of a recipient who unsubscribes after a member recorded the opt-out', function (): void {

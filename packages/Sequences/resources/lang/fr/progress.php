@@ -103,7 +103,7 @@ return [
     'subject_hidden' => '(objet masqué)',
     'messages' => 'E-mails liés',
     'opted_out' => 'Désabonnement enregistré',
-    'bounced' => 'Rebond définitif. Adresse supprimée des envois',
+    'bounced' => 'Rebond définitif. Les séquences n’envoient plus rien à cette adresse',
     'delivery_delayed' => 'Remise retardée',
     'match_bounce' => 'Rebond possible',
     'match_bounce_report' => 'Un rapport de remise est arrivé dans une conversation liée, et il ne dit pas clairement que l’envoi à cette adresse a échoué définitivement. L’exécution est en pause jusqu’à votre décision.',

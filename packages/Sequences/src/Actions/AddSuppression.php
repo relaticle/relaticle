@@ -20,7 +20,7 @@ final readonly class AddSuppression
         $actor = $workspace === null ? null : User::query()->memberOf($workspace)->find($user->id);
         $actor?->setRelation('currentWorkspace', $workspace);
         abort_unless($actor && $actor->can('create', Sequence::class), 403);
-        Validator::make(['address' => trim($address)], ['address' => ['required', 'email', 'max:255']], attributes: ['address' => __('sequences::suppressions.address')])->validate();
+        Validator::make(['address' => trim($address)], ['address' => ['required', 'email', 'max:255']], ['address' => __('sequences::suppressions.invalid')])->validate();
 
         $this->suppress->execute($workspace, $address, SequenceSuppression::OPTED_OUT, 'member:'.Str::ulid(), $actor->id);
     }

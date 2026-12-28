@@ -32,7 +32,9 @@ final class Suppressions extends Component
 
     public function lift(string $id, LiftSuppression $lift): void
     {
-        $lift->execute($this->user(), $id);
+        if ($lift->execute($this->user(), $id)) {
+            Notification::make()->success()->title(__('sequences::suppressions.lifted'))->send();
+        }
     }
 
     public function placeholder(): View
