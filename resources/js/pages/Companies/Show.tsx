@@ -16,6 +16,7 @@ import type { CompanyPage, RecordTab } from '../../components/record/types';
 import { writeAddress } from '../../lib/address';
 import { RELATED_CHANGED, tellRelatedChanged } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
+import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 
 const LIVE = ['company', 'can', 'favorite', 'details', 'highlights', 'recordInfo', 'nextTask', 'tabs', 'lateBadges', 'activity', 'related'];
@@ -160,7 +161,7 @@ function useLiveRecord(hasCommunication: boolean) {
 
     useWindowEvent(RELATED_CHANGED, read);
     useWindowEvent('record-overview-refresh', read);
-    useWindowEvent('value-written', read);
+    useWindowEvent(VALUE_WRITTEN, read);
     useWindowEvent('favorites-updated', () => router.reload({ only: ['favorite'] }));
 
     return read;

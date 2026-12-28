@@ -1,6 +1,7 @@
 import { memo, type CSSProperties } from 'react';
 import { useStrings } from '../../lib/strings';
 import type { Previewed } from '../record/RecordPreview';
+import { CellTools } from '../values/CellTools';
 import { CellValue, holdsLinks } from './CellValue';
 import { columnId } from './columns';
 import { ColumnLabel } from './HeaderCell';
@@ -63,7 +64,7 @@ export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, ico
                         <div className="fi-ta-cell-label">
                             <ColumnLabel column={column} />
                         </div>
-                        <div className="fi-ta-cell-content">
+                        <CellTools marks={cell.pending ? undefined : cell.marks}>
                             {holdsLinks(column) ? (
                                 <div className="fi-ta-col">{value}</div>
                             ) : (
@@ -71,7 +72,7 @@ export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, ico
                                     {value}
                                 </a>
                             )}
-                        </div>
+                        </CellTools>
                     </td>
                 );
             })}

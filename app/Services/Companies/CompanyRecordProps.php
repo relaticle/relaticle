@@ -246,6 +246,8 @@ final readonly class CompanyRecordProps
             'communication' => __('filament/communication-intelligence.heading'),
             'autofill' => Words::of('enrichment::enrichment.autofill'),
             'confidence' => Words::of('custom-attributes::custom-attributes.confidence'),
+            'history' => Words::of('custom-attributes::custom-attributes.history'),
+            'value_menu' => Words::of('custom-attributes::custom-attributes.value_menu'),
             'phone' => Words::of('filament/panel.phone'),
             'views' => Words::of('filament/panel.tables.views'),
             'bulk_bar' => Words::of('filament/panel.tables.bulk_bar'),

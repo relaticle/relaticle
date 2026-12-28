@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { request } from './http';
 import type { Translate } from './strings';
 import { showToast, tellFailure } from './toast';
+import { VALUE_WRITTEN } from './values';
 import { useWindowEvent } from './window-event';
 
 export const RELATED_CHANGED = 'related-changed';
@@ -32,6 +33,7 @@ export function useRelated<Answer>(url: string) {
     const read = () => setRound((count) => count + 1);
 
     useWindowEvent(RELATED_CHANGED, read);
+    useWindowEvent(VALUE_WRITTEN, read);
 
     useEffect(() => {
         const load = new AbortController();

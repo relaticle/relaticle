@@ -1,5 +1,7 @@
 import { router, usePage, usePoll } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AUTOFILL_STARTED } from '../../lib/autofill';
+import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 import { hideColumn, labelColumn, moveColumn, pinColumn, showColumn, unpinColumn } from './columns';
 import { formatSorts, parseSorts, type CompaniesPage, type Sort, type TableState } from './types';
@@ -135,8 +137,8 @@ export function useCompaniesTable() {
 
     const hasRows = page.rows !== undefined;
 
-    useWindowEvent('value-written', () => read());
-    useWindowEvent('value-action-started', () => read());
+    useWindowEvent(VALUE_WRITTEN, () => read());
+    useWindowEvent(AUTOFILL_STARTED, () => read());
     useWindowEvent('ai-write-completed', () => read());
 
     const isWaiting = page.rows?.data.some((row) => Object.values(row.cells).some((cell) => cell.pending)) ?? false;

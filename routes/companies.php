@@ -24,6 +24,7 @@ use App\Http\Controllers\RecordFormController;
 use App\Http\Controllers\RecordImageController;
 use App\Http\Controllers\RecordLinkConflictController;
 use App\Http\Controllers\RecordOptionController;
+use App\Http\Controllers\RecordValueController;
 use App\Services\Companies\RelatedTables;
 use Filament\Panel;
 use Illuminate\Support\Facades\Route;
@@ -67,6 +68,9 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
     Route::post('forms/{entity}', [RecordFormController::class, 'store'])->name('forms.store')->whereIn('entity', CrmEntity::cases());
     Route::get('forms/{entity}/{record}', [RecordFormController::class, 'edit'])->name('forms.edit')->whereIn('entity', CrmEntity::cases());
     Route::put('forms/{entity}/{record}', [RecordFormController::class, 'update'])->name('forms.update')->whereIn('entity', CrmEntity::cases());
+    Route::get('values/{record}/{attribute}', [RecordValueController::class, 'show'])->name('values.show');
+    Route::put('values/{record}/{attribute}', [RecordValueController::class, 'update'])->name('values.update');
+    Route::delete('values/{record}/{attribute}', [RecordValueController::class, 'destroy'])->name('values.destroy');
     Route::get('{company}/autofill', [CompanyRecordAutofillController::class, 'show'])->name('record.autofill.show');
     Route::post('{company}/autofill', [CompanyRecordAutofillController::class, 'store'])->name('record.autofill.store');
     Route::get('{company}/activity', [CompanyActivityController::class, 'index'])->name('activity');

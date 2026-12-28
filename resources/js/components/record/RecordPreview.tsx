@@ -38,7 +38,6 @@ export function RecordPreview({ shown, listUrl, icon, onMove, onClose }: Props) 
     }, [listUrl, shown]);
     const { answer, status, read } = useRelated<Preview>(url);
 
-    useWindowEvent('value-written', read);
     useWindowEvent('record-overview-refresh', read);
 
     const close = (open: boolean, details: DialogPrimitive.Root.ChangeEventDetails) => {

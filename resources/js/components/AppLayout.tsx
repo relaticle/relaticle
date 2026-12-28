@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Toaster } from '@/components/ui/toast';
 import { useStrings } from '../lib/strings';
+import { ValueMenu } from './values/ValueMenu';
 
 const TOAST_TIME = 6000;
 
@@ -11,6 +12,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     return (
         <Toaster closeLabel={t('ui.close')} timeout={TOAST_TIME}>
             {children}
+            <ValueMenu />
         </Toaster>
     );
 }

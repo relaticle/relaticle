@@ -20,6 +20,7 @@ use App\Http\Controllers\CompanyRecordAutofillController;
 use App\Http\Controllers\CompanyRecordsController;
 use App\Http\Controllers\CompanyRelatedRecordsController;
 use App\Http\Controllers\CompanyTaskTickController;
+use App\Http\Controllers\RecordValueController;
 use App\Http\Middleware\ServeReactCompanies;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -57,7 +58,7 @@ use Relaticle\Enrichment\Enums\AutofillType;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(AutofillRuns::class, CompaniesController::class, CompanyActivityController::class, CompanyAttributeController::class, CompanyAutofillController::class, CompanyAutofillSettingController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyMassSendController::class, CompanyPreviewController::class, CompanyRecordAutofillController::class, CompanyRecordsController::class, CompanyRelatedRecordsController::class, CompanyTaskTickController::class, CompanyTableQuery::class, CompanyRecordProps::class, RecordActivity::class, RelatedRecordsQuery::class, RelatedTables::class, ServeReactCompanies::class, ReactCompanies::class);
+mutates(AutofillRuns::class, CompaniesController::class, CompanyActivityController::class, CompanyAttributeController::class, CompanyAutofillController::class, CompanyAutofillSettingController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyMassSendController::class, CompanyPreviewController::class, CompanyRecordAutofillController::class, CompanyRecordsController::class, CompanyRelatedRecordsController::class, CompanyTaskTickController::class, CompanyTableQuery::class, CompanyRecordProps::class, RecordActivity::class, RecordValueController::class, RelatedRecordsQuery::class, RelatedTables::class, ServeReactCompanies::class, ReactCompanies::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -448,6 +449,7 @@ function callCompanyRoutes(string $url, Company $company): array
         ['POST', 'records/delete'], ['GET', 'export'], ['POST', 'export'], ['POST', 'attributes'], ['PUT', 'views/order'], ['POST', 'views'], ['PUT', 'views/x'], ['DELETE', 'views/x'], ['POST', 'views/x/copy'],
         ['PUT', "{$company->id}/favorite"], ['DELETE', "{$company->id}/favorite"],
         ['GET', "{$company->id}/activity"], ['GET', "{$company->id}/related/task"], ['POST', "{$company->id}/related/task/delete"], ['POST', "{$company->id}/tasks/x/tick"],
+        ['GET', "values/company:{$company->id}/x"], ['PUT', "values/company:{$company->id}/x"], ['DELETE', "values/company:{$company->id}/x"],
     ]);
 }
 
@@ -569,6 +571,43 @@ it('keeps AI autofill from a viewer and its settings from a member who may not m
     'viewer' => [WorkspaceRole::Viewer, false],
     'member' => [WorkspaceRole::Member, true],
 ]);
+
+it('writes and clears one value and shows both in its history', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $seats = mappingAttribute($this->workspace, 'company', 'Seats', 'number');
+    $company = Company::factory()->for($this->workspace)->create();
+    $url = "{$this->url}/values/company:{$company->id}/{$seats->id}";
+
+    $this->putJson($url, ['value' => '120'])->assertOk();
+    $this->putJson($url, ['value' => 'many'])->assertJsonValidationErrors(['value' => 'Seats']);
+    expect(mappedValue($company, $seats))->toEqual(120);
+
+    $this->deleteJson($url)->assertOk();
+    expect(mappedValue($company, $seats))->toBeNull();
+
+    expect($this->getJson($url)->assertOk()->json('*.value'))->toBe([null, '120'])
+        ->and($this->getJson($url)->json('0.actor'))->toBe($this->user->name);
+});
+
+it('refuses a value to a viewer and on a company of another workspace', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $seats = mappingAttribute($this->workspace, 'company', 'Seats', 'number');
+    $company = Company::factory()->for($this->workspace)->create();
+    $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
+    $refused = ['value' => __('custom-attributes::custom-attributes.value_menu.forbidden')];
+
+    $this->putJson("{$this->url}/values/company:{$foreign->id}/{$seats->id}", ['value' => '5'])->assertJsonValidationErrors($refused);
+    $this->getJson("{$this->url}/values/company:{$foreign->id}/{$seats->id}")->assertOk()->assertExactJson([]);
+
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $this->actingAs($viewer);
+
+    $this->putJson("{$this->url}/values/company:{$company->id}/{$seats->id}", ['value' => '5'])->assertJsonValidationErrors($refused);
+    $this->deleteJson("{$this->url}/values/company:{$company->id}/{$seats->id}")->assertJsonValidationErrors($refused);
+    expect(mappedValue($company, $seats))->toBeNull();
+});
 
 it('drafts one email to the people of the ticked companies', function (): void {
     config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);

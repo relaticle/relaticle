@@ -24,18 +24,21 @@ function DropdownMenuContent({
   sideOffset = 4,
   className,
   heading,
+  anchor,
+  isFloating = false,
   children,
   ...props
-}: MenuPrimitive.Popup.Props & { heading?: React.ReactNode } &
+}: MenuPrimitive.Popup.Props & { heading?: React.ReactNode; isFloating?: boolean } &
   Pick<
     MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
+    "anchor" | "align" | "alignOffset" | "side" | "sideOffset"
   >) {
   return (
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Backdrop className="phone-sheet-backdrop" />
+      {!isFloating && <MenuPrimitive.Backdrop className="phone-sheet-backdrop" />}
       <MenuPrimitive.Positioner
-        className="phone-sheet isolate z-50 outline-none"
+        anchor={anchor}
+        className={cn("isolate z-50 outline-none", !isFloating && "phone-sheet")}
         align={align}
         alignOffset={alignOffset}
         side={side}

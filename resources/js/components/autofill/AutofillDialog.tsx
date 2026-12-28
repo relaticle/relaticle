@@ -1,6 +1,6 @@
 import { ExternalLink, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { AUTOFILL_REQUESTED, type AutofillRequest } from '../../lib/autofill';
+import { AUTOFILL_REQUESTED, startAutofill, type AutofillRequest } from '../../lib/autofill';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
@@ -86,11 +86,12 @@ export function AutofillDialog({ url, onStarted }: { url: string; onStarted: () 
         setBusy(true);
 
         try {
-            const toasts = await ('company' in asked
-                ? request<Toast[]>(`${url}/${asked.company}/autofill`, { method: 'POST' })
-                : request<Toast[]>(`${url}/autofill`, { method: 'POST', body: { attribute: 'attribute' in asked ? asked.attribute : picked, ids } }));
+            if ('company' in asked) {
+                (await request<Toast[]>(`${url}/${asked.company}/autofill`, { method: 'POST' })).forEach(showToast);
+            } else {
+                await startAutofill(url, 'attribute' in asked ? asked.attribute : picked!, ids);
+            }
 
-            toasts.forEach(showToast);
             setOpen(null);
             onStarted();
 
