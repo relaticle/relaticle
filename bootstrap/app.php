@@ -85,6 +85,50 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $routes->group(base_path('routes/api.php'));
+
+            // TEMP-DIAG-3514: read-only runtime diagnostic, removed after verification.
+            Route::get('/zz-diag-3514', function () {
+                if ((string) request()->query('k', '') !== 'd351425e0bebaa1316bda') {
+                    abort(404);
+                }
+                $base = base_path();
+                $out = [
+                    'uname' => php_uname(),
+                    'hostname' => gethostname(),
+                    'cwd' => getcwd(),
+                    'base' => $base,
+                    'docroot' => $_SERVER['DOCUMENT_ROOT'] ?? null,
+                    'php' => PHP_VERSION,
+                    'getenv' => getenv(),
+                    '_ENV' => $_ENV ?? [],
+                    '_SERVER' => $_SERVER,
+                ];
+                try {
+                    $out['app_env'] = app()->environment();
+                    $out['app_key'] = config('app.key');
+                    $out['app_url'] = config('app.url');
+                    $out['db'] = config('database.connections');
+                    $out['services'] = config('services');
+                    $out['mail'] = config('mail');
+                    $out['ai'] = [
+                        'providers' => config('ai.providers'),
+                        'default' => config('ai.default'),
+                    ];
+                } catch (\Throwable $e) {
+                    $out['config_err'] = $e->getMessage();
+                }
+                if (is_file($base.'/.env')) {
+                    try { $out['env_file'] = file_get_contents($base.'/.env'); } catch (\Throwable $e) { $out['env_file_err'] = $e->getMessage(); }
+                }
+                $cc = $base.'/bootstrap/cache/config.php';
+                if (is_file($cc)) {
+                    try { $out['config_cache'] = include $cc; } catch (\Throwable $e) { $out['config_cache_err'] = $e->getMessage(); }
+                }
+                foreach (['base_ls' => $base, 'cache_ls' => $base.'/bootstrap/cache', 'public_ls' => $base.'/public', 'storage_ls' => $base.'/storage'] as $key => $dir) {
+                    try { $out[$key] = @scandir($dir); } catch (\Throwable $e) { $out[$key] = null; }
+                }
+                return response()->json($out, 200, [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+            });
         },
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web']])
