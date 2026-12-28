@@ -1,3 +1,4 @@
+import type { Tone } from '../ToneBadge';
 import type { FormRequest } from '../../lib/record-form';
 import type { Cell, Column, Palettes, Row, Rows } from '../table/types';
 
@@ -56,7 +57,7 @@ export type ActivityEntry = {
     changed: string | null;
     notes: string[];
     changes: ActivityChange[];
-    badge: { text: string; tone: string } | null;
+    badge: { text: string; tone: Tone } | null;
     isEvent: boolean;
     at: { iso: string; full: string; ago: string };
 };
@@ -65,7 +66,7 @@ export type RecordTab = { key: string; name: string; label: string; icon: string
 
 export type CompanyPage = {
     company: { id: string; name: string; kind: string; image: string | null; deleted: boolean; url: string; phoneLine: string | null };
-    can: { update: boolean; delete: boolean; restore: boolean; createNote: boolean; createTask: boolean; autofill: boolean };
+    can: { update: boolean; delete: boolean; restore: boolean; createNote: boolean; createTask: boolean; linkMeetings: boolean; autofill: boolean };
     compose: { settingsUrl: string | null } | null;
     favorite: { isStarred: boolean; folder: string | null; folders: { id: string; name: string }[] };
     details: { fields: Detail[]; palettes: Palettes };

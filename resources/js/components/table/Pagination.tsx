@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStrings } from '../../lib/strings';
 import type { Rows } from './types';
 
-type Props = { rows: Rows; sizes: number[]; perPage: number; onPage: (page: number) => void; onPerPage: (perPage: number) => void };
+type Props = { rows: Omit<Rows, 'data' | 'palettes'>; sizes: number[]; perPage: number; onPage: (page: number) => void; onPerPage: (perPage: number) => void };
 
 export function Pagination({ rows, sizes, perPage, onPage, onPerPage }: Props) {
     const t = useStrings();

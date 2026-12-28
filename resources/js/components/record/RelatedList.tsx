@@ -1,15 +1,14 @@
 import { Check } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
 import { openForm } from '../../lib/record-form';
 import { completeTask, reopenTask } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
 import { RecordTile } from '../table/RecordChip';
 import type { Cell } from '../table/types';
+import { LoadingList } from './listing';
 import type { CompanyPage, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
 
-const SKELETON_ROWS = 5;
 const DATES = ['date', 'date_time'];
 
 const textOf = (cell: Cell = {}) => cell.text ?? cell.badges?.map((badge) => badge.label).join(', ') ?? cell.records?.[0]?.name ?? cell.links?.[0]?.label;
@@ -22,16 +21,7 @@ export function RelatedList({ company, label, icon, info: { entity, columns }, r
     const date = others.find((column) => DATES.includes(column.kind));
 
     if (!rows) {
-        return isLoading ? (
-            <div aria-hidden="true" className="flex flex-col border-t">
-                {Array.from({ length: SKELETON_ROWS }, (_, row) => (
-                    <div key={row} className="flex h-16 flex-col justify-center gap-2 border-b px-4">
-                        <Skeleton className="h-3 w-3/5" />
-                        <Skeleton className="h-3 w-2/5" />
-                    </div>
-                ))}
-            </div>
-        ) : null;
+        return isLoading ? <LoadingList /> : null;
     }
 
     return (

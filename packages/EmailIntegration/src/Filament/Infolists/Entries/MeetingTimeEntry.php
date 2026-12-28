@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Filament\Infolists\Entries;
 
 use Filament\Infolists\Components\Entry;
 use Relaticle\EmailIntegration\Models\Meeting;
+use Relaticle\EmailIntegration\Services\MeetingPresenter;
 
 final class MeetingTimeEntry extends Entry
 {
@@ -17,15 +18,11 @@ final class MeetingTimeEntry extends Entry
     public function getState(): array
     {
         $record = $this->getRecord();
-        $location = $record instanceof Meeting ? $record->location : null;
-        $calendarUrl = $record instanceof Meeting ? $record->html_link : null;
 
         return [
-            'location' => filled($location) ? $location : null,
-            'location_url' => filled($location) && str_starts_with((string) $location, 'http') && filter_var($location, FILTER_VALIDATE_URL) !== false
-                ? $location
-                : null,
-            'calendar_url' => filled($calendarUrl) ? $calendarUrl : null,
+            ...$record instanceof Meeting
+                ? resolve(MeetingPresenter::class)->place($record)
+                : ['location' => null, 'location_url' => null, 'calendar_url' => null],
             'calendar_label' => __('filament/resources/meeting.fields.html_link.label'),
         ];
     }

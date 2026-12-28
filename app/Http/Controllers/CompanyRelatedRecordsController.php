@@ -41,7 +41,7 @@ final readonly class CompanyRelatedRecordsController
     {
         $request->validate(['search' => ['nullable', 'string', 'max:1000'], 'sort' => ['nullable', 'string'], 'ids' => ['boolean']]);
 
-        $asked = [$user, $this->table->workspace(), $this->company($company), CrmEntity::from($entity), $request->string('search')->toString()];
+        $asked = [$user, $this->table->workspace(), $this->table->company($company), CrmEntity::from($entity), $request->string('search')->toString()];
 
         return response()->json($request->boolean('ids') ? $this->related->ids(...$asked) : $this->related->rows(
             ...$asked,
@@ -56,7 +56,7 @@ final readonly class CompanyRelatedRecordsController
         $request->validate(['ids' => ['required', 'array', 'max:'.CompaniesTable::MAX_SELECTED], 'ids.*' => ['string']]);
 
         $type = CrmEntity::from($entity);
-        $owner = $this->company($company);
+        $owner = $this->table->company($company);
         $ids = array_values($request->array('ids'));
 
         if ($change === 'attach') {
@@ -112,10 +112,5 @@ final readonly class CompanyRelatedRecordsController
             $record instanceof Note => resolve(DeleteNote::class)->execute($user, $record),
             default => abort(404),
         };
-    }
-
-    private function company(string $id): Company
-    {
-        return Company::withTrashed()->whereBelongsTo($this->table->workspace())->findOrFail($id);
     }
 }

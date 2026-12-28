@@ -1,18 +1,28 @@
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { request } from '../../lib/http';
+import type { FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
 import { Dialog } from '../Dialog';
 import { Picker } from '../form/Picker';
 import type { FormOption } from '../form/types';
-import type { CompanyPage, RelatedTableInfo } from './types';
+import type { CompanyPage } from './types';
 
 const TYPING_DELAY = 250;
 
-type Props = { company: CompanyPage['company']; entity: RelatedTableInfo['entity']; title: string; onAttach: (id: string) => Promise<void>; onClose: () => void };
+type Props = {
+    company: CompanyPage['company'];
+    types: (FormEntity | 'opportunity')[];
+    title: string;
+    submit: string;
+    // Offers any record once, instead of one record after another of those the company lacks.
+    isAnyRecord?: boolean;
+    onAttach: (id: string) => Promise<void>;
+    onClose: () => void;
+};
 
-export function AttachDialog({ company, entity, title, onAttach, onClose }: Props) {
+export function AttachDialog({ company, types, title, submit, isAnyRecord = false, onAttach, onClose }: Props) {
     const t = useStrings();
     const id = useId();
     const [found, setFound] = useState<FormOption[]>([]);
@@ -29,9 +39,9 @@ export function AttachDialog({ company, entity, title, onAttach, onClose }: Prop
         running.current.timer = window.setTimeout(async () => {
             const load = (running.current.load = new AbortController());
             const query = new URLSearchParams([
-                ['types[]', entity],
+                ...types.map((type) => ['types[]', type]),
                 ['search', text],
-                ['unlinked', company.id],
+                ['unlinked', isAnyRecord ? '' : company.id],
             ]);
 
             try {
@@ -75,13 +85,15 @@ export function AttachDialog({ company, entity, title, onAttach, onClose }: Prop
     return (
         <Dialog
             heading={title}
-            submit={t('ui.attach')}
+            submit={submit}
             width="lg"
             busy={isBusy}
             footer={
-                <Button variant="outline" disabled={isBusy} focusableWhenDisabled tabIndex={0} className="max-sm:h-11 max-sm:text-base" onClick={() => void attach(true)}>
-                    {t('ui.attach_another')}
-                </Button>
+                !isAnyRecord && (
+                    <Button variant="outline" disabled={isBusy} focusableWhenDisabled tabIndex={0} className="max-sm:h-11 max-sm:text-base" onClick={() => void attach(true)}>
+                        {t('ui.attach_another')}
+                    </Button>
+                )
             }
             onSubmit={() => void attach(false)}
             onClose={onClose}

@@ -6,12 +6,14 @@ namespace App\Services\Companies;
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Filament\Components\Infolists\RecordOverview;
 use App\Filament\Components\PhoneValue;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\CompanyResource\RelationManagers\EmailsRelationManager;
+use App\Filament\Resources\CompanyResource\RelationManagers\MeetingsRelationManager;
 use App\Filament\Resources\CompanyResource\RelationManagers\NotesRelationManager;
 use App\Filament\Resources\CompanyResource\RelationManagers\PeopleRelationManager;
 use App\Filament\Resources\CompanyResource\RelationManagers\TasksRelationManager;
@@ -41,7 +43,7 @@ use Relaticle\Enrichment\AutofillRuns;
 final readonly class CompanyRecordProps
 {
     /** The tabs React draws. */
-    public const array REACT_TABS = [ActivityLogRelationManager::class, PeopleRelationManager::class, TasksRelationManager::class, NotesRelationManager::class];
+    public const array REACT_TABS = [ActivityLogRelationManager::class, PeopleRelationManager::class, TasksRelationManager::class, NotesRelationManager::class, MeetingsRelationManager::class];
 
     private const array RELATED = [
         PeopleRelationManager::class => CrmEntity::People,
@@ -87,6 +89,7 @@ final readonly class CompanyRecordProps
             'restore' => $company->trashed() && $user->can('restore', $company),
             'createNote' => $user->can('create', Note::class),
             'createTask' => $user->can('create', Task::class),
+            'linkMeetings' => $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::RecordsUpdate),
             'autofill' => $user->can('update', $company) && $this->autofill->attributes($workspace, $company->getMorphClass())->isNotEmpty(),
         ];
     }
@@ -249,6 +252,8 @@ final readonly class CompanyRecordProps
             'detach_selected' => 'filament-actions::detach.multiple.label',
             'delete_selected' => 'filament-actions::delete.multiple.label',
             'search' => 'filament-tables::table.fields.search.label',
+            'filter' => 'filament-tables::table.actions.filter.label',
+            'all' => 'filament::components/pagination.fields.records_per_page.options.all',
             'select_all' => 'filament-tables::table.selection_indicator.actions.select_all.label',
             'deselect_all' => 'filament-tables::table.selection_indicator.actions.deselect_all.label',
             'copy_task_url' => 'filament/resources/task.actions.copy_url',
@@ -262,7 +267,7 @@ final readonly class CompanyRecordProps
             'hide_full' => 'workspaces.activity.full_change.hide',
             'before' => 'workspaces.activity.full_change.before',
             'after' => 'workspaces.activity.full_change.after',
-        ])];
+        ]), 'no_meetings' => __('filament-tables::table.empty.heading', ['model' => __('filament/relation-managers/meetings.plural_label')])];
     }
 
     private function icon(mixed $icon): string

@@ -25,6 +25,15 @@ return [
         ],
     ],
 
+    'filters' => [
+        'upcoming' => [
+            'label' => 'Próximas',
+        ],
+        'past' => [
+            'label' => 'Pasadas',
+        ],
+    ],
+
     'actions' => [
         'link_to_record' => [
             'label' => 'Vincular a un registro',

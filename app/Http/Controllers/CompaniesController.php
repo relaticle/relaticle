@@ -137,6 +137,8 @@ final readonly class CompaniesController
                 'views' => $this->strings('filament/panel.tables.views'),
                 'bulk_bar' => $this->strings('filament/panel.tables.bulk_bar'),
                 'load_failed' => $this->strings('filament/panel.tables.load_failed'),
+                'meeting' => $this->strings('filament/resources/meeting'),
+                'meetings' => $this->strings('filament/relation-managers/meetings'),
                 'ui' => [...$this->props->interfaceStrings(), ...$this->record->interfaceStrings()],
                 'form' => $this->form->interfaceStrings(),
             ],

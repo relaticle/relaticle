@@ -2,6 +2,7 @@ import { LayoutGrid } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
+import { Meetings } from '../meetings/Meetings';
 import { Activity } from './Activity';
 import { Stack } from './layout';
 import { RelatedTable } from './RelatedTable';
@@ -15,14 +16,14 @@ declare global {
 
 export const OVERVIEW = '';
 
-export const isReact = ({ name, table }: RecordTab) => table !== null || name === 'activities';
+export const isReact = ({ name, table }: RecordTab) => table !== null || name === 'activities' || name === 'meetings';
 
-type Props = { company: CompanyPage['company']; tabs: RecordTab[]; lateBadges?: Record<string, string | null>; open: string; isLoading: boolean; onOpen: (key: string) => void; overview: ReactNode };
+type Props = { company: CompanyPage['company']; can: CompanyPage['can']; tabs: RecordTab[]; lateBadges?: Record<string, string | null>; open: string; isLoading: boolean; onOpen: (key: string) => void; overview: ReactNode };
 
 const tabId = (key: string) => `record-tab-${key || 'overview'}`;
 const panelId = (key: string) => (key === OVERVIEW ? 'record-overview' : 'record-tab-panel');
 
-export function Tabs({ company, tabs, lateBadges, open, isLoading, onOpen, overview }: Props) {
+export function Tabs({ company, can, tabs, lateBadges, open, isLoading, onOpen, overview }: Props) {
     const t = useStrings();
     const shown = tabs.find(({ key }) => key === open);
 
@@ -78,7 +79,9 @@ export function Tabs({ company, tabs, lateBadges, open, isLoading, onOpen, overv
                 </div>
                 {shown && isReact(shown) && (
                     <div role="tabpanel" id={panelId(open)} aria-labelledby={tabId(open)} tabIndex={0} className="fi-sc-tabs-tab fi-active">
-                        {shown.table ? <RelatedTable key={open} company={company} tab={shown} info={shown.table} /> : <Activity company={company} />}
+                        {shown.table && <RelatedTable key={open} company={company} tab={shown} info={shown.table} />}
+                        {shown.name === 'activities' && <Activity company={company} />}
+                        {shown.name === 'meetings' && <Meetings company={company} tab={shown} can={can} />}
                     </div>
                 )}
                 <LivewireTab open={shown && isReact(shown) ? OVERVIEW : open} isLoading={isLoading} />

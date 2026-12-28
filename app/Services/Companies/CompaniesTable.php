@@ -20,6 +20,7 @@ use App\Filament\Tables\FilterBar\FilterRuleCompiler;
 use App\Filament\Tables\FilterBar\FilterRules;
 use App\Filament\Tables\FilterBar\SortList;
 use App\Filament\Tables\ResizableColumns;
+use App\Models\Company;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
@@ -53,6 +54,11 @@ final readonly class CompaniesTable
         abort_unless($workspace instanceof Workspace, 404);
 
         return $workspace;
+    }
+
+    public function company(string $id): Company
+    {
+        return Company::withTrashed()->whereBelongsTo($this->workspace())->findOrFail($id);
     }
 
     /**

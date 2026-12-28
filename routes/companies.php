@@ -27,6 +27,9 @@ use App\Services\Companies\RelatedTables;
 use Filament\Panel;
 use Illuminate\Support\Facades\Route;
 use Relaticle\EmailIntegration\Http\Controllers\CompanyMassSendController;
+use Relaticle\EmailIntegration\Http\Controllers\CompanyMeetingController;
+use Relaticle\EmailIntegration\Http\Controllers\CompanyMeetingLinkController;
+use Relaticle\EmailIntegration\Http\Controllers\CompanyMeetingResponseController;
 
 /** @var Panel $panel */
 Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
@@ -65,6 +68,11 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
     Route::post('{company}/related/{entity}/{change}', [CompanyRelatedRecordsController::class, 'update'])->name('related.update')->whereIn('entity', RelatedTables::ENTITIES)->whereIn('change', CompanyRelatedRecordsController::CHANGES);
     Route::post('{company}/tasks/{task}/tick', [CompanyTaskTickController::class, 'store'])->name('tasks.tick');
     Route::delete('{company}/tasks/{task}/tick', [CompanyTaskTickController::class, 'destroy'])->name('tasks.untick');
+    Route::get('{company}/meetings', [CompanyMeetingController::class, 'index'])->name('meetings.index');
+    Route::get('{company}/meetings/{meeting}', [CompanyMeetingController::class, 'show'])->name('meetings.show');
+    Route::put('{company}/meetings/{meeting}/answer', [CompanyMeetingResponseController::class, 'update'])->name('meetings.answer');
+    Route::post('{company}/meetings/{meeting}/links', [CompanyMeetingLinkController::class, 'store'])->name('meetings.link');
+    Route::delete('{company}/meetings/{meeting}/links', [CompanyMeetingLinkController::class, 'destroy'])->name('meetings.unlink');
     Route::put('{company}/favorite', [CompanyFavoriteController::class, 'update'])->name('favorite.update');
     Route::delete('{company}/favorite', [CompanyFavoriteController::class, 'destroy'])->name('favorite.destroy');
 });

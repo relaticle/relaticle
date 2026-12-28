@@ -2,12 +2,8 @@ import { ArrowRight, ChevronDown } from 'lucide-react';
 import { useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
+import { ToneBadge } from '../ToneBadge';
 import type { ActivityChange, ActivityEntry } from './types';
-
-const TONES: Record<string, string> = {
-    primary: 'bg-primary-50 text-primary-700 ring-primary-200 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/20',
-    success: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20',
-};
 
 export function Timeline({ entries, isCompact = false }: { entries: ActivityEntry[]; isCompact?: boolean }) {
     return (
@@ -50,7 +46,11 @@ function Entry({ entry, isCompact }: { entry: ActivityEntry; isCompact: boolean 
                     <span className="font-medium text-foreground">{title}</span>
                     {text && ` ${text} `}
                     {changed && <span className="font-medium text-foreground underline decoration-gray-400 decoration-dotted underline-offset-[3px]">{changed}</span>}
-                    {badge && <span className={`inline-flex shrink-0 items-center rounded px-1 text-[9px] leading-[14px] font-medium tracking-wide uppercase ring-1 ring-inset ${TONES[badge.tone] ?? ''}`}>{badge.text}</span>}
+                    {badge && (
+                        <ToneBadge tone={badge.tone} className="h-4 px-1 text-[9px] tracking-wide uppercase">
+                            {badge.text}
+                        </ToneBadge>
+                    )}
                 </p>
                 {notes.map((note) => (
                     <p key={note} className="text-xs leading-5 text-muted-foreground">

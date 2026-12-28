@@ -25,6 +25,15 @@ return [
         ],
     ],
 
+    'filters' => [
+        'upcoming' => [
+            'label' => 'Upcoming',
+        ],
+        'past' => [
+            'label' => 'Past',
+        ],
+    ],
+
     'actions' => [
         'link_to_record' => [
             'label' => 'Link to record',

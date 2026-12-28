@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\Task\CompleteTask;
 use App\Actions\Task\ReopenTask;
-use App\Models\Company;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Companies\CompaniesTable;
@@ -38,6 +37,6 @@ final readonly class CompanyTaskTickController
     private function task(string $company, string $id): Task
     {
         /** @var Task */
-        return Company::withTrashed()->whereBelongsTo($this->table->workspace())->findOrFail($company)->tasks()->findOrFail($id);
+        return $this->table->company($company)->tasks()->findOrFail($id);
     }
 }

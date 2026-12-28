@@ -1,34 +1,26 @@
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Search } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { writeAddress } from '../../lib/address';
 import { ask } from '../../lib/ask';
 import { request } from '../../lib/http';
 import { openForm } from '../../lib/record-form';
-import { tellRelatedChanged, useRelated } from '../../lib/related';
+import { tellRelatedChanged } from '../../lib/related';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { PathIcon } from '../PathIcon';
 import { CellValue, holdsLinks } from '../table/CellValue';
 import { Pagination } from '../table/Pagination';
-import { formatSorts, type Direction } from '../table/types';
 import { useSelection } from '../table/useSelection';
 import { AttachDialog } from './AttachDialog';
+import { headLook, LoadingRows, PAGE_SIZES, SortableHead, TabBar, useListing } from './listing';
 import { LoadFailed, Message } from './Message';
 import { RelatedList } from './RelatedList';
 import { RowMenu } from './RowMenu';
 import type { CompanyPage, RecordTab, RelatedChange, RelatedColumn, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
 
-const PAGE_SIZES = [25, 50, 100];
-const TYPING_DELAY = 500;
-const SKELETON_ROWS = 12;
-
-type Asked = { search: string; sort: { column: string; direction: Direction } | null; page: number; perPage: number };
 type Props = { company: CompanyPage['company']; tab: RecordTab; info: RelatedTableInfo };
 
 export function RelatedTable({ company, tab, info }: Props) {
@@ -36,20 +28,10 @@ export function RelatedTable({ company, tab, info }: Props) {
     const isPhone = useIsPhone();
     const { can, words, entity } = info;
     const url = `${company.url}/related/${entity}`;
-    const { asked, change, rows, status, read } = useRelatedRows(url, `${tab.name}RelationManagerPage`);
-    const [typed, setTyped] = useState('');
+    const { asked, change, rows, status, read } = useListing<RelatedRows>(url, `${tab.name}RelationManagerPage`);
     const [isAttaching, setIsAttaching] = useState(false);
-    const typing = useRef(0);
     const pageIds = rows?.data.map((row) => row.id) ?? [];
     const selection = useSelection(pageIds, asked.search);
-
-    useEffect(() => () => clearTimeout(typing.current), []);
-
-    const search = (text: string) => {
-        setTyped(text);
-        clearTimeout(typing.current);
-        typing.current = window.setTimeout(() => change({ search: text, page: 1 }), TYPING_DELAY);
-    };
 
     const save = async (kind: RelatedChange, ids: string[]) => {
         showToast(await request<Toast>(`${url}/${kind}`, { method: 'POST', body: { ids } }));
@@ -83,14 +65,7 @@ export function RelatedTable({ company, tab, info }: Props) {
 
     return (
         <div data-slot="related-table" className="flex flex-col max-sm:-mx-4">
-            <div className="flex items-center gap-3 px-6 py-3 max-sm:flex-wrap max-sm:gap-2 max-sm:px-4">
-                <h2 className="flex-1 text-base font-semibold max-sm:sr-only">{tab.label}</h2>
-                <InputGroup className="w-53 bg-background max-sm:order-last max-sm:h-11 max-sm:w-full">
-                    <InputGroupAddon>
-                        <Search />
-                    </InputGroupAddon>
-                    <InputGroupInput type="search" maxLength={1000} autoComplete="off" placeholder={t('ui.search')} aria-label={t('ui.search')} value={typed} className="max-sm:text-base" onChange={(event) => search(event.target.value)} />
-                </InputGroup>
+            <TabBar label={tab.label} onSearch={(search) => change({ search, page: 1 })}>
                 {can.create && (
                     <Button variant="outline" tabIndex={0} className="max-sm:h-11 max-sm:flex-1" onClick={() => openForm({ entity, company: company.id })}>
                         <Plus className="text-muted-foreground" />
@@ -102,7 +77,7 @@ export function RelatedTable({ company, tab, info }: Props) {
                         {t('ui.attach')}
                     </Button>
                 )}
-            </div>
+            </TabBar>
             {selection.ids.length > 0 && (
                 <div className="flex items-center gap-3 border-y bg-muted px-6 py-1.5 text-sm">
                     <span role="status">{t('bulk_bar.selected_count', { count: selection.ids.length })}</span>
@@ -138,9 +113,15 @@ export function RelatedTable({ company, tab, info }: Props) {
                                     <Checkbox aria-label={t('ui.select_page')} disabled={pageIds.length === 0} checked={selection.isPageTicked} indeterminate={selection.isPagePartlyTicked} onCheckedChange={selection.togglePage} />
                                 </TableHead>
                             )}
-                            {info.columns.map((column) => (
-                                <ColumnHead key={column.name} column={column} sort={asked.sort} onSort={(sort) => change({ sort })} />
-                            ))}
+                            {info.columns.map(({ name, label, sortable }) =>
+                                sortable ? (
+                                    <SortableHead key={name} name={name} label={label} sort={asked.sort} onSort={(sort) => change({ sort })} />
+                                ) : (
+                                    <TableHead key={name} className={headLook}>
+                                        {label}
+                                    </TableHead>
+                                ),
+                            )}
                             <TableHead className="h-9 w-14" aria-label={t('ui.actions')} />
                         </TableRow>
                     </TableHeader>
@@ -164,19 +145,7 @@ export function RelatedTable({ company, tab, info }: Props) {
                                 <TableCell className="py-0 pr-4 pl-1">{menuOf(row)}</TableCell>
                             </TableRow>
                         ))}
-                        {!rows &&
-                            status === 'loading' &&
-                            Array.from({ length: SKELETON_ROWS }, (_, row) => (
-                                <TableRow key={row} className="hover:bg-transparent">
-                                    {isSelectable && <TableCell />}
-                                    {info.columns.map((column, index) => (
-                                        <TableCell key={column.name} className="h-10 px-3">
-                                            <Skeleton className="h-3" style={{ width: `${40 + ((row + index) % 4) * 12}%` }} />
-                                        </TableCell>
-                                    ))}
-                                    <TableCell />
-                                </TableRow>
-                            ))}
+                        {!rows && status === 'loading' && <LoadingRows columns={info.columns.length} before={isSelectable ? 1 : 0} />}
                     </TableBody>
                 </Table>
             )}
@@ -187,50 +156,8 @@ export function RelatedTable({ company, tab, info }: Props) {
                     <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />
                 </div>
             )}
-            {isAttaching && <AttachDialog company={company} entity={entity} title={words.attach} onAttach={(id) => save('attach', [id])} onClose={() => setIsAttaching(false)} />}
+            {isAttaching && <AttachDialog company={company} types={[entity]} title={words.attach} submit={t('ui.attach')} onAttach={(id) => save('attach', [id])} onClose={() => setIsAttaching(false)} />}
         </div>
-    );
-}
-
-function useRelatedRows(url: string, pageName: string) {
-    const [asked, setAsked] = useState<Asked>(() => ({ search: '', sort: null, page: Number(new URLSearchParams(window.location.search).get(pageName)) || 1, perPage: PAGE_SIZES[0]! }));
-    const query = new URLSearchParams({ search: asked.search, page: String(asked.page), perPage: String(asked.perPage), sort: (asked.sort && formatSorts([asked.sort])) ?? '' });
-    const { answer: rows, status, read } = useRelated<RelatedRows>(`${url}?${query}`);
-    const change = (changed: Partial<Asked>) => setAsked((current) => ({ ...current, ...changed }));
-
-    // The last record of a page can be gone, and the page with it.
-    const lastPage = rows?.data.length === 0 ? rows.lastPage : Infinity;
-
-    useEffect(() => {
-        if (status === 'ready' && asked.page > lastPage) {
-            change({ page: lastPage });
-        }
-    }, [status, asked.page, lastPage]);
-
-    useEffect(() => writeAddress({ [pageName]: asked.page > 1 ? String(asked.page) : null }), [pageName, asked.page]);
-    useEffect(() => () => writeAddress({ [pageName]: null }), [pageName]);
-
-    return { asked, rows, status, read, change };
-}
-
-type HeadProps = { column: RelatedColumn; sort: Asked['sort']; onSort: (sort: Asked['sort']) => void };
-
-function ColumnHead({ column, sort, onSort }: HeadProps) {
-    const direction = sort?.column === column.name ? sort.direction : null;
-    const Icon = direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ChevronDown;
-    const next = { none: 'asc', asc: 'desc', desc: null }[direction ?? 'none'] as Direction | null;
-
-    if (!column.sortable) {
-        return <TableHead className="h-9 px-3 text-gray-700 dark:text-gray-200">{column.label}</TableHead>;
-    }
-
-    return (
-        <TableHead className="h-9 px-3 text-gray-700 dark:text-gray-200" aria-sort={direction ? ({ asc: 'ascending', desc: 'descending' } as const)[direction] : 'none'}>
-            <button type="button" tabIndex={0} className="inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onSort(next && { column: column.name, direction: next })}>
-                {column.label}
-                <Icon className={`size-4 ${direction ? '' : 'text-muted-foreground'}`} />
-            </button>
-        </TableHead>
     );
 }
 

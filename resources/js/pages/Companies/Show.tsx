@@ -89,6 +89,7 @@ export default function Show() {
                                     <div className="fi-record-pane">
                                         <Tabs
                                             company={company}
+                                            can={page.can}
                                             tabs={tabs}
                                             lateBadges={page.lateBadges}
                                             open={open}
