@@ -92,6 +92,12 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
     #[Locked]
     public string $dock = 'floating';
 
+    /**
+     * A React page calls its composer directly. The events are left to a reader that brings its own.
+     */
+    #[Locked]
+    public bool $isCalledByPage = false;
+
     public bool $isOpen = false;
 
     public bool $isMinimized = false;
@@ -180,6 +186,10 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
      */
     protected function getListeners(): array
     {
+        if ($this->isCalledByPage) {
+            return [];
+        }
+
         return $this->dock === 'inline'
             ? [
                 'composer:reply' => 'openReply',

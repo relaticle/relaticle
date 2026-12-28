@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronDown, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { cn } from 'cn';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TableCell, TableHead, TableRow } from '@/components/ui/table';
@@ -51,10 +52,11 @@ export function TabBar({ label, onSearch, filter, children }: BarProps) {
     );
 }
 
-function SearchBox({ onSearch }: { onSearch: (search: string) => void }) {
+export function SearchBox({ onSearch, placeholder, className }: { onSearch: (search: string) => void; placeholder?: string; className?: string }) {
     const t = useStrings();
     const [typed, setTyped] = useState('');
     const typing = useRef(0);
+    const label = placeholder ?? t('ui.search');
 
     useEffect(() => () => clearTimeout(typing.current), []);
 
@@ -65,11 +67,11 @@ function SearchBox({ onSearch }: { onSearch: (search: string) => void }) {
     };
 
     return (
-        <InputGroup className="w-53 bg-background max-sm:h-11 max-sm:w-auto max-sm:flex-1">
+        <InputGroup className={cn('w-53 bg-background max-sm:h-11 max-sm:w-auto max-sm:flex-1', className)}>
             <InputGroupAddon>
                 <Search />
             </InputGroupAddon>
-            <InputGroupInput type="search" maxLength={1000} autoComplete="off" placeholder={t('ui.search')} aria-label={t('ui.search')} value={typed} className="max-sm:text-base" onChange={(event) => type(event.target.value)} />
+            <InputGroupInput type="search" maxLength={1000} autoComplete="off" placeholder={label} aria-label={label} value={typed} className="max-sm:text-base" onChange={(event) => type(event.target.value)} />
         </InputGroup>
     );
 }

@@ -11,7 +11,6 @@ use App\Filament\Pages\Records;
 use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\CompanyDialogs;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Workspace;
@@ -107,6 +106,8 @@ final readonly class CompaniesController
         $company = CompanyResource::resolveRecordRouteBinding($record);
         abort_unless($company instanceof Company, 404);
         CompanyResource::authorizeView($company);
+        $this->record->arrive($company);
+        $hasEmail = Feature::active(EmailIntegration::class);
         $zone = FilamentTimezone::get();
 
         return Inertia::render('Companies/Show', [
@@ -123,7 +124,7 @@ final readonly class CompaniesController
             'activity' => Inertia::defer(fn (): array => $this->record->latestActivity($company), 'activity'),
             'related' => Inertia::defer(fn (): array => $this->record->related($company), 'related'),
             'communication' => Inertia::optional(fn (): array => $this->details->communicationIntelligence($company, $user, $zone)),
-            'hasEmail' => Feature::active(EmailIntegration::class),
+            'hasEmail' => $hasEmail,
             'assistant' => config()->string('chat.assistant_name'),
             'icon' => CrmEntity::Company->iconPath(),
             'urls' => ['list' => CompanyResource::getUrl()],
@@ -137,12 +138,17 @@ final readonly class CompaniesController
                 'views' => $this->strings('filament/panel.tables.views'),
                 'bulk_bar' => $this->strings('filament/panel.tables.bulk_bar'),
                 'load_failed' => $this->strings('filament/panel.tables.load_failed'),
+                'emails' => $this->strings('filament/pages/email-inbox'),
+                'record_emails' => $this->strings('filament/pages/record-emails'),
+                'access_requests' => $this->strings('filament/pages/email-access-requests.actions'),
+                'mailbox' => $this->strings('filament/pages/email-accounts.not_connected.record'),
+                'composer' => $this->strings('filament/emails/composer.actions'),
                 'meeting' => $this->strings('filament/resources/meeting'),
                 'meetings' => $this->strings('filament/relation-managers/meetings'),
                 'ui' => [...$this->props->interfaceStrings(), ...$this->record->interfaceStrings()],
                 'form' => $this->form->interfaceStrings(),
             ],
-        ])->withViewData(['dialogs' => ViewCompany::class, 'dialogProps' => ['record' => $record, 'isBesideReact' => true]]);
+        ])->withViewData(['hasComposer' => $hasEmail]);
     }
 
     private function openView(Request $request, User $user, Workspace $workspace): RedirectResponse

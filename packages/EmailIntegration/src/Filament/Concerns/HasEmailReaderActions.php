@@ -27,8 +27,8 @@ use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
-use Relaticle\EmailIntegration\Models\EmailShare;
-use Relaticle\EmailIntegration\Models\EmailThread;
+use Relaticle\EmailIntegration\Services\EmailPresenter;
+use Relaticle\EmailIntegration\Services\EmailSharingService;
 use Relaticle\EmailIntegration\Services\EmailThreadSummaryService;
 
 /**
@@ -142,7 +142,7 @@ trait HasEmailReaderActions
                                         Select::make('shared_with')
                                             ->label(__('filament/pages/record-emails.fields.shared_with.label'))
                                             ->placeholder(__('filament/pages/email-inbox.sharing.fields.shared_with.placeholder'))
-                                            ->options(fn (): array => $this->teammateOptions())
+                                            ->options(fn (): array => resolve(EmailSharingService::class)->teammates($this->readerUser()))
                                             ->multiple()
                                             ->searchable()
                                             ->disableOptionsWhenSelectedInSiblingRepeaterItems()
@@ -161,7 +161,7 @@ trait HasEmailReaderActions
 
                 return [
                     'privacy_tier' => $email->privacy_tier->value,
-                    'shares' => $this->shareFormRows($email),
+                    'shares' => resolve(EmailSharingService::class)->rows($email),
                 ];
             })
             ->action(function (array $data, array $arguments, mixed $record = null): void {
@@ -279,28 +279,15 @@ trait HasEmailReaderActions
 
     private function requestAccessTierField(Email $email): Radio
     {
-        $email->loadMissing(['user', 'participants']);
-        $viewer = $this->readerUser();
-        $canViewSubject = $viewer->can('viewSubject', $email);
-        $options = [];
-
-        if (! $canViewSubject) {
-            $options[EmailPrivacyTier::SUBJECT->value] = __('filament/notifications/email-access-requested.level.subject');
-        }
-
-        $options[EmailPrivacyTier::FULL->value] = __('filament/notifications/email-access-requested.level.full');
+        ['owner' => $owner, 'subject' => $subject, 'context' => $context, 'levels' => $levels] = resolve(EmailPresenter::class)->accessForm($this->readerUser(), $email);
 
         return Radio::make('tier_requested')
             ->label(__('filament/pages/record-emails.fields.tier_requested.label'))
             ->hiddenLabel()
-            ->options($options)
-            ->default($canViewSubject ? EmailPrivacyTier::FULL->value : null)
+            ->options(collect($levels)->mapWithKeys(static fn (array $level): array => [$level['value']->value => $level['label']])->all())
+            ->default(count($levels) === 1 ? $levels[0]['value']->value : null)
             ->view('email-integration::forms.request-access-tier-cards')
-            ->viewData([
-                'ownerName' => $email->user?->name ?: $email->user?->email ?: __('filament/pages/email-inbox.pending_access.unknown_user'),
-                'subject' => $canViewSubject ? $email->displaySubject() : null,
-                'context' => $email->accessContext($viewer),
-            ])
+            ->viewData(['ownerName' => $owner, 'subject' => $subject, 'context' => $context])
             ->required();
     }
 
@@ -351,22 +338,6 @@ trait HasEmailReaderActions
     }
 
     /**
-     * @return array<int, array{tier: string, shared_with: array<int, int|string>}>
-     */
-    private function shareFormRows(Email $email): array
-    {
-        return $email->shares()
-            ->get()
-            ->groupBy(fn (EmailShare $share): string => $this->tierValue($share->tier))
-            ->map(fn (Collection $shares, string $tier): array => [
-                'tier' => $tier,
-                'shared_with' => $shares->pluck('shared_with')->all(),
-            ])
-            ->values()
-            ->all();
-    }
-
-    /**
      * @param  array{tier?: mixed}  $state
      */
     private function shareRowLabel(array $state): string
@@ -385,48 +356,10 @@ trait HasEmailReaderActions
         return __('filament/pages/email-inbox.sharing.fields.shares.new_item');
     }
 
-    private function tierValue(mixed $tier): string
-    {
-        if ($tier instanceof EmailPrivacyTier) {
-            return $tier->value;
-        }
-
-        if (is_string($tier) || is_int($tier)) {
-            return (string) $tier;
-        }
-
-        return '';
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function teammateOptions(): array
-    {
-        $user = $this->readerUser();
-
-        return User::query()
-            ->inWorkspace($user->current_workspace_id)
-            ->whereKeyNot($user->getKey())
-            ->orderBy('name')
-            ->pluck('name', 'id')
-            ->all();
-    }
-
     private function buildThreadSummaryView(Email $email): View
     {
-        $thread = EmailThread::query()
-            ->where('thread_id', $email->thread_id)
-            ->where('connected_account_id', $email->connected_account_id)
-            ->first();
-
-        if ($thread === null) {
-            return view('email-integration::filament.actions.ai-summary', ['summary' => null, 'failed' => false]);
-        }
-
         try {
-            $summary = resolve(EmailThreadSummaryService::class)
-                ->getSummary($thread, $this->readerUser());
+            $summary = resolve(EmailThreadSummaryService::class)->forEmail($email, $this->readerUser());
         } catch (AiException|RequestException $exception) {
             report($exception);
 

@@ -27,13 +27,7 @@ final class CancelAccessRequestAction extends Action
                 /** @var User $viewer */
                 $viewer = auth()->user();
 
-                return collect([
-                    __('filament/pages/email-access-requests.actions.cancel.modal_description', [
-                        'name' => $record->owner->name ?? __('filament/pages/email-access-requests.actions.fallback_user'),
-                    ]),
-                    $record->visibleSubject($viewer),
-                    $record->visibleContext($viewer),
-                ])->filter(filled(...))->implode("\n");
+                return $record->withdrawalQuestion($viewer);
             })
             ->extraModalWindowAttributes(['class' => 'wrap-anywhere [&_.fi-modal-description]:whitespace-pre-line'])
             ->modalCancelActionLabel(__('filament/pages/email-access-requests.actions.cancel.keep'))

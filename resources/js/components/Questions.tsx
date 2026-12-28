@@ -32,5 +32,5 @@ export function QuestionDialog({ question, onClose }: { question: Question; onCl
         onClose();
     };
 
-    return <Dialog heading={question.title} description={question.body ?? t('ui.are_you_sure')} submit={question.submit} tone={question.tone} busy={busy} onSubmit={() => void answer()} onClose={onClose} />;
+    return <Dialog heading={question.title} description={question.body ?? t('ui.are_you_sure')} submit={question.submit} cancel={question.keep} tone={question.tone} busy={busy} onSubmit={() => void answer()} onClose={onClose} />;
 }

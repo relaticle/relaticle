@@ -9,12 +9,9 @@ use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\Infolists\RecordOverview;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
-use App\Services\Companies\CompanyRecordProps;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
-use Livewire\Attributes\Locked;
-use Override;
 use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
 use Relaticle\Enrichment\Filament\AutofillActions;
 
@@ -26,10 +23,6 @@ final class ViewCompany extends ViewRecord
     protected static string $resource = CompanyResource::class;
 
     protected static string|array $routeMiddleware = 'react.companies:show';
-
-    // React then draws the page, and this class only the forms, the questions and the open tab.
-    #[Locked]
-    public bool $isBesideReact = false;
 
     public static function highlightNames(): array
     {
@@ -50,24 +43,6 @@ final class ViewCompany extends ViewRecord
                 ->label(__('filament/resources/company.pages.view.infolist.fields.account_owner.label'))
                 ->beforeLabel(Icon::make('lucide-circle-user')),
         ];
-    }
-
-    #[Override]
-    public function mount(int|string $record): void
-    {
-        parent::mount($record);
-
-        $manager = CompanyResource::getRelations()[$this->activeRelationManager ?? ''] ?? null;
-
-        if ($this->isBesideReact && in_array($manager, CompanyRecordProps::REACT_TABS, true)) {
-            $this->activeRelationManager = null;
-        }
-    }
-
-    #[Override]
-    public function getView(): string
-    {
-        return $this->isBesideReact ? 'filament.app.company-record-dialogs' : parent::getView();
     }
 
     /** @return list<?string> */

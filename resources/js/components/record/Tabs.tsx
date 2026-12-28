@@ -1,6 +1,7 @@
 import { LayoutGrid } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, type KeyboardEvent, type ReactNode } from 'react';
 import { useStrings } from '../../lib/strings';
+import { Emails } from '../emails/Emails';
 import { PathIcon } from '../PathIcon';
 import { Meetings } from '../meetings/Meetings';
 import { Activity } from './Activity';
@@ -16,14 +17,12 @@ declare global {
 
 export const OVERVIEW = '';
 
-export const isReact = ({ name, table }: RecordTab) => table !== null || name === 'activities' || name === 'meetings';
-
-type Props = { company: CompanyPage['company']; can: CompanyPage['can']; tabs: RecordTab[]; lateBadges?: Record<string, string | null>; open: string; isLoading: boolean; onOpen: (key: string) => void; overview: ReactNode };
+type Props = { company: CompanyPage['company']; can: CompanyPage['can']; tabs: RecordTab[]; lateBadges?: Record<string, string | null>; open: string; onOpen: (key: string) => void; overview: ReactNode };
 
 const tabId = (key: string) => `record-tab-${key || 'overview'}`;
 const panelId = (key: string) => (key === OVERVIEW ? 'record-overview' : 'record-tab-panel');
 
-export function Tabs({ company, can, tabs, lateBadges, open, isLoading, onOpen, overview }: Props) {
+export function Tabs({ company, can, tabs, lateBadges, open, onOpen, overview }: Props) {
     const t = useStrings();
     const shown = tabs.find(({ key }) => key === open);
 
@@ -77,32 +76,15 @@ export function Tabs({ company, can, tabs, lateBadges, open, isLoading, onOpen, 
                 <div role="tabpanel" id={panelId(OVERVIEW)} aria-labelledby={tabId(OVERVIEW)} tabIndex={0} className={`fi-record-overview-tab fi-sc-tabs-tab ${open === OVERVIEW ? 'fi-active' : ''}`}>
                     {overview}
                 </div>
-                {shown && isReact(shown) && (
+                {shown && (
                     <div role="tabpanel" id={panelId(open)} aria-labelledby={tabId(open)} tabIndex={0} className="fi-sc-tabs-tab fi-active">
                         {shown.table && <RelatedTable key={open} company={company} tab={shown} info={shown.table} />}
                         {shown.name === 'activities' && <Activity company={company} />}
+                        {shown.name === 'emails' && <Emails company={company} tab={shown} />}
                         {shown.name === 'meetings' && <Meetings company={company} tab={shown} can={can} />}
                     </div>
                 )}
-                <LivewireTab open={shown && isReact(shown) ? OVERVIEW : open} isLoading={isLoading} />
             </div>
         </Stack>
     );
-}
-
-// Livewire keeps a child only while it sits inside its parent's element, so the hidden page moves here whole, with its
-// dialogs. They open over the overview as well, which is why this place is never hidden.
-function LivewireTab({ open, isLoading }: { open: string; isLoading: boolean }) {
-    const place = useRef<HTMLDivElement>(null);
-    const panel = open === OVERVIEW ? {} : { role: 'tabpanel', 'aria-labelledby': tabId(open), 'aria-busy': isLoading, tabIndex: 0, className: 'fi-sc-tabs-tab fi-active' };
-
-    useLayoutEffect(() => {
-        const page = document.querySelector('[data-record-dialogs]');
-
-        if (page) {
-            place.current?.append(page);
-        }
-    }, []);
-
-    return <div ref={place} id={panelId('open')} {...panel} />;
 }

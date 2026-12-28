@@ -155,6 +155,17 @@ final class EmailAccessRequest extends Model
         return $email instanceof Email && $viewer->can('view', $email) ? $email->accessContext($viewer) : null;
     }
 
+    public function withdrawalQuestion(User $viewer): string
+    {
+        return collect([
+            __('filament/pages/email-access-requests.actions.cancel.modal_description', [
+                'name' => $this->owner->name ?? __('filament/pages/email-access-requests.actions.fallback_user'),
+            ]),
+            $this->visibleSubject($viewer),
+            $this->visibleContext($viewer),
+        ])->filter(filled(...))->implode("\n");
+    }
+
     public function approvalLabel(): string
     {
         return $this->requiresReview()

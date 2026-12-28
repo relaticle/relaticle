@@ -8,6 +8,7 @@ import { request } from '../../lib/http';
 import { tellRelatedChanged, useRelated } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { ButtonLink } from '../ButtonLink';
 import { PickerBar } from '../form/Picker';
 import { PathIcon } from '../PathIcon';
 import { QuestionDialog } from '../Questions';
@@ -139,10 +140,10 @@ function When({ meeting: { month, day, time, response, canRespond, joinUrl }, on
             </div>
             <div className="flex items-center gap-3 max-sm:*:flex-1">
                 {joinUrl && (
-                    <Button size="sm" nativeButton={false} tabIndex={0} className="max-sm:h-11" render={<a href={joinUrl} target="_blank" rel="noopener noreferrer" />}>
+                    <ButtonLink size="sm" className="max-sm:h-11" href={joinUrl} target="_blank" rel="noopener noreferrer">
                         <Video />
                         {t('meeting.actions.join.label')}
-                    </Button>
+                    </ButtonLink>
                 )}
                 {canRespond ? <AnswerMenu response={response} onRespond={onRespond} /> : <ToneBadge tone={response.tone}>{response.label}</ToneBadge>}
             </div>

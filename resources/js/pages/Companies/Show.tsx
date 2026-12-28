@@ -11,10 +11,9 @@ import { Overview } from '../../components/record/Overview';
 import { Rail, starred } from '../../components/record/Rail';
 import { RailHandle } from '../../components/record/RailHandle';
 import { RecordMenu, useFavorite } from '../../components/record/RecordMenu';
-import { isReact, OVERVIEW, Tabs } from '../../components/record/Tabs';
+import { OVERVIEW, Tabs } from '../../components/record/Tabs';
 import type { CompanyPage, RecordTab } from '../../components/record/types';
 import { writeAddress } from '../../lib/address';
-import { showLivewireTab } from '../../lib/record-dialogs';
 import { RELATED_CHANGED, tellRelatedChanged } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { useWindowEvent } from '../../lib/window-event';
@@ -28,7 +27,7 @@ export default function Show() {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
     const [sheetOpener, setSheetOpener] = useState<HTMLElement | null>(null);
     const layout = useRef<HTMLDivElement>(null);
-    const { open, isLoading, show } = useOpenTab(tabs);
+    const { open, show } = useOpenTab(tabs);
 
     useStacking(layout);
 
@@ -41,10 +40,6 @@ export default function Show() {
             return null;
         });
     }, []);
-    const saved = () => {
-        tellRelatedChanged();
-        window.Livewire?.dispatch('related-record-created');
-    };
     const toggleMenu = (anchor: HTMLElement) => setMenuAnchor(menuAnchor ? null : anchor);
 
     return (
@@ -93,7 +88,6 @@ export default function Show() {
                                             tabs={tabs}
                                             lateBadges={page.lateBadges}
                                             open={open}
-                                            isLoading={isLoading}
                                             onOpen={show}
                                             overview={<Overview page={page} onTab={show} onAllDetails={setSheetOpener} />}
                                         />
@@ -107,7 +101,7 @@ export default function Show() {
             {menuAnchor && <RecordMenu page={page} anchor={menuAnchor} onClose={() => setMenuAnchor(null)} />}
             <Questions />
             <AutofillDialog url={urls.list} onStarted={read} />
-            <RecordForm url={urls.list} onSaved={saved} />
+            <RecordForm url={urls.list} onSaved={tellRelatedChanged} />
         </div>
     );
 }
@@ -135,8 +129,6 @@ function PhoneActions({ page, isMenuOpen, onMenu }: { page: CompanyPage; isMenuO
 function useOpenTab(tabs: RecordTab[]) {
     const { url } = usePage();
     const [open, setOpen] = useState(() => new URL(url, window.location.origin).searchParams.get('relation') ?? OVERVIEW);
-    const [isLoading, setIsLoading] = useState(false);
-    const latest = useRef(open);
 
     useEffect(
         () =>
@@ -150,31 +142,12 @@ function useOpenTab(tabs: RecordTab[]) {
         [],
     );
 
-    const isReactKey = (key: string) => tabs.some((tab) => tab.key === key && isReact(tab));
-
-    // Livewire takes the name of a tab it does not draw out of the address.
-    useEffect(() => {
-        const write = () => isReactKey(latest.current) && setTimeout(() => writeAddress({ relation: latest.current }));
-
-        write();
-        document.addEventListener('livewire:initialized', write);
-
-        return () => document.removeEventListener('livewire:initialized', write);
-    }, []);
-
     const show = (key: string) => {
-        latest.current = key;
         setOpen(key);
-        setIsLoading(key !== OVERVIEW && !isReactKey(key));
-        void showLivewireTab(isReactKey(key) ? null : key || null).finally(() => {
-            if (latest.current === key) {
-                writeAddress({ relation: key || null });
-                setIsLoading(false);
-            }
-        });
+        writeAddress({ relation: key || null });
     };
 
-    return { open: tabs.some((tab) => tab.key === open) ? open : OVERVIEW, isLoading, show };
+    return { open: tabs.some((tab) => tab.key === open) ? open : OVERVIEW, show };
 }
 
 function useLiveRecord(hasCommunication: boolean) {

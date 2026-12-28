@@ -9,12 +9,13 @@ import { Input } from '@/components/ui/input';
 import { useStrings } from '../lib/strings';
 
 const touch = 'max-sm:h-11 max-sm:text-base';
-const WIDTHS = { md: 'sm:max-w-md', lg: 'sm:max-w-lg', '2xl': 'sm:max-w-2xl', '3xl': 'sm:max-w-3xl' };
+const WIDTHS = { md: 'sm:max-w-md', lg: 'sm:max-w-lg', xl: 'sm:max-w-xl', '2xl': 'sm:max-w-2xl', '3xl': 'sm:max-w-3xl' };
 
 type Props = {
     heading: ReactNode;
     description?: ReactNode;
     submit: string;
+    cancel?: string;
     tone?: 'primary' | 'danger';
     width?: keyof typeof WIDTHS;
     busy?: boolean;
@@ -25,7 +26,7 @@ type Props = {
 };
 
 // Drawn while it is open. With nothing to fill in it is a question, which a click beside it does not answer.
-export function Dialog({ heading, description, submit, tone = 'primary', width = 'md', busy = false, children, footer, onSubmit, onClose }: Props) {
+export function Dialog({ heading, description, submit, cancel, tone = 'primary', width = 'md', busy = false, children, footer, onSubmit, onClose }: Props) {
     const t = useStrings();
     const id = useId();
     const form = useRef<HTMLFormElement>(null);
@@ -47,10 +48,10 @@ export function Dialog({ heading, description, submit, tone = 'primary', width =
                 <AlertDialogContent initialFocus={() => document.querySelector<HTMLElement>(`[form="${CSS.escape(id)}"]`)}>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{heading}</AlertDialogTitle>
-                        <AlertDialogDescription>{description}</AlertDialogDescription>
+                        <AlertDialogDescription className="wrap-anywhere whitespace-pre-line">{description}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel className={touch}>{t('ui.cancel')}</AlertDialogCancel>
+                        <AlertDialogCancel className={touch}>{cancel ?? t('ui.cancel')}</AlertDialogCancel>
                         <form id={id} className="contents" onSubmit={save}>
                             <Button {...confirm}>{submit}</Button>
                         </form>
@@ -79,7 +80,7 @@ export function Dialog({ heading, description, submit, tone = 'primary', width =
                 </form>
                 <DialogFooter>
                     {footer}
-                    <DialogClose render={<Button variant="outline" className={touch} />}>{t('ui.cancel')}</DialogClose>
+                    <DialogClose render={<Button variant="outline" className={touch} />}>{cancel ?? t('ui.cancel')}</DialogClose>
                     <Button {...confirm}>{submit}</Button>
                 </DialogFooter>
             </DialogContent>

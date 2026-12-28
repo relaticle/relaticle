@@ -1,7 +1,7 @@
 import { request } from './http';
 import { showToast, type Toast } from './toast';
 
-export type Question = { title: string; body?: string; submit: string; tone?: 'danger'; run: () => Promise<unknown> };
+export type Question = { title: string; body?: string; submit: string; keep?: string; tone?: 'danger'; run: () => Promise<unknown> };
 
 export const QUESTION_ASKED = 'question-asked';
 

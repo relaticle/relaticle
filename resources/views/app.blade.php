@@ -17,4 +17,10 @@
     @isset($dialogs)
         @livewire($dialogs, $dialogProps ?? [])
     @endisset
+
+    @if ($hasComposer ?? false)
+        <div hidden data-page-composer>
+            @livewire('email-integration.composer', ['dock' => 'inline', 'isCalledByPage' => true])
+        </div>
+    @endif
 </x-filament-panels::layout>

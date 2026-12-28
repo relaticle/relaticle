@@ -13,7 +13,6 @@ use App\Filament\Components\PhoneValue;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\CompanyResource\RelationManagers\EmailsRelationManager;
-use App\Filament\Resources\CompanyResource\RelationManagers\MeetingsRelationManager;
 use App\Filament\Resources\CompanyResource\RelationManagers\NotesRelationManager;
 use App\Filament\Resources\CompanyResource\RelationManagers\PeopleRelationManager;
 use App\Filament\Resources\CompanyResource\RelationManagers\TasksRelationManager;
@@ -27,13 +26,15 @@ use App\Models\Workspace;
 use App\Services\Records\RecordActivity;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\IconPath;
+use App\Support\RecentRecords;
 use Filament\Resources\RelationManagers\RelationManager;
 use Laravel\Pennant\Feature;
-use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Services\ComposeRecordRecipientResolver;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
+use Relaticle\EmailIntegration\Support\ComposerPageTo;
 use Relaticle\Enrichment\AutofillRuns;
 
 /**
@@ -42,9 +43,6 @@ use Relaticle\Enrichment\AutofillRuns;
  */
 final readonly class CompanyRecordProps
 {
-    /** The tabs React draws. */
-    public const array REACT_TABS = [ActivityLogRelationManager::class, PeopleRelationManager::class, TasksRelationManager::class, NotesRelationManager::class, MeetingsRelationManager::class];
-
     private const array RELATED = [
         PeopleRelationManager::class => CrmEntity::People,
         TasksRelationManager::class => CrmEntity::Task,
@@ -57,7 +55,18 @@ final readonly class CompanyRecordProps
         private RecordActivity $activity,
         private AutofillRuns $autofill,
         private RelatedTables $relatedTables,
+        private RecentRecords $recent,
+        private ComposeRecordRecipientResolver $recipients,
     ) {}
+
+    /**
+     * Search offers the company again, and a new email starts from it.
+     */
+    public function arrive(Company $company): void
+    {
+        $this->recent->remember($company->workspace_id, $company->getMorphClass(), (string) $company->getKey());
+        ComposerPageTo::remember($this->recipients->toAddressesFor($company)[0] ?? null, $company);
+    }
 
     /**
      * @return array{id: string, name: string, kind: string, image: ?string, deleted: bool, url: string, phoneLine: ?string}

@@ -6,7 +6,6 @@ namespace Relaticle\EmailIntegration\Services;
 
 use App\Models\User;
 use Carbon\CarbonInterface;
-use Filament\Facades\Filament;
 use Relaticle\EmailIntegration\Agents\ThreadSummarizer;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\AiSummary;
@@ -14,13 +13,22 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailLabel;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailThread;
-use RuntimeException;
 
 final readonly class EmailThreadSummaryService
 {
     public function __construct(
         private PrivacyService $privacy,
     ) {}
+
+    public function forEmail(Email $email, User $viewer): ?AiSummary
+    {
+        $thread = EmailThread::query()
+            ->where('thread_id', $email->thread_id)
+            ->where('connected_account_id', $email->connected_account_id)
+            ->first();
+
+        return $thread instanceof EmailThread ? $this->getSummary($thread, $viewer) : null;
+    }
 
     /**
      * Get or generate an AI summary for an email thread.
@@ -164,13 +172,10 @@ final readonly class EmailThreadSummaryService
             model: $model,
         );
 
-        $workspaceId = Filament::getTenant()?->getKey();
-        throw_if($workspaceId === null, RuntimeException::class, 'No workspace context available for AI thread summary');
-
         $thread->aiSummary()->delete();
 
         return AiSummary::query()->create([
-            'workspace_id' => $workspaceId,
+            'workspace_id' => $thread->workspace_id,
             'summarizable_type' => $thread->getMorphClass(),
             'summarizable_id' => $thread->getKey(),
             'summary' => $response->text,
