@@ -11,6 +11,7 @@ use App\Enums\OptionColor;
 use App\Enums\SupportFormType;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
+use App\Features\ReactCompanies;
 use App\Features\SupportMenu;
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\AccessTokens;
@@ -25,6 +26,7 @@ use App\Filament\Pages\EditWorkspace;
 use App\Filament\Pages\Workspace\ActivityLog;
 use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
+use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\OpportunityResource;
@@ -395,6 +397,12 @@ final class AppPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): View|Factory => view('filament.app.web-app-meta')
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): View|Factory|string => Feature::for(Filament::getTenant())->active(ReactCompanies::class)
+                    ? view('filament.app.react-pages', ['companiesPath' => parse_url(CompanyResource::getUrl(), PHP_URL_PATH)])
+                    : '',
             )
             // Filament loads the reveal script on demand, and the password field binds only then,
             // overwriting anything typed or autofilled before it arrived.

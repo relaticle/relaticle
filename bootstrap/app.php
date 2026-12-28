@@ -14,6 +14,7 @@ use App\Http\Middleware\RedirectToPrimaryHost;
 use App\Http\Middleware\RequireIdentityConfirmation;
 use App\Http\Middleware\RequireOperationGrant;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ServeReactCompanies;
 use App\Http\Middleware\SetApiWorkspaceContext;
 use App\Http\Middleware\SetUserLocale;
 use App\Http\Middleware\StopImpersonationOnLogout;
@@ -216,6 +217,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // routes with the same scoped confirmation policy as the UI.
             'password.confirm' => RequireIdentityConfirmation::class,
             'require-operation' => RequireOperationGrant::class,
+            'react.companies' => ServeReactCompanies::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [

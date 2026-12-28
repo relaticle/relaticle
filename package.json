@@ -15,6 +15,9 @@
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.11",
         "@tailwindcss/typography": "^0.5.20",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.4.0",
         "autoprefixer": "^10.7.1",
         "chokidar": "^6.0.1",
         "laravel-vite-plugin": "^3.2.2",
@@ -23,10 +26,12 @@
         "postcss": "^8.5.35",
         "postcss-nesting": "^14.0.3",
         "tailwindcss": "^4.3.5",
+        "typescript": "^7.1.2",
         "vite": "^8.4.6"
     },
     "dependencies": {
         "@alpinejs/collapse": "^3.17.6",
+        "@inertiajs/react": "^3.12.0",
         "@laravel/passkeys": "^0.4.2",
         "@scalar/api-reference": "1.89.0",
         "@tailwindcss/vite": "^4.3.5",
@@ -43,8 +48,11 @@
         "alpinejs": "^3.17.6",
         "dompurify": "^3.5.2",
         "laravel-echo": "^2.6.5",
+        "lucide-react": "^1.96.0",
         "marked": "^18.4.4",
         "motion": "^15.0.3",
-        "pusher-js": "^8.6.0"
+        "pusher-js": "^8.6.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
     }
 }
