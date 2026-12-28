@@ -203,7 +203,7 @@ it('lists every command to an owner', function (): void {
 
     expect(array_column($commands, 'id'))->toBe([
         'meetings',
-        'favorite-view', 'ask-view', 'send-email', 'create-view', 'add-column',
+        'favorite-view', 'send-email', 'ask-view', 'create-view', 'add-column',
         'create-task', 'create-note', 'create-company', 'create-people', 'create-opportunity',
         'go-home', 'go-companies', 'go-people', 'go-opportunities', 'go-tasks', 'go-notes', 'go-emails', 'settings',
         'search', 'ask', 'compose', 'invite',

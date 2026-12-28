@@ -27,7 +27,7 @@ Design and implementation in one place. Issue: #1503. Pull request: #1507. The l
 - Never matches an attribute that is switched off, option IDs, rich text markup or the IDs of linked records
 - Order: exact name or ID, then names that start with the text, then names that contain it, then other matches. Ties go to the record changed last
 - Shows up to 20 records of the open workspace that the member may view
-- A row shows the avatar, the name, an email, domain or company, a badge with the record type, and a Favorite badge when it is one
+- A row shows the avatar, the name, an email, domain or company, the record type in plain text, and a Favorite badge when it is one
 - `/` always ends with "Create “google” as a new record". ⌘K offers it only when no record matches. It asks for the type, then opens that type's form with the name filled in. Nothing is saved until the member saves the form. A new company, person or opportunity then opens on its own page. A new task or note leaves the member where they were
 - When nothing matches at all, an icon and a message fill the window, with that offer as a button below them
 
@@ -55,12 +55,12 @@ A command the member may not use is not listed.
 
 ### Quick actions on a list page
 
-Two groups follow the meetings. The first carries the name of the open view, the second the name of the page.
+Two groups follow the meetings. The first carries the name of the open view, the second the name of the page. The first shows only when it has a row.
 
 | Row | Shows when | Does |
 |---|---|---|
 | Add to favorites, Remove from favorites | The open view is one the member saved | Adds or removes the view in the sidebar's Favorites |
-| Ask Rela | Always. It moves here from Other | Opens the Rela panel beside the list |
+| Ask Rela | Always. It moves here from Other, into the page's group | Opens the Rela panel beside the list |
 | Send email | Rows are selected and the page can email them | Opens the email composer for the selected rows |
 | Create view | The page can save its current state | Opens the "Create view" form |
 | Add column | The table can add a column. A board cannot | Asks for the attribute inside the window, then shows it as a column. "Create attribute" comes last |

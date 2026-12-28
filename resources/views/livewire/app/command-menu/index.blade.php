@@ -18,6 +18,7 @@
                 'create-new' => IconPath::for('lucide-plus'),
                 'create-attribute' => IconPath::for('lucide-plus'),
             ]),
+            types: @js(collect(CrmEntity::cases())->mapWithKeys(fn (CrmEntity $entity): array => [$entity->value => $entity->label()])),
             messages: @js([
                 ...__('filament/command-menu.window'),
                 'recentMeetings' => __('filament/command-menu.groups.recent'),
@@ -127,14 +128,9 @@
                                                 <span class="min-w-0 truncate" x-text="row.name"></span>
                                             </template>
                                             <span class="command-menu-row-hint" x-text="row.hint"></span>
-                                            @foreach (CrmEntity::cases() as $entity)
-                                                <template
-                                                    x-if="row.kind === 'record' && row.type === @js($entity->value)">
-                                                    <x-filament::badge color="info" size="sm" icon-size="xs"
-                                                                       :icon="$entity->icon()" class="shrink-0"
-                                                                       data-row-type>{{ $entity->label() }}</x-filament::badge>
-                                                </template>
-                                            @endforeach
+                                            <template x-if="row.kind === 'record'">
+                                                <span class="command-menu-row-type" data-row-type x-text="types[row.type]"></span>
+                                            </template>
                                             <template x-if="row.favorite">
                                                 <x-filament::badge color="warning" size="sm" icon-size="xs"
                                                                    icon="lucide-star" class="shrink-0"

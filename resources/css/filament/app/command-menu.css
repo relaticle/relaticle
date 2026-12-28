@@ -1,10 +1,10 @@
 /* The search and quick actions window. Its backdrop and key caps are the chat's. */
 .command-menu-backdrop {
-    @apply pt-[12vh];
+    @apply bg-gray-950/20 pt-[12vh] backdrop-blur-none dark:bg-gray-950/50;
 }
 
 .command-menu {
-    @apply relative flex h-[min(32rem,76dvh)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-(--border-default) bg-(--surface-elevated-bg) shadow-(--shadow-dialog);
+    @apply relative flex h-[min(32rem,76dvh)] w-full max-w-[52rem] flex-col overflow-hidden rounded-xl border border-(--border-default) bg-(--surface-elevated-bg) shadow-(--shadow-dialog);
 }
 
 .command-menu-header {
@@ -35,6 +35,10 @@ button.command-menu-hint {
     @apply px-2 pt-2 pb-1 text-xs font-medium text-gray-500 dark:text-gray-400;
 }
 
+.command-menu-results [role='group'] + [role='group'] {
+    @apply mt-2;
+}
+
 .command-menu-row {
     @apply flex min-h-menu-row cursor-pointer items-center gap-2 rounded-menu-item px-2 py-1 text-sm text-gray-950 dark:text-white;
 
@@ -44,7 +48,15 @@ button.command-menu-hint {
 
     &[aria-selected='true'] {
         @apply bg-(--surface-control-hover-bg);
+
+        & .fi-record-chip > span:first-child:has(svg) {
+            @apply bg-white dark:bg-white/10;
+        }
     }
+}
+
+.command-menu-row-type {
+    @apply shrink-0 text-xs text-gray-500 dark:text-gray-400;
 }
 
 .command-menu-row-hint {
@@ -75,7 +87,7 @@ button.command-menu-hint {
 
 /* The offer to create is the only row left, so it reads as a button. */
 .command-menu-found-nothing .command-menu-row {
-    @apply mx-auto w-fit max-w-full border border-(--border-default) px-3 font-medium;
+    @apply mx-auto w-fit max-w-full border border-(--border-default) bg-(--surface-elevated-bg) px-3 font-medium shadow-xs hover:border-(--border-strong) hover:bg-(--surface-row-hover-bg);
 
     & .command-menu-row-hint {
         @apply hidden;
@@ -83,7 +95,22 @@ button.command-menu-hint {
 }
 
 .command-menu-preview {
-    @apply w-80 shrink-0 overflow-y-auto overscroll-contain border-s border-(--border-subtle) max-md:hidden;
+    --record-label-width: 8.5rem;
+
+    @apply w-90 shrink-0 overflow-y-auto overscroll-contain border-s border-(--border-subtle) max-md:hidden;
+
+    /* Every value starts on a 24px line, the height of a record chip, so it sits level with its label. */
+    & :is(.fi-in-entry-label-ctn, .fi-in-entry-content-ctn) {
+        @apply min-h-6 items-center;
+    }
+
+    & .fi-in-entry-content .fi-in-text-item {
+        @apply leading-6;
+    }
+
+    & .fi-in-entry-content .fi-record-chip {
+        @apply align-top;
+    }
 }
 
 .command-menu-preview-loading {

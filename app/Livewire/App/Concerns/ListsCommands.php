@@ -115,8 +115,8 @@ trait ListsCommands
 
         return [
             new QuickActionData('favorite-view', '', __('favorites.actions.add'), 'lucide-star', ['do' => 'favorite', 'isFavorite' => false], scope: 'view'),
-            $this->askCommand('ask-view', '', scope: 'view'),
             new QuickActionData('send-email', '', __('filament/actions/mass-send.label'), 'lucide-send', $press('[data-mass-send]'), scope: 'view'),
+            $this->askCommand('ask-view', '', scope: 'page'),
             new QuickActionData('create-view', '', __('filament/panel.tables.views.create_heading'), 'lucide-table-2', $press('[data-create-view]'), scope: 'page'),
             new QuickActionData('add-column', '', __('filament/panel.tables.views.add_column'), 'lucide-columns-3', ['do' => 'goTo', 'step' => 'column'], scope: 'page'),
         ];

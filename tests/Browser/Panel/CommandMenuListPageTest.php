@@ -76,7 +76,7 @@ it('names the open view and keeps it as a favorite', function (): void {
         ->assertSeeIn('.fi-view-switcher .fi-dropdown-trigger button', 'Key accounts')
         ->keys('.fi-body', 'Control+k')
         ->assertSeeIn('[data-command-menu] [role="group"][aria-label="Key accounts"]', 'Add to favorites')
-        ->assertSeeIn('[data-command-menu] [role="group"][aria-label="Key accounts"]', 'Ask Rela')
+        ->assertSeeIn('[data-command-menu] [role="group"][aria-label="Companies"]', 'Ask Rela')
         ->assertCount('[data-command-row^="ask"]', 1)
         ->click(commandRow('favorite-view'))
         ->assertSeeIn('.fi-sidebar-favorites', 'Key accounts')

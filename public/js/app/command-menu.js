@@ -18,6 +18,7 @@
 
         return {
             messages: config.messages,
+            types: config.types,
             commands: config.commands.map((command) => ({ ...command, key: command.id, name: command.label })),
             isOpen: false,
             mode: 'search',
