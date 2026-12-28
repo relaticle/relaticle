@@ -5,7 +5,6 @@ const SIZES = { sm: ['size-5', 'size-3'], md: ['size-6', 'size-3.5'], lg: ['size
 
 type Props = { name: string; image?: string | null; icon?: string | null; shape?: string; size?: keyof typeof SIZES };
 
-/** One record as its picture, or its icon, and its name. */
 export function RecordChip({ name, image, icon, shape = 'rounded-full', size = 'sm' }: Props) {
     const [broken, setBroken] = useState(false);
     const [outer, inner] = SIZES[size] as [string, string];

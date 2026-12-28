@@ -55,7 +55,6 @@ export type Cell = {
     color?: string;
     phone?: string;
     marks?: Record<string, string>;
-    /** What to say while a value is on its way. */
     pending?: string;
 };
 
@@ -71,6 +70,7 @@ export type CompaniesPage = {
     fields: Field[];
     views: { active: string | null; entries: ViewEntry[] };
     rows?: Rows;
+    limits: { width: { min: number; max: number }; label: number; perPage: number[] };
     periodUnits: PeriodUnit[];
     icon: string;
     viewerId: string;

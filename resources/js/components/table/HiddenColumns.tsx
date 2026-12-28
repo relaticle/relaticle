@@ -6,7 +6,6 @@ import type { Column } from './types';
 
 type Props = { columns: Column[]; itemLabel: string; onPick: (column: Column) => void; onBack?: () => void; onCreate?: () => void; createsInSteps?: boolean };
 
-/** A search box over the columns the table does not show. */
 export function HiddenColumns({ columns, itemLabel, onPick, onBack, onCreate, createsInSteps = false }: Props) {
     const t = useStrings();
     const [query, setQuery] = useState('');
@@ -38,7 +37,7 @@ export function HiddenColumns({ columns, itemLabel, onPick, onBack, onCreate, cr
             <div className="fi-view-settings-scroll">
                 <div className="fi-dropdown-list">
                     {matching.map((column) => (
-                        <MenuItem key={column.name} role="button" aria-label={t(itemLabel, { column: column.label })} onClick={() => onPick(column)}>
+                        <MenuItem key={column.name} role="button" tabIndex={0} aria-label={t(itemLabel, { column: column.label })} onClick={() => onPick(column)}>
                             <span className="fi-view-settings-label">{column.label}</span>
                         </MenuItem>
                     ))}

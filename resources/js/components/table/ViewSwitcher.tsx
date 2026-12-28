@@ -57,7 +57,19 @@ function ViewsPanel({ table, current, onClose, onStep }: { table: CompaniesTable
 
     const reorder = (next: string[]) => {
         setMoved(next);
-        router.put(`${urls.list}/views/order`, { order: next }, { ...table.visit, only: ['views'], onFinish: () => setMoved(null) });
+        table.write((visit) =>
+            router.put(
+                `${urls.list}/views/order`,
+                { order: next },
+                {
+                    ...visit,
+                    onFinish: () => {
+                        visit.onFinish();
+                        setMoved((latest) => (latest === next ? null : latest));
+                    },
+                },
+            ),
+        );
     };
 
     const { order, start } = useDragOrder(keys, reorder);
@@ -146,7 +158,7 @@ function ViewsPanel({ table, current, onClose, onStep }: { table: CompaniesTable
                                         icon={Copy}
                                         onClick={() => {
                                             onClose();
-                                            router.post(`${urls.list}/views/${menu.view.key}/copy`, {}, table.visit);
+                                            table.write((visit) => router.post(`${urls.list}/views/${menu.view.key}/copy`, {}, visit));
                                         }}
                                     >
                                         {t('views.duplicate')}
@@ -172,7 +184,7 @@ function ViewDialog({ table, step, onClose }: { table: CompaniesTable; step: Ste
     const [name, setName] = useState(step.kind === 'rename' ? step.view.label : '');
     const [error, setError] = useState<string>();
     const url = `${table.page.urls.list}/views`;
-    const visit = { ...table.visit, onError: (errors: Record<string, string>) => setError(errors.name), onSuccess: onClose };
+    const answered = { onError: (errors: Record<string, string>) => setError(errors.name), onSuccess: onClose };
 
     if (step.kind === 'delete') {
         return (
@@ -182,7 +194,7 @@ function ViewDialog({ table, step, onClose }: { table: CompaniesTable; step: Ste
                 submit={t('ui.delete')}
                 tone="danger"
                 busy={table.busy}
-                onSubmit={() => table.afterSaving(() => router.delete(`${url}/${step.view.key}`, { ...visit, data: table.payload() }))}
+                onSubmit={() => table.write((visit) => router.delete(`${url}/${step.view.key}`, { ...visit, ...answered, data: table.payload() }))}
                 onClose={onClose}
             />
         );
@@ -196,7 +208,7 @@ function ViewDialog({ table, step, onClose }: { table: CompaniesTable; step: Ste
             submit={t(isNew ? 'views.create_submit' : 'views.save')}
             width={isNew ? '3xl' : 'md'}
             busy={table.busy}
-            onSubmit={() => table.afterSaving(() => (isNew ? router.post(url, { ...table.payload(), name }, visit) : router.put(`${url}/${step.view.key}`, { name }, visit)))}
+            onSubmit={() => table.write((visit) => (isNew ? router.post(url, { ...table.payload(), name }, { ...visit, ...answered }) : router.put(`${url}/${step.view.key}`, { name }, { ...visit, ...answered })))}
             onClose={onClose}
         >
             <TextField label={t('views.name')} value={name} onChange={setName} error={error} placeholder={isNew ? t('views.name_placeholder') : undefined} required />

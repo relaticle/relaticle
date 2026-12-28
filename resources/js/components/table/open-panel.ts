@@ -6,7 +6,6 @@ type Open = { id: PanelId; part: ChipPart | null };
 
 export type Panels = ReturnType<typeof usePanels>;
 
-/** One menu, popover or sheet of the list is open at a time. */
 export function usePanels() {
     const [open, setOpen] = useState<Open | null>(null);
     const [isFromTools, setIsFromTools] = useState(false);

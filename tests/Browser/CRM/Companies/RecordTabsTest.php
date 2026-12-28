@@ -166,3 +166,21 @@ it('searches notes by title and creates a note from the Notes tab', function ():
 
     expect(Note::query()->withoutGlobalScopes()->where('title', 'Renewal plan')->sole()->companies()->pluck('companies.id')->all())->toBe([$this->company->getKey()]);
 });
+
+it('keeps the search of an open tab while the edit form opens and closes', function (): void {
+    companyNote($this->owner, $this->company, 'Kickoff notes');
+    companyNote($this->owner, $this->company, 'Pricing call');
+
+    $page = openCompanyRecord($this->owner, $this->company, '?relation=3')
+        ->type(tabPanel('Notes', byPlaceholder('Search')), 'pricing')
+        ->assertScript(tabRows('Notes').'.map((row) => row.split(" Nov")[0])', ['Pricing call'])
+        ->click(byRole('button', 'Edit'))
+        ->assertVisible(inRole('dialog', 'Edit Northwind Traders', byRole('button', 'Save changes')))
+        ->click(inRole('dialog', 'Edit Northwind Traders', byRole('button', 'Cancel')))
+        ->assertMissing(byRole('dialog', 'Edit Northwind Traders'))
+        ->wait(1)
+        ->assertValue(tabPanel('Notes', byPlaceholder('Search')), 'pricing');
+
+    $page->assertScript(tabRows('Notes').'.map((row) => row.split(" Nov")[0])', ['Pricing call'])
+        ->assertNoJavaScriptErrors();
+});

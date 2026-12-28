@@ -124,6 +124,7 @@ export function FilterBar({ table, panels, onSelect }: Props) {
                     <div className="fi-filter-part">
                         <button
                             type="button"
+                            tabIndex={0}
                             data-pop-trigger
                             data-filter-add
                             aria-haspopup="listbox"
@@ -183,7 +184,7 @@ function DeletedChip({ mode, panels, onChange }: { mode: 'included' | 'only'; pa
                 <span>{t('filters.deleted_records')}</span>
             </span>
             <div className="fi-filter-part">
-                <button type="button" data-pop-trigger aria-haspopup="menu" aria-expanded={isOpen} className={`fi-filter-seg fi-filter-val ${isOpen ? 'fi-open' : ''}`} onClick={() => panels.toggle('deleted')}>
+                <button type="button" tabIndex={0} data-pop-trigger aria-haspopup="menu" aria-expanded={isOpen} className={`fi-filter-seg fi-filter-val ${isOpen ? 'fi-open' : ''}`} onClick={() => panels.toggle('deleted')}>
                     <span>{t(`filters.deleted_${mode}`)}</span>
                 </button>
                 {isOpen && (
@@ -192,6 +193,7 @@ function DeletedChip({ mode, panels, onChange }: { mode: 'included' | 'only'; pa
                             <button
                                 key={option}
                                 type="button"
+                                tabIndex={0}
                                 role="menuitemradio"
                                 aria-checked={mode === option}
                                 className="fi-filter-item"
@@ -211,6 +213,7 @@ function DeletedChip({ mode, panels, onChange }: { mode: 'included' | 'only'; pa
             <div className="fi-filter-part">
                 <button
                     type="button"
+                    tabIndex={0}
                     aria-label={t('filters.deleted_remove')}
                     className="fi-filter-seg fi-filter-more"
                     onClick={() => {

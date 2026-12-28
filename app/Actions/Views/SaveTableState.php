@@ -7,6 +7,7 @@ namespace App\Actions\Views;
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
 use App\Models\SavedView;
+use App\Models\TablePreference;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Views\StoredTablePreferenceQuery;
@@ -20,9 +21,6 @@ final readonly class SaveTableState
         private UpdateSavedView $updateView,
     ) {}
 
-    /**
-     * Returns the view that stays open, or null when the member is on their own table.
-     */
     public function execute(User $user, Workspace $workspace, CrmEntity $entity, TableStateData $state, ?SavedView $view = null, ?string $appliedHash = null): ?SavedView
     {
         $hash = $state->withoutWidths()->hash();
@@ -53,7 +51,7 @@ final readonly class SaveTableState
 
         return match (true) {
             $preference?->active_view_id !== null => $preference->own_state,
-            $preference === null, $preference->state->columns === [] => null,
+            ! $preference instanceof TablePreference, $preference->state->columns === [] => null,
             default => $preference->state->withoutWidths(),
         };
     }

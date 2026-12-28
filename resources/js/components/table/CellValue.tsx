@@ -91,7 +91,6 @@ export function Badge({ label, palette, classes = '' }: { label: string; palette
 
 type MoreProps = { hidden: number; label: string; width: string; marks?: Record<string, string>; first: ReactNode; onOpen?: () => void; children: ReactNode };
 
-/** The first value of a cell, and a menu with all of them when there are more. */
 function MoreValues({ hidden, label, width, marks, first, onOpen, children }: MoreProps) {
     const t = useStrings();
     const [isOpen, setIsOpen] = useState(false);

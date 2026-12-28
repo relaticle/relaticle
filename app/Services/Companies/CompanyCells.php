@@ -14,6 +14,7 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\User;
 use App\Support\IconPath;
+use App\Support\Media\RichContentAttachments;
 use Carbon\CarbonInterface;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
@@ -75,8 +76,6 @@ final readonly class CompanyCells
     }
 
     /**
-     * The colours of the badges these columns can show, as the panel's own badge draws them.
-     *
      * @param  list<TableColumn>  $columns
      * @return array<string, array<string, string>>
      */
@@ -95,8 +94,6 @@ final readonly class CompanyCells
     }
 
     /**
-     * A value as the page of one company shows it: whole, where a cell of the list cuts it short.
-     *
      * @return array{kind: CellKind, cell: array<string, mixed>}
      */
     public function detail(Company $company, TableColumn $column, string $zone): array
@@ -115,7 +112,7 @@ final readonly class CompanyCells
             $isPlainChoice => ['text' => $this->choice->resolve($company, $attribute)],
             $column->kind === CellKind::Badges => $this->badges($company, $attribute, shown: null),
             $column->kind === CellKind::Records => ['records' => $this->linkedRecords($company->loadMissing(['outgoingLinks.createdBy', 'incomingLinks.createdBy']), $attribute)],
-            $column->kind === CellKind::RichText => ['html' => $this->html($company->getCustomAttributeValue($attribute))],
+            $column->kind === CellKind::RichText => ['html' => $this->html($company, $attribute)],
             default => $this->attribute($company, $column, $attribute, $zone),
         };
 
@@ -126,8 +123,6 @@ final readonly class CompanyCells
     }
 
     /**
-     * The companies that wait for a value, by column.
-     *
      * @param  Collection<int, Company>  $companies
      * @param  list<TableColumn>  $columns
      * @return array<string, list<string>>
@@ -224,9 +219,11 @@ final readonly class CompanyCells
         return $value instanceof CarbonInterface ? $value->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) : null;
     }
 
-    private function html(mixed $value): ?string
+    private function html(Company $company, CustomAttribute $attribute): ?string
     {
-        return is_string($value) && filled($value) ? Str::sanitizeHtml($value) : null;
+        $value = $company->getCustomAttributeValue($attribute);
+
+        return is_string($value) && filled($value) ? RichContentAttachments::forWorkspace($company->workspace_id)->render($value) : null;
     }
 
     /**
@@ -374,13 +371,12 @@ final readonly class CompanyCells
     }
 
     /**
-     * The package writes these for Blade, which prints them unescaped, and React escapes for itself.
-     *
      * @param  array<string, string|bool>  $marks
      * @return array<string, string>
      */
     private function decoded(array $marks): array
     {
+        // The package escapes these for Blade. React escapes for itself.
         return array_map(static fn (string|bool $value): string => is_string($value) ? html_entity_decode($value, ENT_QUOTES | ENT_HTML5) : '1', $marks);
     }
 }

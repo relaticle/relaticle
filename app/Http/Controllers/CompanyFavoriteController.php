@@ -20,7 +20,6 @@ final readonly class CompanyFavoriteController
 {
     public function __construct(private CompaniesTable $table) {}
 
-    /** Puts the company in a folder, or at the top level without one. */
     public function update(Request $request, #[RouteParameter('company')] string $company, #[CurrentUser] User $user, AddFavoriteRecord $add, MoveFavorite $move): RedirectResponse
     {
         $record = $this->company($company);

@@ -8,7 +8,6 @@ const CHOSEN = '[aria-selected=true], [aria-checked=true]';
 
 type Props = {
     children: ReactNode;
-    /** Names the sheet a phone shows instead of a popover. */
     title: string;
     onClose: () => void;
     onBack?: () => void;
@@ -17,10 +16,8 @@ type Props = {
     gap?: number;
     role?: AriaRole;
     label?: string;
-    /** What the popover hangs from. It is the element around the popover unless this names another. */
     anchor?: HTMLElement | null;
     trapsArrows?: boolean;
-    /** Opens on the side with room for it, and closes when the page moves under it. */
     detached?: boolean;
 };
 

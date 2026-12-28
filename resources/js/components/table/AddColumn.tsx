@@ -69,7 +69,6 @@ export function AddColumn({ table, types }: { table: CompaniesTable; types: Attr
     );
 }
 
-/** One line per type. A pick opens the form with that type chosen. */
 function AttributeTypes({ types, onBack, onDone }: { types: AttributeType[]; onBack: () => void; onDone: () => void }) {
     const t = useStrings();
 

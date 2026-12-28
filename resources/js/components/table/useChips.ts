@@ -5,7 +5,6 @@ import type { CompaniesTable } from './useCompaniesTable';
 
 const TYPING_DELAY = 300;
 
-/** The filter chips. One reaches the server once it is complete, and what the server answers wins. */
 export function useChips(table: CompaniesTable) {
     const { fields, periodUnits, viewerId, table: saved, views } = table.page;
     const context = useMemo(() => chipContext(fields, periodUnits, viewerId), [fields, periodUnits, viewerId]);
@@ -74,7 +73,6 @@ export function useChips(table: CompaniesTable) {
         latest.current = next;
         setChips(next);
         // The server's answer is what this follows, and every other value is read as it stands then.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [saved.rules, table.isSaving]);
 
     const replace = (id: number, patch: Partial<Chip>, now: boolean) =>

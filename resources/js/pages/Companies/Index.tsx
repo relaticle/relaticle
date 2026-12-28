@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Dialog, TextField } from '../../components/Dialog';
 import { PageHeading } from '../../components/PageHeading';
 import { Popover } from '../../components/Popover';
-import { LABEL_MAX_LENGTH } from '../../components/table/columns';
 import { DataTable } from '../../components/table/DataTable';
 import { FilterBar } from '../../components/table/FilterBar';
 import { usePanels } from '../../components/table/open-panel';
@@ -147,7 +146,7 @@ function LabelDialog({ table, column, onClose }: { table: CompaniesTable; column
             }}
             onClose={onClose}
         >
-            <TextField label={t('column_menu.label')} hint={t('column_menu.label_hint')} value={label} onChange={setLabel} maxLength={LABEL_MAX_LENGTH} />
+            <TextField label={t('column_menu.label')} hint={t('column_menu.label_hint')} value={label} onChange={setLabel} maxLength={table.page.limits.label} />
         </Dialog>
     );
 }

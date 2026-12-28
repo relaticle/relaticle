@@ -26,7 +26,7 @@ final class ViewCompany extends ViewRecord
 
     protected static string|array $routeMiddleware = 'react.companies:show';
 
-    /** React draws the page. This class then draws only the forms, the questions and the open tab. */
+    // React then draws the page, and this class only the forms, the questions and the open tab.
     #[Locked]
     public bool $isBesideReact = false;
 

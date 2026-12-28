@@ -6,7 +6,7 @@ type Dialogs = {
     mountTableBulkAction(name: string, records: string[]): Promise<unknown>;
 };
 
-/** The hidden Livewire component that holds the forms and questions Filament still draws. */
+// The hidden Livewire component that holds the forms and questions Filament still draws.
 const dialogs = () => {
     const wire = window.Livewire?.find<Dialogs>(document.querySelector('[data-company-dialogs]')?.getAttribute('wire:id') ?? '');
 
@@ -19,7 +19,6 @@ export const openDialog = (name: string, args: object = {}) => void dialogs()?.m
 
 export const openBulkDialog = (name: string, records: string[]) => void dialogs()?.mountTableBulkAction(name, records);
 
-/** Another record takes the place of the one in an open preview. */
 export const openPreview = (record: string, position: number) => {
     const wire = dialogs();
     const isOpen = wire?.mountedActions.at(-1)?.name === 'preview';

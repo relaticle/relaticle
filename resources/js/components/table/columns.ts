@@ -2,10 +2,6 @@ import type { Column, TableState } from './types';
 
 type Arrangement = Pick<TableState, 'columns' | 'pinned'>;
 
-export const MIN_WIDTH = 120;
-export const MAX_WIDTH = 1000;
-export const LABEL_MAX_LENGTH = 60;
-
 export const columnId = (name: string) =>
     name
         .replace(/([a-z])([A-Z])/g, '$1-$2')
@@ -20,7 +16,6 @@ const pinnedFirst = ({ columns, pinned }: Arrangement): Arrangement => {
     return { columns: [...columns.filter(isPinned), ...columns.filter((column) => !isPinned(column))], pinned: pinned.filter((name) => columns.some((column) => column.name === name && column.shown)) };
 };
 
-/** Puts a column before another one, or after the last shown column when there is none. */
 export const moveColumn = ({ columns, pinned }: Arrangement, name: string, before: string | null): Arrangement => {
     const moved = columns.find((column) => column.name === name);
     const others = columns.filter((column) => column.name !== name);
@@ -57,7 +52,6 @@ export const labelColumn = ({ columns, labels }: Pick<TableState, 'columns' | 'l
     };
 };
 
-/** Where a column can go. The pinned ones keep their places. */
 export const moveTargets = (shown: Column[], pinned: string[], name: string) => {
     const at = shown.findIndex((column) => column.name === name);
     const left = shown[at - 1];

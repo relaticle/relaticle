@@ -18,7 +18,6 @@ type Props = {
     icon: string;
     palettes: Palettes;
     linksUrl: string;
-    /** Its place in the whole list, which the preview counts from. */
     position: number;
     isPreviewed: boolean;
     isTicked: boolean;

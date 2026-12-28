@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceRole;
 use App\Features\ReactCompanies;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
@@ -11,10 +12,16 @@ use App\Http\Controllers\CompanyFavoriteController;
 use App\Http\Middleware\ServeReactCompanies;
 use App\Models\Company;
 use App\Models\Favorite;
+use App\Models\People;
+use App\Models\SavedView;
 use App\Models\User;
 use App\Services\Companies\CompanyRecordProps;
+use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(CompaniesController::class, CompanyFavoriteController::class, CompanyRecordProps::class, ServeReactCompanies::class, ReactCompanies::class);
 
@@ -125,6 +132,109 @@ it('refuses a star on a company of another workspace and in a folder of another 
 
     expect(Favorite::query()->withoutGlobalScopes()->whereNotNull('record_id')->count())->toBe(0);
 });
+
+it('creates, renames, copies, orders, opens and deletes a view', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $state = ['columns' => [], 'sort' => 'name:desc', 'rules' => [], 'deleted' => null, 'perPage' => 50, 'widths' => [], 'labels' => [], 'pinned' => []];
+    $entries = fn (): array => $this->get("{$this->url}?page=1")->inertiaProps('views');
+    $named = fn (string $name): SavedView => SavedView::query()->withoutGlobalScopes()->where('name', $name)->sole();
+
+    $this->post("{$this->url}/views", ['view' => null, 'state' => $state, 'name' => ''])->assertSessionHasErrors('name');
+    $this->post("{$this->url}/views", ['view' => null, 'state' => $state, 'name' => 'Big accounts'])->assertRedirect();
+    $view = $named('Big accounts');
+    expect($entries()['active'])->toBe($view->id)
+        ->and($view->tableState()->sort)->toBe('name:desc');
+
+    $this->put("{$this->url}/views/{$view->id}", ['name' => 'Key accounts'])->assertRedirect();
+    $this->post("{$this->url}/views/{$view->id}/copy")->assertRedirect();
+    $copy = SavedView::query()->withoutGlobalScopes()->whereKeyNot($view->id)->sole();
+    expect($view->refresh()->name)->toBe('Key accounts')
+        ->and($copy->tableState()->sort)->toBe('name:desc');
+
+    $this->put("{$this->url}/views/order", ['order' => [$copy->id, 'nope', 'list', $view->id]])->assertRedirect();
+    expect(array_column($entries()['entries'], 'key'))->toBe([$copy->id, 'list', $view->id]);
+
+    $this->get("{$this->url}?view=all")->assertRedirect();
+    expect($entries()['active'])->toBeNull();
+    $this->get("{$this->url}?view={$copy->id}")->assertRedirect();
+    expect($entries()['active'])->toBe($copy->id);
+
+    $this->delete("{$this->url}/views/{$copy->id}", ['view' => $copy->id, 'state' => $state])->assertRedirect();
+    expect($entries())->active->toBeNull()
+        ->and(SavedView::query()->withoutGlobalScopes()->pluck('id')->all())->toBe([$view->id]);
+});
+
+it('leaves the view of another member alone', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $state = ['columns' => [], 'sort' => null, 'rules' => [], 'deleted' => null, 'perPage' => 25, 'widths' => [], 'labels' => [], 'pinned' => []];
+    $view = SavedView::factory()->for(User::factory())->for($this->workspace)->create(['name' => 'Private']);
+
+    $this->put("{$this->url}/views/{$view->id}", ['name' => 'Taken'])->assertRedirect();
+    $this->post("{$this->url}/views/{$view->id}/copy")->assertRedirect();
+    $this->delete("{$this->url}/views/{$view->id}", ['view' => null, 'state' => $state])->assertRedirect();
+    $this->get("{$this->url}?view={$view->id}")->assertRedirect();
+
+    expect(SavedView::query()->withoutGlobalScopes()->pluck('name')->all())->toBe(['Private'])
+        ->and($this->get("{$this->url}?page=1")->inertiaProps('views.active'))->toBeNull();
+});
+
+it('offers only members of the workspace when a filter searches for an owner', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $member = User::factory()->create(['name' => 'Nora Quill']);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    User::factory()->withWorkspace()->create(['name' => 'Nora Stranger']);
+    $search = fn (string $field): TestResponse => $this->getJson("{$this->url}/table/options?".http_build_query(['field' => $field, 'search' => 'Nora']));
+
+    $field = collect($this->get($this->url)->inertiaProps('fields'))->firstWhere('kind', 'member');
+
+    $search($field['key'])->assertOk()->assertJsonCount(1)->assertJsonPath('0.label', 'Nora Quill');
+    $search('nope')->assertOk()->assertExactJson([]);
+});
+
+it('lists every record a company links to and hides those of another workspace', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $partners = RecordFieldFixture::record($this->workspace, 'company', 'people', 'partners', RelationshipCardinality::ManyToMany);
+    $people = People::factory()->for($this->workspace)->count(2)->create();
+    $company = Company::factory()->for($this->workspace)->create();
+    $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $company->update(['custom_attributes' => ['partners' => $people->modelKeys()]]));
+
+    $names = $this->getJson("{$this->url}/table/{$company->id}/links/{$partners->id}")->assertOk()->json('*.name');
+
+    expect($names)->toEqualCanonicalizing($people->pluck('name')->all());
+    $this->getJson("{$this->url}/table/{$foreign->id}/links/{$partners->id}")->assertNotFound();
+});
+
+/** @return list<TestResponse> */
+function callCompanyRoutes(string $url, Company $company): array
+{
+    return array_map(fn (array $route): TestResponse => test()->call($route[0], "{$url}/{$route[1]}"), [
+        ['PUT', 'table'], ['GET', 'table/options'], ['GET', "table/{$company->id}/links/x"],
+        ['PUT', 'views/order'], ['POST', 'views'], ['PUT', 'views/x'], ['DELETE', 'views/x'], ['POST', 'views/x/copy'],
+        ['PUT', "{$company->id}/favorite"], ['DELETE', "{$company->id}/favorite"],
+    ]);
+}
+
+it('hides the routes of the React page from a workspace that is not on the list', function (): void {
+    foreach (callCompanyRoutes($this->url, Company::factory()->for($this->workspace)->create()) as $response) {
+        $response->assertNotFound();
+    }
+});
+
+it('sends a member with an unverified email to the verification page from every route', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $this->user->forceFill(['email_verified_at' => null])->save();
+
+    foreach (callCompanyRoutes($this->url, Company::factory()->for($this->workspace)->create()) as $response) {
+        $response->assertRedirect(Filament::getPanel('app')->getEmailVerificationPromptUrl());
+    }
+});
+
+it('reads workspace IDs with spaces around them', function (): void {
+    putenv('RELATICLE_FEATURE_REACT_COMPANIES= first, second ,');
+
+    expect((require config_path('relaticle.php'))['features']['react_companies'])->toBe(['first', 'second']);
+})->after(fn (): bool => putenv('RELATICLE_FEATURE_REACT_COMPANIES'));
 
 it('keeps the Filament pages for a workspace that is not on the list', function (): void {
     config()->set('relaticle.features.react_companies', [User::factory()->withWorkspace()->create()->currentWorkspace->getKey()]);

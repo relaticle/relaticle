@@ -51,6 +51,7 @@ export function SearchList<Item extends Choice>({ items, label, placeholder, cho
                     <button
                         key={item.key}
                         type="button"
+                        tabIndex={0}
                         role="option"
                         className="fi-filter-item"
                         data-pop-item
@@ -65,7 +66,7 @@ export function SearchList<Item extends Choice>({ items, label, placeholder, cho
                 {showsExtra && (
                     <div>
                         <div className="fi-filter-rule" aria-hidden="true" />
-                        <button type="button" role="option" className="fi-filter-item" data-pop-item onClick={extra.onPick}>
+                        <button type="button" tabIndex={0} role="option" className="fi-filter-item" data-pop-item onClick={extra.onPick}>
                             <Trash2 className="fi-icon fi-size-md" />
                             <span>{extra.label}</span>
                         </button>
@@ -84,7 +85,7 @@ export function FieldPicker({ active = [], onOpenChip, onClose, onBack, ...list 
     const inUse: ReactNode = active.length > 0 && (
         <div className="fi-phone-filters-on sm:hidden" role="group" aria-label={t('phone.filters_on')}>
             {active.map((chip) => (
-                <button key={chip.id} type="button" className="fi-filter-item" onClick={() => onOpenChip?.(chip.id)}>
+                <button key={chip.id} type="button" tabIndex={0} className="fi-filter-item" onClick={() => onOpenChip?.(chip.id)}>
                     <Check className="fi-icon fi-size-md" />
                     <span className="truncate">{chip.label}</span>
                     <ChevronRight className="fi-icon fi-size-md ms-auto" />

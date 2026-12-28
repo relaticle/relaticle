@@ -13,6 +13,7 @@ use App\Data\TableStateData;
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
 use App\Filament\Resources\CompanyResource;
+use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Tables\FilterBar\FilterField;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Filament\Tables\FilterBar\FilterRuleCompiler;
@@ -35,8 +36,6 @@ use Illuminate\Support\Str;
 final readonly class CompaniesTable
 {
     public const array PAGE_SIZES = [25, 50, 100];
-
-    public const int LABEL_MAX_LENGTH = 60;
 
     public function __construct(
         private CompanyColumns $columns,
@@ -100,9 +99,6 @@ final readonly class CompaniesTable
         );
     }
 
-    /**
-     * Returns false when the view is gone.
-     */
     public function openView(User $user, Workspace $workspace, string $viewId): bool
     {
         $preference = $this->preferences->get($user, $workspace, CrmEntity::Company);
@@ -125,9 +121,6 @@ final readonly class CompaniesTable
         return true;
     }
 
-    /**
-     * Returns false when the open view was deleted meanwhile. The table is kept either way.
-     */
     public function save(User $user, Workspace $workspace, TableStateData $state, ?string $viewId): bool
     {
         $view = $viewId === null ? null : $this->views($user, $workspace)->find($viewId);
@@ -175,8 +168,6 @@ final readonly class CompaniesTable
     }
 
     /**
-     * The address of the list with what the table filters and sorts by.
-     *
      * @return array<string, mixed>
      */
     private function query(TableStateData $state, int $page): array
@@ -305,7 +296,7 @@ final readonly class CompaniesTable
         $kept = [];
 
         foreach (array_intersect_key($labels, $columns) as $name => $label) {
-            $label = is_string($label) ? Str::limit(trim($label), self::LABEL_MAX_LENGTH, '') : '';
+            $label = is_string($label) ? Str::limit(trim($label), ListCompanies::COLUMN_LABEL_MAX_LENGTH, '') : '';
 
             if ($label !== '' && $label !== $columns[$name]->label) {
                 $kept[$name] = $label;

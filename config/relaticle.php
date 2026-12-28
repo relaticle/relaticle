@@ -106,7 +106,7 @@ return [
         'support_menu' => (bool) env('RELATICLE_FEATURE_SUPPORT_MENU', false),
         'blog' => (bool) env('RELATICLE_FEATURE_BLOG', false),
         'setup_conversation' => (bool) env('RELATICLE_FEATURE_SETUP_CONVERSATION', true),
-        'react_companies' => array_filter(explode(',', (string) env('RELATICLE_FEATURE_REACT_COMPANIES', ''))),
+        'react_companies' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('RELATICLE_FEATURE_REACT_COMPANIES', ''))))),
     ],
 
 ];

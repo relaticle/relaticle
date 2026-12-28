@@ -1,11 +1,14 @@
-import { router, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { router, usePage, usePoll } from '@inertiajs/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWindowEvent } from '../../lib/window-event';
 import { hideColumn, labelColumn, moveColumn, pinColumn, showColumn, unpinColumn } from './columns';
 import { formatSorts, parseSorts, type CompaniesPage, type Sort, type TableState } from './types';
 
 const POLL_EVERY = 2000;
 const PROPS = ['table', 'fields', 'views', 'rows'];
+
+type Visit = { only: string[]; preserveState: boolean; preserveScroll: boolean; replace: boolean } & Record<'onStart' | 'onNetworkError' | 'onHttpException' | 'onFinish', () => void>;
+type Write = (visit: Visit) => void;
 
 export type CompaniesTable = ReturnType<typeof useCompaniesTable>;
 
@@ -14,19 +17,21 @@ export function useCompaniesTable() {
     const [draft, setDraft] = useState<TableState | null>(null);
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
-    const live = useRef({ page, state: page.table, sending: false, dirty: false, goTo: 1, next: null as (() => void) | null });
+    const live = useRef({ page, state: page.table, view: page.views.active, goTo: 1 });
+    const queue = useRef({ writes: [] as Write[], read: null as Record<string, number> | null, isRunning: false, isSaveWaiting: false });
 
     live.current.page = page;
 
     if (!draft) {
         live.current.state = page.table;
+        live.current.view = page.views.active;
     }
 
     const payload = useCallback(() => {
         const { columns, sort, rules, deleted, perPage, widths, labels, pinned } = live.current.state;
 
         return {
-            view: live.current.page.views.active,
+            view: live.current.view,
             state: {
                 columns: columns.map(({ name, shown }) => ({ name, isToggled: shown })),
                 rules: rules.map(({ field, condition, value }) => ({ field, condition, value })),
@@ -40,8 +45,15 @@ export function useCompaniesTable() {
         };
     }, []);
 
-    const visit = useMemo(
-        () => ({
+    // One request at a time: an answer that arrives late would show the table from before the last change.
+    const startNext = useCallback(() => {
+        const { writes, read, isRunning } = queue.current;
+
+        if (isRunning || (writes.length === 0 && !read)) {
+            return;
+        }
+
+        const visit: Visit = {
             only: PROPS,
             preserveState: true,
             preserveScroll: true,
@@ -50,57 +62,50 @@ export function useCompaniesTable() {
                 setBusy(true);
                 setFailed(false);
             },
-            onNetworkError: () => {
-                setFailed(true);
+            onNetworkError: () => setFailed(true),
+            onHttpException: () => setFailed(true),
+            onFinish: () => {
+                queue.current.isRunning = false;
 
-                return false;
+                if (writes.length === 0) {
+                    setDraft(null);
+                    setBusy(false);
+                }
+
+                startNext();
             },
-            onHttpException: () => {
-                setFailed(true);
+        };
+        const write = writes.shift();
 
-                return false;
-            },
-        }),
-        [],
-    );
+        queue.current.isRunning = true;
 
-    const send = useCallback(() => {
-        const table = live.current;
-
-        if (table.sending) {
-            table.dirty = true;
+        if (write) {
+            write(visit);
 
             return;
         }
 
-        table.sending = true;
-        table.dirty = false;
+        queue.current.read = null;
+        router.reload({ ...visit, data: read ?? {} });
+    }, []);
 
-        router.put(
-            `${table.page.urls.list}/table`,
-            { ...payload(), page: table.goTo },
-            {
-                ...visit,
-                onFinish: () => {
-                    const next = table.next;
+    const read = useCallback(
+        (data: Record<string, number> = {}) => {
+            queue.current.read = { ...queue.current.read, ...data };
+            startNext();
+        },
+        [startNext],
+    );
 
-                    table.sending = false;
-                    table.next = null;
-
-                    if (table.dirty) {
-                        table.next = next;
-                        send();
-
-                        return;
-                    }
-
-                    setDraft(null);
-                    setBusy(false);
-                    next?.();
-                },
-            },
-        );
-    }, [payload, visit]);
+    // The answer to a write holds the whole table, so a read still on its way is dropped.
+    const write = useCallback(
+        (send: Write) => {
+            queue.current.writes.push(send);
+            router.cancelAll({ sync: false });
+            startNext();
+        },
+        [startNext],
+    );
 
     const change = useCallback(
         (patch: Partial<TableState>, { keepPage = false } = {}) => {
@@ -109,46 +114,43 @@ export function useCompaniesTable() {
             table.state = { ...table.state, ...patch };
             table.goTo = keepPage ? (table.page.rows?.page ?? 1) : 1;
             setDraft(table.state);
-            send();
+
+            if (queue.current.isSaveWaiting) {
+                return;
+            }
+
+            queue.current.isSaveWaiting = true;
+            write((visit) => {
+                queue.current.isSaveWaiting = false;
+                router.put(`${table.page.urls.list}/table`, { ...payload(), page: table.goTo }, visit);
+            });
         },
-        [send],
+        [payload, write],
     );
 
-    const afterSaving = useCallback((run: () => void) => {
-        if (live.current.sending) {
-            live.current.next = run;
-        } else {
-            run();
-        }
-    }, []);
-
-    const reload = useCallback((data: Record<string, string | number> = {}) => {
-        router.reload({ ...visit, data, onFinish: () => setBusy(false) });
-    }, [visit]);
-
     const openView = useCallback(
-        (key: string) => afterSaving(() => router.get(live.current.page.urls.list, { view: key === 'list' ? 'all' : key }, { ...visit, onFinish: () => setBusy(false) })),
-        [afterSaving, visit],
+        (key: string) => write((visit) => router.get(live.current.page.urls.list, { view: key === 'list' ? 'all' : key }, visit)),
+        [write],
     );
 
     const hasRows = page.rows !== undefined;
 
-    useWindowEvent('companies-changed', () => reload());
-    useWindowEvent('value-written', () => reload());
-    useWindowEvent('value-action-started', () => reload());
-    useWindowEvent('ai-write-completed', () => reload());
+    useWindowEvent('companies-changed', () => read());
+    useWindowEvent('value-written', () => read());
+    useWindowEvent('value-action-started', () => read());
+    useWindowEvent('ai-write-completed', () => read());
 
     const isWaiting = page.rows?.data.some((row) => Object.values(row.cells).some((cell) => cell.pending)) ?? false;
+    const isPolling = isWaiting && !busy;
+    const { start, stop } = usePoll(POLL_EVERY, { only: ['rows'], onNetworkError: () => false, onHttpException: () => false }, { autoStart: false });
 
     useEffect(() => {
-        if (!isWaiting) {
-            return;
+        if (isPolling) {
+            start();
         }
 
-        const timer = setInterval(() => router.reload({ only: ['rows'] }), POLL_EVERY);
-
-        return () => clearInterval(timer);
-    }, [isWaiting]);
+        return stop;
+    }, [isPolling, start, stop]);
 
     useEffect(() => {
         const fail = () => {
@@ -178,10 +180,9 @@ export function useCompaniesTable() {
         isLoading: !hasRows && !failed,
         change,
         payload,
-        afterSaving,
-        reload,
+        read,
+        write,
         openView,
-        visit: { ...visit, onFinish: () => setBusy(false) },
         sortBy: (next: Sort[]) => change({ sort: formatSorts(next) }),
         columns: {
             move: (name: string, before: string | null) => change(moveColumn(live.current.state, name, before), { keepPage: true }),

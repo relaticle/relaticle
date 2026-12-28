@@ -11,10 +11,12 @@ use App\Enums\FilterCondition;
 use App\Enums\PeriodUnit;
 use App\Enums\WorkspaceCapability;
 use App\Filament\Resources\CompanyResource;
+use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Tables\FilterBar\FilterField;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Filament\Tables\FilterBar\FilterRuleDisplay;
 use App\Filament\Tables\FilterBar\FilterRules;
+use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\SavedView;
@@ -77,6 +79,18 @@ final readonly class CompaniesTableProps
     }
 
     /**
+     * @return array{width: array{min: int, max: int}, label: int, perPage: list<int>}
+     */
+    public function limits(): array
+    {
+        return [
+            'width' => ['min' => ResizableColumns::MIN_WIDTH, 'max' => ResizableColumns::MAX_WIDTH],
+            'label' => ListCompanies::COLUMN_LABEL_MAX_LENGTH,
+            'perPage' => CompaniesTable::PAGE_SIZES,
+        ];
+    }
+
+    /**
      * @return list<array{value: string, label: string, singular: string, thisPeriod: string, max: int}>
      */
     public function periodUnits(): array
@@ -91,8 +105,6 @@ final readonly class CompaniesTableProps
     }
 
     /**
-     * The bulk actions the member may use, in the order of the bar.
-     *
      * @return list<array{name: string, label: string}>
      */
     public function bulkActions(User $user): array
@@ -113,8 +125,6 @@ final readonly class CompaniesTableProps
     }
 
     /**
-     * The attribute types a member who manages attributes can add to the table.
-     *
      * @return list<array{type: string, label: string, icon: ?string}>
      */
     public function attributeTypes(User $user, Workspace $workspace): array

@@ -3,7 +3,6 @@ import { useWindowEvent } from '../../lib/window-event';
 
 export type Selection = ReturnType<typeof useSelection>;
 
-/** The ticked rows. They stay ticked on another page or in another order, and a new filter clears them. */
 export function useSelection(pageIds: string[], filters: string) {
     const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
     const [filteredBy, setFilteredBy] = useState(filters);

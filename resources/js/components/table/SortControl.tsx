@@ -82,6 +82,7 @@ export function SortControl({ columns, sorts, helpUrl, isOpen, onToggle, onClose
         <div className="fi-filter-part">
             <button
                 type="button"
+                tabIndex={0}
                 data-pop-trigger
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
@@ -119,6 +120,7 @@ export function SortControl({ columns, sorts, helpUrl, isOpen, onToggle, onClose
                                         <div key={sort.column} className="fi-filter-sort-row" data-drag-key={sort.column} data-sort-row={sort.column}>
                                             <button
                                                 type="button"
+                                                tabIndex={0}
                                                 className="fi-filter-sort-grip touch-none"
                                                 data-pop-item
                                                 data-sort-grip
@@ -130,6 +132,7 @@ export function SortControl({ columns, sorts, helpUrl, isOpen, onToggle, onClose
                                             </button>
                                             <button
                                                 type="button"
+                                                tabIndex={0}
                                                 className="fi-filter-sort-select fi-filter-sort-field"
                                                 data-pop-item
                                                 data-sort-field
@@ -142,6 +145,7 @@ export function SortControl({ columns, sorts, helpUrl, isOpen, onToggle, onClose
                                             </button>
                                             <button
                                                 type="button"
+                                                tabIndex={0}
                                                 className="fi-filter-sort-select fi-filter-sort-direction"
                                                 data-pop-item
                                                 aria-label={t('filters.sort_direction', { column: labelOf(sort.column), direction: directionOf(sort) })}
@@ -150,14 +154,14 @@ export function SortControl({ columns, sorts, helpUrl, isOpen, onToggle, onClose
                                                 {sort.direction === 'asc' ? <ArrowUpNarrowWide className="fi-icon fi-size-md" /> : <ArrowDownWideNarrow className="fi-icon fi-size-md" />}
                                                 <span>{t(sort.direction === 'asc' ? 'filters.sort_ascending_label' : 'filters.sort_descending_label')}</span>
                                             </button>
-                                            <button type="button" className="fi-filter-sort-remove" data-pop-item data-sort-remove aria-label={t('filters.sort_remove', { column: labelOf(sort.column) })} onClick={() => remove(sort)}>
+                                            <button type="button" tabIndex={0} className="fi-filter-sort-remove" data-pop-item data-sort-remove aria-label={t('filters.sort_remove', { column: labelOf(sort.column) })} onClick={() => remove(sort)}>
                                                 <X className="fi-icon fi-size-md" />
                                             </button>
                                         </div>
                                     ))}
                                 </div>
                                 {sorts.length < columns.length && (
-                                    <button type="button" className="fi-filter-sort-add" data-pop-item onClick={() => setPicking({ replaces: null })}>
+                                    <button type="button" tabIndex={0} className="fi-filter-sort-add" data-pop-item onClick={() => setPicking({ replaces: null })}>
                                         <Plus className="fi-icon fi-size-md" />
                                         {t('filters.sort_add')}
                                     </button>

@@ -121,6 +121,7 @@ function ShownColumns({ table, onAdd, onLabel }: { table: CompaniesTable; onAdd:
                                 <span className="fi-view-settings-label">{column.label}</span>
                                 <IconButton
                                     icon={EllipsisVertical}
+                                    tabIndex={0}
                                     label={t('views.column_options', { column: column.label })}
                                     aria-haspopup="menu"
                                     aria-expanded={menu?.column.name === column.name}

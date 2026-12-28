@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-/** Hears an event that Alpine or Livewire sends to the window. */
 export function useWindowEvent<Detail>(name: string, heard: (detail: Detail) => void) {
     const latest = useRef(heard);
 

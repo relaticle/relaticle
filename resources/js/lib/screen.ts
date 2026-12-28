@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-
 declare global {
     interface Window {
         phoneScreen?: MediaQueryList;
@@ -11,7 +10,6 @@ declare global {
 export const isPhone = () => window.phoneScreen?.matches ?? false;
 export const avoidsSearchFocus = () => window.avoidsSearchFocus?.() ?? false;
 
-/** Focuses what matches once React has drawn the change that brings it in. */
 export const focusSoon = (selector: string) => {
     requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
 };

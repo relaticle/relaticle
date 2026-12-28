@@ -6,7 +6,6 @@ const LIST_KINDS = ['choice', 'multi_choice', ...LOOKUP_KINDS];
 const SHOWN_VALUES = 2;
 const VALUE_BUDGET = 28;
 
-/** A filter being built. It reaches the server once it is complete. */
 export type Chip = { id: number; field: string; condition: string | null; value: RuleValue; display: string; labels: Record<string, Option> };
 
 export type ChipContext = {
@@ -99,7 +98,6 @@ export const summary = (chip: Chip, context: ChipContext) => {
     return labels.length > SHOWN_VALUES ? `${shown} +${labels.length - SHOWN_VALUES}` : shown;
 };
 
-/** The names a chip has room for, with the mark each one carries. */
 export const markedValues = (chip: Chip, context: ChipContext): { shown: Option[]; hidden: number } => {
     if (!isLookup(chip, context) || !isComplete(chip, context)) {
         return { shown: [], hidden: 0 };

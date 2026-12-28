@@ -5,7 +5,6 @@ import { useStrings } from '../../lib/strings';
 const oneColumn = { '--cols-default': 'repeat(1, minmax(0, 1fr))' } as CSSProperties;
 const oneCell = { '--col-span-default': 'span 1 / span 1' } as CSSProperties;
 
-/** Parts under each other, in the elements the panel's styles expect. */
 export function Stack({ children, className = '' }: { children: ReactNode; className?: string }) {
     return (
         <div className={`fi-grid fi-sc fi-sc-has-gap ${className}`} style={oneColumn}>
@@ -32,7 +31,7 @@ export function Skeleton({ rows, inCard = false }: { rows: number; inCard?: bool
     );
 }
 
-/** Filament's own name for this, so a member keeps the choice made on the other record pages. */
+// Filament's own name for this, so a member keeps the choice made on the other record pages.
 const storageName = (name: string) => `filament:section:collapsed:${name}`;
 
 const readClosed = (name: string) => {
@@ -55,7 +54,6 @@ type SectionProps = {
     heading: ReactNode;
     children: ReactNode;
     className: string;
-    /** Under this name the browser remembers whether the section is closed. */
     remembers?: string;
     startsClosed?: boolean;
     onOpen?: () => void;

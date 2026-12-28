@@ -65,6 +65,7 @@ final readonly class CompaniesController
             'fields' => fn (): array => $this->props->fields($user, $workspace, $opened),
             'views' => fn (): array => $this->props->views($opened, FilamentTimezone::get()),
             'rows' => Inertia::defer(fn (): array => $this->rows($user, $workspace, $opened, max(1, $request->integer('page', 1)))),
+            'limits' => $this->props->limits(...),
             'periodUnits' => $this->props->periodUnits(...),
             'icon' => CrmEntity::Company->iconPath(),
             'viewerId' => $user->getKey(),

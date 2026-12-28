@@ -37,6 +37,7 @@ export function FilterChip({ chip, context, fields, optionsUrl, open, onOpen, on
 
     const segment = (part: ChipPart, className: string) => ({
         type: 'button' as const,
+        tabIndex: 0,
         'data-pop-trigger': true,
         'data-filter-segment': part,
         'aria-expanded': open === part,
@@ -48,10 +49,10 @@ export function FilterChip({ chip, context, fields, optionsUrl, open, onOpen, on
         <div className={`fi-filter-chip ${complete ? '' : 'fi-pending'}`} role="group" aria-label={label} data-chip-id={chip.id}>
             {complete && (
                 <>
-                    <button type="button" className="fi-phone-chip sm:hidden" aria-haspopup="dialog" onClick={() => onOpen(condition?.takesValue ? 'value' : 'condition')}>
+                    <button type="button" tabIndex={0} className="fi-phone-chip sm:hidden" aria-haspopup="dialog" onClick={() => onOpen(condition?.takesValue ? 'value' : 'condition')}>
                         {label}
                     </button>
-                    <button type="button" className="fi-phone-chip-remove sm:hidden" aria-label={`${t('filters.remove')}: ${label}`} onClick={onRemove}>
+                    <button type="button" tabIndex={0} className="fi-phone-chip-remove sm:hidden" aria-label={`${t('filters.remove')}: ${label}`} onClick={onRemove}>
                         <X className="fi-icon fi-size-md" />
                     </button>
                 </>
@@ -82,7 +83,7 @@ export function FilterChip({ chip, context, fields, optionsUrl, open, onOpen, on
                 {open === 'condition' && field && (
                     <Popover title={field.label} className="fi-filter-pop" role="listbox" label={t('filters.conditions_for', { chip: field.label })} onClose={onClose} onBack={onBack}>
                         {field.conditions.map((item) => (
-                            <button key={item.value} type="button" role="option" className="fi-filter-item" data-pop-item aria-selected={item.value === chip.condition} onClick={() => onCondition(item)}>
+                            <button key={item.value} type="button" tabIndex={0} role="option" className="fi-filter-item" data-pop-item aria-selected={item.value === chip.condition} onClick={() => onCondition(item)}>
                                 <span>{item.label}</span>
                                 {item.value === chip.condition && <Check className="fi-menu-check fi-icon fi-size-md" />}
                             </button>
@@ -111,7 +112,7 @@ export function FilterChip({ chip, context, fields, optionsUrl, open, onOpen, on
                     </button>
                     {open === 'value' && (
                         <Popover title={field?.label ?? ''} className="fi-filter-pop" role="dialog" label={t('filters.value_for', { chip: label })} onClose={onClose} onBack={onBack}>
-                            <button type="button" className="fi-filter-item fi-phone-condition sm:hidden" onClick={() => onOpen('condition')}>
+                            <button type="button" tabIndex={0} className="fi-filter-item fi-phone-condition sm:hidden" onClick={() => onOpen('condition')}>
                                 <span>{condition.label}</span>
                                 <ChevronRight className="fi-icon fi-size-md ms-auto" />
                             </button>
@@ -140,7 +141,7 @@ export function FilterChip({ chip, context, fields, optionsUrl, open, onOpen, on
                 </button>
                 {open === 'more' && (
                     <Popover title={label} className="fi-filter-pop" role="menu" align="end" label={t('filters.menu_for', { chip: label })} onClose={onClose}>
-                        <button type="button" role="menuitem" className="fi-filter-item fi-danger" data-pop-item onClick={onRemove}>
+                        <button type="button" tabIndex={0} role="menuitem" className="fi-filter-item fi-danger" data-pop-item onClick={onRemove}>
                             <Trash2 className="fi-icon fi-size-md" />
                             {t('filters.remove')}
                         </button>

@@ -106,8 +106,6 @@ final readonly class CompanyRecordProps
     }
 
     /**
-     * The tabs beside the overview. A key is the position the address names a tab by.
-     *
      * @return array<int, class-string<RelationManager>>
      */
     public function managers(Company $company): array

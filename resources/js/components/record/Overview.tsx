@@ -163,7 +163,7 @@ function Empty({ icon, children }: { icon: ReactNode; children: ReactNode }) {
     );
 }
 
-/** The server draws an entry, because the Activity tab of every record shows it the same way. */
+// The server draws an entry, because the Activity tab of every record shows it the same way.
 function Activity({ entries }: { entries: { id: string; html: string }[] }) {
     const t = useStrings();
 

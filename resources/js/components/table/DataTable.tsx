@@ -33,7 +33,6 @@ const BAR_WIDTHS = [70, 45, 60, 35, 55];
 
 type Props = { table: CompaniesTable; selection: Selection; toolbar: ReactNode; onLabel: (column: Column, returnTo: string) => void };
 
-/** The settings hang from the header, and their back arrow opens its menu again. */
 const openSettings = ({ settings, attribute }: Column, header: HTMLElement) => {
     window.columnPopoverAnchor = header.getBoundingClientRect();
     window.columnPopoverReturn = () => {
@@ -56,14 +55,14 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
     const [resizing, setResizing] = useState<{ name: string; width: number } | null>(null);
     const [menu, setMenu] = useState<{ name: string; header: HTMLElement } | null>(null);
     const { state, shown, sorts, columns } = table;
-    const { rows, icon, urls, can, bulk } = table.page;
+    const { rows, icon, urls, can, bulk, limits } = table.page;
     const [previewed, setPreviewed] = useState<string | null>(null);
     const isSelectable = bulk.length > 0;
     const selectionWidth = isSelectable ? SELECTION_WIDTH : 0;
 
     useWindowEvent<string | null>('company-previewed', (id) => {
         if (previewed && !id) {
-            table.reload();
+            table.read();
         }
 
         setPreviewed(id);
@@ -143,9 +142,10 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
     const pagination = rows && !(isEmpty && rows.total === 0) && (
         <Pagination
             rows={rows}
+            sizes={limits.perPage}
             perPage={state.perPage}
             onPage={(next) => {
-                table.reload({ page: next });
+                table.read({ page: next });
                 isPhone && window.scrollTo({ top: 0 });
             }}
             onPerPage={(perPage) => table.change({ perPage })}
@@ -188,6 +188,7 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
                                             key={column.name}
                                             column={column}
                                             style={{ ...styles[column.name], overflow: undefined }}
+                                            bounds={limits.width}
                                             sorted={sorts.find((sort) => sort.column === column.name)?.direction ?? null}
                                             isPinned={pinned.includes(column.name)}
                                             isLastPin={sticking.at(-1) === column.name}
@@ -257,7 +258,7 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
                     </div>
                     {table.failed && !rows && (
                         <EmptyState className="fi-ta-load-failed" role="alert" icon={<WifiOff className="fi-icon fi-size-lg" />} heading={t('load_failed.heading')} description={t('load_failed.description')}>
-                            <Button icon={RotateCw} className="max-sm:min-h-11" onClick={() => table.reload()}>
+                            <Button icon={RotateCw} className="max-sm:min-h-11" onClick={() => table.read()}>
                                 {t('load_failed.retry')}
                             </Button>
                         </EmptyState>

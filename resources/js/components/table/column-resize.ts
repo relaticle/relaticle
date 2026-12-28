@@ -1,9 +1,11 @@
 import { swallowNextClick } from '../../lib/clicks';
-import { MAX_WIDTH, MIN_WIDTH } from './columns';
+import type { CompaniesPage } from './types';
+
+type Bounds = CompaniesPage['limits']['width'];
 
 const DRAG_THRESHOLD = 4;
 
-export const clampWidth = (width: number) => Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, width)));
+const clampWidth = (width: number, { min, max }: Bounds) => Math.round(Math.min(max, Math.max(min, width)));
 
 const inset = (element: Element) => {
     const style = getComputedStyle(element);
@@ -11,8 +13,7 @@ const inset = (element: Element) => {
     return (['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const).reduce((total, property) => total + parseFloat(style[property]), 0);
 };
 
-/** The width the widest value and the header ask for. */
-export const contentWidth = (th: HTMLElement) => {
+export const contentWidth = (th: HTMLElement, bounds: Bounds) => {
     const cells = [...(th.closest('table')?.querySelectorAll<HTMLElement>(`td[data-resizable-column-id="${CSS.escape(th.dataset.resizableColumnId ?? '')}"]`) ?? [])];
     const measured = [
         { box: th, content: th.querySelector<HTMLElement>('.fi-ta-resizable-label') },
@@ -26,12 +27,12 @@ export const contentWidth = (th: HTMLElement) => {
 
     measured.forEach(({ content }) => Object.assign(content.style, { width: '', maxWidth: '' }));
 
-    return clampWidth(Math.ceil(Math.max(0, ...widths)));
+    return clampWidth(Math.ceil(Math.max(0, ...widths)), bounds);
 };
 
-type Resize = { onMove: (width: number) => void; onDone: (width: number) => void };
+type Resize = { bounds: Bounds; onMove: (width: number) => void; onDone: (width: number) => void };
 
-export const startColumnResize = (event: PointerEvent, th: HTMLElement, { onMove, onDone }: Resize) => {
+export const startColumnResize = (event: PointerEvent, th: HTMLElement, { bounds, onMove, onDone }: Resize) => {
     const handle = event.currentTarget as HTMLElement;
     const box = th.closest<HTMLElement>('.fi-ta-content-ctn');
 
@@ -68,7 +69,7 @@ export const startColumnResize = (event: PointerEvent, th: HTMLElement, { onMove
             return;
         }
 
-        width = clampWidth(startWidth + moved.pageX - event.pageX);
+        width = clampWidth(startWidth + moved.pageX - event.pageX, bounds);
         frame ||= requestAnimationFrame(draw);
         Object.assign(guide.style, { display: 'block', left: `${left + width}px` });
     };

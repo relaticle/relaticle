@@ -18,13 +18,15 @@ final readonly class ServeReactCompanies
 {
     public function __construct(private InertiaMiddleware $inertia) {}
 
-    public function handle(Request $request, Closure $next, string $page): Response
+    public function handle(Request $request, Closure $next, ?string $page = null): Response
     {
         if (! Feature::for(Filament::getTenant())->active(ReactCompanies::class)) {
+            abort_if($page === null, 404);
+
             return $next($request);
         }
 
-        return $this->inertia->handle($request, fn (Request $request): Response => Router::toResponse(
+        return $this->inertia->handle($request, $page === null ? $next : fn (Request $request): Response => Router::toResponse(
             $request,
             app()->call(CompaniesController::class."@{$page}", $request->route()->parametersWithoutNulls()),
         ));

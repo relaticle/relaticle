@@ -5,7 +5,7 @@ import { PathIcon } from '../PathIcon';
 import { startColumnDrag } from './column-drag';
 import { contentWidth, startColumnResize } from './column-resize';
 import { columnId } from './columns';
-import type { Column, Direction } from './types';
+import type { CompaniesPage, Column, Direction } from './types';
 
 export function ColumnLabel({ column }: { column: Column }) {
     const t = useStrings();
@@ -43,6 +43,7 @@ export function ColumnLabel({ column }: { column: Column }) {
 type Props = {
     column: Column;
     style: CSSProperties;
+    bounds: CompaniesPage['limits']['width'];
     sorted: Direction | null;
     isPinned: boolean;
     isLastPin: boolean;
@@ -55,7 +56,7 @@ type Props = {
     onResize: (width: number) => void;
 };
 
-export function HeaderCell({ column, style, sorted, isPinned, isLastPin, isMenuOpen, onMenu, onMenuClose, onMove, onDrop, onResizing, onResize }: Props) {
+export function HeaderCell({ column, style, bounds, sorted, isPinned, isLastPin, isMenuOpen, onMenu, onMenuClose, onMove, onDrop, onResizing, onResize }: Props) {
     const t = useStrings();
     const id = columnId(column.name);
 
@@ -116,7 +117,7 @@ export function HeaderCell({ column, style, sorted, isPinned, isLastPin, isMenuO
                     onMenuClose();
 
                     if (header) {
-                        startColumnResize(event.nativeEvent, header, { onMove: onResizing, onDone: onResize });
+                        startColumnResize(event.nativeEvent, header, { bounds, onMove: onResizing, onDone: onResize });
                     }
                 }}
                 onDoubleClick={(event) => {
@@ -126,7 +127,7 @@ export function HeaderCell({ column, style, sorted, isPinned, isLastPin, isMenuO
                     event.stopPropagation();
 
                     if (header) {
-                        onResize(contentWidth(header));
+                        onResize(contentWidth(header, bounds));
                     }
                 }}
             />

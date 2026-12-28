@@ -71,25 +71,25 @@ export function Tabs({ tabs, lateBadges, open, isLoading, onOpen, overview }: Pr
                 <div role="tabpanel" id={panelId(OVERVIEW)} aria-labelledby={tabId(OVERVIEW)} tabIndex={0} className={`fi-record-overview-tab fi-sc-tabs-tab ${open === OVERVIEW ? 'fi-active' : ''}`}>
                     {overview}
                 </div>
-                <div role="tabpanel" id={panelId('open')} aria-labelledby={open === OVERVIEW ? undefined : tabId(open)} tabIndex={0} className={`fi-sc-tabs-tab ${open === OVERVIEW ? '' : 'fi-active'}`}>
-                    <LivewireTab isHidden={isLoading} />
-                </div>
+                <LivewireTab open={open} isLoading={isLoading} />
             </div>
         </Stack>
     );
 }
 
-/** The open tab is a Livewire table the layout draws beside React. It moves here and stays alive. */
-function LivewireTab({ isHidden }: { isHidden: boolean }) {
+// Livewire keeps a child only while it sits inside its parent's element, so the hidden page moves here whole, with its
+// dialogs. They open over the overview as well, which is why this place is never hidden.
+function LivewireTab({ open, isLoading }: { open: string; isLoading: boolean }) {
     const place = useRef<HTMLDivElement>(null);
+    const panel = open === OVERVIEW ? {} : { role: 'tabpanel', 'aria-labelledby': tabId(open), 'aria-busy': isLoading, tabIndex: 0, className: 'fi-sc-tabs-tab fi-active' };
 
     useLayoutEffect(() => {
-        const tab = document.getElementById('company-tab');
+        const page = document.querySelector('[data-record-dialogs]');
 
-        if (tab) {
-            place.current?.append(tab);
+        if (page) {
+            place.current?.append(page);
         }
     }, []);
 
-    return <div ref={place} hidden={isHidden} />;
+    return <div ref={place} id={panelId('open')} {...panel} />;
 }

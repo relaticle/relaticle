@@ -12,6 +12,29 @@ router.on('flash', ({ detail }) => {
     }
 });
 
+const tellFailure = () => {
+    const failure = window.filamentErrorNotifications?.[''];
+
+    if (failure) {
+        showToast({ status: 'danger', title: failure.title, body: failure.body });
+
+        return false;
+    }
+};
+
+router.on('networkError', tellFailure);
+router.on('httpException', ({ detail: { response } }) => {
+    const hasLeftReact = response.status === 419 || response.status < 400;
+
+    if (hasLeftReact) {
+        window.location.reload();
+
+        return false;
+    }
+
+    return tellFailure();
+});
+
 void createInertiaApp({
     title: (title) => `${title} - Relaticle`,
     defaults: {

@@ -8,7 +8,6 @@ type Slot = { th: HTMLElement; left: number; width: number; elements: HTMLElemen
 
 const cellsOf = (table: HTMLTableElement, th: HTMLElement) => [...table.querySelectorAll<HTMLElement>(`td[data-resizable-column-id="${CSS.escape(th.dataset.resizableColumnId ?? '')}"]`)];
 
-/** A copy of the real column follows the pointer, each cell at its own height and offset. */
 const createGhost = ({ th, elements }: Slot, table: HTMLTableElement, box: HTMLElement) => {
     const cells = elements.slice(1);
     const { top } = th.getBoundingClientRect();
@@ -35,7 +34,6 @@ const createGhost = ({ th, elements }: Slot, table: HTMLTableElement, box: HTMLE
     return ghost;
 };
 
-/** A neighbour swaps once the leading edge of the dragged column passes its middle. */
 const dropIndex = (slots: Slot[], source: Slot, left: number) => {
     const start = slots.indexOf(source);
     const middle = (slot: Slot) => slot.left + slot.width / 2;
@@ -62,7 +60,6 @@ const shiftColumns = (slots: Slot[], source: Slot, index: number) => {
 
 type Drag = { onStart: () => void; onDrop: (before: number | null) => void };
 
-/** Slides the pressed column with the pointer. `onDrop` gets the index of the header it now stands before. */
 export const startColumnDrag = (event: PointerEvent, th: HTMLElement, { onStart, onDrop }: Drag) => {
     const table = th.closest('table');
     const box = th.closest<HTMLElement>('.fi-ta-content-ctn');

@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 use Relaticle\Enrichment\Filament\AutofillActions;
 
-/** The forms and questions of the companies list that Filament still draws over the React page. */
+// Filament still draws these forms and questions over the React list.
 final class CompanyDialogs extends ListRecords
 {
     use CreatesTableAttribute;
@@ -36,7 +36,6 @@ final class CompanyDialogs extends ListRecords
 
     protected string $view = 'filament.app.company-dialogs';
 
-    /** What the React list filters and sorts by, as its address says it. */
     public string $address = '';
 
     public function autofillColumnAction(): Action

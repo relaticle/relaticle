@@ -13,7 +13,6 @@ declare global {
     }
 }
 
-/** Changes the width of the details rail, which every record page shares. */
 export function RailHandle() {
     const t = useStrings();
     const handle = useRef<HTMLDivElement>(null);

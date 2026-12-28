@@ -9,10 +9,14 @@ use App\Http\Controllers\CompanyTableController;
 use App\Http\Controllers\CompanyViewController;
 use App\Http\Controllers\CompanyViewCopyController;
 use App\Http\Controllers\CompanyViewOrderController;
+use Filament\Panel;
 use Illuminate\Support\Facades\Route;
-use Inertia\Middleware;
 
-Route::prefix('companies')->name('companies-table.')->middleware(Middleware::class)->group(function (): void {
+/** @var Panel $panel */
+Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
+    $panel->isEmailVerificationRequired() ? $panel->getEmailVerifiedMiddleware() : null,
+    'react.companies',
+]))->group(function (): void {
     Route::put('table', [CompanyTableController::class, 'update'])->name('update');
     Route::get('table/options', [CompanyFilterOptionController::class, 'index'])->name('options');
     Route::get('table/{company}/links/{attribute}', [CompanyLinkController::class, 'index'])->name('links');

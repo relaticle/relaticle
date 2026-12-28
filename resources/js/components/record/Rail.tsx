@@ -42,7 +42,7 @@ export function Rail({ page, menu, sheet, onReadCommunication }: Props) {
     );
 }
 
-/** The phone's top bar says "Company" while this header is in view, and the name once it has scrolled away. */
+// The phone's top bar says "Company" while this header is in view, and the name once it has scrolled away.
 function PhoneHeader({ page: { company, icon } }: { page: CompanyPage }) {
     const header = useRef<HTMLDivElement>(null);
 
@@ -137,7 +137,6 @@ function QuickActions({ page: { company, can, compose } }: { page: CompanyPage }
     );
 }
 
-/** On a wide screen a part of the rail. On a phone a sheet that opens over the page. */
 function DetailsSheet({ page, sheet, onReadCommunication }: Pick<Props, 'page' | 'sheet' | 'onReadCommunication'>) {
     const t = useStrings();
     const root = useRef<HTMLDivElement>(null);

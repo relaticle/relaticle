@@ -116,11 +116,23 @@ function PhoneActions({ page, isMenuOpen, onMenu }: { page: CompanyPage; isMenuO
     );
 }
 
-/** The address names the open tab. Livewire writes it there, because the tables inside a tab add their own page number. */
+// The address names the open tab. Livewire writes it there, because the tables inside a tab add their own page number.
 function useOpenTab(known: string[]) {
     const [open, setOpen] = useState(() => new URLSearchParams(window.location.search).get('relation') ?? OVERVIEW);
     const [isLoading, setIsLoading] = useState(false);
     const latest = useRef(open);
+
+    useEffect(
+        () =>
+            router.on('beforeUpdate', ({ detail }) => {
+                const { origin, pathname, search, hash } = window.location;
+
+                if (new URL(detail.page.url, origin).pathname === pathname) {
+                    detail.page.url = `${pathname}${search}${hash}`;
+                }
+            }),
+        [],
+    );
 
     const show = (key: string) => {
         latest.current = key;
@@ -132,7 +144,6 @@ function useOpenTab(known: string[]) {
     return { open: known.includes(open) ? open : OVERVIEW, isLoading, show };
 }
 
-/** Reads the company again after a form, a tab or the sidebar has changed it. */
 function useLiveRecord(hasCommunication: boolean) {
     const running = useRef<{ cancel: () => void } | null>(null);
 
@@ -146,7 +157,6 @@ function useLiveRecord(hasCommunication: boolean) {
     useWindowEvent('favorites-updated', () => router.reload({ only: ['favorite'] }));
 }
 
-/** The rail and the pane stand under each other while the main area is too narrow for both. */
 function useStacking(layout: React.RefObject<HTMLDivElement | null>) {
     useEffect(() => {
         const page = document.documentElement;

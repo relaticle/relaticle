@@ -6,7 +6,6 @@ import type { CompaniesTable } from './useCompaniesTable';
 
 type Props = { table: CompaniesTable; panels: Panels; filterCount: number; onSelect?: () => void };
 
-/** Everything a list can do besides its records, one line each. A line swaps this sheet for the next one. */
 export function PhoneTools({ table, panels, filterCount, onSelect }: Props) {
     const t = useStrings();
     const { shown, sorts, page } = table;

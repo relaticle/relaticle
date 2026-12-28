@@ -1,4 +1,10 @@
 <x-filament-panels::layout>
+    @unless (app()->hasDebugModeEnabled())
+        <script>
+            window.filamentErrorNotifications = @js(filament()->getErrorNotifications());
+        </script>
+    @endunless
+
     @viteReactRefresh
     @vite('resources/js/inertia.tsx')
 
@@ -9,9 +15,6 @@
     @inertia
 
     @isset($dialogs)
-        {{-- React moves the open tab from here into its own page. --}}
-        <div hidden><div id="company-tab"></div></div>
-
         @livewire($dialogs, $dialogProps ?? [])
     @endisset
 </x-filament-panels::layout>

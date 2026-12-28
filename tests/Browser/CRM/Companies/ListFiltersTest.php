@@ -10,6 +10,8 @@ use App\Models\TablePreference;
 
 mutates(HasFilterBar::class);
 
+pest()->group('webkit');
+
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');
     $this->owner = companiesOwner();

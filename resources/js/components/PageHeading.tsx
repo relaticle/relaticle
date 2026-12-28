@@ -7,15 +7,13 @@ import { PathIcon } from './PathIcon';
 type Props = {
     children: string;
     icon: string;
-    /** Where the phone's back arrow leads. */
     backUrl: string;
-    /** The name a phone shows under the title, and the menu it opens. */
     view?: { name: string; label: string; onOpen: () => void };
     end?: ReactNode;
     selection?: ReactNode;
 };
 
-/** The top bar is not React, so what a page shows there is drawn into the place the layout keeps for it. */
+// The top bar is not React, so what a page shows there is drawn into the place the layout keeps for it.
 export function TopbarSlot({ children }: { children: ReactNode }) {
     const [target, setTarget] = useState(() => document.getElementById('page-heading'));
 

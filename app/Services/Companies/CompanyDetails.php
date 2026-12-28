@@ -55,8 +55,6 @@ final readonly class CompanyDetails
     }
 
     /**
-     * The cards at the top of the overview, by the name of the detail each one repeats.
-     *
      * @return list<string|Detail>
      */
     public function highlights(Company $company, string $zone): array
