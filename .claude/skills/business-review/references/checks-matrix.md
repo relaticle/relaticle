@@ -185,7 +185,7 @@ Filament `TextInput`, `Select`, `Textarea`, `Checkbox`, custom attribute rendere
 
 ### Multi-tenant (Team) Scope
 
-Filament tenancy via `Team::class`, slug-based, ownership relationship `team`.
+Filament tenancy via `Workspace::class`, slug-based, ownership relationship `workspace`.
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
@@ -258,10 +258,10 @@ When `change_types` includes `feature_flag`:
 | Mid-session toggle | Toggle off while user is in feature | Graceful handle per spec | DOM read |
 | API check matches UI | Off-state UI vs server-side `Feature::active()` | Consistent | deterministic |
 
-How to toggle for a team:
+How to toggle for a workspace:
 
 ```bash
-php artisan tinker --execute 'Feature::for(\App\Models\Team::find(1))->deactivate("FlagName");'
+php artisan tinker --execute 'Feature::for(\App\Models\Workspace::query()->firstWhere("slug", "<slug>"))->deactivate("FlagName");'
 ```
 
 ---
@@ -316,7 +316,7 @@ Cross-reference with the [Per-element checks](#per-element-checks) section above
 | `import_wizard` | Anything under `packages/ImportWizard/` | CSV upload · column mapping · invalid rows · dry-run vs commit · import history |
 | `ai_chat` | Anything under `packages/Chat/` | Credit debit · tool call execution · cross-tenant isolation · conversation persistence |
 | `sysadmin` | Anything under `packages/SystemAdmin/` | Sysadmin-only access · resource render (keep tests minimal) |
-| `tenant` | `Team` / `Membership` / tenant middleware changed | Cross-team data leak · team switch persistence · invite/remove flows |
+| `tenant` | `Workspace` / `Membership` / tenant middleware changed | Cross-team data leak · team switch persistence · invite/remove flows |
 | `route` | `routes/*.php` touched | Route resolves with auth · route resolves without auth (where appropriate) · middleware stack applies |
 | `api` | `routes/api.php` or `app/Http/Controllers/Api/` touched | Auth required · tenant scope · QueryBuilder filter/sort/paginate · validation errors · Scribe docs generate |
 

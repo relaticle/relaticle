@@ -58,89 +58,47 @@ Default 1280x720 clips Filament modals (verified: 2026-05).
 
 | Surface | Login | Password | Source |
 |---|---|---|---|
-| app panel | `manuk.minasyan1@gmail.com` | `password` | `database/seeders/LocalSeeder.php` (verified: 2026-06-12) |
+| app panel | `owner@relaticle.test` (also `member@`, `trial@`, `empty@`, `paused@`, ...) | `password` | `database/seeders/Personas/PersonaCatalog.php`, seeded by `LocalSeeder` |
 | sysadmin | `sysadmin@relaticle.com` | `password` | `SystemAdministratorSeeder` (verified: 2026-06-12) |
 | per-run test users | `br-rel-<run>-…@example.test` | `password` | factory |
 
 Login failing? In order: `php artisan db:seed --class=LocalSeeder` (local-gated; also
 tops AI credits) → `--class=SystemAdministratorSeeder` → factory-create a namespaced
-user (`User::factory()->withPersonalTeam()->create([...])`). If the seeder emails
+user (`User::factory()->withPersonalWorkspace()->create([...])`). If the seeder emails
 changed, fix this table (self-heal).
 
-Dev-login affordance: the app registers `laravel-login-link` (route `loginLinkLogin`,
-POST `laravel-login-link-login`; verified 2026-06-12 via `route:list`). Local login
-pages may render one-click "Login as …" links; prefer them over typing credentials when
-present.
+## 4. Login flow
 
-## 4. Login flow (both panels, Filament stock login)
-
-**UPDATE (verified: 2026-09-03, app panel, path-routed `astana-v1`):** the app login is
-now identifier-first (PR #285). `/app/login` renders only `id="form.email"` plus a
-"Continue" submit; there is no `form.password` on the first step, so the eval recipe
-below returns `no-inputs`. Two things that worked:
-
-- Herd's cert fails Chromium's name check (`ERR_CERT_COMMON_NAME_INVALID`). Export
-  `AGENT_BROWSER_IGNORE_HTTPS_ERRORS=1` (or pass `--ignore-https-errors`) on every call.
-- Local login pages render one-click `laravel-login-link` buttons labelled by email
-  (`owner@relaticle.test`, `trial@relaticle.test`, ...). Click one via eval:
-  `[...document.querySelectorAll("button[type=submit]")].find(b=>b.innerText.trim()==="owner@relaticle.test").click()`
-  and you land on `/app/<team-slug>` (`acme-sales` for owner) with no password step.
-
-**CORRECTION (verified: 2026-06-12, review PR 336):** the `input[name="email"]` selector
-is WRONG. It matches a **hidden** input belonging to the `laravel-login-link` dev package
-(the page has hidden `_token`/`email`/`key`/`guard`/`user_model` inputs from that form).
-`agent-browser fill` against that hidden field **hung the daemon** (`os error 35`,
-"daemon may be busy or unresponsive") and never submitted. The REAL Filament inputs have
-NO `name` attribute. They are `id="form.email"` / `id="form.password"` with
-`wire:model="data.email"` / `data.password`, inside the `<form wire:submit="authenticate">`.
-
-The recipe that works when `fill`/`type` hang (eval-driven, daemon-safe):
+**App panel.** Local login pages list every seeded persona as a `laravel-login-link` button
+labelled by its email. Click one and you land on `/app/<workspace-slug>` (`acme-sales` for owner)
+with no password step:
 
 ```bash
-export AGENT_BROWSER_SESSION="<unique>"
-agent-browser open "$PANEL_URL/login"
-agent-browser eval '(() => {
-  const e=document.getElementById("form.email"), p=document.getElementById("form.password");
-  e.value="'"$LOGIN"'"; e.dispatchEvent(new Event("input",{bubbles:true}));
-  p.value="password";  p.dispatchEvent(new Event("input",{bubbles:true}));
-  const f=[...document.querySelectorAll("form")].find(x=>x.getAttribute("wire:submit")==="authenticate");
-  f.requestSubmit(); return "submitted";
-})()'
+export AGENT_BROWSER_IGNORE_HTTPS_ERRORS=1   # Herd's cert fails Chromium's name check
+agent-browser --session "$AB_SESSION" open "$APP_PANEL_URL/login"
+agent-browser --session "$AB_SESSION" eval '[...document.querySelectorAll("button[type=submit]")].find(b => b.innerText.trim() === "owner@relaticle.test").click()'
 sleep 4
-agent-browser eval 'location.pathname'   # confirm you left /login (lands on /<team-slug>)
+agent-browser --session "$AB_SESSION" eval 'location.pathname'   # confirm you left /login
 ```
 
-- **Daemon hangs on `fill`/`type`** in this environment (verified: 2026-06-12). When a
-  command returns `os error 35` / no output, `pkill -9 -f agent-browser; sleep 3` and
-  re-open. `open`/`eval`/`snapshot`/`screenshot` are reliable; `click` is flaky, so prefer
-  `eval` with `el.click()` for `<a wire:navigate>` links.
-- Many stale `--session` entries overload the daemon; keep ONE session per run and chain
-  commands with `&&` in a single shell call (the daemon persists the browser).
+No buttons? The personas are not seeded: run `php artisan db:seed --class=LocalSeeder`.
 
-<details><summary>Older recipe (fill+click), left here for reference; did NOT work on 2026-06-12</summary>
+The form itself is identifier-first: `/app/login` shows `id="form.email"` and "Continue", and the
+password field comes on the next step. Use it only to test the form.
 
-```bash
-agent-browser --session "$AB" open "$PANEL_URL/login"
-agent-browser --session "$AB" fill 'input[name="email"]' "$LOGIN"
-agent-browser --session "$AB" fill 'input[name="password"]' "password"
-sleep 1
-agent-browser --session "$AB" click "Sign in"
-agent-browser --session "$AB" wait --load networkidle
-agent-browser --session "$AB" eval 'location.pathname'   # confirm you left /login
-```
-</details>
+**Sysadmin panel.** It has no persona buttons. Sign in through its form with the login in section 3.
 
-- **`click` / `fill` take the element's VISIBLE TEXT or a CSS selector, NOT
-  `find role button "<name>"`**. That subcommand syntax errors on this binary
-  (verified: 2026-06-12). Use `agent-browser click "Sign in"`.
-- After **app-panel** login you land on the default team path `…/<team-slug>/…`
-  (e.g. `/tapix`), so re-derive the slug from `location.pathname` before navigating further
-  (verified: 2026-06-12).
-- After **sysadmin** login you land on `/` (Dashboard) on `sysadmin.relaticle.test`
-  (verified: 2026-06-12).
-- A **"Developer Login"** button is present on the login page but clicking it alone did
-  not establish a session in testing, so prefer the fill+click recipe above
-  (verified: 2026-06-12).
+- Never target `input[name="email"]` on the app login page. It matches a hidden input of a
+  login-link form, and `fill` against it hung the daemon (verified: 2026-06-12). Filament's own
+  inputs have no `name`. They carry an `id`, such as `form.email`.
+- When a command returns `os error 35` or no output, close your own session and open it again:
+  `agent-browser --session "$AB_SESSION" close`. Other agents share the daemon, so never
+  `pkill` it or close a session you did not open.
+- `open`, `eval`, `snapshot` and `screenshot` are reliable. `click` is flaky, so prefer `eval`
+  with `el.click()` for `<a wire:navigate>` links.
+- `click` and `fill` take the element's visible text or a CSS selector, not
+  `find role button "<name>"` (verified: 2026-06-12).
+- Keep one session per run, and close it when the run ends.
 
 ## 4b. Screenshot paths: ALWAYS absolute
 
@@ -194,11 +152,11 @@ await comp2.call("callMountedAction");
 
 ## 6. Environment hazards (dated)
 
-- **Factory/fresh teams redirect every app-panel page to /billing** (verified:
-  2026-08-25): `EnsureHostedWorkspaceAccess` allows only subscribed teams or
-  `trial_ends_at` in the future, and factory teams have neither, so login lands on
+- **Factory/fresh workspaces redirect every app-panel page to /billing** (verified:
+  2026-08-25): `EnsureHostedWorkspaceAccess` allows only subscribed workspaces or
+  `trial_ends_at` in the future, and factory workspaces have neither, so login lands on
   `/app/<slug>/billing` and stays there. Fix before browsing:
-  `$team->forceFill(['trial_ends_at' => now()->addDays(14)])->save();` (LocalSeeder's
+  `$workspace->forceFill(['trial_ends_at' => now()->addDays(14)])->save();` (LocalSeeder's
   user is already provisioned; this bites ChatQaSeeder and factory users).
 - **Shared local Redis across Herd apps**: another app's Horizon can consume this app's
   queue jobs (verified 2026-06-11, when Journey ate Relaticle chat jobs). Use a dedicated
@@ -222,9 +180,9 @@ await comp2.call("callMountedAction");
   frame that no longer matched the DOM (evals said dark theme + correct state; PNG
   showed an old light half-render). Detection: `eval 'document.body.style.outline="40px
   solid red"'` → screenshot → if no red border, the pipeline is stale. Fix:
-  `pkill -9 -f agent-browser; sleep 3`, new session, re-login. Don't debug the "bug"
-  in the PNG before running the red-outline probe. UPDATE (verified: 2026-08-23): the
-  pkill+new-session fix did NOT clear it, a fresh session's very first screenshots
+  close your own session, open a new one, re-login. Don't debug the "bug"
+  in the PNG before running the red-outline probe. UPDATE (verified: 2026-08-23): a
+  new session did NOT clear it, a fresh session's very first screenshots
   again failed the red-outline probe (dark-mode text read black in the PNG while
   `getComputedStyle` + `elementFromPoint` at the same coordinates said white). When
   the probe fails twice, stop shooting: assert via DOM reads (computed styles,

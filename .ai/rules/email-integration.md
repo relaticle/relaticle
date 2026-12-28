@@ -122,7 +122,7 @@ and update that SENT row. Creating a new synced row duplicates the send.
 
 `EmailInlineImageEmbedder` copies files named in composer HTML (`data-id` or
 `src`). Those attributes are client-controlled. Only embed files on
-`EmailAttachment::DISK` under `email-attachments/{current_team_id}/` with an
+`EmailAttachment::disk()` under `email-attachments/{workspace_id}/` with an
 `image/` MIME type, plus `data:image/` URIs. Do not treat `/storage/...` URLs
 as arbitrary disk paths.
 

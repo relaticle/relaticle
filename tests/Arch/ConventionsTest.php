@@ -21,7 +21,7 @@ use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 
 /**
  * Guards documented conventions that pest-arch and PHPStan cannot express.
- * Each check enforces a rule stated in .ai/guidelines/relaticle/.
+ * Each check enforces a rule stated in .ai/guidelines/relaticle/ or .ai/rules/.
  */
 
 /**
@@ -344,7 +344,7 @@ it('keeps migrations out of the test suite', function (): void {
 
     expect($offenders)->toBe(
         [],
-        'Migrations are not tested (.ai/guidelines/relaticle/testing.md). Remove the migration test from: '.implode(', ', $offenders),
+        'Migrations are not tested (.ai/rules/testing.md). Remove the migration test from: '.implode(', ', $offenders),
     );
 });
 
@@ -371,7 +371,7 @@ it('signs browser tests in with visitAs outside the tests about signing in', fun
 
     expect(array_values(array_diff($callers, $keepTheLoginForm)))->toBe(
         [],
-        'A browser test signs in with visitAs() (.ai/guidelines/relaticle/testing.md). The login form costs every test 0.71s in CI. Replace loginViaBrowser() in: '.implode(', ', array_diff($callers, $keepTheLoginForm)),
+        'A browser test signs in with visitAs() (.ai/rules/testing.md). The login form costs every test 0.71s in CI. Replace loginViaBrowser() in: '.implode(', ', array_diff($callers, $keepTheLoginForm)),
     )->and(array_values(array_diff($keepTheLoginForm, $callers)))->toBe(
         [],
         'The login form list only shrinks. Remove the files that no longer call loginViaBrowser(): '.implode(', ', array_diff($keepTheLoginForm, $callers)),
@@ -1145,7 +1145,7 @@ it('keeps marketing tests from quoting marketing copy', function (): void {
 
     expect($drift)->toBe(
         [],
-        'A marketing test never quotes marketing copy (.ai/guidelines/relaticle/testing.md, Rules). Assert structure, a fact from its owner, '.
+        'A marketing test never quotes marketing copy (.ai/rules/testing.md, Rules). Assert structure, a fact from its owner, '.
         'or an id or data- hook. A count above its entry is new quoted copy. A count below it means the entry is lowered, and a file '.
         'at 0 leaves the list. '.implode('; ', $drift),
     );
@@ -1599,7 +1599,7 @@ it('keeps each negated arch expectation to one layer', function (): void {
     expect($offenders)->toBe(
         [],
         'A negated toUse over several layers only fails when every layer violates at once '.
-        '(.ai/guidelines/relaticle/testing.md). Write one arch() per layer in a foreach: '.implode(', ', $offenders),
+        '(.ai/rules/testing.md). Write one arch() per layer in a foreach: '.implode(', ', $offenders),
     );
 });
 
@@ -1674,7 +1674,7 @@ it('keeps every Tailwind source on disk, and every core one inside the Docker fr
         ->and((string) file_get_contents($root.'/.dockerignore'))->toContain('/packages/Cloud')
         ->and($problems)->toBe(
             [],
-            'Self-hosted images would ship CSS that differs from production (.ai/guidelines/relaticle/ui.md). '.
+            'Self-hosted images would ship CSS that differs from production (.ai/rules/ui.md). '.
             'The cloud package ships its own stylesheet, which the image never builds, so only core stylesheets must stay inside the frontend stage and none may name the cloud package: '.implode(', ', $problems),
         );
 });
@@ -1761,7 +1761,7 @@ it('builds scripts with Vite, never with a bin script or a committed dist bundle
 
     expect($problems)->toBe(
         [],
-        'vite.config.js builds every script that imports a package (.ai/guidelines/relaticle/ui.md): '.implode(', ', $problems),
+        'vite.config.js builds every script that imports a package (.ai/rules/ui.md): '.implode(', ', $problems),
     );
 });
 
@@ -1780,7 +1780,7 @@ it('draws UI icons from Lucide, never from Heroicons', function (): void {
 
     expect($offenders)->toBe(
         [],
-        'UI icons are Lucide (.ai/guidelines/relaticle/ui.md). Use lucide-<name>. Offending files: '.implode(', ', $offenders),
+        'UI icons are Lucide (.ai/rules/ui.md). Use lucide-<name>. Offending files: '.implode(', ', $offenders),
     );
 });
 
@@ -1809,7 +1809,7 @@ it('draws every chat button from the chat classes', function (): void {
 
     expect($offenders)->toBe(
         [],
-        'A chat button uses x-chat::icon-button, x-chat::button or a chat-* class from resources/css/theme.css (.ai/guidelines/relaticle/ui.md): '.implode(', ', $offenders),
+        'A chat button uses x-chat::icon-button, x-chat::button or a chat-* class from resources/css/theme.css (.ai/rules/ui.md): '.implode(', ', $offenders),
     );
 });
 
@@ -1830,7 +1830,7 @@ it('draws every chat block and bubble from the chat classes', function (): void 
 
     expect($offenders)->toBe(
         [],
-        'A chat block uses chat-block and a bubble or composer uses rounded-chat-bubble (.ai/guidelines/relaticle/ui.md): '.implode(', ', $offenders),
+        'A chat block uses chat-block and a bubble or composer uses rounded-chat-bubble (.ai/rules/ui.md): '.implode(', ', $offenders),
     );
 });
 

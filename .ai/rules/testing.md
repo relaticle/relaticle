@@ -1,3 +1,15 @@
+---
+paths:
+  - 'tests/**'
+  - 'packages/*/tests/**'
+  - 'phpunit.xml'
+  - 'phpunit.ci.xml'
+  - 'bin/test-affected.sh'
+  - 'bin/shard-timings.php'
+  - '.github/workflows/ci.yml'
+  - '.github/workflows/rela-evals.yml'
+---
+
 # Testing
 
 The suite follows the Testing Trophy. Every test file must live inside one of

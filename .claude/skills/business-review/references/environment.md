@@ -61,7 +61,7 @@ For each role the planned journeys need (`profile.role_credentials`):
    also tops AI credits) and `php artisan db:seed --class=SystemAdministratorSeeder`;
    retry the login.
 3. Still failing → **bootstrap as setup** (browser-truth §3b): create a namespaced user
-   via factory (`User::factory()->withPersonalTeam()->create([...])`, password
+   via factory (`User::factory()->withPersonalWorkspace()->create([...])`, password
    `password`, email prefixed `br-rel-…`), least-invasive, never mutate a real account.
 4. Nothing works → credentials **Context gap** (end-of-Stage-1 question or
    `ai-needs-human`), **never `blocked`**, because the browser channel is fine.

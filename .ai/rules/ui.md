@@ -1,3 +1,20 @@
+---
+paths:
+  - 'resources/**'
+  - 'packages/*/resources/**'
+  - 'app/Filament/**'
+  - 'app/Livewire/**'
+  - 'packages/*/src/Filament/**'
+  - 'packages/*/src/Livewire/**'
+  - 'packages/Cloud/src/**/Filament/**'
+  - 'packages/Cloud/src/**/Livewire/**'
+  - 'app/Support/PanelIcons.php'
+  - 'app/Support/IconPath.php'
+  - 'config/blade-lucide-icons.php'
+  - 'vite.config.js'
+  - 'Dockerfile'
+---
+
 # UI
 
 ## Verifying visual work
