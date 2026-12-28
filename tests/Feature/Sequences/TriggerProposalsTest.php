@@ -15,6 +15,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CanonicalRecordUrl;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Events\QueryExecuted;
@@ -466,14 +467,16 @@ it('lets a person who can enroll accept or dismiss, and answers the proposal whe
     }
     [$first, $middle, $last] = DB::table('sequence_proposals')->orderBy('id')->pluck('id')->all();
     $this->actingAs(($this->member)('viewer', 'Vera Viewer'));
-    livewire(Recipients::class, ['sequenceId' => $sequence->id])->assertDontSee('Accept and start')->call('selectProposal', $first)->call('accept', $first)->assertForbidden();
+    livewire(Recipients::class, ['sequenceId' => $sequence->id])->assertDontSee('Accept and start')->call('selectProposal', $first)
+        ->assertSee('Someone who can enroll people decides.')->assertDontSee('Accepting enrolls it as you.')->call('accept', $first)->assertForbidden();
     $member = ($this->member)('member', 'Tom Teammate');
     $this->actingAs($member);
 
     $panel = livewire(Recipients::class, ['sequenceId' => $sequence->id])
         ->assertSee(['Northwind renewal', 'Contoso pilot', 'Fabrikam trial', 'Stage changed to Proposal/Price Quote', 'From Web Interface, by Olivia Owner'])
         ->assertSeeHtml('data-total="decision"')->assertSeeInOrder([__('sequences::progress.decision'), '3'])->assertViewHas('report', fn (array $report): bool => $report['proposals'] === 3 && $report['runs'] === 0)
-        ->call('selectProposal', $middle)->assertSet('proposal', $middle)
+        ->call('selectProposal', $middle)->assertSet('proposal', $middle)->assertSee('Accepting enrolls it as you.')
+        ->assertSeeHtml('href="'.resolve(CanonicalRecordUrl::class)->buildOrFail(CrmEntity::Opportunity, $second->id, $this->workspace).'"')
         ->call('dismiss', $middle)->assertHasNoErrors()->assertSet('proposal', $first)
         ->call('accept', $first)->assertHasNoErrors()->assertSet('proposal', null);
 

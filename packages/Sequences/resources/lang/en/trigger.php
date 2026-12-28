@@ -71,6 +71,7 @@ return [
     'card_off' => 'It stays off until an owner or admin turns it on in the app.',
     'filter_remove' => 'Remove filter',
     'proposal_hint' => 'Nothing has started for this record. Accepting enrolls it as you.',
+    'proposal_hint_viewer' => 'Nothing has started for this record. Someone who can enroll people decides.',
     'reason_created' => ':entity created',
     'reason_changed' => ':field changed to :value',
     'via' => 'From :source',

@@ -71,6 +71,7 @@ return [
     'card_off' => 'Resta disattivato finché un proprietario o un amministratore non lo attiva nell’app.',
     'filter_remove' => 'Rimuovi il filtro',
     'proposal_hint' => 'Per questo record non è partito nulla. Accettando lo iscrivi a tuo nome.',
+    'proposal_hint_viewer' => 'Per questo record non è partito nulla. Decide una persona che può iscrivere.',
     'reason_created' => ':entity creato',
     'reason_changed' => ':field cambiato in :value',
     'via' => 'Da :source',

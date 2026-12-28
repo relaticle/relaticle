@@ -71,6 +71,7 @@ return [
     'card_off' => 'Il reste désactivé tant qu’un propriétaire ou un administrateur ne l’active pas dans l’application.',
     'filter_remove' => 'Retirer le filtre',
     'proposal_hint' => 'Rien n’a démarré pour cet enregistrement. En acceptant, vous l’inscrivez en votre nom.',
+    'proposal_hint_viewer' => 'Rien n’a démarré pour cet enregistrement. Une personne autorisée à inscrire décide.',
     'reason_created' => ':entity créé',
     'reason_changed' => ':field est passé à :value',
     'via' => 'Depuis :source',

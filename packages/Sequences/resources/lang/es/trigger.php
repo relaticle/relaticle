@@ -71,6 +71,7 @@ return [
     'card_off' => 'Sigue desactivado hasta que un propietario o administrador lo active en la app.',
     'filter_remove' => 'Quitar el filtro',
     'proposal_hint' => 'No se ha iniciado nada para este registro. Al aceptar, usted lo inscribe en su nombre.',
+    'proposal_hint_viewer' => 'No se ha iniciado nada para este registro. Decide una persona que puede inscribir.',
     'reason_created' => ':entity creado',
     'reason_changed' => ':field cambió a :value',
     'via' => 'Desde :source',

@@ -1,5 +1,6 @@
 @use('Relaticle\Sequences\Filament\Pages\EditSequence')
 @use('App\Enums\CrmEntity')
+@use('App\Support\CanonicalRecordUrl')
 @use('Illuminate\Support\Facades\Date')
 @use('Relaticle\Sequences\Data\AutomationHold')
 @use('Relaticle\Sequences\Data\Step')
@@ -196,10 +197,11 @@
                             <div class="p-4">
                                 <p class="sequence-hint flex flex-wrap items-center gap-x-2 gap-y-1">
                                     <span>{{ $entry->origin($row) }}</span>
-                                    <time class="sm:ms-auto" datetime="{{ $row->matched_at->toIso8601String() }}">{{ $row->matched_at->setTimezone(auth()->user()->effectiveTimezone())->translatedFormat(__('formats.php.date_time')) }}</time>
+                                    <time class="max-sm:basis-full sm:ms-auto" datetime="{{ $row->matched_at->toIso8601String() }}">{{ $row->matched_at->setTimezone(auth()->user()->effectiveTimezone())->translatedFormat(__('formats.php.date_time')) }}</time>
                                 </p>
                                 <h3 data-proposal-reason class="mt-1 text-base font-semibold wrap-anywhere">{{ $entry->reason($row) }}</h3>
-                                <p class="mt-1 text-gray-600 dark:text-gray-300">{{ __('sequences::trigger.proposal_hint') }}</p>
+                                <p class="mt-1 text-pretty text-gray-600 dark:text-gray-300">{{ __('sequences::trigger.'.($canEnroll ? 'proposal_hint' : 'proposal_hint_viewer')) }}</p>
+                                <x-filament::link size="sm" icon="lucide-arrow-up-right" icon-position="after" data-open-record class="relative mt-2 pointer-coarse:after:absolute pointer-coarse:after:-inset-3" :href="resolve(CanonicalRecordUrl::class)->build(CrmEntity::from($row->target_type), $row->target_id, auth()->user()->currentWorkspace)">{{ __('filament/record-page.actions.open_record') }}</x-filament::link>
                             </div>
                             @if ($row->unclear)
                                 <x-filament::callout color="warning" icon="lucide-circle-help" data-proposal-unclear="{{ $row->unclear }}"
@@ -209,15 +211,15 @@
                                 <div class="p-4">
                                     <div class="flex flex-wrap gap-2">
                                         @unless (in_array($row->unclear, ['recipient', 'preview'], true))
-                                            <x-filament::button size="sm" data-accept-proposal wire:click="accept('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.accept') }}</x-filament::button>
+                                            <x-filament::button size="sm" class="max-sm:grow" data-accept-proposal wire:click="accept('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.accept') }}</x-filament::button>
                                         @endunless
                                         @if ($row->unclear && $versionId)
-                                            <x-filament::button size="sm" :color="in_array($row->unclear, ['recipient', 'preview'], true) ? 'primary' : 'gray'" data-enroll-proposal
+                                            <x-filament::button size="sm" :color="in_array($row->unclear, ['recipient', 'preview'], true) ? 'primary' : 'gray'" class="max-sm:grow" data-enroll-proposal
                                                 x-on:click="$dispatch('preview-sequence', { sources: { '{{ $row->target_id }}': '{{ $row->target_type }}' }, versionId: '{{ $versionId }}' })">
                                                 {{ __('sequences::trigger.enroll') }}
                                             </x-filament::button>
                                         @endif
-                                        <x-filament::button size="sm" color="gray" data-dismiss-proposal wire:click="dismiss('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.dismiss') }}</x-filament::button>
+                                        <x-filament::button size="sm" color="gray" class="max-sm:grow" data-dismiss-proposal wire:click="dismiss('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.dismiss') }}</x-filament::button>
                                     </div>
                                 </div>
                             @endif

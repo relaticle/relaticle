@@ -71,6 +71,7 @@ return [
     'card_off' => 'Er bleibt aus, bis ein Inhaber oder Admin ihn in der App einschaltet.',
     'filter_remove' => 'Filter entfernen',
     'proposal_hint' => 'Für diesen Eintrag wurde nichts gestartet. Mit der Annahme nehmen Sie ihn in Ihrem Namen auf.',
+    'proposal_hint_viewer' => 'Für diesen Eintrag wurde nichts gestartet. Eine Person, die Einträge aufnehmen darf, entscheidet.',
     'reason_created' => ':entity erstellt',
     'reason_changed' => ':field geändert zu :value',
     'via' => 'Aus :source',
