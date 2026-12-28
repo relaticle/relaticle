@@ -51,7 +51,7 @@
                     wire.$interceptRequest(action, ({ onError }) => onError(({ preventDefault }) => preventDefault())),
                 )
 
-                this.$watch('activeKey', () => this.loadPreview())
+                this.$watch('previewKey', () => this.loadPreview())
             },
 
             destroy() {
@@ -215,11 +215,16 @@
             },
 
             get active() {
-                return this.isOpen ? (this.rows.find((row) => row.key === this.highlighted) ?? this.rows[0] ?? null) : null
+                return this.rows.find((row) => row.key === this.highlighted) ?? this.rows[0] ?? null
             },
 
             get activeKey() {
                 return this.active?.key ?? null
+            },
+
+            // The active row outlives closing, so nothing jumps while the window fades out.
+            get previewKey() {
+                return this.isOpen ? this.activeKey : null
             },
 
             get hasPreview() {
@@ -472,7 +477,7 @@
             },
 
             loadPreview() {
-                const row = this.active
+                const row = this.isOpen ? this.active : null
 
                 clearTimeout(this.previewTimer)
                 this.stopSpinner()
@@ -495,7 +500,7 @@
 
                     this.previews[row.key] = html ?? ''
 
-                    if (this.activeKey === row.key) {
+                    if (this.previewKey === row.key) {
                         this.preview = this.previews[row.key]
                         this.stopSpinner()
                     }

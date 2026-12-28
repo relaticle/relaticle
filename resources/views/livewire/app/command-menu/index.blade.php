@@ -156,7 +156,7 @@
                     </aside>
                 </div>
 
-                <div x-show="menuIndex !== null" role="menu"
+                <div hidden x-bind:hidden="menuIndex === null" role="menu"
                      aria-label="{{ __('filament/command-menu.window.actions') }}" class="command-menu-actions">
                     <template x-for="(item, index) in menuItems" x-bind:key="item.id">
                         <div

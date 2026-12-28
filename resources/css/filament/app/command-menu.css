@@ -124,3 +124,55 @@ button.command-menu-hint {
 .command-menu-footer {
     @apply flex h-10 shrink-0 items-center justify-between border-t border-(--border-subtle) px-4;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .command-menu-backdrop {
+        animation: command-menu-fade 150ms ease-out;
+    }
+
+    .command-menu {
+        transform-origin: top;
+        animation: command-menu-pop 200ms var(--ease-out-expo);
+    }
+
+    .command-menu-actions {
+        transform-origin: bottom right;
+        animation: command-menu-pop 150ms var(--ease-out-expo);
+    }
+
+    .command-menu-empty,
+    .command-menu-preview > div:first-child > * {
+        animation: command-menu-fade 150ms ease-out;
+    }
+
+    :is(.command-menu-backdrop, .command-menu, .command-menu-actions) {
+        transition: 120ms ease-in;
+        transition-property: opacity, scale, display;
+    }
+
+    :is(.command-menu-backdrop, .command-menu-actions)[hidden] {
+        opacity: 0;
+        pointer-events: none;
+        /* Apart from `transition`, because the minifier drops it there. */
+        transition-behavior: allow-discrete;
+    }
+
+    .command-menu-backdrop[hidden] .command-menu,
+    .command-menu-actions[hidden] {
+        scale: 0.98;
+    }
+}
+
+@keyframes command-menu-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes command-menu-pop {
+    from {
+        opacity: 0;
+        scale: 0.96;
+        translate: 0 -0.5rem;
+    }
+}
