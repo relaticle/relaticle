@@ -21,6 +21,7 @@ use App\Services\Companies\CompaniesTableProps;
 use App\Services\Companies\CompanyCells;
 use App\Services\Companies\CompanyDetails;
 use App\Services\Companies\CompanyRecordProps;
+use App\Services\Records\RecordForm;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
@@ -46,6 +47,7 @@ final readonly class CompaniesController
         private CompanyTableQuery $companies,
         private CompanyRecordProps $record,
         private CompanyDetails $details,
+        private RecordForm $form,
     ) {}
 
     public function index(Request $request, #[CurrentUser] User $user): Response|RedirectResponse
@@ -89,6 +91,7 @@ final readonly class CompaniesController
                 'phone' => $this->strings('filament/panel.phone'),
                 'company' => $this->strings('filament/resources/company'),
                 'ui' => $this->props->interfaceStrings(),
+                'form' => $this->form->interfaceStrings(),
             ],
         ])->withViewData('dialogs', CompanyDialogs::class);
     }
@@ -126,6 +129,7 @@ final readonly class CompaniesController
                 'phone' => $this->strings('filament/panel.phone'),
                 'views' => $this->strings('filament/panel.tables.views'),
                 'ui' => [...$this->props->interfaceStrings(), ...$this->record->interfaceStrings()],
+                'form' => $this->form->interfaceStrings(),
             ],
         ])->withViewData(['dialogs' => ViewCompany::class, 'dialogProps' => ['record' => $record, 'isBesideReact' => true]]);
     }

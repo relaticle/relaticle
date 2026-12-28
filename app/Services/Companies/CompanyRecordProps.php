@@ -191,11 +191,21 @@ final readonly class CompanyRecordProps
         return array_values(array_map(fn (array $section): array => [
             ...$section,
             'emptyIcon' => isset($section['emptyIcon']) ? IconPath::for($section['emptyIcon']) : null,
+            'create' => match ($section['create'] ?? null) {
+                'createNote' => CrmEntity::Note,
+                'createTask' => CrmEntity::Task,
+                default => null,
+            },
             'items' => array_map(fn (array $item): array => [
                 ...$item,
                 'icon' => IconPath::for($item['icon']),
                 'author' => $this->person($item['author']),
                 'assignee' => $this->person($item['assignee']),
+                'open' => match ($item['open'][0] ?? null) {
+                    RecordOverview::EDIT_NOTE_ACTION => ['entity' => CrmEntity::Note, 'record' => $item['open'][1]['note']],
+                    RecordOverview::EDIT_TASK_ACTION => ['entity' => CrmEntity::Task, 'record' => $item['open'][1]['task']],
+                    default => null,
+                },
             ], $section['items']),
         ], $sections));
     }

@@ -1,6 +1,7 @@
 import { ClipboardCheck, Ellipsis, FileText, Mail, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { openRowAction, type RowAction } from '../../lib/record-dialogs';
+import { openRowAction } from '../../lib/record-dialogs';
+import { openForm } from '../../lib/record-form';
 import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { useWindowEvent } from '../../lib/window-event';
@@ -97,7 +98,7 @@ function NameRow({ page, menu }: { page: CompanyPage; menu: MenuState }) {
                             </button>
                         )}
                         {can.update && (
-                            <Button icon={SquarePen} onClick={() => openRowAction('edit', company.id)}>
+                            <Button icon={SquarePen} onClick={() => openForm({ entity: 'company', record: company.id })}>
                                 {t('ui.edit')}
                             </Button>
                         )}
@@ -111,9 +112,7 @@ function NameRow({ page, menu }: { page: CompanyPage; menu: MenuState }) {
 
 function QuickActions({ page: { company, can, compose } }: { page: CompanyPage }) {
     const t = useStrings();
-    const create = (name: RowAction, icon: LucideIcon, label: string, phoneLabel: string) => (
-        <Button icon={icon} title={label} aria-label={label} data-phone-label={phoneLabel} onClick={() => openRowAction(name, name === 'autofill' ? company.id : undefined)} />
-    );
+    const action = (icon: LucideIcon, label: string, phoneLabel: string, run: () => void) => <Button icon={icon} title={label} aria-label={label} data-phone-label={phoneLabel} onClick={run} />;
 
     return (
         <div className="fi-record-rail-quick-actions fi-sc-actions">
@@ -129,9 +128,9 @@ function QuickActions({ page: { company, can, compose } }: { page: CompanyPage }
                         {t('ui.compose')}
                     </Button>
                 )}
-                {can.createNote && create('createNote', FileText, t('record.actions.new_note'), t('record.phone.note'))}
-                {can.createTask && create('createTask', ClipboardCheck, t('record.actions.new_task'), t('record.phone.task'))}
-                {can.autofill && create('autofill', Sparkles, t('ui.autofill'), t('record.phone.autofill'))}
+                {can.createNote && action(FileText, t('record.actions.new_note'), t('record.phone.note'), () => openForm({ entity: 'note', company: company.id }))}
+                {can.createTask && action(ClipboardCheck, t('record.actions.new_task'), t('record.phone.task'), () => openForm({ entity: 'task', company: company.id }))}
+                {can.autofill && action(Sparkles, t('ui.autofill'), t('record.phone.autofill'), () => openRowAction('autofill', company.id))}
             </div>
         </div>
     );
@@ -218,7 +217,7 @@ function DetailsSheet({ page, sheet, onReadCommunication }: Pick<Props, 'page' |
                             className="w-full"
                             onClick={() => {
                                 close();
-                                openRowAction('edit', company.id);
+                                openForm({ entity: 'company', record: company.id });
                             }}
                         >
                             {t('record.phone.edit')}

@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, Ellipsis, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { RecordForm } from '../../components/form/RecordForm';
 import { TopbarSlot } from '../../components/PageHeading';
 import { PathIcon } from '../../components/PathIcon';
 import { Stack } from '../../components/record/layout';
@@ -26,7 +27,8 @@ export default function Show() {
     const { open, isLoading, show } = useOpenTab(tabs.map((tab) => tab.key));
 
     useStacking(layout);
-    useLiveRecord(page.communication !== undefined);
+
+    const read = useLiveRecord(page.communication !== undefined);
 
     const closeSheet = useCallback(() => {
         setSheetOpener((opener) => {
@@ -35,6 +37,10 @@ export default function Show() {
             return null;
         });
     }, []);
+    const saved = () => {
+        read();
+        window.Livewire?.dispatch('related-record-created');
+    };
     const toggleMenu = (anchor: HTMLElement) => setMenuAnchor(menuAnchor ? null : anchor);
 
     return (
@@ -93,6 +99,7 @@ export default function Show() {
                 </div>
             </div>
             {menuAnchor && <RecordMenu page={page} anchor={menuAnchor} onClose={() => setMenuAnchor(null)} />}
+            <RecordForm url={urls.list} onSaved={saved} />
         </div>
     );
 }
@@ -155,6 +162,8 @@ function useLiveRecord(hasCommunication: boolean) {
     useWindowEvent('record-overview-refresh', read);
     useWindowEvent('value-written', read);
     useWindowEvent('favorites-updated', () => router.reload({ only: ['favorite'] }));
+
+    return read;
 }
 
 function useStacking(layout: React.RefObject<HTMLDivElement | null>) {

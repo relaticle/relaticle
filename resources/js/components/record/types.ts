@@ -1,4 +1,4 @@
-import type { RowAction } from '../../lib/record-dialogs';
+import type { FormRequest } from '../../lib/record-form';
 import type { Cell, Column, Palettes } from '../table/types';
 
 export type DetailCell = Omit<Cell, 'badges'> & {
@@ -21,7 +21,7 @@ export type RelatedItem = {
     due: Due | null;
     time: string | null;
     url?: string;
-    open?: [string, Record<string, string>];
+    open: Required<Pick<FormRequest, 'entity' | 'record'>> | null;
 };
 
 export type RelatedSection = {
@@ -32,7 +32,7 @@ export type RelatedSection = {
     empty?: string | null;
     emptyIcon: string | null;
     viewAll?: string | null;
-    create?: RowAction | null;
+    create: FormRequest['entity'] | null;
     createLabel?: string;
 };
 

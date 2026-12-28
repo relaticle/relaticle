@@ -1,0 +1,41 @@
+export type FormOption = { id: string; label: string; color?: string | null; image?: string | null; icon?: string | null; circular?: boolean; group?: string };
+export type Country = { code: string; label: string; calling: string };
+export type PhoneNumber = { country: string; number: string };
+
+export type FormField = {
+    name: string;
+    label: string;
+    type: string;
+    span?: number;
+    required?: boolean;
+    readOnly?: boolean;
+    placeholder?: string;
+    maxLength?: number;
+    max?: number;
+    multiple?: boolean;
+    prefix?: string;
+    decimals?: number;
+    options?: FormOption[];
+    targets?: string[];
+    asksBeforeMoving?: string | null;
+    checklists?: boolean;
+    document?: boolean;
+};
+
+export type FormValues = Record<string, unknown>;
+export type RecordFormData = {
+    text: { heading: string; submit: string; submitAnother?: string; saved: string };
+    fields: FormField[];
+    values: FormValues & { custom_attributes: FormValues };
+    originals: Record<string, string>;
+    countries: Country[];
+};
+
+export type ControlProps<Value> = {
+    id: string;
+    field: FormField;
+    value: Value;
+    error?: string;
+    errors: Record<string, string>;
+    onChange: (value: Value) => void;
+};

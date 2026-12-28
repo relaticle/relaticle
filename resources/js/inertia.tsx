@@ -1,6 +1,7 @@
 import { createInertiaApp, router } from '@inertiajs/react';
 import type { ComponentType } from 'react';
-import { showToast, type Toast } from './lib/toast';
+import { csrfToken } from './lib/http';
+import { showToast, tellFailure, type Toast } from './lib/toast';
 
 const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx');
 
@@ -11,16 +12,6 @@ router.on('flash', ({ detail }) => {
         showToast(toast);
     }
 });
-
-const tellFailure = () => {
-    const failure = window.filamentErrorNotifications?.[''];
-
-    if (failure) {
-        showToast({ status: 'danger', title: failure.title, body: failure.body });
-
-        return false;
-    }
-};
 
 router.on('networkError', tellFailure);
 router.on('httpException', ({ detail: { response } }) => {
@@ -39,7 +30,7 @@ void createInertiaApp({
     title: (title) => `${title} - Relaticle`,
     defaults: {
         visitOptions: (_href, options) => ({
-            headers: { ...options.headers, 'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '' },
+            headers: { ...options.headers, 'X-CSRF-TOKEN': csrfToken() },
         }),
     },
     resolve: async (name) => {

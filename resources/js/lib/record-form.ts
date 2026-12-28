@@ -1,0 +1,6 @@
+export type FormEntity = 'company' | 'people' | 'task' | 'note';
+export type FormRequest = { entity: FormEntity; record?: string; company?: string };
+
+export const FORM_REQUESTED = 'record-form-requested';
+
+export const openForm = (request: FormRequest) => window.dispatchEvent(new CustomEvent(FORM_REQUESTED, { detail: request }));

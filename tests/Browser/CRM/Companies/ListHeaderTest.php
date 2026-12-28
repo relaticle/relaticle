@@ -33,7 +33,7 @@ it('heads the list, lines up the switcher and the header buttons, and opens crea
     $page->click(byRole('button', 'New company'))
         ->assertVisible(byRole('heading', 'Create Company'));
 
-    expect(boxOf($page, byRole('heading', 'Create Company'))['x'])->toBeGreaterThan(720.0);
+    expect(boxOf($page, byRole('heading', 'Create Company'))['x'])->toBeGreaterThan(560.0);
 
     $page->click(inRole('dialog', 'Create Company', byRole('button', 'Cancel')))
         ->assertMissing(byRole('heading', 'Create Company'))

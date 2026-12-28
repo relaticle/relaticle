@@ -1,6 +1,7 @@
 import { Calendar, Check, History, Plus } from 'lucide-react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { completeTask, openLinkedRecord, openRowAction } from '../../lib/record-dialogs';
+import { completeTask } from '../../lib/record-dialogs';
+import { openForm } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
 import { IconButton } from '../ui';
@@ -14,7 +15,7 @@ const ACTIVITY_TAB = '0';
 const cards = { '--cols-default': 'repeat(1, minmax(0, 1fr))', '--cols-sm': 'repeat(2, minmax(0, 1fr))', '--cols-xl': 'repeat(3, minmax(0, 1fr))' } as CSSProperties;
 const card = { '--col-span-default': 'span 1 / span 1' } as CSSProperties;
 
-const openTask = (id: string) => openLinkedRecord(['editTask', { task: id }]);
+const openTask = (id: string) => openForm({ entity: 'task', record: id });
 
 type Props = { page: CompanyPage; onTab: (key: string) => void; onAllDetails: (opener: HTMLElement) => void };
 
@@ -42,7 +43,7 @@ export function Overview({ page, onTab, onAllDetails }: Props) {
                     </Section>
                     <div className="fi-record-overview-related">
                         {related
-                            ? related.map((section) => <Related key={section.label} section={section} onTab={onTab} />)
+                            ? related.map((section) => <Related key={section.label} company={page.company.id} section={section} onTab={onTab} />)
                             : ['notes', 'tasks', ...(hasEmail ? ['emails'] : []), 'opportunities'].map((name) => (
                                   <section key={name} className={`fi-record-overview-section ${name === 'opportunities' ? 'sm:hidden' : 'max-sm:hidden'}`}>
                                       <RelatedHeader label={t(`record.overview.${name}`)} />
@@ -200,7 +201,7 @@ function RelatedHeader({ label, count, children }: { label: string; count?: stri
     );
 }
 
-function Related({ section, onTab }: { section: RelatedSection; onTab: Props['onTab'] }) {
+function Related({ company, section, onTab }: { company: string; section: RelatedSection; onTab: Props['onTab'] }) {
     const t = useStrings();
     const { viewAll, create } = section;
 
@@ -212,12 +213,12 @@ function Related({ section, onTab }: { section: RelatedSection; onTab: Props['on
                         {t('record.overview.view_all')}
                     </button>
                 )}
-                {create && <IconButton icon={Plus} label={section.createLabel ?? ''} className="fi-record-overview-add" onClick={() => openRowAction(create)} />}
+                {create && <IconButton icon={Plus} label={section.createLabel ?? ''} className="fi-record-overview-add" onClick={() => openForm({ entity: create, company })} />}
             </RelatedHeader>
             {section.items.length > 0 ? (
                 <ul className="fi-record-overview-card fi-record-overview-list">
                     {section.items.map((item, index) => (
-                        <li key={item.url ?? Object.values(item.open?.[1] ?? {})[0] ?? index}>
+                        <li key={item.url ?? item.open?.record ?? index}>
                             <Item item={item} />
                         </li>
                     ))}
@@ -260,7 +261,7 @@ function Item({ item }: { item: RelatedItem }) {
             {content}
         </a>
     ) : (
-        <button type="button" className="fi-record-overview-item" onClick={() => open && openLinkedRecord(open)}>
+        <button type="button" className="fi-record-overview-item" onClick={() => open && openForm(open)}>
             {content}
         </button>
     );

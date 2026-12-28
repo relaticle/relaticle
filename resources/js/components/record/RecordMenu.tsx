@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Check, Clipboard, Folder, FolderInput, FolderOutput, MessagesSquare, SquarePen, Star, StarOff, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { openRowAction } from '../../lib/record-dialogs';
+import { openForm } from '../../lib/record-form';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast } from '../../lib/toast';
@@ -56,7 +57,7 @@ export function RecordMenu({ page, anchor, onClose }: { page: CompanyPage; ancho
                 {isPhone && (
                     <div className="fi-dropdown-list" role="group">
                         {can.update && (
-                            <MenuItem icon={SquarePen} onClick={pick(() => openRowAction('edit', company.id))}>
+                            <MenuItem icon={SquarePen} onClick={pick(() => openForm({ entity: 'company', record: company.id }))}>
                                 {t('record.phone.edit')}
                             </MenuItem>
                         )}

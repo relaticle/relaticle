@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Filament\Resources\CompanyResource;
+use App\Http\Controllers\RecordFormController;
+use App\Http\Controllers\RecordLinkConflictController;
+use App\Http\Controllers\RecordOptionController;
+use App\Http\Requests\RecordFormRequest;
+use App\Models\Company;
+use App\Models\CustomAttribute;
+use App\Models\Note;
+use App\Models\Opportunity;
+use App\Models\People;
+use App\Models\Task;
+use App\Models\User;
+use App\Services\Records\RecordForm;
+use App\Services\Records\RecordOptions;
+use Filament\Facades\Filament;
+use Illuminate\Testing\TestResponse;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Tests\Helpers\RecordFieldFixture;
+
+mutates(RecordFormController::class, RecordFormRequest::class, RecordForm::class, RecordOptions::class, RecordOptionController::class, RecordLinkConflictController::class);
+
+beforeEach(function (): void {
+    $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
+    $this->workspace = $this->user->currentWorkspace;
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $this->actingAs($this->user);
+    Filament::setCurrentPanel('app');
+    Filament::setTenant($this->workspace);
+    $this->url = CompanyResource::getUrl(tenant: $this->workspace);
+    $this->attribute = fn (string $code): CustomAttribute => CustomAttribute::query()->where('entity_type', 'company')->where('code', $code)->with('options')->firstOrFail();
+    $this->stored = fn (Company $company, string $code): mixed => Company::query()->with('customAttributeValues.customAttribute')->findOrFail($company->id)->getCustomAttributeValue(($this->attribute)($code));
+});
+
+it('creates a company with a value of every kind and opens the same values again', function (): void {
+    foreach (['text', 'textarea', 'number', 'currency', 'email', 'phone', 'link', 'date', 'date-time', 'checkbox', 'toggle', 'color-picker', 'tags-input'] as $type) {
+        filterBarField($this->user, 'company', str_replace('-', '_', "a_{$type}"), $type);
+    }
+    filterBarField($this->user, 'company', 'a_select', 'select', ['Gold', 'Silver']);
+    filterBarField($this->user, 'company', 'a_many', 'multi-select', ['Red', 'Blue']);
+    $gold = (string) ($this->attribute)('a_select')->options->firstWhere('name', 'Gold')->getKey();
+    $blue = (string) ($this->attribute)('a_many')->options->firstWhere('name', 'Blue')->getKey();
+    $values = [
+        'a_text' => 'One line',
+        'a_textarea' => "Two\nlines",
+        'a_number' => 12,
+        'a_currency' => 1234.5,
+        'a_email' => ['sam@acme.test'],
+        'a_phone' => [['country' => 'US', 'number' => '2025550143']],
+        'a_link' => ['https://acme.test'],
+        'a_date' => '2026-03-04',
+        'a_date_time' => '2026-03-04T09:30',
+        'a_checkbox' => true,
+        'a_toggle' => true,
+        'a_color_picker' => '#ff0000',
+        'a_tags_input' => ['vip'],
+        'a_select' => $gold,
+        'a_many' => [$blue],
+    ];
+
+    $id = $this->postJson("{$this->url}/forms/company", ['name' => 'Acme', 'account_owner_id' => $this->user->id, 'custom_attributes' => $values])
+        ->assertCreated()
+        ->json('id');
+
+    $company = Company::query()->findOrFail($id);
+    expect($company)->name->toBe('Acme')->account_owner_id->toBe($this->user->id)
+        ->and(($this->stored)($company, 'a_date_time')->toDateTimeString())->toBe('2026-03-04 14:30:00')
+        ->and(collect(($this->stored)($company, 'a_phone'))->all())->toBe(['+12025550143']);
+
+    $opened = $this->getJson("{$this->url}/forms/company/{$id}")->assertOk()->json('values.custom_attributes');
+    expect(array_intersect_key($opened, $values))->toEqualCanonicalizing($values);
+});
+
+it('clears the values a member empties and keeps the ones the form does not send', function (): void {
+    filterBarField($this->user, 'company', 'motto', 'text');
+    filterBarField($this->user, 'company', 'mails', 'email', settings: ['allow_multiple' => true, 'max_values' => 3]);
+    $company = Company::factory()->for($this->workspace)->create(['custom_attributes' => ['motto' => 'Ship it', 'mails' => ['a@acme.test', 'b@acme.test'], 'linkedin' => ['https://linkedin.com/company/acme']]]);
+
+    $this->putJson("{$this->url}/forms/company/{$company->id}", ['name' => 'Acme', 'account_owner_id' => null, 'custom_attributes' => ['motto' => '', 'mails' => []]])->assertOk();
+
+    expect(($this->stored)($company, 'motto'))->toBeNull()
+        ->and(collect(($this->stored)($company, 'mails'))->all())->toBe([])
+        ->and(collect(($this->stored)($company, 'linkedin'))->all())->toBe(['https://linkedin.com/company/acme'])
+        ->and($company->refresh()->account_owner_id)->toBeNull();
+});
+
+it('names the field and the entry that is wrong', function (): void {
+    filterBarField($this->user, 'company', 'mails', 'email', settings: ['allow_multiple' => true, 'max_values' => 2]);
+
+    $this->postJson("{$this->url}/forms/company", ['name' => '', 'custom_attributes' => ['mails' => ['a@acme.test', 'nope']]])
+        ->assertJsonValidationErrors(['name', 'custom_attributes.mails.1']);
+    $this->postJson("{$this->url}/forms/company", ['name' => 'Acme', 'account_owner_id' => User::factory()->create()->id])
+        ->assertJsonValidationErrors(['account_owner_id']);
+
+    expect(Company::query()->count())->toBe(0);
+});
+
+it('links a new note, task and person to the company it was made from', function (): void {
+    $company = Company::factory()->for($this->workspace)->create();
+    $person = People::factory()->for($this->workspace)->create();
+    $deal = Opportunity::factory()->for($this->workspace)->create();
+    $relations = ["people:{$person->id}", "opportunity:{$deal->id}"];
+
+    $this->postJson("{$this->url}/forms/note", ['title' => 'Call', 'relations' => $relations, 'company' => $company->id])->assertCreated();
+    $this->postJson("{$this->url}/forms/task", ['title' => 'Send quote', 'relations' => $relations, 'assignee_ids' => [$this->user->id], 'company' => $company->id])->assertCreated();
+    $this->postJson("{$this->url}/forms/people", ['name' => 'Sam', 'company' => $company->id])->assertCreated();
+
+    $note = $company->notes()->sole();
+    $task = $company->tasks()->sole();
+    expect($note->people->modelKeys())->toBe([$person->id])
+        ->and($note->opportunities->modelKeys())->toBe([$deal->id])
+        ->and($task->assignees->modelKeys())->toBe([$this->user->id])
+        ->and($task->people->modelKeys())->toBe([$person->id])
+        ->and($company->people()->sole()->name)->toBe('Sam');
+});
+
+it('keeps the companies of a task when its other links change', function (): void {
+    $company = Company::factory()->for($this->workspace)->create();
+    $person = People::factory()->for($this->workspace)->create();
+    $task = Task::factory()->for($this->workspace)->create();
+    $task->companies()->attach($company);
+    $task->people()->attach($person);
+
+    $this->getJson("{$this->url}/forms/task/{$task->id}")->assertOk()->assertJsonPath('values.relations', ["people:{$person->id}"]);
+    $this->putJson("{$this->url}/forms/task/{$task->id}", ['title' => 'Renamed', 'relations' => [], 'assignee_ids' => []])->assertOk();
+
+    expect($task->refresh())->title->toBe('Renamed')
+        ->and($task->companies->modelKeys())->toBe([$company->id])
+        ->and($task->people)->toBeEmpty();
+});
+
+it('refuses a record of another workspace', function (): void {
+    $stranger = User::factory()->withWorkspace()->create()->currentWorkspace;
+    $foreign = Company::factory()->for($stranger)->create();
+    $person = People::factory()->for($stranger)->create();
+
+    $this->getJson("{$this->url}/forms/company/{$foreign->id}")->assertNotFound();
+    $this->putJson("{$this->url}/forms/company/{$foreign->id}", ['name' => 'Mine'])->assertNotFound();
+    $this->postJson("{$this->url}/forms/note", ['title' => 'Call', 'relations' => [], 'company' => $foreign->id])->assertJsonValidationErrors('company');
+    $this->postJson("{$this->url}/forms/note", ['title' => 'Call', 'relations' => ["people:{$person->id}"]])->assertUnprocessable();
+    $this->getJson("{$this->url}/options?types[]=people")->assertOk()->assertExactJson([]);
+
+    expect(Note::query()->count())->toBe(0);
+});
+
+it('offers records by name, grouped when the picker takes several types', function (): void {
+    People::factory()->for($this->workspace)->create(['name' => 'Ada Lovelace']);
+    People::factory()->for($this->workspace)->create(['name' => 'Grace Hopper']);
+    Opportunity::factory()->for($this->workspace)->create(['name' => 'Ada renewal']);
+
+    $options = $this->getJson("{$this->url}/options?types[]=people&types[]=opportunity&search=ada")->assertOk()->json();
+
+    expect(array_column($options, 'label', 'group'))->toBe(['People' => 'Ada Lovelace', 'Opportunities' => 'Ada renewal'])
+        ->and($options[0]['id'])->toStartWith('people:');
+});
+
+it('says who holds a record before a link takes it away', function (): void {
+    [$near] = RecordFieldFixture::paired($this->workspace, 'company', 'people', 'advisor', 'advises', RelationshipCardinality::OneToOne);
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Ada']);
+    Company::factory()->for($this->workspace)->create(['name' => 'Holder', 'custom_attributes' => ['advisor' => [$person->id]]]);
+    $company = Company::factory()->for($this->workspace)->create();
+    $save = fn (array $link): TestResponse => $this->putJson("{$this->url}/forms/company/{$company->id}", ['name' => 'Taker', 'custom_attributes' => ['advisor' => $link]]);
+
+    $conflict = $this->getJson("{$this->url}/conflicts/{$near->id}?target={$person->id}&record={$company->id}")->assertOk()->json('conflict');
+    expect($conflict)->toContain('Ada')->toContain('Holder');
+
+    $save(['ids' => [$person->id], 'confirmed' => []])->assertJsonValidationErrors('custom_attributes.advisor');
+    $save(['ids' => [$person->id], 'confirmed' => [$person->id]])->assertOk();
+
+    expect(collect(($this->stored)($company, 'advisor'))->all())->toBe([$person->id]);
+});

@@ -20,3 +20,14 @@ export function showToast(toast: Toast) {
         document.addEventListener('livewire:initialized', () => setTimeout(send), { once: true });
     }
 }
+
+// Answers false once the reader has been told, so Inertia leaves the failure to us.
+export function tellFailure() {
+    const failure = window.filamentErrorNotifications?.[''];
+
+    if (failure) {
+        showToast({ status: 'danger', title: failure.title, body: failure.body });
+
+        return false;
+    }
+}

@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { ArrowUpDown, Download, Plus, SlidersHorizontal, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { Dialog, TextField } from '../../components/Dialog';
+import { RecordForm } from '../../components/form/RecordForm';
 import { PageHeading } from '../../components/PageHeading';
 import { Popover } from '../../components/Popover';
 import { DataTable } from '../../components/table/DataTable';
@@ -14,6 +15,7 @@ import { useSelection } from '../../components/table/useSelection';
 import { BUILT_IN, ViewSwitcher } from '../../components/table/ViewSwitcher';
 import { Button, MenuButton, MenuItem } from '../../components/ui';
 import { openDialog } from '../../lib/dialogs';
+import { openForm } from '../../lib/record-form';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 
@@ -27,7 +29,7 @@ export default function Index() {
     const { rules, deleted } = table.state;
     const selection = useSelection(table.page.rows?.data.map((row) => row.id) ?? [], JSON.stringify([rules.map(({ field, condition, value }) => [field, condition, value]), deleted]));
     const view = table.page.views.entries.find((entry) => entry.key === (table.page.views.active ?? BUILT_IN));
-    const create = () => openDialog('create');
+    const create = () => openForm({ entity: 'company' });
     const onLabel = (column: Column, returnTo: string) => setLabelling({ column, returnTo });
 
     return (
@@ -118,6 +120,7 @@ export default function Index() {
                     </div>
                 </div>
             </div>
+            <RecordForm url={urls.list} onSaved={() => table.read()} />
             {labelling && (
                 <LabelDialog
                     table={table}
