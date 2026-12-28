@@ -540,10 +540,7 @@ it('rejects an MCP request when a Passport token has no workspace_id', function 
 });
 
 it('still honors a Sanctum personal access token with its own workspace_id', function (): void {
-    $pat = $this->user->createToken('test-pat', ['*']);
-
-    // Pin the PAT to the other workspace (the PersonalAccessToken model has $workspace_id).
-    $pat->accessToken->forceFill(['workspace_id' => $this->otherWorkspace->getKey()])->save();
+    $pat = $this->user->createToken('test-pat', ['*'], workspaceId: $this->otherWorkspace->getKey());
 
     $response = $this->withHeaders(['Authorization' => 'Bearer '.$pat->plainTextToken])
         ->postJson('/mcp', [
@@ -593,7 +590,7 @@ it('rejects a personal access token minted for a tokenable outside the users pro
 /**
  * The 'sanctum' guard rejecting a non-User tokenable (above) should make this
  * unreachable in production, but SetApiWorkspaceContext must not depend on that being
- * true -- Sanctum::actingAs() bypasses the guard's own provider check the same way
+ * true -- actingWithToken() bypasses the guard's own provider check the same way
  * a future guard misconfiguration could, proving the middleware's own defensive
  * check is what stands between a caller type mismatch and an uncaught TypeError.
  */

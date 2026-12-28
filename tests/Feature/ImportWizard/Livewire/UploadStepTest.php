@@ -68,6 +68,10 @@ it('renders upload form on mount', function (): void {
         ->and($component->get('rowCount'))->toBe(0);
 });
 
+it('lets the file picker offer a CSV that Android stored as text/csv', function (): void {
+    mountUploadStep($this)->assertSeeHtml('accept=".csv,text/csv"');
+});
+
 it('states the configured row limit with the grouping of the user language', function (): void {
     Locales::apply('de');
     config(['import-wizard.max_rows' => 12345]);
@@ -154,14 +158,15 @@ it('words the empty file error in the user language', function (): void {
         ->assertHasErrors(['uploadedFile' => 'Die CSV-Datei ist leer']);
 });
 
-it('rejects CSV with headers but no data rows', function (): void {
-    $csv = makeCsvFile("Name,Email,Phone\n");
-
-    $component = mountUploadStep($this);
-    $component->set('uploadedFile', $csv);
-
-    $component->assertHasErrors(['uploadedFile' => 'CSV file has no data rows']);
-});
+it('tells the user how to fix a CSV with nothing below its first row', function (string $content): void {
+    mountUploadStep($this)
+        ->set('uploadedFile', makeCsvFile($content))
+        ->assertHasErrors(['uploadedFile' => 'The first row is read as column names, and this file has no rows below it. Add one record per row, then upload the file again.']);
+})->with([
+    'column names only' => ["Name,Email,Phone\n"],
+    'one contact without column names' => ["Ada Lovelace,ada@example.test\n"],
+    'blank rows below the column names' => ["Name,Email\n,\n\n"],
+]);
 
 it('fills blank headers with Column_N', function (): void {
     $csv = makeCsvFile("Name,,Email\nJohn,value,john@test.com\n");

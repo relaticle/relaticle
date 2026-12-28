@@ -44,7 +44,7 @@ final readonly class ImportFileLoader
             $rowCount++;
         }
 
-        throw_if($rowCount === 0, ImportFileException::class, __('CSV file has no data rows'));
+        throw_if($rowCount === 0, ImportFileException::class, __('The first row is read as column names, and this file has no rows below it. Add one record per row, then upload the file again.'));
 
         if ($rowCount > $this->maxRows()) {
             throw new ImportFileException(__('Maximum :count rows allowed.', ['count' => Number::format($this->maxRows())]));

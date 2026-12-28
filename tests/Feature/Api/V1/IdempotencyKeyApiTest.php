@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceRole;
 use App\Http\Middleware\HandleIdempotencyKey;
 use App\Models\Note;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\Cache;
-use Laravel\Sanctum\Sanctum;
 
 mutates(HandleIdempotencyKey::class);
 
@@ -18,7 +19,7 @@ beforeEach(function (): void {
 });
 
 it('replays a successful create response without creating duplicate records', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $first = $this->withHeader('Idempotency-Key', 'task-sync-001')
         ->postJson('/api/v1/tasks', ['title' => 'Follow up with Acme'])
@@ -37,7 +38,7 @@ it('replays a successful create response without creating duplicate records', fu
 });
 
 it('matches reordered payload keys when replaying an idempotent request', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $first = $this->withHeader('Idempotency-Key', 'task-order-001')
         ->postJson('/api/v1/tasks', [
@@ -58,7 +59,7 @@ it('matches reordered payload keys when replaying an idempotent request', functi
 });
 
 it('rejects reusing an idempotency key with a different payload', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->withHeader('Idempotency-Key', 'task-mismatch-001')
         ->postJson('/api/v1/tasks', ['title' => 'First title'])
@@ -73,14 +74,16 @@ it('rejects reusing an idempotency key with a different payload', function (): v
 });
 
 it('isolates idempotency keys across workspaces', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $first = $this->withHeader('Idempotency-Key', 'shared-key-001')
         ->postJson('/api/v1/tasks', ['title' => 'Shared title'])
         ->assertCreated();
 
-    $otherUser = User::factory()->withPersonalWorkspace()->create();
-    Sanctum::actingAs($otherUser);
+    $otherWorkspace = Workspace::factory()->create();
+    $otherWorkspace->users()->attach($this->user, ['role' => WorkspaceRole::Member->value]);
+    $this->user->fresh()->switchWorkspace($otherWorkspace);
+    actingWithToken($this->user->fresh());
 
     $second = $this->withHeader('Idempotency-Key', 'shared-key-001')
         ->postJson('/api/v1/tasks', ['title' => 'Shared title'])
@@ -90,8 +93,26 @@ it('isolates idempotency keys across workspaces', function (): void {
     expect($second->json('data.id'))->not->toBe($first->json('data.id'));
 });
 
+it('isolates idempotency keys across members of one workspace', function (): void {
+    actingWithToken($this->user);
+
+    $this->withHeader('Idempotency-Key', 'member-key-001')
+        ->postJson('/api/v1/tasks', ['title' => 'Call the supplier'])
+        ->assertCreated();
+
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    actingWithToken($viewer->fresh());
+
+    $this->withHeader('Idempotency-Key', 'member-key-001')
+        ->postJson('/api/v1/tasks', ['title' => 'Call the supplier'])
+        ->assertForbidden()
+        ->assertHeaderMissing('Idempotency-Replayed');
+});
+
 it('isolates idempotency keys across endpoints', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $taskResponse = $this->withHeader('Idempotency-Key', 'endpoint-key-001')
         ->postJson('/api/v1/tasks', ['title' => 'Cross endpoint'])
@@ -107,7 +128,7 @@ it('isolates idempotency keys across endpoints', function (): void {
 });
 
 it('does not cache failed validation responses so callers can fix and retry with the same key', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->withHeader('Idempotency-Key', 'retry-after-422')
         ->postJson('/api/v1/tasks', [])
@@ -120,10 +141,11 @@ it('does not cache failed validation responses so callers can fix and retry with
 });
 
 it('returns 409 conflict when an identical idempotency key is already in progress', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $cacheKey = 'api:idempotency:'.hash('sha256', implode('|', [
         $this->workspace->id,
+        $this->user->id,
         'POST',
         'api/v1/tasks',
         'in-flight-key',
@@ -143,7 +165,7 @@ it('returns 409 conflict when an identical idempotency key is already in progres
 });
 
 it('rejects blank or oversized idempotency keys', function (string $key): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->withHeader('Idempotency-Key', $key)
         ->postJson('/api/v1/tasks', ['title' => 'Invalid key'])
@@ -154,7 +176,7 @@ it('rejects blank or oversized idempotency keys', function (string $key): void {
 ]);
 
 it('does not cache POST query endpoints', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->withHeader('Idempotency-Key', 'query-key-001')
         ->postJson('/api/v1/tasks/query', [])

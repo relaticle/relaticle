@@ -2,9 +2,9 @@
 title: Importfehler beheben
 description: Was jeder abgelehnte Upload und jeder markierte Wert bedeutet, wie Sie ihn unter Prüfen korrigieren oder überspringen und fehlgeschlagene Zeilen laden.
 order: 4
-updated: "2026-12-06"
+updated: "2026-12-27"
 related: [help/import/prepare-your-csv, help/import/what-each-record-type-needs, help/import/update-existing-records]
-source: 97462c6cbaee
+source: 9ceceecabd5b
 ---
 
 Korrigieren oder überspringen Sie jeden Wert, den der Import unter **Prüfen** markiert, bevor Sie auf **Import starten** klicken, denn ein noch markierter Wert wird nicht importiert. Zeilen, die beim Import fehlschlagen, erhalten Sie als CSV unter **Fehlgeschlagene Zeilen herunterladen** zurück, damit Sie sie korrigieren und nur diese Zeilen importieren.
@@ -21,7 +21,7 @@ Die Meldung erscheint unter der Upload-Fläche.
 |---|---|
 | Maximal {{ fact:import.max_rows }} Zeilen sind erlaubt. | Teilen Sie die Datei in Teile mit bis zu {{ fact:import.max_rows }} Zeilen und importieren Sie jeden |
 | Zeile 2 ist kein UTF-8-Text. Wählen Sie in Excel Datei > Speichern unter > CSV UTF-8 und laden Sie die Datei erneut hoch. | Speichern Sie die Datei wie beschrieben als CSV UTF-8 und laden Sie sie erneut hoch |
-| Die CSV-Datei enthält keine Datenzeilen | Fügen Sie Zeilen unter den Spaltennamen ein |
+| Die erste Zeile wird als Spaltennamen gelesen, und diese Datei hat darunter keine Zeilen. Fügen Sie einen Eintrag pro Zeile hinzu und laden Sie die Datei erneut hoch. | Schreiben Sie die Spaltennamen in die erste Zeile und darunter einen Eintrag pro Zeile |
 | CSV file is empty | Die Datei hat keine Spaltennamen. Exportieren Sie sie erneut aus ihrer Quelle. Diese Meldung erscheint auf Englisch |
 | Doppelte Spaltennamen gefunden. | Benennen Sie eine der Spalten mit gleichem Namen um |
 

@@ -39,7 +39,6 @@ use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
@@ -462,7 +461,7 @@ it('keeps the cap and warning when shortening many linked records', function ():
 });
 
 it('separates company history from direct links and shows the real targets once', function (string $route, string $tool): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     resolve(CurrentWorkspace::class)->set($this->workspace);
     $company = unlinkedRecord($this->user, 'companies', 'Delta');
     $person = unlinkedRecord($this->user, 'people', 'Mira', ['company_id' => $company->id]);

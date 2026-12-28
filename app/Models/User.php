@@ -24,6 +24,7 @@ use App\Support\EmailAddress;
 use App\Support\Locales;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
+use DateTimeInterface;
 use DateTimeZone;
 use Exception;
 use Filament\Facades\Filament;
@@ -60,6 +61,7 @@ use Laravel\Passkeys\Passkey;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\NewAccessToken;
 use Relaticle\EmailIntegration\Actions\DeleteStoredEmailBatch;
 
 /**
@@ -571,8 +573,24 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         return $this->membershipRoleFor($workspaceId)?->label();
     }
 
-    // An unpinned token follows whichever workspace a request names, so only a
-    // pinned one is bounded by the holder's role there.
+    // Sanctum's own createToken() takes no workspace, and the API refuses a token without one.
+    /** @param list<string> $abilities */
+    public function createToken(string $name, array $abilities = ['*'], ?DateTimeInterface $expiresAt = null, ?string $workspaceId = null): NewAccessToken
+    {
+        $plainTextToken = $this->generateTokenString();
+
+        $token = $this->tokens()->create([
+            'name' => $name,
+            'token' => hash('sha256', $plainTextToken),
+            'abilities' => $abilities,
+            'expires_at' => $expiresAt,
+            'workspace_id' => $workspaceId ?? $this->currentWorkspace?->getKey(),
+        ]);
+
+        return new NewAccessToken($token, $token->getKey().'|'.$plainTextToken);
+    }
+
+    // The token form asks before a workspace is chosen, and email needs a role in one.
     /** @return list<string> */
     public function grantableTokenPermissions(?string $workspaceId): array
     {

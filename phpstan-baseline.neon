@@ -649,18 +649,6 @@ parameters:
 			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
 
 		-
-			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:discoverFromNamespaces\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:discoverFromPaths\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
-
-		-
 			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:getClassesInNamespace\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -817,12 +805,6 @@ parameters:
 			path: packages/CustomAttributes/src/FieldTypeSystem/FieldSchema.php
 
 		-
-			message: '#^Property Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldSchema\:\:\$defaultItemValidationRules type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/FieldTypeSystem/FieldSchema.php
-
-		-
 			message: '#^Property Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldSchema\:\:\$defaultValidationRules type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -965,102 +947,6 @@ parameters:
 			identifier: argument.templateType
 			count: 1
 			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/LinkComponent.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\MultiChoiceEntry\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/MultiChoiceEntry.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\MultiChoiceEntry\:\:applyBadgeColorsIfEnabled\(\) has parameter \$component with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/MultiChoiceEntry.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\MultiChoiceEntry\:\:applyTagsBadgeColors\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/MultiChoiceEntry.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\MultiChoiceEntry\:\:applyTagsBadgeColors\(\) has parameter \$component with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/MultiChoiceEntry.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\SingleChoiceEntry\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/SingleChoiceEntry.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\SingleChoiceEntry\:\:applyBadgeColorsIfEnabled\(\) has parameter \$component with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/SingleChoiceEntry.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\SingleChoiceEntry\:\:applyTagsBadgeColors\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/SingleChoiceEntry.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Infolists\\SingleChoiceEntry\:\:applyTagsBadgeColors\(\) has parameter \$component with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Infolists/SingleChoiceEntry.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\MultiChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/MultiChoiceColumn.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\MultiChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has parameter \$component with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/MultiChoiceColumn.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\MultiChoiceColumn\:\:applyTagsBadgeColors\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/MultiChoiceColumn.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\MultiChoiceColumn\:\:applyTagsBadgeColors\(\) has parameter \$component with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/MultiChoiceColumn.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\SingleChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\SingleChoiceColumn\:\:applyBadgeColorsIfEnabled\(\) has parameter \$component with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\SingleChoiceColumn\:\:applyTagsBadgeColors\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Filament\\Integration\\Components\\Tables\\Columns\\SingleChoiceColumn\:\:applyTagsBadgeColors\(\) has parameter \$component with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/SingleChoiceColumn.php
 
 		-
 			message: '#^Negated boolean expression is always false\.$#'
@@ -1265,18 +1151,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: packages/CustomAttributes/src/Support/CurrencyProvider.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) has parameter \$dbConstraints with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) has parameter \$rules with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
 
 		-
 			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) return type has no value type specified in iterable type array\.$#'

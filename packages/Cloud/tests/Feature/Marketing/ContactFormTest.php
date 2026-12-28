@@ -11,7 +11,7 @@ use Spatie\Honeypot\EncryptedTime;
 
 mutates(ContactController::class, ContactRequest::class);
 
-it('displays the contact form', function () {
+it('displays the contact form', function (): void {
     $this->get('/contact')
         ->assertOk()
         ->assertViewIs('cloud::marketing.contact');
@@ -106,7 +106,7 @@ it('keeps general contact inquiries free of Enterprise sales copy', function ():
         ->assertDontSee('From $20,000 / year');
 });
 
-it('submits the contact form successfully', function () {
+it('submits the contact form successfully', function (): void {
     Mail::fake();
     config(['honeypot.enabled' => true]);
 
@@ -123,7 +123,7 @@ it('submits the contact form successfully', function () {
     Mail::assertQueued(NewContactSubmissionMail::class);
 });
 
-it('rejects an invalid submission', function () {
+it('rejects an invalid submission', function (): void {
     Mail::fake();
 
     $this->post('/contact', [
@@ -137,7 +137,7 @@ it('rejects an invalid submission', function () {
     Mail::assertNothingQueued();
 });
 
-it('silently swallows a submission that fills the honeypot field', function () {
+it('silently swallows a submission that fills the honeypot field', function (): void {
     Mail::fake();
     config(['honeypot.enabled' => true]);
 
@@ -153,7 +153,7 @@ it('silently swallows a submission that fills the honeypot field', function () {
     Mail::assertNothingQueued();
 });
 
-it('rejects a submission that carries no honeypot fields at all', function () {
+it('rejects a submission that carries no honeypot fields at all', function (): void {
     Mail::fake();
     config(['honeypot.enabled' => true]);
 
@@ -170,7 +170,7 @@ it('rejects a submission that carries no honeypot fields at all', function () {
     Mail::assertNothingQueued();
 });
 
-it('rejects a submission sent faster than a human could have filled the form', function () {
+it('rejects a submission sent faster than a human could have filled the form', function (): void {
     Mail::fake();
     config(['honeypot.enabled' => true]);
 

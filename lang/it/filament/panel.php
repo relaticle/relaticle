@@ -31,6 +31,11 @@ return [
             'clear' => 'Annulla selezione',
             'more' => 'Altro',
         ],
+        'load_failed' => [
+            'heading' => 'Impossibile caricare questo elenco',
+            'description' => 'Controlla la connessione, poi riprova.',
+            'retry' => 'Riprova',
+        ],
         'resize_column' => 'Ridimensiona colonna',
         'resize_column_hint' => 'Trascina per ridimensionare. Doppio clic per adattare.',
         'column_menu' => [

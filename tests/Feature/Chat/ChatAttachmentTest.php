@@ -318,7 +318,7 @@ it('rejects a file with no header row, no data rows, or duplicate columns with t
     expect(AgentConversation::query()->count())->toBe(0);
 })->with([
     'empty' => ['', 'CSV file is empty'],
-    'header only' => ["Name,Email\n", 'CSV file has no data rows'],
+    'header only' => ["Name,Email\n", 'The first row is read as column names, and this file has no rows below it. Add one record per row, then upload the file again.'],
     'duplicate columns' => ["Name,Name\nJane,Doe\n", 'Duplicate column names found.'],
 ]);
 

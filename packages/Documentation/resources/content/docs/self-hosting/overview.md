@@ -464,6 +464,14 @@ Version 3.17.1 renamed `custom_fields` to `custom_attributes` in the REST API. E
 | `custom_fields` in a response | `custom_attributes` | The key is gone |
 | `/api/v1/custom-fields` | `/api/v1/custom-attributes` | Returns `404` |
 
+### Give every access token a workspace
+
+Versions after 3.23.0 answer `403` to an access token that has no workspace. A token created on the **Access Tokens** page since version 3.1.0 always has one. An older token, or one made in code, may not.
+
+The upgrade gives such a token its owner's workspace when the owner has only one. An owner with several workspaces creates a new token for each, as [Create a token](/developers/rest-api/authentication#create-a-token) describes. **Manage Access Tokens** shows a dash in the **Workspace** column of a token without one.
+
+The `X-Workspace-Id` header no longer picks a workspace. A script that sent it needs one token per workspace.
+
 ## Update check
 
 Once a day, the `scheduler` container sends relaticle.com a random ID created for this install and the version it runs. Nothing else leaves the server: no records, no member or workspace data, no hostname. The update check stores no IP address.

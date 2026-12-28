@@ -34,7 +34,6 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -831,7 +830,7 @@ it('keeps reading a time with no offset as utc through mcp and does not refuse i
 
 it('keeps storing a date with no time as a utc midnight through the api for a user with a timezone', function (): void {
     $this->user->forceFill(['timezone' => 'America/New_York'])->save();
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $id = $this->postJson('/api/v1/tasks', ['title' => 'Renewal', 'custom_attributes' => ['due_date' => '2026-09-15']])
         ->assertCreated()

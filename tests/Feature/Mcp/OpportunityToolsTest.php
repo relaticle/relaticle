@@ -15,7 +15,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
 });
@@ -72,8 +72,8 @@ it('can filter opportunities by contact', function (): void {
         ->assertDontSee($otherOpp->name);
 });
 
-describe('workspace scoping', function () {
-    beforeEach(function () {
+describe('workspace scoping', function (): void {
+    beforeEach(function (): void {
         resolve(CurrentWorkspace::class)->set($this->workspace);
     });
 
@@ -143,7 +143,7 @@ describe('workspace scoping', function () {
     });
 });
 
-describe('stale filtering', function () {
+describe('stale filtering', function (): void {
     it('filters opportunities by stale_days', function (): void {
         $this->travelTo(now()->subDays(40));
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Stale Deal']);

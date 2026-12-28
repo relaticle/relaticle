@@ -25,7 +25,6 @@ use App\Queries\FilterTree;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
@@ -44,7 +43,7 @@ mutates(
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 });
 

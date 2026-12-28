@@ -20,7 +20,7 @@ use PragmaRX\Google2FA\Google2FA;
 
 mutates(UpdatePasswordComponent::class, UpdateUserPassword::class, IdentityConfirmationController::class, ConfirmIdentity::class);
 
-test('password component renders correctly', function () {
+test('password component renders correctly', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
 
@@ -29,7 +29,7 @@ test('password component renders correctly', function () {
         ->assertSee('Update Password');
 });
 
-test('password can be updated', function () {
+test('password can be updated', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(UpdatePasswordComponent::class)
@@ -46,7 +46,7 @@ test('password can be updated', function () {
     expect(Hash::check('new-password', $user->fresh()->password))->toBeTrue();
 });
 
-test('current password must be correct', function () {
+test('current password must be correct', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(UpdatePasswordComponent::class)
@@ -62,7 +62,7 @@ test('current password must be correct', function () {
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });
 
-test('new passwords must match', function () {
+test('new passwords must match', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(UpdatePasswordComponent::class)
@@ -76,7 +76,7 @@ test('new passwords must match', function () {
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });
 
-test('social user sees set password form without current password field', function () {
+test('social user sees set password form without current password field', function (): void {
     $this->actingAs(User::factory()->withWorkspace()->socialOnly()->create());
 
     Livewire::test(UpdatePasswordComponent::class)
@@ -113,7 +113,7 @@ test('the password endpoint rejects a correct password without a scoped grant', 
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });
 
-test('social user who set a password then sees update password form', function () {
+test('social user who set a password then sees update password form', function (): void {
     $user = User::factory()->withWorkspace()->socialOnly()->create();
     $user->forceFill(['password' => Hash::make('my-password')])->save();
 

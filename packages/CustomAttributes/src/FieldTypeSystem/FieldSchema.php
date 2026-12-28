@@ -35,6 +35,9 @@ final class FieldSchema
 
     private array $defaultValidationRules = [];
 
+    /**
+     * @var string[]
+     */
     private array $defaultItemValidationRules = [];
 
     // Capabilities

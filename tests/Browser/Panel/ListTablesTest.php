@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\CustomAttributeType;
 use App\Filament\Components\Tables\RecordChipColumn;
 use App\Models\Company;
@@ -155,7 +156,7 @@ it('keeps the list table header row on desktop', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('drops a table load that is still running when the member opens another page', function (): void {
+it('drops a table load that is still running when the member opens another page', function (string $hold): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -165,16 +166,26 @@ it('drops a table load that is still running when the member opens another page'
     $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
         ->assertVisible('.fi-ta-row');
 
-    $page->script(<<<'JS'
+    $page->script(<<<JS
         (() => {
             const held = [];
             const send = window.fetch;
-            window.fetch = (url, options = {}) => String(options.body ?? '').includes('"loadTable"')
-                ? new Promise((resolve, reject) => {
-                    options.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-                    held.push(() => send(url, options).then(resolve, reject));
-                })
-                : send(url, options);
+            const hold = (start, signal) => new Promise((resolve, reject) => {
+                signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+                const release = () => start().then(resolve, reject);
+                window.fetch === send ? release() : held.push(release);
+            });
+            const holdBody = async (url, options) => {
+                const response = await send(url, options);
+                const text = response.text.bind(response);
+                response.text = () => hold(text, options.signal);
+                return response;
+            };
+            window.fetch = (url, options = {}) => {
+                if (! String(options.body ?? '').includes('"loadTable"')) return send(url, options);
+                return '{$hold}' === 'body' ? holdBody(url, options) : hold(() => send(url, options), options.signal);
+            };
+            window.tableLoadsHeld = () => held.length;
             window.releaseTableLoads = () => {
                 window.fetch = send;
                 held.splice(0).forEach((release) => release());
@@ -185,6 +196,7 @@ it('drops a table load that is still running when the member opens another page'
     $page->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/companies']")
         ->assertPathIs("/app/{$workspace->slug}/companies")
         ->assertVisible('.fi-ta-skeleton')
+        ->assertScript('window.tableLoadsHeld()', 1)
         ->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/tasks']")
         ->assertPathIs("/app/{$workspace->slug}/tasks");
 
@@ -193,7 +205,46 @@ it('drops a table load that is still running when the member opens another page'
     $page->wait(1)
         ->assertMissing('.fi-ta-skeleton')
         ->assertNoJavaScriptErrors();
-});
+})->with(['before its answer' => 'answer', 'while its answer arrives' => 'body']);
+
+it('offers to load a table again when the connection drops', function (string $drop): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    seedListRows($user);
+
+    $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
+        ->assertVisible('.fi-ta-row');
+
+    $page->script(<<<JS
+        (() => {
+            const send = window.fetch;
+            const drop = () => Promise.reject(new TypeError('Failed to fetch'));
+            window.fetch = async (url, options = {}) => {
+                if (! String(options.body ?? '').includes('"loadTable"')) return send(url, options);
+                window.fetch = send;
+                if ('{$drop}' === 'refused') return drop();
+                const response = await send(url, options);
+                const answer = await response.text();
+                response.text = () => '{$drop}' === 'cut' ? drop() : Promise.resolve(answer.slice(0, answer.length / 2));
+                return response;
+            };
+        })();
+    JS);
+
+    $page->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/companies']")
+        ->assertPathIs("/app/{$workspace->slug}/companies")
+        ->assertSee('This list could not be loaded')
+        ->assertMissing('.fi-ta-skeleton')
+        ->click('Try again')
+        ->assertVisible('.fi-ta-record-checkbox')
+        ->assertDontSee('This list could not be loaded');
+})->with([
+    'before its answer' => 'refused',
+    'while its answer arrives' => 'cut',
+    'and the browser accepts half an answer' => 'half',
+]);
 
 it('keeps a linked company chip inside its cell link', function (): void {
     $this->withVite();
@@ -231,6 +282,99 @@ it('keeps a long record name inside its phone row, clear of its checkbox', funct
     openPhoneTool($page, 'select')
         ->assertVisible('.fi-ta-record-checkbox')
         ->assertScript($titleClearOfCheckbox, true)
+        ->assertNoJavaScriptErrors();
+});
+
+it('shortens a long company name before the status beside it on a narrow phone', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Northwind Traders International Holdings Group']);
+
+    TenantContextService::setTenantId($workspace->getKey());
+    $fields = CustomAttribute::query()->with('options')->forEntity(Task::class)->get()->keyBy('code');
+    $status = $fields[TaskField::STATUS->value];
+    $status->options->firstWhere('name', 'In progress')->update(['name' => 'Waiting for the customer to answer']);
+
+    foreach (['To do', 'Waiting for the customer to answer'] as $label) {
+        $task = Task::factory()->recycle([$user, $workspace])->create();
+        $task->companies()->attach($company);
+        $task->saveCustomAttributeValue($status, $status->options->firstWhere('name', $label)->getKey());
+        $task->saveCustomAttributeValue($fields[TaskField::DUE_DATE->value], now()->addYear());
+    }
+    TenantContextService::setTenantId(null);
+
+    $cutFromStatus = <<<'JS'
+        ((status, side) => {
+            const badge = [...document.querySelectorAll('.fi-ta-row [class~="fi-ta-cell-custom-attributes.status"] .fi-badge')].find((badge) => badge.textContent.trim() === status);
+            const word = document.createRange();
+            word.selectNodeContents(badge);
+            const cut = word.getBoundingClientRect()[side] - badge.getBoundingClientRect()[side];
+
+            return Math.round(Math.max(0, side === 'left' ? -cut : cut));
+        })
+    JS;
+
+    visitAs($user, "/app/{$workspace->slug}/tasks", 360, 780)
+        ->assertVisible('.fi-ta-row >> nth=0')
+        ->assertScript("{$cutFromStatus}('To do', 'left')", 0)
+        ->assertScript("{$cutFromStatus}('To do', 'right')", 0)
+        ->assertScript("{$cutFromStatus}('Waiting for the customer to answer', 'left')", 0)
+        ->assertNoJavaScriptErrors();
+});
+
+it('gives a stage with no second field beside it the whole line on a narrow phone', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $opportunity = Opportunity::factory()->recycle([$user, $workspace])->create();
+
+    TenantContextService::setTenantId($workspace->getKey());
+    $fields = CustomAttribute::query()->with('options')->forEntity(Opportunity::class)->get()->keyBy('code');
+    $stage = $fields[OpportunityField::STAGE->value];
+    $opportunity->saveCustomAttributeValue($stage, $stage->options->firstWhere('name', 'Proposal/Price Quote')->getKey());
+    $opportunity->saveCustomAttributeValue($fields[OpportunityField::AMOUNT->value], 19800);
+    TenantContextService::setTenantId(null);
+
+    visitAs($user, "/app/{$workspace->slug}/opportunities?view=all", 320, 568)
+        ->assertVisible('.fi-ta-row')
+        ->assertScript('((badge) => badge.scrollWidth - badge.clientWidth)(document.querySelector(\'.fi-ta-row [class~="fi-ta-cell-custom-attributes.stage"] .fi-badge\'))', 0)
+        ->assertNoJavaScriptErrors();
+});
+
+it('shortens a long member name before the event beside it in the phone activity log', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create(['name' => 'Alexandra Whitfield-Montgomery']);
+    $workspace = $user->ownedWorkspaces()->first();
+    $this->actingAs($user);
+    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Zoom']);
+    $company->update(['name' => 'Northwind Traders International Holdings Group']);
+
+    $cutFromEvent = <<<'JS'
+        ((event) => {
+            const badge = [...document.querySelectorAll('.fi-ta-row .fi-ta-cell-event .fi-badge')].find((badge) => badge.textContent.trim() === event);
+
+            return badge.scrollWidth - badge.clientWidth;
+        })
+    JS;
+
+    $changeEndsInEllipsis = <<<'JS'
+        (() => {
+            const text = [...document.querySelectorAll('.fi-ta-row [data-phone-line] .fi-ta-text-item')].find((text) => text.scrollWidth > text.clientWidth);
+            const style = getComputedStyle(text);
+
+            return style.display === 'block' && style.textOverflow === 'ellipsis';
+        })()
+    JS;
+
+    visitAs($user, "/app/{$workspace->slug}/workspace/activity", 360, 780)
+        ->assertVisible('.fi-ta-row >> nth=0')
+        ->assertScript("{$cutFromEvent}('Created')", 0)
+        ->assertScript("{$cutFromEvent}('Updated')", 0)
+        ->assertScript($changeEndsInEllipsis, true)
         ->assertNoJavaScriptErrors();
 });
 
