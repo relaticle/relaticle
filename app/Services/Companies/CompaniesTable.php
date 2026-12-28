@@ -61,6 +61,11 @@ final readonly class CompaniesTable
         return Company::withTrashed()->whereBelongsTo($this->workspace())->findOrFail($id);
     }
 
+    public function companyWithValues(string $id): Company
+    {
+        return $this->company($id)->load(['accountOwner', 'media', 'domainValue', 'customAttributeValues.customAttribute.options']);
+    }
+
     /**
      * @param  array<array-key, mixed>  $query
      */

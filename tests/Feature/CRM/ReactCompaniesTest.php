@@ -15,6 +15,7 @@ use App\Http\Controllers\CompanyAutofillController;
 use App\Http\Controllers\CompanyAutofillSettingController;
 use App\Http\Controllers\CompanyExportController;
 use App\Http\Controllers\CompanyFavoriteController;
+use App\Http\Controllers\CompanyPreviewController;
 use App\Http\Controllers\CompanyRecordAutofillController;
 use App\Http\Controllers\CompanyRecordsController;
 use App\Http\Controllers\CompanyRelatedRecordsController;
@@ -30,11 +31,13 @@ use App\Models\SavedView;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Queries\Companies\CompanyTableQuery;
 use App\Queries\Companies\RelatedRecordsQuery;
 use App\Services\Companies\CompanyRecordProps;
 use App\Services\Companies\RelatedTables;
 use App\Services\Records\RecordActivity;
 use App\Support\CurrentWorkspace;
+use App\Support\RecentRecords;
 use Filament\Actions\ExportAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
@@ -54,7 +57,7 @@ use Relaticle\Enrichment\Enums\AutofillType;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(AutofillRuns::class, CompaniesController::class, CompanyActivityController::class, CompanyAttributeController::class, CompanyAutofillController::class, CompanyAutofillSettingController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyMassSendController::class, CompanyRecordAutofillController::class, CompanyRecordsController::class, CompanyRelatedRecordsController::class, CompanyTaskTickController::class, CompanyRecordProps::class, RecordActivity::class, RelatedRecordsQuery::class, RelatedTables::class, ServeReactCompanies::class, ReactCompanies::class);
+mutates(AutofillRuns::class, CompaniesController::class, CompanyActivityController::class, CompanyAttributeController::class, CompanyAutofillController::class, CompanyAutofillSettingController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyMassSendController::class, CompanyPreviewController::class, CompanyRecordAutofillController::class, CompanyRecordsController::class, CompanyRelatedRecordsController::class, CompanyTaskTickController::class, CompanyTableQuery::class, CompanyRecordProps::class, RecordActivity::class, RelatedRecordsQuery::class, RelatedTables::class, ServeReactCompanies::class, ReactCompanies::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -132,6 +135,53 @@ it('shows a company of the workspace and hides one of another workspace', functi
             ->has('activity', 2)));
 
     $this->get("{$this->url}/{$foreign->id}")->assertNotFound();
+});
+
+it('previews a company with its neighbours in the filtered and sorted list', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    [$globex, $acme, $hidden, $dunder] = array_map(
+        fn (string $name): Company => Company::factory()->for($this->workspace)->create(['name' => $name]),
+        ['Globex Inc', 'Acme Inc', 'Contoso Ltd', 'Dunder Inc'],
+    );
+    $list = http_build_query([
+        'sort' => 'name:asc',
+        'filters' => ['conditions' => ['match' => 'all', 'rules' => [['field' => 'name', 'condition' => 'contains', 'value' => 'Inc']]]],
+    ]);
+    $place = fn (Company $company, int $position): ?array => $this->getJson("{$this->url}/table/{$company->id}/preview?{$list}&position={$position}")
+        ->assertOk()
+        ->assertJsonPath('page.company.id', $company->id)
+        ->json('place');
+
+    expect($place($acme, 0))->toMatchArray(['position' => 0, 'previous' => null, 'next' => $dunder->id])
+        ->and($place($dunder, 1))->toMatchArray(['position' => 1, 'previous' => $acme->id, 'next' => $globex->id])
+        ->and($place($dunder, 1)['label'])->toContain('2', '3')
+        ->and($place($globex, 0))->toMatchArray(['position' => 2, 'previous' => $dunder->id, 'next' => null])
+        ->and($place($hidden, 0))->toBeNull();
+});
+
+it('finds the neighbours of a preview across two pages of the list', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $companies = array_map(
+        fn (int $number): Company => Company::factory()->for($this->workspace)->create(['name' => sprintf('Company %02d', $number)]),
+        range(1, 27),
+    );
+    $place = fn (int $index, string $query): ?array => $this->getJson("{$this->url}/table/{$companies[$index]->id}/preview?sort=name:asc&{$query}")->json('place');
+
+    expect($place(24, 'page=1&position=24'))->toMatchArray(['position' => 24, 'previous' => $companies[23]->id, 'next' => $companies[25]->id])
+        ->and($place(26, 'page=2&position=3'))->toMatchArray(['position' => 26, 'previous' => $companies[25]->id, 'next' => null])
+        ->and($place(26, 'page=1&position=3'))->toBeNull();
+});
+
+it('previews a deleted company, hides one of another workspace and leaves the recent records alone', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $deleted = Company::factory()->for($this->workspace)->create(['deleted_at' => now()]);
+    $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
+
+    $this->getJson("{$this->url}/table/{$deleted->id}/preview?position=0")->assertOk()->assertJsonPath('page.can.restore', true)->assertJsonPath('place', null);
+    $this->getJson("{$this->url}/table/{$foreign->id}/preview?position=0")->assertNotFound();
+    $this->getJson("{$this->url}/table/{$deleted->id}/preview")->assertJsonValidationErrorFor('position');
+
+    expect(resolve(RecentRecords::class)->references($this->workspace->getKey()))->toBe([]);
 });
 
 it('stars a company, moves it to a folder and takes the star away', function (): void {
@@ -394,7 +444,7 @@ it('keeps a member who may not manage fields from creating an attribute', functi
 function callCompanyRoutes(string $url, Company $company): array
 {
     return array_map(fn (array $route): TestResponse => test()->call($route[0], "{$url}/{$route[1]}"), [
-        ['PUT', 'table'], ['GET', 'table/options'], ['GET', "table/{$company->id}/links/x"],
+        ['PUT', 'table'], ['GET', 'table/options'], ['GET', "table/{$company->id}/links/x"], ['GET', "table/{$company->id}/preview?position=0"],
         ['POST', 'records/delete'], ['GET', 'export'], ['POST', 'export'], ['POST', 'attributes'], ['PUT', 'views/order'], ['POST', 'views'], ['PUT', 'views/x'], ['DELETE', 'views/x'], ['POST', 'views/x/copy'],
         ['PUT', "{$company->id}/favorite"], ['DELETE', "{$company->id}/favorite"],
         ['GET', "{$company->id}/activity"], ['GET', "{$company->id}/related/task"], ['POST', "{$company->id}/related/task/delete"], ['POST', "{$company->id}/tasks/x/tick"],

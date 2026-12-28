@@ -10,7 +10,6 @@ use App\Features\EmailIntegration;
 use App\Filament\Pages\Records;
 use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\CompanyResource\Pages\CompanyDialogs;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Workspace;
@@ -22,11 +21,13 @@ use App\Services\Companies\CompanyRecordProps;
 use App\Services\Records\RecordCells;
 use App\Services\Records\RecordForm;
 use App\Support\PageLinks;
+use App\Support\Words;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Inertia\Support\Header;
@@ -88,24 +89,23 @@ final readonly class CompaniesController
                 'sortHelp' => DocUrl::helpPage('getting-started', 'find-anything-with-search-and-filters').'#sort-and-group-a-list',
             ],
             'strings' => fn (): array => [
-                ...$this->strings('filament/panel.tables'),
-                'phone' => $this->strings('filament/panel.phone'),
-                'company' => $this->strings('filament/resources/company'),
-                'export' => $this->strings('filament-actions::export.modal'),
-                'autofill' => $this->strings('enrichment::enrichment.autofill'),
-                'no_columns' => $this->strings('filament-actions::export.notifications.no_columns'),
+                ...Words::of('filament/panel.tables'),
+                'phone' => Words::of('filament/panel.phone'),
+                'company' => Words::of('filament/resources/company'),
+                'export' => Words::of('filament-actions::export.modal'),
+                'autofill' => Words::of('enrichment::enrichment.autofill'),
+                'no_columns' => Words::of('filament-actions::export.notifications.no_columns'),
                 'ui' => $this->props->interfaceStrings(),
                 'form' => $this->form->interfaceStrings(),
             ],
-        ])->withViewData('dialogs', CompanyDialogs::class);
+        ])->withViewData(['hasComposer' => Feature::active(EmailIntegration::class)]);
     }
 
     public function show(#[RouteParameter('record')] string $record, #[CurrentUser] User $user): Response
     {
         $workspace = $this->table->workspace();
-        $company = CompanyResource::resolveRecordRouteBinding($record);
-        abort_unless($company instanceof Company, 404);
-        CompanyResource::authorizeView($company);
+        $company = $this->table->companyWithValues($record);
+        Gate::authorize('view', $company);
         $this->record->arrive($company);
         $hasEmail = Feature::active(EmailIntegration::class);
         $zone = FilamentTimezone::get();
@@ -128,26 +128,7 @@ final readonly class CompaniesController
             'assistant' => config()->string('chat.assistant_name'),
             'icon' => CrmEntity::Company->iconPath(),
             'urls' => ['list' => CompanyResource::getUrl()],
-            'strings' => fn (): array => [
-                'record' => $this->strings('filament/record-page'),
-                'favorites' => $this->strings('favorites.actions'),
-                'communication' => __('filament/communication-intelligence.heading'),
-                'autofill' => $this->strings('enrichment::enrichment.autofill'),
-                'confidence' => $this->strings('custom-attributes::custom-attributes.confidence'),
-                'phone' => $this->strings('filament/panel.phone'),
-                'views' => $this->strings('filament/panel.tables.views'),
-                'bulk_bar' => $this->strings('filament/panel.tables.bulk_bar'),
-                'load_failed' => $this->strings('filament/panel.tables.load_failed'),
-                'emails' => $this->strings('filament/pages/email-inbox'),
-                'record_emails' => $this->strings('filament/pages/record-emails'),
-                'access_requests' => $this->strings('filament/pages/email-access-requests.actions'),
-                'mailbox' => $this->strings('filament/pages/email-accounts.not_connected.record'),
-                'composer' => $this->strings('filament/emails/composer.actions'),
-                'meeting' => $this->strings('filament/resources/meeting'),
-                'meetings' => $this->strings('filament/relation-managers/meetings'),
-                'ui' => [...$this->props->interfaceStrings(), ...$this->record->interfaceStrings()],
-                'form' => $this->form->interfaceStrings(),
-            ],
+            'strings' => fn (): array => [...$this->record->words(), 'form' => $this->form->interfaceStrings()],
         ])->withViewData(['hasComposer' => $hasEmail]);
     }
 
@@ -175,13 +156,5 @@ final readonly class CompaniesController
             'palettes' => (object) $this->cells->palettes($shown),
             ...PageLinks::of($companies),
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function strings(string $key): array
-    {
-        return array_replace_recursive((array) trans($key, locale: config()->string('app.fallback_locale')), (array) trans($key));
     }
 }

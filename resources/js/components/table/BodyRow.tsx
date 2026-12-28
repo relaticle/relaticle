@@ -1,6 +1,6 @@
 import { memo, type CSSProperties } from 'react';
-import { openPreview } from '../../lib/dialogs';
 import { useStrings } from '../../lib/strings';
+import type { Previewed } from '../record/RecordPreview';
 import { CellValue, holdsLinks } from './CellValue';
 import { columnId } from './columns';
 import { ColumnLabel } from './HeaderCell';
@@ -20,11 +20,12 @@ type Props = {
     linksUrl: string;
     position: number;
     isPreviewed: boolean;
+    onPreview: (previewed: Previewed) => void;
     isTicked: boolean;
     onTick?: Selection['toggle'];
 };
 
-export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, icon, palettes, linksUrl, position, isPreviewed, isTicked, onTick }: Props) {
+export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, icon, palettes, linksUrl, position, isPreviewed, onPreview, isTicked, onTick }: Props) {
     const t = useStrings();
 
     return (
@@ -44,7 +45,7 @@ export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, ico
             {columns.map((column) => {
                 const id = columnId(column.name);
                 const cell = row.cells[column.name] ?? {};
-                const value = <CellValue cell={cell} column={column} icon={icon} palettes={palettes} linksUrl={`${linksUrl}/${row.id}/links/${column.attribute}`} onPreview={() => openPreview(row.id, position)} />;
+                const value = <CellValue cell={cell} column={column} icon={icon} palettes={palettes} linksUrl={`${linksUrl}/${row.id}/links/${column.attribute}`} onPreview={() => onPreview({ id: row.id, position })} />;
 
                 return (
                     <td

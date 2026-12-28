@@ -19,7 +19,9 @@ const card = { '--col-span-default': 'span 1 / span 1' } as CSSProperties;
 
 const openTask = (id: string) => openForm({ entity: 'task', record: id });
 
-type Props = { page: CompanyPage; onTab: (key: string) => void; onAllDetails: (opener: HTMLElement) => void };
+export type OverviewPage = Pick<CompanyPage, 'company' | 'can' | 'details' | 'highlights' | 'nextTask' | 'activity' | 'related' | 'hasEmail'>;
+
+type Props = { page: OverviewPage; onTab: (key: string) => void; onAllDetails?: (opener: HTMLElement) => void };
 
 export function Overview({ page, onTab, onAllDetails }: Props) {
     const { nextTask, activity, related, hasEmail } = page;
@@ -134,9 +136,11 @@ function Highlights({ page, onAllDetails }: Pick<Props, 'page' | 'onAllDetails'>
                     ))}
                 </div>
             </div>
-            <button type="button" className="fi-phone-details-link" aria-haspopup="dialog" onClick={(event) => onAllDetails(event.currentTarget)}>
-                {t(can.update ? 'record.phone.all_details' : 'record.phone.read_details')}
-            </button>
+            {onAllDetails && (
+                <button type="button" className="fi-phone-details-link" aria-haspopup="dialog" onClick={(event) => onAllDetails(event.currentTarget)}>
+                    {t(can.update ? 'record.phone.all_details' : 'record.phone.read_details')}
+                </button>
+            )}
         </Section>
     );
 }

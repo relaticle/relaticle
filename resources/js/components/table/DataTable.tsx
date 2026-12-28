@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { openAutofill } from '../../lib/autofill';
 import { focusSoon, useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
-import { useWindowEvent } from '../../lib/window-event';
 import { AutofillSettings } from '../autofill/AutofillSettings';
+import { RecordPreview, type Previewed } from '../record/RecordPreview';
 import { Button } from '../ui';
 import { AddColumn } from './AddColumn';
 import { BodyRow } from './BodyRow';
@@ -39,17 +39,20 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
     const [settings, setSettings] = useState<OpenColumn | null>(null);
     const { state, shown, sorts, columns } = table;
     const { rows, icon, urls, can, bulk, limits } = table.page;
-    const [previewed, setPreviewed] = useState<string | null>(null);
+    const [previewed, setPreviewed] = useState<Previewed | null>(null);
     const isSelectable = bulk.length > 0;
     const selectionWidth = isSelectable ? SELECTION_WIDTH : 0;
 
-    useWindowEvent<string | null>('company-previewed', (id) => {
-        if (previewed && !id) {
-            table.read();
-        }
+    const closePreview = (isLeaving: boolean) => {
+        const opener = document.querySelector<HTMLElement>('.fi-record-previewing .fi-record-preview-trigger');
 
-        setPreviewed(id);
-    });
+        setPreviewed(null);
+        table.read();
+
+        if (!isLeaving) {
+            requestAnimationFrame(() => opener?.focus());
+        }
+    };
 
     const widthOf = (column: Column) => (resizing?.name === column.name ? resizing.width : (state.widths[column.name] ?? column.width));
     const pinned = useMemo(() => shown.filter((column) => state.pinned.includes(column.name)).map((column) => column.name), [shown, state.pinned]);
@@ -205,7 +208,8 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
                                         palettes={rows.palettes}
                                         linksUrl={`${urls.list}/table`}
                                         position={(rows.page - 1) * state.perPage + index}
-                                        isPreviewed={previewed === row.id}
+                                        isPreviewed={previewed?.id === row.id}
+                                        onPreview={setPreviewed}
                                         isTicked={selection.has(row.id)}
                                         onTick={isSelectable ? selection.toggle : undefined}
                                     />
@@ -283,6 +287,7 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
                     onClose={() => setMenu(null)}
                 />
             )}
+            {previewed && <RecordPreview shown={previewed} listUrl={urls.list} icon={icon} onMove={setPreviewed} onClose={closePreview} />}
             {settings && settingsColumn?.attribute && (
                 <AutofillSettings
                     url={`${urls.list}/autofill/${settingsColumn.attribute}/settings`}

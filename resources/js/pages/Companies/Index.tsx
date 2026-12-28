@@ -20,6 +20,7 @@ import { BUILT_IN, ViewSwitcher } from '../../components/table/ViewSwitcher';
 import { Button, MenuButton, MenuItem } from '../../components/ui';
 import { openExport } from '../../lib/export';
 import { openForm } from '../../lib/record-form';
+import { tellRelatedChanged } from '../../lib/related';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 
@@ -34,6 +35,10 @@ export default function Index() {
     const selection = useSelection(table.page.rows?.data.map((row) => row.id) ?? [], JSON.stringify([rules.map(({ field, condition, value }) => [field, condition, value]), deleted]));
     const view = table.page.views.entries.find((entry) => entry.key === (table.page.views.active ?? BUILT_IN));
     const create = () => openForm({ entity: 'company' });
+    const readAll = () => {
+        table.read();
+        tellRelatedChanged();
+    };
 
     // The "+" of the phone's tab bar links here with `?action=create`.
     useEffect(() => {
@@ -139,8 +144,8 @@ export default function Index() {
             <Questions />
             {table.page.attributeTypes.length > 0 && <NewAttribute table={table} />}
             {can.export && <ExportDialog url={urls.list} />}
-            <AutofillDialog url={urls.list} onStarted={() => table.read()} />
-            <RecordForm url={urls.list} onSaved={() => table.read()} />
+            <AutofillDialog url={urls.list} onStarted={readAll} />
+            <RecordForm url={urls.list} onSaved={readAll} />
             {labelling && (
                 <LabelDialog
                     table={table}

@@ -27,6 +27,7 @@ use App\Services\Records\RecordActivity;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\IconPath;
 use App\Support\RecentRecords;
+use App\Support\Words;
 use Filament\Resources\RelationManagers\RelationManager;
 use Laravel\Pennant\Feature;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
@@ -57,6 +58,7 @@ final readonly class CompanyRecordProps
         private RelatedTables $relatedTables,
         private RecentRecords $recent,
         private ComposeRecordRecipientResolver $recipients,
+        private CompaniesTableProps $tableProps,
     ) {}
 
     /**
@@ -234,9 +236,35 @@ final readonly class CompanyRecordProps
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function words(): array
+    {
+        return [
+            'record' => Words::of('filament/record-page'),
+            'favorites' => Words::of('favorites.actions'),
+            'communication' => __('filament/communication-intelligence.heading'),
+            'autofill' => Words::of('enrichment::enrichment.autofill'),
+            'confidence' => Words::of('custom-attributes::custom-attributes.confidence'),
+            'phone' => Words::of('filament/panel.phone'),
+            'views' => Words::of('filament/panel.tables.views'),
+            'bulk_bar' => Words::of('filament/panel.tables.bulk_bar'),
+            'load_failed' => Words::of('filament/panel.tables.load_failed'),
+            'emails' => Words::of('filament/pages/email-inbox'),
+            'record_emails' => Words::of('filament/pages/record-emails'),
+            'access_requests' => Words::of('filament/pages/email-access-requests.actions'),
+            'mailbox' => Words::of('filament/pages/email-accounts.not_connected.record'),
+            'composer' => Words::of('filament/emails/composer.actions'),
+            'meeting' => Words::of('filament/resources/meeting'),
+            'meetings' => Words::of('filament/relation-managers/meetings'),
+            'ui' => [...$this->tableProps->interfaceStrings(), ...$this->interfaceStrings()],
+        ];
+    }
+
+    /**
      * @return array<string, string>
      */
-    public function interfaceStrings(): array
+    private function interfaceStrings(): array
     {
         return ['records' => CompanyResource::getTitleCasePluralModelLabel(), ...array_map(trans()->string(...), [
             'name' => 'filament/panel.tables.views.name',

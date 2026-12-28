@@ -11,6 +11,7 @@ use App\Http\Controllers\CompanyExportController;
 use App\Http\Controllers\CompanyFavoriteController;
 use App\Http\Controllers\CompanyFilterOptionController;
 use App\Http\Controllers\CompanyLinkController;
+use App\Http\Controllers\CompanyPreviewController;
 use App\Http\Controllers\CompanyRecordAutofillController;
 use App\Http\Controllers\CompanyRecordsController;
 use App\Http\Controllers\CompanyRelatedRecordsController;
@@ -42,6 +43,7 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
 ]))->group(function (): void {
     Route::put('table', [CompanyTableController::class, 'update'])->name('update');
     Route::get('table/options', [CompanyFilterOptionController::class, 'index'])->name('options');
+    Route::get('table/{company}/preview', [CompanyPreviewController::class, 'show'])->name('preview');
     Route::get('table/{company}/links/{attribute}', [CompanyLinkController::class, 'index'])->name('links');
     Route::put('views/order', [CompanyViewOrderController::class, 'update'])->name('views.order');
     Route::post('views', [CompanyViewController::class, 'store'])->name('views.store');

@@ -62,6 +62,28 @@ final readonly class CompanyTableQuery
     }
 
     /**
+     * @return array{position: int, previous: string|null, next: string|null, total: int}|null
+     */
+    public function place(User $user, Workspace $workspace, CompanyTableRows $rows, string $id, int $position): ?array
+    {
+        $query = $this->for($user, $workspace, $rows)->toBase();
+        $ids = static fn (int $offset, int $limit): array => array_values($query->clone()->offset($offset)->limit($limit)->pluck('companies.id')->all());
+
+        $around = static function (int $position) use ($ids, $id): ?array {
+            $start = max($position - 1, 0);
+            $near = $ids($start, 3);
+            $at = $position - $start;
+
+            return ($near[$at] ?? null) === $id ? ['position' => $position, 'previous' => $near[$at - 1] ?? null, 'next' => $near[$at + 1] ?? null] : null;
+        };
+
+        $first = ($rows->page - 1) * $rows->perPage;
+        $place = $around($position) ?? $around($first + (int) array_search($id, $ids($first, $rows->perPage), true));
+
+        return $place === null ? null : [...$place, 'total' => $query->getCountForPagination()];
+    }
+
+    /**
      * @param  Builder<Model>  $query
      * @param  'asc'|'desc'  $direction
      */

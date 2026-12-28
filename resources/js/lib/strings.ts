@@ -1,11 +1,16 @@
 import { usePage } from '@inertiajs/react';
-import { useCallback } from 'react';
+import { createContext, useCallback, useContext } from 'react';
 
-type Strings = { [key: string]: string | Strings };
+export type Strings = { [key: string]: string | Strings };
 export type Translate = (key: string, replace?: Record<string, string | number>) => string;
 
+// The words of a part that brings its own, such as a record over the list.
+export const OwnStrings = createContext<Strings | null>(null);
+
 export function useStrings(): Translate {
-    const { strings } = usePage<{ strings: Strings }>().props;
+    const own = useContext(OwnStrings);
+    const { strings: shared } = usePage<{ strings: Strings }>().props;
+    const strings = own ?? shared;
 
     return useCallback(
         (key, replace = {}) => {
