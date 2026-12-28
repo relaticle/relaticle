@@ -29,7 +29,7 @@
             extras.forEach((button) => button.hidden = false);
             this.folded = [];
             for (const button of extras) {
-                if ((@js($progress) && ! window.phoneScreen.matches) || buttons.offsetHeight <= buttons.firstElementChild.offsetHeight) break;
+                if (buttons.offsetHeight <= buttons.firstElementChild.offsetHeight) break;
                 button.hidden = true;
                 this.folded.push(button.dataset.fold);
             }

@@ -30,7 +30,11 @@
 
     /* The state of one run: why it waits, the decision, then its actions. Each part spans the card. */
     .sequence-now {
-        @apply divide-y divide-gray-100 overflow-hidden dark:divide-white/10;
+        @apply overflow-hidden;
+
+        & > * + * {
+            @apply border-t border-gray-100 dark:border-white/10;
+        }
     }
 
     .sequence-now > .fi-callout {
@@ -65,7 +69,7 @@
         @apply pointer-coarse:min-h-11;
     }
 
-    :is([data-enrollment], [data-sequence-settings], [data-step-form], [data-change-runs]) :is(.fi-input, .fi-select-input) {
+    :is([data-enrollment], [data-sequence-settings], [data-step-form], [data-change-runs], [data-message-editor]) :is(.fi-input, .fi-select-input) {
         @apply pointer-coarse:py-2.5;
     }
 
@@ -100,7 +104,21 @@
         }
     }
 
-    .sequence-now-actions:not(:has([role='group'], [role='status'], p[role='alert']:not([x-show]))) {
+    /* The decision about an email and the actions of its run share one row. A form that opens takes it alone. */
+    .sequence-now-actions {
+        @apply flex flex-wrap items-start gap-2 p-4 has-data-menu-alone:not-has-data-message-decision:py-2;
+
+        & > [data-step-controls] {
+            @apply grow max-sm:basis-full;
+        }
+
+        &:has(> [data-step-controls] [data-step-form].flex) > :is([data-message-decision], [data-decision-hint]),
+        &:has(> [data-message-decision] [data-step-form].flex) > [data-step-controls] {
+            @apply hidden!;
+        }
+    }
+
+    .sequence-now-actions:not(:has([role='group'], [role='status'], [data-decision-hint], p[role='alert']:not([x-show]))) {
         @apply hidden;
     }
 
@@ -282,7 +300,7 @@
 
     /* The phone tab bar covers the end of the page, so a field in focus stops above it. */
     [data-sequence-editor] :is(button, input, select, textarea, a, summary, article, form, [data-sequence-field], [data-variable-fallback]),
-    [data-step-controls] [data-step-form] {
+    [data-step-form] {
         scroll-margin-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1rem);
     }
 

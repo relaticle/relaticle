@@ -110,6 +110,24 @@ it('shows a member the message without the unsubscribe address of its recipient'
     ($this->recipients)($enrollment)->assertSeeHtml('data-approve-message')->assertSee('Unsubscribe from these emails')->assertDontSeeHtml($link[1]);
 });
 
+it('says when a message leaves, with a time only while that time is ahead', function (): void {
+    $enrollment = ($this->ready)('draft');
+    ($this->due)();
+    ($this->recipients)($enrollment)->assertSee('Soon after you approve')->assertDontSeeHtml('data-run-next');
+
+    $this->travelTo('2027-01-04 20:00:00');
+    ($this->recipients)($enrollment)->assertSee('After you approve, on or after Tue Jan 5, 2027 09:00 (UTC)');
+
+    ($this->covered)();
+    ($this->approve)($enrollment)->assertHasNoErrors();
+    ($this->recipients)($enrollment)->assertSeeHtml('data-delivery-wait="pace"')->assertDontSeeHtml('data-run-next');
+
+    $this->travelTo('2027-01-05 09:00:00');
+    ($this->covered)();
+    ($this->due)();
+    ($this->recipients)($enrollment)->assertSee('Soon, with the next send of the mailbox');
+});
+
 it('approves only for the sender and only the revision that was shown', function (): void {
     $enrollment = ($this->ready)('draft');
     ($this->due)();
@@ -118,7 +136,7 @@ it('approves only for the sender and only the revision that was shown', function
     $message = ($this->message)($enrollment);
 
     ($this->as)($teammate);
-    ($this->recipients)($enrollment)->assertDontSeeHtml('data-approve-message')->assertSee(__('sequences::delivery.review_owner', ['name' => 'Olivia Owner']))
+    ($this->recipients)($enrollment)->assertDontSeeHtml('data-approve-message')->assertDontSeeHtml('data-message-schedule')->assertSee(__('sequences::delivery.review_owner', ['name' => 'Olivia Owner']))
         ->call('approve', $enrollment->id, $message['id'], $message['revision'])->assertForbidden();
     ($this->as)($this->owner);
     ($this->approve)($enrollment, str_repeat('0', 64))->assertHasErrors('message');
@@ -156,7 +174,8 @@ it('forgets a refused approval, so the same text needs a fresh approval after a 
     $stored = DB::table('sequence_messages')->sole();
     expect([$stored->state, $stored->approved_at, $stored->approved_by])->toBe(['review', null, null])
         ->and(($this->state)($enrollment)[0])->toBe('review_needed');
-    ($this->recipients)($enrollment)->assertSeeHtml('data-held-step')->assertDontSeeHtml('data-approve-message')->assertDontSeeHtml('data-approve-owner');
+    ($this->recipients)($enrollment)->assertSeeHtml('data-held-step')->assertDontSeeHtml('data-approve-message')->assertDontSeeHtml('data-approve-owner')
+        ->assertSee(__('sequences::delivery.held_hint'));
 
     $this->renewal->update(['custom_attributes' => ['amount' => 100]]);
     $hold = Enrollment::query()->with('run')->findOrFail($enrollment->id)->heldStep();

@@ -69,7 +69,10 @@ it('shows the exact message to its sender and queues it by keyboard with focus k
         ->assertSeeIn('[data-message-review]', 'olivia@acme.test')->assertSeeIn('[data-message-review]', 'lee@northwind.test')
         ->assertSeeIn('[data-message-review]', 'Your renewal offer')->assertSeeIn('[data-message-review]', 'Hello, the offer is attached.')
         ->assertSeeIn('[data-message-review]', 'Unsubscribe')
-        ->assertSeeIn('[data-message-review]', 'Mon Jan 4, 2027');
+        ->assertSeeIn('[data-message-schedule]', 'Soon after you approve')
+        ->keys('[data-outcome=skipped]', 'Enter')->assertVisible('[data-confirm-step]')->assertMissing('[data-approve-message]')->assertMissing('[data-edit-message]')
+        ->keys('[data-confirm-step]', 'Escape')->assertVisible('[data-approve-message]')
+        ->assertScript('document.activeElement === document.querySelector("[data-outcome=skipped]")', true);
     expect(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(0);
 
     $page->keys('[data-approve-message]', 'Enter')
@@ -111,9 +114,9 @@ it('edits a waiting email by keyboard and approves the words the sender wrote', 
         ->assertSeeIn('[data-outcome=skipped]', 'Skip step')->keys('[data-edit-message]', 'Enter')
         ->assertVisible($body)->assertScript($focused($body), true)
         ->assertSeeIn($body, 'Hello, the offer is attached.')->assertDontSeeIn($body, 'Unsubscribe')
-        ->assertSeeIn('[data-message-ending]', 'Unsubscribe')->assertMissing('[data-approve-message]')
+        ->assertSeeIn('[data-message-ending]', 'Unsubscribe')->assertMissing('[data-approve-message]')->assertMissing('[data-outcome=skipped]')
         ->keys('[data-cancel-edit]', 'Enter')
-        ->assertMissing('[data-message-editor]')->assertScript($focused('[data-edit-message]'), true)
+        ->assertMissing('[data-message-editor]')->assertVisible('[data-outcome=skipped]')->assertScript($focused('[data-edit-message]'), true)
         ->keys('[data-edit-message]', 'Enter')->assertVisible($body)->assertScript($focused($body), true)
         ->typeSlowly($body, ' Call me {{any time}}.', 5)->keys($body, 'Escape')->assertVisible($body)
         ->keys('[data-save-edit]', 'Enter')->assertSeeIn('[data-edit-error]', 'The recipient would read')

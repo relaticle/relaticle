@@ -8,6 +8,9 @@
     $place = array_search($progress['currentStep'], array_column($progress['steps'], 'id'), true);
     $now = $place === false || $active->ended_at || $progress['state'] === 'pending' ? null : $progress['steps'][$place];
     $planned = $now ? $progress['dates'][$now->id]->planned_at->setTimezone($zone) : null;
+    $mail = $progress['message'];
+    $waits = $progress['wait'] && ($mail || ! in_array($progress['wait'], [SequenceMessage::APPROVAL, SequenceMessage::OUTBOX], true));
+    $writing = $mail && $mail['canApprove'] && $editing === $mail['id'];
     $explained = $progress['match'] || $progress['hold'] || $progress['change'] || $progress['automation'] || $progress['state'] === 'failed';
 @endphp
 
@@ -39,7 +42,7 @@
             @if ($progress['cause'] && ! $explained)
                 <p data-run-cause class="mt-1 text-gray-600 wrap-anywhere dark:text-gray-300">{{ $progress['cause'] }}</p>
             @endif
-            @if ($progress['next'] && ! $explained)
+            @if ($progress['next'] && ! $explained && ! $waits)
                 <p data-run-next class="mt-1 text-gray-600 wrap-anywhere dark:text-gray-300">{{ $progress['next'] }}</p>
             @endif
         </div>
@@ -111,8 +114,8 @@
                                     <dt class="chat-field-label whitespace-normal" title="{{ $change['label'] }}">{{ $change['label'] }}</dt>
                                     <dd class="chat-field-value flex flex-wrap items-center gap-x-2 gap-y-1">
                                         <span><span class="text-xs">{{ __('sequences::variables.approved') }}</span> <span data-approved class="font-medium">{{ $change['approved'] ?? __('sequences::variables.empty') }}</span></span>
-                                        <x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0" />
-                                        <span><span class="text-xs">{{ __('sequences::variables.now') }}</span> <span data-current class="font-semibold">{{ $change['current'] ?? __('sequences::variables.empty') }}</span></span>
+                                        <span class="inline-flex min-w-0 items-center gap-2"><x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0" />
+                                            <span><span class="text-xs">{{ __('sequences::variables.now') }}</span> <span data-current class="font-semibold">{{ $change['current'] ?? __('sequences::variables.empty') }}</span></span></span>
                                     </dd>
                                 </div>
                             @endforeach
@@ -190,14 +193,15 @@
             </x-slot>
         </x-filament::callout>
     @endif
-    @if ($progress['message'])
-        @include('sequences::components.message-review', ['mail' => $progress['message'], 'enrollment' => $active])
+    @if ($mail)
+        @include('sequences::components.message-review', ['enrollment' => $active, 'editing' => $writing])
     @endif
-    @if ($now && ! $progress['message'] && trim(strip_tags($current = view('sequences::components.run-step-text', ['step' => $now, 'notes' => false, 'progress' => $progress, 'zone' => $zone])->render())))
+    @if ($now && ! $mail && trim(strip_tags($current = view('sequences::components.run-step-text', ['step' => $now, 'notes' => false, 'progress' => $progress, 'zone' => $zone])->render())))
         <div class="p-4">{!! $current !!}</div>
     @endif
     @unless (in_array($progress['state'], ['pending', 'dismissed'], true))
-        <div class="sequence-now-actions p-4 has-data-menu-alone:py-2">
+        <div class="sequence-now-actions" @if ($writing) hidden @endif>
+            @includeWhen($mail && ! $writing, 'sequences::components.message-decision', ['enrollment' => $active])
             <livewire:sequences.step-controls :enrollment-id="$active->id" :progress="true" :key="'progress-'.$active->id.'-'.$progress['events']->count()" />
         </div>
     @endunless

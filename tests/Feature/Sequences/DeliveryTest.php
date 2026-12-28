@@ -276,7 +276,8 @@ it('lets the owner mark an uncertain message as sent and plans the next step fro
     $this->workspace->users()->attach($teammate, ['role' => 'admin']);
     $id = ($this->message)($enrollment)['id'];
     ($this->as)($teammate);
-    ($this->recipients)($enrollment)->assertDontSeeHtml('data-mark-sent')->call('settle', $enrollment->id, $id, 'sent', '2027-01-05T11:30')->assertForbidden();
+    ($this->recipients)($enrollment)->assertDontSeeHtml('data-mark-sent')->assertSee('Only Olivia Owner, who sends this email, can decide this.')
+        ->call('settle', $enrollment->id, $id, 'sent', '2027-01-05T11:30')->assertForbidden();
     ($this->as)($this->owner);
     ($this->settle)($enrollment, 'sent', '2027-01-07T11:30')->assertHasErrors('message');
     expect(($this->state)($enrollment))->toBe(['automation_held', 'uncertain', 'uncertain']);
