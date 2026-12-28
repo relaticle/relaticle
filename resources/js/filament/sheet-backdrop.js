@@ -13,8 +13,14 @@ const openSheet = () => {
     )
 }
 
-// data-sheet names the method that closes a field's own picker. Filament's select has none to call, only its button.
+// data-sheet names the method that closes a field's own picker. A React sheet hears an event. Filament's select has none to call, only its button.
 const closeSheet = (sheet) => {
+    if (sheet.dataset.sheet === 'react') {
+        sheet.dispatchEvent(new CustomEvent('sheet-close'))
+
+        return
+    }
+
     if (sheet.dataset.sheet !== 'select') {
         window.Alpine.$data(sheet)[sheet.dataset.sheet || 'close']()
 

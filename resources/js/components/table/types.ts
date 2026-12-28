@@ -1,0 +1,93 @@
+export type Direction = 'asc' | 'desc';
+export type Sort = { column: string; direction: Direction };
+
+export type ColumnAction = { name: string; label: string };
+
+export type Column = {
+    name: string;
+    label: string;
+    original: string;
+    icon: string;
+    kind: 'title' | 'member' | 'text' | 'amount' | 'date' | 'date_time' | 'ago' | 'checkbox' | 'badges' | 'links' | 'rich_text' | 'color' | 'records';
+    sortable: boolean;
+    hideable: boolean;
+    shown: boolean;
+    width: number;
+    attribute: string | null;
+    enriched: string | null;
+    autofill: string | null;
+    settings: ColumnAction | null;
+    run: ColumnAction | null;
+};
+
+export type Option = { id: string; label: string; color?: string | null; image?: string | null; icon?: string | null; circular?: boolean };
+export type Condition = { value: string; label: string; takesValue: boolean; shape: 'none' | 'text' | 'list' | 'period' | 'unit' };
+export type Field = { key: string; label: string; icon: string; kind: string; options: Option[]; conditions: Condition[] };
+export type Period = { amount?: number | string; unit: string };
+export type RuleValue = string | number | string[] | Period | null;
+export type Rule = { field: string; condition: string; value?: RuleValue; display?: string; labels?: Option[] };
+export type PeriodUnit = { value: string; label: string; singular: string; thisPeriod: string; max: number };
+export type DeletedMode = 'included' | 'only' | null;
+
+export type TableState = {
+    columns: Column[];
+    sort: string | null;
+    rules: Rule[];
+    deleted: DeletedMode;
+    perPage: number;
+    widths: Record<string, number>;
+    labels: Record<string, string>;
+    pinned: string[];
+};
+
+export type LinkValue = { href: string; label: string; copy: string; external: boolean };
+export type RecordValue = { id: string; name: string; avatarUrl: string | null; avatarShape: string; icon: string | null; url: string | null; provenance: string | null };
+
+export type Cell = {
+    text?: string;
+    title?: string;
+    image?: string;
+    checked?: boolean;
+    badges?: { label: string; color: string | null }[];
+    links?: LinkValue[];
+    records?: RecordValue[];
+    more?: number;
+    color?: string;
+    phone?: string;
+    marks?: Record<string, string>;
+    /** What to say while a value is on its way. */
+    pending?: string;
+};
+
+export type Row = { id: string; url: string; deleted: boolean; cells: Record<string, Cell> };
+export type Palettes = Record<string, Record<string, string>>;
+export type Rows = { data: Row[]; palettes: Palettes; total: number; overview: string; page: number; lastPage: number; pages: string[] };
+export type BulkAction = { name: 'massSend' | 'autofillSelected' | 'export' | 'restore' | 'delete' | 'forceDelete'; label: string };
+export type AttributeType = { type: string; label: string; icon: string };
+export type ViewEntry = { key: string; label: string; created: string | null };
+
+export type CompaniesPage = {
+    table: TableState;
+    fields: Field[];
+    views: { active: string | null; entries: ViewEntry[] };
+    rows?: Rows;
+    periodUnits: PeriodUnit[];
+    icon: string;
+    viewerId: string;
+    can: { create: boolean; import: boolean; export: boolean; manageAttributes: boolean };
+    bulk: BulkAction[];
+    attributeTypes: AttributeType[];
+    urls: { list: string; import: string; editAttribute: string; sortHelp: string; back: string };
+};
+
+export const parseSorts = (sort: string | null): Sort[] =>
+    (sort ?? '')
+        .split(',')
+        .filter(Boolean)
+        .map((part) => {
+            const at = part.lastIndexOf(':');
+
+            return { column: part.slice(0, at), direction: part.slice(at + 1) as Direction };
+        });
+
+export const formatSorts = (sorts: Sort[]): string | null => sorts.map((sort) => `${sort.column}:${sort.direction}`).join(',') || null;

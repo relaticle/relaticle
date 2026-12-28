@@ -1,20 +1,170 @@
 import { Head } from '@inertiajs/react';
+import { ArrowUpDown, Download, Plus, SlidersHorizontal, Upload } from 'lucide-react';
+import { useState } from 'react';
+import { Dialog, TextField } from '../../components/Dialog';
 import { PageHeading } from '../../components/PageHeading';
+import { Popover } from '../../components/Popover';
+import { LABEL_MAX_LENGTH } from '../../components/table/columns';
+import { DataTable } from '../../components/table/DataTable';
+import { FilterBar } from '../../components/table/FilterBar';
+import { usePanels } from '../../components/table/open-panel';
+import type { Column } from '../../components/table/types';
+import { useCompaniesTable, type CompaniesTable } from '../../components/table/useCompaniesTable';
+import { ViewSettings } from '../../components/table/ViewSettings';
+import { useSelection } from '../../components/table/useSelection';
+import { BUILT_IN, ViewSwitcher } from '../../components/table/ViewSwitcher';
+import { Button, MenuButton, MenuItem } from '../../components/ui';
+import { openDialog } from '../../lib/dialogs';
+import { focusSoon } from '../../lib/screen';
+import { useStrings } from '../../lib/strings';
 
-type Company = { id: string; name: string };
-type Paginated<Row> = { data: Row[]; meta: { total: number; current_page: number; last_page: number; per_page: number } };
+export default function Index() {
+    const t = useStrings();
+    const table = useCompaniesTable();
+    const panels = usePanels();
+    const [labelling, setLabelling] = useState<{ column: Column; returnTo: string } | null>(null);
+    const { can, urls } = table.page;
+    const heading = t('company.navigation_label');
+    const { rules, deleted } = table.state;
+    const selection = useSelection(table.page.rows?.data.map((row) => row.id) ?? [], JSON.stringify([rules.map(({ field, condition, value }) => [field, condition, value]), deleted]));
+    const view = table.page.views.entries.find((entry) => entry.key === (table.page.views.active ?? BUILT_IN));
+    const create = () => openDialog('create');
+    const onLabel = (column: Column, returnTo: string) => setLabelling({ column, returnTo });
 
-export default function Index({ companies }: { companies: Paginated<Company> }) {
+    return (
+        <div className="fi-page fi-resource-list-records-page fi-resource-companies">
+            <Head title={heading} />
+            <PageHeading
+                icon={table.page.icon}
+                backUrl={urls.back}
+                view={{ name: view?.label ?? '', label: t('views.switch', { name: view?.label ?? '' }), onOpen: () => panels.show('views') }}
+                end={<PhoneActions onTools={panels.openTools} onCreate={can.create ? create : undefined} />}
+                selection={
+                    <>
+                        <button type="button" className="fi-phone-text-btn" onClick={selection.stopOnPhone}>
+                            {t('phone.cancel')}
+                        </button>
+                        <span aria-live="polite">{t('ui.select')}</span>
+                        <button type="button" className="fi-phone-text-btn" onClick={selection.togglePage}>
+                            {t('phone.select_page')}
+                        </button>
+                    </>
+                }
+            >
+                {heading}
+            </PageHeading>
+            <span className="fi-ta-fill-screen" />
+            <div className="fi-page-header-main-ctn">
+                <header className="fi-header">
+                    <div>
+                        <div className="fi-view-controls">
+                            <ViewSwitcher table={table} isOpen={panels.isOpen('views')} onToggle={() => panels.toggle('views')} onClose={() => panels.close('views')} />
+                            <ViewSettings
+                                table={table}
+                                isOpen={panels.isOpen('settings')}
+                                onToggle={() => panels.toggle('settings')}
+                                onClose={() => panels.close('settings')}
+                                onBack={panels.backToTools}
+                                onLabel={onLabel}
+                            />
+                        </div>
+                    </div>
+                    <div className="fi-header-actions-ctn">
+                        <div className="fi-ac fi-align-start">
+                            {(can.import || can.export) && (
+                                <div>
+                                    <MenuButton icon={ArrowUpDown} isOpen={panels.isOpen('transfer')} aria-label={t('company.pages.list.actions.import_export.label')} onClick={() => panels.toggle('transfer')}>
+                                        {t('company.pages.list.actions.import_export.label')}
+                                    </MenuButton>
+                                    {panels.isOpen('transfer') && (
+                                        <Popover title={t('company.pages.list.actions.import_export.label')} role="menu" gap={8} align="end" className="fi-dropdown-panel" onClose={() => panels.close('transfer')} onBack={panels.backToTools}>
+                                            <div className="fi-dropdown-list">
+                                                {can.import && (
+                                                    <MenuItem icon={Upload} onClick={() => window.location.assign(urls.import)}>
+                                                        {t('company.pages.list.actions.import.label')}
+                                                    </MenuItem>
+                                                )}
+                                                {can.export && (
+                                                    <MenuItem
+                                                        icon={Download}
+                                                        onClick={() => {
+                                                            panels.close('transfer');
+                                                            openDialog('export');
+                                                        }}
+                                                    >
+                                                        {t('company.pages.list.actions.export.label')}
+                                                    </MenuItem>
+                                                )}
+                                            </div>
+                                        </Popover>
+                                    )}
+                                </div>
+                            )}
+                            {can.create && (
+                                <Button tone="primary" icon={Plus} onClick={create}>
+                                    {t('ui.create')}
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                </header>
+                <div className="fi-page-main">
+                    <div className="fi-page-content">
+                        <DataTable
+                            table={table}
+                            selection={selection}
+                            toolbar={<FilterBar table={table} panels={panels} onSelect={table.page.bulk.length > 0 ? selection.startOnPhone : undefined} />}
+                            onLabel={onLabel}
+                        />
+                    </div>
+                </div>
+            </div>
+            {labelling && (
+                <LabelDialog
+                    table={table}
+                    column={labelling.column}
+                    onClose={() => {
+                        setLabelling(null);
+                        focusSoon(labelling.returnTo);
+                    }}
+                />
+            )}
+        </div>
+    );
+}
+
+function LabelDialog({ table, column, onClose }: { table: CompaniesTable; column: Column; onClose: () => void }) {
+    const t = useStrings();
+    const [label, setLabel] = useState(column.label);
+
+    return (
+        <Dialog
+            heading={t('column_menu.edit_label')}
+            submit={t('column_menu.save_label')}
+            onSubmit={() => {
+                table.columns.label(column.name, label);
+                onClose();
+            }}
+            onClose={onClose}
+        >
+            <TextField label={t('column_menu.label')} hint={t('column_menu.label_hint')} value={label} onChange={setLabel} maxLength={LABEL_MAX_LENGTH} />
+        </Dialog>
+    );
+}
+
+function PhoneActions({ onTools, onCreate }: { onTools: () => void; onCreate?: () => void }) {
+    const t = useStrings();
+
     return (
         <>
-            <Head title="Companies" />
-            <PageHeading>Companies</PageHeading>
-            <p>{companies.meta.total} companies</p>
-            <ul>
-                {companies.data.map((company) => (
-                    <li key={company.id}>{company.name}</li>
-                ))}
-            </ul>
+            <button type="button" data-phone-tools aria-haspopup="dialog" aria-label={t('phone.tools')} className="fi-phone-bar-btn" onClick={onTools}>
+                <SlidersHorizontal className="fi-icon fi-size-md" />
+            </button>
+            {onCreate && (
+                <button type="button" aria-label={t('ui.create')} className="fi-phone-bar-btn" onClick={onCreate}>
+                    <Plus className="fi-icon fi-size-md" />
+                </button>
+            )}
         </>
     );
 }

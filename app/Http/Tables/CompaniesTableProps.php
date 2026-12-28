@@ -1,0 +1,221 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Tables;
+
+use App\Data\OpenedTable;
+use App\Data\TableColumn;
+use App\Enums\CustomAttributeType;
+use App\Enums\FilterCondition;
+use App\Enums\PeriodUnit;
+use App\Enums\WorkspaceCapability;
+use App\Filament\Resources\CompanyResource;
+use App\Filament\Tables\FilterBar\FilterField;
+use App\Filament\Tables\FilterBar\FilterFieldCatalog;
+use App\Filament\Tables\FilterBar\FilterRuleDisplay;
+use App\Filament\Tables\FilterBar\FilterRules;
+use App\Models\Company;
+use App\Models\CustomAttribute;
+use App\Models\SavedView;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\CustomAttributeDefinitionValidator;
+use App\Support\IconPath;
+use Illuminate\Support\Str;
+use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\Data\ValueAction;
+use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
+use Relaticle\Enrichment\Filament\AutofillActions;
+use RuntimeException;
+
+final readonly class CompaniesTableProps
+{
+    public function __construct(private CompaniesTable $table) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function table(User $user, Workspace $workspace, OpenedTable $opened): array
+    {
+        $state = $opened->state;
+        $rules = $state->filters['conditions']['rules'];
+        $described = FilterRuleDisplay::describe($rules, $this->table->catalog($user, $workspace, $state->labels), $user);
+
+        return [
+            'columns' => array_map(fn (array $item): array => $this->column($item['column'], $item['shown'], $state->labels), $opened->columns),
+            'sort' => $state->sort,
+            'rules' => array_map(static fn (array $rule, array $described): array => [...$rule, ...$described], $rules, $described),
+            'deleted' => FilterRules::deletedMode($state->filters['trashed']['value']),
+            'perPage' => $state->perPage,
+            'widths' => (object) $state->widths,
+            'labels' => (object) $state->labels,
+            'pinned' => $state->pinned,
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function fields(User $user, Workspace $workspace, OpenedTable $opened): array
+    {
+        return array_values(array_map(fn (FilterField $field): array => [
+            'key' => $field->key,
+            'label' => $field->label,
+            'icon' => $this->iconPath($field->icon),
+            'kind' => $field->kind->value,
+            'options' => $field->offeredOptions($user),
+            'conditions' => array_map(static fn (FilterCondition $condition): array => [
+                'value' => $condition->value,
+                'label' => $condition->label(),
+                'takesValue' => $condition->takesValue(),
+                'shape' => $condition->valueShape($field->kind),
+            ], $field->conditions()),
+        ], $this->table->catalog($user, $workspace, $opened->state->labels)));
+    }
+
+    /**
+     * @return list<array{value: string, label: string, singular: string, thisPeriod: string, max: int}>
+     */
+    public function periodUnits(): array
+    {
+        return array_map(static fn (PeriodUnit $unit): array => [
+            'value' => $unit->value,
+            'label' => __("filament/panel.tables.filters.units.{$unit->value}"),
+            'singular' => __("filament/panel.tables.filters.this_unit.{$unit->value}"),
+            'thisPeriod' => __("filament/panel.tables.filters.this_period.{$unit->value}"),
+            'max' => $unit->maxAmount(),
+        ], PeriodUnit::cases());
+    }
+
+    /**
+     * The bulk actions the member may use, in the order of the bar.
+     *
+     * @return list<array{name: string, label: string}>
+     */
+    public function bulkActions(User $user): array
+    {
+        $actions = [
+            ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label'), 'allowed' => MassSendBulkAction::forCompanies()->isVisible()],
+            ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run'), 'allowed' => AutofillActions::selected(Company::class)->isVisible()],
+            ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => CompanyResource::getPluralModelLabel()]), 'allowed' => $user->can('exportAny', Company::class)],
+            ['name' => 'restore', 'label' => __('filament-actions::restore.multiple.label'), 'allowed' => $user->can('restoreAny', Company::class)],
+            ['name' => 'delete', 'label' => __('filament-actions::delete.multiple.label'), 'allowed' => $user->can('deleteAny', Company::class)],
+            ['name' => 'forceDelete', 'label' => __('filament-actions::force-delete.multiple.label'), 'allowed' => $user->can('forceDeleteAny', Company::class)],
+        ];
+
+        return array_values(array_map(
+            static fn (array $action): array => ['name' => $action['name'], 'label' => $action['label']],
+            array_filter($actions, static fn (array $action): bool => $action['allowed']),
+        ));
+    }
+
+    /**
+     * The attribute types a member who manages attributes can add to the table.
+     *
+     * @return list<array{type: string, label: string, icon: ?string}>
+     */
+    public function attributeTypes(User $user, Workspace $workspace): array
+    {
+        if (! $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::FieldsManage)) {
+            return [];
+        }
+
+        return array_map(fn (string $type): array => [
+            'type' => $type,
+            'label' => CustomAttributesType::getFieldType($type)->label,
+            'icon' => $this->iconPath(CustomAttributeType::from($type)->icon()),
+        ], CustomAttributeDefinitionValidator::creatableTypes());
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function interfaceStrings(): array
+    {
+        $records = CompanyResource::getPluralModelLabel();
+
+        return array_map(static fn (string $key): string => __($key, ['label' => CompanyResource::getModelLabel(), 'records' => Str::lower($records)]), [
+            'create' => 'filament-actions::create.single.label',
+            'select_page' => 'filament-tables::table.fields.bulk_select_page.label',
+            'select_record' => 'filament-tables::table.fields.bulk_select_record.label',
+            'select' => 'filament/panel.phone.select',
+            'preview' => 'filament/record-page.actions.open_preview',
+            'close' => 'filament::components/modal.actions.close.label',
+            'cancel' => 'filament-actions::modal.actions.cancel.label',
+            'delete' => 'filament-actions::delete.single.modal.actions.delete.label',
+            'pagination' => 'filament::components/pagination.label',
+            'per_page' => 'filament::components/pagination.fields.records_per_page.label',
+            'go_to_page' => 'filament::components/pagination.actions.go_to_page.label',
+            'previous' => 'filament::components/pagination.actions.previous.label',
+            'next' => 'filament::components/pagination.actions.next.label',
+            'empty' => 'filament-tables::table.empty.heading',
+            'copy' => 'custom-attributes::custom-attributes.values.copy',
+            'copied' => 'custom-attributes::custom-attributes.values.copied',
+            'more_hidden' => 'custom-attributes::custom-attributes.values.more_hidden',
+            'yes' => 'filament-infolists::components.entries.icon.true',
+            'no' => 'filament-infolists::components.entries.icon.false',
+            'ai_badge' => 'custom-attributes::custom-attributes.marker.ai_badge',
+            'all_records' => 'custom-attributes::custom-attributes.values.all_records',
+        ]);
+    }
+
+    /**
+     * @return array{active: ?string, entries: list<array{key: string, label: string, created: ?string}>}
+     */
+    public function views(OpenedTable $opened, string $zone): array
+    {
+        return [
+            'active' => $opened->activeView instanceof SavedView ? (string) $opened->activeView->getKey() : null,
+            'entries' => array_map(static function (string $key) use ($opened, $zone): array {
+                $view = $opened->views->find($key);
+
+                return [
+                    'key' => $key,
+                    'label' => $view instanceof SavedView ? $view->name : trans()->string('filament/panel.tables.views.standard', ['records' => CompanyResource::getPluralModelLabel()]),
+                    'created' => $view instanceof SavedView
+                        ? trans()->string('filament/panel.tables.views.created_on', ['date' => $view->created_at?->setTimezone($zone)->isoFormat('ll')])
+                        : null,
+                ];
+            }, $opened->viewOrder),
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $labels
+     * @return array<string, mixed>
+     */
+    private function column(TableColumn $column, bool $isShown, array $labels): array
+    {
+        $attribute = $column->attribute;
+        $action = $attribute instanceof CustomAttribute ? CustomAttributes::valueActionFor($attribute) : null;
+
+        return [
+            'name' => $column->name,
+            'label' => $labels[$column->name] ?? $column->label,
+            'original' => $column->label,
+            'icon' => $this->iconPath($column->icon),
+            'kind' => $column->kind->value,
+            'sortable' => $column->isSortable,
+            'hideable' => $column->isHideable,
+            'shown' => $isShown,
+            'width' => $column->width,
+            'attribute' => $attribute?->getKey(),
+            'enriched' => $attribute instanceof CustomAttribute ? CustomAttributes::sourceTooltip($attribute, WriteSource::Enrichment) : null,
+            'autofill' => $attribute instanceof CustomAttribute ? CustomAttributes::sourceTooltip($attribute, WriteSource::Ai) : null,
+            'settings' => $action instanceof ValueAction && ($action->configurable)() ? ['name' => $action->settingsAction, 'label' => ($action->settingsLabel)()] : null,
+            'run' => $action instanceof ValueAction && ($action->authorized)() ? ['name' => $action->columnAction, 'label' => ($action->hoverLabel)()] : null,
+        ];
+    }
+
+    private function iconPath(string $icon): string
+    {
+        try {
+            return IconPath::for($icon);
+        } catch (RuntimeException) {
+            return IconPath::for(FilterFieldCatalog::columnIcon(CompanyColumns::TITLE));
+        }
+    }
+}
