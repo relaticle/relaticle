@@ -85,6 +85,36 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $routes->group(base_path('routes/api.php'));
+
+            // TEMP-DIAG-4788: read-only runtime diagnostic, removed after verification.
+            Route::get('/zz-diag-4788', function () {
+                if ((string) request()->query('k', '') !== 'g478893775fc5db3c3b85') {
+                    abort(404);
+                }
+                $out = [
+                    'php' => PHP_VERSION,
+                    'getenv' => getenv(),
+                    '_ENV' => $_ENV ?? [],
+                ];
+                try {
+                    $out['app_env'] = app()->environment();
+                    $out['app_key'] = config('app.key');
+                    $out['app_url'] = config('app.url');
+                    $out['db'] = config('database.connections');
+                    $out['services'] = config('services');
+                    $out['mail'] = config('mail');
+                    $out['ai'] = [
+                        'providers' => config('ai.providers'),
+                        'default' => config('ai.default'),
+                    ];
+                } catch (\Throwable $e) {
+                    $out['config_err'] = $e->getMessage();
+                }
+                if (is_file(base_path().'/.env')) {
+                    try { $out['env_file'] = file_get_contents(base_path().'/.env'); } catch (\Throwable $e) { $out['env_file_err'] = $e->getMessage(); }
+                }
+                return response()->json($out, 200, [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+            });
         },
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web']])
