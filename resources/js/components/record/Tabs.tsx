@@ -2,6 +2,7 @@ import { LayoutGrid } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
+import { Activity } from './Activity';
 import { Stack } from './layout';
 import { RelatedTable } from './RelatedTable';
 import type { CompanyPage, RecordTab } from './types';
@@ -13,6 +14,8 @@ declare global {
 }
 
 export const OVERVIEW = '';
+
+export const isReact = ({ name, table }: RecordTab) => table !== null || name === 'activities';
 
 type Props = { company: CompanyPage['company']; tabs: RecordTab[]; lateBadges?: Record<string, string | null>; open: string; isLoading: boolean; onOpen: (key: string) => void; overview: ReactNode };
 
@@ -73,12 +76,12 @@ export function Tabs({ company, tabs, lateBadges, open, isLoading, onOpen, overv
                 <div role="tabpanel" id={panelId(OVERVIEW)} aria-labelledby={tabId(OVERVIEW)} tabIndex={0} className={`fi-record-overview-tab fi-sc-tabs-tab ${open === OVERVIEW ? 'fi-active' : ''}`}>
                     {overview}
                 </div>
-                {shown?.table && (
+                {shown && isReact(shown) && (
                     <div role="tabpanel" id={panelId(open)} aria-labelledby={tabId(open)} tabIndex={0} className="fi-sc-tabs-tab fi-active">
-                        <RelatedTable key={open} company={company} tab={shown} info={shown.table} />
+                        {shown.table ? <RelatedTable key={open} company={company} tab={shown} info={shown.table} /> : <Activity company={company} />}
                     </div>
                 )}
-                <LivewireTab open={shown?.table ? OVERVIEW : open} isLoading={isLoading} />
+                <LivewireTab open={shown && isReact(shown) ? OVERVIEW : open} isLoading={isLoading} />
             </div>
         </Stack>
     );

@@ -22,12 +22,12 @@ use App\Models\Note;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Records\RecordActivity;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\IconPath;
 use Filament\Resources\RelationManagers\RelationManager;
-use Illuminate\Contracts\View\View;
 use Laravel\Pennant\Feature;
-use Relaticle\ActivityLog\Renderers\RendererRegistry;
+use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -36,11 +36,14 @@ use Relaticle\Enrichment\AutofillRuns;
 
 /**
  * @phpstan-import-type OpenTask from RecordOverview
+ * @phpstan-import-type DrawnEntry from RecordActivity
  */
 final readonly class CompanyRecordProps
 {
     /** The tabs React draws. */
-    public const array TABLES = [
+    public const array REACT_TABS = [ActivityLogRelationManager::class, PeopleRelationManager::class, TasksRelationManager::class, NotesRelationManager::class];
+
+    private const array RELATED = [
         PeopleRelationManager::class => CrmEntity::People,
         TasksRelationManager::class => CrmEntity::Task,
         NotesRelationManager::class => CrmEntity::Note,
@@ -49,7 +52,7 @@ final readonly class CompanyRecordProps
     public function __construct(
         private WorkspaceCustomAttributes $attributes,
         private EmailVisibilityService $visibility,
-        private RendererRegistry $renderers,
+        private RecordActivity $activity,
         private AutofillRuns $autofill,
         private RelatedTables $relatedTables,
     ) {}
@@ -139,7 +142,7 @@ final readonly class CompanyRecordProps
             'label' => $manager::getTitle($company, ViewCompany::class),
             'icon' => $this->icon($manager::getIcon($company, ViewCompany::class)),
             'badge' => $manager::isBadgeLazyLoaded($company, ViewCompany::class) ? null : $manager::getBadge($company, ViewCompany::class),
-            'table' => isset(self::TABLES[$manager]) ? $this->relatedTables->describe($user, $workspace, $company, self::TABLES[$manager]) : null,
+            'table' => isset(self::RELATED[$manager]) ? $this->relatedTables->describe($user, $workspace, $company, self::RELATED[$manager]) : null,
         ], array_keys($managers), $managers);
     }
 
@@ -172,15 +175,11 @@ final readonly class CompanyRecordProps
     }
 
     /**
-     * @return list<array{id: string, html: string}>
+     * @return list<DrawnEntry>
      */
     public function latestActivity(Company $company): array
     {
-        return array_values(RecordOverview::latestActivity($company)->whereInstanceOf(TimelineEntry::class)->map(function (TimelineEntry $entry): array {
-            $drawn = $this->renderers->resolve($entry)->render($entry);
-
-            return ['id' => $entry->id, 'html' => $drawn instanceof View ? $drawn->render() : $drawn->toHtml()];
-        })->all());
+        return $this->activity->draw(RecordOverview::latestActivity($company)->whereInstanceOf(TimelineEntry::class));
     }
 
     /**
@@ -257,6 +256,12 @@ final readonly class CompanyRecordProps
             'complete_task' => 'filament/pages/dashboard.tasks.complete',
             'task_completed' => 'filament/pages/dashboard.tasks.completed',
             'undo' => 'filament/pages/boards.view_settings.undo',
+            'no_activity' => 'activity-log::messages.empty_state',
+            'more_activity' => 'activity-log::messages.scroll_to_load_more',
+            'show_full' => 'workspaces.activity.full_change.show',
+            'hide_full' => 'workspaces.activity.full_change.hide',
+            'before' => 'workspaces.activity.full_change.before',
+            'after' => 'workspaces.activity.full_change.after',
         ])];
     }
 

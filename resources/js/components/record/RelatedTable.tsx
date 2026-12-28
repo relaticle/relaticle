@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowUp, ChevronDown, Plus, RotateCw, Search, WifiOff } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
@@ -9,17 +9,17 @@ import { writeAddress } from '../../lib/address';
 import { ask } from '../../lib/ask';
 import { request } from '../../lib/http';
 import { openForm } from '../../lib/record-form';
-import { RELATED_CHANGED, tellRelatedChanged } from '../../lib/related';
+import { tellRelatedChanged, useRelated } from '../../lib/related';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
-import { useWindowEvent } from '../../lib/window-event';
 import { PathIcon } from '../PathIcon';
 import { CellValue, holdsLinks } from '../table/CellValue';
 import { Pagination } from '../table/Pagination';
 import { formatSorts, type Direction } from '../table/types';
 import { useSelection } from '../table/useSelection';
 import { AttachDialog } from './AttachDialog';
+import { LoadFailed, Message } from './Message';
 import { RelatedList } from './RelatedList';
 import { RowMenu } from './RowMenu';
 import type { CompanyPage, RecordTab, RelatedChange, RelatedColumn, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
@@ -180,15 +180,8 @@ export function RelatedTable({ company, tab, info }: Props) {
                     </TableBody>
                 </Table>
             )}
-            {status === 'failed' && !rows && (
-                <TableMessage icon={<WifiOff className="size-5" />} heading={t('load_failed.heading')} text={t('load_failed.description')}>
-                    <Button variant="outline" tabIndex={0} className="max-sm:h-11" onClick={read}>
-                        <RotateCw />
-                        {t('load_failed.retry')}
-                    </Button>
-                </TableMessage>
-            )}
-            {rows?.data.length === 0 && <TableMessage icon={<PathIcon d={tab.icon} className="size-5" />} heading={words.empty} text={words.emptyHint} />}
+            {status === 'failed' && !rows && <LoadFailed onRetry={read} />}
+            {rows?.data.length === 0 && <Message icon={<PathIcon d={tab.icon} className="size-5" />} heading={words.empty} text={words.emptyHint} />}
             {rows && rows.total > 0 && (
                 <div className="px-6 py-3 max-sm:px-4">
                     <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />
@@ -201,49 +194,23 @@ export function RelatedTable({ company, tab, info }: Props) {
 
 function useRelatedRows(url: string, pageName: string) {
     const [asked, setAsked] = useState<Asked>(() => ({ search: '', sort: null, page: Number(new URLSearchParams(window.location.search).get(pageName)) || 1, perPage: PAGE_SIZES[0]! }));
-    const [rows, setRows] = useState<RelatedRows | null>(null);
-    const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-    const [round, setRound] = useState(0);
-    const read = () => setRound((count) => count + 1);
+    const query = new URLSearchParams({ search: asked.search, page: String(asked.page), perPage: String(asked.perPage), sort: (asked.sort && formatSorts([asked.sort])) ?? '' });
+    const { answer: rows, status, read } = useRelated<RelatedRows>(`${url}?${query}`);
+    const change = (changed: Partial<Asked>) => setAsked((current) => ({ ...current, ...changed }));
 
-    useWindowEvent(RELATED_CHANGED, read);
+    // The last record of a page can be gone, and the page with it.
+    const lastPage = rows?.data.length === 0 ? rows.lastPage : Infinity;
 
     useEffect(() => {
-        const load = new AbortController();
-        const query = new URLSearchParams({ search: asked.search, page: String(asked.page), perPage: String(asked.perPage) });
-        const sort = asked.sort && formatSorts([asked.sort]);
-
-        if (sort) {
-            query.set('sort', sort);
+        if (status === 'ready' && asked.page > lastPage) {
+            change({ page: lastPage });
         }
+    }, [status, asked.page, lastPage]);
 
-        setStatus('loading');
-        request<RelatedRows>(`${url}?${query}`, { signal: load.signal })
-            .then((answer) => {
-                // The last record of a page can be gone, and the page with it.
-                if (answer.data.length === 0 && asked.page > answer.lastPage) {
-                    setAsked({ ...asked, page: answer.lastPage });
-
-                    return;
-                }
-
-                setRows(answer);
-                setStatus('ready');
-            })
-            .catch(() => {
-                if (!load.signal.aborted) {
-                    setStatus('failed');
-                    tellFailure();
-                }
-            });
-        writeAddress({ [pageName]: asked.page > 1 ? String(asked.page) : null });
-
-        return () => load.abort();
-    }, [url, pageName, asked, round]);
-
+    useEffect(() => writeAddress({ [pageName]: asked.page > 1 ? String(asked.page) : null }), [pageName, asked.page]);
     useEffect(() => () => writeAddress({ [pageName]: null }), [pageName]);
 
-    return { asked, rows, status, read, change: (changed: Partial<Asked>) => setAsked((current) => ({ ...current, ...changed })) };
+    return { asked, rows, status, read, change };
 }
 
 type HeadProps = { column: RelatedColumn; sort: Asked['sort']; onSort: (sort: Asked['sort']) => void };
@@ -285,20 +252,5 @@ function RowCell({ row, column, entity, icon, palettes, isTitle }: CellProps) {
         <button type="button" tabIndex={stop} className="block w-full cursor-pointer text-left" onClick={() => openForm({ entity, record: row.id })}>
             {value}
         </button>
-    );
-}
-
-function TableMessage({ icon, heading, text, children }: { icon: React.ReactNode; heading: string; text: string; children?: React.ReactNode }) {
-    const id = useId();
-
-    return (
-        <section aria-labelledby={id} className="flex flex-col items-center gap-1 px-6 py-12 text-center">
-            <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">{icon}</span>
-            <h3 id={id} className="text-base font-semibold">
-                {heading}
-            </h3>
-            <p className="text-sm text-muted-foreground">{text}</p>
-            {children && <div className="mt-4">{children}</div>}
-        </section>
     );
 }

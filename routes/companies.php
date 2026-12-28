@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
+use App\Http\Controllers\CompanyActivityController;
 use App\Http\Controllers\CompanyAttributeController;
 use App\Http\Controllers\CompanyAutofillController;
 use App\Http\Controllers\CompanyAutofillSettingController;
@@ -59,6 +60,7 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
     Route::put('forms/{entity}/{record}', [RecordFormController::class, 'update'])->name('forms.update')->whereIn('entity', CrmEntity::cases());
     Route::get('{company}/autofill', [CompanyRecordAutofillController::class, 'show'])->name('record.autofill.show');
     Route::post('{company}/autofill', [CompanyRecordAutofillController::class, 'store'])->name('record.autofill.store');
+    Route::get('{company}/activity', [CompanyActivityController::class, 'index'])->name('activity');
     Route::get('{company}/related/{entity}', [CompanyRelatedRecordsController::class, 'index'])->name('related.index')->whereIn('entity', RelatedTables::ENTITIES);
     Route::post('{company}/related/{entity}/{change}', [CompanyRelatedRecordsController::class, 'update'])->name('related.update')->whereIn('entity', RelatedTables::ENTITIES)->whereIn('change', CompanyRelatedRecordsController::CHANGES);
     Route::post('{company}/tasks/{task}/tick', [CompanyTaskTickController::class, 'store'])->name('tasks.tick');

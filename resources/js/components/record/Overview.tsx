@@ -8,7 +8,8 @@ import { PathIcon } from '../PathIcon';
 import { IconButton } from '../ui';
 import { DetailEntry, Entry } from './Entry';
 import { Section, Skeleton, Stack } from './layout';
-import type { CompanyPage, Detail, Due, NextTask, Person, RelatedItem, RelatedSection } from './types';
+import { Timeline } from './Timeline';
+import type { ActivityEntry, CompanyPage, Detail, Due, NextTask, Person, RelatedItem, RelatedSection } from './types';
 
 const NEXT_TASK = 'next_task';
 const ACTIVITY_TAB = '0';
@@ -168,28 +169,14 @@ function Empty({ icon, children }: { icon: ReactNode; children: ReactNode }) {
     );
 }
 
-// The server draws an entry, because the Activity tab of every record shows it the same way.
-function Activity({ entries }: { entries: { id: string; html: string }[] }) {
+function Activity({ entries }: { entries: ActivityEntry[] }) {
     const t = useStrings();
 
-    if (entries.length === 0) {
-        return <Empty icon={<History className="fi-icon fi-size-md" />}>{t('record.overview.empty_activity')}</Empty>;
-    }
-
-    return (
-        <div className="fi-record-overview-card fi-record-overview-activity">
-            <ol className="flex flex-col">
-                {entries.map((entry, index) => (
-                    <li key={entry.id} className="relative">
-                        {index < entries.length - 1 && (
-                            <span aria-hidden="true" className="absolute top-9 -bottom-2 left-2 flex w-7 justify-center">
-                                <span className="w-px bg-gray-200 dark:bg-white/10" />
-                            </span>
-                        )}
-                        <div dangerouslySetInnerHTML={{ __html: entry.html }} />
-                    </li>
-                ))}
-            </ol>
+    return entries.length === 0 ? (
+        <Empty icon={<History className="fi-icon fi-size-md" />}>{t('record.overview.empty_activity')}</Empty>
+    ) : (
+        <div className="fi-record-overview-card px-2 py-1.5">
+            <Timeline entries={entries} isCompact />
         </div>
     );
 }

@@ -9,6 +9,7 @@ use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Http\Controllers\CompaniesController;
+use App\Http\Controllers\CompanyActivityController;
 use App\Http\Controllers\CompanyAttributeController;
 use App\Http\Controllers\CompanyAutofillController;
 use App\Http\Controllers\CompanyAutofillSettingController;
@@ -32,6 +33,7 @@ use App\Models\Workspace;
 use App\Queries\Companies\RelatedRecordsQuery;
 use App\Services\Companies\CompanyRecordProps;
 use App\Services\Companies\RelatedTables;
+use App\Services\Records\RecordActivity;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\ExportAction;
 use Filament\Facades\Filament;
@@ -41,8 +43,10 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Http\Controllers\CompanyMassSendController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\Enrichment\Agents\AutofillAgent;
 use Relaticle\Enrichment\AutofillRuns;
 use Relaticle\Enrichment\Data\AutofillSetting;
@@ -50,7 +54,7 @@ use Relaticle\Enrichment\Enums\AutofillType;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(AutofillRuns::class, CompaniesController::class, CompanyAttributeController::class, CompanyAutofillController::class, CompanyAutofillSettingController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyMassSendController::class, CompanyRecordAutofillController::class, CompanyRecordsController::class, CompanyRelatedRecordsController::class, CompanyTaskTickController::class, CompanyRecordProps::class, RelatedRecordsQuery::class, RelatedTables::class, ServeReactCompanies::class, ReactCompanies::class);
+mutates(AutofillRuns::class, CompaniesController::class, CompanyActivityController::class, CompanyAttributeController::class, CompanyAutofillController::class, CompanyAutofillSettingController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyMassSendController::class, CompanyRecordAutofillController::class, CompanyRecordsController::class, CompanyRelatedRecordsController::class, CompanyTaskTickController::class, CompanyRecordProps::class, RecordActivity::class, RelatedRecordsQuery::class, RelatedTables::class, ServeReactCompanies::class, ReactCompanies::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -393,7 +397,7 @@ function callCompanyRoutes(string $url, Company $company): array
         ['PUT', 'table'], ['GET', 'table/options'], ['GET', "table/{$company->id}/links/x"],
         ['POST', 'records/delete'], ['GET', 'export'], ['POST', 'export'], ['POST', 'attributes'], ['PUT', 'views/order'], ['POST', 'views'], ['PUT', 'views/x'], ['DELETE', 'views/x'], ['POST', 'views/x/copy'],
         ['PUT', "{$company->id}/favorite"], ['DELETE', "{$company->id}/favorite"],
-        ['GET', "{$company->id}/related/task"], ['POST', "{$company->id}/related/task/delete"], ['POST', "{$company->id}/tasks/x/tick"],
+        ['GET', "{$company->id}/activity"], ['GET', "{$company->id}/related/task"], ['POST', "{$company->id}/related/task/delete"], ['POST', "{$company->id}/tasks/x/tick"],
     ]);
 }
 
@@ -639,3 +643,43 @@ it('ticks a task of the company off and gives it the old status back', function 
 
     $this->postJson("{$this->url}/{$company->id}/tasks/{$loose->id}/tick")->assertNotFound();
 });
+
+it('lists what happened to a company by week, twenty entries at a time', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $this->travelTo('2026-11-02 10:00:00');
+    $company = Company::withoutEvents(fn (): Company => Company::factory()->for($this->workspace)->create(['name' => 'Old name']));
+    $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
+    $company->notes()->attach(Note::factory()->for($this->workspace)->count(20)->create());
+    $this->travelTo('2026-11-11 10:00:00');
+    $company->update(['name' => 'New name']);
+    $read = fn (int $count): TestResponse => $this->getJson("{$this->url}/{$company->id}/activity?count={$count}")->assertOk();
+
+    $first = $read(0)->assertJsonPath('groups.*.label', ['This week', 'Last week'])->assertJsonPath('hasMore', true);
+    expect($first->json('groups.*.entries.*.id'))->toHaveCount(20)
+        ->and($first->json('groups.0.entries'))->toHaveCount(1)
+        ->and($first->json('groups.0.entries.0.title'))->toBe($this->user->name)
+        ->and($first->json('groups.0.entries.0.changes.0'))->toMatchArray(['label' => 'Name', 'old' => 'Old name', 'new' => 'New name']);
+
+    expect($read(40)->assertJsonPath('hasMore', false)->json('groups.*.entries.*.id'))->toHaveCount(21);
+    $this->getJson("{$this->url}/{$foreign->id}/activity")->assertNotFound();
+});
+
+it('keeps the subject of a private email of a colleague out of the activity', function (EmailPrivacyTier $tier, bool $isSeen): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $colleague = User::factory()->create();
+    $this->workspace->users()->attach($colleague, ['role' => WorkspaceRole::Member->value]);
+    $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $colleague->id]));
+    $company = Company::factory()->for($this->workspace)->create();
+    $email = Email::factory()->inbound()->create([
+        'workspace_id' => $this->workspace->id, 'user_id' => $colleague->id, 'connected_account_id' => $account->getKey(),
+        'subject' => 'Our secret price', 'privacy_tier' => $tier, 'sent_at' => now()->subMinute(),
+    ]);
+    $company->emails()->attach($email->getKey());
+
+    $answer = $this->getJson("{$this->url}/{$company->id}/activity")->assertOk();
+
+    expect(str_contains((string) $answer->getContent(), 'Our secret price'))->toBe($isSeen);
+})->with([
+    'metadata only' => [EmailPrivacyTier::METADATA_ONLY, false],
+    'full' => [EmailPrivacyTier::FULL, true],
+]);

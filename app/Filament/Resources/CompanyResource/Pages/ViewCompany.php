@@ -59,7 +59,7 @@ final class ViewCompany extends ViewRecord
 
         $manager = CompanyResource::getRelations()[$this->activeRelationManager ?? ''] ?? null;
 
-        if ($this->isBesideReact && is_string($manager) && isset(CompanyRecordProps::TABLES[$manager])) {
+        if ($this->isBesideReact && in_array($manager, CompanyRecordProps::REACT_TABS, true)) {
             $this->activeRelationManager = null;
         }
     }

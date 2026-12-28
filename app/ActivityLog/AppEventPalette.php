@@ -29,9 +29,4 @@ enum AppEventPalette: string implements HasIcon, HasLabel
     {
         return (string) __("activity-log.events.{$this->value}.inline");
     }
-
-    public function badge(): null
-    {
-        return null;
-    }
 }

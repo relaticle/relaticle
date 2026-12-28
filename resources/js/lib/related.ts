@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { request } from './http';
 import type { Translate } from './strings';
-import { showToast } from './toast';
+import { showToast, tellFailure } from './toast';
+import { useWindowEvent } from './window-event';
 
 export const RELATED_CHANGED = 'related-changed';
 
@@ -21,3 +23,34 @@ export const completeTask = async (company: string, task: string, t: Translate) 
     tellRelatedChanged();
     showToast({ status: 'success', title: t('ui.task_completed'), action: { label: t('ui.undo'), run: () => void reopenTask(company, task, previous) } });
 };
+
+// Reads what a tab shows, and reads it again after a change. The old answer stays until the new one is here.
+export function useRelated<Answer>(url: string) {
+    const [answer, setAnswer] = useState<Answer | null>(null);
+    const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+    const [round, setRound] = useState(0);
+    const read = () => setRound((count) => count + 1);
+
+    useWindowEvent(RELATED_CHANGED, read);
+
+    useEffect(() => {
+        const load = new AbortController();
+
+        setStatus('loading');
+        request<Answer>(url, { signal: load.signal })
+            .then((found) => {
+                setAnswer(found);
+                setStatus('ready');
+            })
+            .catch(() => {
+                if (!load.signal.aborted) {
+                    setStatus('failed');
+                    tellFailure();
+                }
+            });
+
+        return () => load.abort();
+    }, [url, round]);
+
+    return { answer, status, read };
+}

@@ -47,6 +47,20 @@ export type RelatedTableInfo = {
 export type RelatedRow = Row & { title: string; can: { update: boolean; delete: boolean } };
 export type RelatedRows = Omit<Rows, 'data'> & { data: RelatedRow[]; ticks: { done: string[]; late: string[] } | null };
 
+export type ActivityChange = { label: string; old: string; new: string; full: { old: string; new: string } | null };
+export type ActivityEntry = {
+    id: string;
+    icon: string;
+    title: string;
+    text: string | null;
+    changed: string | null;
+    notes: string[];
+    changes: ActivityChange[];
+    badge: { text: string; tone: string } | null;
+    isEvent: boolean;
+    at: { iso: string; full: string; ago: string };
+};
+
 export type RecordTab = { key: string; name: string; label: string; icon: string; badge: string | null; table: RelatedTableInfo | null };
 
 export type CompanyPage = {
@@ -60,7 +74,7 @@ export type CompanyPage = {
     nextTask: NextTask | null;
     tabs: RecordTab[];
     lateBadges?: Record<string, string | null>;
-    activity?: { id: string; html: string }[];
+    activity?: ActivityEntry[];
     related?: RelatedSection[];
     communication?: Detail[];
     hasEmail: boolean;

@@ -11,7 +11,7 @@ import { Overview } from '../../components/record/Overview';
 import { Rail, starred } from '../../components/record/Rail';
 import { RailHandle } from '../../components/record/RailHandle';
 import { RecordMenu, useFavorite } from '../../components/record/RecordMenu';
-import { OVERVIEW, Tabs } from '../../components/record/Tabs';
+import { isReact, OVERVIEW, Tabs } from '../../components/record/Tabs';
 import type { CompanyPage, RecordTab } from '../../components/record/types';
 import { writeAddress } from '../../lib/address';
 import { showLivewireTab } from '../../lib/record-dialogs';
@@ -149,11 +149,11 @@ function useOpenTab(tabs: RecordTab[]) {
         [],
     );
 
-    const isReact = (key: string) => tabs.some((tab) => tab.key === key && tab.table);
+    const isReactKey = (key: string) => tabs.some((tab) => tab.key === key && isReact(tab));
 
     // Livewire takes the name of a tab it does not draw out of the address.
     useEffect(() => {
-        const write = () => isReact(latest.current) && setTimeout(() => writeAddress({ relation: latest.current }));
+        const write = () => isReactKey(latest.current) && setTimeout(() => writeAddress({ relation: latest.current }));
 
         write();
         document.addEventListener('livewire:initialized', write);
@@ -164,8 +164,8 @@ function useOpenTab(tabs: RecordTab[]) {
     const show = (key: string) => {
         latest.current = key;
         setOpen(key);
-        setIsLoading(key !== OVERVIEW && !isReact(key));
-        void showLivewireTab(isReact(key) ? null : key || null).finally(() => {
+        setIsLoading(key !== OVERVIEW && !isReactKey(key));
+        void showLivewireTab(isReactKey(key) ? null : key || null).finally(() => {
             if (latest.current === key) {
                 writeAddress({ relation: key || null });
                 setIsLoading(false);
