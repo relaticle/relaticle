@@ -50,7 +50,7 @@ return [
     'all_steps' => 'Toutes les étapes',
     'step' => 'Étape :number',
     'step_added' => 'Étape :number, nouvelle',
-    'step_removed' => 'Supprimée',
+    'step_removed' => 'Étape :number, supprimée',
     'step_order' => 'Ordre des étapes',
     'just_changed' => 'Modifiée à l’instant',
     'details_changed' => '(mise en forme ou détails modifiés)',

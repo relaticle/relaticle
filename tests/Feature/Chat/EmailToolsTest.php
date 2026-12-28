@@ -1654,8 +1654,8 @@ describe('an email card', function (): void {
         $multiLine = openChatEmailDock(($this->sendCard)(['body' => "Line one.\nLine two."]));
         $oneLine = openChatEmailDock(($this->sendCard)(['subject' => 'Other', 'body' => 'Only one line.']));
 
-        $multiLine->assertSeeHtml('whitespace-pre-wrap');
-        $oneLine->assertDontSeeHtml('whitespace-pre-wrap');
+        $multiLine->assertSeeHtml("<span class=\"chat-paragraph\">Line one.\nLine two.</span>");
+        $oneLine->assertDontSeeHtml('chat-paragraph');
     });
 
     it('labels its decision with what the card does', function (string $card, string $label): void {

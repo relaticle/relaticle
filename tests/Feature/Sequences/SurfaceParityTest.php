@@ -496,10 +496,95 @@ it('shows only what an edit changes on its card, and proposes nothing when nothi
         ['Step 2 · Message', 'Hello [Recipient › First name | there]', 'Good morning, step one: [Earlier steps › Step 1 result]'],
         ['Step 3, new', null, 'Note: Log the result'],
         ['Step 3 · Message', null, 'We finished'],
-        ['Step 3', 'Task: Close the file', 'Removed'],
+        ['Step 3, removed', null, 'Task: Close the file'],
         ['Step order', null, ['Task: Discuss pricing', 'Email reminder: Send pricing', 'Note: Log the result']],
         [__('sequences::authority.heading'), null, __('sequences::authority.card')],
     ]);
+
+    $kind = ($this->propose)('SaveSequence', [...$edit, 'steps' => [['kind' => 'task'] + $kept[0], $kept[1], $kept[2]]]);
+    livewire(ProposalCard::class)->call('setActive', $kind['pending_action_id'])
+        ->assertSeeHtmlInOrder(['Step 1 · '.__('sequences::editor.mode'), 'Email reminder', 'Task']);
+});
+
+it('lists the steps in order on the card of a plan and keeps each text beside its step', function (): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    [$conversation, $turn] = ProposalCardFixture::startPlan($this->user);
+    $propose = fn (string $tool, array $record): array => json_decode(resolve($tool)->setConversationId($conversation)->setTurnId($turn)
+        ->handle(new Request(['records' => [$record]])), true, flags: JSON_THROW_ON_ERROR);
+    $save = $propose(SaveSequenceTool::class, ['name' => 'Renewal follow-up', 'revision' => 0, 'steps' => [
+        ['kind' => 'email', 'title' => 'Send pricing', 'subject' => 'Your pricing', 'body' => '<p>Hello Dana,</p><p>Here is the pricing we talked about.</p>'],
+        ['kind' => 'task', 'title' => 'Discuss pricing', 'notes' => 'Ask about the budget', 'gap' => 2, 'policy' => 'required'],
+    ]]);
+    $propose(PublishSequenceTool::class, ['sequence_id' => PlanReference::to($save['pending_action_id']), 'revision' => 1, 'accept_starts' => true]);
+
+    livewire(ProposalCard::class)->call('setActive', $save['pending_action_id'])->assertSeeHtmlInOrder([
+        'Renewal follow-up',
+        'Steps', 'Email reminder: Send pricing', 'Task: Discuss pricing', 'Wait 2 calendar days · '.__('sequences::editor.policy').': '.__('sequences::editor.required'),
+        'Step 1 · Subject', 'Your pricing', 'Step 1 · Message', 'Hello Dana,', 'Here is the pricing we talked about.',
+        'Step 2 · Instructions', 'Ask about the budget',
+    ]);
+});
+
+it('names a run change by its command on the card and its button, also beside another one', function (string $command, array $input, string $verb, string $button): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $sequence = ($this->publish)($this->user, $this->draft);
+    $record = function (string $deal) use ($sequence, $command, $input): array {
+        $run = ($this->enroll)($this->user, $sequence['id'], Opportunity::factory()->for($this->workspace)->create(['name' => $deal]));
+
+        return ['enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'command' => $command, ...$input];
+    };
+    $single = ($this->propose)('UpdateSequenceRun', $record('Northwind renewal'));
+
+    livewire(ProposalCard::class)->call('setActive', $single['pending_action_id'])
+        ->assertSeeHtmlInOrder([$verb, 'Northwind renewal', 'Renewal follow-up', 'Send pricing', $button])
+        ->assertDontSeeText('Update');
+
+    $both = ($this->propose)('UpdateSequenceRun', $record('Contoso pilot'), $record('Fabrikam rollout'));
+
+    livewire(ProposalCard::class)->call('setActive', $both['pending_action_id'])
+        ->assertSeeHtmlInOrder([$verb, 'Contoso pilot', $verb, 'Fabrikam rollout']);
+})->with([
+    'stop' => ['stopped', ['reason' => 'Chose another vendor'], 'Stop:', 'Stop'],
+    'pause' => ['paused', ['reason' => 'Customer is away'], 'Pause:', 'Pause'],
+    'contact made' => ['contacted', ['at' => '2027-01-04T09:00:00Z'], 'Contact made:', 'Contact made'],
+]);
+
+it('still draws the card of a run change that was proposed before cards named their command', function (): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $sequence = ($this->publish)($this->user, $this->draft);
+    $run = ($this->enroll)($this->user, $sequence['id'], Opportunity::factory()->for($this->workspace)->create(['name' => 'Northwind renewal']));
+    $proposal = ($this->propose)('UpdateSequenceRun', ['enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'command' => 'stopped', 'reason' => 'Chose another vendor']);
+    $stored = PendingAction::findOrFail($proposal['pending_action_id']);
+    $stored->forceFill(['display_data' => Arr::except($stored->display_data, ['verb', 'confirm', 'done'])])->save();
+
+    livewire(ProposalCard::class)->call('setActive', $proposal['pending_action_id'])
+        ->assertSeeHtmlInOrder(['Update', 'Northwind renewal', 'Update'])
+        ->call('createCurrent')->assertHasNoErrors();
+
+    expect(Enrollment::sole()->run->state)->toBe('stopped');
+});
+
+it('names the sequence once above the enrollments it lists, and beside each one when they differ', function (): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $first = ($this->publish)($this->user, $this->draft);
+    ($this->enroll)($this->user, $first['id'], Opportunity::factory()->for($this->workspace)->create(['name' => 'Northwind renewal']));
+    $table = fn (): array => ($this->read)('ListSequenceRuns', [])['display_block'];
+
+    expect($table()['title'])->toBe('Enrollments · Renewal follow-up')
+        ->and(array_column($table()['columns'], 'key'))->not->toContain('sequence')
+        ->and($table()['rows'][0]['type'])->toBe('opportunity');
+
+    $second = ($this->publish)($this->user, [...$this->draft, 'name' => 'Expansion follow-up']);
+    ($this->enroll)($this->user, $second['id'], Opportunity::factory()->for($this->workspace)->create(['name' => 'Contoso pilot']));
+
+    expect($table()['title'])->toBe('Enrollments')
+        ->and(array_column($table()['columns'], 'key'))->toContain('sequence')
+        ->and(array_column(array_column($table()['rows'], 'cells'), 'sequence', 'target'))
+        ->toEqualCanonicalizing(['Northwind renewal' => 'Renewal follow-up', 'Contoso pilot' => 'Expansion follow-up']);
 });
 
 it('names the email settings on the card of a new sequence, an edit, a publication and a read', function (): void {
@@ -1245,11 +1330,15 @@ describe('approve all', function (): void {
         $row = $fields();
 
         expect($row[__('sequences::authority.card_enroll')])->toBe('Automatic email: Send the offer, Email draft: Prepare a reminder')
-            ->and($row)->toHaveKey('Automatic email')->not->toHaveKey(__('sequences::enroll.first'));
+            ->and($row['Steps'])->toBe(implode(', ', [
+                'Automatic email: Send the offer · Mon, 4 Jan 2027 09:00',
+                'Task: Check the answer · Wed, 6 Jan 2027 09:00',
+                'Email draft: Prepare a reminder · Fri, 8 Jan 2027 09:00',
+            ]));
 
         $manual = ($this->plan)(['name' => 'Manual offer', 'steps' => [['kind' => 'task', 'title' => 'Discuss the offer']]]);
         ($this->start)($manual, ($this->deal)('Contoso pilot', 'Kim Roe'));
-        expect($fields())->toHaveKey('Task')->not->toHaveKey(__('sequences::authority.card_enroll'));
+        expect($fields())->toMatchArray(['Steps' => 'Task: Discuss the offer · Mon, 4 Jan 2027 09:00'])->not->toHaveKey(__('sequences::authority.card_enroll'));
     });
 
     it('approves a prepared draft one message at a time, in the app only, never with the enrollment', function (): void {

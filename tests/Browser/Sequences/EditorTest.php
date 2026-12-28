@@ -305,7 +305,7 @@ it('shows a change approved in the chat panel at once and keeps the publish butt
         ->click('button[aria-label="Ask '.config('chat.assistant_name').'"]')
         ->click('[data-chat-side-panel] button[aria-label="View history"]')
         ->click('[data-chat-side-panel] span[title="Trial wording"]')
-        ->assertSeeIn('[data-chat-side-panel]', 'Task: Confirm the pilot')
+        ->assertSeeIn('[data-chat-side-panel]', 'Confirm the pilot')
         ->assertValue('#title-'.$second, 'Confirm')
         ->click('[data-chat-side-panel] .chat-button-primary:visible')
         ->assertValue('#title-'.$second, 'Confirm the pilot')

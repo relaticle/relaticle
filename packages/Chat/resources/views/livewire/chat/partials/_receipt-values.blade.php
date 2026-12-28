@@ -78,7 +78,7 @@
     </template>
 
     <template x-for="(field, fieldIdx) in rows.filter((row) => isLongValue(row))" :key="fieldIdx">
-        <div class="mt-1 min-w-0" data-proposal-field-row :data-left-out="isExcluded({{ $excluded }}, field) ? 'true' : 'false'">
+        <div class="mt-2 min-w-0" data-proposal-field-row :data-left-out="isExcluded({{ $excluded }}, field) ? 'true' : 'false'">
             <p class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                 <template x-if="window.ATTRIBUTE_ICONS?.[field.attribute_icon]">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-3.5 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" data-attribute-icon>
@@ -91,22 +91,46 @@
                 </template>
             </p>
 
-            <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5" :class="isExcluded({{ $excluded }}, field) ? 'opacity-60' : ''">
-                <template x-if="oldValue(field, action)">
-                    <span class="chat-value-old" x-text="oldValue(field, action)"></span>
-                </template>
+            <template x-if="field.type === 'steps'">
+                <div class="text-sm {{ $valueTone }}">
+                    @include('chat::livewire.chat.partials._step-list', ['steps' => 'fieldValues(field, action)'])
+                </div>
+            </template>
 
-                <template x-if="oldValue(field, action)">
-                    <x-lucide-arrow-right class="chat-value-arrow" aria-hidden="true" />
-                </template>
+            <template x-if="field.type !== 'steps'">
+                <span
+                    class="flex min-w-0 flex-col items-start gap-y-0.5 text-sm"
+                    :class="isExcluded({{ $excluded }}, field) ? 'opacity-60' : ''"
+                    x-data="{ open: false, overflows: false }"
+                >
+                    <template x-if="oldValue(field, action)">
+                        <span
+                            class="chat-value-old break-words"
+                            :class="open ? '' : clampClass(oldValue(field, action))"
+                            x-resize="overflows ||= $el.scrollHeight > $el.clientHeight + 1"
+                        >
+                            <template x-for="(paragraph, paragraphIdx) in paragraphs(oldValue(field, action))" :key="paragraphIdx">
+                                <span class="chat-paragraph" x-text="paragraph"></span>
+                            </template>
+                        </span>
+                    </template>
 
-                <span class="min-w-0" x-data="{ open: false, overflows: false }">
-                    <span
-                        class="line-clamp-2 whitespace-pre-wrap break-words text-sm {{ $valueTone }}"
-                        :class="open && '!line-clamp-none'"
-                        x-resize="overflows = $el.scrollHeight > $el.clientHeight + 1"
-                        x-text="fieldValues(field, action).join(', ')"
-                    ></span>
+                    <span class="flex min-w-0 max-w-full items-start gap-x-1.5">
+                        <template x-if="oldValue(field, action)">
+                            <x-lucide-arrow-right class="chat-value-arrow mt-1" aria-hidden="true" />
+                        </template>
+
+                        <span
+                            class="min-w-0 break-words {{ $valueTone }}"
+                            :class="open ? '' : clampClass(fieldValues(field, action).join(', '))"
+                            x-resize="overflows ||= $el.scrollHeight > $el.clientHeight + 1"
+                        >
+                            <template x-for="(paragraph, paragraphIdx) in paragraphs(fieldValues(field, action).join(', '))" :key="paragraphIdx">
+                                <span class="chat-paragraph" x-text="paragraph"></span>
+                            </template>
+                        </span>
+                    </span>
+
                     <button
                         type="button"
                         x-show="overflows || open"
@@ -119,7 +143,7 @@
                         <span x-show="open" x-cloak>{{ __('less') }}</span>
                     </button>
                 </span>
-            </span>
+            </template>
         </div>
     </template>
 </div>

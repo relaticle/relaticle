@@ -5,7 +5,8 @@
      unique among the pairs stands in for its label), $otherIconCounts (icons the card shows beside these pairs) and $muted
      (values under a record's name).
 
-     Short values flow on one wrapped row. Text over 48 characters gets its own row, clamped to two lines with "more". --}}
+     Short values flow on one wrapped row. Text over 48 characters, a list of steps and a
+     `block` row, which keeps its place among them, get their own row. Long text is clamped with "more". --}}
 @php
     $index ??= null;
     $skipTitle ??= true;
@@ -38,10 +39,10 @@
             && $editingFieldCode === $code
             && $editingStepId === $stepId
             && ($index === null || $cursor === $index);
-        $isLong = $values === []
+        $isLong = in_array($row['type'] ?? null, ['steps', 'block'], true) || ($values === []
             && ! in_array($row['type'] ?? null, ['boolean', 'link', 'badges'], true)
             && ! in_array($newValue, [null, ''], true)
-            && (mb_strlen((string) $newValue) > 48 || str_contains((string) $newValue, "\n"));
+            && (mb_strlen((string) $newValue) > 48 || str_contains((string) $newValue, "\n")));
 
         if ($isEditing) {
             $editingRows[] = $row;
@@ -103,7 +104,7 @@
 @endif
 
 @foreach ($longRows as $row)
-    <div class="group/pair mt-1 flex min-w-0 items-start gap-1.5" data-proposal-field-row>
+    <div class="group/pair mt-2 flex min-w-0 items-start gap-1.5" data-proposal-field-row>
         <div class="min-w-0 flex-1">
             <p class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                 <x-chat::attribute-icon :name="$row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? null" class="size-3.5 shrink-0 text-gray-400 dark:text-gray-500" />

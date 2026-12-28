@@ -7,7 +7,7 @@
     $lineName = $step['recordLabel'] !== '' ? $step['recordLabel'] : $step['summary'];
 @endphp
 
-<div class="group/line bg-[var(--surface-subtle-bg)]" wire:key="step-{{ $step['id'] }}" x-data="{ open: false }">
+<div class="group/line flow-root bg-[var(--surface-subtle-bg)]" wire:key="step-{{ $step['id'] }}" x-data="{ open: false }">
     <div class="relative flex items-start gap-2.5 px-4 py-2.5 transition-colors duration-150 hover:bg-[var(--surface-row-hover-bg)]">
         <button
             type="button"

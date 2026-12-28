@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Services\Tools;
 
 use App\Models\User;
-use App\Support\CustomAttributeOptionPlan;
 use App\Support\PlainText;
+use Closure;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Support\PlanReference;
@@ -87,7 +88,37 @@ final readonly class SequenceDisplay
             return $this->reportCard($rows[0] ?? []);
         }
 
-        [$title, $core, $columns, $cells] = match ($operation) {
+        [$title, $core, $columns, $cells] = $this->table($user, $operation);
+        $total = $result['total'] ?? count($rows);
+        $cells = array_map($cells, $rows);
+        $sequences = array_unique(array_column($cells, 'sequence'));
+
+        if (count($sequences) === 1 && $total === count($rows)) {
+            $title .= ' · '.$sequences[0];
+            unset($columns['sequence']);
+        }
+
+        return [
+            'block' => 'records_table',
+            'title' => $title,
+            'type' => self::TYPE,
+            'core' => $core,
+            'columns' => array_map(static fn (string $key, string $label): array => ['key' => $key, 'label' => $label], array_keys($columns), $columns),
+            'rows' => array_map(fn (array $row, array $cells, int $index): array => [
+                'id' => $this->text($row['id'] ?? null) ?: "row-{$index}",
+                ...(is_string($row['url'] ?? null) ? ['url' => $row['url']] : []),
+                ...array_filter(['type' => $this->text($row['target_type'] ?? null) ?: $this->targetType($row['record'] ?? null)]),
+                'cells' => $cells,
+            ], $rows, $cells, array_keys($rows)),
+            'total' => $total,
+            'from' => $result['from'] ?? ($rows === [] ? 0 : 1),
+        ];
+    }
+
+    /** @return array{string, string, array<string, string>, Closure(array<string, mixed>): array<string, string>} */
+    private function table(User $user, string $operation): array
+    {
+        return match ($operation) {
             SequenceOperation::LIST => [
                 __('sequences::sequences.title'),
                 'name',
@@ -97,42 +128,27 @@ final readonly class SequenceDisplay
             SequenceOperation::PREVIEW => [
                 __('sequences::editor.preview'),
                 'name',
-                ['name' => __('Record'), 'sequence' => __('sequences::enroll.sequence'), 'disposition' => __('sequences::sequences.status'), 'first' => __('sequences::enroll.first')],
+                ['name' => __('Record'), 'disposition' => __('sequences::sequences.status'), 'first' => __('sequences::editor.first_starts'), 'sequence' => __('sequences::enroll.sequence')],
                 fn (array $row): array => [
                     'name' => $this->text($row['name'] ?? null),
-                    'sequence' => $this->text($row['sequence'] ?? null),
-                    'disposition' => $this->translated('sequences::enroll.', $row['disposition'] ?? null),
+                    'disposition' => $this->translated('sequences::enroll.verdicts.', $row['disposition'] ?? null),
                     'first' => $this->date($user, Arr::first(Arr::wrap($row['dates'] ?? []))),
+                    'sequence' => $this->text($row['sequence'] ?? null),
                 ],
             ],
             default => [
                 Str::ucfirst(ProposalEntity::SequenceEnrollment->plural(2)),
                 'target',
-                ['target' => __('Record'), 'sequence' => __('sequences::enroll.sequence'), 'state' => __('sequences::sequences.status'), 'step' => __('sequences::progress.current'), 'planned' => __('sequences::progress.planned')],
+                ['target' => __('Record'), 'state' => __('sequences::sequences.status'), 'step' => __('sequences::progress.current'), 'planned' => __('sequences::progress.planned'), 'sequence' => __('sequences::enroll.sequence')],
                 fn (array $row): array => [
                     'target' => $this->text($row['target'] ?? null),
-                    'sequence' => $this->text($row['name'] ?? null),
                     'state' => is_string($row['state'] ?? null) ? Enrollment::stateLabel($row['state']) : '',
-                    'step' => $this->text(is_array($row['step'] ?? null) ? ($row['step']['title'] ?? null) : null),
-                    'planned' => $this->date($user, $row['planned_at'] ?? null),
+                    'step' => ($row['ended'] ?? false) === true ? '' : $this->text(data_get($row, 'step.title')),
+                    'planned' => ($row['ended'] ?? false) === true ? '' : $this->date($user, $row['planned_at'] ?? null),
+                    'sequence' => $this->text($row['name'] ?? null),
                 ],
             ],
         };
-
-        return [
-            'block' => 'records_table',
-            'title' => $title,
-            'type' => self::TYPE,
-            'core' => $core,
-            'columns' => array_map(static fn (string $key, string $label): array => ['key' => $key, 'label' => $label], array_keys($columns), $columns),
-            'rows' => array_map(fn (array $row, int $index): array => [
-                'id' => $this->text($row['id'] ?? null) ?: "row-{$index}",
-                ...(is_string($row['url'] ?? null) ? ['url' => $row['url']] : []),
-                'cells' => $cells($row),
-            ], $rows, array_keys($rows)),
-            'total' => $result['total'] ?? count($rows),
-            'from' => $result['from'] ?? ($rows === [] ? 0 : 1),
-        ];
     }
 
     /**
@@ -154,7 +170,7 @@ final readonly class SequenceDisplay
                     [__('sequences::sequences.status'), __('sequences::editor.enrollment')],
                     array_values($this->statusCells($row)),
                 ),
-                [...$this->stepsRow($user, $draft), 'type' => 'badges'],
+                $this->stepsRow($user, $draft),
                 ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft), 'type' => 'text'],
                 ['label' => __('sequences::trigger.heading'), 'value' => $this->entryState($user, $row) ?? $this->entry($user, $draft), 'type' => 'text'],
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft), 'type' => 'text'],
@@ -174,7 +190,7 @@ final readonly class SequenceDisplay
     {
         $line = static function (mixed $totals, string $count): string {
             $shown = array_filter(is_array($totals) ? $totals : [], static fn (mixed $total): bool => is_array($total) && ($total[$count] ?? 0) > 0);
-            $texts = array_map(static fn (array $total): string => $total['label'].' '.(($total['events'] ?? $total['runs']) === $total['runs']
+            $texts = array_map(static fn (array $total): string => $total['label']."\u{A0}".(($total['events'] ?? $total['runs']) === $total['runs']
                 ? $total['runs']
                 : trans_choice('sequences::report.in_runs', $total['runs'], ['events' => $total['events']])), $shown);
 
@@ -186,11 +202,11 @@ final readonly class SequenceDisplay
 
         return [
             'block' => 'record_card',
-            'title' => $this->text($row['name'] ?? null),
+            'title' => __('sequences::report.heading').' · '.$this->text($row['name'] ?? null),
             'type' => self::TYPE,
             'url' => is_string($row['url'] ?? null) ? $row['url'] : null,
             'fields' => [
-                ['label' => __('sequences::report.heading'), 'value' => trans_choice('sequences::report.'.($opened === $runs ? 'total' : 'opened'), $runs, ['count' => $runs, 'opened' => $opened]), 'type' => 'text'],
+                ['label' => __('sequences::insights.chart_started'), 'value' => trans_choice('sequences::report.'.($opened === $runs ? 'total' : 'opened'), $runs, ['count' => $runs, 'opened' => $opened]), 'type' => 'text'],
                 ...$this->rates($row),
                 ['label' => __('sequences::sequences.status'), 'value' => $line($row['statuses'] ?? [], 'runs'), 'type' => 'text'],
                 ['label' => __('sequences::report.recorded'), 'value' => $line($row['events'] ?? [], 'events'), 'type' => 'text'],
@@ -275,8 +291,15 @@ final readonly class SequenceDisplay
                 : $this->card(ProposalEntity::Sequence, $name, [...$this->named($user, $changes, $draft), ...$this->authorityRows($definition)], $row);
         }
 
-        return $this->card(ProposalEntity::Sequence, $name, [
-            ['label' => __('sequences::sequences.name'), 'value' => $name],
+        return $this->card(ProposalEntity::Sequence, $name, [['label' => __('sequences::sequences.name'), 'value' => $name], ...$this->draftRows($user, $definition)], $row);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function draftRows(User $user, Definition $definition): array
+    {
+        $draft = $definition->toArray();
+
+        return [
             $this->stepsRow($user, $draft),
             ...$this->named($user, $this->noteRows($user, $draft), $draft),
             ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft)],
@@ -284,7 +307,7 @@ final readonly class SequenceDisplay
             ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft)],
             ...$this->emailRows($draft),
             ...$this->authorityRows($definition),
-        ], $row);
+        ];
     }
 
     /**
@@ -300,17 +323,18 @@ final readonly class SequenceDisplay
 
         if (($row['publish'] ?? true) === false) {
             return $target === null
-                ? $this->toggle($user, $row, $accepts === true, $enrollment)
+                ? $this->toggle($user, $row, $accepts === true)
                 : 'A sequence saved in this turn has no published version yet. Publish it in this call, or leave it as a draft.';
         }
 
         if ($target !== null) {
-            $name = $this->names->name($id, Sequence::class, $user->currentWorkspace);
-            $expected = $this->revisionAfter($user, $target);
+            $linked = $this->names->name($id, Sequence::class, $user->currentWorkspace);
+            $saved = $this->savedRecord($user, $target);
+            $expected = is_numeric($saved['revision'] ?? null) ? (int) $saved['revision'] + 1 : null;
 
             return $expected !== null && $expected !== $this->revision($row)
                 ? "The save step this refers to leaves the sequence at revision {$expected}. Pass revision {$expected}."
-                : $this->card(ProposalEntity::SequencePublication, $name, [['label' => __('sequences::enroll.sequence'), 'value' => $name], ...$enrollment], $row);
+                : $this->card(ProposalEntity::SequencePublication, $this->text($saved['name'] ?? null) ?: $linked, [['label' => __('sequences::enroll.sequence'), 'value' => $linked], ...$enrollment], $row);
         }
 
         $sequence = $this->query->find($user, $id);
@@ -320,24 +344,14 @@ final readonly class SequenceDisplay
         return $this->blocked($user, $sequence, $row)
             ?? ($sequence->draft->steps === [] ? (string) __('sequences::editor.empty') : null)
             ?? ($deleted === [] ? null : (string) __('sequences::editor.invalid_stage', ['input' => implode(', ', $deleted)]))
-            ?? $this->card(ProposalEntity::SequencePublication, $sequence->name, [
-                ['label' => __('sequences::enroll.sequence'), 'value' => $sequence->name],
-                $this->stepsRow($user, $sequence->draft->toArray()),
-                ...$this->named($user, $this->noteRows($user, $sequence->draft->toArray()), $sequence->draft->toArray()),
-                ['label' => __('sequences::trigger.heading'), 'value' => $this->entry($user, $sequence->draft->toArray())],
-                ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $sequence->draft->toArray())],
-                ...$this->emailRows($sequence->draft->toArray()),
-                ...$this->authorityRows($sequence->draft),
-                ...$enrollment,
-            ], $row);
+            ?? $this->card(ProposalEntity::SequencePublication, $sequence->name, [...$this->draftRows($user, $sequence->draft), ...$enrollment], $row);
     }
 
     /**
      * @param  array<string, mixed>  $row
-     * @param  list<array<string, mixed>>  $enrollment
      * @return array{entity: ProposalEntity, display: array<string, mixed>, record: array<string, mixed>}|string
      */
-    private function toggle(User $user, array $row, bool $accepts, array $enrollment): array|string
+    private function toggle(User $user, array $row, bool $accepts): array|string
     {
         $sequence = $this->query->find($user, $this->text($row['sequence_id']));
 
@@ -351,8 +365,7 @@ final readonly class SequenceDisplay
 
         return $this->blocked($user, $sequence, $row)
             ?? $this->card($accepts ? ProposalEntity::SequenceEnabling : ProposalEntity::SequenceDisabling, $sequence->name, [
-                ['label' => __('sequences::enroll.sequence'), 'value' => $sequence->name],
-                ...$enrollment,
+                ['label' => __('sequences::editor.enrollment'), 'old' => __('sequences::editor.'.($accepts ? 'disabled' : 'enabled')), 'new' => __('sequences::editor.'.($accepts ? 'enabled' : 'disabled'))],
                 ['label' => __('sequences::sequences.status'), 'value' => $this->statusCells($this->query->sequence($sequence))['status']],
             ], $row);
     }
@@ -379,7 +392,6 @@ final readonly class SequenceDisplay
         $open = $row['command'] === 'archived' ? Enrollment::query()->visibleTo($user)->where('sequence_id', $sequence->id)->whereNull('ended_at')->count() : 0;
 
         return $refusal ?? $this->card($entity, $sequence->name, array_values(array_filter([
-            ['label' => __('sequences::enroll.sequence'), 'value' => $sequence->name],
             $row['command'] === 'duplicated' ? ['label' => __('sequences::library.copy'), 'value' => $sequence->copyName()] : null,
             $open === 0 ? null : ['label' => __('sequences::sequences.runs'), 'value' => trans_choice('sequences::library.'.($stops ? 'people_stop' : 'people_go_on'), $open)],
         ])), $row);
@@ -424,15 +436,13 @@ final readonly class SequenceDisplay
         $alone = array_filter($steps, static fn (Step $step): bool => $step->isUnattended());
 
         $card = $this->card(ProposalEntity::SequenceEnrollment, $name, [
-            ['label' => __('Record'), 'value' => $name],
             ['label' => __('sequences::enroll.sequence'), 'value' => $this->text($preview['sequence'])],
-            ...$this->audienceRows($user, $preview, $record),
+            ...$this->audienceRows($user, $preview, $record, array_any($alone, static fn (Step $step): bool => $step->kind === 'email')),
             ...array_map(static fn (string $notice): array => ['label' => __('sequences::enroll.notice'), 'value' => $notice], $notices),
-            ...($alone === [] ? [] : [CustomAttributeOptionPlan::listRow(__('sequences::authority.card_enroll'), array_map(static fn (Step $step): string => $step->label().': '.$step->title, $alone))]),
-            ['label' => $steps[0]->label(), 'value' => $this->date($user, Arr::first(Arr::wrap($preview['dates'])))],
-            ...$this->overrideRows($user, $preview),
-            ...$this->messageRows($preview),
-        ], $record);
+            ...($alone === [] ? [] : [['label' => __('sequences::authority.card_enroll'), 'value' => implode(', ', array_map(static fn (Step $step): string => $step->label().': '.$step->title, $alone))]]),
+            $this->stepsRow($user, $preview, array_values(Arr::wrap($preview['dates']))),
+            ...$this->enrollStepRows($user, $preview),
+        ], $record, $this->targetType($record) ?: self::TYPE);
         if (array_any($alone, static fn (Step $step): bool => $step->mode === 'automatic')) {
             $card['display']['sends_alone'] = true;
         }
@@ -445,13 +455,14 @@ final readonly class SequenceDisplay
      * @param  array<array-key, mixed>  $record
      * @return list<array<string, mixed>>
      */
-    private function audienceRows(User $user, array $preview, array $record): array
+    private function audienceRows(User $user, array $preview, array $record, bool $sends): array
     {
         $target = $this->text($record['target'] ?? null);
         $recipient = $this->text($record['recipient_id'] ?? null);
         $source = $this->text($record['source_id'] ?? null);
-        $sender = is_string($record['mailbox_id'] ?? null)
-            ? $this->terms->mailbox($user->currentWorkspace->id, $this->text($record['owner_id'] ?? null), $record['mailbox_id'])?->email_address : null;
+        $mailbox = is_string($record['mailbox_id'] ?? null) ? $record['mailbox_id'] : null;
+        $sender = $mailbox !== null || $sends
+            ? $this->terms->mailbox($user->currentWorkspace->id, $this->text($record['owner_id'] ?? null), $mailbox)?->email_address : null;
 
         return array_values(array_filter([
             $target === $this->text($record['source_type'] ?? null).':'.$source ? null
@@ -470,33 +481,37 @@ final readonly class SequenceDisplay
      * @param  array<string, mixed>  $preview
      * @return list<array<string, mixed>>
      */
-    private function overrideRows(User $user, array $preview): array
+    private function enrollStepRows(User $user, array $preview): array
     {
-        $published = $this->query->find($user, $this->text($preview['sequence_id']))->publishedVersion?->definition->toArray()['steps'] ?? [];
+        $definition = $this->query->find($user, $this->text($preview['sequence_id']))->publishedVersion?->definition;
+        $published = $definition?->toArray()['steps'] ?? [];
+        $messages = Arr::wrap($preview['messages'] ?? []);
         $rows = [];
 
-        foreach (array_values(Arr::wrap($preview['steps'])) as $index => $step) {
-            $original = $published[$index] ?? null;
+        foreach (array_values(array_filter(Arr::wrap($preview['steps']), is_array(...))) as $index => $step) {
+            $label = __('sequences::editor.step', ['number' => $index + 1]);
+            $original = is_array($published[$index] ?? null) ? $published[$index] : $step;
 
-            if (! is_array($step) || ! is_array($original)) {
-                continue;
+            foreach ([
+                [$label.' · '.__('sequences::editor.title'), $this->text($original['title'] ?? null), $this->text($step['title'] ?? null)],
+                [$label, $this->wait($original), $this->wait($step)],
+                [$label.' · '.__('sequences::editor.instructions'), $this->text($original['notes'] ?? null), $this->text($step['notes'] ?? null)],
+            ] as [$heading, $old, $new]) {
+                $rows[] = $this->changed($heading, $old, $new, $old, $new);
             }
 
-            $label = __('sequences::editor.step', ['number' => $index + 1]);
-            $changes = [
-                [$this->text($original['title'] ?? null), $this->text($step['title'] ?? null)],
-                [$this->wait($original), $this->wait($step)],
-                [$this->text($original['notes'] ?? null), $this->text($step['notes'] ?? null)],
-            ];
+            $message = $messages[$step['id'] ?? ''] ?? null;
+            $texts = $this->stepTexts($user, [
+                ...Arr::only($step, ['kind', 'entity', 'changes']),
+                ...(is_array($message) ? Arr::only($message, ['subject', 'body']) : []),
+            ], $label, $definition->timezone ?? 'UTC');
 
-            foreach ($changes as [$old, $new]) {
-                if ($old !== $new) {
-                    $rows[] = ['label' => $label, 'old' => $old, 'new' => $new];
-                }
+            foreach (array_filter($texts, static fn (string $text): bool => $text !== '') as $name => $text) {
+                $rows[] = $this->ownLine($name, $text);
             }
         }
 
-        return $rows;
+        return array_values(array_filter($rows));
     }
 
     /**
@@ -524,17 +539,24 @@ final readonly class SequenceDisplay
         $name = $this->text($run['target'] ?? null);
         $check = $command === 'resumed' && is_array($run['match'] ?? null) ? $this->text($run['match']['kind'] ?? null) : null;
 
-        return $this->card(ProposalEntity::SequenceRunUpdate, $name, array_values(array_filter([
-            ['label' => __('Record'), 'value' => $name],
+        $card = $this->card(ProposalEntity::SequenceRunUpdate, $name, array_values(array_filter([
             ['label' => __('sequences::enroll.sequence'), 'value' => $this->text($run['name'] ?? null)],
             ['label' => __('sequences::progress.current'), 'value' => $this->text(is_array($run['step'] ?? null) ? ($run['step']['title'] ?? null) : null)],
-            ['label' => __('sequences::sequences.status'), 'value' => __("sequences::work.{$command}")],
-            $command === 'opted_out' ? ['label' => __('sequences::enroll.address'), 'value' => $this->text($run['address'] ?? null)] : null,
+            $command === 'opted_out' ? ['label' => __('sequences::enroll.to_address'), 'value' => $this->text($run['address'] ?? null)] : null,
             $check === null ? null : ['label' => __("sequences::progress.match_$check"), 'value' => __('sequences::progress.match_dismissed')],
             is_string($row['at'] ?? null) && $check === null ? ['label' => __('When'), 'value' => $this->date($user, $row['at'])] : null,
             is_string($row['reason'] ?? null) ? ['label' => __('sequences::work.reason'), 'value' => $row['reason']] : null,
             is_string($assignee) ? ['label' => __('sequences::editor.assignee'), 'value' => $assignee] : null,
         ])), $row);
+        $card['display'] = [
+            ...$card['display'],
+            'record_type' => $this->text($run['target_type'] ?? null) ?: self::TYPE,
+            'verb' => __("sequences::work.{$command}").':',
+            'confirm' => __("sequences::work.{$command}"),
+            'done' => __("sequences::progress.{$command}").':',
+        ];
+
+        return $card;
     }
 
     /**
@@ -542,15 +564,21 @@ final readonly class SequenceDisplay
      * @param  array<array-key, mixed>  $row
      * @return array{entity: ProposalEntity, display: array<string, mixed>, record: array<string, mixed>}
      */
-    private function card(ProposalEntity $entity, string $name, array $fields, array $row): array
+    private function card(ProposalEntity $entity, string $name, array $fields, array $row, string $type = self::TYPE): array
     {
         return ['entity' => $entity, 'record' => $row, 'display' => [
             'title' => $entity->createTitle(),
             'name' => $name,
             'summary' => $entity->createSummary($name),
-            'record_type' => self::TYPE,
+            'record_type' => $type,
+            'confirm' => $entity->action(PendingActionOperation::Create),
             'fields' => $fields,
         ]];
+    }
+
+    private function targetType(mixed $record): string
+    {
+        return Str::before($this->text(data_get($record, 'target') ?? data_get($record, 'source_type')), ':');
     }
 
     private function staleSequence(Sequence $sequence): string
@@ -558,46 +586,67 @@ final readonly class SequenceDisplay
         return "This sequence is now at revision {$sequence->revision}. Read it with GetSequenceTool and pass that revision.";
     }
 
-    private function revisionAfter(User $user, string $target): ?int
+    /** @return array<array-key, mixed> */
+    private function savedRecord(User $user, string $target): array
     {
         $save = PendingAction::query()
             ->where('workspace_id', $user->currentWorkspace->getKey())
             ->find(PlanReference::actionId($target));
 
-        if (! $save instanceof PendingAction) {
-            return null;
-        }
+        $record = $save instanceof PendingAction
+            ? ProposalPayload::from($save)->recordAtOrEmpty(PlanReference::index($target) ?? 0)['record'] ?? null
+            : null;
 
-        $record = ProposalPayload::from($save)->recordAtOrEmpty(PlanReference::index($target) ?? 0)['record'] ?? null;
-
-        return is_array($record) && is_numeric($record['revision'] ?? null) ? (int) $record['revision'] + 1 : null;
+        return is_array($record) ? $record : [];
     }
 
     /**
      * @param  array<array-key, mixed>  $draft
+     * @param  list<mixed>  $dates
      * @return array<string, mixed>
      */
-    private function stepsRow(User $user, array $draft): array
+    private function stepsRow(User $user, array $draft, array $dates = []): array
     {
-        $steps = array_values(array_filter(Arr::wrap($draft['steps'] ?? []), is_array(...)));
-        $ids = array_values(array_filter(array_column($steps, 'assignee_id'), is_string(...)));
-        $members = $ids === [] ? [] : User::query()->memberOf($user->currentWorkspace)->whereKey($ids)->pluck('name', 'id')->all();
-        $lines = [];
-
-        foreach ($steps as $step) {
-            $policy = $this->text($step['policy'] ?? 'expire');
-            $assignee = $members[$step['assignee_id'] ?? null] ?? null;
-            $lines[] = implode(' · ', array_filter([
-                Step::describe($this->text($step['kind'] ?? null), $this->text($step['mode'] ?? 'reminder')).': '.$this->text($step['title'] ?? null),
-                ($step['gap'] ?? 0) > 0 ? $this->wait($step) : null,
-                $policy === 'expire' ? null : __('sequences::editor.policy').': '.__("sequences::editor.{$policy}"),
-                is_string($assignee) ? __('sequences::editor.assignee').': '.$assignee : null,
-            ]));
-        }
+        $lines = $this->stepLines($user, array_values(array_filter(Arr::wrap($draft['steps'] ?? []), is_array(...))), $dates);
 
         return $lines === []
-            ? ['label' => __('sequences::editor.all_steps'), 'value' => __('None')]
-            : CustomAttributeOptionPlan::listRow(__('sequences::editor.all_steps'), $lines);
+            ? ['label' => __('sequences::progress.steps'), 'value' => __('None')]
+            : $this->listed(__('sequences::progress.steps'), $lines);
+    }
+
+    /**
+     * @param  list<array<array-key, mixed>>  $steps
+     * @param  list<mixed>  $dates
+     * @return list<string>
+     */
+    private function stepLines(User $user, array $steps, array $dates = []): array
+    {
+        $ids = array_values(array_filter(array_column($steps, 'assignee_id'), is_string(...)));
+        $members = $ids === [] ? [] : User::query()->memberOf($user->currentWorkspace)->whereKey($ids)->pluck('name', 'id')->all();
+
+        return array_map(function (array $step, int $index) use ($user, $dates, $members): string {
+            $policy = $this->text($step['policy'] ?? 'expire');
+            $assignee = $members[$step['assignee_id'] ?? null] ?? null;
+
+            return implode("\n", array_filter([$this->stepName($step), implode(' · ', array_filter([
+                match (true) {
+                    isset($dates[$index]) => $this->date($user, $dates[$index]),
+                    ($step['gap'] ?? 0) > 0 => $this->wait($step),
+                    default => null,
+                },
+                $policy === 'expire' ? null : __('sequences::editor.policy').': '.__("sequences::editor.{$policy}"),
+                is_string($assignee) ? __('sequences::editor.assignee').': '.$assignee : null,
+            ]))]));
+        }, $steps, array_keys($steps));
+    }
+
+    /**
+     * @param  list<string>  $lines
+     * @return array{label: string, value: string, type: 'steps', values: list<string>}
+     */
+    private function listed(string $label, array $lines): array
+    {
+        return ['label' => $label, 'value' => str_replace("\n", ' · ', implode(', ', $lines)), 'type' => 'steps', 'values' => $lines];
     }
 
     /** @return list<array{label: string, value: string}> */
@@ -618,7 +667,7 @@ final readonly class SequenceDisplay
             $texts = is_array($step) ? $this->stepTexts($user, $step, __('sequences::editor.step', ['number' => $index + 1]), $this->text($draft['timezone'] ?? 'UTC')) : [];
 
             foreach (array_filter($texts, static fn (string $text): bool => $text !== '') as $name => $text) {
-                $rows[] = ['label' => $name, 'value' => $text];
+                $rows[] = $this->ownLine($name, $text);
             }
         }
 
@@ -658,7 +707,7 @@ final readonly class SequenceDisplay
     private function stepTexts(User $user, array $step, string $label, string $zone): array
     {
         return [
-            $label => trim($this->text($step['notes'] ?? null)),
+            $label.' · '.__('sequences::editor.instructions') => trim($this->text($step['notes'] ?? null)),
             $label.' · '.__('sequences::variables.subject') => trim($this->text($step['subject'] ?? null)),
             $label.' · '.__('sequences::variables.body') => PlainText::paragraphsFromHtml($this->text($step['body'] ?? null)),
             $label.' · '.__('sequences::record.changes') => $this->changesText($user, $step, $zone),
@@ -682,22 +731,26 @@ final readonly class SequenceDisplay
             $label = __('sequences::editor.step', ['number' => $index + 1]);
             $isNew = ! isset($before[$id]);
             $old = $this->stepFacts($user, $label, $before[$id] ?? self::BLANK_STEP, $this->text($saved['timezone']));
+            $facts = $this->stepFacts($user, $label, $after[$id], $this->text($draft['timezone']));
 
-            foreach ($this->stepFacts($user, $label, $after[$id], $this->text($draft['timezone'])) as $fact => [$heading, $raw, $text]) {
-                $rows[] = $isNew && $fact === 'name'
-                    ? ['label' => __('sequences::editor.step_added', ['number' => $index + 1]), 'value' => $text]
-                    : $this->changed($heading, $old[$fact][1], $raw, $isNew ? '' : $old[$fact][2], $text);
+            if ($isNew) {
+                $rows[] = $this->ownLine(__('sequences::editor.step_added', ['number' => $index + 1]), str_replace("\n", ' · ', $this->stepLines($user, [$after[$id]])[0]));
+                $facts = Arr::only($facts, ['notes', 'subject', 'body', 'changes']);
+            }
+
+            foreach ($facts as $fact => [$heading, $raw, $text]) {
+                $rows[] = $this->changed($heading, $old[$fact][1], $raw, $isNew ? '' : $old[$fact][2], $text);
             }
         }
 
         foreach (array_keys($before) as $index => $id) {
             if (! isset($after[$id])) {
-                $rows[] = ['label' => __('sequences::editor.step', ['number' => $index + 1]), 'old' => $this->stepName($before[$id]), 'new' => __('sequences::editor.step_removed')];
+                $rows[] = $this->ownLine(__('sequences::editor.step_removed', ['number' => $index + 1]), $this->stepName($before[$id]));
             }
         }
 
         if (array_keys(array_intersect_key($before, $after)) !== array_keys(array_intersect_key($after, $before))) {
-            $rows[] = CustomAttributeOptionPlan::listRow(__('sequences::editor.step_order'), array_map($this->stepName(...), array_values($after)));
+            $rows[] = $this->listed(__('sequences::editor.step_order'), array_map($this->stepName(...), array_values($after)));
         }
 
         foreach ([
@@ -723,7 +776,8 @@ final readonly class SequenceDisplay
             ? __('sequences::editor.owner')
             : (once(fn (): array => User::query()->memberOf($user->currentWorkspace)->pluck('name', 'id')->all())[$assignee] ?? __('sequences::sequences.former_member'));
         $facts = [
-            'name' => [$label, $this->stepName($step), $this->stepName($step)],
+            'title' => [$label.' · '.__('sequences::editor.title'), $this->text($step['title'] ?? null), $this->text($step['title'] ?? null)],
+            'mode' => [$label.' · '.__('sequences::editor.mode'), [$step['kind'] ?? null, $step['mode'] ?? 'reminder'], Step::describe($this->text($step['kind'] ?? null), $this->text($step['mode'] ?? 'reminder'))],
             'wait' => [$label, $this->wait($step), $this->wait($step)],
             'policy' => [$label.' · '.__('sequences::editor.policy'), $step['policy'] ?? 'expire', __('sequences::editor.'.$this->text($step['policy'] ?? 'expire'))],
             'assignee' => [$label.' · '.__('sequences::editor.assignee'), $assignee, $this->text($member)],
@@ -737,6 +791,16 @@ final readonly class SequenceDisplay
     }
 
     /**
+     * A row that keeps its place among the texts of its step, however short it is.
+     *
+     * @return array{label: string, value: string, type: 'block'}
+     */
+    private function ownLine(string $label, string $value): array
+    {
+        return ['label' => $label, 'value' => $value, 'type' => 'block'];
+    }
+
+    /**
      * A change that reads the same, such as bold text or a trigger option, still says that something changed.
      *
      * @return array<string, string>|null
@@ -745,9 +809,9 @@ final readonly class SequenceDisplay
     {
         return match (true) {
             $before === $after, $old === '' && $new === '' => null,
-            $old === $new => ['label' => $label, 'value' => trim($new.' '.__('sequences::editor.details_changed'))],
-            $old === '' => ['label' => $label, 'value' => $new],
-            default => ['label' => $label, 'old' => $old, 'new' => $new === '' ? __('None') : $new],
+            $old === $new => $this->ownLine($label, trim($new.' '.__('sequences::editor.details_changed'))),
+            $old === '' => $this->ownLine($label, $new),
+            default => ['label' => $label, 'old' => $old, 'new' => $new === '' ? __('None') : $new, 'type' => 'block'],
         };
     }
 
@@ -767,31 +831,6 @@ final readonly class SequenceDisplay
         return implode(', ', array_map(static fn (array $field): string => $field['label'].': '.($field['text'] ?? __('sequences::record.cleared')), $listed));
     }
 
-    /**
-     * @param  array<string, mixed>  $preview
-     * @return list<array{label: string, value: string}>
-     */
-    private function messageRows(array $preview): array
-    {
-        $rows = [];
-        $messages = Arr::wrap($preview['messages'] ?? []);
-
-        foreach (array_values(Arr::wrap($preview['steps'])) as $index => $step) {
-            $message = is_array($step) ? ($messages[$step['id'] ?? ''] ?? null) : null;
-            $label = __('sequences::editor.step', ['number' => $index + 1]);
-            $texts = is_array($message) ? [
-                $label.' · '.__('sequences::variables.subject') => trim($this->text($message['subject'] ?? null)),
-                $label.' · '.__('sequences::variables.body') => PlainText::paragraphsFromHtml($this->text($message['body'] ?? null)),
-            ] : [];
-
-            foreach (array_filter($texts, static fn (string $text): bool => $text !== '') as $name => $text) {
-                $rows[] = ['label' => $name, 'value' => $text];
-            }
-        }
-
-        return $rows;
-    }
-
     /** @param  array<array-key, mixed>  $step */
     private function wait(array $step): string
     {
@@ -809,7 +848,7 @@ final readonly class SequenceDisplay
 
         return implode(' · ', array_filter([
             implode(', ', $days),
-            $this->text($draft['starts_at'] ?? null).' - '.$this->text($draft['ends_at'] ?? null),
+            $this->text($draft['starts_at'] ?? null)."\u{A0}-\u{A0}".$this->text($draft['ends_at'] ?? null),
             $this->text($draft['timezone'] ?? null),
         ]));
     }

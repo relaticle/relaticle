@@ -1738,6 +1738,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             inline,
             applied ? this.leftOutNote(action.excluded, fields) : '',
             !applied && deleted && (name || items.length > 0) ? this.proposalTexts.deletion : '',
+            applied ? '' : (action.display?.confirm ?? ''),
         ].filter(Boolean).join(' · ');
 
         return {
@@ -1745,7 +1746,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             outcome,
             muted: !applied,
             expandable: !inline && this.hasDetails(action),
-            verb: applied ? (receipt.verbs?.[action.operation] ?? '') : (headSaysOutcome ? '' : this.outcomeVerb(outcome)),
+            verb: applied ? (action.display?.done ?? receipt.verbs?.[action.operation] ?? '') : (headSaysOutcome ? '' : this.outcomeVerb(outcome)),
             fixed: items.length > 0,
             chip: asChip ? { label: name, url, type } : null,
             label,
@@ -1776,20 +1777,23 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             : [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ');
         const sharedChange = action.operation === 'update' ? this.changeSummary(this.sharedDetailFields(action).map((entry) => entry.field), action) : '';
         const summary = moved ? (action.moved_total ?? '') : (groupNames || sharedChange);
+        // Changes that share one command, such as two stopped enrollments, say it instead of counting updates.
+        const [command = '', ...others] = new Set(done.map((item) => item.done ?? ''));
+        const verb = leftOutNames.length === 0 && others.length === 0 ? command : '';
 
         return {
             key: `${action.pending_action_id}:step`,
             outcome: 'applied',
             muted: false,
             expandable: this.hasDetails(action),
-            verb: '',
-            fixed: true,
+            verb,
+            fixed: !verb,
             chip: null,
-            label,
+            label: verb ? this.namesMeta(names) : label,
             // A left-out row is named first, so truncation never leaves it reading as written; a move, a group or a shared change still follows.
             meta: [
                 leftOutNames.length > 0 ? this.proposalTexts.leftOutRecords.replace(':items', () => this.namesMeta(leftOutNames)) : '',
-                summary || (moved || leftOutNames.length > 0 ? '' : this.namesMeta(names)),
+                summary || (moved || verb || leftOutNames.length > 0 ? '' : this.namesMeta(names)),
             ].filter(Boolean).join(' · '),
         };
     },
@@ -1915,12 +1919,24 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return [...this.shownSharedFields(action), ...(item ? [item] : items).flatMap((other) => this.itemDetailFields(other, action))];
     },
 
-    // The pending card's rule: plain text over 48 characters or across lines gets its own row, clamped to two lines.
+    // The pending card's rule: plain text over 48 characters or across lines gets its own row, clamped.
     isLongValue(field) {
+        if (['steps', 'block'].includes(field.type)) return true;
+
         const text = String(field.new ?? field.value ?? '');
         const hasValues = Array.isArray(field.values) && field.values.length > 0;
 
         return !hasValues && !['boolean', 'link', 'badges'].includes(field.type) && !this.isBlank(text) && ([...text].length > 48 || text.includes('\n'));
+    },
+
+    // Two lines, or three when the text has paragraphs: a greeting alone says nothing about the message.
+    clampClass(text) {
+        return text.includes('\n') ? 'line-clamp-3' : 'line-clamp-2';
+    },
+
+    // Apart, so a clamp counts lines of text and never ends on the blank line between two paragraphs.
+    paragraphs(text) {
+        return text.split(/\n{2,}/);
     },
 
     fieldValues(field, action) {

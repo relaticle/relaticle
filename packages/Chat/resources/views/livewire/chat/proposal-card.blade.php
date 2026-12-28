@@ -25,6 +25,7 @@
         $primaryLabel = match (true) {
             $isBatchApproval => trans_choice('Approve :count change|Approve :count changes', $approvableRecordCount, ['count' => $approvableRecordCount]),
             $overwrites => __('Overwrite'),
+            ! $isStandaloneBatch && isset($steps[0]['confirmLabel']) => $steps[0]['confirmLabel'],
             default => $proposal?->entity_type->confirmLabel($proposal->operation, max($decisionCount, 1)) ?? __('Approve'),
         };
         $showPrimary = ! $isStandaloneBatch || $decisionCount > 0;
@@ -78,7 +79,8 @@
             {{-- A plan can be taller than the dock: the lines scroll, so the
                  decision buttons never leave the viewport. --}}
             <div @class([
-                'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2',
+                'min-h-0 flex-1 overflow-y-auto overscroll-contain',
+                'pb-2' => ! $isPlan || ! array_last($steps)['needsOwnApproval'],
                 'divide-y divide-[var(--border-subtle)]' => $isPlan,
             ])>
                 @foreach ($steps as $step)

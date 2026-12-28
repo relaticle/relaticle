@@ -613,6 +613,7 @@ final class ProposalCard extends BaseLivewireComponent
         $summary = $this->stepSummary($step);
         $lineName = $recordLabel !== '' ? $recordLabel : $summary;
         $items = $this->batchItemViews($step);
+        $display = $this->currentRecordDisplay($step);
 
         return [
             ...$this->batchValueViews($items, $this->sharedValuesOf($step, $items)),
@@ -636,7 +637,8 @@ final class ProposalCard extends BaseLivewireComponent
             'titleKey' => $entity->titleKey(),
             'titleLabels' => $entity->titleLabels(),
             'entityNoun' => $entity->inlineName(),
-            'createLabel' => $entity->createLabel(),
+            'createLabel' => $display['verb'] ?? $entity->createLabel(),
+            'confirmLabel' => $display['confirm'] ?? null,
             'deletes' => $entity->deletes($step->operation),
             'followUpLabel' => $entity->followUpLabel(),
             'refLinks' => $this->refLinksOf($step, $pendingIds),
@@ -743,7 +745,7 @@ final class ProposalCard extends BaseLivewireComponent
      * One row per still-undecided record of a batch step. Every record is its
      * own visible row, so nothing can be approved or left out unseen.
      *
-     * @return list<array{index: int, summary: string, label: string, fields: list<array<string, mixed>>}>
+     * @return list<array{index: int, summary: string, label: string, verb: mixed, fields: list<array<string, mixed>>}>
      */
     private function batchItemViews(PendingAction $step): array
     {
@@ -762,6 +764,7 @@ final class ProposalCard extends BaseLivewireComponent
                 'index' => $index,
                 'summary' => is_string($summary) ? $summary : '',
                 'label' => $this->itemLabel($step->entity_type, $payload->recordAtOrEmpty($index), $display),
+                'verb' => $display['verb'] ?? null,
                 'fields' => $this->withOverwrittenValues($step, $index, $this->visibleRows($step, is_array($fields) ? array_values($fields) : [])),
             ];
         }, $this->unresolvedIndices($step));

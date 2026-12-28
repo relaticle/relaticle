@@ -32,6 +32,10 @@
                         </span>
                     </template>
 
+                    <template x-if="field.type === 'steps' && Array.isArray(field.values)">
+                        @include('chat::livewire.chat.partials._step-list', ['steps' => 'field.values'])
+                    </template>
+
                     <template x-if="field.type === 'boolean'">
                         <span class="chat-chip" x-text="field.new ?? field.value"></span>
                     </template>
@@ -57,7 +61,7 @@
                         </svg>
                     </template>
 
-                    <template x-if="!['badges', 'boolean', 'link'].includes(field.type)">
+                    <template x-if="!['badges', 'boolean', 'link', 'steps'].includes(field.type)">
                         <span
                             class="min-w-0 break-words"
                             :class="String(field.new ?? field.value ?? '').includes('\n') ? 'whitespace-pre-wrap' : ''"
