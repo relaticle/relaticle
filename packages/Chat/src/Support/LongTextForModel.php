@@ -87,7 +87,14 @@ final readonly class LongTextForModel
             return $value;
         }
 
-        return self::markdownHoldsAllOf($value) ? self::markdown($value) : $value;
+        if (! self::markdownHoldsAllOf($value)) {
+            return $value;
+        }
+
+        $markdown = self::markdown($value);
+
+        // The converter leaves code as HTML where its Markdown could be misread, and an edit would save that tag as text.
+        return preg_match('/<(?:code|pre)\b/', $markdown) === 1 ? $value : $markdown;
     }
 
     // A tag or attribute missing here comes back as stored HTML, so an edit through

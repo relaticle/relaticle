@@ -57,7 +57,7 @@ final class UserFactory extends Factory
     /**
      * Indicate that the user should have a personal workspace.
      */
-    public function withPersonalWorkspace(?callable $callback = null): UserFactory
+    public function withPersonalWorkspace(?callable $callback = null): self
     {
         return $this->afterCreating(function (User $user) use ($callback): void {
             $workspace = Workspace::factory()->create([
