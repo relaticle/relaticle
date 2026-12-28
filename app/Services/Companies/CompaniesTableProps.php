@@ -7,10 +7,12 @@ namespace App\Services\Companies;
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\OpenedTable;
 use App\Data\TableColumn;
+use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\PeriodUnit;
 use App\Enums\WorkspaceCapability;
+use App\Features\EmailIntegration;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Tables\FilterBar\FilterField;
@@ -26,17 +28,21 @@ use App\Models\Workspace;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\IconPath;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\ValueAction;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
-use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
-use Relaticle\Enrichment\Filament\AutofillActions;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\Enrichment\AutofillRuns;
 use RuntimeException;
 
 final readonly class CompaniesTableProps
 {
-    public function __construct(private CompaniesTable $table) {}
+    public function __construct(
+        private CompaniesTable $table,
+        private AutofillRuns $autofill,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -110,11 +116,14 @@ final readonly class CompaniesTableProps
     /**
      * @return list<array{name: string, label: string, question?: array{title: string, submit: string}}>
      */
-    public function bulkActions(User $user): array
+    public function bulkActions(User $user, Workspace $workspace): array
     {
+        $canAutofill = $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::RecordsUpdate)
+            && $this->autofill->attributes($workspace, CrmEntity::Company->value)->isNotEmpty();
+
         return array_values(array_filter([
-            MassSendBulkAction::forCompanies()->isVisible() ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
-            AutofillActions::selected(Company::class)->isVisible() ? ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run')] : null,
+            Feature::active(EmailIntegration::class) && ConnectedAccount::hasSendableFor($user, $workspace) ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
+            $canAutofill ? ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run')] : null,
             $user->can('exportAny', Company::class) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => CompanyResource::getPluralModelLabel()])] : null,
             $user->can('restoreAny', Company::class) ? $this->change('restore', 'restore') : null,
             $user->can('deleteAny', Company::class) ? $this->change('delete', 'delete') : null,
@@ -170,6 +179,7 @@ final readonly class CompaniesTableProps
             'preview' => 'filament/record-page.actions.open_preview',
             'close' => 'filament::components/modal.actions.close.label',
             'cancel' => 'filament-actions::modal.actions.cancel.label',
+            'save' => 'filament-actions::edit.single.modal.actions.save.label',
             'delete' => 'filament-actions::delete.single.modal.actions.delete.label',
             'are_you_sure' => 'filament-actions::modal.confirmation',
             'pagination' => 'filament::components/pagination.label',
@@ -233,8 +243,8 @@ final readonly class CompaniesTableProps
             'attribute' => $attribute?->getKey(),
             'enriched' => $attribute instanceof CustomAttribute ? CustomAttributes::sourceTooltip($attribute, WriteSource::Enrichment) : null,
             'autofill' => $attribute instanceof CustomAttribute ? CustomAttributes::sourceTooltip($attribute, WriteSource::Ai) : null,
-            'settings' => $action instanceof ValueAction && ($action->configurable)() ? ['name' => $action->settingsAction, 'label' => ($action->settingsLabel)()] : null,
-            'run' => $action instanceof ValueAction && ($action->authorized)() ? ['name' => $action->columnAction, 'label' => ($action->hoverLabel)()] : null,
+            'settings' => $action instanceof ValueAction && ($action->configurable)() ? ($action->settingsLabel)() : null,
+            'run' => $action instanceof ValueAction && ($action->authorized)() ? ($action->hoverLabel)() : null,
         ];
     }
 

@@ -37,6 +37,8 @@ final readonly class CompaniesTable
 {
     public const array PAGE_SIZES = [25, 50, 100];
 
+    public const int MAX_SELECTED = 5000;
+
     public function __construct(
         private CompanyColumns $columns,
         private StoredTablePreferenceQuery $preferences,

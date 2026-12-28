@@ -30,7 +30,7 @@ final readonly class ExportCompanies
     {
         abort_unless($user->can('exportAny', Company::class), 403);
 
-        $companies = $this->companies->for($user, $workspace, $rows);
+        $companies = $this->companies->for($user, $workspace, $rows)->with(['customAttributeValues.customAttribute.options']);
 
         if ($only !== []) {
             $companies->whereKey($only);

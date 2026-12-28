@@ -78,7 +78,7 @@ final readonly class CompaniesController
                 'export' => $user->can('exportAny', Company::class),
                 'manageAttributes' => CustomAttributesPlugin::get()->isAuthorized(),
             ],
-            'bulk' => fn (): array => $this->props->bulkActions($user),
+            'bulk' => fn (): array => $this->props->bulkActions($user, $workspace),
             'attributeTypes' => fn (): array => $this->props->attributeTypes($user, $workspace),
             'attributeTargets' => Entities::getLookupOptions(...),
             'urls' => [
@@ -93,6 +93,7 @@ final readonly class CompaniesController
                 'phone' => $this->strings('filament/panel.phone'),
                 'company' => $this->strings('filament/resources/company'),
                 'export' => $this->strings('filament-actions::export.modal'),
+                'autofill' => $this->strings('enrichment::enrichment.autofill'),
                 'no_columns' => $this->strings('filament-actions::export.notifications.no_columns'),
                 'ui' => $this->props->interfaceStrings(),
                 'form' => $this->form->interfaceStrings(),
@@ -110,7 +111,7 @@ final readonly class CompaniesController
 
         return Inertia::render('Companies/Show', [
             'company' => fn (): array => $this->record->company($company, $workspace),
-            'can' => fn (): array => $this->record->can($user, $company),
+            'can' => fn (): array => $this->record->can($user, $workspace, $company),
             'compose' => fn (): ?array => $this->record->compose($user, $workspace, $company),
             'favorite' => fn (): array => $this->record->favorite($user, $company),
             'details' => fn (): array => $this->details->all($company, $workspace, $zone),
@@ -130,6 +131,8 @@ final readonly class CompaniesController
                 'record' => $this->strings('filament/record-page'),
                 'favorites' => $this->strings('favorites.actions'),
                 'communication' => __('filament/communication-intelligence.heading'),
+                'autofill' => $this->strings('enrichment::enrichment.autofill'),
+                'confidence' => $this->strings('custom-attributes::custom-attributes.confidence'),
                 'phone' => $this->strings('filament/panel.phone'),
                 'views' => $this->strings('filament/panel.tables.views'),
                 'ui' => [...$this->props->interfaceStrings(), ...$this->record->interfaceStrings()],

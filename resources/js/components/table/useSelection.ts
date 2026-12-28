@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useWindowEvent } from '../../lib/window-event';
 
 export type Selection = ReturnType<typeof useSelection>;
 
@@ -41,8 +40,6 @@ export function useSelection(pageIds: string[], filters: string) {
     const clear = useCallback(() => setIds(new Set()), []);
     const ticked = pageIds.filter((id) => ids.has(id)).length;
     const isPageTicked = pageIds.length > 0 && ticked === pageIds.length;
-
-    useWindowEvent('companies-deselected', clear);
 
     useEffect(() => {
         document.documentElement.toggleAttribute('data-selecting', isPhoneSelecting);

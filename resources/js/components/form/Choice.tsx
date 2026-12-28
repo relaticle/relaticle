@@ -1,0 +1,58 @@
+import { useId, useState, type ReactNode } from 'react';
+import { cn } from 'cn';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+import { useStrings } from '../../lib/strings';
+import { PathIcon } from '../PathIcon';
+import { controlSize, PickerBar } from './Picker';
+
+export const Required = ({ children }: { children: ReactNode }) => (
+    <span>
+        {children}
+        <sup aria-hidden="true" className="text-destructive">
+            *
+        </sup>
+    </span>
+);
+
+type Entry = { value: string; label: string; icon?: string; description?: string; disabled?: boolean };
+type Props = { label: string; value: string | null; error?: string; required?: boolean; choices: Entry[]; onChange: (value: string) => void };
+
+// One value out of a short list, inside a form.
+export function Choice({ label, value, error, required = false, choices, onChange }: Props) {
+    const t = useStrings();
+    const id = useId();
+    const [isOpen, setIsOpen] = useState(false);
+    const chosen = choices.find((choice) => choice.value === value);
+
+    return (
+        <Field data-invalid={error ? true : undefined}>
+            <FieldLabel id={`${id}-label`} htmlFor={id}>
+                {required ? <Required>{label}</Required> : label}
+            </FieldLabel>
+            <Select open={isOpen} onOpenChange={setIsOpen} value={value} required={required} onValueChange={(next: string | null) => next && onChange(next)}>
+                <SelectTrigger id={id} aria-labelledby={`${id}-label ${id}`} aria-invalid={error ? true : undefined} aria-describedby={error && `${id}-note`} className={cn(controlSize, 'w-full data-[size=default]:h-9 max-sm:data-[size=default]:h-12')}>
+                    {chosen ? <Label {...chosen} /> : <span className="text-muted-foreground">{t('form.choose')}</span>}
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false} aria-label={label} heading={<PickerBar title={label} onClose={() => setIsOpen(false)} />}>
+                    {choices.map((choice) => (
+                        <SelectItem key={choice.value} value={choice.value} disabled={choice.disabled} className="max-sm:min-h-12 max-sm:px-4 max-sm:text-base">
+                            <span className="flex min-w-0 flex-col whitespace-normal">
+                                <Label {...choice} />
+                                {choice.description && <span className="pl-6 text-xs text-muted-foreground max-sm:text-sm">{choice.description}</span>}
+                            </span>
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            {error && <FieldError id={`${id}-note`}>{error}</FieldError>}
+        </Field>
+    );
+}
+
+const Label = ({ label, icon }: Entry) => (
+    <span className="flex min-w-0 items-center gap-2">
+        {icon && <PathIcon d={icon} className="lucide size-4 shrink-0 text-muted-foreground" />}
+        <span className="truncate">{label}</span>
+    </span>
+);

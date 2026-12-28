@@ -1,19 +1,10 @@
 type RecordPage = {
     $set(name: string, value: unknown): Promise<unknown>;
-    mountAction(name: string, args?: object, context?: object): Promise<unknown>;
     completeTask(id: string): Promise<unknown>;
 };
 
-// The hidden Livewire page that holds the forms, the questions and the open tab Filament still draws.
+// The hidden Livewire page that holds the open tab Filament still draws.
 const page = () => window.Livewire?.find<RecordPage>(document.querySelector('[data-record-dialogs]')?.getAttribute('wire:id') ?? '');
-
-export type RowAction = 'autofill';
-
-const ROWS: Record<RowAction, string> = {
-    autofill: 'quickActions',
-};
-
-export const openRowAction = (name: RowAction, recordKey?: string) => void page()?.mountAction(name, {}, { recordKey, schemaComponent: `infolist.${ROWS[name]}` });
 
 export const completeTask = async (id: string) => page()?.completeTask(id);
 

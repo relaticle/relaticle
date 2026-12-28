@@ -3,22 +3,28 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
+use App\Features\EmailIntegration;
 use App\Features\ReactCompanies;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Http\Controllers\CompaniesController;
 use App\Http\Controllers\CompanyAttributeController;
+use App\Http\Controllers\CompanyAutofillController;
+use App\Http\Controllers\CompanyAutofillSettingController;
 use App\Http\Controllers\CompanyExportController;
 use App\Http\Controllers\CompanyFavoriteController;
+use App\Http\Controllers\CompanyRecordAutofillController;
 use App\Http\Controllers\CompanyRecordsController;
 use App\Http\Middleware\ServeReactCompanies;
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\Export;
 use App\Models\Favorite;
 use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Companies\CompanyRecordProps;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\ExportAction;
@@ -26,11 +32,19 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Pennant\Feature;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\EmailIntegration\Http\Controllers\CompanyMassSendController;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\Enrichment\Agents\AutofillAgent;
+use Relaticle\Enrichment\AutofillRuns;
+use Relaticle\Enrichment\Data\AutofillSetting;
+use Relaticle\Enrichment\Enums\AutofillType;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(CompaniesController::class, CompanyAttributeController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyRecordsController::class, CompanyRecordProps::class, ServeReactCompanies::class, ReactCompanies::class);
+mutates(AutofillRuns::class, CompaniesController::class, CompanyAttributeController::class, CompanyAutofillController::class, CompanyAutofillSettingController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyMassSendController::class, CompanyRecordAutofillController::class, CompanyRecordsController::class, CompanyRecordProps::class, ServeReactCompanies::class, ReactCompanies::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -298,6 +312,21 @@ it('exports the companies the list shows, with the columns and labels the reader
     $this->postJson("{$this->url}/export", ['columns' => []])->assertJsonValidationErrors('columns');
 });
 
+it('exports every column, the records a company links to included', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    Storage::fake('local');
+    RecordFieldFixture::record($this->workspace, 'company', 'people', 'partners', RelationshipCardinality::ManyToMany);
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Priya Nair']);
+    [$company] = Company::factory()->for($this->workspace)->count(2)->create()->all();
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $company->update(['custom_attributes' => ['partners' => [$person->id]]]));
+
+    $this->postJson("{$this->url}/export", ['columns' => $this->getJson("{$this->url}/export")->json()])->assertOk();
+
+    $export = Export::query()->sole();
+    expect($export->successful_rows)->toBe(2)
+        ->and(Storage::disk('local')->get("{$export->getFileDirectory()}/0000000000000001.csv"))->toContain('Priya Nair');
+});
+
 it('says an export has started when a worker runs it', function (): void {
     config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
     config()->set('queue.default', 'redis');
@@ -400,4 +429,101 @@ it('sends a signed-out visitor to sign in', function (): void {
     auth()->logout();
 
     $this->get($this->url)->assertRedirect(Filament::getLoginUrl());
+});
+
+/**
+ * @param  array<string, mixed>  $setting
+ */
+function autofilledCompanyAttribute(Workspace $workspace, string $name, string $type, array $setting): CustomAttribute
+{
+    $attribute = mappingAttribute($workspace, 'company', $name, $type);
+    $attribute->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['enabled' => true, 'confidence' => true, 'new_options' => false, ...$setting]])]);
+
+    return $attribute;
+}
+
+it('says what a run of AI autofill changes and costs, then fills only companies of the workspace', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    AutofillAgent::fake(array_fill(0, 3, ['value' => 'Makes robots.', 'confidence' => 0.9, 'reasoning' => 'The name says so.', 'sources' => []]));
+    $pitch = autofilledCompanyAttribute($this->workspace, 'Pitch', 'text', ['type' => 'summarize', 'prompt' => 'Write a pitch.']);
+    [$acme, $globex] = Company::factory()->for($this->workspace)->count(2)->create()->all();
+    $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
+    $pitchOf = fn (Company $company): mixed => Company::query()->withoutGlobalScopes()->with('customAttributeValues.customAttribute')->find($company->id)->customAttributeValues->firstWhere('custom_attribute_id', $pitch->id)?->getValue();
+
+    $this->getJson("{$this->url}/autofill")->assertOk()
+        ->assertJsonPath('refusal', null)
+        ->assertJsonPath('attributes', [['id' => $pitch->id, 'name' => 'Pitch', 'isRunnable' => true]]);
+    $this->postJson("{$this->url}/autofill/quote", ['attribute' => $pitch->id])->assertOk()->assertJsonPath('body', trans_choice('enrichment::enrichment.autofill.records', 2, ['count' => 2]));
+
+    $picked = ['attribute' => $pitch->id, 'ids' => [$acme->id, $foreign->id]];
+    $this->postJson("{$this->url}/autofill/quote", $picked)->assertOk()->assertJsonPath('body', trans_choice('enrichment::enrichment.autofill.records', 1, ['count' => 1]));
+    $this->postJson("{$this->url}/autofill", $picked)->assertOk()->assertJsonPath('0.body', trans_choice('enrichment::enrichment.autofill.recalculating', 1, ['count' => 1]));
+
+    expect($pitchOf($acme))->toBe('Makes robots.')
+        ->and($pitchOf($globex))->toBeNull()
+        ->and($pitchOf($foreign))->toBeNull();
+
+    $this->getJson("{$this->url}/{$acme->id}/autofill")->assertOk()->assertJsonPath('items.0.filled', true);
+    $this->getJson("{$this->url}/{$globex->id}/autofill")->assertOk()->assertJsonPath('items.0.filled', false);
+    $this->postJson("{$this->url}/{$globex->id}/autofill")->assertOk()->assertJsonPath('0.status', 'success');
+    $this->postJson("{$this->url}/{$foreign->id}/autofill")->assertNotFound();
+
+    expect($pitchOf($globex))->toBe('Makes robots.');
+});
+
+it('changes the AI settings of a column and names the field it refuses', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $pitch = autofilledCompanyAttribute($this->workspace, 'Pitch', 'text', ['type' => 'summarize', 'prompt' => 'Write a pitch.']);
+    $url = "{$this->url}/autofill/{$pitch->id}/settings";
+
+    $opened = $this->getJson($url)->assertOk()->assertJsonPath('setting.prompt', 'Write a pitch.');
+    expect($opened->json('variables.*.path'))->toContain('name');
+
+    $this->putJson($url, ['type' => 'prompt_completion', 'prompt' => 'Sum up {{name|the company}}.'])->assertOk()->assertJsonPath('status', 'success');
+    expect(AutofillSetting::of($pitch->fresh())->stored())->toMatchArray(['type' => AutofillType::PromptCompletion->value, 'prompt' => 'Sum up {{name|the company}}.']);
+
+    $this->putJson($url, ['type' => 'prompt_completion', 'prompt' => 'Sum up {{nope}}.'])->assertJsonValidationErrors('prompt');
+    $this->putJson($url, ['type' => 'prompt_completion', 'prompt' => str_repeat('a', AutofillSetting::MAX_PROMPT + 1)])->assertJsonValidationErrors(['prompt' => 'prompt']);
+    $this->putJson($url, ['type' => 'classify', 'prompt' => 'Pick one.'])->assertJsonValidationErrors('type');
+    expect(AutofillSetting::of($pitch->fresh())->prompt)->toBe('Sum up {{name|the company}}.');
+});
+
+it('keeps AI autofill from a viewer and its settings from a member who may not manage fields', function (WorkspaceRole $role, bool $canRun): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $pitch = autofilledCompanyAttribute($this->workspace, 'Pitch', 'text', ['type' => 'summarize', 'prompt' => 'Write a pitch.']);
+    $company = Company::factory()->for($this->workspace)->create();
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => $role->value]);
+    $member->switchWorkspace($this->workspace);
+    $this->actingAs($member);
+
+    $run = $this->postJson("{$this->url}/autofill/quote", ['attribute' => $pitch->id]);
+    $record = $this->getJson("{$this->url}/{$company->id}/autofill");
+
+    expect([$run->status(), $record->status()])->toBe($canRun ? [200, 200] : [403, 403]);
+    $this->getJson("{$this->url}/autofill/{$pitch->id}/settings")->assertForbidden();
+    $this->putJson("{$this->url}/autofill/{$pitch->id}/settings", ['type' => 'summarize'])->assertForbidden();
+})->with([
+    'viewer' => [WorkspaceRole::Viewer, false],
+    'member' => [WorkspaceRole::Member, true],
+]);
+
+it('drafts one email to the people of the ticked companies', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    Feature::define(EmailIntegration::class, true);
+    [$acme, $globex] = Company::factory()->for($this->workspace)->count(2)->create()->all();
+    $priya = People::factory()->for($this->workspace)->create(['name' => 'Priya Nair', 'company_id' => $acme->id]);
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $priya->update(['custom_attributes' => ['emails' => ['priya@example.com']]]));
+
+    $this->postJson("{$this->url}/mass-send", ['ids' => [$acme->id]])->assertForbidden();
+
+    ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]));
+
+    $this->postJson("{$this->url}/mass-send", ['ids' => [$acme->id]])->assertOk()
+        ->assertJsonPath('notice', null)
+        ->assertJsonPath('draft.recipients.0.email', 'priya@example.com')
+        ->assertJsonPath('draft.linkRecordId', $acme->id);
+    $this->postJson("{$this->url}/mass-send", ['ids' => [$globex->id]])->assertOk()
+        ->assertJsonPath('draft', null)
+        ->assertJsonPath('notice.status', 'warning');
 });

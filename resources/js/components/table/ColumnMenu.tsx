@@ -65,12 +65,12 @@ export function ColumnMenu({ column, header, targets, isPinned, direction, onSor
                 <div className="fi-dropdown-list">
                     {column.settings && (
                         <MenuItem icon={Settings} onClick={choose(onSettings)}>
-                            {column.settings.label}
+                            {column.settings}
                         </MenuItem>
                     )}
                     {column.run && (
                         <MenuItem icon={Sparkles} onClick={choose(onRun)}>
-                            {column.run.label}
+                            {column.run}
                         </MenuItem>
                     )}
                 </div>

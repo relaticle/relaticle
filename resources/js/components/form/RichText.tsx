@@ -1,11 +1,11 @@
 import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from 'cn';
 import { Refused, request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure } from '../../lib/toast';
+import { CaretPanel } from './CaretPanel';
 import { EditorToolbar } from './EditorToolbar';
 import { richTextExtensions } from './rich-text-extensions';
 import { BLOCKS, IMAGE_BLOCK, slashMenu, type SlashMenuState } from './slash-menu';
@@ -13,8 +13,6 @@ import type { ControlProps } from './types';
 
 const IMAGES = 'image/png,image/jpeg,image/gif,image/webp';
 const EMPTY = '<p></p>';
-const MENU_GAP = 8;
-const MENU_MIN_HEIGHT = 160;
 
 type Props = ControlProps<string | null> & { imagesUrl: string; onUploading: (change: 1 | -1) => void };
 
@@ -190,52 +188,9 @@ type BlockMenuProps = { editor: Editor; menu: SlashMenuState; active: number; la
 
 function BlockMenu({ editor, menu, active, label, onActive }: BlockMenuProps) {
     const t = useStrings();
-    const panel = useRef<HTMLDivElement>(null);
 
-    useLayoutEffect(() => {
-        const place = () => {
-            const element = panel.current;
-            const caret = menu.anchor();
-
-            if (!element || !caret) {
-                return;
-            }
-
-            const { offsetTop = 0, height = window.innerHeight } = window.visualViewport ?? {};
-            const below = offsetTop + height - caret.bottom - MENU_GAP * 2;
-            const above = caret.top - offsetTop - MENU_GAP * 2;
-
-            element.style.maxHeight = '';
-
-            const isAbove = element.offsetHeight > below && above > below;
-
-            element.style.maxHeight = `${Math.max(Math.min(isAbove ? above : below, 448), MENU_MIN_HEIGHT)}px`;
-
-            // The dialog holds the panel, outside the part that scrolls, so its place is measured against the dialog.
-            const origin = element.offsetParent?.getBoundingClientRect() ?? new DOMRect();
-            const top = isAbove ? caret.top - element.offsetHeight - MENU_GAP : caret.bottom + MENU_GAP;
-            const left = Math.min(caret.left, window.innerWidth - element.offsetWidth - MENU_GAP);
-
-            element.style.top = `${top - origin.top}px`;
-            element.style.left = `${Math.max(left, MENU_GAP) - origin.left}px`;
-        };
-
-        place();
-        document.addEventListener('scroll', place, { capture: true, passive: true });
-        window.addEventListener('resize', place);
-        window.visualViewport?.addEventListener('resize', place);
-
-        return () => {
-            document.removeEventListener('scroll', place, { capture: true });
-            window.removeEventListener('resize', place);
-            window.visualViewport?.removeEventListener('resize', place);
-        };
-    }, [menu]);
-
-    useEffect(() => panel.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }), [active]);
-
-    return createPortal(
-        <div ref={panel} role="listbox" aria-label={t('form.tools.custom_blocks')} className="absolute z-50 w-72 overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10">
+    return (
+        <CaretPanel editor={editor} anchor={menu.anchor} label={t('form.tools.custom_blocks')} active={active}>
             {menu.blocks.length === 0 && <p className="px-2.5 py-3 text-center text-xs text-muted-foreground">{t('form.writing.slash_menu.no_results', { query: menu.query })}</p>}
             {menu.blocks.map((block, index) => (
                 <div key={block.name}>
@@ -259,7 +214,6 @@ function BlockMenu({ editor, menu, active, label, onActive }: BlockMenuProps) {
                     </button>
                 </div>
             ))}
-        </div>,
-        editor.view.dom.closest('[role=dialog]') ?? document.body,
+        </CaretPanel>
     );
 }

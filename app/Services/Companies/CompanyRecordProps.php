@@ -31,7 +31,7 @@ use Relaticle\ActivityLog\Timeline\TimelineEntry;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
-use Relaticle\Enrichment\Filament\AutofillActions;
+use Relaticle\Enrichment\AutofillRuns;
 
 /**
  * @phpstan-import-type OpenTask from RecordOverview
@@ -42,6 +42,7 @@ final readonly class CompanyRecordProps
         private WorkspaceCustomAttributes $attributes,
         private EmailVisibilityService $visibility,
         private RendererRegistry $renderers,
+        private AutofillRuns $autofill,
     ) {}
 
     /**
@@ -66,7 +67,7 @@ final readonly class CompanyRecordProps
     /**
      * @return array<string, bool>
      */
-    public function can(User $user, Company $company): array
+    public function can(User $user, Workspace $workspace, Company $company): array
     {
         return [
             'update' => $user->can('update', $company),
@@ -74,7 +75,7 @@ final readonly class CompanyRecordProps
             'restore' => $company->trashed() && $user->can('restore', $company),
             'createNote' => $user->can('create', Note::class),
             'createTask' => $user->can('create', Task::class),
-            'autofill' => $user->can('update', $company) && AutofillActions::record($company) !== [],
+            'autofill' => $user->can('update', $company) && $this->autofill->attributes($workspace, $company->getMorphClass())->isNotEmpty(),
         ];
     }
 

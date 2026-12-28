@@ -57,7 +57,7 @@ it('keeps a new sort when an older answer arrives', function (): void {
     $names = array_keys($this->companies);
     $page = openCompaniesList($this->owner, '?sort=name:asc')->assertScript(companiesShownIn($names, inOrder: true), $names);
     $page->script(slowRequest('GET', '/companies', answerAfter: 2000));
-    $page->script('window.dispatchEvent(new CustomEvent("companies-changed"))');
+    $page->script('window.dispatchEvent(new CustomEvent("value-written"))');
 
     $page->click(byRole('button', 'Company'))
         ->click(byRole('menuitemradio', 'Sort descending'))

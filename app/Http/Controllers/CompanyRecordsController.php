@@ -23,8 +23,6 @@ final readonly class CompanyRecordsController
 {
     public const array CHANGES = ['delete', 'restore', 'force-delete'];
 
-    private const int MAX_RECORDS = 500;
-
     public function __construct(
         private CompaniesTable $table,
         private DeleteCompany $delete,
@@ -35,7 +33,7 @@ final readonly class CompanyRecordsController
 
     public function update(Request $request, #[RouteParameter('change')] string $change, #[CurrentUser] User $user): JsonResponse
     {
-        $request->validate(['ids' => ['required', 'array', 'max:'.self::MAX_RECORDS], 'ids.*' => ['string']]);
+        $request->validate(['ids' => ['required', 'array', 'max:'.CompaniesTable::MAX_SELECTED], 'ids.*' => ['string']]);
         $refusals = [];
 
         foreach (Company::withTrashed()->whereBelongsTo($this->table->workspace())->findMany($request->array('ids')) as $company) {

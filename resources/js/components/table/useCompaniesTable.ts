@@ -135,7 +135,6 @@ export function useCompaniesTable() {
 
     const hasRows = page.rows !== undefined;
 
-    useWindowEvent('companies-changed', () => read());
     useWindowEvent('value-written', () => read());
     useWindowEvent('value-action-started', () => read());
     useWindowEvent('ai-write-completed', () => read());

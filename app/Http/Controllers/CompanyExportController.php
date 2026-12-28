@@ -18,8 +18,6 @@ use Illuminate\Validation\Rule;
 
 final readonly class CompanyExportController
 {
-    private const int MAX_RECORDS = 500;
-
     public function __construct(
         private CompaniesTable $table,
         private ExportCompanies $export,
@@ -41,7 +39,7 @@ final readonly class CompanyExportController
             'columns' => ['required', 'array'],
             'columns.*.name' => ['required', Rule::in(array_keys($columns))],
             'columns.*.label' => ['required', 'string', 'max:255'],
-            'ids' => ['nullable', 'array', 'max:'.self::MAX_RECORDS],
+            'ids' => ['nullable', 'array', 'max:'.CompaniesTable::MAX_SELECTED],
             'ids.*' => ['string'],
         ]);
 

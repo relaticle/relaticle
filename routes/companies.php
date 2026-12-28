@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 use App\Enums\CrmEntity;
 use App\Http\Controllers\CompanyAttributeController;
+use App\Http\Controllers\CompanyAutofillController;
+use App\Http\Controllers\CompanyAutofillSettingController;
 use App\Http\Controllers\CompanyExportController;
 use App\Http\Controllers\CompanyFavoriteController;
 use App\Http\Controllers\CompanyFilterOptionController;
 use App\Http\Controllers\CompanyLinkController;
+use App\Http\Controllers\CompanyRecordAutofillController;
 use App\Http\Controllers\CompanyRecordsController;
 use App\Http\Controllers\CompanyTableController;
 use App\Http\Controllers\CompanyViewController;
@@ -19,6 +22,7 @@ use App\Http\Controllers\RecordLinkConflictController;
 use App\Http\Controllers\RecordOptionController;
 use Filament\Panel;
 use Illuminate\Support\Facades\Route;
+use Relaticle\EmailIntegration\Http\Controllers\CompanyMassSendController;
 
 /** @var Panel $panel */
 Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
@@ -35,6 +39,12 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
     Route::post('views/{view}/copy', [CompanyViewCopyController::class, 'store'])->name('views.copy');
     Route::post('records/{change}', [CompanyRecordsController::class, 'update'])->name('records.update')->whereIn('change', CompanyRecordsController::CHANGES);
     Route::post('attributes', [CompanyAttributeController::class, 'store'])->name('attributes.store');
+    Route::get('autofill', [CompanyAutofillController::class, 'index'])->name('autofill.index');
+    Route::post('autofill', [CompanyAutofillController::class, 'store'])->name('autofill.store');
+    Route::post('autofill/quote', [CompanyAutofillController::class, 'quote'])->name('autofill.quote');
+    Route::get('autofill/{attribute}/settings', [CompanyAutofillSettingController::class, 'edit'])->name('autofill.settings.edit');
+    Route::put('autofill/{attribute}/settings', [CompanyAutofillSettingController::class, 'update'])->name('autofill.settings.update');
+    Route::post('mass-send', [CompanyMassSendController::class, 'store'])->name('mass-send.store');
     Route::get('export', [CompanyExportController::class, 'create'])->name('export.create');
     Route::post('export', [CompanyExportController::class, 'store'])->name('export.store');
     Route::post('images', [RecordImageController::class, 'store'])->name('forms.images')->middleware('throttle:60,1');
@@ -44,6 +54,8 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
     Route::post('forms/{entity}', [RecordFormController::class, 'store'])->name('forms.store')->whereIn('entity', CrmEntity::cases());
     Route::get('forms/{entity}/{record}', [RecordFormController::class, 'edit'])->name('forms.edit')->whereIn('entity', CrmEntity::cases());
     Route::put('forms/{entity}/{record}', [RecordFormController::class, 'update'])->name('forms.update')->whereIn('entity', CrmEntity::cases());
+    Route::get('{company}/autofill', [CompanyRecordAutofillController::class, 'show'])->name('record.autofill.show');
+    Route::post('{company}/autofill', [CompanyRecordAutofillController::class, 'store'])->name('record.autofill.store');
     Route::put('{company}/favorite', [CompanyFavoriteController::class, 'update'])->name('favorite.update');
     Route::delete('{company}/favorite', [CompanyFavoriteController::class, 'destroy'])->name('favorite.destroy');
 });

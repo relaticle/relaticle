@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, Ellipsis, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AutofillDialog } from '../../components/autofill/AutofillDialog';
 import { RecordForm } from '../../components/form/RecordForm';
 import { Questions } from '../../components/Questions';
 import { TopbarSlot } from '../../components/PageHeading';
@@ -101,6 +102,7 @@ export default function Show() {
             </div>
             {menuAnchor && <RecordMenu page={page} anchor={menuAnchor} onClose={() => setMenuAnchor(null)} />}
             <Questions />
+            <AutofillDialog url={urls.list} onStarted={read} />
             <RecordForm url={urls.list} onSaved={saved} />
         </div>
     );

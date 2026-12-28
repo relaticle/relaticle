@@ -1,9 +1,8 @@
 import { GripVertical, Plus, X } from 'lucide-react';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { useDragOrder } from '../../lib/drag-order';
 import { Refused, request } from '../../lib/http';
 import { ATTRIBUTE_REQUESTED } from '../../lib/new-attribute';
@@ -12,8 +11,8 @@ import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { Dialog, TextField } from '../Dialog';
-import { controlSize, PickerBar } from '../form/Picker';
-import { PathIcon } from '../PathIcon';
+import { Choice, Required } from '../form/Choice';
+import { controlSize } from '../form/Picker';
 import type { CompaniesTable } from './useCompaniesTable';
 
 const DEFAULT_TYPE = 'text';
@@ -63,62 +62,10 @@ function NewAttributeDialog({ table, preset, onClose }: { table: CompaniesTable;
     return (
         <Dialog heading={t('views.create_attribute')} submit={t('views.create_attribute_submit')} busy={busy} onSubmit={() => void create()} onClose={onClose}>
             <TextField label={t('views.attribute_name')} value={name} onChange={setName} error={errors.name} maxLength={limits.attributeName} required />
-            <Choice
-                label={t('views.attribute_type')}
-                value={type}
-                error={errors.type}
-                choices={attributeTypes.map((entry) => ({
-                    value: entry.type,
-                    label: (
-                        <span className="flex items-center gap-2">
-                            {entry.icon && <PathIcon d={entry.icon} className="lucide size-4 shrink-0 text-muted-foreground" />}
-                            {entry.label}
-                        </span>
-                    ),
-                }))}
-                onChange={setType}
-            />
+            <Choice label={t('views.attribute_type')} value={type} error={errors.type} required choices={attributeTypes.map((entry) => ({ value: entry.type, label: entry.label, icon: entry.icon }))} onChange={setType} />
             {chosen?.hasOptions && <Options options={options} errors={errors} max={limits.attributeOptions} onChange={setOptions} />}
-            {chosen?.isLink && <Choice label={t('views.attribute_lookup')} value={target} error={errors.lookup_type} choices={Object.entries(attributeTargets).map(([value, label]) => ({ value, label }))} onChange={setTarget} />}
+            {chosen?.isLink && <Choice label={t('views.attribute_lookup')} value={target} error={errors.lookup_type} required choices={Object.entries(attributeTargets).map(([value, label]) => ({ value, label }))} onChange={setTarget} />}
         </Dialog>
-    );
-}
-
-const Required = ({ children }: { children: ReactNode }) => (
-    <span>
-        {children}
-        <sup aria-hidden="true" className="text-destructive">
-            *
-        </sup>
-    </span>
-);
-
-type ChoiceProps = { label: string; value: string | null; error?: string; choices: { value: string; label: ReactNode }[]; onChange: (value: string) => void };
-
-function Choice({ label, value, error, choices, onChange }: ChoiceProps) {
-    const t = useStrings();
-    const id = useId();
-    const [isOpen, setIsOpen] = useState(false);
-
-    return (
-        <Field data-invalid={error ? true : undefined}>
-            <FieldLabel id={`${id}-label`} htmlFor={id}>
-                <Required>{label}</Required>
-            </FieldLabel>
-            <Select open={isOpen} onOpenChange={setIsOpen} value={value} required onValueChange={(next: string | null) => next && onChange(next)}>
-                <SelectTrigger id={id} aria-labelledby={`${id}-label ${id}`} aria-invalid={error ? true : undefined} aria-describedby={error && `${id}-note`} className={`${controlSize} w-full data-[size=default]:h-9 max-sm:data-[size=default]:h-12`}>
-                    {choices.find((choice) => choice.value === value)?.label ?? <span className="text-muted-foreground">{t('form.choose')}</span>}
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false} aria-label={label} heading={<PickerBar title={label} onClose={() => setIsOpen(false)} />}>
-                    {choices.map((choice) => (
-                        <SelectItem key={choice.value} value={choice.value} className="max-sm:min-h-12 max-sm:px-4 max-sm:text-base">
-                            {choice.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            {error && <FieldError id={`${id}-note`}>{error}</FieldError>}
-        </Field>
     );
 }
 

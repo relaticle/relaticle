@@ -1,6 +1,6 @@
 import { ClipboardCheck, Ellipsis, FileText, Mail, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { openRowAction } from '../../lib/record-dialogs';
+import { openAutofill } from '../../lib/autofill';
 import { askToRestore } from './changes';
 import { openForm } from '../../lib/record-form';
 import { isPhone } from '../../lib/screen';
@@ -131,7 +131,7 @@ function QuickActions({ page: { company, can, compose } }: { page: CompanyPage }
                 )}
                 {can.createNote && action(FileText, t('record.actions.new_note'), t('record.phone.note'), () => openForm({ entity: 'note', company: company.id }))}
                 {can.createTask && action(ClipboardCheck, t('record.actions.new_task'), t('record.phone.task'), () => openForm({ entity: 'task', company: company.id }))}
-                {can.autofill && action(Sparkles, t('ui.autofill'), t('record.phone.autofill'), () => openRowAction('autofill', company.id))}
+                {can.autofill && action(Sparkles, t('ui.autofill'), t('record.phone.autofill'), () => openAutofill({ company: company.id }))}
             </div>
         </div>
     );

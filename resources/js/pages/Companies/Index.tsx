@@ -1,6 +1,7 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { ArrowUpDown, Download, Plus, SlidersHorizontal, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AutofillDialog } from '../../components/autofill/AutofillDialog';
 import { Dialog, TextField } from '../../components/Dialog';
 import { RecordForm } from '../../components/form/RecordForm';
 import { Questions } from '../../components/Questions';
@@ -33,6 +34,18 @@ export default function Index() {
     const selection = useSelection(table.page.rows?.data.map((row) => row.id) ?? [], JSON.stringify([rules.map(({ field, condition, value }) => [field, condition, value]), deleted]));
     const view = table.page.views.entries.find((entry) => entry.key === (table.page.views.active ?? BUILT_IN));
     const create = () => openForm({ entity: 'company' });
+
+    // The "+" of the phone's tab bar links here with `?action=create`.
+    useEffect(() => {
+        const address = new URL(window.location.href);
+
+        if (address.searchParams.get('action') === 'create') {
+            address.searchParams.delete('action');
+            router.replace({ url: address.pathname + address.search, preserveState: true, preserveScroll: true });
+            create();
+        }
+    }, []);
+
     const onLabel = (column: Column, returnTo: string) => setLabelling({ column, returnTo });
 
     return (
@@ -126,6 +139,7 @@ export default function Index() {
             <Questions />
             {table.page.attributeTypes.length > 0 && <NewAttribute table={table} />}
             {can.export && <ExportDialog url={urls.list} />}
+            <AutofillDialog url={urls.list} onStarted={() => table.read()} />
             <RecordForm url={urls.list} onSaved={() => table.read()} />
             {labelling && (
                 <LabelDialog

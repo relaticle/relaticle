@@ -1,9 +1,10 @@
 import { Building2, RotateCw, WifiOff } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { openDialog } from '../../lib/dialogs';
+import { openAutofill } from '../../lib/autofill';
 import { focusSoon, useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { useWindowEvent } from '../../lib/window-event';
+import { AutofillSettings } from '../autofill/AutofillSettings';
 import { Button } from '../ui';
 import { AddColumn } from './AddColumn';
 import { BodyRow } from './BodyRow';
@@ -17,13 +18,6 @@ import type { Column } from './types';
 import type { CompaniesTable } from './useCompaniesTable';
 import type { Selection } from './useSelection';
 
-declare global {
-    interface Window {
-        columnPopoverAnchor?: DOMRect | null;
-        columnPopoverReturn?: (() => void) | null;
-    }
-}
-
 const ADD_COLUMN_WIDTH = 224;
 const EMPTY_COLUMN_WIDTH = 64;
 const DEFAULT_WIDTH = 180;
@@ -31,20 +25,8 @@ const SELECTION_WIDTH = 52;
 const SKELETON_ROWS = 12;
 const BAR_WIDTHS = [70, 45, 60, 35, 55];
 
+type OpenColumn = { name: string; header: HTMLElement };
 type Props = { table: CompaniesTable; selection: Selection; toolbar: ReactNode; onLabel: (column: Column, returnTo: string) => void };
-
-const openSettings = ({ settings, attribute }: Column, header: HTMLElement) => {
-    window.columnPopoverAnchor = header.getBoundingClientRect();
-    window.columnPopoverReturn = () => {
-        window.columnPopoverAnchor = null;
-        window.columnPopoverReturn = null;
-        header.click();
-    };
-
-    if (settings) {
-        openDialog(settings.name, { attribute });
-    }
-};
 
 export function DataTable({ table, selection, toolbar, onLabel }: Props) {
     const t = useStrings();
@@ -53,7 +35,8 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
     const [boxWidth, setBoxWidth] = useState(0);
     const [isScrolled, setIsScrolled] = useState(false);
     const [resizing, setResizing] = useState<{ name: string; width: number } | null>(null);
-    const [menu, setMenu] = useState<{ name: string; header: HTMLElement } | null>(null);
+    const [menu, setMenu] = useState<OpenColumn | null>(null);
+    const [settings, setSettings] = useState<OpenColumn | null>(null);
     const { state, shown, sorts, columns } = table;
     const { rows, icon, urls, can, bulk, limits } = table.page;
     const [previewed, setPreviewed] = useState<string | null>(null);
@@ -139,6 +122,7 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
     const isFiltered = state.rules.length > 0 || state.deleted !== null;
     const isEmpty = rows !== undefined && rows.data.length === 0 && !table.failed;
     const menuColumn = shown.find((column) => column.name === menu?.name);
+    const settingsColumn = shown.find((column) => column.name === settings?.name);
     const pagination = rows && !(isEmpty && rows.total === 0) && (
         <Pagination
             rows={rows}
@@ -293,10 +277,22 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
                     onUnpin={() => change(() => columns.unpin(menuColumn.name), menuColumn.name)}
                     onHide={(neighbour) => change(() => columns.hide(menuColumn.name), neighbour)}
                     onLabel={() => onLabel(menuColumn, headerSelector(menuColumn.name))}
-                    onSettings={() => openSettings(menuColumn, menu.header)}
-                    onRun={() => menuColumn.run && openDialog(menuColumn.run.name, { attribute: menuColumn.attribute })}
+                    onSettings={() => setSettings(menu)}
+                    onRun={() => menuColumn.attribute && openAutofill({ attribute: menuColumn.attribute })}
                     editUrl={menuColumn.attribute && can.manageAttributes ? `${urls.editAttribute}&${new URLSearchParams({ 'actionArguments[fieldId]': menuColumn.attribute })}` : null}
                     onClose={() => setMenu(null)}
+                />
+            )}
+            {settings && settingsColumn?.attribute && (
+                <AutofillSettings
+                    url={`${urls.list}/autofill/${settingsColumn.attribute}/settings`}
+                    header={settings.header}
+                    onSaved={() => table.read()}
+                    onBack={() => {
+                        setSettings(null);
+                        setMenu(settings);
+                    }}
+                    onClose={() => setSettings(null)}
                 />
             )}
         </div>

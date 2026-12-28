@@ -144,7 +144,7 @@ function openCompaniesList(User $user, string $query = '', int $width = 1440, in
     }
 
     return visitAs($user, "/app/{$user->currentWorkspace->slug}/companies{$query}", $width, $height)
-        ->assertVisible(byRole('button', 'Add filter'))
+        ->assertVisible('internal:role=button[name="Add filter"s][include-hidden=true]')
         ->assertScript("document.querySelector('script[data-page], [data-page]:not([data-page-heading])') !== null", companiesUiIsReact());
 }
 

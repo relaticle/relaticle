@@ -1,8 +1,9 @@
 import { ChevronDown, Send, Sparkles, Trash, Undo2, X, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { ask, changeCompanies, type Change } from '../../lib/ask';
-import { openBulkDialog } from '../../lib/dialogs';
+import { openAutofill } from '../../lib/autofill';
 import { openExport } from '../../lib/export';
+import { openMassSend } from '../../lib/mass-send';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { Popover } from '../Popover';
@@ -32,8 +33,14 @@ export function BulkBar({ actions, selection, deleted, url, onChanged }: Props) 
             return;
         }
 
+        if (name === 'massSend') {
+            void openMassSend(url, ids);
+
+            return;
+        }
+
         if (!question) {
-            openBulkDialog(name, ids);
+            openAutofill({ ids, onDone: clear });
 
             return;
         }

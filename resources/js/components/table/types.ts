@@ -2,8 +2,6 @@ import type { Change } from '../../lib/ask';
 export type Direction = 'asc' | 'desc';
 export type Sort = { column: string; direction: Direction };
 
-export type ColumnAction = { name: string; label: string };
-
 export type Column = {
     name: string;
     label: string;
@@ -17,8 +15,8 @@ export type Column = {
     attribute: string | null;
     enriched: string | null;
     autofill: string | null;
-    settings: ColumnAction | null;
-    run: ColumnAction | null;
+    settings: string | null;
+    run: string | null;
 };
 
 export type Option = { id: string; label: string; color?: string | null; image?: string | null; icon?: string | null; circular?: boolean };
