@@ -23,25 +23,18 @@ const richEditorModules = {
     '@tiptap/pm/view': 'pmView',
 };
 const richEditorModulePrefix = '\0filament-tiptap:';
+// React bundles its own TipTap, so a package both use exists twice: this copy is the one built against Filament's.
+const filamentCopy = '?filament-tiptap';
 
 function filamentRichEditorModules() {
     const isRichEditorPackage = (id) => richEditorPackages.some((name) => id === name || id.startsWith(`${name}/`));
-    const insideRichEditorPlugin = (importer) => importer.includes(richEditorPlugins)
-        || richEditorPackages.some((name) => importer.includes(`/node_modules/${name}/`));
+    const insideRichEditorPlugin = (importer) => importer.includes(richEditorPlugins) || importer.endsWith(filamentCopy);
 
     return {
         name: 'filament-rich-editor-modules',
         enforce: 'pre',
-        resolveId(id, importer) {
-            if (!importer) {
-                return null;
-            }
-
-            if (!insideRichEditorPlugin(importer)) {
-                if (isRichEditorPackage(id)) {
-                    this.error(`${importer} imports ${id}, which is built against Filament's editor. Import it only from ${richEditorPlugins}.`);
-                }
-
+        async resolveId(id, importer, options) {
+            if (!importer || !insideRichEditorPlugin(importer)) {
                 return null;
             }
 
@@ -57,7 +50,10 @@ function filamentRichEditorModules() {
                 this.error(`${importer} imports ${id}. List it in richEditorPackages in vite.config.js, or it bundles its own TipTap.`);
             }
 
-            return null;
+            const isPackageFile = isRichEditorPackage(id) || importer.endsWith(filamentCopy);
+            const file = isPackageFile ? await this.resolve(id, importer.replace(filamentCopy, ''), { ...options, skipSelf: true }) : null;
+
+            return file && { ...file, id: `${file.id}${filamentCopy}` };
         },
         async load(id) {
             if (!id.startsWith(richEditorModulePrefix)) {

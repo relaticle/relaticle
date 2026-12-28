@@ -1,0 +1,196 @@
+/* shadcn/ui on Base UI for the React pages. Every token reads the panel's own palette and surfaces from theme.css,
+   so a React control follows the same colors in light and dark. The variants are copied from shadcn/tailwind.css. */
+@import 'tw-animate-css';
+
+@custom-variant data-open {
+    &:where([data-open]:not([data-open='false'])) {
+        @slot;
+    }
+}
+
+@custom-variant data-closed {
+    &:where([data-closed]:not([data-closed='false'])) {
+        @slot;
+    }
+}
+
+@custom-variant data-checked {
+    &:where([data-checked]:not([data-checked='false'])) {
+        @slot;
+    }
+}
+
+@custom-variant data-unchecked {
+    &:where([data-unchecked]:not([data-unchecked='false'])) {
+        @slot;
+    }
+}
+
+@custom-variant data-selected {
+    &:where([data-selected='true']) {
+        @slot;
+    }
+}
+
+@custom-variant data-disabled {
+    &:where([data-disabled]:not([data-disabled='false'])) {
+        @slot;
+    }
+}
+
+@custom-variant data-active {
+    &:where([data-active]:not([data-active='false'])) {
+        @slot;
+    }
+}
+
+@custom-variant data-horizontal {
+    &:where([data-orientation='horizontal']) {
+        @slot;
+    }
+}
+
+@custom-variant data-vertical {
+    &:where([data-orientation='vertical']) {
+        @slot;
+    }
+}
+
+@utility no-scrollbar {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* What floats beside its button on a wide screen is a bottom sheet on a phone. */
+@utility phone-sheet {
+    @variant max-sm {
+        position: fixed !important;
+        inset: auto 0 var(--keyboard-height, 0px) !important;
+        width: auto !important;
+        transform: none !important;
+
+        & > * {
+            @apply max-h-[calc(85dvh-var(--visible-top,0px)-var(--keyboard-height,0px))]! w-full! max-w-none! rounded-b-none pb-[env(safe-area-inset-bottom)];
+        }
+    }
+}
+
+@utility phone-sheet-backdrop {
+    @apply fixed inset-0 z-50 bg-black/30 sm:hidden;
+}
+
+@theme inline {
+    --color-background: var(--surface-page-bg);
+    --color-foreground: var(--shadcn-foreground);
+    --color-popover: var(--surface-elevated-bg);
+    --color-popover-foreground: var(--shadcn-foreground);
+    --color-primary-foreground: rgb(255 255 255);
+    --color-secondary: var(--surface-control-hover-bg);
+    --color-secondary-foreground: var(--shadcn-foreground);
+    --color-muted: var(--surface-control-hover-bg);
+    --color-muted-foreground: var(--shadcn-muted-foreground);
+    --color-accent: var(--surface-control-hover-bg);
+    --color-accent-foreground: var(--shadcn-foreground);
+    --color-destructive: var(--shadcn-destructive);
+    --color-border: var(--border-default);
+    --color-input: var(--border-strong);
+    --color-ring: var(--color-primary-500);
+}
+
+:root {
+    --secondary: var(--surface-control-hover-bg);
+    --foreground: var(--shadcn-foreground);
+    --shadcn-foreground: var(--color-gray-950);
+    --shadcn-muted-foreground: var(--color-gray-500);
+    --shadcn-destructive: var(--danger-600);
+}
+
+.dark {
+    --shadcn-foreground: rgb(255 255 255);
+    --shadcn-muted-foreground: var(--color-gray-400);
+    --shadcn-destructive: var(--danger-400);
+}
+
+@layer base {
+    [data-slot],
+    [data-slot] * {
+        @apply border-border outline-ring/50;
+    }
+}
+
+[data-rich-text] .ProseMirror {
+    & .ProseMirror-selectednode {
+        @apply ring-2 ring-ring;
+    }
+
+    & ul[data-type='taskList'] p {
+        @apply my-0;
+    }
+
+    & [data-type='details'] {
+        @apply my-6 flex gap-1 rounded-md border border-gray-950/20 p-4 dark:border-white/20;
+
+        & summary {
+            @apply list-none font-medium;
+        }
+
+        & > button {
+            @apply me-2 mt-px flex size-5 items-center justify-center rounded-md p-1 text-xs leading-none hover:bg-accent;
+
+            &::before {
+                content: '\25B6';
+            }
+        }
+
+        &.is-open > button::before {
+            content: '\25BC';
+        }
+
+        & > div {
+            @apply mt-0! flex w-full flex-col gap-4;
+
+            & > [data-type='detailsContent'] {
+                @apply mt-0!;
+
+                & > :last-child {
+                    @apply mb-4;
+                }
+            }
+        }
+    }
+
+    & .tableWrapper {
+        @apply my-4 overflow-x-auto;
+    }
+
+    & table {
+        @apply m-0 w-full table-fixed border-collapse overflow-hidden;
+
+        & :is(td, th) {
+            @apply relative min-w-[1em] border border-gray-300 p-2! align-top dark:border-gray-600;
+
+            & > * {
+                @apply my-0;
+            }
+        }
+
+        & th {
+            @apply bg-gray-100 text-start font-bold dark:bg-gray-800 dark:text-white;
+        }
+
+        & .selectedCell::after {
+            @apply pointer-events-none absolute inset-0 bg-primary-500/15 content-[''];
+        }
+
+        & .column-resize-handle {
+            @apply pointer-events-none absolute inset-y-0 end-0 m-0! w-1 bg-primary-600;
+        }
+    }
+
+    &.resize-cursor {
+        @apply cursor-ew-resize;
+    }
+}

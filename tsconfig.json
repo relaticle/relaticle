@@ -9,7 +9,8 @@
         "strict": true,
         "noUncheckedIndexedAccess": true,
         "skipLibCheck": true,
-        "noEmit": true
+        "noEmit": true,
+        "paths": { "@/*": ["./resources/js/*"] }
     },
     "include": ["resources/js/inertia.tsx", "resources/js/components", "resources/js/pages"]
 }

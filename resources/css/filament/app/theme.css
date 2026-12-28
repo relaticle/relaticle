@@ -1,6 +1,7 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../../fonts.css';
 @import '../../theme.css';
+@import '../../shadcn.css';
 
 /* EmailIntegration package styles */
 @import '../../../../packages/EmailIntegration/resources/css/email-integration.css';
@@ -3070,7 +3071,7 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
-.fi-fo-rich-editor .ProseMirror ul[data-type='taskList'] {
+:is(.fi-fo-rich-editor, [data-rich-text]) .ProseMirror ul[data-type='taskList'] {
     @apply list-none ps-0;
 
     > li {
@@ -3099,7 +3100,7 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
-.fi-fo-rich-editor .ProseMirror[contenteditable='false'] ul[data-type='taskList'] > li > label {
+:is(.fi-fo-rich-editor, [data-rich-text]) .ProseMirror[contenteditable='false'] ul[data-type='taskList'] > li > label {
     @apply pointer-events-none cursor-default;
 }
 
