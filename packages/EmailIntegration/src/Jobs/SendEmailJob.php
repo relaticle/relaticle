@@ -6,8 +6,10 @@ namespace Relaticle\EmailIntegration\Jobs;
 
 use App\Enums\WorkspaceCapability;
 use App\Queries\Tokens\LiveAgentCredentialsQuery;
+use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
@@ -194,9 +196,13 @@ final class SendEmailJob implements ShouldQueue
 
         resolve(MarkEmailsSendFailedAction::class)->execute(
             collect([$email]),
-            $this->isAuthError($exception)
-                ? __('filament/notifications/email-send-failed.reasons.mailbox_needs_reconnect')
-                : $exception::class.': '.$exception->getMessage(),
+            match (true) {
+                $this->isAuthError($exception) => __('filament/notifications/email-send-failed.reasons.mailbox_needs_reconnect'),
+                // Google and Microsoft answer with JSON that holds one sentence for the sender.
+                $exception instanceof GoogleServiceException => $exception->getErrors()[0]['message'] ?? $exception->getMessage(),
+                $exception instanceof RequestException => $exception->response->json('error.message') ?? $exception->getMessage(),
+                default => $exception::class.': '.$exception->getMessage(),
+            },
         );
     }
 
