@@ -12,6 +12,7 @@ use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Data\LinkEnd;
 use Relaticle\CustomAttributes\Enums\LinkSide;
 use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\CustomAttributeLink;
 use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 
@@ -23,6 +24,31 @@ use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
  */
 final readonly class CardinalityGuard
 {
+    /**
+     * Whether taking a record could take it away from another holder. A relationship whose far
+     * end holds many never can, so a picker skips the round trip that asks.
+     */
+    public function canTakeFromHolder(CustomAttribute $customAttribute): bool
+    {
+        $definition = $customAttribute->relationshipDefinition();
+
+        return $definition instanceof CustomAttributeRelationship
+            && $this->endHoldsOne($definition, $definition->writeEnd($customAttribute)->side->opposite());
+    }
+
+    /**
+     * What the writer would refuse for one candidate, so a picker can confirm the move
+     * inline instead of failing on save.
+     */
+    public function holderConflict(CustomAttribute $customAttribute, int|string|null $recordId, string $targetId): ?string
+    {
+        $definition = $customAttribute->relationshipDefinition();
+
+        return $definition instanceof CustomAttributeRelationship
+            ? $this->violations($definition, $definition->writeEnd($customAttribute), $recordId, [$targetId])[0] ?? null
+            : null;
+    }
+
     /**
      * @param  LinkEnd  $end  The end the writing record sits on.
      * @param  array<int, int|string>  $targetIds
