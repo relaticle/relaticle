@@ -15,24 +15,39 @@ use Relaticle\Sequences\Notifications\DecisionNeededNotification;
 
 final readonly class NotifyRunOwner
 {
+    public function __construct(private RefreshDecisionAlert $refresh) {}
+
     public function execute(Run $run): void
     {
-        $expected = (string) $run->expected_event;
-        $stuck = match ($run->state) {
-            'failed' => true,
-            'waiting' => $expected === Run::WAIT.SequenceMessage::APPROVAL,
-            'paused' => Str::startsWith($expected, 'match:'),
-            default => false,
-        };
-        if (! $stuck || ! $run->wasChanged(['state', 'expected_event'])) {
+        if (! $run->wasChanged(['state', 'expected_event'])) {
+            return;
+        }
+        $asks = $run->state !== 'pending' && $this->needsDecision($run->state, $run->expected_event);
+        if (! $asks && ! $this->needsDecision($run->getOriginal('state'), $run->getOriginal('expected_event'))) {
             return;
         }
 
         $row = Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $run->workspace_id)
-            ->where('run_id', $run->id)->whereNull('ended_at')->first(['sequence_id', 'owner_id']);
+            ->where('run_id', $run->id)->first(['sequence_id', 'owner_id']);
         $sequence = $row instanceof Enrollment ? Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $run->workspace_id)->find($row->sequence_id) : null;
-        if ($sequence instanceof Sequence) {
-            User::query()->find($row->owner_id)?->notify(new DecisionNeededNotification($sequence, $row->owner_id, DecisionNeededNotification::RUNS));
+        if (! $sequence instanceof Sequence) {
+            return;
         }
+        if ($asks) {
+            User::query()->find($row->owner_id)?->notify(new DecisionNeededNotification($sequence, $row->owner_id, DecisionNeededNotification::RUNS));
+
+            return;
+        }
+        $this->refresh->execute($sequence, DecisionNeededNotification::RUNS, $row->owner_id);
+    }
+
+    private function needsDecision(string $state, ?string $expected): bool
+    {
+        return match ($state) {
+            'failed', 'pending' => true,
+            'waiting' => $expected === Run::WAIT.SequenceMessage::APPROVAL,
+            'paused' => Str::startsWith((string) $expected, Run::MATCH),
+            default => false,
+        };
     }
 }

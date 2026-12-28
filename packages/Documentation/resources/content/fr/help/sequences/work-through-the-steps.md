@@ -4,7 +4,7 @@ description: Voyez qui en est à quelle étape, notez le résultat, répondez à
 order: 3
 updated: "2026-12-27"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: df1a47ecaf45
+source: 324f371e6407
 ---
 
 Ouvrez la séquence, cliquez sur **Destinataires** et choisissez une personne. Vous voyez l'étape en cours, celles qui restent et ce qui s'est déjà passé.
@@ -50,7 +50,7 @@ Une réponse automatique comme « I'm out of office until 12 January » met l'ex
 
 ## Quand une exécution a besoin de vous
 
-Une exécution attend aussi son responsable quand un e-mail doit être approuvé ou qu'une étape a échoué. Le responsable reçoit une notification dans la **Boîte de réception**, et **Vérifier** ouvre l'exécution. Le filtre **Décision requise** sous **Destinataires** liste toutes les exécutions en attente.
+Une exécution attend aussi son responsable quand un e-mail doit être approuvé ou qu'une étape a échoué. Le responsable reçoit une notification dans la **Boîte de réception**, et **Vérifier** ouvre l'exécution. La notification disparaît dès que plus rien n'attend de décision. Le filtre **Décision requise** sous **Destinataires** liste toutes les exécutions en attente.
 
 Si l'IA n'a pas pu écrire [sa partie d'un e-mail](/fr/help/sequences/create-a-sequence#laisser-lia-écrire-une-partie-de-le-mail), l'étape est bloquée et rien n'est envoyé. Ajoutez ce qui manque à l'enregistrement, ou attendez de nouveaux crédits IA s'ils sont épuisés. Si le service d'IA lui-même est en panne, Relaticle essaie trois fois en quelques minutes avant de bloquer l'étape. Ensuite, le responsable clique sur **Vérifier de nouveau**. **Passer l’étape** continue sans l'e-mail, sauf si l'étape est **Obligatoire**.
 

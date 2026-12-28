@@ -20,6 +20,7 @@ use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Notifications\DecisionNeededNotification;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 
@@ -31,6 +32,7 @@ final readonly class EnrollRecord
         private EnrollmentPreviewQuery $previews,
         private StartRun $start,
         private RecordChangesQuery $changes,
+        private RefreshDecisionAlert $alert,
     ) {}
 
     public function execute(User $user, SequenceVersion $version, EnrollmentInput $input, string $requestId, ?AgentConnection $connection = null, ?string $batchId = null): EnrollmentResult
@@ -118,8 +120,12 @@ final readonly class EnrollRecord
         ]);
 
         // A run that starts for a proposed record answers its proposal, whoever started it and from wherever.
-        Proposal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $version->workspace_id)->where('sequence_id', $version->sequence_id)
+        $answered = Proposal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $version->workspace_id)->where('sequence_id', $version->sequence_id)
             ->where('target_type', $enrollment->target_type)->where('target_id', $enrollment->target_id)->where('state', Proposal::OPEN)->update(['state' => Proposal::ACCEPTED, 'enrollment_id' => $enrollment->id, 'resolved_by' => $user->id, 'resolved_at' => now()]);
+        if ($answered > 0) {
+            $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $version->workspace_id)->findOrFail($version->sequence_id);
+            $this->alert->execute($sequence, DecisionNeededNotification::PROPOSALS);
+        }
 
         return new EnrollmentResult($preview->overlap ? 'pending' : 'started', $reason, $enrollment->id);
     }

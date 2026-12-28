@@ -60,8 +60,9 @@ return [
         'request' => [
             'title' => ':name wants to send from your mailbox',
             'detail' => 'If you allow it, everyone who may enroll people in this sequence can send its emails from :address. Those people are then yours: you get their replies, drafts and tasks. You can stop it at any time under Sequences.',
-            'disconnected' => 'This mailbox is not connected any more. Connect it again to allow this.',
+            'disconnected' => ':address is not connected any more. Connect it again to allow this.',
             'allow' => 'Allow',
+            'allowed' => 'Allowed',
         ],
     ],
 ];

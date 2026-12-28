@@ -6,6 +6,7 @@ use App\Actions\Jetstream\RemoveWorkspaceMember;
 use App\Actions\Task\CompleteTask;
 use App\Actions\Task\UpdateTask;
 use App\Enums\WorkspaceRole;
+use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Opportunity;
@@ -350,7 +351,7 @@ it('hides a sequence and its texts on :dataset, and still stops an own run there
     }
 })->with(['rest', 'mcp', 'rela']);
 
-it('names no sequence in an alert its reader can no longer open', function (): void {
+it('leads to the record and names no sequence in an alert its reader can no longer open', function (): void {
     ($this->publish)($this->manualSteps);
     $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
     $run = ($this->open)($runner);
@@ -367,7 +368,7 @@ it('names no sequence in an alert its reader can no longer open', function (): v
     $row = $runner->notifications()->sole();
 
     expect((string) DecisionNeededNotification::present($row)->getBody())->toBe('')
-        ->and(DecisionNeededNotification::present($row)->getActions())->toBe([]);
+        ->and(collect(DecisionNeededNotification::present($row)->getActions())->map->getUrl()->all())->toBe([OpportunityResource::getUrl('view', ['record' => $this->renewal], panel: 'app', tenant: $this->workspace)]);
 });
 
 it('offers and starts only the sequences a member may enroll in', function (): void {
@@ -455,7 +456,7 @@ it('lets the person a task was given to move its day without access to the seque
     expect($run->run->steps()->where('step_id', $this->manual)->sole()->planned_at->toDateTimeString())->toBe('2027-01-06 10:00:00');
 });
 
-it('names no sequence in the alert about a reply once its reader can no longer open it', function (): void {
+it('leads to the record and names no sequence in the alert about a reply once its reader can no longer open it', function (): void {
     ($this->publish)($this->manualSteps);
     $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
     $run = ($this->open)($runner);
@@ -471,6 +472,6 @@ it('names no sequence in the alert about a reply once its reader can no longer o
     $row = $runner->notifications()->sole();
 
     expect((string) ReplyReceivedNotification::present($row)->getBody())->toBe('')
-        ->and(ReplyReceivedNotification::present($row)->getActions())->toBe([])
+        ->and(collect(ReplyReceivedNotification::present($row)->getActions())->map->getUrl()->all())->toBe([OpportunityResource::getUrl('view', ['record' => $this->renewal], panel: 'app', tenant: $this->workspace)])
         ->and(ReplyReceivedNotification::present($row)->getTitle())->toContain('Lee Park');
 });

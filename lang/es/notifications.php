@@ -62,7 +62,7 @@ return [
         'announce' => ':count notificación nueva|:count notificaciones nuevas',
         'announcements' => [
             'archived' => 'Archivada: :title',
-            'approved' => 'Compartido: :title',
+            'approved' => ':outcome: :title',
             'denied' => 'Denegada: :title',
             'already_decided' => 'Esta solicitud ya se resolvió: :title',
         ],

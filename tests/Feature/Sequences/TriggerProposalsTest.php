@@ -700,6 +700,23 @@ it('alerts the member who turned the trigger on, once for every record that wait
     livewire(AppDatabaseNotifications::class)->assertSee('2 records are proposed for this sequence');
 });
 
+it('counts a proposal alert down with each answer and takes it away after the last', function (): void {
+    ($this->turnOn)(($this->publish)(($this->intoProposal)()));
+    $other = Opportunity::factory()->for($this->workspace)->create(['name' => 'Contoso pilot', 'contact_id' => $this->person->id]);
+    ($this->move)($this->deal, 'Proposal/Price Quote');
+    ($this->move)($other, 'Proposal/Price Quote');
+    $proposal = static fn (Opportunity $deal): Proposal => Proposal::query()->where('target_id', $deal->id)->sole();
+    livewire(AppDatabaseNotifications::class)->assertSee('2 records are proposed for this sequence');
+
+    resolve(ResolveProposal::class)->execute($this->owner, $proposal($other), false);
+    livewire(AppDatabaseNotifications::class)->assertSee('1 record is proposed for this sequence');
+
+    resolve(ResolveProposal::class)->execute($this->owner, $proposal($this->deal), true);
+    livewire(AppDatabaseNotifications::class)->assertDontSee('proposed for this sequence');
+    expect($proposal($this->deal)->state)->toBe(Proposal::ACCEPTED)
+        ->and(DB::table('notifications')->sole()->archived_at)->not->toBeNull();
+});
+
 it('builds the entry filter in the editor and proposes only the records that pass it', function (): void {
     $sequence = ($this->publish)(($this->intoProposal)());
     $me = $this->owner->id;

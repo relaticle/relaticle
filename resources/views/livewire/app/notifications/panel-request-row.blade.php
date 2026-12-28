@@ -29,7 +29,7 @@
         @endif
 
         <span class="min-w-0 flex-1 text-sm wrap-anywhere">
-            <span class="block font-medium text-gray-950 dark:text-white">{{ $request['title'] }}</span>
+            <span class="block font-medium text-balance text-gray-950 dark:text-white">{{ $request['title'] }}</span>
             @if (filled($request['body']))
                 <span data-request-subject class="mt-0.5 block truncate text-gray-500 group-aria-expanded:whitespace-normal dark:text-gray-400">{{ $request['body'] }}</span>
             @endif
@@ -40,7 +40,7 @@
                     'text-gray-500 dark:text-gray-400' => $outcome->color() === 'gray',
                 ])>
                     <x-filament::icon :icon="$outcome->icon()" class="size-4" />
-                    {{ $outcome->label() }}
+                    {{ $request['outcomeLabel'] }}
                 </span>
             @endif
         </span>

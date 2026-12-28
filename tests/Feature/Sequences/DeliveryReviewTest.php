@@ -34,6 +34,7 @@ use Relaticle\Sequences\Actions\DeliverStep;
 use Relaticle\Sequences\Actions\HandOffMessage;
 use Relaticle\Sequences\Actions\QueueMessage;
 use Relaticle\Sequences\Actions\RecordDelivery;
+use Relaticle\Sequences\Actions\RefreshDecisionAlert;
 use Relaticle\Sequences\Actions\SettleMessage;
 use Relaticle\Sequences\Delivery\SequenceMail;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
@@ -43,7 +44,7 @@ use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Notifications\DecisionNeededNotification;
 
-mutates(DeliverStep::class, QueueMessage::class, ApproveMessage::class, RecordDelivery::class, HandOffMessage::class, CancelRunMail::class, SettleMessage::class, SequenceMail::class, DecisionNeededNotification::class);
+mutates(DeliverStep::class, QueueMessage::class, ApproveMessage::class, RecordDelivery::class, HandOffMessage::class, CancelRunMail::class, SettleMessage::class, SequenceMail::class, DecisionNeededNotification::class, RefreshDecisionAlert::class);
 
 beforeEach(sequenceDeliveryFixture());
 
@@ -547,13 +548,13 @@ it('keeps an approved message queued when a look finds the mailbox behind', func
         ->and(($this->events)($enrollment, 'message_approved'))->toBe(1);
 });
 
-it('alerts only the owner of a run when :dataset', function (Closure $stuck, string $state): void {
+it('alerts only the owner of a run when :dataset', function (Closure $stuck, string $title): void {
     $this->workspace->users()->attach(User::factory()->create(['current_workspace_id' => $this->workspace->id]), ['role' => 'admin']);
     $enrollment = $stuck->call($this);
 
     $row = DB::table('notifications')->sole();
     expect([$row->notifiable_id, $row->workspace_id, $row->reason])->toBe([$this->owner->id, $this->workspace->id, 'requested']);
-    livewire(AppDatabaseNotifications::class)->assertSee('Northwind renewal: '.Enrollment::stateLabel($state))->assertSee('Renewal follow-up')
+    livewire(AppDatabaseNotifications::class)->assertSee($title)->assertSee('Renewal follow-up')
         ->assertSeeHtml('enrollment='.$enrollment->id);
 })->with([
     'an email waits for approval' => [function (): Enrollment {
@@ -561,8 +562,8 @@ it('alerts only the owner of a run when :dataset', function (Closure $stuck, str
         ($this->due)();
 
         return $enrollment;
-    }, 'approval_needed'],
-    'the provider refuses an email' => [fn (): Enrollment => ($this->refused)()[0], 'automation_held'],
+    }, 'Approve the email for Northwind renewal'],
+    'the provider refuses an email' => [fn (): Enrollment => ($this->refused)()[0], 'A step for Northwind renewal is on hold'],
     'a reply may be automatic' => [function (): Enrollment {
         $enrollment = ($this->ready)('draft');
         $reply = ($this->earlier)();
@@ -570,7 +571,7 @@ it('alerts only the owner of a run when :dataset', function (Closure $stuck, str
         $reply(FetchedEmailData::AUTOMATIC_REPLY);
 
         return $enrollment;
-    }, 'match_needed'],
+    }, 'Answer a question about Northwind renewal'],
 ]);
 
 it('keeps one alert for a sequence and counts the recipients that wait', function (): void {
@@ -585,6 +586,35 @@ it('keeps one alert for a sequence and counts the recipients that wait', functio
 
     expect(DB::table('notifications')->count())->toBe(1);
     livewire(AppDatabaseNotifications::class)->assertSee('2 recipients need a decision')->assertSeeHtml('status=decision');
+
+    ($this->stop)(Enrollment::query()->where('target_id', $second->id)->sole());
+
+    livewire(AppDatabaseNotifications::class)->assertDontSee('2 recipients need a decision')->assertSee('Approve the email for Northwind renewal');
+});
+
+it('takes an alert out of the Inbox once its owner has :dataset', function (Closure $decide): void {
+    $enrollment = ($this->ready)('draft');
+    ($this->due)();
+    livewire(AppDatabaseNotifications::class)->assertSee('Approve the email for Northwind renewal');
+
+    $decide->call($this, $enrollment);
+
+    livewire(AppDatabaseNotifications::class)->assertDontSee('Approve the email for Northwind renewal');
+    expect(DB::table('notifications')->sole()->archived_at)->not->toBeNull();
+})->with([
+    'approved the email' => [fn (Enrollment $row) => ($this->approve)($row)->assertHasNoErrors()],
+    'stopped the run' => [fn (Enrollment $row) => ($this->stop)($row)],
+    'paused the run' => [fn (Enrollment $row) => ($this->controls)($row)->set('reason', 'On holiday')->call('apply', 'paused')->assertHasNoErrors()],
+]);
+
+it('brings a read alert back as unread when another recipient needs a decision', function (): void {
+    ($this->ready)('draft');
+    ($this->due)();
+    $this->owner->notifications()->update(['read_at' => now()]);
+
+    $this->owner->notify(new DecisionNeededNotification($this->sequence, $this->owner->id, DecisionNeededNotification::RUNS));
+
+    expect(DB::table('notifications')->sole()->read_at)->toBeNull();
 });
 
 it('sends no alert about a run that was decided before the queue reached it', function (): void {

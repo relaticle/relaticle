@@ -138,6 +138,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
                 $blocked ? __('filament/pages/record-emails.notifications.sharing_unavailable.title') : null,
             ])->filter()->implode("\n") : '',
             primaryLabel: $available && $requester !== null && ! $blocked ? $request->approvalLabel() : null,
+            approvedLabel: __('notifications.panel.requests.approved'),
             reviewEvent: $request->requiresReview() ? EmailAccessNotificationHandler::REVIEW_EVENT : null,
         );
     }

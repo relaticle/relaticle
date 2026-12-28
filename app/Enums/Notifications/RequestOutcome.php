@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Enums\Notifications;
 
+use App\Data\InboxRequest;
+
 enum RequestOutcome: string
 {
     case Approved = 'approved';
     case Denied = 'denied';
     case AlreadyDecided = 'already_decided';
 
-    public function label(): string
+    public function label(InboxRequest $request): string
     {
         return match ($this) {
-            self::Approved => __('notifications.panel.requests.approved'),
+            self::Approved => $request->approvedLabel,
             self::Denied => __('notifications.panel.requests.denied'),
             self::AlreadyDecided => __('notifications.panel.requests.already_decided'),
         };
@@ -36,12 +38,12 @@ enum RequestOutcome: string
         };
     }
 
-    public function announcement(string $title): string
+    public function announcement(InboxRequest $request): string
     {
         return match ($this) {
-            self::Approved => __('notifications.panel.announcements.approved', ['title' => $title]),
-            self::Denied => __('notifications.panel.announcements.denied', ['title' => $title]),
-            self::AlreadyDecided => __('notifications.panel.announcements.already_decided', ['title' => $title]),
+            self::Approved => __('notifications.panel.announcements.approved', ['outcome' => $request->approvedLabel, 'title' => $request->title]),
+            self::Denied => __('notifications.panel.announcements.denied', ['title' => $request->title]),
+            self::AlreadyDecided => __('notifications.panel.announcements.already_decided', ['title' => $request->title]),
         };
     }
 }

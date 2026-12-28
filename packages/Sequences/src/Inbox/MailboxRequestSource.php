@@ -101,6 +101,7 @@ final readonly class MailboxRequestSource implements RequestSource
             expiresAt: null,
             detail: __('sequences::mail.mailbox.request.'.($connected ? 'detail' : 'disconnected'), ['address' => $address]),
             primaryLabel: $connected ? $this->allowLabel() : null,
+            approvedLabel: __('sequences::mail.mailbox.request.allowed'),
             reviewEvent: null,
         );
     }

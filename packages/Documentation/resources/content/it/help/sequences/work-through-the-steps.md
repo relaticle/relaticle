@@ -4,7 +4,7 @@ description: Vedi chi è a quale passaggio, registra com'è andata, rispondi a u
 order: 3
 updated: "2026-12-27"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: df1a47ecaf45
+source: 324f371e6407
 ---
 
 Apri la sequenza, fai clic su **Destinatari** e scegli una persona. Vedi il passaggio attuale, quelli che mancano e ciò che è già successo.
@@ -50,7 +50,7 @@ Una risposta automatica come "I'm out of office until 12 January" mette in pausa
 
 ## Quando un'esecuzione ha bisogno di te
 
-Un'esecuzione aspetta il suo responsabile anche quando un'email va approvata o un passaggio non è riuscito. Il responsabile riceve una notifica in **Notifiche**, e **Verifica** apre l'esecuzione. Il filtro **Serve una decisione** in **Destinatari** elenca tutte le esecuzioni in attesa.
+Un'esecuzione aspetta il suo responsabile anche quando un'email va approvata o un passaggio non è riuscito. Il responsabile riceve una notifica in **Notifiche**, e **Verifica** apre l'esecuzione. La notifica scompare quando non c'è più nulla da decidere. Il filtro **Serve una decisione** in **Destinatari** elenca tutte le esecuzioni in attesa.
 
 Se l'IA non è riuscita a scrivere [la sua parte di un'email](/it/help/sequences/create-a-sequence#fai-scrivere-allia-una-parte-dellemail), il passaggio resta bloccato e non viene inviato nulla. Aggiungi al record quello che manca oppure, se i crediti IA sono finiti, aspetta quelli nuovi. Se è il servizio di IA a non funzionare, Relaticle prova tre volte in pochi minuti prima di bloccare il passaggio. Poi il responsabile fa clic su **Verifica di nuovo**. **Salta passaggio** prosegue senza l'email, a meno che il passaggio non sia **Obbligatorio**.
 

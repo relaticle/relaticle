@@ -50,7 +50,8 @@ it('asks a teammate once, and lets everyone enroll from the mailbox after they a
 
     ($this->inbox)()->assertSee(__('sequences::mail.mailbox.request.title', ['name' => 'Olivia Owner']))
         ->assertSee('Renewal follow-up')->assertSee(__('sequences::mail.mailbox.request.detail', ['address' => 'tom-teammate@acme.test']));
-    ($this->decide)('approveRequest')->assertDontSee(__('sequences::mail.mailbox.request.allow'));
+    ($this->decide)('approveRequest')->assertDontSee('data-inbox-approve', false)
+        ->assertSee('Allowed: Olivia Owner')->assertDontSee('Shared');
     expect(($this->requests)())->toBe(['allowed'])
         ->and(($this->allowed)())->toBe([$this->toms->id => $this->tom->id]);
 
@@ -94,7 +95,7 @@ it('does not allow a mailbox that was disconnected after the question', function
     ($this->ask)();
     $this->toms->update(['status' => EmailAccountStatus::DISCONNECTED]);
 
-    ($this->inbox)()->assertSee(__('sequences::mail.mailbox.request.disconnected'))->assertDontSee('data-inbox-approve', false);
+    ($this->inbox)()->assertSee(__('sequences::mail.mailbox.request.disconnected', ['address' => 'tom-teammate@acme.test']))->assertDontSee('data-inbox-approve', false);
     ($this->decide)('approveRequest')->assertNotFound();
     expect(($this->requests)())->toBe(['pending'])->and(($this->allowed)())->toBe([]);
 });

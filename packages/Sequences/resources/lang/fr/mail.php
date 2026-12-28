@@ -60,8 +60,9 @@ return [
         'request' => [
             'title' => ':name souhaite envoyer depuis votre boîte',
             'detail' => 'Si vous l’autorisez, toute personne qui peut inscrire quelqu’un dans cette séquence pourra envoyer ses e-mails depuis :address. Les personnes inscrites ainsi vous sont confiées : vous recevez leurs réponses, brouillons et tâches. Vous pouvez y mettre fin à tout moment dans Séquences.',
-            'disconnected' => 'Cette boîte n’est plus connectée. Reconnectez-la pour l’autoriser.',
+            'disconnected' => 'La boîte :address n’est plus connectée. Reconnectez-la pour l’autoriser.',
             'allow' => 'Autoriser',
+            'allowed' => 'Autorisé',
         ],
     ],
 ];

@@ -13,11 +13,12 @@ use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Notifications\DecisionNeededNotification;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 
 final readonly class ResolveProposal
 {
-    public function __construct(private EnrollmentPreviewQuery $previews, private EnrollRecord $enroll) {}
+    public function __construct(private EnrollmentPreviewQuery $previews, private EnrollRecord $enroll, private RefreshDecisionAlert $alert) {}
 
     public function execute(User $user, Proposal $proposal, bool $accept): ?string
     {
@@ -25,18 +26,19 @@ final readonly class ResolveProposal
             $workspace = $user->currentWorkspace;
             $actor = User::query()->memberOf($workspace)->find($user->id)?->setRelation('currentWorkspace', $workspace);
             $sequenceId = Proposal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->whereKey($proposal->id)->valueOrFail('sequence_id');
-            $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->findOrFail($sequenceId);
+            $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->whereKey($sequenceId)->firstOrFail();
             abort_unless($actor && $actor->can('enroll', $sequence), 403);
 
-            return $accept ? $this->accept($actor, $proposal->id) : $this->dismiss($actor, $proposal->id);
+            return $accept ? $this->accept($actor, $proposal->id) : $this->dismiss($actor, $sequence, $proposal->id);
         });
     }
 
-    private function dismiss(User $actor, string $id): ?string
+    private function dismiss(User $actor, Sequence $sequence, string $id): ?string
     {
         $row = Proposal::query()->visibleTo($actor)->lockForUpdate()->findOrFail($id);
         if ($row->state === Proposal::OPEN) {
             $row->update(['state' => Proposal::DISMISSED, 'resolved_by' => $actor->id, 'resolved_at' => now()]);
+            $this->alert->execute($sequence, DecisionNeededNotification::PROPOSALS);
         }
 
         return $row->enrollment_id;

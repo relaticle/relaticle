@@ -46,7 +46,7 @@ final class ReplyReceivedNotification extends InboxNotification
     public function facts(): array
     {
         return [
-            'enrollment_id' => $this->enrollment->id,
+            ...self::runFacts($this->enrollment),
             'person' => $this->enrollment->protected_values['recipient'] ?? $this->enrollment->protected_values['target'] ?? $this->enrollment->address,
         ];
     }
@@ -55,16 +55,17 @@ final class ReplyReceivedNotification extends InboxNotification
     {
         $look = Enrollment::stateLook('replied');
         $sequence = self::readable($row) ? $row->subject : null;
+        $url = $sequence instanceof Sequence && $row->workspace instanceof Workspace
+            ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'tab' => 'recipients', 'enrollment' => (string) data_get($row->data, 'enrollment_id')], panel: 'app', tenant: $row->workspace)
+            : self::recordUrl($row);
 
         return FilamentNotification::make((string) $row->getKey())
             ->icon($look['icon'])
             ->iconColor($look['color'])
             ->title(__('sequences::endings.replied', ['person' => e((string) data_get($row->data, 'person'))]))
             ->body($sequence instanceof Sequence ? e($sequence->name) : null)
-            ->actions(! $sequence instanceof Sequence || ! $row->workspace instanceof Workspace ? [] : [
-                Action::make('open')->button()->label(__('sequences::endings.open'))->markAsRead()->url(EditSequence::getUrl([
-                    'sequenceId' => $sequence->id, 'tab' => 'recipients', 'enrollment' => (string) data_get($row->data, 'enrollment_id'),
-                ], panel: 'app', tenant: $row->workspace)),
+            ->actions($url === null ? [] : [
+                Action::make('open')->button()->label(__('sequences::endings.open'))->markAsRead()->url($url),
             ]);
     }
 }

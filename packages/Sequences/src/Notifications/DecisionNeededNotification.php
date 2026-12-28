@@ -12,8 +12,6 @@ use App\Notifications\InboxNotification;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Model;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
@@ -27,9 +25,6 @@ final class DecisionNeededNotification extends InboxNotification
     public const string RUNS = 'runs';
 
     public const string PROPOSALS = 'proposals';
-
-    /** @var Collection<int, covariant Model>|null */
-    private ?Collection $waiting = null;
 
     /** @param  self::RUNS|self::PROPOSALS  $kind */
     public function __construct(private readonly Sequence $sequence, private readonly string $ownerId, private readonly string $kind) {}
@@ -54,23 +49,29 @@ final class DecisionNeededNotification extends InboxNotification
         return "sequence-decision:$this->kind:{$this->sequence->id}";
     }
 
+    public function collapsesReadRows(): bool
+    {
+        return true;
+    }
+
     // The queue may be behind the person who already decided.
     public function shouldSend(User $notifiable, string $channel): bool
     {
-        return parent::shouldSend($notifiable, $channel) && $this->waiting()->isNotEmpty();
+        return parent::shouldSend($notifiable, $channel) && $this->waiting()->exists();
     }
 
     /** @return array<string, mixed> */
     public function facts(): array
     {
-        $only = $this->waiting()->count() === 1 ? $this->waiting()->sole() : null;
+        $count = $this->waiting()->count();
+        $only = $count === 1 ? $this->waiting()->first() : null;
 
         return [
             'kind' => $this->kind,
             'owner_id' => $this->ownerId,
-            'count' => $this->waiting()->count(),
+            'count' => $count,
             ...($only instanceof Enrollment
-                ? ['enrollment_id' => $only->id, 'record' => $only->protected_values['target'] ?? null, 'state' => $only->progressState()]
+                ? [...self::runFacts($only), 'record' => $only->protected_values['target'] ?? $only->address, 'state' => $only->progressState()]
                 : []),
         ];
     }
@@ -90,7 +91,7 @@ final class DecisionNeededNotification extends InboxNotification
             ->icon($look['icon'])
             ->iconColor($look['color'])
             ->title(is_string($state)
-                ? __('sequences::alerts.run', ['record' => e((string) data_get($row->data, 'record')), 'state' => Enrollment::stateLabel($state)])
+                ? __("sequences::alerts.run.$state", ['record' => e((string) data_get($row->data, 'record'))])
                 : trans_choice('sequences::alerts.'.data_get($row->data, 'kind'), $count, ['count' => $count]))
             ->body(self::readable($row) ? e($row->subject->name) : null)
             ->actions($url === null ? [] : [
@@ -101,7 +102,7 @@ final class DecisionNeededNotification extends InboxNotification
     private static function url(NotificationRow $row): ?string
     {
         if (! self::readable($row) || ! $row->workspace instanceof Workspace) {
-            return null;
+            return self::recordUrl($row);
         }
         $enrollment = data_get($row->data, 'enrollment_id');
 
@@ -116,13 +117,13 @@ final class DecisionNeededNotification extends InboxNotification
         ], panel: 'app', tenant: $row->workspace);
     }
 
-    /** @return Collection<int, covariant Model> */
-    private function waiting(): Collection
+    /** @return Builder<Proposal>|Builder<Enrollment> */
+    private function waiting(): Builder
     {
-        return $this->waiting ??= $this->kind === self::PROPOSALS
+        return $this->kind === self::PROPOSALS
             ? Proposal::query()->where('sequence_id', $this->sequence->id)->where('state', Proposal::OPEN)
-                ->whereHasMorph('target', '*', static fn (Builder $target): Builder => $target)->get(['id'])
+                ->whereHasMorph('target', '*', static fn (Builder $target): Builder => $target)
             : Enrollment::query()->where('sequence_id', $this->sequence->id)->where('owner_id', $this->ownerId)
-                ->needingDecision()->withLiveTarget()->with('run')->get();
+                ->needingDecision()->withLiveTarget()->with('run');
     }
 }

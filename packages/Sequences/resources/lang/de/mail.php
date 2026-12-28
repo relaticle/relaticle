@@ -60,8 +60,9 @@ return [
         'request' => [
             'title' => ':name möchte aus Ihrem Postfach senden',
             'detail' => 'Wenn Sie es erlauben, können alle, die Personen in diese Sequenz aufnehmen dürfen, deren E-Mails von :address senden. Diese Personen gehören dann zu Ihnen: Sie erhalten ihre Antworten, Entwürfe und Aufgaben. Sie können das jederzeit unter „Sequenzen“ beenden.',
-            'disconnected' => 'Dieses Postfach ist nicht mehr verbunden. Verbinden Sie es erneut, um das zu erlauben.',
+            'disconnected' => 'Das Postfach :address ist nicht mehr verbunden. Verbinden Sie es erneut, um das zu erlauben.',
             'allow' => 'Erlauben',
+            'allowed' => 'Erlaubt',
         ],
     ],
 ];
