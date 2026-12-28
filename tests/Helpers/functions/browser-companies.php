@@ -5,15 +5,20 @@ declare(strict_types=1);
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\Note;
 use App\Models\SavedView;
 use App\Models\TablePreference;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
+use Carbon\CarbonImmutable;
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Support\Selector;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 function companiesUiIsReact(): bool
@@ -89,6 +94,34 @@ function setCompanyAttribute(User $owner, Company $company, CustomAttribute $att
     resolve(CurrentWorkspace::class)->within($owner->currentWorkspace, fn (): mixed => $company->saveCustomAttributeValue($attribute, $value));
 }
 
+function companyTask(User $owner, Company $company, string $title, ?CarbonImmutable $due = null, bool $done = false): Task
+{
+    $task = Task::factory()->recycle([$owner, $owner->currentWorkspace])->create(['title' => $title, 'creator_id' => $owner->getKey()]);
+    $company->tasks()->attach($task);
+    $workspaceId = $owner->currentWorkspace->getKey();
+
+    resolve(CurrentWorkspace::class)->within($owner->currentWorkspace, function () use ($task, $due, $done, $workspaceId): void {
+        if ($due instanceof CarbonImmutable) {
+            $task->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($workspaceId, 'task', TaskField::DUE_DATE->value), $due);
+        }
+
+        if ($done) {
+            $status = WorkspaceCustomAttribute::byCode($workspaceId, 'task', TaskField::STATUS->value);
+            $task->saveCustomAttributeValue($status, $status->optionsInCategory(OptionCategory::Completed)->firstOrFail()->getKey());
+        }
+    });
+
+    return $task;
+}
+
+function companyNote(User $owner, Company $company, string $title): Note
+{
+    $note = Note::factory()->recycle([$owner, $owner->currentWorkspace])->create(['title' => $title, 'creator_id' => $owner->getKey()]);
+    $company->notes()->attach($note);
+
+    return $note;
+}
+
 /**
  * @param  array<string, mixed>  $state
  * @param  array<string, mixed>  $attributes
@@ -112,6 +145,19 @@ function openCompaniesList(User $user, string $query = '', int $width = 1440, in
 
     return visitAs($user, "/app/{$user->currentWorkspace->slug}/companies{$query}", $width, $height)
         ->assertVisible(byRole('button', 'Add filter'))
+        ->assertScript("document.querySelector('script[data-page], [data-page]:not([data-page-heading])') !== null", companiesUiIsReact());
+}
+
+function openCompanyRecord(User $user, Company $company, string $query = '', int $width = 1440, int $height = 900): AwaitableWebpage
+{
+    test()->withVite();
+
+    if (companiesUiIsReact()) {
+        config()->set('relaticle.features.react_companies', [$user->currentWorkspace->getKey()]);
+    }
+
+    return visitAs($user, "/app/{$user->currentWorkspace->slug}/companies/{$company->getKey()}{$query}", $width, $height)
+        ->assertVisible('internal:role=heading[name='.json_encode($company->name).'s] >> nth=0')
         ->assertScript("document.querySelector('script[data-page], [data-page]:not([data-page-heading])') !== null", companiesUiIsReact());
 }
 
@@ -142,7 +188,7 @@ function inRole(string $role, string $name, string $inner): string
     return byRole($role, $name).' >> '.$inner;
 }
 
-function companyRow(string $name, string $inner = ''): string
+function companyListRow(string $name, string $inner = ''): string
 {
     return 'internal:role=row >> internal:has-text='.json_encode($name).'i'.($inner === '' ? '' : " >> {$inner}");
 }
@@ -212,6 +258,41 @@ function buttonText(string $name): string
 function queryValue(string $key): string
 {
     return '(() => new URLSearchParams(location.search).get('.json_encode($key).'))()';
+}
+
+function termValues(string $term): string
+{
+    return '(() => { const shown = [...document.querySelectorAll("dt, dd, [role=term], [role=definition]")].filter((element) => element.checkVisibility()); const values = []; shown.forEach((element, index) => { if (element.matches("dt, [role=term]") && element.innerText.trim() === '.json_encode($term).') { const value = shown.slice(index + 1).find((next) => next.matches("dd, [role=definition]")); values.push((value?.innerText ?? "").trim().replace(/\s+/g, " ")); } }); return values; })()';
+}
+
+function termsBetween(string $fromHeading, string $toHeading): string
+{
+    return '(() => { const shown = [...document.querySelectorAll("h1, h2, h3, h4, [role=heading], dt, [role=term]")].filter((element) => element.checkVisibility()); const from = shown.findIndex((element) => element.matches("h1, h2, h3, h4, [role=heading]") && element.innerText.trim() === '.json_encode($fromHeading).'); const to = shown.findIndex((element, index) => index > from && element.matches("h1, h2, h3, h4, [role=heading]") && element.innerText.trim() === '.json_encode($toHeading).'); return from < 0 || to < 0 ? null : shown.slice(from + 1, to).filter((element) => element.matches("dt, [role=term]")).map((element) => element.innerText.trim()); })()';
+}
+
+function itemsUnder(string $heading): string
+{
+    return '(() => { const shown = [...document.querySelectorAll("h1, h2, h3, h4, [role=heading], li, [role=listitem]")].filter((element) => element.checkVisibility()); const from = shown.findIndex((element) => element.matches("h1, h2, h3, h4, [role=heading]") && element.innerText.trim().replace(/\s+/g, " ") === '.json_encode($heading).'); if (from < 0) { return null; } const to = shown.findIndex((element, index) => index > from && element.matches("h1, h2, h3, h4, [role=heading]")); return shown.slice(from + 1, to < 0 ? undefined : to).filter((element) => element.matches("li, [role=listitem]")).map((element) => element.innerText.trim().replace(/\s+/g, " ")); })()';
+}
+
+function tabPanel(string $tab, string $inner): string
+{
+    return 'internal:role=tabpanel[name=/^'.preg_quote($tab, '/').'( \d+)?$/] >> '.$inner;
+}
+
+function struckThrough(string $text): string
+{
+    return '(() => [...document.querySelectorAll("body *")].filter((element) => element.checkVisibility() && element.children.length === 0 && (element.innerText ?? "").trim() === '.json_encode($text).').some((element) => element.closest("del, s") !== null || getComputedStyle(element).textDecorationLine.includes("line-through")))()';
+}
+
+function emptyValue(): string
+{
+    return "\u{2014}";
+}
+
+function visibleTabs(): string
+{
+    return '(() => [...document.querySelectorAll("[role=tab]")].filter((tab) => tab.checkVisibility()).map((tab) => tab.innerText.trim().replace(/\s+/g, " ")))()';
 }
 
 function focusedName(): string

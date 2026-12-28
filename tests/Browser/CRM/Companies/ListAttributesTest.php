@@ -79,7 +79,7 @@ it('fills one cell with AI from the button that shows on hover', function (): vo
     newsAutofill($this->owner);
 
     openCompaniesList($this->owner)
-        ->hover(companyRow('Globex', 'internal:role=cell >> nth=6'))
+        ->hover(companyListRow('Globex', 'internal:role=cell >> nth=6'))
         ->click(byRole('button', 'Run AI autofill'))
         ->assertSee('1 value is being recalculated')
         ->assertSee('Opened a second office.')

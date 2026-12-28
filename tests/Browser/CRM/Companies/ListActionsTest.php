@@ -55,16 +55,16 @@ it('previews a row over the list, steps through the filtered rows and swaps to a
     $query = companiesFilterQuery(companiesRules([['field' => 'name', 'condition' => 'contains', 'value' => 'e']]));
 
     $page = openCompaniesList($this->owner, $query)
-        ->hover(companyRow('Acme Robotics', 'internal:text="Acme Robotics"s'))
-        ->click(companyRow('Acme Robotics', byRole('button', 'Open preview')))
+        ->hover(companyListRow('Acme Robotics', 'internal:text="Acme Robotics"s'))
+        ->click(companyListRow('Acme Robotics', byRole('button', 'Open preview')))
         ->assertVisible(inRole('dialog', 'Acme Robotics', byRole('button', 'Next record')))
         ->assertSee('1 of 3 in Companies')
         ->assertDisabled(byRole('button', 'Previous record'))
         ->click(byRole('button', 'Next record'))
         ->assertVisible(inRole('dialog', 'Globex', byRole('button', 'Next record')))
         ->assertSee('2 of 3 in Companies')
-        ->hover(companyRow('Acme Robotics', 'internal:text="Acme Robotics"s'))
-        ->click(companyRow('Acme Robotics', byRole('button', 'Open preview')))
+        ->hover(companyListRow('Acme Robotics', 'internal:text="Acme Robotics"s'))
+        ->click(companyListRow('Acme Robotics', byRole('button', 'Open preview')))
         ->assertVisible(inRole('dialog', 'Acme Robotics', byRole('button', 'Next record')))
         ->assertMissing(inRole('dialog', 'Globex', byRole('button', 'Next record')));
 
@@ -76,7 +76,7 @@ it('previews a row over the list, steps through the filtered rows and swaps to a
 });
 
 it('ticks a range with shift, deletes the ticked rows and restores one from the deleted list', function (): void {
-    $box = static fn (string $name): string => companyRow($name, 'internal:role=checkbox');
+    $box = static fn (string $name): string => companyListRow($name, 'internal:role=checkbox');
     $bar = static fn (string $button): string => inRole('toolbar', 'Actions for the selected records', byRole('button', $button));
 
     $page = openCompaniesList($this->owner)
