@@ -165,9 +165,16 @@
                 const add = (name, row) => groups.set(name, [...(groups.get(name) ?? []), row])
 
                 const words = normalize(this.text).split(/\s+/)
+                // Beside records a command matches only from the start of a word. A list page's heading names the page, not the command.
+                const start = this.step === null ? ' ' : ''
+                const matches = ({ name, group, scope }) => {
+                    const label = ` ${normalize(scope ? name : `${name} ${group}`)}`
+
+                    return words.every((word) => label.includes(start + word))
+                }
 
                 this.quickRows
-                    .filter((row) => row.isPinned || words.every((word) => normalize(`${row.name} ${row.group}`).includes(word)))
+                    .filter((row) => row.isPinned || matches(row))
                     .forEach((row) => add(row.group, row))
 
                 this.records.forEach((row) => add(this.recordsHeading, row))

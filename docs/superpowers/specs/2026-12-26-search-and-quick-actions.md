@@ -51,7 +51,7 @@ Design and implementation in one place. Issue: #1503. Pull request: #1507. The l
 - **Other:** search records, ask Rela, write email, invite teammates. Without a mailbox, "Write email" goes to the page that connects one
 - **Help:** the help center and the support entries of the user menu. They open in a new tab
 
-A command the member may not use is not listed.
+A command the member may not use is not listed. Typed text finds a command from the start of its words or its group's words, so "inv" finds "Invite teammates" and "vite" does not. The two groups of a list page match by the command's own words only.
 
 ### Quick actions on a list page
 

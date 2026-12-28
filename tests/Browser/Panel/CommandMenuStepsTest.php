@@ -115,6 +115,18 @@ it('offers to create what quick actions cannot find, below any matching command'
     expect($page->script('[...document.querySelectorAll(".fi-modal-open input")].map((input) => input.value)'))->toContain('Halden Works');
 });
 
+it('finds a command only by the start of its words', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', 'Control+k')
+        ->fill(COMMAND_INPUT, 'vite')
+        ->assertMissing(commandRow('invite'))
+        ->fill(COMMAND_INPUT, 'team inv')
+        ->assertVisible(commandRow('invite'))
+        ->fill(COMMAND_INPUT, 'companies')
+        ->assertVisible(commandRow('go-companies'))
+        ->assertMissing(commandRow('add-column'));
+});
+
 it('stays on the type step when tab is pressed', function (): void {
     openCompaniesPage()
         ->keys('.fi-body', '/')
