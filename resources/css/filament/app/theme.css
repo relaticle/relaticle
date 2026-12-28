@@ -3803,7 +3803,7 @@ html[data-typing] .fi-body {
     @apply bg-transparent! ring-0!;
 
     & .fi-in-entry-content-ctn {
-        @apply -mx-2 -my-1 rounded-menu-item px-2 py-1 transition-colors;
+        @apply rounded-menu-item transition-colors sm:-mx-2 sm:-my-1 sm:px-2 sm:py-1;
     }
 }
 
@@ -4079,8 +4079,7 @@ html[data-typing] .fi-body {
 
 /* A phone edits in the full form, so its rows only show their values. */
 @media (width < 40rem) {
-    .fi-editable-pencil,
-    .fi-editable-actions {
+    .fi-editable-entry .fi-in-entry-content-ctn > .fi-sc {
         @apply hidden;
     }
 

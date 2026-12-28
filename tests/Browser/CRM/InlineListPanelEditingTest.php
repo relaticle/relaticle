@@ -295,6 +295,8 @@ it('only shows the details on a phone, upright or on its side, and edits them in
     $nickname = sprintf('document.querySelector(`%s`)', inlineRow('nickname'));
 
     $page = opportunityPage($this, $opportunity, $width, $height)
+        ->assertScript('[...document.querySelectorAll(".fi-record-stage-button")].map((button) => button.checkVisibility()).includes(true)', false)
+        ->assertScript('document.querySelectorAll(".fi-record-stage-button").length > 0', true)
         ->click('.fi-phone-details-link')
         ->assertVisible('.fi-record-details-sheet[data-open]');
     waitUntil($page, $visible.' === 3');

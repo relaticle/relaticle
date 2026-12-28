@@ -1,7 +1,7 @@
-@props(['gap' => 'gap-x-3'])
+@props(['gap' => 'gap-x-3 gap-y-1'])
 
 <div
-    {{ $attributes->class(['flex min-w-0 items-center overflow-hidden max-sm:flex-wrap max-sm:gap-y-2 max-sm:overflow-visible', $gap]) }}
+    {{ $attributes->class(['flex min-w-0 items-center overflow-hidden max-sm:flex-wrap max-sm:overflow-visible', $gap]) }}
     x-data="{
         hidden: [],
         observer: null,

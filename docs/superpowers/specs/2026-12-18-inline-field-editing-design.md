@@ -151,7 +151,8 @@ Revised after review (2026-12-28):
 - A phone, upright or on its side, does not edit in place. Its rows only show their values, and Edit in
   the details sheet or the record menu opens the full form. Tablets and desktops keep editing in place.
 - A phone shows every value of a list and all of a long text, because no editor is there to reveal them.
-- The opportunity stage bar still saves on a tap.
+- The opportunity stage bar only shows the stage on a phone, because its steps are 9 to 13px wide there. Move
+  changes the stage.
 
 Revised after review (2026-12-21, second pass):
 - A yes or no field shows its value in read state. A click opens a small toggle in the row, and a flip
