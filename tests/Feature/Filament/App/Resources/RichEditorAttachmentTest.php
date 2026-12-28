@@ -6,6 +6,7 @@ use App\Enums\MediaCollection;
 use App\Filament\CustomAttributes\RichContentEntry;
 use App\Filament\CustomAttributes\RichEditorComponent;
 use App\Filament\CustomAttributes\RichEditorFieldType;
+use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
@@ -234,6 +235,29 @@ it('renders a claimed image on the record page through the provider', function (
         ->assertSee('/media/'.$media->uuid)
         ->assertSee(signedUrlSignature($media->refresh()->getUrl()))
         ->assertDontSeeHtml('src="stale"');
+});
+
+it('sends signed images and document links to the React record page', function (): void {
+    $this->freezeTime();
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $brief = companyBriefField($this->workspace->getKey());
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    [$image, $document] = array_map(
+        fn (string $name, string $contents): Media => $this->workspace->addMediaFromString($contents)->usingFileName($name)
+            ->withAttributes(['workspace_id' => $this->workspace->getKey()])
+            ->toMediaCollection(MediaCollection::PendingUploads->value),
+        ['a.png', 'brief.pdf'],
+        [onePixelPng(), pdfBytes()],
+    );
+    $company->saveCustomAttributeValue($brief, "<p><img data-id=\"{$image->uuid}\"><a href=\"".route('media.show', ['media' => $document->uuid]).'">Brief</a><script>alert(1)</script></p>');
+
+    $fields = collect($this->get(CompanyResource::getUrl('view', ['record' => $company]))->assertOk()->inertiaProps('details.fields'));
+    $html = $fields->firstWhere('label', $brief->name)['cell']['html'];
+
+    expect($html)
+        ->toContain(signedUrlSignature($image->refresh()->getUrl()))
+        ->toContain(signedUrlSignature($document->refresh()->getUrl()))
+        ->not->toContain('<script');
 });
 
 it('renders a legacy public-disk image until the backfill has run', function (): void {
