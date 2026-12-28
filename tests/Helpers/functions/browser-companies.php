@@ -142,6 +142,11 @@ function inRole(string $role, string $name, string $inner): string
     return byRole($role, $name).' >> '.$inner;
 }
 
+function companyRow(string $name, string $inner = ''): string
+{
+    return 'internal:role=row >> internal:has-text='.json_encode($name).'i'.($inner === '' ? '' : " >> {$inner}");
+}
+
 function byPlaceholder(string $placeholder): string
 {
     return Selector::getByPlaceholderSelector($placeholder, true);
