@@ -76,7 +76,7 @@ export function Popover({ children, title, onClose, onBack, className = '', alig
         };
         const close = () => handlers.current.onClose();
         const pressed = (event: MouseEvent) => !isInside(event.target) && !isPhone() && close();
-        const left = (event: FocusEvent) => event.relatedTarget && !isInside(event.relatedTarget) && !isPhone() && close();
+        const focusLeft = (event: FocusEvent) => event.relatedTarget && !isInside(event.relatedTarget) && !isPhone() && close();
         const escaped = (event: globalThis.KeyboardEvent) => {
             if (event.key !== 'Escape' || [...document.querySelectorAll('[data-popover]')].at(-1) !== pop) {
                 return;
@@ -94,13 +94,22 @@ export function Popover({ children, title, onClose, onBack, className = '', alig
             (trigger.matches('button, [tabindex]') ? trigger : trigger.querySelector<HTMLElement>('[data-pop-trigger]'))?.focus();
         };
 
-        const moved = (event: Event) => (detached ? !(event.target instanceof Node && pop.contains(event.target)) && !isPhone() && close() : place());
+        const opened = trigger.getBoundingClientRect();
+        const moved = () => {
+            const { left, top } = trigger.getBoundingClientRect();
+
+            if (!detached) {
+                place();
+            } else if ((left !== opened.left || top !== opened.top) && !isPhone()) {
+                close();
+            }
+        };
 
         document.addEventListener('mousedown', pressed, true);
         document.addEventListener('keydown', escaped, true);
         window.addEventListener('resize', moved);
         window.addEventListener('scroll', moved, true);
-        pop.addEventListener('focusout', left);
+        pop.addEventListener('focusout', focusLeft);
         pop.addEventListener('sheet-close', close);
 
         const stop = avoidsSearchFocus() ? null : pop.querySelector<HTMLElement>(FIRST_STOP);
@@ -112,7 +121,7 @@ export function Popover({ children, title, onClose, onBack, className = '', alig
             document.removeEventListener('keydown', escaped, true);
             window.removeEventListener('resize', moved);
             window.removeEventListener('scroll', moved, true);
-            pop.removeEventListener('focusout', left);
+            pop.removeEventListener('focusout', focusLeft);
             pop.removeEventListener('sheet-close', close);
         };
     }, [anchor, detached, place]);
