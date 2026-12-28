@@ -12,13 +12,17 @@
             min-height: 2.75rem;
         }
 
-        & :is(.fi-icon-btn:not(.fi-size-xs), .fi-board-layout-option, .chat-composer-button, .fi-user-menu-trigger) {
+        & :is(.fi-icon-btn:not(.fi-size-xs), .fi-board-layout-option, .chat-composer-button, .fi-user-menu-trigger, .fi-inbox-icon-btn) {
             min-width: 2.75rem;
             min-height: 2.75rem;
         }
 
         & .fi-user-menu-trigger {
             @apply inline-flex items-center justify-center;
+        }
+
+        & .fi-inbox-tab {
+            @apply min-h-11 pb-0;
         }
 
         & .fi-board-layout-group {

@@ -228,14 +228,30 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
     @apply flex w-full gap-3 px-4 py-3 text-start transition;
 }
 
+.fi-inbox-row-icon {
+    @apply size-4;
+
+    &.fi-color {
+        @apply text-color-600 dark:text-color-400;
+    }
+}
+
+.fi-inbox-row-meta {
+    @apply mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-gray-400;
+}
+
+.fi-inbox-row-actions {
+    @apply flex flex-wrap gap-3 ps-15 pe-4 pb-3;
+}
+
 .fi-inbox-row-interactive {
     @apply cursor-pointer hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 dark:hover:bg-white/5 dark:focus-visible:bg-white/5;
 }
 
-/* Touch screens have no hover or focus, so the controls sit under the row
-   instead of over its title. */
+/* On the line of the time, so they never cover the title. Touch screens have no
+   hover or focus, so the controls always show there. */
 .fi-inbox-row-controls {
-    @apply absolute end-3 top-2 flex gap-0.5 rounded-lg bg-white p-0.5 opacity-0 shadow-xs ring-1 ring-gray-950/10 transition dark:bg-gray-900 dark:ring-white/10;
+    @apply absolute end-3 bottom-1.5 flex gap-0.5 rounded-lg bg-white p-0.5 opacity-0 shadow-xs ring-1 ring-gray-950/10 transition dark:bg-gray-900 dark:ring-white/10;
 
     .group:hover &,
     .group:focus-within & {
@@ -243,7 +259,22 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
     }
 
     @media (hover: none) {
-        @apply static ms-auto me-3 mb-2 w-max opacity-100;
+        @apply end-0.5 bottom-0 rounded-none bg-transparent p-0 opacity-100 shadow-none ring-0 dark:bg-transparent;
+    }
+}
+
+@media (hover: none) {
+    .fi-inbox-row-meta {
+        @apply pe-20;
+    }
+
+    /* The dot of an unread row already keeps part of that room free. */
+    .fi-inbox-row > :not(:last-child) .fi-inbox-row-meta {
+        @apply pe-15;
+    }
+
+    .fi-inbox-row-actions {
+        @apply pe-24;
     }
 }
 
@@ -3693,8 +3724,16 @@ html[data-typing] .fi-body {
         @apply size-11;
     }
 
+    .fi-inbox-header .fi-inbox-icon-btn:last-child {
+        @apply -me-3.5;
+    }
+
     .fi-inbox-tab {
         @apply min-h-11 pb-0;
+    }
+
+    .fi-inbox-panel .fi-btn {
+        @apply min-h-11;
     }
 
     .fi-settings-back-link {
