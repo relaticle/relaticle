@@ -158,7 +158,7 @@ trait HasRecordPageLayout
                 'x-on:value-menu.window' => 'valueMenuToggled($event.detail)',
                 'x-on:phone-details.window' => 'open($event.detail)',
                 'x-on:phone-details-close.window' => 'isOpen && close()',
-                'x-on:keydown.escape.window' => 'isOpen && ! hasValueMenu && ! $wire.editingField && close()',
+                'x-on:keydown.escape.window' => 'isOpen && ! hasValueMenu && close()',
             ]),
         ]);
     }

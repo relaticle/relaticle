@@ -3795,7 +3795,7 @@ html[data-typing] .fi-body {
 
 .fi-editable-entry,
 .fi-editable-linked {
-    @apply cursor-pointer outline-none hover:bg-(--surface-row-hover-bg) focus-visible:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-primary-500;
+    @apply outline-none sm:cursor-pointer hover:bg-(--surface-row-hover-bg) focus-visible:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-primary-500;
 }
 
 .fi-editable-entry.fi-in-entry-has-inline-label,
@@ -3809,7 +3809,7 @@ html[data-typing] .fi-body {
 
 .fi-editable-entry.fi-in-entry-has-inline-label:hover .fi-in-entry-content-ctn,
 .fi-editable-linked.fi-in-entry-has-inline-label:hover .fi-in-entry-content-ctn {
-    @apply bg-(--surface-row-hover-bg);
+    @apply sm:bg-(--surface-row-hover-bg);
 }
 
 .fi-editable-entry.fi-in-entry-has-inline-label:focus-visible .fi-in-entry-content-ctn,
@@ -3950,7 +3950,7 @@ html[data-typing] .fi-body {
     @apply absolute inset-x-0 top-0;
 
     &:has(~ .fi-inline-popover [x-ref='panel']) + * {
-        @apply sm:invisible;
+        @apply invisible;
     }
 }
 
@@ -3977,17 +3977,17 @@ html[data-typing] .fi-body {
 }
 
 .fi-inline-popover:has([x-ref='panel']) {
-    @apply p-0 sm:ms-0 sm:-mt-1 sm:w-(--inline-anchor-width) sm:rounded-lg;
+    @apply p-0 ms-0 -mt-1 w-(--inline-anchor-width) rounded-lg;
 
     &:focus-within {
         @apply ring-1 ring-primary-600 dark:ring-primary-500;
     }
 
     & :is(.fi-values-item, .fi-values-add) {
-        @apply sm:px-2 sm:py-1;
+        @apply px-2 py-1;
 
         & button {
-            @apply sm:p-0.5;
+            @apply p-0.5;
         }
     }
 
@@ -4001,18 +4001,18 @@ html[data-typing] .fi-body {
 }
 
 .fi-inline-editing .fi-inline-popover .fi-input-wrp:has(textarea) {
-    @apply sm:bg-transparent sm:shadow-none sm:ring-0! sm:focus-within:ring-0!;
+    @apply bg-transparent shadow-none ring-0! focus-within:ring-0!;
 }
 
 .fi-inline-popover:has(textarea) {
-    @apply sm:ms-0 sm:-mt-1 sm:rounded-lg sm:p-0;
+    @apply ms-0 -mt-1 rounded-lg p-0;
 
     &:focus-within {
-        @apply sm:ring-1 sm:ring-primary-600 sm:dark:ring-primary-500;
+        @apply ring-1 ring-primary-600 dark:ring-primary-500;
     }
 
     & .fi-inline-edit-failed {
-        @apply sm:mt-0 sm:px-3 sm:pb-2;
+        @apply mt-0 px-3 pb-2;
     }
 }
 
@@ -4067,8 +4067,6 @@ html[data-typing] .fi-body {
     & textarea {
         @apply resize-none leading-5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600;
     }
-
-    @apply max-sm:inset-x-0! max-sm:top-auto! max-sm:bottom-0! max-sm:m-0 max-sm:w-full! max-sm:max-w-none max-sm:rounded-b-none max-sm:p-4;
 }
 
 .fi-inline-edit-saving {
@@ -4077,6 +4075,18 @@ html[data-typing] .fi-body {
 
 .fi-inline-edit-failed {
     @apply mt-3 flex basis-full items-center gap-2 text-xs text-danger-600 dark:text-danger-400;
+}
+
+/* A phone edits in the full form, so its rows only show their values. */
+@media (width < 40rem) {
+    .fi-editable-pencil,
+    .fi-editable-actions {
+        @apply hidden;
+    }
+
+    .fi-editable-entry .fi-in-text-item {
+        --line-clamp: none !important;
+    }
 }
 
 /* ===================================

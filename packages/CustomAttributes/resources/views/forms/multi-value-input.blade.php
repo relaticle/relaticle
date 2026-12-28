@@ -319,7 +319,7 @@
                             x-transition:leave-end="opacity-0"
                         @endunless
                         x-ref="panel"
-                        @unless ($isInline) data-sheet="closePanel" @endunless
+                        data-sheet="closePanel"
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.values.manage') }}"
@@ -331,7 +331,7 @@
                                 <div
                                     x-sortable
                                     x-on:end.stop="reorderValues($event)"
-                                    @unless ($isInline) data-sheet-list @endunless
+                                    data-sheet-list
                                     class="max-h-menu-max overflow-y-auto overflow-x-hidden rounded-t-menu"
                                 >
                                     <template x-for="(value, index) in state" :key="`${value}-${index}`">

@@ -1,7 +1,7 @@
 @props(['gap' => 'gap-x-3'])
 
 <div
-    {{ $attributes->class(['flex min-w-0 items-center overflow-hidden', $gap]) }}
+    {{ $attributes->class(['flex min-w-0 items-center overflow-hidden max-sm:flex-wrap max-sm:gap-y-2 max-sm:overflow-visible', $gap]) }}
     x-data="{
         hidden: [],
         observer: null,
@@ -16,6 +16,13 @@
             const room = this.$el.clientWidth
 
             items.forEach((item) => { item.hidden = false; item.style.maxWidth = '' })
+
+            if (window.phoneScreen?.matches) {
+                items.forEach((item) => item.style.maxWidth = '100%')
+                this.hidden = []
+
+                return
+            }
 
             const widths = items.map((item) => item.offsetWidth)
             let shown = items.length

@@ -287,40 +287,35 @@ it('adds an email left in the add box when the panel closes on an outside click'
     expect(inlineValue($this, $opportunity, $emails))->toBe(['first@example.com', 'second@example.com']);
 });
 
-it('fits the in-place editor on a phone', function (): void {
-    $pick = inlineAttribute($this, 'stage_pick', 'select', ['enable_option_colors' => true]);
-    $pick->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
-    $opportunity = inlineOpportunity($this);
-
-    $page = opportunityPage($this, $opportunity, 390, 844)
-        ->click('.fi-phone-details-link')
-        ->assertVisible('.fi-record-details-sheet[data-open]')
-        ->click(inlineRow('stage_pick'));
-    waitUntil($page, sprintf('document.querySelector(`%s .fi-dropdown-panel`)?.checkVisibility() === true', inlineRow('stage_pick')));
-
-    $bounds = $page->script(sprintf('(() => { const box = document.querySelector(`%s .fi-dropdown-panel`).getBoundingClientRect(); return box.left >= 0 && box.right <= window.innerWidth; })()', inlineRow('stage_pick')));
-
-    expect($bounds)->toBeTrue()
-        ->and($page->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue();
-});
-
-it('edits a list inside the phone details sheet, and Escape closes only the editor', function (): void {
+it('only shows the details on a phone, upright or on its side, and edits them in the full form', function (int $width, int $height): void {
     inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
-    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);
-    $input = inlineRow('contact_emails').' [x-ref=panel] input';
+    inlineAttribute($this, 'nickname', 'text');
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first.long.address@example.com', 'second.long.address@example.com', 'third.long.address@example.com']]);
+    $visible = sprintf('[...document.querySelectorAll(`%s a[href^=mailto]`)].filter((a) => a.checkVisibility()).length', inlineRow('contact_emails'));
+    $nickname = sprintf('document.querySelector(`%s`)', inlineRow('nickname'));
 
-    $page = opportunityPage($this, $opportunity, 390, 844)
+    $page = opportunityPage($this, $opportunity, $width, $height)
         ->click('.fi-phone-details-link')
-        ->assertVisible('.fi-record-details-sheet[data-open]')
-        ->click(inlineRow('contact_emails').' .fi-in-entry-label-col');
-    waitUntil($page, sprintf('document.activeElement?.matches(`%s`) === true', $input));
+        ->assertVisible('.fi-record-details-sheet[data-open]');
+    waitUntil($page, $visible.' === 3');
 
-    $page->assertScript(sprintf('getComputedStyle(document.querySelector(`%s [x-ref=panel]`)).position', inlineRow('contact_emails')), 'static')
-        ->keys($input, 'Escape');
-    waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('contact_emails')));
+    $page->assertScript(sprintf('[...document.querySelectorAll(`%s a[href^=mailto]`)].every((a) => a.getBoundingClientRect().right <= window.innerWidth)', inlineRow('contact_emails')), true)
+        ->assertScript($nickname.'.hasAttribute("role") || '.$nickname.'.hasAttribute("tabindex")', false)
+        ->assertScript($nickname.'.querySelector(".fi-editable-pencil").checkVisibility()', false)
+        ->assertScript($nickname.'.querySelector(".fi-editable-add-icon").checkVisibility()', false)
+        ->click(inlineRow('nickname').' .fi-in-entry-label-col')
+        ->wait(1)
+        ->assertMissing('.fi-inline-editing')
+        ->assertScript('document.querySelector(".fi-inline-opening")', null)
+        ->click('.fi-record-details-sheet .fi-sheet-footer button')
+        ->assertVisible('.fi-modal.fi-modal-open input.fi-input >> nth=0')
+        ->assertNoJavaScriptErrors();
+})->with(['upright' => [320, 568], 'on its side' => [844, 390]]);
 
-    $page->assertVisible('.fi-record-details-sheet[data-open]')
-        ->assertScript("document.querySelectorAll('.fi-record-details-sheet .fi-sheet-bar').length", 1);
+it('closes the phone details sheet on a tap outside it', function (): void {
+    $page = opportunityPage($this, inlineOpportunity($this), 390, 844)
+        ->click('.fi-phone-details-link')
+        ->assertVisible('.fi-record-details-sheet[data-open]');
 
     $page->script("document.querySelector('.fi-topbar').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))");
 

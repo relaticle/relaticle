@@ -142,10 +142,16 @@ Revised after review (2026-12-21), to match Attio:
 - Email, phone, link and the record pickers edit in the row and open their own list panel at once. The
   panel checks each new value against the field's rules before adding it, and a click outside saves.
 - Text area, date-time, multi-select, tags, checkbox list and color edit in a popover pinned to the row.
-  A click outside saves and Escape cancels. On a phone the popover is a bottom sheet.
+  A click outside saves and Escape cancels.
 - Only the rich editor keeps the modal.
 - A select's search list opens as soon as its row is clicked, and floats over the scrolling rail.
 - Closing a field unchanged writes nothing.
+
+Revised after review (2026-12-28):
+- A phone, upright or on its side, does not edit in place. Its rows only show their values, and Edit in
+  the details sheet or the record menu opens the full form. Tablets and desktops keep editing in place.
+- A phone shows every value of a list and all of a long text, because no editor is there to reveal them.
+- The opportunity stage bar still saves on a tap.
 
 Revised after review (2026-12-21, second pass):
 - A yes or no field shows its value in read state. A click opens a small toggle in the row, and a flip
@@ -286,7 +292,7 @@ custom attribute of each family in PR 1:
 - Edit all saves through the update action, and `LinkedInEditConflictTest` keeps passing unchanged
 
 Browser tests for PR 2's in-place controls: open with click and with Enter, save, Escape cancels,
-the error stays open, the stage bar saves on click, and a mobile viewport. Run them in WebKit too
+the error stays open, the stage bar saves on click, and a phone opens no editor. Run them in WebKit too
 (`--browser safari`). Screenshots in light, dark and mobile with agent-browser before each PR is
 called done.
 

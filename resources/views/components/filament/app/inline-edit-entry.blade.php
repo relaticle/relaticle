@@ -20,6 +20,7 @@
         @class(['fi-inline-editing', 'fi-inline-editing-panel' => $surface === 'panel'])
         data-inline-row="{{ $row }}"
         x-data="{
+            phone: window.phoneScreen.matches,
             failed: false,
             saving: false,
             expanded: false,
@@ -176,7 +177,7 @@
     @php
         $start = '$wire.startInlineEdit('.Js::from($field).', '.Js::from($row).')';
         $leave = "const open = document.querySelector('.fi-inline-editing'); open && ! open.contains(\$el) && Alpine.\$data(open).leave();";
-        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); {$leave} expanded = false; \$el.classList.remove('fi-editable-expanded'); Alpine.store('inlineRow', { row: ".Js::from($row).", height: \$el.querySelector('.fi-in-entry-content').offsetHeight }); \$el.classList.add('fi-inline-opening'); {$start}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
+        $guarded = "if (! window.phoneScreen.matches && ! \$event.target.closest('a, button')) { \$event.preventDefault(); {$leave} expanded = false; \$el.classList.remove('fi-editable-expanded'); Alpine.store('inlineRow', { row: ".Js::from($row).", height: \$el.querySelector('.fi-in-entry-content').offsetHeight }); \$el.classList.add('fi-inline-opening'); {$start}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
     @endphp
 
     <x-filament-infolists::entry-wrapper
@@ -184,6 +185,7 @@
         class="fi-editable-entry"
         data-inline-row="{{ $row }}"
         x-data="{
+            phone: window.phoneScreen.matches,
             expanded: false,
             clamped: false,
             init() {
@@ -202,6 +204,9 @@
         x-bind:class="{ 'fi-editable-expanded': expanded }"
         role="button"
         tabindex="0"
+        x-bind:role="phone ? null : 'button'"
+        x-bind:tabindex="phone ? null : 0"
+        x-on:resize.window="phone = window.phoneScreen.matches"
         x-on:click="{{ $guarded }}"
         x-on:keydown.enter="{{ $guarded }}"
         x-on:keydown.space="{{ $guarded }}"

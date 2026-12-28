@@ -631,7 +631,7 @@
                             x-transition:leave-end="opacity-0"
                         @endunless
                         x-ref="panel"
-                        @unless ($isInline) data-sheet="close" @endunless
+                        data-sheet="close"
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.phone.edit_phone_numbers') }}"
@@ -642,7 +642,7 @@
                                 x-show="filledEntries.length > 0"
                                 x-sortable
                                 x-on:end.stop="reorderEntries($event)"
-                                @unless ($isInline) data-sheet-list @endunless
+                                data-sheet-list
                                 class="max-h-menu-max overflow-y-auto rounded-t-menu [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full dark:[&::-webkit-scrollbar-thumb]:bg-gray-600"
                                 role="list"
                                 aria-label="{{ __('custom-attributes::custom-attributes.phone.phone_numbers_list') }}"
