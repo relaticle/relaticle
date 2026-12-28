@@ -1216,7 +1216,7 @@ return new class extends Migration
                 $values = [(string) Str::ulid()];
                 $placeholders = ['?'];
                 foreach ($otherColumns as $col) {
-                    $values[] = $row->$col;
+                    $values[] = $row->{$col};
                     $placeholders[] = '?';
                 }
                 $placeholdersStr = implode(', ', $placeholders);

@@ -782,8 +782,8 @@ final class MicrosoftGraphMailService implements MailServiceInterface
 
         try {
             $decoded = json_decode($pageToken, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new RuntimeException('Microsoft Graph mail backfill page token is invalid.');
+        } catch (JsonException $e) {
+            throw new RuntimeException('Microsoft Graph mail backfill page token is invalid.', previous: $e);
         }
 
         $folders = is_array($decoded) ? $this->stringList($decoded['folders'] ?? null) : null;

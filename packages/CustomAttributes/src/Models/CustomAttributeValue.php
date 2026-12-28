@@ -134,7 +134,7 @@ class CustomAttributeValue extends Model
 
         $column = static::getValueColumn($this->customAttribute->type);
 
-        return $this->$column;
+        return $this->{$column};
     }
 
     /**
@@ -155,7 +155,7 @@ class CustomAttributeValue extends Model
             $this->customAttribute,
         );
 
-        $this->$column = $safeValue;
+        $this->{$column} = $safeValue;
     }
 
     private function hasResolvableFieldType(): bool
