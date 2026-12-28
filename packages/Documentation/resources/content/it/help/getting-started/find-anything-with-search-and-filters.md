@@ -4,7 +4,7 @@ description: Premi / per cercare ogni record per nome, email, dominio o testo, e
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 821d96d74c9b
+source: de4cd5d610ec
 ---
 
 Premi `/` per trovare qualsiasi record per nome, email, dominio, numero di telefono o testo. Premi **⌘K** (**Ctrl K** su Windows e Linux) o fai clic su **Cerca** nella barra laterale per eseguire un'azione rapida o trovare un record.

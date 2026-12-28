@@ -4,19 +4,21 @@ description: Chiedi a Rela con parole semplici delle tue aziende, persone, oppor
 order: 1
 updated: "2026-12-26"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: 3ec78fc04108
+source: b854059b13cf
 ---
 
 Rela, l'assistente IA integrato, risponde a domande in linguaggio semplice sulle tue aziende, persone, opportunità, attività e note, e collega ogni record che nomina. Scrivi in **Chiedi qualsiasi cosa...** nella pagina Home oppure fai clic su **Chiedi a Rela** nella barra in alto, con un massimo di 5.000 caratteri e un file fino a {{ fact:chat.max_attachment_size }} per messaggio.
 
 ::::steps
 1. Apri **Home** e scrivi in **Chiedi qualsiasi cosa...**, oppure fai clic su **Chiedi a Rela** nella barra in alto per aprire la chat sopra la pagina in cui ti trovi.
-2. Digita **@** per menzionare un record. Aziende, persone, opportunità, attività e note compaiono mentre scrivi, e Rela legge quello che scegli.
+2. Fai la tua domanda con parole semplici, per esempio quali opportunità si chiudono questo mese.
 3. Per condividere un file, fai clic su **Allega un file CSV, TXT o MD**.
 4. Invia il messaggio. Rela risponde nella chat e collega ogni record che menziona.
 ::::
 
 ![La casella del messaggio nella Home con una domanda sulle opportunità che si chiudono questo mese, pronta per l'invio, sopra il pulsante per allegare, il selettore del modello su Auto e il pulsante di invio](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
+
+Digita **@** per menzionare un record. Aziende, persone, opportunità, attività e note compaiono mentre scrivi, e Rela legge quello che scegli.
 
 ## A cosa può rispondere Rela
 

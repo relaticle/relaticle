@@ -4,7 +4,7 @@ description: Appuyez sur / pour chercher par nom, e-mail, domaine ou texte, et s
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 821d96d74c9b
+source: de4cd5d610ec
 ---
 
 Appuyez sur `/` pour trouver un enregistrement par son nom, son e-mail, son domaine, son numéro de téléphone ou son texte. Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Recherche** dans la barre latérale pour lancer une action rapide ou trouver un enregistrement.

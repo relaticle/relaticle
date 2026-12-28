@@ -4,7 +4,7 @@ description: Pulse / para buscar registros por nombre, correo, dominio o texto, 
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 821d96d74c9b
+source: de4cd5d610ec
 ---
 
 Pulse `/` para encontrar cualquier registro por su nombre, correo, dominio, teléfono o texto. Pulse **⌘K** (**Ctrl K** en Windows y Linux) o haga clic en **Buscar** en la barra lateral para ejecutar una acción rápida o encontrar un registro.

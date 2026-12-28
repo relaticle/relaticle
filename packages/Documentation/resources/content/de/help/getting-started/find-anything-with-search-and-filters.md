@@ -4,7 +4,7 @@ description: Drücken Sie /, um Einträge nach Name, E-Mail, Domain oder Text zu
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 821d96d74c9b
+source: de4cd5d610ec
 ---
 
 Drücken Sie `/`, um einen Eintrag über Name, E-Mail-Adresse, Domain, Telefonnummer oder Text zu finden. Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in der Seitenleiste auf **Suche**, um eine Schnellaktion auszuführen oder einen Eintrag zu finden.
