@@ -3,6 +3,7 @@ import { ArrowUpDown, Download, Plus, SlidersHorizontal, Upload } from 'lucide-r
 import { useState } from 'react';
 import { Dialog, TextField } from '../../components/Dialog';
 import { RecordForm } from '../../components/form/RecordForm';
+import { Questions } from '../../components/Questions';
 import { PageHeading } from '../../components/PageHeading';
 import { Popover } from '../../components/Popover';
 import { DataTable } from '../../components/table/DataTable';
@@ -120,6 +121,7 @@ export default function Index() {
                     </div>
                 </div>
             </div>
+            <Questions />
             <RecordForm url={urls.list} onSaved={() => table.read()} />
             {labelling && (
                 <LabelDialog

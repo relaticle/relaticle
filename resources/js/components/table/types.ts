@@ -1,3 +1,4 @@
+import type { Change } from '../../lib/ask';
 export type Direction = 'asc' | 'desc';
 export type Sort = { column: string; direction: Direction };
 
@@ -61,7 +62,7 @@ export type Cell = {
 export type Row = { id: string; url: string; deleted: boolean; cells: Record<string, Cell> };
 export type Palettes = Record<string, Record<string, string>>;
 export type Rows = { data: Row[]; palettes: Palettes; total: number; overview: string; page: number; lastPage: number; pages: string[] };
-export type BulkAction = { name: 'massSend' | 'autofillSelected' | 'export' | 'restore' | 'delete' | 'forceDelete'; label: string };
+export type BulkAction = { name: 'massSend' | 'autofillSelected' | 'export' | Change; label: string; question?: { title: string; submit: string } };
 export type AttributeType = { type: string; label: string; icon: string };
 export type ViewEntry = { key: string; label: string; created: string | null };
 

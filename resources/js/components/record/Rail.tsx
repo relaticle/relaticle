@@ -1,6 +1,7 @@
 import { ClipboardCheck, Ellipsis, FileText, Mail, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { openRowAction } from '../../lib/record-dialogs';
+import { askToRestore } from './changes';
 import { openForm } from '../../lib/record-form';
 import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
@@ -32,7 +33,7 @@ export function Rail({ page, menu, sheet, onReadCommunication }: Props) {
                         <div className="fi-growable">
                             <p className="fi-sc-text">{t('record.phone.deleted')}</p>
                         </div>
-                        {can.restore && <Button onClick={() => openRowAction('restore', company.id)}>{t('ui.restore')}</Button>}
+                        {can.restore && <Button onClick={() => askToRestore(page, t)}>{t('ui.restore')}</Button>}
                     </div>
                 )}
                 <NameRow page={page} menu={menu} />

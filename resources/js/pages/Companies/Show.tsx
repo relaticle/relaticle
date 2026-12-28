@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, Ellipsis, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RecordForm } from '../../components/form/RecordForm';
+import { Questions } from '../../components/Questions';
 import { TopbarSlot } from '../../components/PageHeading';
 import { PathIcon } from '../../components/PathIcon';
 import { Stack } from '../../components/record/layout';
@@ -99,6 +100,7 @@ export default function Show() {
                 </div>
             </div>
             {menuAnchor && <RecordMenu page={page} anchor={menuAnchor} onClose={() => setMenuAnchor(null)} />}
+            <Questions />
             <RecordForm url={urls.list} onSaved={saved} />
         </div>
     );

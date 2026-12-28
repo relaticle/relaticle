@@ -1,5 +1,6 @@
 import { ChevronDown, Send, Sparkles, Trash, Undo2, X, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import { ask, changeCompanies, type Change } from '../../lib/ask';
 import { openBulkDialog } from '../../lib/dialogs';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
@@ -9,12 +10,12 @@ import type { BulkAction, DeletedMode } from './types';
 import type { Selection } from './useSelection';
 
 const ICONS: Partial<Record<BulkAction['name'], LucideIcon>> = { massSend: Send, autofillSelected: Sparkles, restore: Undo2 };
-const IN_MORE: BulkAction['name'][] = ['delete', 'forceDelete'];
-const FOR_DELETED: BulkAction['name'][] = ['restore', 'forceDelete'];
+const IN_MORE: BulkAction['name'][] = ['delete', 'force-delete'];
+const FOR_DELETED: BulkAction['name'][] = ['restore', 'force-delete'];
 
-type Props = { actions: BulkAction[]; selection: Selection; deleted: DeletedMode };
+type Props = { actions: BulkAction[]; selection: Selection; deleted: DeletedMode; url: string; onChanged: () => void };
 
-export function BulkBar({ actions, selection, deleted }: Props) {
+export function BulkBar({ actions, selection, deleted, url, onChanged }: Props) {
     const t = useStrings();
     const [isOpen, setIsOpen] = useState(false);
     const { ids, clear } = selection;
@@ -22,6 +23,24 @@ export function BulkBar({ actions, selection, deleted }: Props) {
     const fitting = actions.filter(({ name }) => (FOR_DELETED.includes(name) ? deleted !== null : name !== 'delete' || deleted !== 'only'));
     const direct = fitting.filter(({ name }) => !IN_MORE.includes(name));
     const more = fitting.filter(({ name }) => IN_MORE.includes(name));
+
+    const run = ({ name, question }: BulkAction) => {
+        if (!question) {
+            openBulkDialog(name, ids);
+
+            return;
+        }
+
+        ask({
+            ...question,
+            tone: IN_MORE.includes(name) ? 'danger' : undefined,
+            run: async () => {
+                await changeCompanies(url, name as Change, ids);
+                clear();
+                onChanged();
+            },
+        });
+    };
 
     if (ids.length === 0) {
         return null;
@@ -47,9 +66,9 @@ export function BulkBar({ actions, selection, deleted }: Props) {
             </span>
             {fitting.length > 0 && (
                 <div className="fi-bulk-bar-actions">
-                    {direct.map(({ name, label }) => (
-                        <Button key={name} tone={name === 'massSend' ? 'primary' : 'gray'} icon={ICONS[name]} onClick={() => openBulkDialog(name, ids)}>
-                            {label}
+                    {direct.map((action) => (
+                        <Button key={action.name} tone={action.name === 'massSend' ? 'primary' : 'gray'} icon={ICONS[action.name]} onClick={() => run(action)}>
+                            {action.label}
                         </Button>
                     ))}
                     {more.length > 0 && (
@@ -61,17 +80,17 @@ export function BulkBar({ actions, selection, deleted }: Props) {
                             {isOpen && (
                                 <Popover title={t('bulk_bar.more')} role="menu" align="end" gap={8} detached className="fi-dropdown-panel" onClose={() => setIsOpen(false)}>
                                     <div className="fi-dropdown-list">
-                                        {more.map(({ name, label }) => (
+                                        {more.map((action) => (
                                             <MenuItem
-                                                key={name}
+                                                key={action.name}
                                                 icon={Trash}
                                                 danger
                                                 onClick={() => {
                                                     setIsOpen(false);
-                                                    openBulkDialog(name, ids);
+                                                    run(action);
                                                 }}
                                             >
-                                                {label}
+                                                {action.label}
                                             </MenuItem>
                                         ))}
                                     </div>

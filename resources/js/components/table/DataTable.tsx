@@ -272,7 +272,7 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
                             <EmptyState icon={<Building2 className="fi-icon fi-size-lg" />} heading={t('ui.empty', { model: t('company.plural_label') })} description={t('company.empty_state.description')} />
                         ))}
                     {pagination && isPhone && pagination}
-                    <BulkBar actions={bulk} selection={selection} deleted={state.deleted} />
+                    <BulkBar actions={bulk} selection={selection} deleted={state.deleted} url={table.page.urls.list} onChanged={() => table.read()} />
                 </div>
             </div>
             {menu && menuColumn && (

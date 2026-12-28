@@ -1,58 +1,36 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useId, useRef, type FormEvent, type ReactNode } from 'react';
+import { cn } from 'cn';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Dialog as DialogRoot, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { useStrings } from '../lib/strings';
-import { Button } from './ui';
 
-const focusable = 'a[href], button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
+const touch = 'max-sm:h-11 max-sm:text-base';
+const WIDTHS = { md: 'sm:max-w-md', '2xl': 'sm:max-w-2xl', '3xl': 'sm:max-w-3xl' };
 
 type Props = {
-    heading: string;
-    description?: string;
+    heading: ReactNode;
+    description?: ReactNode;
     submit: string;
     tone?: 'primary' | 'danger';
-    width?: 'md' | '3xl';
+    width?: keyof typeof WIDTHS;
     busy?: boolean;
     children?: ReactNode;
+    footer?: ReactNode;
     onSubmit: () => void;
     onClose: () => void;
 };
 
-export function Dialog({ heading, description, submit, tone = 'primary', width = 'md', busy = false, children, onSubmit, onClose }: Props) {
+// Drawn while it is open. With nothing to fill in it is a question, which a click beside it does not answer.
+export function Dialog({ heading, description, submit, tone = 'primary', width = 'md', busy = false, children, footer, onSubmit, onClose }: Props) {
     const t = useStrings();
     const id = useId();
     const form = useRef<HTMLFormElement>(null);
-
-    useEffect(() => {
-        const opener = document.activeElement;
-
-        (form.current?.querySelector<HTMLElement>('.fi-modal-content input') ?? form.current?.querySelector<HTMLElement>('[type=submit]'))?.focus();
-
-        return () => {
-            if (opener instanceof HTMLElement && opener.isConnected) {
-                opener.focus();
-            }
-        };
-    }, []);
-
-    const keepFocus = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') {
-            event.stopPropagation();
-            onClose();
-        }
-
-        if (event.key !== 'Tab') {
-            return;
-        }
-
-        const stops = [...(form.current?.querySelectorAll<HTMLElement>(focusable) ?? [])];
-        const edge = event.shiftKey ? stops[0] : stops.at(-1);
-
-        if (document.activeElement === edge) {
-            event.preventDefault();
-            (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
-        }
-    };
+    const closed = (open: boolean) => !open && onClose();
+    const confirm = { type: 'submit' as const, form: id, disabled: busy, focusableWhenDisabled: true, variant: tone === 'danger' ? ('destructive' as const) : ('default' as const), className: touch };
 
     const save = (event: FormEvent) => {
         event.preventDefault();
@@ -63,35 +41,49 @@ export function Dialog({ heading, description, submit, tone = 'primary', width =
         }
     };
 
-    return createPortal(
-        <div role="dialog" aria-modal="true" aria-labelledby={id} className="fi-modal fi-absolute-positioning-context fi-modal-open" onKeyDown={keepFocus}>
-            <div aria-hidden="true" className="fi-modal-close-overlay" />
-            <div className="fi-modal-window-ctn fi-clickable" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-                <form ref={form} onSubmit={save} className={`fi-modal-window fi-modal-window-has-close-btn fi-modal-window-has-footer fi-align-start fi-width-${width} ${children ? 'fi-modal-window-has-content' : ''}`}>
-                    <div className="fi-modal-header">
-                        <button type="button" tabIndex={-1} title={t('ui.close')} aria-label={t('ui.close')} className="fi-icon-btn fi-size-md fi-modal-close-btn" onClick={onClose}>
-                            <X className="fi-icon fi-size-lg" />
-                        </button>
-                        <div>
-                            <h2 id={id} className="fi-modal-heading">
-                                {heading}
-                            </h2>
-                            {description && <p className="fi-modal-description">{description}</p>}
-                        </div>
-                    </div>
-                    {children && <div className="fi-modal-content">{children}</div>}
-                    <div className="fi-modal-footer fi-align-start">
-                        <div className="fi-modal-footer-actions">
-                            <Button type="submit" tone={tone} disabled={busy}>
-                                {submit}
-                            </Button>
-                            <Button onClick={onClose}>{t('ui.cancel')}</Button>
-                        </div>
-                    </div>
+    if (!children) {
+        return (
+            <AlertDialog open onOpenChange={closed}>
+                <AlertDialogContent initialFocus={() => document.querySelector<HTMLElement>(`[form="${CSS.escape(id)}"]`)}>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{heading}</AlertDialogTitle>
+                        <AlertDialogDescription>{description}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel className={touch}>{t('ui.cancel')}</AlertDialogCancel>
+                        <form id={id} className="contents" onSubmit={save}>
+                            <Button {...confirm}>{submit}</Button>
+                        </form>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        );
+    }
+
+    return (
+        <DialogRoot open onOpenChange={closed}>
+            <DialogContent
+                showCloseButton={false}
+                className={cn('max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] max-sm:top-[calc(var(--visible-top,0px)+1rem)] max-sm:max-h-[calc(100dvh-var(--visible-top,0px)-var(--keyboard-height,0px)-2rem)] max-sm:translate-y-0', WIDTHS[width])}
+                initialFocus={() => form.current?.querySelector<HTMLElement>('input, textarea, button') ?? true}
+            >
+                <DialogHeader className="pr-8">
+                    <DialogTitle>{heading}</DialogTitle>
+                    {description && <DialogDescription>{description}</DialogDescription>}
+                    <DialogClose render={<Button variant="ghost" size="icon-sm" tabIndex={-1} aria-label={t('ui.close')} className="absolute top-2 right-2 text-muted-foreground max-sm:size-11" />}>
+                        <X />
+                    </DialogClose>
+                </DialogHeader>
+                <form ref={form} id={id} className="-mx-4 flex flex-col gap-4 overflow-y-auto px-4 py-1" onSubmit={save}>
+                    {children}
                 </form>
-            </div>
-        </div>,
-        document.body,
+                <DialogFooter>
+                    {footer}
+                    <DialogClose render={<Button variant="outline" className={touch} />}>{t('ui.cancel')}</DialogClose>
+                    <Button {...confirm}>{submit}</Button>
+                </DialogFooter>
+            </DialogContent>
+        </DialogRoot>
     );
 }
 
@@ -101,44 +93,30 @@ export function TextField({ label, value, onChange, hint, error, placeholder, ma
     const id = useId();
 
     return (
-        <div className="fi-fo-field">
-            <div className="fi-fo-field-label-col">
-                <div className="fi-fo-field-label-ctn">
-                    <label htmlFor={id} className="fi-fo-field-label">
-                        <span className="fi-fo-field-label-content">
-                            {label}
-                            {required && (
-                                <sup aria-hidden="true" className="fi-fo-field-label-required-mark">
-                                    *
-                                </sup>
-                            )}
-                        </span>
-                    </label>
-                </div>
-            </div>
-            <div className="fi-fo-field-content-col">
-                <div className={`fi-fo-text-input fi-input-wrp ${error ? 'fi-invalid' : ''}`}>
-                    <div className="fi-input-wrp-content-ctn">
-                        <input
-                            id={id}
-                            type="text"
-                            className="fi-input"
-                            value={value}
-                            required={required}
-                            maxLength={maxLength}
-                            placeholder={placeholder}
-                            aria-invalid={error ? true : undefined}
-                            aria-describedby={error || hint ? `${id}-note` : undefined}
-                            onChange={(event) => onChange(event.target.value)}
-                        />
-                    </div>
-                </div>
-                {(error || hint) && (
-                    <p id={`${id}-note`} className={error ? 'fi-fo-field-wrp-error-message' : 'fi-sc-text'}>
-                        {error ?? hint}
-                    </p>
-                )}
-            </div>
-        </div>
+        <Field data-invalid={error ? true : undefined}>
+            <FieldLabel htmlFor={id}>
+                <span>
+                    {label}
+                    {required && (
+                        <sup aria-hidden="true" className="text-destructive">
+                            *
+                        </sup>
+                    )}
+                </span>
+            </FieldLabel>
+            <Input
+                id={id}
+                type="text"
+                value={value}
+                required={required}
+                maxLength={maxLength}
+                placeholder={placeholder}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error || hint ? `${id}-note` : undefined}
+                className="h-9 max-sm:h-12 max-sm:text-base"
+                onChange={(event) => onChange(event.target.value)}
+            />
+            {error ? <FieldError id={`${id}-note`}>{error}</FieldError> : hint && <FieldDescription id={`${id}-note`}>{hint}</FieldDescription>}
+        </Field>
     );
 }

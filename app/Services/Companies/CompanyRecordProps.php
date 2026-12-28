@@ -221,6 +221,8 @@ final readonly class CompanyRecordProps
             'actions' => 'filament-actions::group.trigger.label',
             'delete_record' => 'filament/panel.actions.delete_record',
             'restore' => 'filament-actions::restore.single.label',
+            'restore_title' => 'filament-actions::restore.single.modal.heading',
+            'delete_title' => 'filament-actions::delete.single.modal.heading',
             'compose' => 'filament/concerns/email-compose.actions.compose_email.label',
             'autofill' => 'enrichment::enrichment.autofill.run',
             'expand' => 'filament::components/section.actions.expand.label',

@@ -7,11 +7,9 @@ type RecordPage = {
 // The hidden Livewire page that holds the forms, the questions and the open tab Filament still draws.
 const page = () => window.Livewire?.find<RecordPage>(document.querySelector('[data-record-dialogs]')?.getAttribute('wire:id') ?? '');
 
-export type RowAction = 'delete' | 'restore' | 'autofill';
+export type RowAction = 'autofill';
 
 const ROWS: Record<RowAction, string> = {
-    delete: 'recordActions',
-    restore: 'deletedActions',
     autofill: 'quickActions',
 };
 

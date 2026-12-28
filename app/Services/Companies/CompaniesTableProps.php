@@ -105,23 +105,33 @@ final readonly class CompaniesTableProps
     }
 
     /**
-     * @return list<array{name: string, label: string}>
+     * @return list<array{name: string, label: string, question?: array{title: string, submit: string}}>
      */
     public function bulkActions(User $user): array
     {
-        $actions = [
-            ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label'), 'allowed' => MassSendBulkAction::forCompanies()->isVisible()],
-            ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run'), 'allowed' => AutofillActions::selected(Company::class)->isVisible()],
-            ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => CompanyResource::getPluralModelLabel()]), 'allowed' => $user->can('exportAny', Company::class)],
-            ['name' => 'restore', 'label' => __('filament-actions::restore.multiple.label'), 'allowed' => $user->can('restoreAny', Company::class)],
-            ['name' => 'delete', 'label' => __('filament-actions::delete.multiple.label'), 'allowed' => $user->can('deleteAny', Company::class)],
-            ['name' => 'forceDelete', 'label' => __('filament-actions::force-delete.multiple.label'), 'allowed' => $user->can('forceDeleteAny', Company::class)],
-        ];
+        return array_values(array_filter([
+            MassSendBulkAction::forCompanies()->isVisible() ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
+            AutofillActions::selected(Company::class)->isVisible() ? ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run')] : null,
+            $user->can('exportAny', Company::class) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => CompanyResource::getPluralModelLabel()])] : null,
+            $user->can('restoreAny', Company::class) ? $this->change('restore', 'restore') : null,
+            $user->can('deleteAny', Company::class) ? $this->change('delete', 'delete') : null,
+            $user->can('forceDeleteAny', Company::class) ? $this->change('force-delete', 'delete') : null,
+        ]));
+    }
 
-        return array_values(array_map(
-            static fn (array $action): array => ['name' => $action['name'], 'label' => $action['label']],
-            array_filter($actions, static fn (array $action): bool => $action['allowed']),
-        ));
+    /**
+     * @return array{name: string, label: string, question: array{title: string, submit: string}}
+     */
+    private function change(string $name, string $submit): array
+    {
+        return [
+            'name' => $name,
+            'label' => __("filament-actions::{$name}.multiple.label"),
+            'question' => [
+                'title' => __("filament-actions::{$name}.multiple.modal.heading", ['label' => CompanyResource::getTitleCasePluralModelLabel()]),
+                'submit' => __("filament-actions::{$name}.multiple.modal.actions.{$submit}.label"),
+            ],
+        ];
     }
 
     /**
@@ -156,6 +166,7 @@ final readonly class CompaniesTableProps
             'close' => 'filament::components/modal.actions.close.label',
             'cancel' => 'filament-actions::modal.actions.cancel.label',
             'delete' => 'filament-actions::delete.single.modal.actions.delete.label',
+            'are_you_sure' => 'filament-actions::modal.confirmation',
             'pagination' => 'filament::components/pagination.label',
             'per_page' => 'filament::components/pagination.fields.records_per_page.label',
             'go_to_page' => 'filament::components/pagination.actions.go_to_page.label',

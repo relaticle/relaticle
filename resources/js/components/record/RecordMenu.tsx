@@ -1,13 +1,13 @@
 import { router } from '@inertiajs/react';
 import { Check, Clipboard, Folder, FolderInput, FolderOutput, MessagesSquare, SquarePen, Star, StarOff, Trash } from 'lucide-react';
 import { useState } from 'react';
-import { openRowAction } from '../../lib/record-dialogs';
 import { openForm } from '../../lib/record-form';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast } from '../../lib/toast';
 import { Popover } from '../Popover';
 import { MenuItem } from '../ui';
+import { askToDelete } from './changes';
 import type { CompanyPage } from './types';
 
 const askSidebar = () => window.Livewire?.dispatch('refresh-favorites');
@@ -96,7 +96,7 @@ export function RecordMenu({ page, anchor, onClose }: { page: CompanyPage; ancho
                 </div>
                 {can.delete && (
                     <div className="fi-dropdown-list" role="group">
-                        <MenuItem icon={Trash} danger onClick={pick(() => openRowAction('delete', company.id))}>
+                        <MenuItem icon={Trash} danger onClick={pick(() => askToDelete(page, t))}>
                             {t('ui.delete_record')}
                         </MenuItem>
                     </div>

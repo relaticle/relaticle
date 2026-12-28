@@ -6,6 +6,7 @@ use App\Enums\CrmEntity;
 use App\Http\Controllers\CompanyFavoriteController;
 use App\Http\Controllers\CompanyFilterOptionController;
 use App\Http\Controllers\CompanyLinkController;
+use App\Http\Controllers\CompanyRecordsController;
 use App\Http\Controllers\CompanyTableController;
 use App\Http\Controllers\CompanyViewController;
 use App\Http\Controllers\CompanyViewCopyController;
@@ -30,6 +31,7 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
     Route::put('views/{view}', [CompanyViewController::class, 'update'])->name('views.update');
     Route::delete('views/{view}', [CompanyViewController::class, 'destroy'])->name('views.destroy');
     Route::post('views/{view}/copy', [CompanyViewCopyController::class, 'store'])->name('views.copy');
+    Route::post('records/{change}', [CompanyRecordsController::class, 'update'])->name('records.update')->whereIn('change', CompanyRecordsController::CHANGES);
     Route::post('images', [RecordImageController::class, 'store'])->name('forms.images')->middleware('throttle:60,1');
     Route::get('options', [RecordOptionController::class, 'index'])->name('forms.options');
     Route::get('conflicts/{attribute}', [RecordLinkConflictController::class, 'show'])->name('forms.conflicts');

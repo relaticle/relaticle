@@ -9,6 +9,7 @@ use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Http\Controllers\CompaniesController;
 use App\Http\Controllers\CompanyFavoriteController;
+use App\Http\Controllers\CompanyRecordsController;
 use App\Http\Middleware\ServeReactCompanies;
 use App\Models\Company;
 use App\Models\Favorite;
@@ -22,8 +23,9 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Tests\Helpers\RecordFieldFixture;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(CompaniesController::class, CompanyFavoriteController::class, CompanyRecordProps::class, ServeReactCompanies::class, ReactCompanies::class);
+mutates(CompaniesController::class, CompanyFavoriteController::class, CompanyRecordsController::class, CompanyRecordProps::class, ServeReactCompanies::class, ReactCompanies::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -205,12 +207,69 @@ it('lists every record a company links to and hides those of another workspace',
     $this->getJson("{$this->url}/table/{$foreign->id}/links/{$partners->id}")->assertNotFound();
 });
 
+it('deletes, restores and force deletes only companies of the workspace', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $company = Company::factory()->for($this->workspace)->create();
+    $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
+    $change = fn (string $change): TestResponse => $this->postJson("{$this->url}/records/{$change}", ['ids' => [$company->id, $foreign->id]])->assertOk();
+    $find = fn (Company $record): ?Company => Company::query()->withoutGlobalScopes()->find($record->id);
+
+    $change('delete')->assertJsonPath('status', 'success');
+    expect($find($company)->trashed())->toBeTrue()
+        ->and($find($foreign)->trashed())->toBeFalse();
+
+    $change('restore');
+    expect($find($company)->trashed())->toBeFalse();
+
+    $change('force-delete');
+    expect($find($company))->toBeNull()
+        ->and($find($foreign))->not->toBeNull();
+});
+
+it('refuses `:dataset` to a member who may not do it', function (string $change, bool $trashed): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $company = Company::factory()->for($this->workspace)->create(['deleted_at' => $trashed ? now() : null]);
+
+    $this->actingAs($viewer)->postJson("{$this->url}/records/{$change}", ['ids' => [$company->id]])->assertForbidden();
+
+    expect(Company::withTrashed()->find($company->id)?->trashed())->toBe($trashed);
+})->with([
+    'delete' => ['delete', false],
+    'restore' => ['restore', true],
+    'force-delete' => ['force-delete', true],
+]);
+
+it('restores the free companies and names the one whose domain was taken', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $domains = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'domains');
+    $holding = function (string $name, string $domain, bool $deleted) use ($domains): Company {
+        $company = Company::factory()->for($this->workspace)->create(['name' => $name]);
+        $company->saveCustomAttributeValue($domains, [$domain], $this->workspace);
+
+        return $deleted ? tap($company)->delete() : $company;
+    };
+    $free = $holding('Globex', 'globex.test', true);
+    $blocked = $holding('Acme', 'acme.test', true);
+    $holding('Acme Returns', 'acme.test', false);
+
+    $this->postJson("{$this->url}/records/restore", ['ids' => [$free->id, $blocked->id]])->assertOk()
+        ->assertJsonPath('status', 'warning')
+        ->assertJsonPath('title', "1 record wasn't restored")
+        ->assertJsonPath('body', 'Acme: acme.test in Domains now belongs to Acme Returns.');
+
+    expect($free->fresh()->trashed())->toBeFalse()
+        ->and($blocked->fresh()->trashed())->toBeTrue();
+});
+
 /** @return list<TestResponse> */
 function callCompanyRoutes(string $url, Company $company): array
 {
     return array_map(fn (array $route): TestResponse => test()->call($route[0], "{$url}/{$route[1]}"), [
         ['PUT', 'table'], ['GET', 'table/options'], ['GET', "table/{$company->id}/links/x"],
-        ['PUT', 'views/order'], ['POST', 'views'], ['PUT', 'views/x'], ['DELETE', 'views/x'], ['POST', 'views/x/copy'],
+        ['POST', 'records/delete'], ['PUT', 'views/order'], ['POST', 'views'], ['PUT', 'views/x'], ['DELETE', 'views/x'], ['POST', 'views/x/copy'],
         ['PUT', "{$company->id}/favorite"], ['DELETE', "{$company->id}/favorite"],
     ]);
 }
