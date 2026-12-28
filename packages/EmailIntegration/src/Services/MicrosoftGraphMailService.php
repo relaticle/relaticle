@@ -891,7 +891,8 @@ final class MicrosoftGraphMailService implements MailServiceInterface
 
     private function folderDeltaUrl(string $folderId, ?int $daysBack): string
     {
-        $path = '/me/mailFolders/'.rawurlencode($folderId).'/messages/delta';
+        // Graph keeps this $select in every later link, so a sync page never carries message bodies.
+        $path = '/me/mailFolders/'.rawurlencode($folderId).'/messages/delta?$select=id,isRead';
 
         if ($daysBack === null || $daysBack <= 0) {
             return $path;
@@ -899,7 +900,7 @@ final class MicrosoftGraphMailService implements MailServiceInterface
 
         $afterIso = now()->subDays($daysBack)->toIso8601String();
 
-        return $path.'?$filter='.rawurlencode("receivedDateTime ge {$afterIso}");
+        return $path.'&$filter='.rawurlencode("receivedDateTime ge {$afterIso}");
     }
 
     private function initialDaysCap(): ?int
