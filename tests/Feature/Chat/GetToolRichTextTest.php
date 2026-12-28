@@ -110,6 +110,8 @@ it('returns a description with marks markdown cannot hold as stored html, and an
     'strike' => ['<p><s>Call Ann</s> done</p>', '<s>'],
     'highlight' => ['<p><mark>Call Ann</mark> now</p>', '<mark>'],
     'alignment' => ['<p style="text-align: center">Call Ann</p>', 'text-align: center'],
+    'code with tildes' => ['<p>Call Ann about <code>~~draft~~</code></p>', '<code>~~draft~~</code>'],
+    'code with an asterisk in bold' => ['<p><strong>Call Ann about <code>*.log</code></strong></p>', '<code>*.log</code>'],
 ]);
 
 it('returns a textarea value unchanged', function (): void {
