@@ -211,7 +211,7 @@ function companiesShownIn(array $candidates, bool $inOrder = false): string
 
 function visibleNamesOf(string $role, ?string $within = null): string
 {
-    $scope = $within === null ? 'document' : "[...document.querySelectorAll('[role]')].find((element) => element.checkVisibility() && element.getAttribute('aria-label') === ".json_encode($within).')';
+    $scope = $within === null ? 'document' : "[...document.querySelectorAll('[role]')].find((element) => element.checkVisibility() && element.querySelector('[role=\"{$role}\"]') && element.getAttribute('aria-label') === ".json_encode($within).')';
 
     return "(() => [...({$scope})?.querySelectorAll('[role=\"{$role}\"]') ?? []].filter((element) => element.checkVisibility()).map((element) => (element.getAttribute('aria-label') ?? element.innerText).trim().replace(/\\s+/g, ' ')))()";
 }

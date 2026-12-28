@@ -2,23 +2,28 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Companies;
+namespace App\Services\Records;
 
 use App\Data\TableColumn;
 use App\Enums\CellKind;
+use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
-use App\Filament\Resources\CompanyResource;
 use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
+use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
+use App\Support\CanonicalRecordUrl;
 use App\Support\IconPath;
 use App\Support\Media\RichContentAttachments;
 use Carbon\CarbonInterface;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Filament\Support\View\Components\BadgeComponent;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -28,11 +33,12 @@ use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
 use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\CustomAttributes\Filament\Integration\Support\ValueMenuTarget;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupMultiValueResolver;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupSingleValueResolver;
 
-final readonly class CompanyCells
+final readonly class RecordCells
 {
     private const int SHOWN_BADGES = 3;
 
@@ -45,32 +51,35 @@ final readonly class CompanyCells
         private CountryPhoneService $phones,
         private LookupSingleValueResolver $choice,
         private LookupMultiValueResolver $choices,
+        private CanonicalRecordUrl $urls,
     ) {}
 
     /**
-     * @param  Collection<int, Company>  $companies
+     * @template TRecord of Model&HasCustomAttributes
+     *
+     * @param  Collection<int, TRecord>  $rows
      * @param  list<TableColumn>  $columns
      * @return list<array<string, mixed>>
      */
-    public function rows(Collection $companies, array $columns, string $zone): array
+    public function rows(CrmEntity $entity, Workspace $workspace, Collection $rows, array $columns, string $zone): array
     {
         $records = [];
 
         foreach ($columns as $column) {
             if ($column->kind === CellKind::Records && $column->attribute instanceof CustomAttribute) {
-                $records[$column->name] = $this->records($companies, $column->attribute);
+                $records[$column->name] = $this->records($rows, $column->attribute);
             }
         }
 
-        $pending = $this->pending($companies, $columns);
+        $pending = $this->pending($rows, $columns);
 
-        return array_values($companies->map(fn (Company $company): array => [
-            'id' => $company->getKey(),
-            'url' => CompanyResource::getUrl('view', ['record' => $company]),
-            'deleted' => $company->trashed(),
+        return array_values($rows->map(fn (Model&HasCustomAttributes $record): array => [
+            'id' => $record->getKey(),
+            'url' => $this->urls->buildOrFail($entity, (string) $record->getKey(), $workspace),
+            'deleted' => $record->getAttribute('deleted_at') !== null,
             'cells' => array_column(array_map(fn (TableColumn $column): array => [
                 'name' => $column->name,
-                'cell' => $this->cell($company, $column, $zone, $records, $pending),
+                'cell' => $this->cell($record, $column, $zone, $records, $pending),
             ], $columns), 'cell', 'name'),
         ])->all());
     }
@@ -96,12 +105,12 @@ final readonly class CompanyCells
     /**
      * @return array{kind: CellKind, cell: array<string, mixed>}
      */
-    public function detail(Company $company, TableColumn $column, string $zone): array
+    public function detail(Model&HasCustomAttributes $record, TableColumn $column, string $zone): array
     {
         $attribute = $column->attribute;
 
         if (! $attribute instanceof CustomAttribute) {
-            return ['kind' => $column->kind, 'cell' => $this->filled($this->builtIn($company, $column->name, $zone))];
+            return ['kind' => $column->kind, 'cell' => $this->filled($this->builtIn($record, $column->name, $zone))];
         }
 
         $isPlainChoice = $column->kind === CellKind::Badges
@@ -109,27 +118,29 @@ final readonly class CompanyCells
             && ! $attribute->settings->enable_option_colors;
 
         $cell = match (true) {
-            $isPlainChoice => ['text' => $this->choice->resolve($company, $attribute)],
-            $column->kind === CellKind::Badges => $this->badges($company, $attribute, shown: null),
-            $column->kind === CellKind::Records => ['records' => $this->linkedRecords($company->loadMissing(['outgoingLinks.createdBy', 'incomingLinks.createdBy']), $attribute)],
-            $column->kind === CellKind::RichText => ['html' => $this->html($company, $attribute)],
-            default => $this->attribute($company, $column, $attribute, $zone),
+            $isPlainChoice => ['text' => $this->choice->resolve($record, $attribute)],
+            $column->kind === CellKind::Badges => $this->badges($record, $attribute, shown: null),
+            $column->kind === CellKind::Records => ['records' => $this->linkedRecords($record->loadMissing(['outgoingLinks.createdBy', 'incomingLinks.createdBy']), $attribute)],
+            $column->kind === CellKind::RichText => ['html' => $this->html($record, $attribute)],
+            default => $this->attribute($record, $column, $attribute, $zone),
         };
 
         return [
             'kind' => $isPlainChoice ? CellKind::Text : $column->kind,
-            'cell' => $this->filled([...$cell, 'marks' => $this->decoded(ValueMenuTarget::attributes($company, $attribute))]),
+            'cell' => $this->filled([...$cell, 'marks' => $this->decoded(ValueMenuTarget::attributes($record, $attribute))]),
         ];
     }
 
     /**
-     * @param  Collection<int, Company>  $companies
+     * @template TRecord of Model&HasCustomAttributes
+     *
+     * @param  Collection<int, TRecord>  $rows
      * @param  list<TableColumn>  $columns
      * @return array<string, list<string>>
      */
-    private function pending(Collection $companies, array $columns): array
+    private function pending(Collection $rows, array $columns): array
     {
-        $keys = array_values($companies->map(ValueMenuTarget::key(...))->all());
+        $keys = array_values($rows->map(ValueMenuTarget::key(...))->all());
 
         return collect($columns)
             ->filter(static fn (TableColumn $column): bool => $column->attribute instanceof CustomAttribute)
@@ -143,19 +154,19 @@ final readonly class CompanyCells
      * @param  array<string, list<string>>  $pending
      * @return array<string, mixed>
      */
-    private function cell(Company $company, TableColumn $column, string $zone, array $records, array $pending): array
+    private function cell(Model&HasCustomAttributes $record, TableColumn $column, string $zone, array $records, array $pending): array
     {
         $attribute = $column->attribute;
 
         return $this->filled([
             ...$attribute instanceof CustomAttribute
-                ? $this->attribute($company, $column, $attribute, $zone) + ($records[$column->name][$company->getKey()] ?? [])
-                : $this->builtIn($company, $column->name, $zone),
+                ? $this->attribute($record, $column, $attribute, $zone) + ($records[$column->name][$record->getKey()] ?? [])
+                : $this->builtIn($record, $column->name, $zone),
             'phone' => in_array($column->kind, [CellKind::Date, CellKind::DateTime, CellKind::Ago], true)
-                ? ResizableColumns::phoneDate($company, $column->name, $attribute)
+                ? ResizableColumns::phoneDate($record, $column->name, $attribute)
                 : null,
-            'marks' => $attribute instanceof CustomAttribute ? $this->marks($company, $attribute) : null,
-            'pending' => $attribute instanceof CustomAttribute && in_array(ValueMenuTarget::key($company), $pending[$column->name] ?? [], true)
+            'marks' => $attribute instanceof CustomAttribute ? $this->marks($record, $attribute) : null,
+            'pending' => $attribute instanceof CustomAttribute && in_array(ValueMenuTarget::key($record), $pending[$column->name] ?? [], true)
                 ? (CustomAttributes::valueActionFor($attribute)?->pendingLabel)()
                 : null,
         ]);
@@ -173,29 +184,47 @@ final readonly class CompanyCells
     /**
      * @return array<string, mixed>
      */
-    private function builtIn(Company $company, string $name, string $zone): array
+    private function builtIn(Model&HasCustomAttributes $record, string $name, string $zone): array
     {
         return match ($name) {
-            CompanyColumns::TITLE => ['text' => $company->name, 'image' => $company->getFilamentAvatarUrl()],
-            'accountOwner.name' => $company->accountOwner instanceof User
-                ? ['text' => $company->accountOwner->name, 'image' => $company->accountOwner->getFilamentAvatarUrl()]
+            'name', 'title' => ['text' => $record->getAttribute($name), 'image' => $record instanceof HasAvatar ? $record->getFilamentAvatarUrl() : null],
+            'accountOwner.name' => $record instanceof Company && $record->accountOwner instanceof User
+                ? ['text' => $record->accountOwner->name, 'image' => $record->accountOwner->getFilamentAvatarUrl()]
                 : [],
-            'creator.name' => ['text' => $company->created_by],
-            'updated_at' => ['text' => $company->updated_at?->diffForHumans(), 'title' => $this->dateTime($company->updated_at, $zone)],
-            default => ['text' => $this->dateTime($company->getAttribute($name), $zone)],
+            'assignees.name' => ['records' => $record instanceof Task ? $this->members($record->assignees) : []],
+            'creator.name' => ['text' => $record->getAttribute('created_by')],
+            'updated_at' => ['text' => $record->getAttribute($name)?->diffForHumans(), 'title' => $this->dateTime($record->getAttribute($name), $zone)],
+            default => ['text' => $this->dateTime($record->getAttribute($name), $zone)],
         };
+    }
+
+    /**
+     * @param  Collection<int, User>  $members
+     * @return list<array{id: string, name: string, avatarUrl: ?string, avatarShape: string, icon: null, url: null, provenance: null}>
+     */
+    private function members(Collection $members): array
+    {
+        return array_values($members->map(static fn (User $member): array => [
+            'id' => (string) $member->getKey(),
+            'name' => $member->name,
+            'avatarUrl' => $member->getFilamentAvatarUrl(),
+            'avatarShape' => 'rounded-full',
+            'icon' => null,
+            'url' => null,
+            'provenance' => null,
+        ])->all());
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function attribute(Company $company, TableColumn $column, CustomAttribute $attribute, string $zone): array
+    private function attribute(Model&HasCustomAttributes $record, TableColumn $column, CustomAttribute $attribute, string $zone): array
     {
-        $value = $column->kind === CellKind::Records ? null : $company->getCustomAttributeValue($attribute);
+        $value = $column->kind === CellKind::Records ? null : $record->getCustomAttributeValue($attribute);
 
         return match ($column->kind) {
             CellKind::Checkbox => ['checked' => (bool) $value],
-            CellKind::Badges => $this->badges($company, $attribute),
+            CellKind::Badges => $this->badges($record, $attribute),
             CellKind::Links => ['links' => $this->links($attribute, $value)],
             CellKind::Date => ['text' => $value instanceof CarbonInterface ? $value->translatedFormat(__('formats.php.date')) : null],
             CellKind::DateTime => ['text' => $this->dateTime($value, $zone)],
@@ -219,11 +248,11 @@ final readonly class CompanyCells
         return $value instanceof CarbonInterface ? $value->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) : null;
     }
 
-    private function html(Company $company, CustomAttribute $attribute): ?string
+    private function html(Model&HasCustomAttributes $record, CustomAttribute $attribute): ?string
     {
-        $value = $company->getCustomAttributeValue($attribute);
+        $value = $record->getCustomAttributeValue($attribute);
 
-        return is_string($value) && filled($value) ? RichContentAttachments::forWorkspace($company->workspace_id)->render($value) : null;
+        return is_string($value) && filled($value) ? RichContentAttachments::forWorkspace((string) $record->getAttribute('workspace_id'))->render($value) : null;
     }
 
     /**
@@ -247,11 +276,11 @@ final readonly class CompanyCells
     /**
      * @return array{badges: list<array{label: string, color: ?string}>, more: ?int}
      */
-    private function badges(Company $company, CustomAttribute $attribute, ?int $shown = self::SHOWN_BADGES): array
+    private function badges(Model&HasCustomAttributes $record, CustomAttribute $attribute, ?int $shown = self::SHOWN_BADGES): array
     {
         $labels = array_values(array_filter(CellKind::isSortable(CustomAttributeType::from($attribute->type))
-            ? [$this->choice->resolve($company, $attribute)]
-            : $this->choices->resolve($company, $attribute), static fn (mixed $label): bool => is_string($label) && $label !== ''));
+            ? [$this->choice->resolve($record, $attribute)]
+            : $this->choices->resolve($record, $attribute), static fn (mixed $label): bool => is_string($label) && $label !== ''));
         $colors = $attribute->settings->enable_option_colors
             ? $attribute->options->mapWithKeys(static fn ($option): array => [$option->name => $option->settings->color])->filter()->all()
             : [];
@@ -300,10 +329,12 @@ final readonly class CompanyCells
     }
 
     /**
-     * @param  Collection<int, Company>  $companies
+     * @template TRecord of Model&HasCustomAttributes
+     *
+     * @param  Collection<int, TRecord>  $rows
      * @return array<string, array{records?: array<int, array<string, mixed>>, more?: ?int}>
      */
-    private function records(Collection $companies, CustomAttribute $attribute): array
+    private function records(Collection $rows, CustomAttribute $attribute): array
     {
         $entity = Entities::getEntity((string) $attribute->targetEntityType());
 
@@ -311,17 +342,17 @@ final readonly class CompanyCells
             return [];
         }
 
-        $linked = $companies->mapWithKeys(fn (Company $company): array => [$company->getKey() => $this->linkedIds($company, $attribute)]);
+        $linked = $rows->mapWithKeys(fn (Model&HasCustomAttributes $record): array => [$record->getKey() => $this->linkedIds($record, $attribute)]);
         $keyName = $entity->createModelInstance()->getKeyName();
         $existing = $entity->newQuery()->whereKey($linked->flatten()->unique()->values()->all())->pluck($keyName)->flip();
         $shown = $linked->map(static fn (array $ids): array => array_values(array_filter($ids, $existing->has(...))));
         $first = $this->chips->withAvatarRelations($entity, $entity->newQuery()->whereKey($shown->map(static fn (array $ids): ?string => $ids[0] ?? null)->filter()->unique()->values()->all())->get())->keyBy($keyName);
 
-        return $companies->mapWithKeys(function (Company $company) use ($attribute, $entity, $first, $shown): array {
-            $ids = $shown[$company->getKey()];
+        return $rows->mapWithKeys(function (Model&HasCustomAttributes $record) use ($attribute, $entity, $first, $shown): array {
+            $ids = $shown[$record->getKey()];
 
-            return [$company->getKey() => $ids === [] ? [] : [
-                'records' => $this->withIconPaths($this->chips->chips($entity, array_filter([$first->get($ids[0])]), [$ids[0]], $this->chips->provenance($company, $attribute))),
+            return [$record->getKey() => $ids === [] ? [] : [
+                'records' => $this->withIconPaths($this->chips->chips($entity, array_filter([$first->get($ids[0])]), [$ids[0]], $this->chips->provenance($record, $attribute))),
                 'more' => count($ids) > 1 ? count($ids) - 1 : null,
             ]];
         })->all();
@@ -330,12 +361,12 @@ final readonly class CompanyCells
     /**
      * @return list<array<string, mixed>>
      */
-    public function linkedRecords(Company $company, CustomAttribute $attribute): array
+    public function linkedRecords(Model&HasCustomAttributes $record, CustomAttribute $attribute): array
     {
         return $this->withIconPaths($this->chips->build(
             Entities::getEntity((string) $attribute->targetEntityType()),
-            $this->linkedIds($company, $attribute),
-            $this->chips->provenance($company, $attribute),
+            $this->linkedIds($record, $attribute),
+            $this->chips->provenance($record, $attribute),
         ));
     }
 
@@ -354,10 +385,10 @@ final readonly class CompanyCells
     /**
      * @return list<string>
      */
-    private function linkedIds(Company $company, CustomAttribute $attribute): array
+    private function linkedIds(Model&HasCustomAttributes $record, CustomAttribute $attribute): array
     {
         return array_values(array_unique(array_filter(
-            Arr::flatten([$company->getCustomAttributeValue($attribute)]),
+            Arr::flatten([$record->getCustomAttributeValue($attribute)]),
             static fn (mixed $id): bool => is_string($id) && $id !== '',
         )));
     }
@@ -365,9 +396,9 @@ final readonly class CompanyCells
     /**
      * @return array<string, string>
      */
-    private function marks(Company $company, CustomAttribute $attribute): array
+    private function marks(Model&HasCustomAttributes $record, CustomAttribute $attribute): array
     {
-        return $this->decoded([...SourceMark::cellAttributes($company, $attribute), ...ValueMenuTarget::attributes($company, $attribute)]);
+        return $this->decoded([...SourceMark::cellAttributes($record, $attribute), ...ValueMenuTarget::attributes($record, $attribute)]);
     }
 
     /**

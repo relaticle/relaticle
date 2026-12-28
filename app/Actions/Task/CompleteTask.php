@@ -14,7 +14,10 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final readonly class CompleteTask
 {
-    public function execute(User $user, Task $task): void
+    /**
+     * @return string the status the task had, empty when it had none
+     */
+    public function execute(User $user, Task $task): string
     {
         abort_unless($user->can('update', $task), 403);
 
@@ -41,7 +44,10 @@ final readonly class CompleteTask
                 __('This workspace has no completed task status.'),
             );
 
+            $previous = (string) $task->loadMissing('customAttributeValues.customAttribute.options')->getCustomAttributeValue($status);
             $task->saveCustomAttributeValue($status, $completed->getKey());
+
+            return $previous;
         } finally {
             TenantContextService::setTenantId($previousTenantId);
         }

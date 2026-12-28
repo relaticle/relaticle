@@ -9,6 +9,7 @@ use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\Infolists\RecordOverview;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
+use App\Services\Companies\CompanyRecordProps;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
@@ -49,6 +50,18 @@ final class ViewCompany extends ViewRecord
                 ->label(__('filament/resources/company.pages.view.infolist.fields.account_owner.label'))
                 ->beforeLabel(Icon::make('lucide-circle-user')),
         ];
+    }
+
+    #[Override]
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        $manager = CompanyResource::getRelations()[$this->activeRelationManager ?? ''] ?? null;
+
+        if ($this->isBesideReact && is_string($manager) && isset(CompanyRecordProps::TABLES[$manager])) {
+            $this->activeRelationManager = null;
+        }
     }
 
     #[Override]

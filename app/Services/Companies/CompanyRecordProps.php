@@ -13,6 +13,7 @@ use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\CompanyResource\RelationManagers\EmailsRelationManager;
 use App\Filament\Resources\CompanyResource\RelationManagers\NotesRelationManager;
+use App\Filament\Resources\CompanyResource\RelationManagers\PeopleRelationManager;
 use App\Filament\Resources\CompanyResource\RelationManagers\TasksRelationManager;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -38,11 +39,19 @@ use Relaticle\Enrichment\AutofillRuns;
  */
 final readonly class CompanyRecordProps
 {
+    /** The tabs React draws. */
+    public const array TABLES = [
+        PeopleRelationManager::class => CrmEntity::People,
+        TasksRelationManager::class => CrmEntity::Task,
+        NotesRelationManager::class => CrmEntity::Note,
+    ];
+
     public function __construct(
         private WorkspaceCustomAttributes $attributes,
         private EmailVisibilityService $visibility,
         private RendererRegistry $renderers,
         private AutofillRuns $autofill,
+        private RelatedTables $relatedTables,
     ) {}
 
     /**
@@ -118,17 +127,19 @@ final readonly class CompanyRecordProps
     }
 
     /**
-     * @return list<array{key: string, label: string, icon: string, badge: ?string}>
+     * @return list<array{key: string, name: string, label: string, icon: string, badge: ?string, table: array<string, mixed>|null}>
      */
-    public function tabs(Company $company): array
+    public function tabs(User $user, Workspace $workspace, Company $company): array
     {
         $managers = $this->managers($company);
 
         return array_map(fn (int $key, string $manager): array => [
             'key' => (string) $key,
+            'name' => $manager::getRelationshipName(),
             'label' => $manager::getTitle($company, ViewCompany::class),
             'icon' => $this->icon($manager::getIcon($company, ViewCompany::class)),
             'badge' => $manager::isBadgeLazyLoaded($company, ViewCompany::class) ? null : $manager::getBadge($company, ViewCompany::class),
+            'table' => isset(self::TABLES[$manager]) ? $this->relatedTables->describe($user, $workspace, $company, self::TABLES[$manager]) : null,
         ], array_keys($managers), $managers);
     }
 
@@ -229,6 +240,23 @@ final readonly class CompanyRecordProps
             'expand' => 'filament::components/section.actions.expand.label',
             'collapse' => 'filament::components/section.actions.collapse.label',
             'tabs' => 'filament::components/tabs.label',
+            'view' => 'filament-actions::view.single.label',
+            'attach' => 'filament-actions::attach.single.label',
+            'attach_another' => 'filament-actions::attach.single.modal.actions.attach_another.label',
+            'attach_record' => 'filament-actions::attach.single.modal.fields.record_id.label',
+            'attach_choose' => 'filament-forms::components.select.placeholder',
+            'detach' => 'filament-actions::detach.single.label',
+            'detach_title' => 'filament-actions::detach.single.modal.heading',
+            'detach_selected' => 'filament-actions::detach.multiple.label',
+            'delete_selected' => 'filament-actions::delete.multiple.label',
+            'search' => 'filament-tables::table.fields.search.label',
+            'select_all' => 'filament-tables::table.selection_indicator.actions.select_all.label',
+            'deselect_all' => 'filament-tables::table.selection_indicator.actions.deselect_all.label',
+            'copy_task_url' => 'filament/resources/task.actions.copy_url',
+            'copy_task_id' => 'filament/resources/task.actions.copy_id',
+            'complete_task' => 'filament/pages/dashboard.tasks.complete',
+            'task_completed' => 'filament/pages/dashboard.tasks.completed',
+            'undo' => 'filament/pages/boards.view_settings.undo',
         ])];
     }
 

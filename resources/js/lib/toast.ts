@@ -1,24 +1,31 @@
-export type Toast = { status: 'success' | 'warning' | 'danger'; title: string; body?: string };
+import { toast, type ToastLink } from '@/components/ui/toast';
 
-type FilamentNotification = { title(title: string): FilamentNotification; body(body?: string): FilamentNotification; status(status: string): FilamentNotification; send(): void };
+export type Toast = { status: 'success' | 'warning' | 'danger'; title: string; body?: string; action?: { label: string; run: () => void }; links?: ToastLink[] };
 
 declare global {
     interface Window {
-        FilamentNotification?: new () => FilamentNotification;
         // What to say when a request fails, by its status. Filament leaves it empty while the app shows its errors.
         filamentErrorNotifications?: Record<string, { title: string; body: string }>;
         Livewire?: { find<Component>(id: string): Component | undefined; dispatch(event: string, detail?: object): void };
     }
 }
 
-export function showToast(toast: Toast) {
-    const send = () => window.FilamentNotification && new window.FilamentNotification().title(toast.title).body(toast.body).status(toast.status).send();
-
-    if (window.Livewire && window.FilamentNotification) {
-        send();
-    } else {
-        document.addEventListener('livewire:initialized', () => setTimeout(send), { once: true });
-    }
+export function showToast({ status, title, body, action, links }: Toast) {
+    const id = toast.add({
+        title,
+        description: body,
+        type: status === 'danger' ? 'error' : status,
+        priority: status === 'danger' ? 'high' : 'low',
+        timeout: links ? 0 : undefined,
+        data: { links },
+        actionProps: action && {
+            children: action.label,
+            onClick: () => {
+                toast.close(id);
+                action.run();
+            },
+        },
+    });
 }
 
 // Answers false once the reader has been told, so Inertia leaves the failure to us.

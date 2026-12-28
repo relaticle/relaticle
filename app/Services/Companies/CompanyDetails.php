@@ -14,6 +14,7 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeRelationship;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Records\RecordCells;
 use App\Support\IconPath;
 use Carbon\CarbonInterface;
 use Filament\Support\Facades\FilamentColor;
@@ -32,7 +33,7 @@ final readonly class CompanyDetails
 
     public function __construct(
         private CompanyColumns $columns,
-        private CompanyCells $cells,
+        private RecordCells $cells,
         private EmailVisibilityService $visibility,
         private MissingRelationshipDefinitions $missingDefinitions,
     ) {}

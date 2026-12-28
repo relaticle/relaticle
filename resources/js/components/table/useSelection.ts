@@ -38,6 +38,7 @@ export function useSelection(pageIds: string[], filters: string) {
     );
 
     const clear = useCallback(() => setIds(new Set()), []);
+    const select = useCallback((all: string[]) => setIds(new Set(all)), []);
     const ticked = pageIds.filter((id) => ids.has(id)).length;
     const isPageTicked = pageIds.length > 0 && ticked === pageIds.length;
 
@@ -51,6 +52,7 @@ export function useSelection(pageIds: string[], filters: string) {
         ids: useMemo(() => [...ids], [ids]),
         has: (id: string) => ids.has(id),
         toggle,
+        select,
         clear,
         isPageTicked,
         isPagePartlyTicked: ticked > 0 && !isPageTicked,

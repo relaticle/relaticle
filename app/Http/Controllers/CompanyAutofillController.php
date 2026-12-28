@@ -40,7 +40,7 @@ final readonly class CompanyAutofillController
         ]);
     }
 
-    public function quote(Request $request, #[CurrentUser] User $user): JsonResponse
+    public function create(Request $request, #[CurrentUser] User $user): JsonResponse
     {
         $workspace = $this->workspace($user);
         $attribute = $this->attribute($request, $workspace);

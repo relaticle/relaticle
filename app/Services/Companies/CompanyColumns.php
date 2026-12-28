@@ -7,7 +7,6 @@ namespace App\Services\Companies;
 use App\Data\TableColumn;
 use App\Enums\CellKind;
 use App\Enums\CrmEntity;
-use App\Enums\CustomAttributeType;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
@@ -28,7 +27,7 @@ final readonly class CompanyColumns
             ...$this->builtIn(),
             ...$this->attributes->forEntity($workspace, CrmEntity::Company->value)
                 ->filter(static fn (CustomAttribute $attribute): bool => $attribute->active && $attribute->typeData->tableColumn !== null)
-                ->map($this->attributeColumn(...))
+                ->map(TableColumn::forAttribute(...))
                 ->all(),
         ];
 
@@ -57,20 +56,5 @@ final readonly class CompanyColumns
             $column('created_at', 'created_at', CellKind::DateTime),
             $column('updated_at', 'updated_at', CellKind::Ago),
         ];
-    }
-
-    private function attributeColumn(CustomAttribute $attribute): TableColumn
-    {
-        $type = CustomAttributeType::from($attribute->type);
-
-        return new TableColumn(
-            name: $attribute->getFieldName(),
-            label: $attribute->name,
-            icon: $attribute->typeIcon(),
-            kind: CellKind::forAttribute($type),
-            isSortable: CellKind::isSortable($type) && ! $attribute->settings->encrypted,
-            width: in_array($type, [CustomAttributeType::EMAIL, CustomAttributeType::RECORD, CustomAttributeType::RELATIONSHIP], true) ? 200 : TableColumn::DEFAULT_WIDTH,
-            attribute: $attribute,
-        );
     }
 }

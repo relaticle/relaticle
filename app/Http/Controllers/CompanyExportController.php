@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\User;
 use App\Services\Companies\CompaniesTable;
 use Filament\Actions\Exports\ExportColumn;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ final readonly class CompanyExportController
     public function __construct(
         private CompaniesTable $table,
         private ExportCompanies $export,
+        private NotificationMailbox $mailbox,
     ) {}
 
     public function create(#[CurrentUser] User $user): JsonResponse
@@ -55,12 +57,31 @@ final readonly class CompanyExportController
             array_values($request->array('ids')),
         );
 
-        // Without a worker the export has already finished, and its own notice holds the files.
-        return response()->json(config('queue.default') === 'sync' ? null : [
+        return response()->json(config('queue.default') === 'sync' ? $this->finished() : [
             'status' => 'success',
             'title' => __('filament-actions::export.notifications.started.title'),
             'body' => trans_choice('filament-actions::export.notifications.started.body', $export->total_rows, ['count' => Number::format($export->total_rows)]),
         ]);
+    }
+
+    /**
+     * Without a worker the export is already done. Its notice waits in the mailbox with the links to the files.
+     *
+     * @return array{status: string, title: string, body: string, links: list<array{label: string, url: string}>}
+     */
+    private function finished(): array
+    {
+        $this->mailbox->flush();
+        /** @var non-empty-list<array{status: string, title: string, body: string, actions: list<array{label: string, url: string}>}> $notices */
+        $notices = $this->mailbox->pull();
+        ['status' => $status, 'title' => $title, 'body' => $body, 'actions' => $actions] = array_last($notices);
+
+        return [
+            'status' => $status,
+            'title' => $title,
+            'body' => $body,
+            'links' => array_map(static fn (array $action): array => ['label' => $action['label'], 'url' => $action['url']], $actions),
+        ];
     }
 
     /**

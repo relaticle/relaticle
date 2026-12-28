@@ -48,14 +48,7 @@ export function ExportDialog({ url }: { url: string }) {
         setBusy(true);
 
         try {
-            const toast = await request<Toast | null>(`${url}/export${window.location.search}`, { method: 'POST', body: { columns: picked.map(({ name, label }) => ({ name, label })), ids } });
-
-            if (toast) {
-                showToast(toast);
-            } else {
-                window.Livewire?.dispatch('notificationsSent');
-            }
-
+            showToast(await request<Toast>(`${url}/export${window.location.search}`, { method: 'POST', body: { columns: picked.map(({ name, label }) => ({ name, label })), ids } }));
             setChoices(null);
         } catch {
             tellFailure();

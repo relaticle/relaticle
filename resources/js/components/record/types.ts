@@ -1,5 +1,5 @@
 import type { FormRequest } from '../../lib/record-form';
-import type { Cell, Column, Palettes } from '../table/types';
+import type { Cell, Column, Palettes, Row, Rows } from '../table/types';
 
 export type DetailCell = Omit<Cell, 'badges'> & {
     html?: string;
@@ -36,7 +36,18 @@ export type RelatedSection = {
     createLabel?: string;
 };
 
-export type RecordTab = { key: string; label: string; icon: string; badge: string | null };
+export type RelatedChange = 'attach' | 'detach' | 'delete';
+export type RelatedColumn = Pick<Column, 'name' | 'label' | 'kind' | 'sortable'>;
+export type RelatedTableInfo = {
+    entity: Exclude<FormRequest['entity'], 'company'>;
+    columns: RelatedColumn[];
+    can: { create: boolean; attach: boolean; detachSelected: boolean; deleteSelected: boolean };
+    words: { create: string; attach: string; detachSelected: string; deleteSelected: string; empty: string; emptyHint: string };
+};
+export type RelatedRow = Row & { title: string; can: { update: boolean; delete: boolean } };
+export type RelatedRows = Omit<Rows, 'data'> & { data: RelatedRow[]; ticks: { done: string[]; late: string[] } | null };
+
+export type RecordTab = { key: string; name: string; label: string; icon: string; badge: string | null; table: RelatedTableInfo | null };
 
 export type CompanyPage = {
     company: { id: string; name: string; kind: string; image: string | null; deleted: boolean; url: string; phoneLine: string | null };

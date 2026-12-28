@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\IconPath;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
@@ -35,9 +36,10 @@ final readonly class RecordOptions
 
     /**
      * @param  list<CrmEntity>  $types
+     * @param  ?string  $unlinkedCompany  a company the offered records are not linked to yet
      * @return list<RecordOption>
      */
-    public function search(array $types, string $search): array
+    public function search(array $types, string $search, ?string $unlinkedCompany = null): array
     {
         $isGrouped = count($types) > 1;
         $options = [];
@@ -45,6 +47,10 @@ final readonly class RecordOptions
         foreach ($types as $type) {
             $entity = $this->entity($type);
             $query = $entity->newQuery();
+
+            if ($unlinkedCompany !== null) {
+                $query->whereDoesntHave('companies', static fn (Builder $companies): Builder => $companies->whereKey($unlinkedCompany));
+            }
 
             if ($search !== '') {
                 $query = $this->search->apply($query, $search, $entity->getSearchAttributes() ?: [$type->titleColumn()], $entity->getResourceClass());

@@ -12,8 +12,10 @@ import { Rail, starred } from '../../components/record/Rail';
 import { RailHandle } from '../../components/record/RailHandle';
 import { RecordMenu, useFavorite } from '../../components/record/RecordMenu';
 import { OVERVIEW, Tabs } from '../../components/record/Tabs';
-import type { CompanyPage } from '../../components/record/types';
+import type { CompanyPage, RecordTab } from '../../components/record/types';
+import { writeAddress } from '../../lib/address';
 import { showLivewireTab } from '../../lib/record-dialogs';
+import { RELATED_CHANGED, tellRelatedChanged } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { useWindowEvent } from '../../lib/window-event';
 
@@ -26,7 +28,7 @@ export default function Show() {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
     const [sheetOpener, setSheetOpener] = useState<HTMLElement | null>(null);
     const layout = useRef<HTMLDivElement>(null);
-    const { open, isLoading, show } = useOpenTab(tabs.map((tab) => tab.key));
+    const { open, isLoading, show } = useOpenTab(tabs);
 
     useStacking(layout);
 
@@ -40,7 +42,7 @@ export default function Show() {
         });
     }, []);
     const saved = () => {
-        read();
+        tellRelatedChanged();
         window.Livewire?.dispatch('related-record-created');
     };
     const toggleMenu = (anchor: HTMLElement) => setMenuAnchor(menuAnchor ? null : anchor);
@@ -86,6 +88,7 @@ export default function Show() {
                                 <div className="fi-growable">
                                     <div className="fi-record-pane">
                                         <Tabs
+                                            company={company}
                                             tabs={tabs}
                                             lateBadges={page.lateBadges}
                                             open={open}
@@ -127,9 +130,10 @@ function PhoneActions({ page, isMenuOpen, onMenu }: { page: CompanyPage; isMenuO
     );
 }
 
-// The address names the open tab. Livewire writes it there, because the tables inside a tab add their own page number.
-function useOpenTab(known: string[]) {
-    const [open, setOpen] = useState(() => new URLSearchParams(window.location.search).get('relation') ?? OVERVIEW);
+// The address names the open tab, and a table inside it adds its page number.
+function useOpenTab(tabs: RecordTab[]) {
+    const { url } = usePage();
+    const [open, setOpen] = useState(() => new URL(url, window.location.origin).searchParams.get('relation') ?? OVERVIEW);
     const [isLoading, setIsLoading] = useState(false);
     const latest = useRef(open);
 
@@ -145,14 +149,31 @@ function useOpenTab(known: string[]) {
         [],
     );
 
+    const isReact = (key: string) => tabs.some((tab) => tab.key === key && tab.table);
+
+    // Livewire takes the name of a tab it does not draw out of the address.
+    useEffect(() => {
+        const write = () => isReact(latest.current) && setTimeout(() => writeAddress({ relation: latest.current }));
+
+        write();
+        document.addEventListener('livewire:initialized', write);
+
+        return () => document.removeEventListener('livewire:initialized', write);
+    }, []);
+
     const show = (key: string) => {
         latest.current = key;
         setOpen(key);
-        setIsLoading(key !== OVERVIEW);
-        void showLivewireTab(key || null).finally(() => latest.current === key && setIsLoading(false));
+        setIsLoading(key !== OVERVIEW && !isReact(key));
+        void showLivewireTab(isReact(key) ? null : key || null).finally(() => {
+            if (latest.current === key) {
+                writeAddress({ relation: key || null });
+                setIsLoading(false);
+            }
+        });
     };
 
-    return { open: known.includes(open) ? open : OVERVIEW, isLoading, show };
+    return { open: tabs.some((tab) => tab.key === open) ? open : OVERVIEW, isLoading, show };
 }
 
 function useLiveRecord(hasCommunication: boolean) {
@@ -163,6 +184,7 @@ function useLiveRecord(hasCommunication: boolean) {
         router.reload({ only: hasCommunication ? [...LIVE, 'communication'] : LIVE, onCancelToken: (token) => (running.current = token), onFinish: () => (running.current = null) });
     };
 
+    useWindowEvent(RELATED_CHANGED, read);
     useWindowEvent('record-overview-refresh', read);
     useWindowEvent('value-written', read);
     useWindowEvent('favorites-updated', () => router.reload({ only: ['favorite'] }));

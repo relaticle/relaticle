@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode 
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
 import { Stack } from './layout';
-import type { RecordTab } from './types';
+import { RelatedTable } from './RelatedTable';
+import type { CompanyPage, RecordTab } from './types';
 
 declare global {
     interface Window {
@@ -13,15 +14,16 @@ declare global {
 
 export const OVERVIEW = '';
 
-type Props = { tabs: RecordTab[]; lateBadges?: Record<string, string | null>; open: string; isLoading: boolean; onOpen: (key: string) => void; overview: ReactNode };
+type Props = { company: CompanyPage['company']; tabs: RecordTab[]; lateBadges?: Record<string, string | null>; open: string; isLoading: boolean; onOpen: (key: string) => void; overview: ReactNode };
 
 const tabId = (key: string) => `record-tab-${key || 'overview'}`;
 const panelId = (key: string) => (key === OVERVIEW ? 'record-overview' : 'record-tab-panel');
 
-export function Tabs({ tabs, lateBadges, open, isLoading, onOpen, overview }: Props) {
+export function Tabs({ company, tabs, lateBadges, open, isLoading, onOpen, overview }: Props) {
     const t = useStrings();
+    const shown = tabs.find(({ key }) => key === open);
 
-    useEffect(() => window.showOpenTab?.(), [open]);
+    useEffect(() => void window.showOpenTab?.(), [open]);
 
     const move = (event: KeyboardEvent<HTMLDivElement>) => {
         const all = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=tab]')];
@@ -71,7 +73,12 @@ export function Tabs({ tabs, lateBadges, open, isLoading, onOpen, overview }: Pr
                 <div role="tabpanel" id={panelId(OVERVIEW)} aria-labelledby={tabId(OVERVIEW)} tabIndex={0} className={`fi-record-overview-tab fi-sc-tabs-tab ${open === OVERVIEW ? 'fi-active' : ''}`}>
                     {overview}
                 </div>
-                <LivewireTab open={open} isLoading={isLoading} />
+                {shown?.table && (
+                    <div role="tabpanel" id={panelId(open)} aria-labelledby={tabId(open)} tabIndex={0} className="fi-sc-tabs-tab fi-active">
+                        <RelatedTable key={open} company={company} tab={shown} info={shown.table} />
+                    </div>
+                )}
+                <LivewireTab open={shown?.table ? OVERVIEW : open} isLoading={isLoading} />
             </div>
         </Stack>
     );

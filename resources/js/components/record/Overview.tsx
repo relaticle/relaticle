@@ -1,8 +1,9 @@
 import { Calendar, Check, History, Plus } from 'lucide-react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { completeTask } from '../../lib/record-dialogs';
 import { openForm } from '../../lib/record-form';
+import { completeTask } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
+import { tellFailure } from '../../lib/toast';
 import { PathIcon } from '../PathIcon';
 import { IconButton } from '../ui';
 import { DetailEntry, Entry } from './Entry';
@@ -27,7 +28,7 @@ export function Overview({ page, onTab, onAllDetails }: Props) {
         <Stack>
             <div className="fi-record-overview">
                 <Stack>
-                    {nextTask && <PhoneNextTask key={nextTask.id} task={nextTask} />}
+                    {nextTask && <PhoneNextTask key={nextTask.id} task={nextTask} company={page.company.url} />}
                     <Highlights page={page} onAllDetails={onAllDetails} />
                     <Section
                         isFixed
@@ -66,13 +67,16 @@ function DueDate({ due, children }: { due: Due; children?: ReactNode }) {
     );
 }
 
-function PhoneNextTask({ task }: { task: NextTask }) {
+function PhoneNextTask({ task, company }: { task: NextTask; company: string }) {
     const t = useStrings();
     const [isDone, setIsDone] = useState(false);
 
     const complete = () => {
         setIsDone(true);
-        void completeTask(task.id).finally(() => setIsDone(false));
+        completeTask(company, task.id, t).catch(() => {
+            setIsDone(false);
+            tellFailure();
+        });
     };
 
     return (

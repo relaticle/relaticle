@@ -18,16 +18,16 @@ use App\Models\Workspace;
 use App\Queries\Companies\CompanyTableQuery;
 use App\Services\Companies\CompaniesTable;
 use App\Services\Companies\CompaniesTableProps;
-use App\Services\Companies\CompanyCells;
 use App\Services\Companies\CompanyDetails;
 use App\Services\Companies\CompanyRecordProps;
+use App\Services\Records\RecordCells;
 use App\Services\Records\RecordForm;
+use App\Support\PageLinks;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Number;
 use Inertia\Inertia;
 use Inertia\Response;
 use Inertia\Support\Header;
@@ -44,7 +44,7 @@ final readonly class CompaniesController
     public function __construct(
         private CompaniesTable $table,
         private CompaniesTableProps $props,
-        private CompanyCells $cells,
+        private RecordCells $cells,
         private CompanyTableQuery $companies,
         private CompanyRecordProps $record,
         private CompanyDetails $details,
@@ -118,7 +118,7 @@ final readonly class CompaniesController
             'highlights' => fn (): array => $this->details->highlights($company, $zone),
             'recordInfo' => fn (): array => $this->details->recordInfo($company, $zone),
             'nextTask' => fn (): ?array => $this->record->nextTask($company),
-            'tabs' => fn (): array => $this->record->tabs($company),
+            'tabs' => fn (): array => $this->record->tabs($user, $workspace, $company),
             'lateBadges' => Inertia::defer(fn (): array => $this->record->lateBadges($company), 'badges'),
             'activity' => Inertia::defer(fn (): array => $this->record->latestActivity($company), 'activity'),
             'related' => Inertia::defer(fn (): array => $this->record->related($company), 'related'),
@@ -135,6 +135,8 @@ final readonly class CompaniesController
                 'confidence' => $this->strings('custom-attributes::custom-attributes.confidence'),
                 'phone' => $this->strings('filament/panel.phone'),
                 'views' => $this->strings('filament/panel.tables.views'),
+                'bulk_bar' => $this->strings('filament/panel.tables.bulk_bar'),
+                'load_failed' => $this->strings('filament/panel.tables.load_failed'),
                 'ui' => [...$this->props->interfaceStrings(), ...$this->record->interfaceStrings()],
                 'form' => $this->form->interfaceStrings(),
             ],
@@ -161,17 +163,9 @@ final readonly class CompaniesController
         $companies = $this->companies->paginate($user, $workspace, $this->table->rows($user, $workspace, $opened, $page));
 
         return [
-            'data' => $this->cells->rows($companies->getCollection()->whereInstanceOf(Company::class), $shown, FilamentTimezone::get()),
+            'data' => $this->cells->rows(CrmEntity::Company, $workspace, $companies->getCollection()->whereInstanceOf(Company::class), $shown, FilamentTimezone::get()),
             'palettes' => (object) $this->cells->palettes($shown),
-            'total' => $companies->total(),
-            'overview' => trans_choice('filament::components/pagination.overview', $companies->total(), [
-                'first' => Number::format($companies->firstItem() ?? 0),
-                'last' => Number::format($companies->lastItem() ?? 0),
-                'total' => Number::format($companies->total()),
-            ]),
-            'page' => $companies->currentPage(),
-            'lastPage' => $companies->lastPage(),
-            'pages' => $companies->linkCollection()->slice(1, -1)->pluck('label')->all(),
+            ...PageLinks::of($companies),
         ];
     }
 

@@ -1,9 +1,10 @@
 import { createInertiaApp, router } from '@inertiajs/react';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import { AppLayout } from './components/AppLayout';
 import { csrfToken } from './lib/http';
 import { showToast, tellFailure, type Toast } from './lib/toast';
 
-const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx');
+const pages = import.meta.glob<{ default: ComponentType & { layout?: (page: ReactNode) => ReactNode } }>('./pages/**/*.tsx');
 
 router.on('flash', ({ detail }) => {
     const { toast } = detail.flash as { toast?: Toast };
@@ -40,6 +41,10 @@ void createInertiaApp({
             throw new Error(`No React page named ${name}.`);
         }
 
-        return (await load()).default;
+        const page = (await load()).default;
+
+        page.layout ??= (children) => <AppLayout>{children}</AppLayout>;
+
+        return page;
     },
 });

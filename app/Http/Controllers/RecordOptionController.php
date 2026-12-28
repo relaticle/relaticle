@@ -19,6 +19,7 @@ final readonly class RecordOptionController
             'types' => ['required', 'array'],
             'types.*' => ['required', Rule::enum(CrmEntity::class)],
             'search' => ['nullable', 'string', 'max:255'],
+            'unlinked' => ['nullable', 'string'],
         ]);
 
         $types = array_map(CrmEntity::from(...), array_values(array_unique($request->array('types'))));
@@ -27,6 +28,6 @@ final readonly class RecordOptionController
             Gate::authorize('viewAny', $type->model());
         }
 
-        return response()->json($options->search($types, $request->string('search')->trim()->toString()));
+        return response()->json($options->search($types, $request->string('search')->trim()->toString(), $request->input('unlinked')));
     }
 }

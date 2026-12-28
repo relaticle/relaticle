@@ -78,6 +78,30 @@
     }
 }
 
+/* A dialog is centered on a wide screen. On a phone it sits at the bottom edge, above the keyboard. */
+@utility phone-dialog {
+    @variant max-sm {
+        inset: auto 0 var(--keyboard-height, 0px) !important;
+        width: auto !important;
+        max-width: none !important;
+        max-height: calc(90dvh - var(--visible-top, 0px) - var(--keyboard-height, 0px)) !important;
+        translate: none !important;
+
+        @apply rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))];
+    }
+}
+
+@utility phone-dialog-footer {
+    @variant max-sm {
+        @apply -mb-[max(1rem,env(safe-area-inset-bottom))]! flex-row! flex-wrap rounded-none pb-[max(1rem,env(safe-area-inset-bottom))]!;
+
+        & > *,
+        & > form > * {
+            @apply flex-auto;
+        }
+    }
+}
+
 @utility phone-sheet-backdrop {
     @apply fixed inset-0 z-50 bg-black/30 sm:hidden;
 }

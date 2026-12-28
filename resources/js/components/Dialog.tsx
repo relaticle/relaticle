@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useStrings } from '../lib/strings';
 
 const touch = 'max-sm:h-11 max-sm:text-base';
-const WIDTHS = { md: 'sm:max-w-md', '2xl': 'sm:max-w-2xl', '3xl': 'sm:max-w-3xl' };
+const WIDTHS = { md: 'sm:max-w-md', lg: 'sm:max-w-lg', '2xl': 'sm:max-w-2xl', '3xl': 'sm:max-w-3xl' };
 
 type Props = {
     heading: ReactNode;
@@ -64,7 +64,7 @@ export function Dialog({ heading, description, submit, tone = 'primary', width =
         <DialogRoot open onOpenChange={closed}>
             <DialogContent
                 showCloseButton={false}
-                className={cn('max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] max-sm:top-[calc(var(--visible-top,0px)+1rem)] max-sm:max-h-[calc(100dvh-var(--visible-top,0px)-var(--keyboard-height,0px)-2rem)] max-sm:translate-y-0', WIDTHS[width])}
+                className={cn('max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]', WIDTHS[width])}
                 initialFocus={() => form.current?.querySelector<HTMLElement>('input, textarea, button') ?? true}
             >
                 <DialogHeader className="pr-8">

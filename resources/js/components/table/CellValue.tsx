@@ -7,9 +7,9 @@ import type { Cell, Column, LinkValue, Palettes, RecordValue } from './types';
 
 const COPIED_FOR = 2000;
 
-type Props = { cell: Cell; column: Column; icon: string; linksUrl: string; palettes: Palettes; onPreview: () => void };
+type Props = { cell: Cell; column: Pick<Column, 'kind' | 'label'>; icon: string; palettes: Palettes; linksUrl?: string; onPreview?: () => void };
 
-export const holdsLinks = (column: Column) => column.kind === 'links' || column.kind === 'records';
+export const holdsLinks = (column: Pick<Column, 'kind'>) => column.kind === 'links' || column.kind === 'records';
 
 export function CellValue({ cell, column, icon, linksUrl, palettes, onPreview }: Props) {
     const t = useStrings();
@@ -27,7 +27,7 @@ export function CellValue({ cell, column, icon, linksUrl, palettes, onPreview }:
                             <span className="fi-linked-records-cell-empty" />
                         )}
                     </div>
-                    {column.kind === 'title' && (
+                    {column.kind === 'title' && onPreview && (
                         <button
                             type="button"
                             title={t('ui.preview')}
@@ -203,13 +203,13 @@ function RecordLink({ record, className }: { record: RecordValue; className: str
     );
 }
 
-function RecordsCell({ cell, url }: { cell: Cell; url: string }) {
+function RecordsCell({ cell, url }: { cell: Cell; url?: string }) {
     const t = useStrings();
-    const [all, setAll] = useState<RecordValue[]>([]);
+    const [all, setAll] = useState<RecordValue[]>(() => (cell.more ? [] : (cell.records ?? [])));
     const first = cell.records?.[0];
 
     const load = async () => {
-        if (all.length === 0) {
+        if (url && all.length === 0) {
             const response = await fetch(url, { headers: { Accept: 'application/json' } });
 
             setAll(response.ok ? ((await response.json()) as RecordValue[]) : []);
@@ -218,7 +218,7 @@ function RecordsCell({ cell, url }: { cell: Cell; url: string }) {
 
     return (
         <MoreValues
-            hidden={cell.more ?? 0}
+            hidden={cell.more ?? Math.max(0, (cell.records?.length ?? 0) - 1)}
             label={t('ui.all_records')}
             width="w-56"
             first={first && <RecordLink record={first} className="max-w-full min-w-0 text-primary-600 hover:underline dark:text-primary-400" />}

@@ -13,6 +13,8 @@ const triggerLook = 'w-full border-input justify-between bg-transparent px-2.5 f
 type Props = {
     id: string;
     label: string;
+    // For a picker without a visible label.
+    name?: string;
     options: FormOption[];
     chosen: FormOption[];
     placeholder: string;
@@ -31,7 +33,7 @@ type Props = {
     onSearch?: (query: string) => void;
 };
 
-export function Picker({ id, label, options, chosen, placeholder, searchLabel, isMultiple = false, canClear = true, disabled, invalid, describedBy, empty, className, trigger, onChange, onOpen, onSearch }: Props) {
+export function Picker({ id, label, name, options, chosen, placeholder, searchLabel, isMultiple = false, canClear = true, disabled, invalid, describedBy, empty, className, trigger, onChange, onOpen, onSearch }: Props) {
     const t = useStrings();
     const [isOpen, setIsOpen] = useState(false);
     const groups = [...new Set(options.map((option) => option.group))];
@@ -63,7 +65,8 @@ export function Picker({ id, label, options, chosen, placeholder, searchLabel, i
                     id={id}
                     aria-invalid={invalid || undefined}
                     aria-describedby={describedBy}
-                    aria-labelledby={`${id}-label ${id}`}
+                    aria-label={name}
+                    aria-labelledby={name ? undefined : `${id}-label ${id}`}
                     render={<Button variant="outline" className={cn(controlSize, triggerLook, 'h-auto min-h-9 py-1 max-sm:h-auto max-sm:min-h-12')} />}
                 >
                     {trigger ?? <Chosen options={chosen} isMultiple={isMultiple} placeholder={placeholder} className={canClear ? 'mr-6 max-sm:mr-10' : ''} />}
@@ -74,7 +77,7 @@ export function Picker({ id, label, options, chosen, placeholder, searchLabel, i
                 <PickerBar title={label} onClose={() => setIsOpen(false)} />
                 <ComboboxInput showTrigger={false} placeholder={searchLabel} aria-label={searchLabel} className="max-sm:h-12! max-sm:[&_input]:text-base" />
                 <ComboboxEmpty>{empty ?? t('form.no_results')}</ComboboxEmpty>
-                <ComboboxList className="max-sm:max-h-[60dvh]">
+                <ComboboxList aria-label={label} className="max-sm:max-h-[60dvh]">
                     {isGrouped
                         ? (group: { value: string; items: FormOption[] }) => (
                               <ComboboxGroup key={group.value} items={group.items}>
@@ -150,7 +153,7 @@ export function PickerBar({ title, onClose }: { title: string; onClose: () => vo
     return (
         <div className="flex items-center justify-between border-b py-1 pr-1 pl-4 sm:hidden">
             <span className="text-base font-semibold">{title}</span>
-            <Button variant="ghost" aria-label={t('ui.close')} className="size-11" onClick={onClose}>
+            <Button variant="ghost" tabIndex={-1} aria-label={t('ui.close')} className="size-11" onClick={onClose}>
                 <X className="size-5" />
             </Button>
         </div>

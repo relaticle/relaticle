@@ -16,16 +16,22 @@ use App\Http\Controllers\CompanyExportController;
 use App\Http\Controllers\CompanyFavoriteController;
 use App\Http\Controllers\CompanyRecordAutofillController;
 use App\Http\Controllers\CompanyRecordsController;
+use App\Http\Controllers\CompanyRelatedRecordsController;
+use App\Http\Controllers\CompanyTaskTickController;
 use App\Http\Middleware\ServeReactCompanies;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Export;
 use App\Models\Favorite;
+use App\Models\Note;
 use App\Models\People;
 use App\Models\SavedView;
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Queries\Companies\RelatedRecordsQuery;
 use App\Services\Companies\CompanyRecordProps;
+use App\Services\Companies\RelatedTables;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\ExportAction;
 use Filament\Facades\Filament;
@@ -44,7 +50,7 @@ use Relaticle\Enrichment\Enums\AutofillType;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(AutofillRuns::class, CompaniesController::class, CompanyAttributeController::class, CompanyAutofillController::class, CompanyAutofillSettingController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyMassSendController::class, CompanyRecordAutofillController::class, CompanyRecordsController::class, CompanyRecordProps::class, ServeReactCompanies::class, ReactCompanies::class);
+mutates(AutofillRuns::class, CompaniesController::class, CompanyAttributeController::class, CompanyAutofillController::class, CompanyAutofillSettingController::class, CompanyExportController::class, CompanyFavoriteController::class, CompanyMassSendController::class, CompanyRecordAutofillController::class, CompanyRecordsController::class, CompanyRelatedRecordsController::class, CompanyTaskTickController::class, CompanyRecordProps::class, RelatedRecordsQuery::class, RelatedTables::class, ServeReactCompanies::class, ReactCompanies::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -320,7 +326,8 @@ it('exports every column, the records a company links to included', function ():
     [$company] = Company::factory()->for($this->workspace)->count(2)->create()->all();
     resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $company->update(['custom_attributes' => ['partners' => [$person->id]]]));
 
-    $this->postJson("{$this->url}/export", ['columns' => $this->getJson("{$this->url}/export")->json()])->assertOk();
+    $this->postJson("{$this->url}/export", ['columns' => $this->getJson("{$this->url}/export")->json()])->assertOk()
+        ->assertJsonPath('links.*.label', ['Download .csv', 'Download .xlsx']);
 
     $export = Export::query()->sole();
     expect($export->successful_rows)->toBe(2)
@@ -386,6 +393,7 @@ function callCompanyRoutes(string $url, Company $company): array
         ['PUT', 'table'], ['GET', 'table/options'], ['GET', "table/{$company->id}/links/x"],
         ['POST', 'records/delete'], ['GET', 'export'], ['POST', 'export'], ['POST', 'attributes'], ['PUT', 'views/order'], ['POST', 'views'], ['PUT', 'views/x'], ['DELETE', 'views/x'], ['POST', 'views/x/copy'],
         ['PUT', "{$company->id}/favorite"], ['DELETE', "{$company->id}/favorite"],
+        ['GET', "{$company->id}/related/task"], ['POST', "{$company->id}/related/task/delete"], ['POST', "{$company->id}/tasks/x/tick"],
     ]);
 }
 
@@ -526,4 +534,108 @@ it('drafts one email to the people of the ticked companies', function (): void {
     $this->postJson("{$this->url}/mass-send", ['ids' => [$globex->id]])->assertOk()
         ->assertJsonPath('draft', null)
         ->assertJsonPath('notice.status', 'warning');
+});
+
+it('lists, searches, sorts and pages only the records of the company', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    [$company, $other] = Company::factory()->for($this->workspace)->count(2)->create()->all();
+    $task = fn (string $title, Company $linked, string $due): Task => tap(Task::factory()->for($this->workspace)->create(['title' => $title, 'custom_attributes' => ['due_date' => $due]]), $linked->tasks()->attach(...));
+    $call = $task('Call back', $company, '2026-03-02 09:00:00');
+    $send = $task('Send the 100% offer', $company, '2026-03-01 09:00:00');
+    $task('Call the other one', $other, '2026-03-01 09:00:00');
+    $mina = User::factory()->create(['name' => 'Mina Member']);
+    $this->workspace->users()->attach($mina, ['role' => WorkspaceRole::Member->value]);
+    $call->assignees()->attach($mina);
+    $titles = fn (string $query = ''): array => $this->getJson("{$this->url}/{$company->id}/related/task{$query}")->assertOk()->json('data.*.title');
+    $due = 'custom_attributes.due_date';
+
+    expect($titles())->toEqualCanonicalizing(['Call back', 'Send the 100% offer'])
+        ->and($titles('?search=0%25'))->toBe(['Send the 100% offer'])
+        ->and($titles('?search=mina'))->toBe(['Call back'])
+        ->and($titles('?search=call+offer'))->toBe([])
+        ->and($titles("?sort={$due}:asc"))->toBe(['Send the 100% offer', 'Call back'])
+        ->and($titles("?sort={$due}:desc"))->toBe(['Call back', 'Send the 100% offer'])
+        ->and($titles('?page=2'))->toBe([])
+        ->and($this->getJson("{$this->url}/{$company->id}/related/task?ids=1&search=offer")->json())->toBe([$send->id]);
+});
+
+it('finds a person of the company by a value the table shows', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $company = Company::factory()->for($this->workspace)->create();
+    [$priya] = People::factory()->for($this->workspace)->for($company)->count(2)->create()->all();
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $priya->update(['custom_attributes' => ['emails' => ['priya@example.com']]]));
+
+    $this->getJson("{$this->url}/{$company->id}/related/people?search=priya@example")->assertOk()
+        ->assertJsonPath('data.*.id', [$priya->id])
+        ->assertJsonPath('ticks', null);
+});
+
+it('attaches, detaches and deletes tasks and notes of the company', function (string $entity, string $model, string $relation): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    [$company, $other] = Company::factory()->for($this->workspace)->count(2)->create()->all();
+    [$record, $elsewhere] = $model::factory()->for($this->workspace)->count(2)->create()->all();
+    $other->{$relation}()->attach([$record->id, $elsewhere->id]);
+    $foreign = $model::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
+    $change = fn (string $change, string $id): TestResponse => $this->postJson("{$this->url}/{$company->id}/related/{$entity}/{$change}", ['ids' => [$id]]);
+    $linked = fn (Company $company): array => $company->{$relation}()->pluck("{$relation}.id")->all();
+
+    $change('attach', $record->id)->assertOk()->assertJsonPath('title', 'Attached');
+    $change('attach', $foreign->id)->assertNotFound();
+    expect($linked($company))->toBe([$record->id])
+        ->and($linked($other))->toEqualCanonicalizing([$record->id, $elsewhere->id]);
+
+    $change('detach', $record->id)->assertOk()->assertJsonPath('title', 'Detached');
+    expect($linked($company))->toBe([])
+        ->and($linked($other))->toContain($record->id);
+
+    $change('attach', $record->id);
+    $change('delete', $elsewhere->id);
+    $change('delete', $record->id)->assertOk()->assertJsonPath('title', 'Deleted');
+    expect($linked($other))->toBe([$elsewhere->id]);
+})->with([
+    'task' => ['task', Task::class, 'tasks'],
+    'note' => ['note', Note::class, 'notes'],
+]);
+
+it('shows a viewer the tasks of a company and refuses every change', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $company = Company::factory()->for($this->workspace)->create();
+    [$linked, $loose] = Task::factory()->for($this->workspace)->count(2)->create()->all();
+    $company->tasks()->attach($linked);
+    $this->actingAs($viewer);
+
+    $this->getJson("{$this->url}/{$company->id}/related/task")->assertOk()
+        ->assertJsonPath('data.0.id', $linked->id)
+        ->assertJsonPath('data.0.can', ['update' => false, 'delete' => false]);
+    $this->postJson("{$this->url}/{$company->id}/related/task/attach", ['ids' => [$loose->id]])->assertForbidden();
+    $this->postJson("{$this->url}/{$company->id}/related/task/detach", ['ids' => [$linked->id]])->assertForbidden();
+    $this->postJson("{$this->url}/{$company->id}/related/task/delete", ['ids' => [$linked->id]])->assertForbidden();
+    $this->postJson("{$this->url}/{$company->id}/tasks/{$linked->id}/tick")->assertForbidden();
+
+    expect($company->tasks()->pluck('tasks.id')->all())->toBe([$linked->id]);
+});
+
+it('ticks a task of the company off and gives it the old status back', function (): void {
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $company = Company::factory()->for($this->workspace)->create();
+    $status = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'status')->load('options');
+    $doing = (string) $status->options->firstWhere('name', 'In progress')->getKey();
+    $task = Task::factory()->for($this->workspace)->create(['custom_attributes' => ['status' => $doing, 'due_date' => now()->subDay()->toDateTimeString()]]);
+    $company->tasks()->attach($task);
+    $loose = Task::factory()->for($this->workspace)->create();
+    $ticks = fn (): array => $this->getJson("{$this->url}/{$company->id}/related/task")->json('ticks');
+    $current = fn (): string => (string) $task->fresh(['customAttributeValues.customAttribute'])->getCustomAttributeValue($status);
+
+    expect($ticks())->toBe(['done' => [], 'late' => [$task->id]]);
+
+    $this->postJson("{$this->url}/{$company->id}/tasks/{$task->id}/tick")->assertOk()->assertJsonPath('previous', $doing);
+    expect($ticks())->toBe(['done' => [$task->id], 'late' => []]);
+
+    $this->deleteJson("{$this->url}/{$company->id}/tasks/{$task->id}/tick", ['status' => $doing])->assertOk();
+    expect($current())->toBe($doing);
+
+    $this->postJson("{$this->url}/{$company->id}/tasks/{$loose->id}/tick")->assertNotFound();
 });
