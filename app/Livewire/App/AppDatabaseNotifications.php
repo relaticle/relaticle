@@ -5,25 +5,22 @@ declare(strict_types=1);
 namespace App\Livewire\App;
 
 use App\Actions\Notifications\ArchiveNotification;
+use App\Actions\Notifications\DecideInboxRequest;
 use App\Data\InboxRequest;
 use App\Enums\Notifications\RequestOutcome;
 use App\Filament\Pages\NotificationPreferences;
 use App\Models\Notification as NotificationRow;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Notifications\InboxNotification;
+use App\Services\Frame\Inbox;
 use App\Support\CurrentWorkspace;
 use App\Support\Inbox\InboxRequests;
-use App\Support\PlainText;
 use Carbon\CarbonImmutable;
 use Filament\Livewire\DatabaseNotifications;
-use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Notifications\DatabaseNotification;
-use Illuminate\Notifications\DatabaseNotificationCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -64,9 +61,7 @@ final class AppDatabaseNotifications extends DatabaseNotifications
     /** @return MorphMany<NotificationRow, User> */
     public function getNotificationsQuery(): MorphMany
     {
-        return $this->requireUser()->notifications()
-            ->visibleIn(resolve(CurrentWorkspace::class)->get())
-            ->orderByDesc('id');
+        return resolve(Inbox::class)->rows($this->requireUser(), resolve(CurrentWorkspace::class)->get());
     }
 
     public function archiveNotification(string $id): void
@@ -77,7 +72,7 @@ final class AppDatabaseNotifications extends DatabaseNotifications
 
         resolve(ArchiveNotification::class)->execute($this->requireUser(), $row);
 
-        $this->announcement = __('notifications.panel.announcements.archived', ['title' => $this->plainText($row)]);
+        $this->announcement = __('notifications.panel.announcements.archived', ['title' => resolve(Inbox::class)->plainText($row)]);
     }
 
     public function clearNotifications(): void
@@ -130,16 +125,20 @@ final class AppDatabaseNotifications extends DatabaseNotifications
         $unreadCount = $stats['unread'];
         $pending = $workspace instanceof Workspace ? resolve(InboxRequests::class)->for($user, $workspace) : new Collection;
 
-        $this->loadPresentedRelations($notifications);
+        /** @var EloquentCollection<int, NotificationRow> $rows */
+        $rows = $notifications instanceof Paginator ? new EloquentCollection($notifications->items()) : $notifications;
+        $inbox = resolve(Inbox::class);
+
+        $inbox->loadPresentedRelations($rows);
 
         return view('livewire.app.database-notifications', [
-            'groups' => $this->groupByDay($notifications, $user->effectiveTimezone()),
-            'present' => $this->presentNotification(...),
+            'groups' => $inbox->byDay($rows, $user->effectiveTimezone()),
+            'present' => $inbox->present(...),
             'requests' => $this->requestRows($pending),
             'historyLinks' => $workspace instanceof Workspace ? resolve(InboxRequests::class)->historyLinks($workspace) : [],
             'unreadCount' => $unreadCount,
             'pendingCount' => $pending->count(),
-            'announcement' => $this->announcementText($this->takeNewCount($stats)),
+            'announcement' => $inbox->announcement($this->announcement, $this->takeNewCount($stats)),
             'hasOlderNotifications' => $notifications instanceof Paginator && $notifications->hasMorePages(),
             'pageSize' => $notifications instanceof Paginator ? $notifications->perPage() : null,
             'settingsUrl' => $workspace instanceof Workspace ? NotificationPreferences::getUrl(tenant: $workspace) : null,
@@ -153,20 +152,15 @@ final class AppDatabaseNotifications extends DatabaseNotifications
 
         abort_unless($workspace instanceof Workspace, 404);
 
-        $requests = resolve(InboxRequests::class);
-        $request = $requests->find($user, $workspace, $kind, $id);
-
-        $decided = $outcome === RequestOutcome::Approved
-            ? $requests->approve($user, $workspace, $kind, $id)
-            : $requests->deny($user, $workspace, $kind, $id);
+        $answer = resolve(DecideInboxRequest::class)->execute($user, $workspace, $kind, $id, $outcome);
 
         $this->dispatch('inbox-requests:changed');
 
-        if (! $request instanceof InboxRequest || (! $decided && $requests->find($user, $workspace, $kind, $id) !== null)) {
+        if ($answer === null) {
             return;
         }
 
-        $recorded = $decided ? $outcome : RequestOutcome::AlreadyDecided;
+        [$request, $recorded] = $answer;
 
         $this->announcement = $recorded->announcement($request->title);
 
@@ -201,66 +195,7 @@ final class AppDatabaseNotifications extends DatabaseNotifications
     /** @return array{unread: int, fresh: int, newest: ?string} */
     private function inboxStats(): array
     {
-        $stats = $this->getNotificationsQuery()
-            ->reorder()
-            ->toBase()
-            ->selectRaw(
-                'count(*) filter (where read_at is null) as unread, count(*) filter (where read_at is null and created_at > ?) as fresh, max(created_at) as newest',
-                [$this->announcedThrough],
-            )
-            ->first();
-
-        return [
-            'unread' => (int) $stats?->unread,
-            'fresh' => (int) $stats?->fresh,
-            'newest' => is_string($stats?->newest) ? $stats->newest : null,
-        ];
-    }
-
-    private function announcementText(int $newCount): ?string
-    {
-        $text = collect([
-            $this->announcement,
-            $newCount > 0 ? trans_choice('notifications.panel.announce', $newCount, ['count' => $newCount]) : null,
-        ])->filter()->implode(' ');
-
-        return $text === '' ? null : $text;
-    }
-
-    private function plainText(NotificationRow $row): string
-    {
-        $presented = $this->presentNotification($row);
-
-        return collect([$presented->getTitle(), $presented->getBody()])
-            ->filter()
-            ->map(PlainText::fromHtml(...))
-            ->implode('. ');
-    }
-
-    /**
-     * @param  DatabaseNotificationCollection<int, NotificationRow>|Paginator<int, NotificationRow>  $notifications
-     * @return array<string, list<NotificationRow>>
-     */
-    private function groupByDay(DatabaseNotificationCollection|Paginator $notifications, string $timezone): array
-    {
-        $startOfToday = today($timezone);
-        $startOfYesterday = $startOfToday->subDay();
-        $groups = ['today' => [], 'yesterday' => [], 'earlier' => []];
-        $rows = $notifications instanceof Paginator ? $notifications->items() : $notifications->all();
-
-        foreach ($rows as $row) {
-            $createdAt = $row->created_at;
-
-            $key = match (true) {
-                $createdAt === null || $createdAt->greaterThanOrEqualTo($startOfToday) => 'today',
-                $createdAt->greaterThanOrEqualTo($startOfYesterday) => 'yesterday',
-                default => 'earlier',
-            };
-
-            $groups[$key][] = $row;
-        }
-
-        return $groups;
+        return resolve(Inbox::class)->stats($this->requireUser(), resolve(CurrentWorkspace::class)->get(), $this->announcedThrough);
     }
 
     /**
@@ -313,35 +248,5 @@ final class AppDatabaseNotifications extends DatabaseNotifications
             ]);
 
         return $rows->concat($decided)->sortByDesc('createdAt')->values()->all();
-    }
-
-    private function presentNotification(DatabaseNotification $notification): FilamentNotification
-    {
-        $type = $notification->type;
-
-        if (! $notification instanceof NotificationRow || $notification->reason === null || ! is_subclass_of($type, InboxNotification::class)) {
-            return $this->getNotification($notification);
-        }
-
-        return $type::present($notification)
-            ->date($this->formatNotificationDate($notification->getAttributeValue('created_at')));
-    }
-
-    /** @param  DatabaseNotificationCollection<int, NotificationRow>|Paginator<int, NotificationRow>  $notifications */
-    private function loadPresentedRelations(DatabaseNotificationCollection|Paginator $notifications): void
-    {
-        $rows = $notifications instanceof Paginator
-            ? new EloquentCollection($notifications->items())
-            : $notifications;
-
-        $rows->load(['actor', 'workspace', 'subject']);
-
-        $rows->groupBy('type')->each(function (EloquentCollection $ofType, string $type): void {
-            if (! is_subclass_of($type, InboxNotification::class) || $type::presentingRelations() === []) {
-                return;
-            }
-
-            new EloquentCollection($ofType->pluck('subject')->filter()->values()->all())->loadMissing($type::presentingRelations());
-        });
     }
 }

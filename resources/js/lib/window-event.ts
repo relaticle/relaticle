@@ -13,3 +13,17 @@ export function useWindowEvent<Detail>(name: string, heard: (detail: Detail) => 
         return () => window.removeEventListener(name, listen);
     }, [name]);
 }
+
+export function useWindowKey(pressed: (event: KeyboardEvent) => void) {
+    const latest = useRef(pressed);
+
+    latest.current = pressed;
+
+    useEffect(() => {
+        const press = (event: KeyboardEvent) => latest.current(event);
+
+        window.addEventListener('keydown', press);
+
+        return () => window.removeEventListener('keydown', press);
+    }, []);
+}

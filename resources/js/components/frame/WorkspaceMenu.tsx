@@ -1,0 +1,55 @@
+import { cn } from 'cn';
+import { ChevronDown } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
+import { Hint } from '@/components/ui/tooltip';
+import { useFrame } from '../../lib/frame';
+import { useStrings } from '../../lib/strings';
+import { ButtonLink } from '../ButtonLink';
+import { actionText, itemLook, Panel, PanelRule, PanelSearch } from '../Panel';
+import { MenuLinks, WorkspaceImage } from './MenuLinks';
+
+const SEARCHED_FROM = 10;
+
+export function WorkspaceMenu({ isRail }: { isRail: boolean }) {
+    const t = useStrings();
+    const { workspace, workspaces, workspaceMenu } = useFrame();
+    const [isOpen, setIsOpen] = useState(false);
+    const [query, setQuery] = useState('');
+    const found = workspaces.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()));
+
+    const change = (open: boolean) => {
+        setIsOpen(open);
+        setQuery('');
+    };
+
+    return (
+        <Popover open={isOpen} onOpenChange={change}>
+            <Hint text={isRail && !isOpen && workspace.name}>
+                <PopoverTrigger
+                    render={<Button variant="ghost" />}
+                    aria-label={isRail ? workspace.name : undefined}
+                    className="h-8 w-full justify-start gap-3 overflow-hidden px-2 hover:bg-gray-100 aria-expanded:bg-gray-100 dark:hover:bg-white/5 dark:aria-expanded:bg-white/5"
+                >
+                    <WorkspaceImage workspace={workspace} />
+                    <span className={cn('min-w-0 flex-1 truncate text-left text-sm font-medium text-gray-950 transition-opacity duration-75 dark:text-white', isRail && 'opacity-0')}>{workspace.name}</span>
+                    <ChevronDown className={cn('size-5! text-gray-400 dark:text-gray-500', isRail && 'opacity-0')} />
+                </PopoverTrigger>
+            </Hint>
+            <Panel title={workspace.name} onClose={() => change(false)} className="w-56">
+                {workspaces.length >= SEARCHED_FROM && <PanelSearch label={t('ui.find_workspace')} value={query} onSearch={setQuery} />}
+                <MenuLinks rows={workspaceMenu.before} />
+                {workspaceMenu.before.length > 0 && workspaces.length > 0 && <PanelRule className="mx-0" />}
+                {found.map((other) => (
+                    <ButtonLink key={other.url} variant="ghost" href={other.url} data-panel-item="" className={cn(itemLook, actionText)}>
+                        <WorkspaceImage workspace={other} />
+                        <span className="truncate">{other.name}</span>
+                    </ButtonLink>
+                ))}
+                {found.length > 0 && workspaceMenu.after.length > 0 && <PanelRule className="mx-0" />}
+                <MenuLinks rows={workspaceMenu.after} />
+            </Panel>
+        </Popover>
+    );
+}

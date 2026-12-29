@@ -6,8 +6,10 @@ namespace Relaticle\Cloud\Billing;
 
 use App\Contracts\Billing;
 use App\Contracts\Entitlements;
+use App\Data\BillingNotice;
 use App\Data\SubscriptionEnding;
 use App\Enums\Plan;
+use App\Enums\WorkspaceCapability;
 use App\Features\Billing as BillingFeature;
 use App\Models\User;
 use App\Models\Workspace;
@@ -18,6 +20,7 @@ use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\Data\Renewal;
 use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
 use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
+use Relaticle\Cloud\Billing\Livewire\UpgradeModal;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
 
 final readonly class StripeBilling implements Billing
@@ -28,6 +31,7 @@ final readonly class StripeBilling implements Billing
         private CreditPackCatalog $creditPacks,
         private Entitlements $entitlements,
         private InactiveTrialWorkspacesQuery $inactive,
+        private SidebarBillingState $sidebar,
     ) {}
 
     public function url(Workspace $workspace): ?string
@@ -37,6 +41,19 @@ final readonly class StripeBilling implements Billing
         }
 
         return BillingPage::getUrl(panel: 'app', tenant: $workspace);
+    }
+
+    public function sidebarNotice(User $user, Workspace $workspace): ?BillingNotice
+    {
+        $state = $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage) ? $this->sidebar->for($workspace) : null;
+
+        return $state === null ? null : new BillingNotice(
+            label: $state['label'],
+            action: $state['action'],
+            isUrgent: $state['urgent'],
+            url: $state['urgent'] ? $this->url($workspace) : null,
+            modal: $state['urgent'] ? null : UpgradeModal::MODAL_ID,
+        );
     }
 
     public function sellsCredits(Workspace $workspace): bool

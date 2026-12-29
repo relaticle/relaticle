@@ -10,10 +10,10 @@ import { barButton, TopbarSlot } from '../../components/PageHeading';
 import { PathIcon } from '../../components/PathIcon';
 import { Overview } from '../../components/record/Overview';
 import { Rail, starred } from '../../components/record/Rail';
-import { RailHandle } from '../../components/record/RailHandle';
 import { RecordMenu, useFavorite } from '../../components/record/RecordMenu';
 import { OVERVIEW, Tabs } from '../../components/record/Tabs';
 import type { CompanyPage, RecordTab } from '../../components/record/types';
+import { ResizeHandle } from '../../components/ResizeHandle';
 import { writeAddress } from '../../lib/address';
 import { RELATED_CHANGED, tellRelatedChanged } from '../../lib/related';
 import { isPhone } from '../../lib/screen';
@@ -82,7 +82,7 @@ export default function Show() {
                             onReadCommunication={() => router.reload({ only: ['communication'] })}
                         />
                     </div>
-                    <RailHandle />
+                    <ResizeHandle storageKey="record-rail-width" label={t('record.resize_details')} room={besideTabs} className="record-split:block" />
                 </div>
                 <div className="min-w-0 flex-1">
                     <Tabs
@@ -102,6 +102,8 @@ export default function Show() {
         </div>
     );
 }
+
+const besideTabs = (rail: HTMLElement) => rail.parentElement!.clientWidth - parseFloat(getComputedStyle(rail).getPropertyValue('--record-pane-min-width'));
 
 // On a phone the link is a back button, and its label stays for screen readers.
 const backLook =
@@ -167,7 +169,6 @@ function useLiveRecord(hasCommunication: boolean) {
     useWindowEvent(RELATED_CHANGED, read);
     useWindowEvent('record-overview-refresh', read);
     useWindowEvent(VALUE_WRITTEN, read);
-    useWindowEvent('favorites-updated', () => router.reload({ only: ['favorite'] }));
 
     return read;
 }

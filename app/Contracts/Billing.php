@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts;
 
+use App\Data\BillingNotice;
 use App\Data\SubscriptionEnding;
 use App\Models\User;
 use App\Models\Workspace;
@@ -11,6 +12,8 @@ use App\Models\Workspace;
 interface Billing
 {
     public function url(Workspace $workspace): ?string;
+
+    public function sidebarNotice(User $user, Workspace $workspace): ?BillingNotice;
 
     public function sellsCredits(Workspace $workspace): bool;
 

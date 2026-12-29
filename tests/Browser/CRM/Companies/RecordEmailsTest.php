@@ -33,6 +33,7 @@ it('writes a reply under the open email and keeps it as a draft', function (): v
         ->click("{$reader} >> internal:text=\"Save as template\"")
         ->assertVisible($template)
         ->assertScript("document.activeElement.closest('.fi-modal') !== null")
+        ->assertMissing('[data-tippy-root]')
         ->keys($template, 'Escape')
         ->assertMissing($template)
         ->assertSeeIn($editor, 'We agree')

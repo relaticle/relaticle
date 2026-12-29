@@ -792,7 +792,10 @@ final class AppPanelProvider extends PanelProvider
     {
         $panel
             ->tenant(Workspace::class, slugAttribute: 'slug', ownershipRelationship: 'workspace')
-            ->authenticatedTenantRoutes(fn (Panel $panel) => require base_path('routes/companies.php'))
+            ->authenticatedTenantRoutes(function (Panel $panel): void {
+                require base_path('routes/frame.php');
+                require base_path('routes/companies.php');
+            })
             ->tenantRegistration(CreateWorkspace::class)
             ->tenantProfile(EditWorkspace::class)
             // A negative sort is what puts an item in the group above the

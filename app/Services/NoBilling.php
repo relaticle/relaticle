@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\Billing;
+use App\Data\BillingNotice;
 use App\Data\SubscriptionEnding;
 use App\Models\User;
 use App\Models\Workspace;
@@ -12,6 +13,11 @@ use App\Models\Workspace;
 final readonly class NoBilling implements Billing
 {
     public function url(Workspace $workspace): ?string
+    {
+        return null;
+    }
+
+    public function sidebarNotice(User $user, Workspace $workspace): ?BillingNotice
     {
         return null;
     }

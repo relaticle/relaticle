@@ -150,13 +150,12 @@ html:has([data-react-sheet]) {
     }
 }
 
-/* The frame gives a React page its whole area, and the page sets its own gaps. */
-.fi-app-layout .fi-main:has(> #app) {
-    @apply px-0 sm:h-full;
-}
-
 #app {
     @apply sm:h-full;
+
+    &:not(:empty) + [data-frame-placeholder] {
+        @apply hidden;
+    }
 }
 
 [data-rich-text] .ProseMirror {

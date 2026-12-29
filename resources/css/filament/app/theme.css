@@ -65,8 +65,8 @@
    scroller is that shell. Profile (and any tall page) was scrolling the document: overflow past <body>
    paints on <html>, and h-screen (100vh) can be taller than 100dvh. Guest and onboarding pages have no
    such scroller, so they keep document scrolling. */
-html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
-.fi-body.fi-panel-app:has(:is(.fi-app-layout, .fi-settings-layout)) {
+html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout, [data-slot='frame'])),
+.fi-body.fi-panel-app:has(:is(.fi-app-layout, .fi-settings-layout, [data-slot='frame'])) {
     height: 100dvh;
     overflow: hidden;
 }
@@ -78,7 +78,7 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
 
 /* The content area is the surface colour on every page; the sidebar carries the canvas grey.
    The chat canvas and composer dock drop their wash so they sit on that surface too. */
-.fi-body.fi-panel-app:has(.fi-app-layout) {
+.fi-body.fi-panel-app:has(:is(.fi-app-layout, [data-slot='frame'])) {
     @apply bg-(--surface-page-bg);
 
     --surface-canvas-bg: transparent;
@@ -3245,25 +3245,25 @@ html.fi-record-stacked .fi-record-layout {
 /* Phones scroll the document rather than the content box. iOS clips a fixed sheet or dialog to a scrolling
    box it sits in, and only the document gets tap-to-top and Safari's collapsing toolbar. */
 @media (width < 40rem) {
-    html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
-    .fi-body.fi-panel-app:has(:is(.fi-app-layout, .fi-settings-layout)),
-    :is(.fi-app-layout, .fi-settings-layout),
+    html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout, [data-slot='frame'])),
+    .fi-body.fi-panel-app:has(:is(.fi-app-layout, .fi-settings-layout, [data-slot='frame'])),
+    :is(.fi-app-layout, .fi-settings-layout, [data-slot='frame']),
     .fi-settings-main,
     .fi-app-main-wrapper > .fi-layout {
         height: auto;
         overflow: visible;
     }
 
-    html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)) {
+    html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout, [data-slot='frame'])) {
         overflow-x: clip;
     }
 
-    .fi-body.fi-panel-app:has(:is(.fi-app-layout, .fi-settings-layout)) {
+    .fi-body.fi-panel-app:has(:is(.fi-app-layout, .fi-settings-layout, [data-slot='frame'])) {
         padding-top: 0;
         padding-bottom: 0;
     }
 
-    :is(.fi-app-layout, .fi-settings-layout) {
+    :is(.fi-app-layout, .fi-settings-layout, [data-slot='frame']) {
         min-height: 100dvh;
     }
 
@@ -3273,7 +3273,7 @@ html.fi-record-stacked .fi-record-layout {
 
     /* The page holds still under an open sheet, as it does under a dialog, so a drag on the sheet never moves it.
        Read an open menu from its trigger: a :has() on the panel's inline style restyled the page on every x-show. */
-    html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)):has(:is(.fi-dropdown-trigger, .fi-select-input) [aria-expanded='true'], [data-sheet][data-open]) {
+    html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout, [data-slot='frame'])):has(:is(.fi-dropdown-trigger, .fi-select-input) [aria-expanded='true'], [data-sheet][data-open]) {
         overflow: hidden;
     }
 }

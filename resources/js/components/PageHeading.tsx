@@ -1,8 +1,9 @@
 import { ChevronDown, ChevronLeft } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useStrings } from '../lib/strings';
 import { ButtonLink } from './ButtonLink';
+import { HeadingPlace } from './frame/Frame';
 import { PathIcon } from './PathIcon';
 
 type Props = {
@@ -13,20 +14,11 @@ type Props = {
     end?: ReactNode;
 };
 
-// The top bar is not React, so what a page shows there is drawn into the place the layout keeps for it.
+// What a page shows in the top bar.
 export function TopbarSlot({ children }: { children: ReactNode }) {
-    const [target, setTarget] = useState(() => document.getElementById('page-heading'));
+    const place = useContext(HeadingPlace);
 
-    useEffect(() => {
-        const find = () => setTarget(document.getElementById('page-heading'));
-
-        find();
-        document.addEventListener('alpine:initialized', find);
-
-        return () => document.removeEventListener('alpine:initialized', find);
-    }, []);
-
-    return target && createPortal(children, target);
+    return place && createPortal(children, place);
 }
 
 export const barButton = 'relative size-11 rounded-lg text-gray-600 hover:bg-transparent active:bg-muted dark:text-gray-300 [&_svg]:size-5.5!';

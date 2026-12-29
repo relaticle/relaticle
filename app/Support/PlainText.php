@@ -8,6 +8,7 @@ use Dom\Element;
 use Dom\HTMLDocument;
 use Dom\Node;
 use Dom\Text;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 
 final readonly class PlainText
@@ -32,6 +33,11 @@ final readonly class PlainText
     private const string PARAGRAPH_BREAK = "\x1E";
 
     private const array HIDDEN_ELEMENTS = ['title', 'style', 'script', 'template', 'noscript'];
+
+    public static function of(string|Htmlable|null $text): string
+    {
+        return $text instanceof Htmlable ? self::fromHtml($text->toHtml()) : (string) $text;
+    }
 
     public static function fromHtml(string $html): string
     {

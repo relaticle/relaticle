@@ -20,8 +20,7 @@ import { SheetBar } from '../SheetBar';
 import { askToDelete } from './changes';
 import type { CompanyPage } from './types';
 
-const askSidebar = () => window.Livewire?.dispatch('refresh-favorites');
-const saving = { only: ['favorite'], preserveScroll: true, preserveState: true, onSuccess: askSidebar };
+const saving = { only: ['favorite', 'favorites'], preserveScroll: true, preserveState: true };
 
 export const useFavorite = ({ company, favorite }: Pick<CompanyPage, 'company' | 'favorite'>) => {
     const url = `${company.url}/favorite`;
