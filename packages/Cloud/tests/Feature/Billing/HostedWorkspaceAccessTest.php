@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Plan;
 use App\Http\Middleware\EnsureHostedWorkspaceAccess;
+use App\Livewire\App\CommandMenu;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -47,6 +48,21 @@ it('lets a paused workspace reach the billing page', function (): void {
     $this->get(Billing::getUrl(panel: 'app', tenant: $this->workspace))
         ->assertOk()
         ->assertSee(__('cloud::billing.paused.continue'));
+});
+
+it('keeps the search window off the billing page while paused', function (): void {
+    withHostedBilling();
+    $billing = route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]);
+
+    $this->get($billing)
+        ->assertDontSeeLivewire(CommandMenu::class)
+        ->assertDontSee('fi-sidebar-search-btn', false);
+
+    $this->workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(14)])->save();
+
+    $this->get($billing)
+        ->assertSeeLivewire(CommandMenu::class)
+        ->assertSee('fi-sidebar-search-btn', false);
 });
 
 it('keeps personal account controls available while paused', function (): void {

@@ -134,7 +134,7 @@
         @endif
 
         @php
-            $hasSearchInSidebar = filament()->getTenant() !== null;
+            $hasSearchInSidebar = \App\Livewire\App\CommandMenu::isAvailable();
 
             $hasDatabaseNotificationsInSidebar = filament()->auth()->check()
                 && filament()->hasDatabaseNotifications()

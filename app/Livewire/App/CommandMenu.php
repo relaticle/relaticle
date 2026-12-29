@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\App;
 
+use App\Contracts\Entitlements;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\NoteField;
 use App\Enums\CustomAttributes\PeopleField;
@@ -58,6 +59,14 @@ final class CommandMenu extends BaseLivewireComponent
 
     #[Locked]
     public ?string $pageRecordId = null;
+
+    // A paused workspace keeps its billing page, which must not become a way to read or create records.
+    public static function isAvailable(): bool
+    {
+        $workspace = Filament::getTenant();
+
+        return $workspace instanceof Workspace && resolve(Entitlements::class)->allowsAccess($workspace);
+    }
 
     public function mount(string $pageUrl = ''): void
     {

@@ -45,6 +45,7 @@ use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SuperviseImpersonation;
 use App\Livewire\App\AppDatabaseNotifications;
 use App\Livewire\App\AppSidebar;
+use App\Livewire\App\CommandMenu;
 use App\Livewire\App\Profile\ScheduledDeletionInterstitial;
 use App\Models\User;
 use App\Models\Workspace;
@@ -527,7 +528,7 @@ final class AppPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
-                fn (): string => Filament::getTenant() instanceof Workspace && $this->signedInUser() instanceof User
+                fn (): string => $this->signedInUser() instanceof User && CommandMenu::isAvailable()
                     ? Blade::render('@livewire(\App\Livewire\App\CommandMenu::class, [\'pageUrl\' => request()->fullUrl()])')
                     : '',
             )
