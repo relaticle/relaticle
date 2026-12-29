@@ -1,15 +1,15 @@
-import type { Editor } from '@tiptap/core';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { cn } from 'cn';
 
 const GAP = 8;
 const MIN_HEIGHT = 160;
 const MAX_HEIGHT = 448;
 
-type Props = { editor: Editor; anchor: () => DOMRect | null; label: string; active: unknown; children: ReactNode };
+type Props = { id?: string; near: Element; anchor: () => DOMRect | null; label: string; active: unknown; className?: string; children: ReactNode };
 
-// A list that hangs from the caret while the keys still go to the editor.
-export function CaretPanel({ editor, anchor, label, active, children }: Props) {
+// A list that hangs from the caret or from a field, while the keys still go to the text.
+export function CaretPanel({ id, near, anchor, label, active, className, children }: Props) {
     const panel = useRef<HTMLDivElement>(null);
     const caretBox = useRef(anchor);
 
@@ -60,9 +60,9 @@ export function CaretPanel({ editor, anchor, label, active, children }: Props) {
     useEffect(() => void panel.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }), [active]);
 
     return createPortal(
-        <div ref={panel} role="listbox" aria-label={label} className="absolute z-50 w-72 overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10">
+        <div ref={panel} id={id} role="listbox" aria-label={label} className={cn('absolute z-50 w-72 overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10', className)}>
             {children}
         </div>,
-        editor.view.dom.closest('[role=dialog]') ?? document.body,
+        near.closest('[role=dialog]') ?? document.body,
     );
 }

@@ -2,7 +2,8 @@ import { ChevronLeft, ChevronRight, Mail, Search, ShieldCheck, SquarePen } from 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ask } from '../../lib/ask';
-import { composeEmail, REQUESTS_CHANGED, tellRequestsChanged } from '../../lib/emails';
+import { EMAIL_SENT, openComposer } from '../../lib/composer';
+import { REQUESTS_CHANGED, tellRequestsChanged } from '../../lib/emails';
 import { request } from '../../lib/http';
 import { tellRelatedChanged } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
@@ -29,7 +30,7 @@ export function Emails({ company, tab }: { company: CompanyPage['company']; tab:
     useWindowEvent(REQUESTS_CHANGED, read);
 
     // A sent email opens here when it belongs to this company.
-    useWindowEvent<{ emailId?: string }>('composer:sent', ({ emailId }) => {
+    useWindowEvent<{ emailId?: string }>(EMAIL_SENT, ({ emailId }) => {
         change({ search: '', page: 1 });
         setSent((count) => count + 1);
         tellRelatedChanged();
@@ -67,7 +68,7 @@ export function Emails({ company, tab }: { company: CompanyPage['company']; tab:
             <div className="flex items-center justify-between gap-4 px-6 py-3 max-sm:gap-2 max-sm:px-4">
                 <SearchBox key={sent} placeholder={t('emails.search.placeholder')} className="w-full sm:max-w-sm" onSearch={(search) => change({ search, page: 1 })} />
                 {rows?.canCompose && (
-                    <Button tabIndex={0} className="max-sm:h-11 max-sm:text-base" onClick={composeEmail}>
+                    <Button tabIndex={0} className="max-sm:h-11 max-sm:text-base" onClick={() => openComposer()}>
                         <SquarePen />
                         {t('emails.compose.label')}
                     </Button>
@@ -94,7 +95,7 @@ export function Emails({ company, tab }: { company: CompanyPage['company']; tab:
                 ) : (
                     <Message icon={<Mail className="size-5" />} heading={t('record_emails.empty.heading')} text={t('record_emails.empty.description')}>
                         {rows.canCompose && (
-                            <Button tabIndex={0} className="max-sm:h-11 max-sm:text-base" onClick={composeEmail}>
+                            <Button tabIndex={0} className="max-sm:h-11 max-sm:text-base" onClick={() => openComposer()}>
                                 <Mail />
                                 {t('record_emails.empty.compose')}
                             </Button>

@@ -10,7 +10,7 @@ import StarterKit from '@tiptap/starter-kit';
 import type { Translate } from '../../lib/strings';
 
 // Blocks the caret can type its way out of. After any other block at the end the document gets an empty line.
-const OPEN_BLOCKS = ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote'];
+const OPEN_BLOCKS = ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'customBlock'];
 
 const attribute = (name: string, stored: string) => ({
     default: null,
@@ -19,7 +19,7 @@ const attribute = (name: string, stored: string) => ({
 });
 
 // `data-id` names the stored file. The address beside it expires, and the server drops it on save.
-const StoredImage = Image.extend({
+export const StoredImage = Image.extend({
     addAttributes() {
         return { ...this.parent?.(), id: attribute('id', 'data-id'), width: attribute('width', 'width'), height: attribute('height', 'height') };
     },

@@ -2,16 +2,14 @@ import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from 'cn';
-import { Refused, request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure } from '../../lib/toast';
 import { CaretPanel } from './CaretPanel';
 import { EditorToolbar } from './EditorToolbar';
+import { IMAGES, useImages } from './images';
 import { richTextExtensions } from './rich-text-extensions';
 import { BLOCKS, IMAGE_BLOCK, slashMenu, type SlashMenuState } from './slash-menu';
 import type { ControlProps } from './types';
 
-const IMAGES = 'image/png,image/jpeg,image/gif,image/webp';
 const EMPTY = '<p></p>';
 
 type Props = ControlProps<string | null> & { imagesUrl: string; onUploading: (change: 1 | -1) => void };
@@ -20,10 +18,9 @@ export default function RichText({ id, field, value, error, imagesUrl, onChange,
     const t = useStrings();
     const [menu, setMenu] = useState<SlashMenuState | null>(null);
     const [active, setActive] = useState(0);
-    const [uploads, setUploads] = useState(0);
+    const { editor: written, take, isUploading } = useImages(imagesUrl);
     const picker = useRef<HTMLInputElement>(null);
     const keys = useRef<(event: KeyboardEvent) => boolean>(() => false);
-    const saveImages = useRef<(files: File[], position?: number) => boolean>(() => false);
     const label = (name: string) => t(`form.writing.slash_menu.items.${name}.label`);
 
     const extensions = useMemo(() => {
@@ -59,45 +56,12 @@ export default function RichText({ id, field, value, error, imagesUrl, onChange,
                 'aria-labelledby': `${id}-label`,
                 class: 'prose prose-sm dark:prose-invert max-w-none flex-1 outline-none text-[0.9375rem]/[1.65] max-sm:text-base',
             },
-            handlePaste: (_view, event) => saveImages.current([...(event.clipboardData?.files ?? [])]),
-            handleDrop: (view, event, _slice, isMoved) => !isMoved && saveImages.current([...(event.dataTransfer?.files ?? [])], view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos),
+            handlePaste: (_view, event) => take(event.clipboardData?.files),
+            handleDrop: (view, event, _slice, isMoved) => !isMoved && take(event.dataTransfer?.files, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos),
         },
     });
 
-    const upload = async (file: File, position?: number) => {
-        const body = new FormData();
-
-        body.append('image', file);
-        setUploads((count) => count + 1);
-
-        try {
-            const { id: stored, url } = await request<{ id: string; url: string }>(imagesUrl, { method: 'POST', body });
-
-            if (!editor.isDestroyed) {
-                editor
-                    .chain()
-                    .focus()
-                    .insertContentAt(position ?? editor.state.selection, { type: 'image', attrs: { id: stored, src: url, alt: file.name } })
-                    .run();
-            }
-        } catch (failure) {
-            if (failure instanceof Refused) {
-                showToast({ status: 'danger', title: Object.values(failure.errors)[0] ?? '' });
-            } else {
-                tellFailure();
-            }
-        } finally {
-            setUploads((count) => count - 1);
-        }
-    };
-
-    saveImages.current = (files, position) => {
-        const images = files.filter((file) => IMAGES.split(',').includes(file.type));
-
-        images.forEach((file) => void upload(file, position));
-
-        return images.length > 0;
-    };
+    written.current = editor;
 
     keys.current = (event) => {
         if (!menu) {
@@ -128,8 +92,6 @@ export default function RichText({ id, field, value, error, imagesUrl, onChange,
 
         return false;
     };
-
-    const isUploading = uploads > 0;
 
     useEffect(() => {
         if (isUploading) {
@@ -163,7 +125,7 @@ export default function RichText({ id, field, value, error, imagesUrl, onChange,
                 multiple
                 hidden
                 onChange={(event) => {
-                    saveImages.current([...(event.target.files ?? [])]);
+                    take(event.target.files);
                     event.target.value = '';
                 }}
             />
@@ -190,7 +152,7 @@ function BlockMenu({ editor, menu, active, label, onActive }: BlockMenuProps) {
     const t = useStrings();
 
     return (
-        <CaretPanel editor={editor} anchor={menu.anchor} label={t('form.tools.custom_blocks')} active={active}>
+        <CaretPanel near={editor.view.dom} anchor={menu.anchor} label={t('form.tools.custom_blocks')} active={active}>
             {menu.blocks.length === 0 && <p className="px-2.5 py-3 text-center text-xs text-muted-foreground">{t('form.writing.slash_menu.no_results', { query: menu.query })}</p>}
             {menu.blocks.map((block, index) => (
                 <div key={block.name}>

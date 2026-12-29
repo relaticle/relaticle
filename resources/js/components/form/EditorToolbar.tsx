@@ -30,11 +30,11 @@ import { Label } from '@/components/ui/label';
 import { useStrings } from '../../lib/strings';
 import { BLOCKS } from './slash-menu';
 
-type Tool = { name: string; label: string; icon: LucideIcon; run: (editor: Editor) => void };
+export type Tool = { name: string; label: string; icon: LucideIcon; run: (editor: Editor) => void; isActive?: (editor: Editor) => boolean };
 
 const STYLES = ['paragraph', 'h1', 'h2', 'h3'];
 
-const MARKS: Tool[] = [
+export const MARKS: Tool[] = [
     { name: 'bold', label: 'bold', icon: Bold, run: (editor) => editor.chain().focus().toggleBold().run() },
     { name: 'italic', label: 'italic', icon: Italic, run: (editor) => editor.chain().focus().toggleItalic().run() },
     { name: 'underline', label: 'underline', icon: Underline, run: (editor) => editor.chain().focus().toggleUnderline().run() },
@@ -65,16 +65,17 @@ const hasTextTools = (editor: Editor) => {
 
 const styleOf = (editor: Editor) => STYLES.find((style) => editor.isActive('heading', { level: Number(style[1]) })) ?? 'paragraph';
 
-export function EditorToolbar({ editor }: { editor: Editor }) {
+// The tools over a selection. A text that brings its own tools gets those and a link, and no headings or tables.
+export function EditorToolbar({ editor, tools }: { editor: Editor; tools?: Tool[] }) {
     const t = useStrings();
     const [isLinking, setIsLinking] = useState(false);
     const state = useEditorState({
         editor,
         selector: ({ editor }) => ({
             hasText: hasTextTools(editor),
-            isInTable: editor.isActive('table'),
+            isInTable: !tools && editor.isActive('table'),
             style: styleOf(editor),
-            active: [...MARKS.map((mark) => mark.name), 'link'].filter((name) => editor.isActive(name)),
+            active: [...(tools ?? MARKS).map((mark) => mark.name), 'link'].filter((name) => editor.isActive(name)),
         }),
     });
     const tool = ({ name, label, icon: Icon, run }: Tool) => (
@@ -87,9 +88,9 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
         <BubbleMenu
             editor={editor}
             options={{ placement: 'top', offset: 8, onHide: () => setIsLinking(false) }}
-            shouldShow={({ editor, element }) => (editor.isFocused || element.contains(document.activeElement)) && (hasTextTools(editor) || editor.isActive('table'))}
+            shouldShow={({ editor, element }) => (editor.isFocused || element.contains(document.activeElement)) && (hasTextTools(editor) || (!tools && editor.isActive('table')))}
             role="toolbar"
-            aria-label={t('form.writing.selection_toolbar.text_style')}
+            aria-label={t(tools ? 'composer.actions.formatting' : 'form.writing.selection_toolbar.text_style')}
             className="z-40 flex max-w-[calc(100vw-2rem)] items-center gap-0.5 overflow-x-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
         >
             {isLinking ? (
@@ -98,23 +99,25 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
                 <>
                     {state.hasText && (
                         <>
-                            <select
-                                aria-label={t('form.writing.selection_toolbar.text_style')}
-                                value={state.style}
-                                className="h-7 rounded-md bg-transparent px-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:h-11 max-sm:text-base"
-                                onChange={(event) => {
-                                    if (event.target.value !== state.style) {
-                                        BLOCKS.find((block) => block.name === event.target.value)?.run?.(editor);
-                                    }
-                                }}
-                            >
-                                {STYLES.map((style) => (
-                                    <option key={style} value={style}>
-                                        {t(`form.writing.slash_menu.items.${style}.label`)}
-                                    </option>
-                                ))}
-                            </select>
-                            {MARKS.map(tool)}
+                            {!tools && (
+                                <select
+                                    aria-label={t('form.writing.selection_toolbar.text_style')}
+                                    value={state.style}
+                                    className="h-7 rounded-md bg-transparent px-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:h-11 max-sm:text-base"
+                                    onChange={(event) => {
+                                        if (event.target.value !== state.style) {
+                                            BLOCKS.find((block) => block.name === event.target.value)?.run?.(editor);
+                                        }
+                                    }}
+                                >
+                                    {STYLES.map((style) => (
+                                        <option key={style} value={style}>
+                                            {t(`form.writing.slash_menu.items.${style}.label`)}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+                            {(tools ?? MARKS).map(tool)}
                             {tool({ name: 'link', label: 'link', icon: Link, run: () => setIsLinking(true) })}
                         </>
                     )}
@@ -125,7 +128,7 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
     );
 }
 
-function LinkEditor({ editor, onDone }: { editor: Editor; onDone: () => void }) {
+export function LinkEditor({ editor, onDone }: { editor: Editor; onDone: () => void }) {
     const t = useStrings();
     const link = editor.getAttributes('link') as { href?: string; target?: string | null };
     const [url, setUrl] = useState(link.href ?? '');

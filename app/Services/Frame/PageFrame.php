@@ -6,6 +6,7 @@ namespace App\Services\Frame;
 
 use App\Contracts\Billing;
 use App\Enums\PhoneTab;
+use App\Features\EmailIntegration;
 use App\Filament\Resources\CompanyResource;
 use App\Models\User;
 use App\Models\Workspace;
@@ -18,7 +19,9 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Laravel\Pennant\Feature;
 use Relaticle\Chat\Services\ChatContextService;
+use Relaticle\EmailIntegration\Services\ComposerClient;
 
 /**
  * The menus come from the panel while Livewire pages still draw them too, so both frames list the same pages.
@@ -32,6 +35,7 @@ final readonly class PageFrame
         private SidebarFavorites $favorites,
         private SidebarChats $chats,
         private ChatContextService $chatContext,
+        private ComposerClient $composer,
     ) {}
 
     /**
@@ -52,6 +56,7 @@ final readonly class PageFrame
                 'companiesUrl' => CompanyResource::getUrl(),
                 'canInvite' => $user->can('manageMembers', $workspace),
                 'billing' => $this->billing->sidebarNotice($user, $workspace),
+                'hasEmail' => Feature::active(EmailIntegration::class),
                 'strings' => $this->words(),
             ],
             'favorites' => fn (): array => $this->favorites->tree($user, $workspace),
@@ -210,6 +215,7 @@ final readonly class PageFrame
                 'system' => 'filament-panels::layout.actions.theme_switcher.system.label',
             ]),
             'chats' => $this->chatWords(),
+            'composer' => $this->composer->words(),
         ];
     }
 

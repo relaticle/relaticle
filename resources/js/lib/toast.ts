@@ -1,6 +1,7 @@
 import { toast, type ToastLink } from '@/components/ui/toast';
+import { Refused } from './http';
 
-export type Toast = { status: 'success' | 'warning' | 'danger'; title: string; body?: string; action?: { label: string; run: () => void }; links?: ToastLink[] };
+export type Toast = { status: 'success' | 'warning' | 'danger'; title: string; body?: string | null; action?: { label: string; run: () => void }; links?: ToastLink[]; time?: number };
 
 declare global {
     interface Window {
@@ -10,13 +11,13 @@ declare global {
     }
 }
 
-export function showToast({ status, title, body, action, links }: Toast) {
+export function showToast({ status, title, body, action, links, time }: Toast) {
     const id = toast.add({
         title,
         description: body,
         type: status === 'danger' ? 'error' : status,
         priority: status === 'danger' ? 'high' : 'low',
-        timeout: links ? 0 : undefined,
+        timeout: links ? 0 : time,
         data: { links },
         actionProps: action && {
             children: action.label,
@@ -38,3 +39,12 @@ export function tellFailure() {
         return false;
     }
 }
+
+// Says why the server refused something, when it said why.
+export const tellProblem = (failure: unknown) => {
+    if (failure instanceof Refused) {
+        showToast({ status: 'danger', title: Object.values(failure.errors)[0] ?? '' });
+    } else {
+        tellFailure();
+    }
+};

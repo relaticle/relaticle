@@ -135,7 +135,7 @@ export default function PromptEditor({ id, value, variables, limits, placeholder
                 </Button>
             </div>
             {picker && (
-                <CaretPanel editor={editor} anchor={picker.anchor} label={t('autofill.use_variable')} active={picker}>
+                <CaretPanel near={editor.view.dom} anchor={picker.anchor} label={t('autofill.use_variable')} active={picker}>
                     <VariablePicker variables={variables} query={picker.query} keys={keys} onPick={picker.pick} />
                 </CaretPanel>
             )}

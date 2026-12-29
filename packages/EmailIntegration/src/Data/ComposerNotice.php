@@ -24,6 +24,36 @@ final readonly class ComposerNotice
         return new self('success', __('filament/emails/composer.notifications.draft_saved.title'));
     }
 
+    public static function queued(): self
+    {
+        return new self('success', __('filament/concerns/email-compose.notifications.queued.title'), __('filament/concerns/email-compose.notifications.queued.body'));
+    }
+
+    public static function sendCancelled(): self
+    {
+        return new self('success', __('filament/concerns/email-compose.notifications.cancelled.title'));
+    }
+
+    public static function tooLateToCancel(): self
+    {
+        return new self('danger', __('filament/concerns/email-compose.notifications.too_late.title'));
+    }
+
+    public static function emailNotFound(): self
+    {
+        return new self('danger', __('filament/concerns/email-compose.notifications.not_found.title'));
+    }
+
+    public static function templateCreated(): self
+    {
+        return new self('success', __('filament/emails/composer.notifications.template_created.title'));
+    }
+
+    public static function signatureCreated(): self
+    {
+        return new self('success', __('filament/emails/composer.notifications.signature_created.title'));
+    }
+
     public static function massQueued(int $recipients): self
     {
         return new self('success', __('filament/emails/composer.notifications.mass_queued.title'), trans_choice('filament/emails/composer.notifications.mass_queued.body', $recipients));

@@ -49,12 +49,12 @@
         & .ei-composer-send {
             @apply absolute end-2 top-[calc(env(safe-area-inset-top)+0.375rem)] h-11 w-(--composer-send-width) px-2;
 
-            & > .fi-icon:not(.fi-loading-indicator) {
+            & > :is(.fi-icon:not(.fi-loading-indicator), [data-send-icon]) {
                 @apply hidden;
             }
         }
 
-        & > .ei-composer-tools {
+        & .ei-composer-tools {
             @apply h-auto px-1 py-0.5 pb-[calc(env(safe-area-inset-bottom)+0.125rem)];
 
             & > p {
@@ -81,16 +81,16 @@
         }
     }
 
-    html[data-typing] :is([data-composer-window='open'] > .ei-composer-tools, [data-inline-composer] .ei-composer-tools) {
+    html[data-typing] :is([data-composer-window='open'] .ei-composer-tools, [data-inline-composer] .ei-composer-tools) {
         @apply pb-0.5;
     }
 
     /* One row of tools until text formatting is asked for, and then its own row sits right above them. */
-    .email-composer-body .fi-fo-rich-editor-toolbar {
+    :is(.email-composer-body .fi-fo-rich-editor-toolbar, [data-formatting='false'] .ei-composer-format) {
         @apply hidden;
     }
 
-    [data-formatting='true'] .email-composer-body .fi-fo-rich-editor-toolbar {
+    [data-formatting='true'] :is(.email-composer-body .fi-fo-rich-editor-toolbar, .ei-composer-format) {
         @apply sticky bottom-0 z-10 order-last -mx-4 flex flex-nowrap overflow-x-auto border-t border-b-0 bg-white px-1 py-0.5 dark:bg-gray-900;
         scrollbar-width: none;
 
@@ -155,7 +155,7 @@
     }
 
     /* The bar of an email in progress floats, so the page ends above it. */
-    .fi-body:has([data-composer-window='minimized']) .fi-main {
+    .fi-body:has([data-composer-window='minimized']) :is(.fi-main, [data-slot='frame'] main) {
         @apply pb-16;
     }
 
@@ -280,7 +280,7 @@
         }
     }
 
-    [data-inline-composer] [data-formatting='true'] .email-composer-body .fi-fo-rich-editor-toolbar {
+    [data-inline-composer] [data-formatting='true'] :is(.email-composer-body .fi-fo-rich-editor-toolbar, .ei-composer-format) {
         @apply bottom-13;
     }
 

@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use Closure;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -15,11 +16,14 @@ use Relaticle\EmailIntegration\Data\ComposerDraft;
 use Relaticle\EmailIntegration\Filament\RichContent\SignatureBlock;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Queries\PersonByEmailQuery;
+use Relaticle\EmailIntegration\Support\ComposerInlineImage;
 use Relaticle\EmailIntegration\Support\PersonRecipientFormatter;
+use stdClass;
+use Tiptap\Editor;
 
 final readonly class ComposerContent
 {
-    public function __construct(private EmailTemplateRenderService $renderer, private PersonByEmailQuery $personByEmail) {}
+    public function __construct(private EmailTemplateRenderService $renderer, private PersonByEmailQuery $personByEmail, private ComposerInlineImage $images) {}
 
     /**
      * An editor nobody wrote in still holds `<p></p>`. A body with only a signature or an image is a real email.
@@ -48,15 +52,35 @@ final readonly class ComposerContent
     }
 
     /**
-     * Keeps what the composer's editor can write and nothing else.
+     * Keeps what the composer's editor can write and nothing else. A stored image is known by its path, because the
+     * address it was shown with expires.
      */
-    public function clean(string $bodyHtml): string
+    public function fromEditor(string $bodyHtml): string
     {
-        return RichContentRenderer::make($bodyHtml)
+        return $this->editor($bodyHtml, static fn (string $path): ?string => null)->getHTML();
+    }
+
+    public function forEditor(User $user, string $bodyHtml): string
+    {
+        return $this->editor($bodyHtml, fn (string $path): ?string => $this->images->previewUrl($user, $path))->getHTML();
+    }
+
+    /**
+     * The parser fails on markup that holds no element to show, which the box around it prevents.
+     *
+     * @param  Closure(string): ?string  $address
+     */
+    private function editor(string $bodyHtml, Closure $address): Editor
+    {
+        return RichContentRenderer::make("<div>{$bodyHtml}</div>")
             ->mergeTags(EmailTemplateRenderService::MERGE_TAGS)
             ->customBlocks([SignatureBlock::class])
             ->getEditor()
-            ->getHTML();
+            ->descendants(function (stdClass &$node) use ($address): void {
+                if ($node->type === 'image' && filled($node->attrs->id ?? null)) {
+                    $node->attrs->src = $address((string) $node->attrs->id);
+                }
+            });
     }
 
     /**

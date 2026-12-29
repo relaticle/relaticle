@@ -1,4 +1,5 @@
 import { Download, Paperclip } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useStrings } from '../../lib/strings';
 import { ButtonLink } from '../ButtonLink';
 import type { EmailFile } from './types';
@@ -11,6 +12,8 @@ const TINTS: [string[], string][] = [
 ];
 
 export function Files({ files }: { files: EmailFile[] }) {
+    const t = useStrings();
+
     if (files.length === 0) {
         return null;
     }
@@ -18,21 +21,23 @@ export function Files({ files }: { files: EmailFile[] }) {
     return (
         <div className="flex max-h-28 shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-gray-100 px-6 py-2.5 max-sm:px-4 dark:border-gray-800">
             <Paperclip className="size-4 shrink-0 text-muted-foreground" />
-            {files.map((file, index) => (
-                <FileCard key={index} file={file} />
+            {files.map(({ name, size, url }, index) => (
+                <FileCard key={index} name={name} size={size ?? t('emails.reader.attachments.processing')} isFaded={!url}>
+                    {url && <FileLink url={url} label={t('composer.download_attachment')} />}
+                </FileCard>
             ))}
         </div>
     );
 }
 
-function FileCard({ file: { name, size, url } }: { file: EmailFile }) {
-    const t = useStrings();
+type CardProps = { name: string; size: string; isFaded?: boolean; children?: ReactNode };
+
+export function FileCard({ name, size, isFaded = false, children }: CardProps) {
     const kind = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
     const tint = TINTS.find(([kinds]) => kinds.includes(kind))?.[1] ?? 'bg-muted text-muted-foreground';
-    const label = t('composer.download_attachment');
 
     return (
-        <div className={`flex max-w-64 items-center gap-2.5 rounded-xl border px-2.5 py-1.5 ${url ? '' : 'opacity-60'}`}>
+        <div className={`flex max-w-64 items-center gap-2.5 rounded-xl border px-2.5 py-1.5 ${isFaded ? 'opacity-60' : ''}`}>
             <span aria-hidden="true" className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-[9px] leading-none font-bold uppercase ${tint}`}>
                 {kind ? kind.slice(0, 4) : <Paperclip className="size-4" />}
             </span>
@@ -40,13 +45,15 @@ function FileCard({ file: { name, size, url } }: { file: EmailFile }) {
                 <span title={name} className="block truncate text-xs font-medium">
                     {name}
                 </span>
-                <span className="block truncate text-[11px] text-muted-foreground tabular-nums">{size ?? t('emails.reader.attachments.processing')}</span>
+                <span className="block truncate text-[11px] text-muted-foreground tabular-nums">{size}</span>
             </span>
-            {url && (
-                <ButtonLink variant="ghost" size="icon-xs" className="text-muted-foreground max-sm:size-11" href={url} download aria-label={label} title={label}>
-                    <Download />
-                </ButtonLink>
-            )}
+            {children}
         </div>
     );
 }
+
+export const FileLink = ({ url, label }: { url: string; label: string }) => (
+    <ButtonLink variant="ghost" size="icon-xs" className="text-muted-foreground max-sm:size-11" href={url} download aria-label={label} title={label}>
+        <Download />
+    </ButtonLink>
+);

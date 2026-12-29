@@ -19,6 +19,7 @@ export type Frame = {
     url: string;
     companiesUrl: string;
     canInvite: boolean;
+    hasEmail: boolean;
     billing: { label: string; action: string; isUrgent: boolean; url: string | null; modal: string | null } | null;
     strings: Strings;
 };

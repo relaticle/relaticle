@@ -1,6 +1,6 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { ChevronDown, FileText, Forward, Key, Lock, Mail, Reply, ReplyAll, Share2, Sparkles, X, type LucideIcon } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -33,8 +33,7 @@ const MODES: { mode: ReplyMode; icon: LucideIcon }[] = [
 const row = 'shrink-0 border-b border-gray-100 py-3 dark:border-gray-800';
 const iconButton = 'text-muted-foreground max-sm:size-11 max-sm:[&_svg]:size-5';
 
-// A menu or a window that Filament opened from the reply takes Escape first.
-const isFilamentOpen = () => document.querySelector(".fi-modal-open, .fi-dropdown-panel[style*='display: block']") !== null;
+const InlineReply = lazy(() => import('../composer/InlineReply'));
 
 export function Reader({ url, id, onClose }: { url: string; id: string; onClose: () => void }) {
     const t = useStrings();
@@ -42,7 +41,7 @@ export function Reader({ url, id, onClose }: { url: string; id: string; onClose:
     const [question, setQuestion] = useState<Question | null>(null);
     const [shown, setShown] = useState<'sharing' | 'summary' | null>(null);
     const panel = useRef<HTMLDivElement>(null);
-    const { place, reply } = useReplies(id, panel);
+    const { state, reply } = useReplies(id, panel);
 
     useWindowEvent(REQUESTS_CHANGED, read);
 
@@ -56,7 +55,7 @@ export function Reader({ url, id, onClose }: { url: string; id: string; onClose:
             return;
         }
 
-        if (details.reason !== 'close-press' && (details.event.defaultPrevented || isFilamentOpen())) {
+        if (details.reason !== 'close-press' && details.event.defaultPrevented) {
             details.cancel();
             details.allowPropagation();
 
@@ -113,7 +112,7 @@ export function Reader({ url, id, onClose }: { url: string; id: string; onClose:
                                                 const label = t(`emails.reply_forward.modal_headings.${mode}`);
 
                                                 return (
-                                                    <Button key={mode} variant="ghost" size="icon-sm" tabIndex={0} aria-label={label} title={label} className="text-muted-foreground max-sm:[&_svg]:size-5" onClick={() => reply(mode)}>
+                                                    <Button key={mode} variant="ghost" size="icon-sm" tabIndex={0} aria-label={label} title={label} className="text-muted-foreground max-sm:[&_svg]:size-5" onClick={() => void reply(mode)}>
                                                         <Icon />
                                                         <span aria-hidden="true" className="min-w-0 truncate sm:hidden">
                                                             {label}
@@ -127,7 +126,7 @@ export function Reader({ url, id, onClose }: { url: string; id: string; onClose:
                                     <div data-email-scroll-region className="flex min-h-0 flex-1 flex-col overflow-y-auto motion-safe:scroll-smooth">
                                         <Files files={email.files} />
                                         <EmailBody html={email.html} text={email.text} />
-                                        <div ref={place} className="shrink-0" />
+                                        <Suspense>{state.email && <InlineReply key={state.email.draft.replyMode} state={state} email={state.email} />}</Suspense>
                                     </div>
                                 </>
                             )}

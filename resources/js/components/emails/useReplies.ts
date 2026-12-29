@@ -1,11 +1,15 @@
-import { useCallback, useRef, type RefObject } from 'react';
-import { borrowComposer, type ReplyMode } from '../../lib/emails';
+import { useEffect, useRef, type RefObject } from 'react';
+import { useEmail } from '../../lib/composer';
+import type { ReplyMode } from '../../lib/emails';
 
 const FOLLOWED_FOR = 1200;
 
-// The reply is written in the composer of the page, which stands under the message while the reader is open.
-export function useReplies(email: string, panel: RefObject<HTMLDivElement | null>) {
-    const composer = useRef<ReturnType<typeof borrowComposer>>(null);
+// The reply written under the open message. Leaving the message puts it away as a draft, and the next visit brings it back.
+export function useReplies(id: string, panel: RefObject<HTMLDivElement | null>) {
+    const state = useEmail();
+    const latest = useRef(state);
+
+    latest.current = state;
 
     // A phone scrolls the header along with the message, so there the box around both is what moves.
     const toDraft = (behavior: ScrollBehavior) => {
@@ -27,18 +31,19 @@ export function useReplies(email: string, panel: RefObject<HTMLDivElement | null
         }, FOLLOWED_FOR);
     };
 
-    const place = useCallback(
-        (element: HTMLDivElement) => {
-            const borrowed = borrowComposer(element);
+    const show = async (opening: Promise<boolean>) => (await opening) && requestAnimationFrame(follow);
 
-            composer.current = borrowed;
-            void borrowed?.composer.dismissInline();
-            void borrowed?.composer.resumeDraftFor(email).then(() => borrowed.composer.isOpen && follow());
+    useEffect(() => {
+        void show(latest.current.resume(id));
 
-            return () => borrowed?.giveBack();
-        },
-        [email],
-    );
+        return () => void latest.current.save();
+    }, [id]);
 
-    return { place, reply: (mode: ReplyMode) => void composer.current?.composer.openReply(email, mode).then(follow) };
+    const reply = async (mode: ReplyMode) => {
+        if (await state.save()) {
+            await show(latest.current.reply(id, mode));
+        }
+    };
+
+    return { state, reply };
 }

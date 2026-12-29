@@ -137,17 +137,12 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
         // active panel, an authenticated user, and a resolved tenant.
         FilamentView::registerRenderHook(
             PanelsRenderHook::BODY_END,
-            function (): string {
+            function (array $scopes): string {
                 if (filament()->getId() !== 'app' || ! auth()->check() || ! filament()->getTenant() instanceof Model) {
                     return '';
                 }
 
-                return view('email-integration::composer-dock', [
-                    'pageTo' => ComposerPageTo::email(),
-                    'pageRecordType' => ComposerPageTo::recordType(),
-                    'pageRecordId' => ComposerPageTo::recordId(),
-                    'workspaceId' => filament()->getTenant()->getKey(),
-                ])->render().Blade::render('@livewire(\''.EmailAccessNotificationHandler::LIVEWIRE_ALIAS.'\')');
+                return ($scopes === [] ? '' : $this->composerDock()).Blade::render('@livewire(\''.EmailAccessNotificationHandler::LIVEWIRE_ALIAS.'\')');
             },
         );
 
@@ -157,6 +152,19 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
     public static function enabled(): bool
     {
         return Feature::for(null)->active(EmailIntegration::class);
+    }
+
+    /**
+     * A React page writes its emails itself, and it is the only page that comes without scopes.
+     */
+    private function composerDock(): string
+    {
+        return view('email-integration::composer-dock', [
+            'pageTo' => ComposerPageTo::email(),
+            'pageRecordType' => ComposerPageTo::recordType(),
+            'pageRecordId' => ComposerPageTo::recordId(),
+            'workspaceId' => filament()->getTenant()?->getKey(),
+        ])->render();
     }
 
     private function registerCommands(): void

@@ -4,6 +4,7 @@ import { useFrame } from '../../lib/frame';
 import { useInbox } from '../../lib/inbox';
 import { useSidebar } from '../../lib/sidebar';
 import { OwnStrings } from '../../lib/strings';
+import { ComposerWindow } from '../composer/ComposerWindow';
 import { AllChats } from './AllChats';
 import { BottomTabs } from './BottomTabs';
 import { ChatPanel } from './ChatPanel';
@@ -15,7 +16,7 @@ import { Topbar } from './Topbar';
 export const HeadingPlace = createContext<HTMLElement | null>(null);
 
 export function Frame({ children }: { children: ReactNode }) {
-    const { strings } = useFrame();
+    const { strings, hasEmail } = useFrame();
     const inbox = useInbox();
     const { isWide, isOpen } = useSidebar();
     const [heading, setHeading] = useState<HTMLElement | null>(null);
@@ -45,6 +46,7 @@ export function Frame({ children }: { children: ReactNode }) {
                     <InboxPanel inbox={inbox} />
                     <AllChats />
                     <ChatPanel />
+                    {hasEmail && <ComposerWindow />}
                 </div>
             </TooltipProvider>
         </OwnStrings>

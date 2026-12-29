@@ -30,7 +30,6 @@ use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\ComposeRecordRecipientResolver;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
-use Relaticle\EmailIntegration\Support\ComposerPageTo;
 use Relaticle\Enrichment\AutofillRuns;
 
 /**
@@ -54,12 +53,25 @@ final readonly class CompanyRecordProps
     ) {}
 
     /**
-     * Search offers the company again, and a new email starts from it.
+     * Search offers the company again.
      */
     public function arrive(Company $company): void
     {
         $this->recent->remember($company->workspace_id, $company->getMorphClass(), (string) $company->getKey());
-        ComposerPageTo::remember($this->recipients->toAddressesFor($company)[0] ?? null, $company);
+    }
+
+    /**
+     * What a new email on this page starts with.
+     *
+     * @return array{to: list<string>, linkRecordType: class-string<Company>, linkRecordId: string}
+     */
+    public function emailStart(Company $company): array
+    {
+        return [
+            'to' => $this->recipients->toAddressesFor($company),
+            'linkRecordType' => $company::class,
+            'linkRecordId' => (string) $company->getKey(),
+        ];
     }
 
     /**

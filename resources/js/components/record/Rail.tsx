@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetFooter } from '@/components/ui/sheet';
 import { openAutofill } from '../../lib/autofill';
+import { openComposer } from '../../lib/composer';
 import { openForm } from '../../lib/record-form';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
@@ -155,7 +156,7 @@ function QuickActions({ page: { company, can, compose } }: { page: CompanyPage }
                 </ButtonLink>
             )}
             {compose && !compose.settingsUrl && (
-                <Button variant="outline" className={quickLook} onClick={() => window.Livewire?.dispatch('composer:open')}>
+                <Button variant="outline" className={quickLook} onClick={() => openComposer()}>
                     {composing}
                 </Button>
             )}

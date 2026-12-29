@@ -15,6 +15,7 @@ import { OVERVIEW, Tabs } from '../../components/record/Tabs';
 import type { CompanyPage, RecordTab } from '../../components/record/types';
 import { ResizeHandle } from '../../components/ResizeHandle';
 import { writeAddress } from '../../lib/address';
+import { openComposer } from '../../lib/composer';
 import { RELATED_CHANGED, tellRelatedChanged } from '../../lib/related';
 import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
@@ -47,7 +48,7 @@ export default function Show() {
 
         event.preventDefault();
         closeSheet();
-        window.Livewire?.dispatch('composer:open', { payload: { to: [address.getAttribute('href')!.slice('mailto:'.length)] } });
+        openComposer({ to: [address.getAttribute('href')!.slice('mailto:'.length)] });
     };
 
     return (

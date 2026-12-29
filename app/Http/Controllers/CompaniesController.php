@@ -101,7 +101,7 @@ final readonly class CompaniesController
                 'ui' => $this->props->interfaceStrings(),
                 'form' => $this->form->interfaceStrings(),
             ],
-        ])->withViewData(['hasComposer' => Feature::active(EmailIntegration::class)]);
+        ]);
     }
 
     public function show(#[RouteParameter('record')] string $record, #[CurrentUser] User $user): Response
@@ -117,6 +117,7 @@ final readonly class CompaniesController
             'company' => fn (): array => $this->record->company($company, $workspace),
             'can' => fn (): array => $this->record->can($user, $workspace, $company),
             'compose' => fn (): ?array => $this->record->compose($user, $workspace, $company),
+            'emailStart' => fn (): ?array => $hasEmail ? $this->record->emailStart($company) : null,
             'favorite' => fn (): array => $this->record->favorite($user, $company),
             'details' => fn (): array => $this->details->all($company, $workspace, $zone),
             'highlights' => fn (): array => $this->details->highlights($company, $user, $zone),
@@ -132,7 +133,7 @@ final readonly class CompaniesController
             'icon' => CrmEntity::Company->iconPath(),
             'urls' => ['list' => $this->urls->listPageUrl(CrmEntity::Company, $workspace)],
             'strings' => fn (): array => [...$this->record->words(), 'form' => $this->form->interfaceStrings()],
-        ])->withViewData(['hasComposer' => $hasEmail]);
+        ]);
     }
 
     private function openView(Request $request, User $user, Workspace $workspace): RedirectResponse

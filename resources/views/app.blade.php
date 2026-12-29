@@ -20,12 +20,6 @@
         @livewire(\App\Livewire\App\Onboarding\ActivationChecklist::class)
     </div>
 
-    @if ($hasComposer ?? false)
-        <div hidden data-page-composer>
-            @livewire('email-integration.composer', ['dock' => 'inline', 'isCalledByPage' => true])
-        </div>
-    @endif
-
     <template id="sheet-bar">@include('filament.app.sheet-bar')</template>
     <template id="picker-bar">@include('filament.app.picker-bar')</template>
     @include('filament.app.discard-changes')
