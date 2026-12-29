@@ -22,6 +22,6 @@ test('api tokens can be deleted', function (): void {
         ->callTableAction('delete', $token);
 
     expect($user->fresh()->tokens)->toBeEmpty();
-})->skip(function () {
+})->skip(function (): bool {
     return ! Features::hasApiFeatures();
 }, 'API support is not enabled.');

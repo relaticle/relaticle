@@ -204,7 +204,7 @@ it('still disconnects when google fails to revoke the grant', function (): void 
 });
 
 it('still disconnects when the google revoke times out', function (): void {
-    Http::fake(fn () => throw new ConnectionException('Connection timed out'));
+    Http::fake(fn (): never => throw new ConnectionException('Connection timed out'));
     Log::spy();
     $this->account->update(['provider' => EmailProvider::GMAIL, 'refresh_token' => 'refresh-to-revoke']);
 

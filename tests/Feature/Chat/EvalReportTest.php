@@ -319,7 +319,7 @@ it('collapses the interval for a single case and rejects empty input', function 
     $r = Compare::pairedInterval([0.0], [1.0]);
 
     expect($r)->toBe(['diff' => 1.0, 'low' => 1.0, 'high' => 1.0])
-        ->and(fn () => Compare::pairedInterval([], []))->toThrow(InvalidArgumentException::class);
+        ->and(fn (): array => Compare::pairedInterval([], []))->toThrow(InvalidArgumentException::class);
 });
 
 it('marks a repetition whose turn failed or never ran as errored on its result line', function (): void {
@@ -446,9 +446,9 @@ it('skips an interrupted last line, rejects a bad middle line and an empty run',
     expect(Compare::readRun($interrupted))->toMatchArray(['interrupted_line' => 2])
         ->and(Compare::readRun($interrupted)['lines'])->toHaveCount(1)
         ->and(Compare::report(Compare::readRun($interrupted), Compare::readRun($interrupted)))->toContain('interrupted: line 2 was skipped')
-        ->and(fn () => Compare::readRun($middle))->toThrow(RuntimeException::class, 'results.jsonl line 1')
-        ->and(fn () => Compare::readRun($empty))->toThrow(RuntimeException::class, 'holds no result lines')
-        ->and(fn () => Compare::readRun($empty.'/nope'))->toThrow(RuntimeException::class, 'does not exist');
+        ->and(fn (): array => Compare::readRun($middle))->toThrow(RuntimeException::class, 'results.jsonl line 1')
+        ->and(fn (): array => Compare::readRun($empty))->toThrow(RuntimeException::class, 'holds no result lines')
+        ->and(fn (): array => Compare::readRun($empty.'/nope'))->toThrow(RuntimeException::class, 'does not exist');
 });
 
 it('measures the noise floor on shared cases and warns when the runs differ in configuration', function (): void {

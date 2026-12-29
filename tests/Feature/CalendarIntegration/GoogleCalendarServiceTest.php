@@ -36,7 +36,7 @@ it('surfaces a revoked/absent grant as an auth error instead of persisting a nul
         'token_expires_at' => now()->subHour(),
     ]));
 
-    expect(fn () => GoogleCalendarService::forAccount($account))
+    expect(fn (): GoogleCalendarService => GoogleCalendarService::forAccount($account))
         ->toThrow(RuntimeException::class, 'invalid_grant');
 });
 
