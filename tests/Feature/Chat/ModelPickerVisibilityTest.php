@@ -27,7 +27,8 @@ function pickerState(string $html): array
     $script = (string) preg_replace('/\\\\+u0022/', '"', html_entity_decode($html));
 
     return array_map(static function (string $name) use ($script): mixed {
-        expect(preg_match('/"'.$name.'":(\[[^\]]*\]|"[^"]*"|true|false|null)/', $script, $found))->toBe(1);
+        preg_match('/"'.$name.'":(\[[^\]]*\]|"[^"]*"|true|false|null)/', $script, $found);
+        expect($found)->toHaveKey(1);
 
         return json_decode($found[1], true);
     }, ['allowedModels' => 'allowedModels', 'paymentLocked' => 'paymentLocked', 'currentPlanLabel' => 'currentPlanLabel']);
