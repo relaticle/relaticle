@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import type { PageRecord } from '../components/chat/Conversation';
 import type { Strings } from './strings';
+import type { UpgradeOffer } from './upgrade';
 
 export type MenuRow = { name: string; label: string; icon: string; url: string; isNewTab: boolean; isPost: boolean };
 export type Workspace = { name: string; image: string | null };
@@ -21,10 +22,30 @@ export type Frame = {
     canInvite: boolean;
     hasEmail: boolean;
     billing: { label: string; action: string; isUrgent: boolean; url: string | null; modal: string | null } | null;
+    upgrade: UpgradeOffer | null;
+    deletion: { text: string; canCancel: boolean } | null;
+    impersonated: { text: string; stopUrl: string } | null;
+    timezoneUrl: string | null;
     strings: Strings;
 };
 
-export type FramePage = { frame: Frame; favorites: (Folder | Favorite)[]; chats: { items: Chat[]; hasMore: boolean }; chatRecord: PageRecord };
+export type Guide = {
+    steps: { key: string; label: string; icon: string; url: string; isDone: boolean }[];
+    sync: { percent: number | null } | null;
+    hasSampleData: boolean;
+    canRemoveSampleData: boolean;
+};
+
+export type Invitation = { id: string; image: string | null; heading: string; text: string; email: string; members: string; role: string | null; accept: string };
+
+export type FramePage = {
+    frame: Frame;
+    favorites: (Folder | Favorite)[];
+    chats: { items: Chat[]; hasMore: boolean };
+    guide: Guide | null;
+    invitation: Invitation | null;
+    chatRecord: PageRecord;
+};
 
 export const useFramePage = () => usePage<FramePage>().props;
 export const useFrame = () => useFramePage().frame;

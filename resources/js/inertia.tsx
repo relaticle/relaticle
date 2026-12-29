@@ -1,16 +1,35 @@
 import { createInertiaApp, router } from '@inertiajs/react';
 import type { ComponentType, ReactNode } from 'react';
+import './filament/phone-screen';
+import './filament/phone-typing';
+import './filament/sheet-drag';
 import { AppLayout } from './components/AppLayout';
+import './lib/echo';
 import { csrfToken } from './lib/http';
 import { showToast, tellFailure, type Toast } from './lib/toast';
 
+declare global {
+    interface Window {
+        relaticleAnalytics?: { refresh: () => void };
+    }
+}
+
 const pages = import.meta.glob<{ default: ComponentType & { layout?: (page: ReactNode) => ReactNode } }>('./pages/**/*.tsx');
 
+// `waiting` holds what an earlier page left to say.
 router.on('flash', ({ detail }) => {
-    const { toast } = detail.flash as { toast?: Toast };
+    const { toast, waiting = [] } = detail.flash as { toast?: Toast; waiting?: Toast[] };
 
-    if (toast) {
-        showToast(toast);
+    [...waiting, ...(toast ? [toast] : [])].forEach(showToast);
+});
+
+// A filter or a sort changes the address too, but it is no new page.
+let countedPath = window.location.pathname;
+
+router.on('navigate', () => {
+    if (countedPath !== window.location.pathname) {
+        countedPath = window.location.pathname;
+        window.relaticleAnalytics?.refresh();
     }
 });
 

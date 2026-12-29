@@ -6,7 +6,7 @@
 
         // Livewire and Inertia each own the history of their document, so a visit between them loads a new one.
         document.addEventListener('livewire:navigate', (event) => {
-            if (isReactPage(event.detail.url) || isReactPage(window.location)) {
+            if (isReactPage(event.detail.url)) {
                 event.preventDefault();
                 window.location.assign(event.detail.url);
             }

@@ -29,6 +29,7 @@ use Relaticle\ActivityLog\Timeline\TimelineEntry;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\ComposeRecordRecipientResolver;
+use Relaticle\EmailIntegration\Services\EmailPresenter;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 use Relaticle\Enrichment\AutofillRuns;
 
@@ -50,6 +51,7 @@ final readonly class CompanyRecordProps
         private CompanyTabs $tabs,
         private RecordSummary $summary,
         private CanonicalRecordUrl $urls,
+        private EmailPresenter $emails,
     ) {}
 
     /**
@@ -231,10 +233,7 @@ final readonly class CompanyRecordProps
             'phone' => Words::of('filament/panel.phone'),
             'views' => Words::of('filament/panel.tables.views'),
             'bulk_bar' => Words::of('filament/panel.tables.bulk_bar'),
-            'load_failed' => Words::of('filament/panel.tables.load_failed'),
-            'emails' => Words::of('filament/pages/email-inbox'),
-            'record_emails' => Words::of('filament/pages/record-emails'),
-            'access_requests' => Words::of('filament/pages/email-access-requests.actions'),
+            ...$this->emails->words(),
             'mailbox' => Words::of('filament/pages/email-accounts.not_connected.record'),
             'composer' => Words::of('filament/emails/composer.actions'),
             'meeting' => Words::of('filament/resources/meeting'),

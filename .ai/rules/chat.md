@@ -120,8 +120,8 @@ pages move too. Behaviour has one home, so a change is made once and both drawin
 - `/chat/proposals` keeps nothing between two clicks: `ProposalDockState` goes to the browser and comes back, so
   every id in it is read through the member's own proposals. `tests/Feature/Chat/ProposalDockTest.php` sends a
   stranger's id in every place of the state and fails when one gets through.
-- The Livewire side panel and the all-chats panel do not mount on a React page (`ChatServiceProvider::onFilamentPages()`).
-  Two mounted chats answer the same shortcut and the same events.
+- The Livewire side panel and the all-chats panel do not mount on a React page, because its document runs no panel
+  render hook. Two mounted chats answer the same shortcut and the same events.
 
 ## The dock lists every write; the footer decides exactly what is listed
 Since 2026-11 (user-directed redesign, spec `docs/superpowers/specs/2026-11-06-rela-approvals-redesign-design.md`)

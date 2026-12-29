@@ -8,6 +8,7 @@ use App\Contracts\Billing;
 use App\Contracts\Entitlements;
 use App\Data\BillingNotice;
 use App\Data\SubscriptionEnding;
+use App\Data\UpgradeOffer;
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
 use App\Features\Billing as BillingFeature;
@@ -32,6 +33,7 @@ final readonly class StripeBilling implements Billing
         private Entitlements $entitlements,
         private InactiveTrialWorkspacesQuery $inactive,
         private SidebarBillingState $sidebar,
+        private UpgradeOffers $offers,
     ) {}
 
     public function url(Workspace $workspace): ?string
@@ -54,6 +56,11 @@ final readonly class StripeBilling implements Billing
             url: $state['urgent'] ? $this->url($workspace) : null,
             modal: $state['urgent'] ? null : UpgradeModal::MODAL_ID,
         );
+    }
+
+    public function upgradeOffer(User $user, Workspace $workspace): ?UpgradeOffer
+    {
+        return $this->offers->for($user, $workspace);
     }
 
     public function sellsCredits(Workspace $workspace): bool

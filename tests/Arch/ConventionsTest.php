@@ -1837,7 +1837,7 @@ it('draws every chat block and bubble from the chat classes', function (): void 
 it('asks what a phone is with one query', function (): void {
     $root = dirname(__DIR__, 2);
     $phone = '(width < 40rem), (width < 64rem) and (height < 30rem)';
-    $owners = ['resources/js/filament/resizable-columns.js', 'packages/Chat/resources/views/filament/pages/chat-conversation.blade.php'];
+    $owners = ['resources/js/filament/phone-screen.js', 'packages/Chat/resources/views/filament/pages/chat-conversation.blade.php'];
 
     expect(file_get_contents($root.'/vite.config.js'))->toContain("const side = '((width < 64rem) and (height < 30rem))'");
 

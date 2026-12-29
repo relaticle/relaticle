@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Plan;
 use App\Features\Billing as BillingFeature;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\CompanyResource;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Facades\Filament;
@@ -13,11 +14,13 @@ use Illuminate\Support\Facades\Exceptions;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Billing\Actions\CreateSubscriptionCheckout;
 use Relaticle\Cloud\Billing\Filament\Billing;
+use Relaticle\Cloud\Billing\Http\Controllers\SubscriptionCheckoutController;
 use Relaticle\Cloud\Billing\Livewire\Concerns\StartsSubscriptionCheckout;
 use Relaticle\Cloud\Billing\Livewire\UpgradeModal;
+use Relaticle\Cloud\Billing\UpgradeOffers;
 use Tests\Helpers\StripeRecorder;
 
-mutates(UpgradeModal::class, StartsSubscriptionCheckout::class);
+mutates(SubscriptionCheckoutController::class, UpgradeOffers::class, UpgradeModal::class, StartsSubscriptionCheckout::class);
 
 beforeEach(function (): void {
     config()->set('cashier.secret', 'sk_test_fake');
@@ -257,4 +260,25 @@ it('keeps the component name pages and open browsers already know it by', functi
     expect(app('livewire.factory')->resolveComponentClass('app.billing.upgrade-modal'))->toBe(UpgradeModal::class)
         ->and(app('livewire.factory')->resolveComponentName(UpgradeModal::class))->toBe('app.billing.upgrade-modal')
         ->and(UpgradeModal::MODAL_ID)->toBe('upgrade-plan');
+});
+
+it('sells the plans on a React page to the owner and sends the choice to checkout', function (): void {
+    withHostedBilling();
+    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    $recorder = StripeRecorder::install();
+    $offer = fn (): mixed => $this->get(CompanyResource::getUrl(panel: 'app', tenant: $this->workspace))->assertOk()->inertiaProps('frame.upgrade');
+
+    expect(array_column($offer()['plans'], 'name'))->toBe(['pro', 'scale']);
+    $this->postJson($offer()['url'], ['plan' => 'scale', 'interval' => 'monthly'])->assertExactJson(['url' => 'https://checkout.stripe.com/c/pay/cs_test_fake']);
+    expect($recorder->paramsFor('/checkout/sessions')['line_items'][0]['price'])->toBe('price_scale_monthly_test');
+
+    Exceptions::fake();
+    $this->postJson($offer()['url'], ['plan' => 'platinum', 'interval' => 'monthly'])->assertJsonPath('notice.status', 'danger')->assertJsonMissingPath('url');
+
+    $checkout = $offer()['url'];
+    $admin = User::factory()->create();
+    $this->workspace->users()->attach($admin, ['role' => 'admin']);
+    $this->actingAs($admin);
+    expect($offer())->toBeNull();
+    $this->postJson($checkout, ['plan' => 'pro', 'interval' => 'yearly'])->assertForbidden();
 });

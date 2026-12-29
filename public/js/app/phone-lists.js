@@ -86,7 +86,7 @@ document.addEventListener('alpine:init', () => {
 document.addEventListener('click', (event) => {
     const address = window.phoneScreen.matches && event.target.closest('.fi-record-page a[href^="mailto:"]')
 
-    if (!address || !document.querySelector('.fi-record-rail-quick-actions button:is([wire\\:click*="composer:open"], [data-composes])')) {
+    if (!address || !document.querySelector('.fi-record-rail-quick-actions button[wire\\:click*="composer:open"]')) {
         return
     }
 
@@ -96,7 +96,7 @@ document.addEventListener('click', (event) => {
 })
 
 // A record's tabs run past the edge of a phone, and stay under the top bar while a long tab scrolls by.
-window.showOpenTab = () => {
+const showOpenTab = () => {
     const tab = window.phoneScreen.matches && document.querySelector('.fi-record-page .fi-record-pane .fi-tabs-item.fi-active')
 
     if (!tab) {
@@ -123,6 +123,6 @@ window.showOpenTab = () => {
 
 document.addEventListener('livewire:navigated', () => {
     delete listPage.dataset.openTab
-    window.showOpenTab()
+    showOpenTab()
 })
-document.addEventListener('livewire:init', () => window.Livewire.hook('morphed', window.showOpenTab))
+document.addEventListener('livewire:init', () => window.Livewire.hook('morphed', showOpenTab))

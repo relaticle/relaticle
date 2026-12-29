@@ -1,4 +1,4 @@
-import { Check, Clipboard, Clock, Sparkles, X } from 'lucide-react';
+import { Check, Clipboard, Clock, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
+import { CornerClose } from '../Dialog';
 import type { Summary } from './types';
 
 const COPIED_FOR = 2000;
@@ -47,9 +48,7 @@ export function SummaryDialog({ url, onClose }: { url: string; onClose: () => vo
                         <Sparkles className="size-4 text-muted-foreground" />
                         {t(`${words}.modal_heading`)}
                     </DialogTitle>
-                    <DialogClose render={<Button variant="ghost" size="icon-sm" tabIndex={-1} aria-label={t('ui.close')} className="absolute top-2 right-2 text-muted-foreground max-sm:size-11" />}>
-                        <X />
-                    </DialogClose>
+                    <CornerClose />
                 </DialogHeader>
                 <div className="flex flex-col gap-3 overflow-y-auto" aria-live="polite">
                     {summary === null && (

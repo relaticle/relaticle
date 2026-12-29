@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Livewire\App\Workspaces\Concerns;
 
 use App\Enums\WorkspaceRole;
-use App\Models\WorkspaceInvitation;
+use App\Rules\InvitableEmails;
+use App\Support\EmailAddress;
 use App\Support\Workspaces\RoleOptions;
-use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -40,19 +40,7 @@ trait InvitesWorkspaceMembers
                     ->rows(3)
                     ->autofocus()
                     ->required()
-                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                        $emails = $this->parseEmails(is_string($value) ? $value : '');
-
-                        if ($emails === []) {
-                            $fail(__('workspaces.validation.no_valid_emails'));
-
-                            return;
-                        }
-
-                        if (count($emails) > WorkspaceInvitation::MAX_INVITES_PER_SUBMISSION) {
-                            $fail(__('workspaces.validation.too_many_invites', ['max' => WorkspaceInvitation::MAX_INVITES_PER_SUBMISSION]));
-                        }
-                    }),
+                    ->rule(new InvitableEmails),
                 Select::make('role')
                     ->label(__('workspaces.form.invite_as.label'))
                     ->options(fn (): array => RoleOptions::assignable($this->authUser(), $this->workspace))
@@ -67,7 +55,7 @@ trait InvitesWorkspaceMembers
             ])
             ->action(function (array $data): void {
                 $this->sendInvitations(
-                    $this->parseEmails((string) $data['emails']),
+                    EmailAddress::listIn((string) $data['emails']),
                     (string) $data['role'],
                 );
             });

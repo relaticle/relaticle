@@ -4,9 +4,23 @@ import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { useStrings } from '../lib/strings';
 
+declare global {
+    interface Window {
+        sheetUnder: (target: Element) => { sheet: HTMLElement; close: () => void } | null;
+    }
+}
+
+const open = new Map<HTMLElement, () => void>();
+
+window.sheetUnder = (target) => {
+    const [sheet, close] = [...open].findLast(([shown]) => shown.contains(target)) ?? [];
+
+    return sheet && close ? { sheet, close } : null;
+};
+
 type Props = { title: string; onClose: () => void; onBack?: () => void; className?: string };
 
-// The top of a bottom sheet on a phone. A finger that drags the sheet down closes it, which sheet-backdrop.js tells with an event.
+// The top of a bottom sheet on a phone. A finger that drags the sheet down closes it, see sheet-drag.js.
 export function SheetBar({ title, onClose, onBack, className }: Props) {
     const t = useStrings();
     const bar = useRef<HTMLDivElement>(null);
@@ -21,12 +35,12 @@ export function SheetBar({ title, onClose, onBack, className }: Props) {
             return;
         }
 
-        const closed = () => close.current();
-
         sheet.dataset.reactSheet = '';
-        sheet.addEventListener('sheet-close', closed);
+        open.set(sheet, () => close.current());
 
-        return () => sheet.removeEventListener('sheet-close', closed);
+        return () => {
+            open.delete(sheet);
+        };
     }, []);
 
     return (

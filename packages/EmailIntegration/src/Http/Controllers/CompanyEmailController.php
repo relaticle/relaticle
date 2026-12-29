@@ -13,7 +13,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
-use Relaticle\EmailIntegration\Actions\MarkEmailAsReadAction;
 use Relaticle\EmailIntegration\Enums\EmailProvider;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -54,23 +53,6 @@ final readonly class CompanyEmailController
         ]);
     }
 
-    public function show(#[RouteParameter('company')] string $company, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, MarkEmailAsReadAction $markAsRead): JsonResponse
-    {
-        Gate::authorize('viewAny', Email::class);
-        $found = $this->emails->find($user, $this->table->company($company), $email);
-        abort_unless($found instanceof Email, 404);
-        Gate::authorize('viewBody', $found);
-        $markAsRead->execute($found->id, $user);
-        $canShare = $user->can('share', $found);
-
-        return response()->json([
-            ...$this->presenter->detail($user, $found),
-            'canShare' => $canShare,
-            'sharingBlocked' => $canShare && $found->isSharingBlocked() ? __('filament/pages/record-emails.notifications.sharing_unavailable.title') : null,
-            'requests' => $canShare ? $this->requests($found) : null,
-        ]);
-    }
-
     /**
      * @return array<string, mixed>
      */
@@ -86,33 +68,6 @@ final readonly class CompanyEmailController
                 ...$this->presenter->accessForm($user, $email),
                 'request' => $request instanceof EmailAccessRequest ? ['id' => $request->id, 'level' => $request->accessLabel(), 'question' => $request->withdrawalQuestion($user)] : null,
             ] : null,
-        ];
-    }
-
-    /**
-     * @return array{heading: string, items: list<array<string, mixed>>}|null
-     */
-    private function requests(Email $email): ?array
-    {
-        $words = 'filament/notifications/email-access-requested';
-        $requests = $email->accessRequests()->with('requester')->open()->get();
-
-        return $requests->isEmpty() ? null : [
-            'heading' => trans_choice('filament/pages/email-inbox.pending_access.heading', $requests->count(), ['count' => $requests->count()]),
-            'items' => array_values($requests->map(static function (EmailAccessRequest $request) use ($words): array {
-                $name = $request->requester->name ?? __('filament/pages/email-inbox.pending_access.unknown_user');
-
-                return [
-                    'id' => $request->id,
-                    'name' => $name,
-                    'level' => $request->accessLabel(),
-                    'canShare' => $request->requester instanceof User,
-                    'share' => __($words.($request->requiresReview() ? '.share_email' : '.share')),
-                    'shareWith' => __("{$words}.share_{$request->tier_requested}", ['name' => $name]),
-                    'denyFrom' => __("{$words}.deny_request", ['name' => $name]),
-                    'question' => __('filament/pages/email-access-requests.actions.deny.modal_description', ['name' => $name]),
-                ];
-            })->all()),
         ];
     }
 

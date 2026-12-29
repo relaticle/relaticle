@@ -71,9 +71,7 @@ export function Dialog({ heading, description, submit, cancel, tone = 'primary',
                 <DialogHeader className="pr-8">
                     <DialogTitle>{heading}</DialogTitle>
                     {description && <DialogDescription>{description}</DialogDescription>}
-                    <DialogClose render={<Button variant="ghost" size="icon-sm" tabIndex={-1} aria-label={t('ui.close')} className="absolute top-2 right-2 text-muted-foreground max-sm:size-11" />}>
-                        <X />
-                    </DialogClose>
+                    <CornerClose />
                 </DialogHeader>
                 <form ref={form} id={id} className="-mx-4 flex flex-col gap-4 overflow-y-auto px-4 py-1" onSubmit={save}>
                     {children}
@@ -85,6 +83,16 @@ export function Dialog({ heading, description, submit, cancel, tone = 'primary',
                 </DialogFooter>
             </DialogContent>
         </DialogRoot>
+    );
+}
+
+export function CornerClose() {
+    const t = useStrings();
+
+    return (
+        <DialogClose render={<Button variant="ghost" size="icon-sm" tabIndex={-1} aria-label={t('ui.close')} className="absolute top-2 right-2 text-muted-foreground max-sm:size-11" />}>
+            <X />
+        </DialogClose>
     );
 }
 

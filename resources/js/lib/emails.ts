@@ -1,9 +1,10 @@
 export type ReplyMode = 'reply' | 'reply_all' | 'forward';
 
 export const REQUESTS_CHANGED = 'inbox-requests:changed';
+export const NOTIFICATIONS_CHANGED = 'databaseNotificationsSent';
 
 // The bell counts the open requests as well.
 export const tellRequestsChanged = () => {
-    window.Livewire?.dispatch(REQUESTS_CHANGED);
-    window.Livewire?.dispatch('databaseNotificationsSent');
+    window.dispatchEvent(new CustomEvent(REQUESTS_CHANGED));
+    window.dispatchEvent(new CustomEvent(NOTIFICATIONS_CHANGED));
 };

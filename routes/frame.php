@@ -7,10 +7,15 @@ use App\Http\Controllers\ChatListController;
 use App\Http\Controllers\ChatPanelController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\FavoriteFolderController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InboxNotificationController;
 use App\Http\Controllers\InboxRequestController;
+use App\Http\Controllers\PendingInvitationController;
+use App\Http\Controllers\SampleDataController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\WorkspaceDeletionController;
+use App\Http\Controllers\WorkspaceInvitationController;
 use Filament\Panel;
 use Illuminate\Support\Facades\Route;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
@@ -23,6 +28,12 @@ use Relaticle\EmailIntegration\Http\Controllers\ComposerSendController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerSignatureController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerTemplateController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerTemplateTextController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailSharingController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailSummaryController;
+use Relaticle\EmailIntegration\Http\Controllers\InboxEmailController;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxImportRetryController;
 
 /** @var Panel $panel */
 Route::prefix('frame')->name('frame.')->middleware(array_filter([
@@ -42,6 +53,25 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
     Route::put('inbox/{notification}', [InboxNotificationController::class, 'update'])->whereUuid('notification')->name('inbox.notifications.update');
     Route::delete('inbox/{notification}', [InboxNotificationController::class, 'destroy'])->whereUuid('notification')->name('inbox.notifications.destroy');
     Route::put('requests/{kind}/{inboxRequest}', [InboxRequestController::class, 'update'])->name('inbox.requests.update');
+
+    Route::delete('guide', [GuideController::class, 'destroy'])->name('guide.destroy');
+    Route::delete('sample-data', [SampleDataController::class, 'destroy'])->name('sample-data.destroy');
+    Route::get('invitations/create', [WorkspaceInvitationController::class, 'create'])->name('invitations.create');
+    Route::post('invitations', [WorkspaceInvitationController::class, 'store'])->name('invitations.store');
+    Route::put('pending-invitations/{invitation}', [PendingInvitationController::class, 'update'])->name('pending-invitations.update');
+    Route::delete('pending-invitations/{invitation}', [PendingInvitationController::class, 'destroy'])->name('pending-invitations.destroy');
+    Route::delete('deletion', [WorkspaceDeletionController::class, 'destroy'])->name('deletion.destroy');
+
+    Route::middleware(EnsureFeaturesAreActive::using(EmailIntegration::class))->group(function (): void {
+        Route::get('inbox-emails/{about}/{id}', [InboxEmailController::class, 'show'])->name('inbox-emails.show')->whereIn('about', ['email', 'request', 'access']);
+        Route::post('mailboxes/{account}/retry', [MailboxImportRetryController::class, 'store'])->name('mailboxes.retry');
+        Route::get('emails/{email}', [EmailController::class, 'show'])->name('emails.show');
+        Route::get('emails/{email}/sharing', [EmailSharingController::class, 'edit'])->name('emails.sharing.edit');
+        Route::put('emails/{email}/sharing', [EmailSharingController::class, 'update'])->name('emails.sharing.update');
+        Route::post('emails/{email}/summary', [EmailSummaryController::class, 'store'])->name('emails.summary');
+        Route::post('emails/{email}/requests', [EmailAccessRequestController::class, 'store'])->name('emails.requests.store');
+        Route::put('emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'update'])->name('emails.requests.update');
+    });
 
     Route::prefix('composer')->name('composer.')->middleware(EnsureFeaturesAreActive::using(EmailIntegration::class))->group(function (): void {
         Route::get('/', [ComposerController::class, 'show'])->name('show');

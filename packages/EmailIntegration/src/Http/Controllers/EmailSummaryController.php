@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
 use App\Models\User;
-use App\Services\Companies\CompaniesTable;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\Client\RequestException;
@@ -13,17 +12,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Ai\Exceptions\AiException;
 use Relaticle\EmailIntegration\Models\AiSummary;
-use Relaticle\EmailIntegration\Models\Email;
-use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;
+use Relaticle\EmailIntegration\Services\EmailFinder;
 use Relaticle\EmailIntegration\Services\EmailThreadSummaryService;
 
-final readonly class CompanyEmailSummaryController
+final readonly class EmailSummaryController
 {
-    public function store(#[RouteParameter('company')] string $company, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, CompaniesTable $table, RecordEmailsQuery $emails, EmailThreadSummaryService $summaries): JsonResponse
+    public function store(#[RouteParameter('company')] ?string $company, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, EmailFinder $emails, EmailThreadSummaryService $summaries): JsonResponse
     {
-        Gate::authorize('viewAny', Email::class);
-        $found = $emails->find($user, $table->company($company), $email);
-        abort_unless($found instanceof Email, 404);
+        $found = $emails->find($user, $company, $email);
         Gate::authorize('viewBody', $found);
         $words = 'filament/pages/record-emails.actions.summarize_thread';
 

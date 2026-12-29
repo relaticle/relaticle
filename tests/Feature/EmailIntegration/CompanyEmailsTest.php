@@ -8,15 +8,19 @@ use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Exceptions\AiException;
 use Relaticle\EmailIntegration\Agents\ThreadSummarizer;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyEmailAccessRequestController;
 use Relaticle\EmailIntegration\Http\Controllers\CompanyEmailController;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyEmailSharingController;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyEmailSummaryController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailSharingController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailSummaryController;
+use Relaticle\EmailIntegration\Http\Controllers\InboxEmailController;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxImportRetryController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
@@ -28,9 +32,10 @@ use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRequestedNotification;
 use Relaticle\EmailIntegration\Notifications\EmailSharedNotification;
 use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;
+use Relaticle\EmailIntegration\Services\EmailFinder;
 use Relaticle\EmailIntegration\Services\EmailPresenter;
 
-mutates(CompanyEmailController::class, CompanyEmailSharingController::class, CompanyEmailSummaryController::class, CompanyEmailAccessRequestController::class, EmailPresenter::class, RecordEmailsQuery::class);
+mutates(EmailController::class, EmailFinder::class, InboxEmailController::class, MailboxImportRetryController::class, CompanyEmailController::class, EmailSharingController::class, EmailSummaryController::class, EmailAccessRequestController::class, EmailPresenter::class, RecordEmailsQuery::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-10 10:00:00');
@@ -229,4 +234,44 @@ it('says why the emails of a company are hidden', function (): void {
         ->assertJsonPath('connect', null)
         ->assertJsonCount(0, 'data');
     $this->getJson("{$this->url}/{$email->getKey()}")->assertNotFound();
+});
+
+it('opens an email from the Inbox only for a member who may read it', function (): void {
+    $email = ($this->email)(['privacy_tier' => EmailPrivacyTier::SUBJECT]);
+    $foreign = Email::factory()->full()->create();
+    $frame = Str::before($this->page, '/companies').'/frame';
+
+    $this->getJson("{$frame}/inbox-emails/email/{$email->getKey()}")->assertJsonPath('id', $email->getKey());
+    $this->getJson("{$frame}/emails/{$email->getKey()}")->assertJsonPath('subject', 'Data processing terms')->assertJsonPath('canShare', true);
+    $this->getJson("{$frame}/inbox-emails/email/{$foreign->getKey()}")->assertJsonPath('notice.status', 'warning');
+    $this->getJson("{$frame}/emails/{$foreign->getKey()}")->assertNotFound();
+
+    $this->actingAs($this->teammate);
+    $this->getJson("{$frame}/inbox-emails/email/{$email->getKey()}")->assertJsonPath('notice.status', 'warning');
+    $this->getJson("{$frame}/emails/{$email->getKey()}")->assertForbidden();
+});
+
+it('reviews one request from the Inbox and offers the form to a member who has not asked yet', function (): void {
+    $email = ($this->email)(['privacy_tier' => EmailPrivacyTier::SUBJECT]);
+    $frame = Str::before($this->page, '/companies').'/frame';
+    $form = "{$frame}/inbox-emails/access/{$email->getKey()}";
+    $this->actingAs($this->teammate)->getJson($form)->assertJsonPath('form.levels.0.value', 'full');
+
+    $asked = EmailAccessRequest::factory()->create(['email_id' => $email->getKey(), 'owner_id' => $this->owner->getKey(), 'requester_id' => $this->teammate->getKey()]);
+    EmailAccessRequest::factory()->create(['email_id' => $email->getKey(), 'owner_id' => $this->owner->getKey()]);
+    $this->getJson($form)->assertJsonPath('notice.status', 'warning');
+    $this->getJson("{$frame}/inbox-emails/request/{$asked->getKey()}")->assertJsonPath('notice.status', 'warning');
+
+    $this->actingAs($this->owner);
+    $this->getJson("{$frame}/inbox-emails/request/{$asked->getKey()}")->assertJsonPath('request', $asked->getKey());
+    $this->getJson("{$frame}/emails/{$email->getKey()}?request={$asked->getKey()}")->assertJsonCount(1, 'requests.items')->assertJsonPath('requests.items.0.id', $asked->getKey());
+    $this->putJson("{$frame}/emails/{$email->getKey()}/requests/{$asked->getKey()}", ['decision' => 'approved'])->assertJsonPath('status', 'success');
+    $this->getJson("{$frame}/inbox-emails/request/{$asked->getKey()}")->assertJsonPath('notice.status', 'warning');
+});
+
+it('retries the import of a mailbox only for its owner', function (): void {
+    $retry = Str::before($this->page, '/companies')."/frame/mailboxes/{$this->account->getKey()}/retry";
+
+    $this->postJson($retry, ['batchId' => 'gone'])->assertOk()->assertJsonPath('status', 'danger');
+    $this->actingAs($this->teammate)->postJson($retry, ['batchId' => 'gone'])->assertNotFound();
 });

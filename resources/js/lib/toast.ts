@@ -1,13 +1,12 @@
 import { toast, type ToastLink } from '@/components/ui/toast';
 import { Refused } from './http';
 
-export type Toast = { status: 'success' | 'warning' | 'danger'; title: string; body?: string | null; action?: { label: string; run: () => void }; links?: ToastLink[]; time?: number };
+export type Toast = { status: 'success' | 'warning' | 'danger' | 'info'; title: string; body?: string | null; action?: { label: string; run: () => void }; links?: ToastLink[]; time?: number };
 
 declare global {
     interface Window {
         // What to say when a request fails, by its status. Filament leaves it empty while the app shows its errors.
         filamentErrorNotifications?: Record<string, { title: string; body: string }>;
-        Livewire?: { find<Component>(id: string): Component | undefined; dispatch(event: string, detail?: object): void; dispatchTo(component: string, event: string, detail?: object): void };
     }
 }
 

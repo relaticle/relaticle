@@ -86,7 +86,7 @@ export function RelatedTable({ company, tab, info }: Props) {
                             {t('ui.select_all', { count: rows.total })}
                         </Button>
                     )}
-                    <Button variant="link" size="sm" tabIndex={0} className="px-0 text-muted-foreground" onClick={selection.clear}>
+                    <Button variant="link" size="sm" tabIndex={0} className="px-0 text-muted-foreground dark:text-muted-foreground" onClick={selection.clear}>
                         {t('ui.deselect_all')}
                     </Button>
                     <span className="flex-1" />

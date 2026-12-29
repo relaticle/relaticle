@@ -6,11 +6,13 @@ namespace App\Services\Frame;
 
 use App\Contracts\Billing;
 use App\Enums\PhoneTab;
+use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Filament\Resources\CompanyResource;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\IconPath;
+use App\Support\Impersonation\Impersonator;
 use App\Support\PlainText;
 use App\Support\Words;
 use Filament\Actions\Action;
@@ -36,6 +38,9 @@ final readonly class PageFrame
         private SidebarChats $chats,
         private ChatContextService $chatContext,
         private ComposerClient $composer,
+        private SidebarGuide $guide,
+        private InvitationCard $invitation,
+        private Impersonator $impersonator,
     ) {}
 
     /**
@@ -56,11 +61,17 @@ final readonly class PageFrame
                 'companiesUrl' => CompanyResource::getUrl(),
                 'canInvite' => $user->can('manageMembers', $workspace),
                 'billing' => $this->billing->sidebarNotice($user, $workspace),
+                'upgrade' => $this->billing->upgradeOffer($user, $workspace),
+                'deletion' => $this->deletion($user, $workspace),
+                'impersonated' => $this->impersonator->active($request) ? ['text' => __('filament/panel.impersonation.banner', ['name' => $user->name, 'email' => $user->email]), 'stopUrl' => route('impersonation.stop')] : null,
+                'timezoneUrl' => $user->timezone === null ? route('filament.app.timezone.sync') : null,
                 'hasEmail' => Feature::active(EmailIntegration::class),
                 'strings' => $this->words(),
             ],
             'favorites' => fn (): array => $this->favorites->tree($user, $workspace),
             'chats' => fn (): array => $this->chats->recent($user),
+            'guide' => fn (): ?array => $this->guide->for($user, $workspace),
+            'invitation' => fn (): ?array => $this->invitation->for($user),
             'chatRecord' => fn (): array => $this->chatRecord($request->fullUrl()),
         ];
     }
@@ -75,6 +86,17 @@ final readonly class PageFrame
         ['record_type' => $type, 'record_id' => $id, 'record_name' => $label] = $this->chatContext->getContextForUrl($url);
 
         return ['type' => $type, 'id' => $id, 'label' => $label];
+    }
+
+    /**
+     * @return array{text: string, canCancel: bool}|null
+     */
+    private function deletion(User $user, Workspace $workspace): ?array
+    {
+        return $workspace->isScheduledForDeletion() ? [
+            'text' => __('workspaces.deletion_banner.message', ['date' => $workspace->scheduled_deletion_at?->isoFormat('LL')]),
+            'canCancel' => $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::WorkspaceManage),
+        ] : null;
     }
 
     /**
@@ -216,6 +238,10 @@ final readonly class PageFrame
             ]),
             'chats' => $this->chatWords(),
             'composer' => $this->composer->words(),
+            'guide' => Words::of('filament/pages/dashboard.activation'),
+            'invitation' => ['joining_as' => __('workspaces.invitation.joining_as'), 'decline' => __('workspaces.pending_for_user.decline')],
+            'deletion' => ['cancel' => __('workspaces.actions.cancel_deletion'), ...Words::of('workspaces.modals.cancel_deletion')],
+            'impersonation' => Words::of('filament/panel.impersonation'),
         ];
     }
 

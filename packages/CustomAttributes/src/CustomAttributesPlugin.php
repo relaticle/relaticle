@@ -42,8 +42,7 @@ final class CustomAttributesPlugin implements Plugin
                 $this->getManagementPage(),
             ])
             ->tenantMiddleware([SetTenantContextMiddleware::class], true)
-            // Only a Livewire page has scopes. A page drawn another way brings its own menu.
-            ->renderHook(PanelsRenderHook::BODY_END, static fn (array $scopes): string => $scopes === [] ? '' : Blade::render("@livewire('custom-attributes-value-menu')"));
+            ->renderHook(PanelsRenderHook::BODY_END, static fn (): string => Blade::render("@livewire('custom-attributes-value-menu')"));
     }
 
     public function boot(Panel $panel): void

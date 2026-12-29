@@ -36,7 +36,7 @@ final readonly class MergedActivityRenderer implements DescribesActivity
     {
         $summary = ActivityLogSummary::from($entry);
         $rows = $this->rows($entry, $summary);
-        $isChange = $summary->operation === ActivityLogOperation::Updated || ($summary->operation === null && $rows !== []);
+        $isChange = $summary->operation === ActivityLogOperation::Updated || (! $summary->operation instanceof ActivityLogOperation && $rows !== []);
         $importFile = $entry->properties['import_file'] ?? null;
         $source = Activity::sourceFrom($entry->properties);
 

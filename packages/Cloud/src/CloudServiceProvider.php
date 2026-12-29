@@ -343,6 +343,9 @@ final class CloudServiceProvider extends ServiceProvider
             $panel
                 ->pages([BillingPage::class])
                 ->bootUsing(static fn (Panel $panel): Panel => $panel->viteTheme(self::APP_THEME))
+                ->authenticatedTenantRoutes(static function (Panel $panel): void {
+                    require __DIR__.'/../routes/panel.php';
+                })
                 ->renderHook(PanelsRenderHook::BODY_END, static fn (): string => resolve(BillingPanelHooks::class)->upgradeModal())
                 ->renderHook(AppPanelProvider::SIDEBAR_FOOTER_ACTIONS, static fn (): string => resolve(BillingPanelHooks::class)->sidebarBilling());
         });

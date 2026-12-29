@@ -24,7 +24,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Js;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Events\AgentFailed;
@@ -50,8 +49,6 @@ use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Settings\ChatSettings;
 use Relaticle\Chat\Storage\SupersededAwareConversationStore;
 use Relaticle\Chat\Support\AgentRunTelemetry;
-use Relaticle\Chat\Support\AttributeIcon;
-use Relaticle\Chat\Support\RecordChipRenderer;
 
 final class ChatServiceProvider extends ServiceProvider
 {
@@ -201,27 +198,11 @@ final class ChatServiceProvider extends ServiceProvider
         }
     }
 
-    /**
-     * Hands the client half of the chip renderer the same icon set the server
-     * half uses. Without this the path data would live twice, once in PHP and
-     * once in chat.js, and a new record type could chip on reload while a
-     * streamed reply showed a plain link.
-     */
-    private function recordChipIconScript(): string
-    {
-        return sprintf(
-            '<script>window.RECORD_CHIP_ICONS = %s; window.PROPOSAL_ICONS = %s; window.ATTRIBUTE_ICONS = %s;</script>',
-            Js::from(RecordChipRenderer::chipIcons())->toHtml(),
-            Js::from(RecordChipRenderer::icons())->toHtml(),
-            Js::from(AttributeIcon::paths())->toHtml(),
-        );
-    }
-
     private function registerRenderHooks(): void
     {
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,
-            $this->inAppPanel(fn (): string => $this->recordChipIconScript()
+            $this->inAppPanel(fn (): string => view('chat::filament.app.record-chip-icons')->render()
                 .Blade::render("@vite(['packages/Chat/resources/js/chat.js'])")),
         );
 
@@ -255,12 +236,12 @@ final class ChatServiceProvider extends ServiceProvider
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::BODY_END,
-            $this->onFilamentPages(fn (): View|Factory => view('chat::filament.app.chat-side-panel-hook')),
+            $this->inAppPanel(fn (): View|Factory => view('chat::filament.app.chat-side-panel-hook')),
         );
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::BODY_END,
-            $this->onFilamentPages(fn (): View|Factory => view('chat::filament.app.chat-all-chats-panel-hook')),
+            $this->inAppPanel(fn (): View|Factory => view('chat::filament.app.chat-all-chats-panel-hook')),
         );
     }
 
@@ -271,16 +252,5 @@ final class ChatServiceProvider extends ServiceProvider
     private function inAppPanel(Closure $render): Closure
     {
         return fn (): View|Factory|string => Filament::getCurrentPanel()?->getId() === 'app' ? $render() : '';
-    }
-
-    /**
-     * A React page draws its own chat, and it is the only page that comes without scopes.
-     *
-     * @param  Closure(): (View|Factory|string)  $render
-     * @return Closure(array<string>): (View|Factory|string)
-     */
-    private function onFilamentPages(Closure $render): Closure
-    {
-        return fn (array $scopes): View|Factory|string => $scopes === [] ? '' : $this->inAppPanel($render)();
     }
 }

@@ -6,12 +6,6 @@ const CLOSED_GROUPS = 'filament:sidebar:collapsed_groups';
 
 type State = { isWide: boolean; isOpen: boolean; closedGroups: string[] };
 
-declare global {
-    interface Window {
-        Alpine?: { store(name: 'sidebar'): { isOpen: boolean; isOpenDesktop: boolean } | undefined };
-    }
-}
-
 const read = <Value>(key: string, fallback: Value): Value => {
     try {
         return (JSON.parse(localStorage.getItem(key) ?? 'null') as Value | null) ?? fallback;
@@ -39,20 +33,13 @@ const change = (next: Partial<State>) => {
 
 wide.addEventListener('change', () => change({ isWide: wide.matches, isOpen: opened() }));
 
-// The Livewire pages keep the same choice, and the list of all chats stands beside the sidebar.
+// The Livewire pages keep the same choice, under the same names.
 export const setSidebarOpen = (isOpen: boolean) => {
-    const livewire = window.Alpine?.store('sidebar');
-
     change({ isOpen });
     write(OPEN, isOpen);
 
     if (state.isWide) {
         write(OPEN_ON_DESKTOP, isOpen);
-    }
-
-    if (livewire) {
-        livewire.isOpen = isOpen;
-        livewire.isOpenDesktop = state.isWide ? isOpen : livewire.isOpenDesktop;
     }
 };
 

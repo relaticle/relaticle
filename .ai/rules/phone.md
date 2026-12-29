@@ -45,6 +45,8 @@ A new screen is finished when it works in that design too.
 | Boards as a list of stages | `HasPhoneBoard`, `phone-board.css` |
 | Record pages | `HasPhoneRecord`, `phone-record.css` |
 | Forms and field pickers | `phone-forms.css`, `sheet-backdrop.js`, `phone-dates.js` |
+| What a phone is, for scripts | `phone-screen.js` |
+| Dragging a sheet or a dialog closed | `sheet-drag.js` |
 | The on-screen keyboard | `phone-typing.js` |
 
 Extend the owner. A second row style, sheet or top bar for one screen is the drift this table prevents,
@@ -70,6 +72,9 @@ and no test reads for it, so a reviewer does.
 - A picker with its own panel carries `data-sheet="<the Alpine method that closes it>"`, and
   `data-sheet-search` and `data-sheet-list` on its search box and list. `sheet-backdrop.js` then adds the
   Back button, the drag and the tap outside
+- `sheet-drag.js` runs on Livewire and React pages. Each kind of page tells it what lies under the finger
+  with `window.sheetUnder`: `sheet-backdrop.js` for Livewire, `SheetBar.tsx` for React. A page without
+  that function throws on the first touch
 - What is fixed to the bottom of the screen reads `--keyboard-height` and `--visible-top`. A `100dvh` box
   does not shrink for the iOS keyboard, so without them the button hides behind it
 - A field focuses itself on load only where `window.avoidsSearchFocus()` is false. On a phone the keyboard

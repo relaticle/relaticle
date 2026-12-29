@@ -5,33 +5,48 @@ declare(strict_types=1);
 use App\Actions\Notifications\DecideInboxRequest;
 use App\Actions\Notifications\MarkAllNotificationsRead;
 use App\Actions\Notifications\MarkNotificationRead;
+use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\CompanyResource;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\FavoriteFolderController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InboxNotificationController;
 use App\Http\Controllers\InboxRequestController;
+use App\Http\Controllers\PendingInvitationController;
+use App\Http\Controllers\SampleDataController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\WorkspaceDeletionController;
+use App\Http\Controllers\WorkspaceInvitationController;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\Notification;
+use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
 use App\Services\Frame\InboxPanel;
+use App\Services\Frame\InvitationCard;
 use App\Services\Frame\PageFrame;
 use App\Services\Frame\SidebarChats;
 use App\Services\Frame\SidebarFavorites;
+use App\Services\Frame\SidebarGuide;
+use App\Services\Frame\WaitingNotices;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification as FilamentNotification;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 
-mutates(DecideInboxRequest::class, MarkAllNotificationsRead::class, MarkNotificationRead::class, FavoriteController::class, FavoriteFolderController::class, InboxController::class, InboxNotificationController::class, InboxRequestController::class, SearchController::class, InboxPanel::class, PageFrame::class, SidebarChats::class, SidebarFavorites::class);
+mutates(GuideController::class, InvitationCard::class, PendingInvitationController::class, SampleDataController::class, SidebarGuide::class, WaitingNotices::class, WorkspaceDeletionController::class, WorkspaceInvitationController::class, DecideInboxRequest::class, MarkAllNotificationsRead::class, MarkNotificationRead::class, FavoriteController::class, FavoriteFolderController::class, InboxController::class, InboxNotificationController::class, InboxRequestController::class, SearchController::class, InboxPanel::class, PageFrame::class, SidebarChats::class, SidebarFavorites::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -76,6 +91,9 @@ function callFrameRoutes(string $frame): array
     return array_map(static fn (array $route): TestResponse => test()->call($route[0], "{$frame}/{$route[1]}"), [
         ['POST', 'folders'], ['PUT', 'folders/x'], ['DELETE', 'folders/x'], ['PUT', 'favorites/x'], ['DELETE', 'favorites/x'],
         ['GET', 'search'], ['GET', 'inbox'], ['PUT', 'inbox'], ['PUT', "inbox/{$id}"], ['DELETE', "inbox/{$id}"], ['PUT', 'requests/email_access/x'],
+        ['DELETE', 'guide'], ['DELETE', 'sample-data'], ['GET', 'invitations/create'], ['POST', 'invitations'],
+        ['PUT', 'pending-invitations/x'], ['DELETE', 'pending-invitations/x'], ['DELETE', 'deletion'],
+        ['GET', 'inbox-emails/email/x'], ['POST', 'mailboxes/x/retry'], ['GET', 'emails/x'],
     ]);
 }
 
@@ -259,6 +277,124 @@ it('finds records of the workspace only', function (): void {
 
     $this->getJson("{$this->frame}/search?q=%20")->assertJsonPath('groups', []);
     $this->getJson("{$this->frame}/search?q=nothing")->assertJsonPath('groups', [])->assertJsonPath('message', __('filament-panels::global-search.no_results_message'));
+});
+
+it('draws the page without Livewire or Alpine', function (): void {
+    $this->get($this->page)->assertOk()->assertDontSee('livewire.', false)->assertDontSee('wire:snapshot', false)->assertDontSee('x-data', false);
+});
+
+it('offers the setup guide until somebody dismisses it, and only to those who may change the workspace', function (): void {
+    People::factory()->for($this->workspace)->create(['creation_source' => CreationSource::WEB]);
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $guide = fn (): mixed => $this->get($this->page)->assertOk()->inertiaProps('guide');
+
+    expect(collect($guide()['steps'])->pluck('isDone', 'key')->all())->toBe(['first_record' => true, 'sync_email' => false, 'ask_rela' => false, 'import' => false, 'invite' => true])
+        ->and($guide()['hasSampleData'])->toBeFalse();
+
+    $this->actingAs($member);
+    expect($guide())->toBeNull();
+    $this->delete("{$this->frame}/guide")->assertForbidden();
+
+    $this->actingAs($this->user)->from($this->page)->delete("{$this->frame}/guide")->assertRedirect($this->page);
+    expect($guide())->toBeNull();
+});
+
+it('removes the sample data and returns to the page it was asked from, or home for another site', function (): void {
+    $sample = Company::factory()->for($this->workspace)->create(['creation_source' => CreationSource::SAMPLE]);
+    $own = Company::factory()->for($this->workspace)->create(['creation_source' => CreationSource::WEB]);
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('guide.hasSampleData', true)->where('guide.canRemoveSampleData', true));
+
+    $this->actingAs($member)->from($this->page)->delete("{$this->frame}/sample-data")->assertForbidden();
+    expect($sample->fresh()->trashed())->toBeFalse();
+
+    $this->actingAs($this->user)->from("{$this->page}/{$sample->id}")->delete("{$this->frame}/sample-data")->assertRedirect("{$this->page}/{$sample->id}");
+    expect($sample->fresh()->trashed())->toBeTrue()->and($own->fresh()->trashed())->toBeFalse();
+
+    $this->get("{$this->page}/{$sample->id}")->assertOk();
+
+    $this->from('https://evil.example/x')->delete("{$this->frame}/sample-data", headers: ['X-Inertia' => 'true'])->assertHeader('X-Inertia-Location', Dashboard::getUrl(tenant: $this->workspace));
+});
+
+it('invites several people at once and says who could not be invited', function (): void {
+    Mail::fake();
+    expect($this->getJson("{$this->frame}/invitations/create")->assertOk()->assertJsonPath('role', 'member')->json('roles.*.value'))->toBe(['admin', 'member', 'viewer']);
+
+    $told = $this->postJson("{$this->frame}/invitations", ['emails' => 'dana@example.com, omar@example.com nonsense', 'role' => 'viewer'])->assertOk()->json('*.status');
+    expect($told)->toBe(['success', 'warning'])
+        ->and(WorkspaceInvitation::query()->oldest('email')->pluck('role', 'email')->all())->toBe(['dana@example.com' => 'viewer', 'omar@example.com' => 'viewer']);
+
+    $this->postJson("{$this->frame}/invitations", ['emails' => ' , ', 'role' => 'owner'])->assertJsonValidationErrors(['emails', 'role']);
+});
+
+it('keeps the invitations from a member who may not invite', function (): void {
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $this->actingAs($member);
+
+    $this->getJson("{$this->frame}/invitations/create")->assertForbidden();
+    $this->postJson("{$this->frame}/invitations", ['emails' => 'dana@example.com', 'role' => 'member'])->assertForbidden();
+    expect(WorkspaceInvitation::query()->exists())->toBeFalse();
+});
+
+it('shows a waiting invitation, declines it and joins the next one', function (): void {
+    $invite = fn (string $workspace, string $email): WorkspaceInvitation => WorkspaceInvitation::factory()->for(Workspace::factory()->create(['name' => $workspace]))->create(['email' => $email, 'role' => WorkspaceRole::Member->value]);
+    $first = $invite('Harbor', Str::upper($this->user->email));
+    $this->travel(1)->minutes();
+    $second = $invite('Lakeside', $this->user->email);
+    $theirs = $invite('Elsewhere', 'someone@example.com');
+    $shown = fn (): mixed => $this->get($this->page)->assertOk()->inertiaProps('invitation.id');
+
+    expect($shown())->toBe($first->id);
+    $this->deleteJson("{$this->frame}/pending-invitations/{$first->id}")->assertJsonPath('notice.status', 'success');
+    expect($shown())->toBe($second->id);
+
+    $this->putJson("{$this->frame}/pending-invitations/{$theirs->id}")->assertJsonPath('notice.status', 'danger');
+    $this->putJson("{$this->frame}/pending-invitations/{$first->id}")->assertJsonPath('notice.status', 'danger');
+    $this->putJson("{$this->frame}/pending-invitations/{$second->id}")->assertJsonPath('url', fn (string $url): bool => str_contains($url, $second->workspace->slug));
+
+    expect($this->user->fresh()->belongsToWorkspace($second->workspace))->toBeTrue()
+        ->and($this->user->fresh()->belongsToWorkspace($theirs->workspace))->toBeFalse()
+        ->and($theirs->fresh())->not->toBeNull();
+});
+
+it('tells every member when the workspace will be deleted and lets only the owner keep it', function (): void {
+    $this->workspace->forceFill(['scheduled_deletion_at' => now()->addDays(14)])->save();
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $canCancel = fn (bool $expected): TestResponse => $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('frame.deletion.text')->where('frame.deletion.canCancel', $expected));
+
+    $this->actingAs($member);
+    $canCancel(false);
+    $this->deleteJson("{$this->frame}/deletion")->assertJsonPath('status', 'danger');
+    expect($this->workspace->refresh()->scheduled_deletion_at)->not->toBeNull();
+
+    $this->actingAs($this->user);
+    $canCancel(true);
+    $this->deleteJson("{$this->frame}/deletion")->assertJsonPath('status', 'success');
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('frame.deletion', null));
+});
+
+it('says what another page left behind once, on a real page load', function (): void {
+    FilamentNotification::make()->title('View deleted')->success()->send();
+    resolve(NotificationMailbox::class)->flush();
+
+    $load = fn (): mixed => $this->get($this->page)->assertOk()->inertiaPage()['flash'] ?? [];
+
+    expect($load())->toBe([]);
+    $this->withHeader('Sec-Fetch-Dest', 'document');
+    expect($load()['waiting'][0]['title'])->toBe('View deleted')->and($load())->toBe([]);
+});
+
+it('asks the browser for its time zone only while the member has none', function (): void {
+    $asked = fn (): mixed => $this->get($this->page)->assertOk()->inertiaProps('frame.timezoneUrl');
+    $this->user->forceFill(['timezone' => null])->save();
+    expect($asked())->toBe(route('filament.app.timezone.sync'));
+
+    $this->user->forceFill(['timezone' => 'Asia/Yerevan'])->save();
+    expect($asked())->toBeNull();
 });
 
 it('hides the frame routes from a workspace that is not on the list and from a stranger', function (): void {

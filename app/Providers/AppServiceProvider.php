@@ -867,6 +867,7 @@ final class AppServiceProvider extends ServiceProvider
         FilamentAsset::register([
             Js::make('rich-editor-slash-menu', resource_path('js/filament/rich-content-plugins/slash-menu.js'))
                 ->loadedOnRequest(),
+            Js::make('phone-screen', resource_path('js/filament/phone-screen.js')),
             Js::make('payload-guard', resource_path('js/filament/payload-guard.js')),
             Js::make('linked-records-picker', resource_path('js/filament/linked-records-picker.js')),
             Js::make('resizable-columns', resource_path('js/filament/resizable-columns.js')),
@@ -874,6 +875,7 @@ final class AppServiceProvider extends ServiceProvider
             Js::make('board-confetti', resource_path('js/filament/board-confetti.js')),
             Js::make('filter-bar', resource_path('js/filament/filter-bar.js')),
             Js::make('sheet-backdrop', resource_path('js/filament/sheet-backdrop.js')),
+            Js::make('sheet-drag', resource_path('js/filament/sheet-drag.js')),
             Js::make('phone-typing', resource_path('js/filament/phone-typing.js')),
             Js::make('phone-dates', resource_path('js/filament/phone-dates.js')),
             Js::make('phone-lists', resource_path('js/filament/phone-lists.js')),

@@ -20,7 +20,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
 
 /**
- * @phpstan-type InboxAction array{label: string, url: ?string, isNewTab: bool, event: ?string, data: array<mixed>, to: ?string, marksRead: bool}
+ * @phpstan-type InboxAction array{label: string, url: ?string, isNewTab: bool, event: ?string, data: array<mixed>, marksRead: bool}
  * @phpstan-type RequestRow array{id: string, kind: string, title: string, body: ?string, image: ?string, at: string, age: string, expires: ?string, detail: string, primary: ?string, reviewEvent: ?string, outcome: ?array{label: string, icon: string, isGood: bool}}
  */
 final readonly class InboxPanel
@@ -146,7 +146,6 @@ final readonly class InboxPanel
             'isNewTab' => $action->shouldOpenUrlInNewTab(),
             'event' => $action->getEvent(),
             'data' => $action->getEventData(),
-            'to' => $action->getDispatchToComponent(),
             'marksRead' => $action->shouldMarkAsRead(),
         ];
     }

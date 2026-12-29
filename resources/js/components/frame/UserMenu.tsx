@@ -5,12 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { useFrame } from '../../lib/frame';
 import { useStrings } from '../../lib/strings';
+import { chooseTheme, chosenTheme } from '../../lib/theme';
 import { Panel, PanelRule } from '../Panel';
 import { MenuLinks } from './MenuLinks';
 
 const THEMES = { light: Sun, dark: Moon, system: Monitor };
-
-const chosenTheme = () => localStorage.getItem('filament:theme:mode') ?? getComputedStyle(document.documentElement).getPropertyValue('--default-theme-mode').trim();
 
 export function UserMenu() {
     const t = useStrings();
@@ -46,7 +45,7 @@ function ThemeSwitch({ onChosen }: { onChosen: () => void }) {
     const chosen = chosenTheme();
 
     const choose = (theme: string) => {
-        window.dispatchEvent(new CustomEvent('theme-changed', { detail: theme }));
+        chooseTheme(theme);
         onChosen();
     };
 

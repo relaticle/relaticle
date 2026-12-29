@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Relaticle\Cloud\Billing\Livewire\Concerns;
 
 use App\Enums\Plan;
-use App\Enums\WorkspaceCapability;
-use App\Features\Billing as BillingFeature;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
-use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Billing\Actions\CreateSubscriptionCheckout;
+use Relaticle\Cloud\Billing\UpgradeOffers;
 use Throwable;
 
 trait StartsSubscriptionCheckout
@@ -46,12 +44,9 @@ trait StartsSubscriptionCheckout
         $workspace = Filament::getTenant();
         $user = Filament::auth()->user();
 
-        return Feature::active(BillingFeature::class)
-            && $workspace instanceof Workspace
+        return $workspace instanceof Workspace
             && $user instanceof User
-            && $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage)
-            && ! $workspace->subscribed()
-            && ! $workspace->plan->isManaged();
+            && resolve(UpgradeOffers::class)->isOpenTo($user, $workspace);
     }
 
     private function notifyCheckoutFailed(): void

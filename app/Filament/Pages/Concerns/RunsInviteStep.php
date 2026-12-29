@@ -12,6 +12,7 @@ use App\Exceptions\WorkspaceInvitationRateLimitedException;
 use App\Livewire\App\Workspaces\Concerns\SendsWorkspaceInvitations;
 use App\Models\WorkspaceInvitation;
 use App\Support\EmailAddress;
+use App\Support\Workspaces\InvitationPace;
 use App\Support\Workspaces\RoleOptions;
 use Closure;
 use Filament\Forms\Components\Select;
@@ -57,7 +58,7 @@ trait RunsInviteStep
     {
         try {
             $this->sendInvitations(
-                $this->parseEmails((string) ($state['emails'] ?? '')),
+                EmailAddress::listIn((string) ($state['emails'] ?? '')),
                 (string) ($state['role'] ?? WorkspaceRole::Member->value),
             );
         } catch (Throwable $exception) {
@@ -105,7 +106,7 @@ trait RunsInviteStep
 
     private function failUnsendableInvites(string $value, Closure $fail): void
     {
-        $emails = $this->parseEmails($value);
+        $emails = EmailAddress::listIn($value);
 
         if ($emails === []) {
             return;
@@ -125,7 +126,7 @@ trait RunsInviteStep
             return;
         }
 
-        $retryAfter = $this->inviteRetryAfterSeconds();
+        $retryAfter = resolve(InvitationPace::class)->retryAfter($this->authUser());
 
         if ($retryAfter !== null) {
             $fail(WorkspaceInvitationRateLimitedException::retryMessage($retryAfter));

@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Contracts\Billing;
 use App\Data\BillingNotice;
 use App\Data\SubscriptionEnding;
+use App\Data\UpgradeOffer;
 use App\Models\User;
 use App\Models\Workspace;
 
@@ -18,6 +19,11 @@ final readonly class NoBilling implements Billing
     }
 
     public function sidebarNotice(User $user, Workspace $workspace): ?BillingNotice
+    {
+        return null;
+    }
+
+    public function upgradeOffer(User $user, Workspace $workspace): ?UpgradeOffer
     {
         return null;
     }

@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { CircleArrowUp, UserPlus, X } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
-import { useFrame } from '../../lib/frame';
+import { useFrame, useFramePage } from '../../lib/frame';
 import type { Inbox } from '../../lib/inbox';
 import { focusSoon } from '../../lib/screen';
 import { setSidebarOpen, useSidebar } from '../../lib/sidebar';
@@ -13,11 +13,14 @@ import { PathIcon } from '../PathIcon';
 import { ResizeHandle } from '../ResizeHandle';
 import { Chats, useChatKeys } from './Chats';
 import { Favorites } from './Favorites';
+import { Guide } from './Guide';
 import { InboxButton } from './Inbox';
+import { openInvite } from './InviteMembers';
 import { SearchBox } from './SearchBox';
 import { SidebarGroup } from './SidebarGroup';
 import { SidebarRow } from './SidebarRow';
 import { SidebarToggle, useSidebarKey } from './SidebarToggle';
+import { openUpgrade } from './Upgrade';
 import { WorkspaceMenu } from './WorkspaceMenu';
 
 const STOPS = 'a[href], button:not(:disabled), input, [tabindex="0"]';
@@ -156,18 +159,19 @@ function Navigation({ isRail }: { isRail: boolean }) {
 
 function Footer({ isRail }: { isRail: boolean }) {
     const t = useStrings();
-    const { canInvite, billing } = useFrame();
+    const { frame, guide } = useFramePage();
+    const { canInvite, billing } = frame;
 
-    if (!canInvite && !billing) {
+    if (!canInvite && !billing && !guide) {
         return null;
     }
 
     return (
         <div className={cn('shrink-0 border-t border-gray-200/60 py-2 dark:border-white/10', isRail && 'hidden')}>
-            <div ref={placeGuide} />
+            {guide && !isRail && <Guide guide={guide} />}
             {canInvite && (
                 <div className="mx-4">
-                    <SidebarRow icon={<UserPlus />} label={t('ui.invite')} onClick={() => window.dispatchEvent(new CustomEvent('open-invite-workspace-members'))} />
+                    <SidebarRow icon={<UserPlus />} label={t('ui.invite')} onClick={openInvite} />
                 </div>
             )}
             {billing && (
@@ -177,7 +181,7 @@ function Footer({ isRail }: { isRail: boolean }) {
                             icon={<CircleArrowUp />}
                             label={billing.label}
                             href={billing.url ?? undefined}
-                            onClick={billing.modal ? () => window.dispatchEvent(new CustomEvent('open-modal', { detail: { id: billing.modal } })) : undefined}
+                            onClick={billing.modal ? openUpgrade : undefined}
                             end={<span className={cn('shrink-0 rounded-md border text-xs font-medium transition', billing.isUrgent ? urgentLook : offerLook)}>{billing.action}</span>}
                         />
                     </div>
@@ -191,17 +195,3 @@ function Footer({ isRail }: { isRail: boolean }) {
 const urgentLook = 'border-transparent bg-danger-600 px-2 py-1 text-white group-hover/row:bg-danger-500';
 const offerLook =
     'border-gray-200 px-1.5 py-0.5 text-gray-600 group-hover/row:border-gray-300 group-hover/row:text-gray-900 dark:border-white/10 dark:text-gray-300 dark:group-hover/row:text-white';
-
-// The guide for a new workspace is a Livewire part of the page, which the sidebar borrows while it is drawn.
-const placeGuide = (place: HTMLDivElement) => {
-    const home = document.querySelector('[data-page-guide]');
-    const guide = home?.firstElementChild;
-
-    if (!home || !guide) {
-        return;
-    }
-
-    place.append(guide);
-
-    return () => home.append(guide);
-};

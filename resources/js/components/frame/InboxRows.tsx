@@ -24,13 +24,8 @@ const TONES: Record<Tone, string> = {
     gray: 'text-gray-500 dark:text-gray-400',
 };
 
-const dispatch = ({ event, data, to }: InboxAction) => {
-    if (event && to) {
-        window.Livewire?.dispatchTo(to, event, data);
-    } else if (event) {
-        window.Livewire?.dispatch(event, data);
-    }
-};
+// Answered by InboxEmails.
+const tell = (event: string, detail: object) => window.dispatchEvent(new CustomEvent(event, { detail }));
 
 function Face({ image, children }: { image: string | null; children: ReactNode }) {
     return image ? <img src={image} alt="" className="size-8 shrink-0 rounded-full object-cover" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400">{children}</span>;
@@ -49,7 +44,10 @@ export function NotificationRow({ row, inbox, act, onLeave }: RowProps<InboxNoti
     const run = (action: InboxAction) => {
         markRead();
         onLeave();
-        dispatch(action);
+
+        if (action.event) {
+            tell(action.event, action.data);
+        }
     };
 
     const content = (
@@ -142,7 +140,7 @@ export function RequestRow({ row, inbox, act, onLeave }: RowProps<InboxRequest>)
 
     const review = () => {
         onLeave();
-        window.Livewire?.dispatch(reviewEvent!, { requestId: row.id });
+        tell(reviewEvent!, { requestId: row.id });
     };
 
     const content = (

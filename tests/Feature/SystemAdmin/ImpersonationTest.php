@@ -100,6 +100,21 @@ it('shows the impersonation banner only while impersonating', function (): void 
         ->assertSee(route('impersonation.stop'));
 });
 
+it('says on a React page who support is signed in as', function (): void {
+    $workspace = $this->customer->currentWorkspace;
+    config()->set('relaticle.features.react_companies', [$workspace->getKey()]);
+    $banner = fn (): mixed => $this->get(url()->getAppUrl("{$workspace->slug}/companies"))->assertOk()->inertiaProps('frame.impersonated');
+
+    actingAs($this->customer, 'web');
+    expect($banner())->toBeNull();
+
+    $this->get(impersonationLink($this->customer));
+    expect($banner())->toBe([
+        'text' => __('filament/panel.impersonation.banner', ['name' => $this->customer->name, 'email' => $this->customer->email]),
+        'stopUrl' => route('impersonation.stop'),
+    ]);
+});
+
 it('lands in the named workspace', function (): void {
     $workspace = $this->customer->currentWorkspace;
 

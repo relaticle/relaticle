@@ -133,6 +133,11 @@
   build fails when a plugin imports an unlisted `@tiptap/` package or another ProseMirror module, and when a plugin's chunk
   loses the default export Filament imports.
 
+- A React page has its own document, `resources/views/app.blade.php`. It loads no Livewire, Alpine or Filament script and
+  runs no panel render hook. What a hook puts on every panel page (a banner, a window, a head script) is also drawn in
+  `resources/js/components/frame/Frame.tsx` or included in that document, or the React pages miss it. No test reads for a
+  missing one. `tests/Feature/CRM/ReactFrameTest.php` fails when Livewire or Alpine comes back into the document.
+
 ## Icons (Lucide)
 
 - UI icons are Lucide through `mallardduck/blade-lucide-icons`: `lucide-<name>`, outline only. Take names from

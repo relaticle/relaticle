@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Services;
 
 use App\Models\User;
 use App\Support\IconPath;
+use App\Support\Words;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
@@ -60,6 +61,21 @@ use Relaticle\EmailIntegration\Models\EmailParticipant;
 final readonly class EmailPresenter
 {
     private const int NAMES_IN_A_ROW = 4;
+
+    /**
+     * The words of the message a reader opens.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function words(): array
+    {
+        return [
+            'emails' => Words::of('filament/pages/email-inbox'),
+            'record_emails' => Words::of('filament/pages/record-emails'),
+            'access_requests' => Words::of('filament/pages/email-access-requests.actions'),
+            'load_failed' => Words::of('filament/panel.tables.load_failed'),
+        ];
+    }
 
     /**
      * @return EmailRow

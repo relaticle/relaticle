@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
@@ -17,10 +17,10 @@ export const Required = ({ children }: { children: ReactNode }) => (
 );
 
 type Entry = { value: string; label: string; icon?: string; description?: string; disabled?: boolean };
-type Props = { label: string; value: string | null; error?: string; required?: boolean; choices: Entry[]; onChange: (value: string) => void };
+type Props = { label: string; value: string | null; error?: string; note?: string; hint?: ReactNode; required?: boolean; choices: Entry[]; onChange: (value: string) => void };
 
 // One value out of a short list, inside a form.
-export function Choice({ label, value, error, required = false, choices, onChange }: Props) {
+export function Choice({ label, value, error, note, hint, required = false, choices, onChange }: Props) {
     const t = useStrings();
     const id = useId();
     const [isOpen, setIsOpen] = useState(false);
@@ -28,11 +28,14 @@ export function Choice({ label, value, error, required = false, choices, onChang
 
     return (
         <Field data-invalid={error ? true : undefined}>
-            <FieldLabel id={`${id}-label`} htmlFor={id}>
-                {required ? <Required>{label}</Required> : label}
-            </FieldLabel>
+            <div className="flex items-center justify-between gap-2">
+                <FieldLabel id={`${id}-label`} htmlFor={id}>
+                    {required ? <Required>{label}</Required> : label}
+                </FieldLabel>
+                {hint}
+            </div>
             <Select open={isOpen} onOpenChange={setIsOpen} value={value} required={required} onValueChange={(next: string | null) => next && onChange(next)}>
-                <SelectTrigger id={id} aria-labelledby={`${id}-label ${id}`} aria-invalid={error ? true : undefined} aria-describedby={error && `${id}-note`} className={cn(controlSize, 'w-full data-[size=default]:h-9 max-sm:data-[size=default]:h-12')}>
+                <SelectTrigger id={id} aria-labelledby={`${id}-label ${id}`} aria-invalid={error ? true : undefined} aria-describedby={error || note ? `${id}-note` : undefined} className={cn(controlSize, 'w-full data-[size=default]:h-9 max-sm:data-[size=default]:h-12')}>
                     {chosen ? <Label {...chosen} /> : <span className="text-muted-foreground">{t('form.choose')}</span>}
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} aria-label={label} heading={<SheetBar title={label} onClose={() => setIsOpen(false)} />}>
@@ -46,7 +49,7 @@ export function Choice({ label, value, error, required = false, choices, onChang
                     ))}
                 </SelectContent>
             </Select>
-            {error && <FieldError id={`${id}-note`}>{error}</FieldError>}
+            {error ? <FieldError id={`${id}-note`}>{error}</FieldError> : note && <FieldDescription id={`${id}-note`}>{note}</FieldDescription>}
         </Field>
     );
 }

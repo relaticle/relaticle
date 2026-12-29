@@ -28,14 +28,15 @@ use App\Http\Controllers\RecordValueController;
 use App\Services\Companies\RelatedTables;
 use Filament\Panel;
 use Illuminate\Support\Facades\Route;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyEmailAccessRequestController;
 use Relaticle\EmailIntegration\Http\Controllers\CompanyEmailController;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyEmailSharingController;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyEmailSummaryController;
 use Relaticle\EmailIntegration\Http\Controllers\CompanyMassSendController;
 use Relaticle\EmailIntegration\Http\Controllers\CompanyMeetingController;
 use Relaticle\EmailIntegration\Http\Controllers\CompanyMeetingLinkController;
 use Relaticle\EmailIntegration\Http\Controllers\CompanyMeetingResponseController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailSharingController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailSummaryController;
 
 /** @var Panel $panel */
 Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
@@ -79,13 +80,13 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
     Route::post('{company}/tasks/{task}/tick', [CompanyTaskTickController::class, 'store'])->name('tasks.tick');
     Route::delete('{company}/tasks/{task}/tick', [CompanyTaskTickController::class, 'destroy'])->name('tasks.untick');
     Route::get('{company}/emails', [CompanyEmailController::class, 'index'])->name('emails.index');
-    Route::get('{company}/emails/{email}', [CompanyEmailController::class, 'show'])->name('emails.show');
-    Route::get('{company}/emails/{email}/sharing', [CompanyEmailSharingController::class, 'edit'])->name('emails.sharing.edit');
-    Route::put('{company}/emails/{email}/sharing', [CompanyEmailSharingController::class, 'update'])->name('emails.sharing.update');
-    Route::post('{company}/emails/{email}/summary', [CompanyEmailSummaryController::class, 'store'])->name('emails.summary');
-    Route::post('{company}/emails/{email}/requests', [CompanyEmailAccessRequestController::class, 'store'])->name('emails.requests.store');
-    Route::put('{company}/emails/{email}/requests/{accessRequest}', [CompanyEmailAccessRequestController::class, 'update'])->name('emails.requests.update');
-    Route::delete('{company}/emails/{email}/requests/{accessRequest}', [CompanyEmailAccessRequestController::class, 'destroy'])->name('emails.requests.destroy');
+    Route::get('{company}/emails/{email}', [EmailController::class, 'show'])->name('emails.show');
+    Route::get('{company}/emails/{email}/sharing', [EmailSharingController::class, 'edit'])->name('emails.sharing.edit');
+    Route::put('{company}/emails/{email}/sharing', [EmailSharingController::class, 'update'])->name('emails.sharing.update');
+    Route::post('{company}/emails/{email}/summary', [EmailSummaryController::class, 'store'])->name('emails.summary');
+    Route::post('{company}/emails/{email}/requests', [EmailAccessRequestController::class, 'store'])->name('emails.requests.store');
+    Route::put('{company}/emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'update'])->name('emails.requests.update');
+    Route::delete('{company}/emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'destroy'])->name('emails.requests.destroy');
     Route::get('{company}/meetings', [CompanyMeetingController::class, 'index'])->name('meetings.index');
     Route::get('{company}/meetings/{meeting}', [CompanyMeetingController::class, 'show'])->name('meetings.show');
     Route::put('{company}/meetings/{meeting}/answer', [CompanyMeetingResponseController::class, 'update'])->name('meetings.answer');

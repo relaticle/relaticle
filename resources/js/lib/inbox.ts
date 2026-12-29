@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Tone } from '../components/ToneBadge';
+import { NOTIFICATIONS_CHANGED, REQUESTS_CHANGED } from './emails';
 import { useFrame } from './frame';
 import { request } from './http';
 import { tellFailure } from './toast';
@@ -8,7 +9,7 @@ import { useWindowEvent } from './window-event';
 const READ_EVERY = 120_000;
 const SENT = '.database-notifications.sent';
 
-export type InboxAction = { label: string; url: string | null; isNewTab: boolean; event: string | null; data: object; to: string | null; marksRead: boolean };
+export type InboxAction = { label: string; url: string | null; isNewTab: boolean; event: string | null; data: object; marksRead: boolean };
 export type InboxNotification = {
     id: string;
     title: string;
@@ -50,14 +51,7 @@ type Panel = {
     settingsUrl: string;
     channel: string;
 };
-type Channel = { listen(event: string, heard: () => void): void; stopListening(event: string, heard: () => void): void };
 type Decided = { row: InboxRequest; at: number };
-
-declare global {
-    interface Window {
-        Echo?: { private(name: string): Channel };
-    }
-}
 
 export type Inbox = ReturnType<typeof useInbox>;
 
@@ -88,7 +82,7 @@ export function useInbox() {
         return () => clearInterval(timer);
     }, [read]);
 
-    useWindowEvent('databaseNotificationsSent', () => void read());
+    useWindowEvent(NOTIFICATIONS_CHANGED, () => void read());
     useBroadcast(panel?.channel, read);
 
     const change = (path: string, method: 'PUT' | 'DELETE', body?: object) =>
@@ -112,7 +106,7 @@ export function useInbox() {
 
             setDecided((rows) => (answer.decided ? [...rows, { row: answer.decided, at }].toSorted((one, other) => one.at - other.at) : rows));
             take(answer.inbox);
-            window.Livewire?.dispatch('inbox-requests:changed');
+            window.dispatchEvent(new CustomEvent(REQUESTS_CHANGED));
         } catch (failure) {
             tellFailure();
             throw failure;
@@ -139,20 +133,9 @@ function useBroadcast(name: string | undefined, heard: () => void) {
             return;
         }
 
-        let channel: Channel | undefined;
-        const listen = () => {
-            channel = window.Echo?.private(name);
-            channel?.listen(SENT, heard);
-        };
-
-        if (window.Echo) {
-            listen();
-        } else {
-            window.addEventListener('EchoLoaded', listen, { once: true });
-        }
+        const channel = window.Echo?.private(name).listen(SENT, heard);
 
         return () => {
-            window.removeEventListener('EchoLoaded', listen);
             channel?.stopListening(SENT, heard);
         };
     }, [name, heard]);

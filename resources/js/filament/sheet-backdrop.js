@@ -126,11 +126,8 @@ document.addEventListener(
     true,
 )
 
-// A finger drags a sheet or a dialog down to close it. A dialog somebody has typed in stays open, so a
-// drag never throws away half-written text.
-const FLICK_SPEED = 0.5
+// A dialog somebody has typed in stays open, so a drag never throws away half-written text.
 const edited = new WeakSet()
-let drag = null
 
 const markEdited = ({ target }) => {
     const modal = target.closest?.('.fi-modal')
@@ -184,17 +181,7 @@ document.addEventListener(
     true,
 )
 
-const dragTarget = (target) => {
-    if (!isPhone() || target.closest('input, textarea, select, [contenteditable], [x-sortable], [x-sort]')) {
-        return null
-    }
-
-    const drawnByReact = target.closest('[data-react-sheet]')
-
-    if (drawnByReact) {
-        return { sheet: drawnByReact, close: () => drawnByReact.dispatchEvent(new CustomEvent('sheet-close')) }
-    }
-
+window.sheetUnder = (target) => {
     const sheet = openSheet()
 
     if (sheet?.contains(target)) {
@@ -212,84 +199,3 @@ const dragTarget = (target) => {
 
     return null
 }
-
-const isScrolled = (node, sheet) => {
-    for (; node && node !== sheet.parentElement; node = node.parentElement) {
-        if (node.scrollTop > 0) {
-            return true
-        }
-    }
-
-    return false
-}
-
-document.addEventListener(
-    'touchstart',
-    (event) => {
-        const found = event.touches.length === 1 ? dragTarget(event.target) : null
-
-        drag =
-            found && !isScrolled(event.target, found.sheet)
-                ? { ...found, x: event.touches[0].clientX, y: event.touches[0].clientY, at: event.timeStamp, by: 0, active: false }
-                : null
-    },
-    { passive: true },
-)
-
-document.addEventListener(
-    'touchmove',
-    (event) => {
-        if (!drag) {
-            return
-        }
-
-        const down = event.touches[0].clientY - drag.y
-
-        if (!drag.active) {
-            if (Math.abs(down) < 6 && Math.abs(event.touches[0].clientX - drag.x) < 6) {
-                return
-            }
-
-            if (down <= Math.abs(event.touches[0].clientX - drag.x)) {
-                drag = null
-
-                return
-            }
-
-            drag.active = true
-            drag.sheet.classList.add('fi-sheet-dragging')
-        }
-
-        event.preventDefault()
-        drag.by = Math.max(0, down)
-        drag.sheet.style.translate = `0 ${drag.by}px`
-    },
-    { passive: false },
-)
-
-const release = (event) => {
-    if (!drag?.active) {
-        drag = null
-
-        return
-    }
-
-    const { sheet, close, by, at } = drag
-    const closes = event.type === 'touchend' && (by > sheet.offsetHeight / 3 || (by > 24 && by / (event.timeStamp - at) > FLICK_SPEED))
-
-    drag = null
-    sheet.classList.remove('fi-sheet-dragging')
-
-    if (!closes) {
-        sheet.style.translate = ''
-
-        return
-    }
-
-    close()
-    sheet.style.translate = '0 100%'
-    setTimeout(() => (sheet.style.translate = ''), 350)
-}
-
-document.addEventListener('touchend', release)
-document.addEventListener('touchcancel', release)

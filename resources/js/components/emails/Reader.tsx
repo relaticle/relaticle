@@ -35,9 +35,10 @@ const iconButton = 'text-muted-foreground max-sm:size-11 max-sm:[&_svg]:size-5';
 
 const InlineReply = lazy(() => import('../composer/InlineReply'));
 
-export function Reader({ url, id, onClose }: { url: string; id: string; onClose: () => void }) {
+// With `request` only that one is up for a decision, and the decision closes the email.
+export function Reader({ url, id, request: reviewed, onClose }: { url: string; id: string; request?: string; onClose: () => void }) {
     const t = useStrings();
-    const { answer: email, status, read } = useRelated<Email>(url);
+    const { answer: email, status, read } = useRelated<Email>(reviewed ? `${url}?request=${reviewed}` : url);
     const [question, setQuestion] = useState<Question | null>(null);
     const [shown, setShown] = useState<'sharing' | 'summary' | null>(null);
     const panel = useRef<HTMLDivElement>(null);
@@ -48,6 +49,10 @@ export function Reader({ url, id, onClose }: { url: string; id: string; onClose:
     const decide = async (asked: AccessRequest, decision: 'approved' | 'denied') => {
         showToast(await request<Toast>(`${url}/requests/${asked.id}`, { method: 'PUT', body: { decision } }));
         tellRequestsChanged();
+
+        if (reviewed) {
+            onClose();
+        }
     };
 
     const close = (open: boolean, details: DialogPrimitive.Root.ChangeEventDetails) => {
