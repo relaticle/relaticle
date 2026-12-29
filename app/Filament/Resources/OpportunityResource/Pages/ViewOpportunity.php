@@ -18,6 +18,7 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\User;
+use App\Services\Records\RecordSummary;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -45,7 +46,7 @@ final class ViewOpportunity extends ViewRecord
             'custom_attributes.close_date',
             'company.name',
             'contact.name',
-            RecordOverview::NEXT_TASK,
+            RecordSummary::NEXT_TASK,
         ];
     }
 

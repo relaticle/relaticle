@@ -10,6 +10,7 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Providers\Filament\AppPanelProvider;
+use App\Support\ColumnWidth;
 
 mutates(HasResizableColumns::class, ResizableColumns::class, AppPanelProvider::class);
 
@@ -193,7 +194,7 @@ it('fits a column to its content on double-click', function (): void {
 
     $after = $page->script(headerWidth('created_at'));
 
-    expect($after)->not->toBe($before)->toBeGreaterThanOrEqual(ResizableColumns::MIN_WIDTH)->toBeLessThanOrEqual(ResizableColumns::MAX_WIDTH);
+    expect($after)->not->toBe($before)->toBeGreaterThanOrEqual(ColumnWidth::MIN)->toBeLessThanOrEqual(ColumnWidth::MAX);
     $page->assertNoJavaScriptErrors();
 });
 
@@ -242,7 +243,7 @@ it('stops narrowing where a long name is ellipsized clear of the resize bar and 
         $states[$column] = $page->script(narrowestHeaderState($column));
 
         expect($states[$column])->toMatchArray([
-            'width' => ResizableColumns::MIN_WIDTH,
+            'width' => ColumnWidth::MIN,
             'textVisible' => true,
             'textEllipsized' => true,
             'textClearOfBar' => true,

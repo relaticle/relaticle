@@ -12,14 +12,6 @@ use App\Data\TableColumn;
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
-use App\Filament\Tables\FilterBar\FilterField;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
-use App\Filament\Tables\FilterBar\FilterRuleCompiler;
-use App\Filament\Tables\FilterBar\FilterRules;
-use App\Filament\Tables\FilterBar\SortList;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\SavedView;
 use App\Models\TablePreference;
@@ -28,8 +20,14 @@ use App\Models\Workspace;
 use App\Queries\ViewerZone;
 use App\Queries\Views\StoredTablePreferenceQuery;
 use App\Queries\Views\VisibleSavedViewsQuery;
-use Filament\Facades\Filament;
-use Filament\Support\Facades\FilamentTimezone;
+use App\Services\FilterBar\FilterField;
+use App\Services\FilterBar\FilterFieldCatalog;
+use App\Services\FilterBar\FilterRuleCompiler;
+use App\Services\FilterBar\FilterRules;
+use App\Services\FilterBar\SortList;
+use App\Support\CanonicalRecordUrl;
+use App\Support\ColumnWidth;
+use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
@@ -46,11 +44,13 @@ final readonly class CompaniesTable
         private VisibleSavedViewsQuery $savedViews,
         private SaveTableState $save,
         private CreateSavedView $create,
+        private CurrentWorkspace $current,
+        private CanonicalRecordUrl $urls,
     ) {}
 
     public function workspace(): Workspace
     {
-        $workspace = Filament::getTenant();
+        $workspace = $this->current->get();
         abort_unless($workspace instanceof Workspace, 404);
 
         return $workspace;
@@ -96,7 +96,7 @@ final readonly class CompaniesTable
     public function rows(User $user, Workspace $workspace, OpenedTable $opened, int $page = 1): CompanyTableRows
     {
         $state = $opened->state;
-        $zone = FilamentTimezone::get();
+        $zone = $user->effectiveTimezone();
         $shown = $opened->shownColumns();
         $sortable = array_filter($shown, static fn (TableColumn $column): bool => $column->isSortable);
         $sorts = array_intersect_key(SortList::parse($state->sort), $sortable);
@@ -200,10 +200,9 @@ final readonly class CompaniesTable
 
     public function redirect(User $user, Workspace $workspace, int $page = 1): RedirectResponse
     {
-        return to_route(CompanyResource::getRouteBaseName().'.index', [
-            'tenant' => $workspace,
-            ...$this->query($this->open($user, $workspace, [], isBareArrival: false)->state, $page),
-        ]);
+        $state = $this->open($user, $workspace, [], isBareArrival: false)->state;
+
+        return redirect()->to($this->urls->listPageUrl(CrmEntity::Company, $workspace, $this->query($state, $page)));
     }
 
     private function openOwnTable(User $user, Workspace $workspace, ?TablePreference $preference): void
@@ -270,7 +269,7 @@ final readonly class CompaniesTable
             sort: SortList::format(array_intersect_key(SortList::parse($state->sort), $columns)),
             filters: [...$filters, 'conditions' => FilterRules::heal($filters['conditions'], $catalog, $user)],
             perPage: in_array($state->perPage, self::PAGE_SIZES, true) ? $state->perPage : self::PAGE_SIZES[0],
-            widths: array_map(static fn (mixed $width): int => ResizableColumns::clamp((int) $width), array_filter(array_intersect_key($state->widths, $columns), is_numeric(...))),
+            widths: array_map(static fn (mixed $width): int => ColumnWidth::clamp((int) $width), array_filter(array_intersect_key($state->widths, $columns), is_numeric(...))),
             labels: $labels,
             pinned: array_values(array_intersect(array_column(array_filter($arranged, static fn (array $item): bool => $item['isToggled']), 'name'), $state->pinned)),
         );
@@ -309,7 +308,7 @@ final readonly class CompaniesTable
         $kept = [];
 
         foreach (array_intersect_key($labels, $columns) as $name => $label) {
-            $label = is_string($label) ? Str::limit(trim($label), ListCompanies::COLUMN_LABEL_MAX_LENGTH, '') : '';
+            $label = is_string($label) ? Str::limit(trim($label), TableStateData::LABEL_MAX_LENGTH, '') : '';
 
             if ($label !== '' && $label !== $columns[$name]->label) {
                 $kept[$name] = $label;

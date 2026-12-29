@@ -13,7 +13,6 @@ use App\Rules\ValidCustomAttributes;
 use App\Services\Companies\CompaniesTable;
 use App\Services\Records\RecordForm;
 use App\Support\CustomAttributes\CustomAttributeInput;
-use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -158,8 +157,11 @@ final class RecordFormRequest extends FormRequest
 
     private function inViewerZone(mixed $value): mixed
     {
+        /** @var User $viewer */
+        $viewer = $this->user();
+
         return is_string($value) && Validator::make(['value' => $value], ['value' => ['date']])->passes()
-            ? Date::parse($value, FilamentTimezone::get())->toIso8601String()
+            ? Date::parse($value, $viewer->effectiveTimezone())->toIso8601String()
             : $value;
     }
 

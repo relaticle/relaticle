@@ -6,9 +6,9 @@ namespace App\Filament\Resources\CompanyResource\Pages;
 
 use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Components\Infolists\RecordChipEntry;
-use App\Filament\Components\Infolists\RecordOverview;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
+use App\Services\Companies\CompanyDetails;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
@@ -26,14 +26,7 @@ final class ViewCompany extends ViewRecord
 
     public static function highlightNames(): array
     {
-        return [
-            'accountOwner.name',
-            'custom_attributes.domains',
-            'custom_attributes.icp',
-            RecordOverview::NEXT_TASK,
-            RecordOverview::LAST_INTERACTION,
-            'custom_attributes.linkedin',
-        ];
+        return CompanyDetails::HIGHLIGHTS;
     }
 
     public static function nativeDetailEntries(): array

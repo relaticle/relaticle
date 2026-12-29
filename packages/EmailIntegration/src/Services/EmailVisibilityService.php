@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Services;
 
 use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\CustomAttributes\PeopleField;
+use App\Features\EmailIntegration;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
@@ -22,6 +23,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Data\VisibleCommunicationIntelligence;
 use Relaticle\EmailIntegration\Enums\ConnectionStrength;
 use Relaticle\EmailIntegration\Enums\EmailBlocklistType;
@@ -220,6 +222,18 @@ final class EmailVisibilityService
             connectionStrength: $connectionStrength,
             strongestConnectionName: $strongestConnectionName,
         );
+    }
+
+    /**
+     * Linking a coming meeting stores its start as the last interaction. Until it starts, read the real one.
+     */
+    public function lastInteractionAt(Company|Opportunity|People $record, User $viewer): ?CarbonInterface
+    {
+        if (! $record->last_interaction_at?->isFuture()) {
+            return $record->last_interaction_at;
+        }
+
+        return Feature::active(EmailIntegration::class) ? $this->visibleCommunicationIntelligence($record, $viewer)->lastInteractionAt() : null;
     }
 
     /**

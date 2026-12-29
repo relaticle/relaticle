@@ -21,7 +21,6 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\Companies\CompaniesTable;
 use App\Services\Records\RecordForm;
-use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Database\Eloquent\Model;
@@ -39,7 +38,7 @@ final readonly class RecordFormController
         $type = CrmEntity::from($entity);
         Gate::authorize('create', $type->model());
 
-        return response()->json($this->form->open($type, $this->table->workspace(), $user, null, FilamentTimezone::get()));
+        return response()->json($this->form->open($type, $this->table->workspace(), $user, null, $user->effectiveTimezone()));
     }
 
     public function edit(#[RouteParameter('entity')] string $entity, #[RouteParameter('record')] string $record, #[CurrentUser] User $user): JsonResponse
@@ -48,7 +47,7 @@ final readonly class RecordFormController
         $opened = $this->record($type, $record);
         Gate::authorize('update', $opened);
 
-        return response()->json($this->form->open($type, $this->table->workspace(), $user, $opened, FilamentTimezone::get()));
+        return response()->json($this->form->open($type, $this->table->workspace(), $user, $opened, $user->effectiveTimezone()));
     }
 
     public function store(RecordFormRequest $request, #[CurrentUser] User $user): JsonResponse

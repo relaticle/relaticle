@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Filament\Tables\FilterBar;
+namespace App\Services\FilterBar;
 
 use App\Enums\CrmEntity;
 use App\Enums\FilterCondition;
@@ -12,13 +12,14 @@ use App\Models\User;
 use App\Queries\Filters\TreeFilter;
 use App\Queries\FilterTree;
 use App\Queries\ViewerZone;
-use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final readonly class FilterRules
 {
+    public const string CONDITIONS = 'conditions';
+
     public const int MAX_EXAMINED_RULES = 50;
 
     private const array DELETED_MODES = ['included' => 1, 'only' => 0];
@@ -47,7 +48,7 @@ final readonly class FilterRules
      */
     public static function fromLegacy(array $tableFilters, array $catalog): array
     {
-        $conditions = $tableFilters[ConditionsFilter::NAME] ?? null;
+        $conditions = $tableFilters[self::CONDITIONS] ?? null;
         $rules = is_array($conditions) && is_array($conditions['rules'] ?? null) ? array_values($conditions['rules']) : [];
 
         foreach ($tableFilters as $key => $state) {
@@ -144,7 +145,7 @@ final readonly class FilterRules
     private static function judged(array $shaped, array $catalog, User $user, CrmEntity $entity): array
     {
         $known = [];
-        $zone = FilamentTimezone::get();
+        $zone = $user->effectiveTimezone();
         $compiler = new FilterRuleCompiler;
         $tree = new TreeFilter($entity, $user, ViewerZone::strict($zone));
         $kept = [];
@@ -249,7 +250,7 @@ final readonly class FilterRules
     private static function applies(TreeFilter $tree, CrmEntity $entity, array $compiled): bool
     {
         try {
-            $tree($entity->model()::query(), $compiled, ConditionsFilter::NAME);
+            $tree($entity->model()::query(), $compiled, self::CONDITIONS);
         } catch (ValidationException) {
             return false;
         }

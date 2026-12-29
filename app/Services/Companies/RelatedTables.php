@@ -10,7 +10,6 @@ use App\Enums\CellKind;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\CustomAttributes\TaskField;
-use App\Filament\Tables\FilterBar\SortList;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -19,11 +18,11 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Companies\RelatedRecordsQuery;
+use App\Services\FilterBar\SortList;
 use App\Services\Records\RecordCells;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\PageLinks;
 use Carbon\CarbonInterface;
-use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -100,7 +99,7 @@ final readonly class RelatedTables
                 ...$row,
                 'title' => $record->getAttribute($entity->titleColumn()),
                 'can' => ['update' => $user->can('update', $record), 'delete' => $user->can('delete', $record)],
-            ], $this->cells->rows($entity, $workspace, $shown, $columns, FilamentTimezone::get()), $shown->all()),
+            ], $this->cells->rows($entity, $workspace, $shown, $columns, $user->effectiveTimezone()), $shown->all()),
             'ticks' => $entity === CrmEntity::Task ? $this->ticks($workspace, $shown) : null,
             'palettes' => (object) $this->cells->palettes($columns),
             ...PageLinks::of($records),

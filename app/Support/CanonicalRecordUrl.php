@@ -48,15 +48,12 @@ final readonly class CanonicalRecordUrl
         return $this->routeTo($this->resource($entity), $entity, $recordId, $workspace);
     }
 
-    public function listPageUrl(CrmEntity $entity, Workspace $workspace): ?string
+    /**
+     * @param  array<string, mixed>  $query
+     */
+    public function listPageUrl(CrmEntity $entity, Workspace $workspace, array $query = []): string
     {
-        $resource = $this->resource($entity);
-
-        try {
-            return $resource::getUrl('index', panel: 'app', tenant: $workspace);
-        } catch (Throwable) {
-            return null;
-        }
+        return $this->resource($entity)::getUrl('index', $query, panel: 'app', tenant: $workspace);
     }
 
     /**

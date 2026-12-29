@@ -4,18 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Companies;
 
+use App\Enums\CompanyTab;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
-use App\Filament\Components\Infolists\RecordOverview;
-use App\Filament\Components\PhoneValue;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
-use App\Filament\Resources\CompanyResource\RelationManagers\EmailsRelationManager;
-use App\Filament\Resources\CompanyResource\RelationManagers\NotesRelationManager;
-use App\Filament\Resources\CompanyResource\RelationManagers\PeopleRelationManager;
-use App\Filament\Resources\CompanyResource\RelationManagers\TasksRelationManager;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Favorite;
@@ -24,11 +17,13 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Records\RecordActivity;
+use App\Services\Records\RecordSummary;
+use App\Support\CanonicalRecordUrl;
+use App\Support\CustomAttributes\PhoneValue;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\IconPath;
 use App\Support\RecentRecords;
 use App\Support\Words;
-use Filament\Resources\RelationManagers\RelationManager;
 use Laravel\Pennant\Feature;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
@@ -39,17 +34,11 @@ use Relaticle\EmailIntegration\Support\ComposerPageTo;
 use Relaticle\Enrichment\AutofillRuns;
 
 /**
- * @phpstan-import-type OpenTask from RecordOverview
+ * @phpstan-import-type OpenTask from RecordSummary
  * @phpstan-import-type DrawnEntry from RecordActivity
  */
 final readonly class CompanyRecordProps
 {
-    private const array RELATED = [
-        PeopleRelationManager::class => CrmEntity::People,
-        TasksRelationManager::class => CrmEntity::Task,
-        NotesRelationManager::class => CrmEntity::Note,
-    ];
-
     public function __construct(
         private WorkspaceCustomAttributes $attributes,
         private EmailVisibilityService $visibility,
@@ -59,6 +48,9 @@ final readonly class CompanyRecordProps
         private RecentRecords $recent,
         private ComposeRecordRecipientResolver $recipients,
         private CompaniesTableProps $tableProps,
+        private CompanyTabs $tabs,
+        private RecordSummary $summary,
+        private CanonicalRecordUrl $urls,
     ) {}
 
     /**
@@ -84,7 +76,7 @@ final readonly class CompanyRecordProps
             'kind' => CrmEntity::Company->label(),
             'image' => $company->getFilamentAvatarUrl(),
             'deleted' => $company->trashed(),
-            'url' => CompanyResource::getUrl('view', [$company]),
+            'url' => $this->urls->buildOrFail(CrmEntity::Company, (string) $company->getKey(), $workspace),
             'phoneLine' => $domains instanceof CustomAttribute ? PhoneValue::of($company, $domains) : null,
         ];
     }
@@ -133,56 +125,47 @@ final readonly class CompanyRecordProps
     }
 
     /**
-     * @return array<int, class-string<RelationManager>>
-     */
-    public function managers(Company $company): array
-    {
-        /** @var list<class-string<RelationManager>> $managers */
-        $managers = CompanyResource::getRelations();
-
-        return array_filter($managers, static fn (string $manager): bool => $manager::canViewForRecord($company, ViewCompany::class));
-    }
-
-    /**
      * @return list<array{key: string, name: string, label: string, icon: string, badge: ?string, table: array<string, mixed>|null}>
      */
     public function tabs(User $user, Workspace $workspace, Company $company): array
     {
-        $managers = $this->managers($company);
+        $tabs = $this->tabs->open($user);
 
-        return array_map(fn (int $key, string $manager): array => [
+        return array_map(fn (int $key, CompanyTab $tab): array => [
             'key' => (string) $key,
-            'name' => $manager::getRelationshipName(),
-            'label' => $manager::getTitle($company, ViewCompany::class),
-            'icon' => $this->icon($manager::getIcon($company, ViewCompany::class)),
-            'badge' => $manager::isBadgeLazyLoaded($company, ViewCompany::class) ? null : $manager::getBadge($company, ViewCompany::class),
-            'table' => isset(self::RELATED[$manager]) ? $this->relatedTables->describe($user, $workspace, $company, self::RELATED[$manager]) : null,
-        ], array_keys($managers), $managers);
+            'name' => $tab->value,
+            'label' => $tab->label(),
+            'icon' => IconPath::for($tab->icon()),
+            'badge' => $tab === CompanyTab::Emails ? null : $this->tabs->badge($user, $company, $tab),
+            'table' => $tab->entity() instanceof CrmEntity ? $this->relatedTables->describe($user, $workspace, $company, $tab->entity()) : null,
+        ], array_keys($tabs), $tabs);
     }
 
     /**
+     * Counting the emails a member may see is slow, so that number arrives after the page.
+     *
      * @return array<int, ?string>
      */
-    public function lateBadges(Company $company): array
+    public function lateBadges(User $user, Company $company): array
     {
-        return collect($this->managers($company))
-            ->filter(static fn (string $manager): bool => $manager::isBadgeLazyLoaded($company, ViewCompany::class))
-            ->map(static fn (string $manager): ?string => $manager::getBadge($company, ViewCompany::class))
+        return collect($this->tabs->open($user))
+            ->filter(static fn (CompanyTab $tab): bool => $tab === CompanyTab::Emails)
+            ->map(fn (CompanyTab $tab): ?string => $this->tabs->badge($user, $company, $tab))
             ->all();
     }
 
     /**
      * @return array{id: string, title: string, due: ?array{label: string, tone: string}, assignee: ?string, canTick: bool}|null
      */
-    public function nextTask(Company $company): ?array
+    public function nextTask(Company $company, string $zone): ?array
     {
         /** @var OpenTask|null $task */
-        $task = RecordOverview::openTasks($company)['items']->first();
+        $task = $this->summary->openTasks($company)['items']->first();
 
         return $task === null ? null : [
             'id' => $task['id'],
             'title' => $task['title'],
-            'due' => $task['due'] === null ? null : RecordOverview::due($task['due']),
+            'due' => $task['due'] === null ? null : $this->summary->due($task['due'], $zone),
             'assignee' => $task['assignee']?->name,
             'canTick' => $task['canUpdate'],
         ];
@@ -193,46 +176,31 @@ final readonly class CompanyRecordProps
      */
     public function latestActivity(Company $company): array
     {
-        return $this->activity->draw(RecordOverview::latestActivity($company)->whereInstanceOf(TimelineEntry::class));
+        return $this->activity->draw($this->summary->latestActivity($company)->whereInstanceOf(TimelineEntry::class));
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    public function related(Company $company): array
+    public function related(User $user, Company $company, string $zone): array
     {
-        $managers = $this->managers($company);
-        $tab = static fn (string $manager): ?array => in_array($manager, $managers, true)
-            ? ['key' => (string) array_search($manager, $managers, true), 'manager' => $manager]
-            : null;
-
-        $sections = RecordOverview::relatedSections($company, [
-            'activity' => null,
-            'notes' => $tab(NotesRelationManager::class),
-            'tasks' => $tab(TasksRelationManager::class),
-            'emails' => $tab(EmailsRelationManager::class),
-        ], ViewCompany::class);
+        $tabs = collect($this->tabs->open($user))
+            ->filter(static fn (CompanyTab $tab): bool => in_array($tab, [CompanyTab::Notes, CompanyTab::Tasks, CompanyTab::Emails], true))
+            ->mapWithKeys(fn (CompanyTab $tab, int $key): array => [$tab->value => ['key' => (string) $key, 'count' => $this->tabs->badge($user, $company, $tab)]])
+            ->all();
 
         return array_values(array_map(fn (array $section): array => [
             ...$section,
             'emptyIcon' => isset($section['emptyIcon']) ? IconPath::for($section['emptyIcon']) : null,
-            'create' => match ($section['create'] ?? null) {
-                'createNote' => CrmEntity::Note,
-                'createTask' => CrmEntity::Task,
-                default => null,
-            },
+            'create' => $section['create'] ?? null,
             'items' => array_map(fn (array $item): array => [
                 ...$item,
                 'icon' => IconPath::for($item['icon']),
                 'author' => $this->person($item['author']),
                 'assignee' => $this->person($item['assignee']),
-                'open' => match ($item['open'][0] ?? null) {
-                    RecordOverview::EDIT_NOTE_ACTION => ['entity' => CrmEntity::Note, 'record' => $item['open'][1]['note']],
-                    RecordOverview::EDIT_TASK_ACTION => ['entity' => CrmEntity::Task, 'record' => $item['open'][1]['task']],
-                    default => null,
-                },
+                'open' => $item['open'] ?? null,
             ], $section['items']),
-        ], $sections));
+        ], $this->summary->sections($company, $tabs, $zone)));
     }
 
     /**
@@ -268,7 +236,8 @@ final readonly class CompanyRecordProps
      */
     private function interfaceStrings(): array
     {
-        return ['records' => CompanyResource::getTitleCasePluralModelLabel(), ...array_map(trans()->string(...), [
+        return [...array_map(trans()->string(...), [
+            'records' => 'filament/resources/company.navigation_label',
             'name' => 'filament/panel.tables.views.name',
             'edit' => 'filament-actions::edit.single.label',
             'actions' => 'filament-actions::group.trigger.label',
@@ -307,11 +276,6 @@ final readonly class CompanyRecordProps
             'before' => 'workspaces.activity.full_change.before',
             'after' => 'workspaces.activity.full_change.after',
         ]), 'no_meetings' => __('filament-tables::table.empty.heading', ['model' => __('filament/relation-managers/meetings.plural_label')])];
-    }
-
-    private function icon(mixed $icon): string
-    {
-        return IconPath::for(is_string($icon) ? $icon : CrmEntity::Company->icon());
     }
 
     /**

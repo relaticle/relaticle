@@ -6,8 +6,8 @@ namespace App\Http\Middleware;
 
 use App\Features\ReactCompanies;
 use App\Http\Controllers\CompaniesController;
+use App\Support\CurrentWorkspace;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Inertia\Middleware as InertiaMiddleware;
@@ -16,11 +16,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 final readonly class ServeReactCompanies
 {
-    public function __construct(private InertiaMiddleware $inertia) {}
+    public function __construct(private InertiaMiddleware $inertia, private CurrentWorkspace $current) {}
 
     public function handle(Request $request, Closure $next, ?string $page = null): Response
     {
-        if (! Feature::for(Filament::getTenant())->active(ReactCompanies::class)) {
+        if (! Feature::for($this->current->get())->active(ReactCompanies::class)) {
             abort_if($page === null, 404);
 
             return $next($request);

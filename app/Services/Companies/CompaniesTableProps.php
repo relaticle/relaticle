@@ -7,24 +7,23 @@ namespace App\Services\Companies;
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\OpenedTable;
 use App\Data\TableColumn;
+use App\Data\TableStateData;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\PeriodUnit;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
-use App\Filament\Tables\FilterBar\FilterField;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
-use App\Filament\Tables\FilterBar\FilterRuleDisplay;
-use App\Filament\Tables\FilterBar\FilterRules;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\SavedView;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\FilterBar\FilterField;
+use App\Services\FilterBar\FilterFieldCatalog;
+use App\Services\FilterBar\FilterRuleDisplay;
+use App\Services\FilterBar\FilterRules;
+use App\Support\ColumnWidth;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\IconPath;
 use Illuminate\Support\Str;
@@ -91,8 +90,8 @@ final readonly class CompaniesTableProps
     public function limits(): array
     {
         return [
-            'width' => ['min' => ResizableColumns::MIN_WIDTH, 'max' => ResizableColumns::MAX_WIDTH],
-            'label' => ListCompanies::COLUMN_LABEL_MAX_LENGTH,
+            'width' => ['min' => ColumnWidth::MIN, 'max' => ColumnWidth::MAX],
+            'label' => TableStateData::LABEL_MAX_LENGTH,
             'perPage' => CompaniesTable::PAGE_SIZES,
             'attributeName' => CustomAttributeDefinitionValidator::NAME_MAX_LENGTH,
             'attributeOptions' => CustomAttributeDefinitionValidator::maxOptions(),
@@ -124,7 +123,7 @@ final readonly class CompaniesTableProps
         return array_values(array_filter([
             Feature::active(EmailIntegration::class) && ConnectedAccount::hasSendableFor($user, $workspace) ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
             $canAutofill ? ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run')] : null,
-            $user->can('exportAny', Company::class) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => CompanyResource::getPluralModelLabel()])] : null,
+            $user->can('exportAny', Company::class) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => __('filament/resources/company.plural_label')])] : null,
             $user->can('restoreAny', Company::class) ? $this->change('restore', 'restore') : null,
             $user->can('deleteAny', Company::class) ? $this->change('delete', 'delete') : null,
             $user->can('forceDeleteAny', Company::class) ? $this->change('force-delete', 'delete') : null,
@@ -140,7 +139,7 @@ final readonly class CompaniesTableProps
             'name' => $name,
             'label' => __("filament-actions::{$name}.multiple.label"),
             'question' => [
-                'title' => __("filament-actions::{$name}.multiple.modal.heading", ['label' => CompanyResource::getTitleCasePluralModelLabel()]),
+                'title' => __("filament-actions::{$name}.multiple.modal.heading", ['label' => __('filament/resources/company.navigation_label')]),
                 'submit' => __("filament-actions::{$name}.multiple.modal.actions.{$submit}.label"),
             ],
         ];
@@ -169,9 +168,9 @@ final readonly class CompaniesTableProps
      */
     public function interfaceStrings(): array
     {
-        $records = CompanyResource::getPluralModelLabel();
+        $records = __('filament/resources/company.plural_label');
 
-        return array_map(static fn (string $key): string => __($key, ['label' => CompanyResource::getModelLabel(), 'records' => Str::lower($records)]), [
+        return array_map(static fn (string $key): string => __($key, ['label' => __('filament/resources/company.label'), 'records' => Str::lower($records)]), [
             'create' => 'filament-actions::create.single.label',
             'select_page' => 'filament-tables::table.fields.bulk_select_page.label',
             'select_record' => 'filament-tables::table.fields.bulk_select_record.label',
@@ -212,7 +211,7 @@ final readonly class CompaniesTableProps
 
                 return [
                     'key' => $key,
-                    'label' => $view instanceof SavedView ? $view->name : trans()->string('filament/panel.tables.views.standard', ['records' => CompanyResource::getPluralModelLabel()]),
+                    'label' => $view instanceof SavedView ? $view->name : trans()->string('filament/panel.tables.views.standard', ['records' => __('filament/resources/company.plural_label')]),
                     'created' => $view instanceof SavedView
                         ? trans()->string('filament/panel.tables.views.created_on', ['date' => $view->created_at?->setTimezone($zone)->isoFormat('ll')])
                         : null,

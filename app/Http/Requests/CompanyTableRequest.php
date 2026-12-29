@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Data\TableStateData;
-use App\Filament\Tables\FilterBar\FilterRules;
+use App\Services\FilterBar\FilterRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class CompanyTableRequest extends FormRequest

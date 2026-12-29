@@ -82,6 +82,23 @@ it('shows a workspace on the list the React page with only its own companies', f
             ->where('rows.data.0.cells.name.text', $company->name)));
 });
 
+it('serves the workspace of the address to a member who last used another one', function (): void {
+    $address = Workspace::factory()->create();
+    $address->users()->attach($this->user, ['role' => WorkspaceRole::Member->value]);
+    config()->set('relaticle.features.react_companies', [$address->getKey()]);
+    $company = Company::factory()->for($address)->create();
+    Company::factory()->for($this->workspace)->create();
+    $url = CompanyResource::getUrl(tenant: $address);
+
+    $this->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('rows.total', 1)
+            ->where('rows.data.0.id', $company->id)));
+
+    $this->put("{$url}/table", ['view' => null, 'state' => ['columns' => [], 'sort' => null, 'rules' => [], 'deleted' => null, 'perPage' => 25, 'widths' => [], 'labels' => [], 'pinned' => []]])
+        ->assertRedirect($url);
+});
+
 it('saves a change of the table and shows it on the next visit', function (): void {
     config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
     [$globex, $acme] = [

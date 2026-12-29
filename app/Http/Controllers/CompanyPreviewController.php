@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Features\EmailIntegration;
-use App\Filament\Resources\CompanyResource;
 use App\Models\User;
 use App\Queries\Companies\CompanyTableQuery;
 use App\Services\Companies\CompaniesTable;
 use App\Services\Companies\CompanyDetails;
 use App\Services\Companies\CompanyRecordProps;
-use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
@@ -35,19 +33,19 @@ final readonly class CompanyPreviewController
         $workspace = $this->table->workspace();
         $found = $this->table->companyWithValues($company);
         Gate::authorize('view', $found);
-        $zone = FilamentTimezone::get();
+        $zone = $user->effectiveTimezone();
 
         return response()->json([
             'page' => [
                 'company' => $this->record->company($found, $workspace),
                 'can' => $this->record->can($user, $workspace, $found),
                 'details' => $this->details->all($found, $workspace, $zone),
-                'highlights' => $this->details->highlights($found, $zone),
-                'nextTask' => $this->record->nextTask($found),
+                'highlights' => $this->details->highlights($found, $user, $zone),
+                'nextTask' => $this->record->nextTask($found, $zone),
                 'tabs' => $this->record->tabs($user, $workspace, $found),
-                'lateBadges' => (object) $this->record->lateBadges($found),
+                'lateBadges' => (object) $this->record->lateBadges($user, $found),
                 'activity' => $this->record->latestActivity($found),
-                'related' => $this->record->related($found),
+                'related' => $this->record->related($user, $found, $zone),
                 'hasEmail' => Feature::active(EmailIntegration::class),
             ],
             'place' => $this->place($request, $user, $company),
@@ -72,7 +70,7 @@ final readonly class CompanyPreviewController
             'label' => __('filament/record-page.preview.position', [
                 'position' => Number::format($place['position'] + 1),
                 'total' => Number::format($place['total']),
-                'label' => CompanyResource::getTitleCasePluralModelLabel(),
+                'label' => __('filament/resources/company.navigation_label'),
             ]),
         ];
     }

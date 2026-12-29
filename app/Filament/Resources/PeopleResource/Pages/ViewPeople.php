@@ -7,11 +7,11 @@ namespace App\Filament\Resources\PeopleResource\Pages;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Filament\Components\Infolists\RecordChipEntry;
-use App\Filament\Components\Infolists\RecordOverview;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\PeopleResource;
 use App\Models\People;
+use App\Services\Records\RecordSummary;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
@@ -34,8 +34,8 @@ final class ViewPeople extends ViewRecord
             'custom_attributes.emails',
             'custom_attributes.phone_number',
             'custom_attributes.job_title',
-            RecordOverview::NEXT_TASK,
-            RecordOverview::LAST_INTERACTION,
+            RecordSummary::NEXT_TASK,
+            RecordSummary::LAST_INTERACTION,
         ];
     }
 

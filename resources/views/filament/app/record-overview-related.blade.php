@@ -25,7 +25,7 @@
                             size="sm"
                             :label="$section['createLabel']"
                             :tooltip="$section['createLabel']"
-                            :x-on:click="'$wire.$parent.mountAction('.Js::from($section['create']).', {}, '.Js::from(['schemaComponent' => 'infolist.quickActions']).')'"
+                            :x-on:click="'$wire.$parent.mountAction('.Js::from('create'.$section['create']->name).', {}, '.Js::from(['schemaComponent' => 'infolist.quickActions']).')'"
                             class="fi-record-overview-add"
                         />
                     @endif
@@ -41,7 +41,7 @@
                             @php($tag = isset($item['url']) ? 'a' : 'button')
                             <{{ $tag }}
                                 class="fi-record-overview-item"
-                                @isset($item['url']) {{ \Filament\Support\generate_href_html($item['url']) }} @else type="button" x-on:click="{{ '$wire.$parent.mountAction('.Js::from($item['open'][0]).', '.Js::from($item['open'][1]).')' }}" @endisset
+                                @isset($item['url']) {{ \Filament\Support\generate_href_html($item['url']) }} @else type="button" x-on:click="{{ '$wire.$parent.mountAction('.Js::from('edit'.$item['open']['entity']->name).', '.Js::from([$item['open']['entity']->value => $item['open']['record']]).')' }}" @endisset
                             >
                                 @if ($item['author'])
                                     <x-filament::avatar :src="$item['author']->getFilamentAvatarUrl()" :alt="$item['author']->name" size="xs" class="fi-record-overview-item-avatar" />

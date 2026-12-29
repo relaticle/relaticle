@@ -7,9 +7,9 @@ namespace App\Services\Companies;
 use App\Data\TableColumn;
 use App\Enums\CellKind;
 use App\Enums\CrmEntity;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
+use App\Services\FilterBar\FilterFieldCatalog;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 
 final readonly class CompanyColumns

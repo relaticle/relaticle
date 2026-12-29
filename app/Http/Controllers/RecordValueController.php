@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,9 +16,9 @@ final readonly class RecordValueController
 {
     public function __construct(private RecordValues $values) {}
 
-    public function show(#[RouteParameter('record')] string $record, #[RouteParameter('attribute')] string $attribute): JsonResponse
+    public function show(#[RouteParameter('record')] string $record, #[RouteParameter('attribute')] string $attribute, #[CurrentUser] User $user): JsonResponse
     {
-        return response()->json($this->values->history($record, $attribute));
+        return response()->json($this->values->history($record, $attribute, $user->effectiveTimezone()));
     }
 
     public function update(Request $request, #[RouteParameter('record')] string $record, #[RouteParameter('attribute')] string $attribute): JsonResponse

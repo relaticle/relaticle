@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Filament\Tables\FilterBar;
+namespace App\Services\FilterBar;
 
 // Filament stores one `column:direction`, so a list joins those with commas and a single sort reads as before.
 final readonly class SortList

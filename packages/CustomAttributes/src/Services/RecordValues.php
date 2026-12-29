@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Services;
 
-use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -23,10 +22,9 @@ final readonly class RecordValues
     /**
      * @return list<array{source: string, actor: string, avatar: string|null, at: string, value: string|null}>
      */
-    public function history(string $record, string $attribute): array
+    public function history(string $record, string $attribute, string $zone): array
     {
         $target = $this->target($record, $attribute);
-        $zone = FilamentTimezone::get();
         $format = __('custom-attributes::custom-attributes.history.datetime');
 
         return array_map(static fn (ValueChange $change): array => [

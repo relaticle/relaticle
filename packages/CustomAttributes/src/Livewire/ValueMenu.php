@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Livewire;
 
 use Filament\Notifications\Notification;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Relaticle\CustomAttributes\Services\RecordValues;
@@ -23,7 +24,7 @@ final class ValueMenu extends Component
 
     public function loadHistory(string $record, string $attribute): void
     {
-        $this->entries = $this->values->history($record, $attribute);
+        $this->entries = $this->values->history($record, $attribute, FilamentTimezone::get());
     }
 
     public function paste(string $record, string $attribute, string $value): bool

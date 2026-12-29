@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Relaticle\ImportWizard\Filament\Pages;
 
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\User;
+use App\Support\CustomAttributes\PhoneValue;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -106,7 +107,7 @@ final class ImportHistory extends Page implements HasTable
                 ->label(__('import-wizard-new::history.columns.date'))
                 ->extraCellAttributes(fn (Import $record): array => [
                     'data-column-trailing' => '1',
-                    'data-phone-date' => ResizableColumns::phoneDate($record, 'created_at', null),
+                    'data-phone-date' => PhoneValue::date($record, 'created_at', null, FilamentTimezone::get()),
                 ])
                 ->since()
                 ->dateTimeTooltip()

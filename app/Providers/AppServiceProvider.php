@@ -17,7 +17,6 @@ use App\Filament\CustomAttributes\DateFieldType;
 use App\Filament\CustomAttributes\DateTimeFieldType;
 use App\Filament\CustomAttributes\DomainFieldType;
 use App\Filament\CustomAttributes\RichEditorFieldType;
-use App\Filament\Tables\ResizableColumns;
 use App\Http\Controllers\Mcp\OAuthRegisterController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\PreventRequestForgery;
@@ -52,6 +51,7 @@ use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\ActivityLog\RequestActivityBatch;
 use App\Support\ActivityLog\StampsActivity;
 use App\Support\BrandColors;
+use App\Support\ColumnWidth;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\CustomAttributeInput;
 use App\Support\CustomAttributes\CustomAttributeSchemaCache;
@@ -894,7 +894,7 @@ final class AppServiceProvider extends ServiceProvider
             'boardStageOrderFailed' => __('filament/pages/boards.stage_order_failed'),
             'resizeColumnLabel' => __('filament/panel.tables.resize_column'),
             'resizeColumnHint' => __('filament/panel.tables.resize_column_hint'),
-            'defaultColumnWidth' => ResizableColumns::DEFAULT_COLUMN_WIDTH,
+            'defaultColumnWidth' => ColumnWidth::DEFAULT,
             'checklistItemLabel' => __('filament/rich-editor.checklist.item'),
             'checklistEmptyItemLabel' => __('filament/rich-editor.checklist.empty_item'),
         ]);

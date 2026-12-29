@@ -7,19 +7,17 @@ namespace App\Services\Companies;
 use App\Data\TableColumn;
 use App\Enums\CellKind;
 use App\Enums\CrmEntity;
-use App\Filament\Components\Infolists\RecordOverview;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeRelationship;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Records\RecordCells;
+use App\Services\Records\RecordSummary;
 use App\Support\IconPath;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Relaticle\CustomAttributes\Services\Relationships\MissingRelationshipDefinitions;
-use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
 /**
@@ -28,6 +26,15 @@ use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 final readonly class CompanyDetails
 {
     private const string OWNER = 'accountOwner.name';
+
+    public const array HIGHLIGHTS = [
+        self::OWNER,
+        'custom_attributes.domains',
+        'custom_attributes.icp',
+        RecordSummary::NEXT_TASK,
+        RecordSummary::LAST_INTERACTION,
+        'custom_attributes.linkedin',
+    ];
 
     public function __construct(
         private CompanyColumns $columns,
@@ -56,18 +63,18 @@ final readonly class CompanyDetails
     /**
      * @return list<string|Detail>
      */
-    public function highlights(Company $company, string $zone): array
+    public function highlights(Company $company, User $viewer, string $zone): array
     {
-        $lastInteraction = CommunicationIntelligenceInfolist::lastInteractionAt($company);
+        $lastInteraction = $this->visibility->lastInteractionAt($company, $viewer);
 
-        return array_values(array_map(fn (string $name): string|array => match ($name) {
-            RecordOverview::NEXT_TASK => $this->line($name, __('filament/record-page.overview.next_task'), CrmEntity::Task->icon(), CellKind::Text, []),
-            RecordOverview::LAST_INTERACTION => $this->line($name, __('filament/record-page.overview.last_interaction'), 'lucide-messages-square', CellKind::Ago, array_filter([
+        return array_map(fn (string $name): string|array => match ($name) {
+            RecordSummary::NEXT_TASK => $this->line($name, __('filament/record-page.overview.next_task'), CrmEntity::Task->icon(), CellKind::Text, []),
+            RecordSummary::LAST_INTERACTION => $this->line($name, __('filament/record-page.overview.last_interaction'), 'lucide-messages-square', CellKind::Ago, array_filter([
                 'text' => $lastInteraction?->diffForHumans(),
                 'title' => $this->cells->dateTime($lastInteraction, $zone),
             ])),
             default => $name,
-        }, ViewCompany::highlightNames()));
+        }, self::HIGHLIGHTS);
     }
 
     /**

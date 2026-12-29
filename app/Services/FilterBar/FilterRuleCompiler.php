@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Filament\Tables\FilterBar;
+namespace App\Services\FilterBar;
 
 use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;

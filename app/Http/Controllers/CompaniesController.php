@@ -9,7 +9,6 @@ use App\Enums\CrmEntity;
 use App\Features\EmailIntegration;
 use App\Filament\Pages\Records;
 use App\Filament\Pages\Workspace\CustomAttributes;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Workspace;
@@ -20,9 +19,9 @@ use App\Services\Companies\CompanyDetails;
 use App\Services\Companies\CompanyRecordProps;
 use App\Services\Records\RecordCells;
 use App\Services\Records\RecordForm;
+use App\Support\CanonicalRecordUrl;
 use App\Support\PageLinks;
 use App\Support\Words;
-use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\RedirectResponse;
@@ -49,6 +48,7 @@ final readonly class CompaniesController
         private CompanyRecordProps $record,
         private CompanyDetails $details,
         private RecordForm $form,
+        private CanonicalRecordUrl $urls,
     ) {}
 
     public function index(Request $request, #[CurrentUser] User $user): Response|RedirectResponse
@@ -66,7 +66,7 @@ final readonly class CompaniesController
         return Inertia::render('Companies/Index', [
             'table' => fn (): array => $this->props->table($user, $workspace, $opened),
             'fields' => fn (): array => $this->props->fields($user, $workspace, $opened),
-            'views' => fn (): array => $this->props->views($opened, FilamentTimezone::get()),
+            'views' => fn (): array => $this->props->views($opened, $user->effectiveTimezone()),
             'rows' => Inertia::defer(fn (): array => $this->rows($user, $workspace, $opened, max(1, $request->integer('page', 1)))),
             'limits' => $this->props->limits(...),
             'periodUnits' => $this->props->periodUnits(...),
@@ -82,7 +82,7 @@ final readonly class CompaniesController
             'attributeTypes' => fn (): array => $this->props->attributeTypes($user, $workspace),
             'attributeTargets' => Entities::getLookupOptions(...),
             'urls' => [
-                'list' => CompanyResource::getUrl(),
+                'list' => $this->urls->listPageUrl(CrmEntity::Company, $workspace),
                 'import' => ImportCompanies::getUrl(),
                 'editAttribute' => CustomAttributes::getUrl(['currentEntityType' => CrmEntity::Company->value, 'action' => 'editField', 'actionComponent' => 'fields']),
                 'back' => Records::getUrl(),
@@ -111,7 +111,7 @@ final readonly class CompaniesController
         Gate::authorize('view', $company);
         $this->record->arrive($company);
         $hasEmail = Feature::active(EmailIntegration::class);
-        $zone = FilamentTimezone::get();
+        $zone = $user->effectiveTimezone();
 
         return Inertia::render('Companies/Show', [
             'company' => fn (): array => $this->record->company($company, $workspace),
@@ -119,18 +119,18 @@ final readonly class CompaniesController
             'compose' => fn (): ?array => $this->record->compose($user, $workspace, $company),
             'favorite' => fn (): array => $this->record->favorite($user, $company),
             'details' => fn (): array => $this->details->all($company, $workspace, $zone),
-            'highlights' => fn (): array => $this->details->highlights($company, $zone),
+            'highlights' => fn (): array => $this->details->highlights($company, $user, $zone),
             'recordInfo' => fn (): array => $this->details->recordInfo($company, $zone),
-            'nextTask' => fn (): ?array => $this->record->nextTask($company),
+            'nextTask' => fn (): ?array => $this->record->nextTask($company, $zone),
             'tabs' => fn (): array => $this->record->tabs($user, $workspace, $company),
-            'lateBadges' => Inertia::defer(fn (): array => $this->record->lateBadges($company), 'badges'),
+            'lateBadges' => Inertia::defer(fn (): array => $this->record->lateBadges($user, $company), 'badges'),
             'activity' => Inertia::defer(fn (): array => $this->record->latestActivity($company), 'activity'),
-            'related' => Inertia::defer(fn (): array => $this->record->related($company), 'related'),
+            'related' => Inertia::defer(fn (): array => $this->record->related($user, $company, $zone), 'related'),
             'communication' => Inertia::optional(fn (): array => $this->details->communicationIntelligence($company, $user, $zone)),
             'hasEmail' => $hasEmail,
             'assistant' => config()->string('chat.assistant_name'),
             'icon' => CrmEntity::Company->iconPath(),
-            'urls' => ['list' => CompanyResource::getUrl()],
+            'urls' => ['list' => $this->urls->listPageUrl(CrmEntity::Company, $workspace)],
             'strings' => fn (): array => [...$this->record->words(), 'form' => $this->form->interfaceStrings()],
         ])->withViewData(['hasComposer' => $hasEmail]);
     }
@@ -155,7 +155,7 @@ final readonly class CompaniesController
         $companies = $this->companies->paginate($user, $workspace, $this->table->rows($user, $workspace, $opened, $page));
 
         return [
-            'data' => $this->cells->rows(CrmEntity::Company, $workspace, $companies->getCollection()->whereInstanceOf(Company::class), $shown, FilamentTimezone::get()),
+            'data' => $this->cells->rows(CrmEntity::Company, $workspace, $companies->getCollection()->whereInstanceOf(Company::class), $shown, $user->effectiveTimezone()),
             'palettes' => (object) $this->cells->palettes($shown),
             ...PageLinks::of($companies),
         ];

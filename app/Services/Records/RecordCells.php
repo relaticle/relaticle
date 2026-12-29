@@ -8,18 +8,18 @@ use App\Data\TableColumn;
 use App\Enums\CellKind;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
+use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
+use App\Support\CustomAttributes\PhoneValue;
 use App\Support\IconPath;
 use App\Support\Media\RichContentAttachments;
 use Carbon\CarbonInterface;
-use Filament\Models\Contracts\HasAvatar;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Filament\Support\View\Components\BadgeComponent;
@@ -163,7 +163,7 @@ final readonly class RecordCells
                 ? $this->attribute($record, $column, $attribute, $zone) + ($records[$column->name][$record->getKey()] ?? [])
                 : $this->builtIn($record, $column->name, $zone),
             'phone' => in_array($column->kind, [CellKind::Date, CellKind::DateTime, CellKind::Ago], true)
-                ? ResizableColumns::phoneDate($record, $column->name, $attribute)
+                ? PhoneValue::date($record, $column->name, $attribute, $zone)
                 : null,
             'marks' => $attribute instanceof CustomAttribute ? $this->marks($record, $attribute) : null,
             'pending' => $attribute instanceof CustomAttribute && in_array(ValueMenuTarget::key($record), $pending[$column->name] ?? [], true)
@@ -187,7 +187,7 @@ final readonly class RecordCells
     private function builtIn(Model&HasCustomAttributes $record, string $name, string $zone): array
     {
         return match ($name) {
-            'name', 'title' => ['text' => $record->getAttribute($name), 'image' => $record instanceof HasAvatar ? $record->getFilamentAvatarUrl() : null],
+            'name', 'title' => ['text' => $record->getAttribute($name), 'image' => $record instanceof Company || $record instanceof People ? $record->getFilamentAvatarUrl() : null],
             'accountOwner.name' => $record instanceof Company && $record->accountOwner instanceof User
                 ? ['text' => $record->accountOwner->name, 'image' => $record->accountOwner->getFilamentAvatarUrl()]
                 : [],

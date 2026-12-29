@@ -7,13 +7,14 @@ namespace App\Filament\Components\Tables;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\CustomAttributes\TaskField;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\Task;
+use App\Support\CustomAttributes\PhoneValue;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Filament\Facades\Filament;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Eloquent\Builder;
@@ -95,7 +96,7 @@ final class RelatedRecordColumns
             } elseif (array_key_exists($name, $dates)) {
                 $column->extraCellAttributes(fn (Model $record): array => [
                     'data-column-trailing' => '1',
-                    'data-phone-date' => ResizableColumns::phoneDate($record, $name, $dates[$name]),
+                    'data-phone-date' => PhoneValue::date($record, $name, $dates[$name], FilamentTimezone::get()),
                 ], merge: true);
             }
         }

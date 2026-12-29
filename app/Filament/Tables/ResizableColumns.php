@@ -5,26 +5,17 @@ declare(strict_types=1);
 namespace App\Filament\Tables;
 
 use App\Models\CustomAttribute;
-use Carbon\CarbonInterface;
+use App\Support\ColumnWidth;
+use App\Support\CustomAttributes\PhoneValue;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Js;
-use Illuminate\Support\Number;
 use Illuminate\Support\Str;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 
 final class ResizableColumns
 {
-    // Cell padding, the options button reserve, the type icon and the sort chevron take 94px,
-    // so the floor keeps a few characters of the name beside them.
-    public const int MIN_WIDTH = 120;
-
-    public const int MAX_WIDTH = 1000;
-
-    public const int DEFAULT_COLUMN_WIDTH = 180;
-
     /**
      * @param  array<string, int>  $widths
      * @param  list<string>  $pinned
@@ -33,47 +24,20 @@ final class ResizableColumns
     public static function apply(Table $table, array $widths, array $pinned, string $title, array $datesAndAmounts): Table
     {
         foreach ($table->getColumns() as $name => $column) {
-            $width = $widths[$name] ?? self::pixels($column->getWidth()) ?? self::DEFAULT_COLUMN_WIDTH;
+            $width = $widths[$name] ?? self::pixels($column->getWidth()) ?? ColumnWidth::DEFAULT;
 
-            self::stamp($column, $name, self::clamp($width), in_array($name, $pinned, true), match (true) {
+            self::stamp($column, $name, ColumnWidth::clamp($width), in_array($name, $pinned, true), match (true) {
                 $name === $title => ['data-column-title' => '1'],
                 array_key_exists($name, $datesAndAmounts) => ['data-column-trailing' => '1'],
                 default => [],
             });
 
             if (array_key_exists($name, $datesAndAmounts)) {
-                $column->extraCellAttributes(fn (Model $record): array => ['data-phone-date' => self::phoneDate($record, $name, $datesAndAmounts[$name])], merge: true);
+                $column->extraCellAttributes(fn (Model $record): array => ['data-phone-date' => PhoneValue::date($record, $name, $datesAndAmounts[$name], FilamentTimezone::get())], merge: true);
             }
         }
 
         return $table;
-    }
-
-    public static function clamp(int $width): int
-    {
-        return (int) Number::clamp($width, self::MIN_WIDTH, self::MAX_WIDTH);
-    }
-
-    // A phone row has room for "Dec 28" and "3d ago". The full date is on the record.
-    public static function phoneDate(Model $record, string $name, ?CustomAttribute $attribute): ?string
-    {
-        $date = $attribute instanceof CustomAttribute && $record instanceof HasCustomAttributes
-            ? $record->getCustomAttributeValue($attribute)
-            : $record->getAttribute($name);
-
-        if (! $date instanceof CarbonInterface) {
-            return null;
-        }
-
-        if ($name === Model::UPDATED_AT) {
-            return $date->diffForHumans(short: true);
-        }
-
-        if (! $attribute?->isDateField()) {
-            $date = $date->setTimezone(FilamentTimezone::get());
-        }
-
-        return $date->isoFormat($date->year === now(FilamentTimezone::get())->year ? __('formats.iso.date_without_year') : 'll');
     }
 
     private static function pixels(string|int|null $width): ?int
@@ -86,8 +50,8 @@ final class ResizableColumns
      */
     private static function stamp(Column $column, string $name, int $width, bool $isPinned, array $phoneRow): void
     {
-        $min = self::MIN_WIDTH;
-        $max = self::MAX_WIDTH;
+        $min = ColumnWidth::MIN;
+        $max = ColumnWidth::MAX;
         $columnId = (string) Str::of($name)->camel()->kebab();
         $style = "min-width: {$width}px; width: {$width}px; max-width: {$width}px";
         $attributes = [
