@@ -346,13 +346,12 @@ it('makes the whole linked row open the editor, empty value included', function 
         ->toMatch('/data-editable-field="company\\.name"[^>]*role="button"/');
 });
 
-it('decorates a custom attribute in the details rail with the record timestamp', function (): void {
+it('decorates a custom attribute in the details rail', function (): void {
     dealCode($this);
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
-        ->assertSeeHtml('data-editable-field="custom_attributes.deal_code"')
-        ->assertSeeHtml('data-loaded-at="'.$opportunity->updated_at->toIso8601String().'"');
+        ->assertSeeHtml('data-editable-field="custom_attributes.deal_code"');
 });
 
 it('keeps the highlight cards read-only and edits their value in the details rail', function (): void {

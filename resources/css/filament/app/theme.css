@@ -3786,16 +3786,11 @@ html[data-typing] .fi-body {
 
 .fi-editable-entry,
 .fi-editable-linked {
-    @apply rounded-menu-item transition-colors;
+    @apply rounded-menu-item transition-colors outline-none sm:cursor-pointer hover:bg-(--surface-row-hover-bg) focus-visible:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-primary-500;
 
     & .fi-in-entry-content-ctn {
         @apply items-center;
     }
-}
-
-.fi-editable-entry,
-.fi-editable-linked {
-    @apply outline-none sm:cursor-pointer hover:bg-(--surface-row-hover-bg) focus-visible:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-primary-500;
 }
 
 .fi-editable-entry.fi-in-entry-has-inline-label,

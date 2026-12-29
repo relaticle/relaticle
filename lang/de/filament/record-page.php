@@ -51,7 +51,6 @@ return [
     ],
     'inline_edit' => [
         'save' => 'Speichern',
-        'edit' => ':field bearbeiten',
         'saving' => 'Wird gespeichert…',
         'saved' => 'Gespeichert',
         'failed' => 'Diese Änderung wurde nicht gespeichert.',

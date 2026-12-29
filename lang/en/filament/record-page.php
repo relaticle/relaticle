@@ -51,7 +51,6 @@ return [
     ],
     'inline_edit' => [
         'save' => 'Save',
-        'edit' => 'Edit :field',
         'saving' => 'Saving…',
         'saved' => 'Saved',
         'failed' => "This change wasn't saved.",

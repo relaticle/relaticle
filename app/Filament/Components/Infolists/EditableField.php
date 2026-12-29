@@ -118,7 +118,7 @@ final readonly class EditableField
             $entry->lineClamp(1);
             $pencil = '<span class="fi-editable-actions">'.self::expandButton().$pencil.'</span>';
         }
-        $attributes = ['data-editable-field' => $key, 'data-loaded-at' => $record->updated_at?->toIso8601String()];
+        $attributes = ['data-editable-field' => $key];
 
         if ($entry instanceof RecordChipEntry) {
             $attributes['class'] = 'fi-editable-linked';

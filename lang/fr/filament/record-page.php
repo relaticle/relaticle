@@ -51,7 +51,6 @@ return [
     ],
     'inline_edit' => [
         'save' => 'Enregistrer',
-        'edit' => 'Modifier :field',
         'saving' => 'Enregistrement…',
         'saved' => 'Enregistré',
         'failed' => "Cette modification n'a pas été enregistrée.",

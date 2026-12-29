@@ -15,6 +15,7 @@
         $entry->url(null);
     @endphp
 
+    {{-- Livewire morphs the resting row into this one, whose old bindings still read `phone` during the swap. --}}
     <x-filament-infolists::entry-wrapper
         :entry="$entry"
         @class(['fi-inline-editing', 'fi-inline-editing-panel' => $surface === 'panel'])
