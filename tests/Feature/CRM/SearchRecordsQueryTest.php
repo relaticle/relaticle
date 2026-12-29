@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
+use App\Enums\CustomAttributeType;
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\People;
@@ -11,6 +13,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Crm\SearchRecordsQuery;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
@@ -122,6 +125,19 @@ it('ignores an attribute that is switched off', function (): void {
     WorkspaceCustomAttribute::byCode((string) $this->workspace->getKey(), 'people', 'job_title')->update(['active' => false]);
 
     expect(($this->names)('Procurement'))->toBe([]);
+});
+
+it('never matches the stored form of an encrypted attribute', function (): void {
+    $attribute = CustomAttribute::query()->create([
+        'tenant_id' => $this->workspace->getKey(), 'entity_type' => 'company', 'code' => 'bank_account', 'name' => 'Bank account',
+        'type' => CustomAttributeType::TEXT->value, 'sort_order' => 1, 'active' => true, 'settings' => ['encrypted' => true],
+    ]);
+    Company::factory()->for($this->workspace)->create(['name' => 'Halden Solar'])->saveCustomAttributeValue($attribute, 'DE89370400440532013000');
+
+    $stored = (string) DB::table('custom_attribute_values')->where('custom_attribute_id', $attribute->getKey())->value('text_value');
+
+    expect($stored)->toStartWith('eyJpdiI6')
+        ->and(($this->names)('eyJpdiI6'))->toBe([]);
 });
 
 it('never matches the stored id of a linked record', function (): void {

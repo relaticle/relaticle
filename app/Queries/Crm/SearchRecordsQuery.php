@@ -102,6 +102,7 @@ final readonly class SearchRecordsQuery
             ->where('cfv.entity_type', $entity->value)
             ->where('cfv.tenant_id', $user->currentWorkspace->getKey())
             ->where('cf.active', true)
+            ->whereRaw("cf.settings->>'encrypted' is distinct from 'true'")
             ->whereNotIn('cf.type', self::EXCLUDED_CUSTOM_ATTRIBUTE_TYPES)
             ->whereNotExists($this->relationshipOf(...))
             ->where(function (QueryBuilder $match) use ($like, $phonePattern): void {
