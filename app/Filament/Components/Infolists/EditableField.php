@@ -298,8 +298,6 @@ final readonly class EditableField
 
     public function save(User $user, Company|People|Opportunity $record, mixed $value, ?CarbonImmutable $expectedUpdatedAt): Company|People|Opportunity
     {
-        $value = $value === '' ? null : $value;
-
         $data = $this->customAttribute instanceof CustomAttribute
             ? ['custom_attributes' => [$this->customAttribute->code => $value]]
             : [(string) $this->column => $value];
