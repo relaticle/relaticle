@@ -57,7 +57,7 @@ return [
         'invalid' => 'Non salvato: :error',
         'retry' => 'Riprova',
         'add' => 'Aggiungi :field',
-        'stale' => 'Qualcun altro ha modificato questo record. Controlla i valori attuali e riprova.',
+        'stale' => 'Qualcun altro ha modificato questo campo. Controlla il valore attuale e riprova.',
         'read_only' => 'Viene compilato automaticamente, quindi non si può modificare qui.',
     ],
     'empty' => '—',

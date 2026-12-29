@@ -25,8 +25,6 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\RecentRecords;
-use Carbon\CarbonImmutable;
-use Carbon\Exceptions\InvalidFormatException;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
@@ -85,7 +83,7 @@ trait HasRecordPageLayout
     public bool $isEmbedded = false;
 
     #[Locked]
-    public ?string $editLoadedAt = null;
+    public string $editSeen = '';
 
     #[Locked]
     public ?string $editingField = null;
@@ -299,7 +297,7 @@ trait HasRecordPageLayout
                     return;
                 }
 
-                $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
+                $this->editSeen = $field->seen($this->crmRecord());
                 $schema?->fill(Arr::undot([$field->statePath() => $field->currentValue($this->crmRecord())]));
                 $action->modalWidth(EditableField::modalWidth(collect($schema?->getFlatFields(withHidden: true))->first()));
             })
@@ -337,7 +335,7 @@ trait HasRecordPageLayout
         $previousRow = $this->editingRow;
         $this->editingField = $field;
         $this->editingRow = $row;
-        $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
+        $this->editSeen = $editable->seen($this->crmRecord());
         unset($this->cachedSchemas['inlineEditForm']);
 
         $schema = $this->getSchema('inlineEditForm');
@@ -410,7 +408,7 @@ trait HasRecordPageLayout
         }
     }
 
-    public function saveFieldValue(string $field, mixed $value, string $loadedAt): void
+    public function saveFieldValue(string $field, mixed $value, string $seen): void
     {
         $editable = $this->guardedField($field);
         abort_unless($editable instanceof EditableField, 403);
@@ -419,11 +417,11 @@ trait HasRecordPageLayout
             return;
         }
 
-        $previous = [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData];
+        $previous = [$this->editingField, $this->editingRow, $this->editSeen, $this->inlineEditData];
 
         $this->editingField = $field;
         $this->editingRow = null;
-        $this->editLoadedAt = $loadedAt;
+        $this->editSeen = $seen;
         $this->inlineEditData = Arr::undot([$editable->statePath() => $value]);
         unset($this->cachedSchemas['inlineEditForm']);
         $saved = false;
@@ -434,7 +432,7 @@ trait HasRecordPageLayout
             Notification::make()->danger()->title((string) collect($exception->errors())->flatten()->first())->send();
         } finally {
             if (! $saved) {
-                [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData] = $previous;
+                [$this->editingField, $this->editingRow, $this->editSeen, $this->inlineEditData] = $previous;
             }
 
             unset($this->cachedSchemas['inlineEditForm']);
@@ -453,9 +451,8 @@ trait HasRecordPageLayout
     private function saveEditableField(EditableField $field, mixed $value): bool
     {
         try {
-            $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
-            $field->save($this->editingUser(), $this->crmRecord(), $value, $expected);
-        } catch (StaleRecordException|InvalidFormatException) {
+            $field->save($this->editingUser(), $this->crmRecord(), $value, $this->editSeen);
+        } catch (StaleRecordException) {
             $this->reloadRecord();
             $this->notifyStale();
             $this->dispatch('inline-edit-refused', row: $this->editingRow);

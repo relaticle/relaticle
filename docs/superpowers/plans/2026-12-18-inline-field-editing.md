@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-18-inline-field-editing-design.md`
 
+> Revised 2026-12-29: the conflict check compares the value of the edited field, not the record's `updated_at`. `App\Data\SeenValue` replaces `$expectedUpdatedAt`, and `$editSeen` replaces `$editLoadedAt`. The tasks below keep the first version. The spec's section on the conflict check holds the current rule.
+
 ## Global Constraints
 
 - Every write goes through the update actions. `EloquentWriteOutsideActionRule` fails a write in `App\Filament`.

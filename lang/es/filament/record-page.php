@@ -57,7 +57,7 @@ return [
         'invalid' => 'No se guardó: :error',
         'retry' => 'Reintentar',
         'add' => 'Añadir :field',
-        'stale' => 'Alguien más modificó este registro. Revisa los valores actuales e inténtalo de nuevo.',
+        'stale' => 'Alguien más modificó este campo. Revisa el valor actual e inténtalo de nuevo.',
         'read_only' => 'Se completa automáticamente, así que no se puede editar aquí.',
     ],
     'empty' => '—',

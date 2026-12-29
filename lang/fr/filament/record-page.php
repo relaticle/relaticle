@@ -57,7 +57,7 @@ return [
         'invalid' => 'Non enregistré : :error',
         'retry' => 'Réessayer',
         'add' => 'Ajouter :field',
-        'stale' => "Quelqu'un d'autre a modifié cet enregistrement. Vérifiez les valeurs actuelles et réessayez.",
+        'stale' => "Quelqu'un d'autre a modifié ce champ. Vérifiez la valeur actuelle et réessayez.",
         'read_only' => 'Rempli automatiquement, il ne peut donc pas être modifié ici.',
     ],
     'empty' => '—',

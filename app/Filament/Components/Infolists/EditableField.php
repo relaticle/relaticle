@@ -7,6 +7,7 @@ namespace App\Filament\Components\Infolists;
 use App\Actions\Company\UpdateCompany;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\People\UpdatePeople;
+use App\Data\SeenValue;
 use App\Enums\CustomAttributeType;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
 use App\Models\Company;
@@ -15,7 +16,6 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
-use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
@@ -296,19 +296,24 @@ final readonly class EditableField
         return $current === $value;
     }
 
-    public function save(User $user, Company|People|Opportunity $record, mixed $value, ?CarbonImmutable $expectedUpdatedAt): Company|People|Opportunity
+    public function seen(Company|People|Opportunity $record): string
+    {
+        return SeenValue::of($record, $this->customAttribute ?? (string) $this->column)->fingerprint;
+    }
+
+    public function save(User $user, Company|People|Opportunity $record, mixed $value, string $seen): Company|People|Opportunity
     {
         $data = $this->customAttribute instanceof CustomAttribute
             ? ['custom_attributes' => [$this->customAttribute->code => $value]]
             : [(string) $this->column => $value];
 
-        return self::update($user, $record, $data, $expectedUpdatedAt);
+        return self::update($user, $record, $data, new SeenValue($this->customAttribute ?? (string) $this->column, $seen));
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    public static function update(User $user, Company|People|Opportunity $record, array $data, ?CarbonImmutable $expectedUpdatedAt = null): Company|People|Opportunity
+    public static function update(User $user, Company|People|Opportunity $record, array $data, ?SeenValue $seen = null): Company|People|Opportunity
     {
         $action = match ($record::class) {
             Company::class => UpdateCompany::class,
@@ -316,6 +321,6 @@ final readonly class EditableField
             Opportunity::class => UpdateOpportunity::class,
         };
 
-        return resolve($action)->execute($user, $record, $data, $expectedUpdatedAt);
+        return resolve($action)->execute($user, $record, $data, $seen);
     }
 }

@@ -57,7 +57,7 @@ return [
         'invalid' => 'Nicht gespeichert: :error',
         'retry' => 'Erneut versuchen',
         'add' => ':field hinzufügen',
-        'stale' => 'Jemand hat diesen Eintrag geändert. Prüfe die aktuellen Werte und versuche es erneut.',
+        'stale' => 'Jemand hat dieses Feld geändert. Prüfe den aktuellen Wert und versuche es erneut.',
         'read_only' => 'Wird automatisch ausgefüllt und kann hier nicht bearbeitet werden.',
     ],
     'empty' => '—',

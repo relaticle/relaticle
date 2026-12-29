@@ -57,7 +57,7 @@ return [
         'invalid' => "Couldn't save: :error",
         'retry' => 'Retry',
         'add' => 'Add :field',
-        'stale' => 'Someone else changed this record. Review the current values and try again.',
+        'stale' => 'Someone else changed this field. Review the current value and try again.',
         'read_only' => "Filled in automatically, so it can't be edited here.",
     ],
     'empty' => '—',

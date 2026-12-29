@@ -24,14 +24,15 @@ look. Controls appear only after the user clicks or presses a key.
 |---|---|---|
 | 1 | Scope of this design | The shared server write path, the conflict check, and click-to-edit for every field on all three record pages. Undo, demoting Edit all, analytics and table editing are later slices |
 | 2 | What a click opens | Staged. PR 1: a small modal holding only that field, for every field type. PR 2: every type but the rich editor edits on the page, in the row, its own panel or a popover |
-| 3 | Where the conflict check lives | In `UpdateCompany`, `UpdatePeople` and `UpdateOpportunity`, as an optional expected `updated_at`. Null means no check |
-| 4 | Edit all | Keeps its place in the header for now. It starts saving through the update action, but sends no expected `updated_at`: it keeps its existing field-level conflict rule (see Edit all below) |
+| 3 | Where the conflict check lives | In `UpdateCompany`, `UpdatePeople` and `UpdateOpportunity`, as an optional `SeenValue`: the one field being edited and a fingerprint of the value the member saw. Null means no check. Until 2026-12-29 it was an expected `updated_at` for the whole record (see decision 11) |
+| 4 | Edit all | Keeps its place in the header for now. It starts saving through the update action, but sends no seen value: it keeps its existing field-level conflict rule (see Edit all below) |
 | 5 | The editing adapter | One class, `App\Filament\Components\Infolists\EditableField`. It resolves a field key to its form component, its write target and whether the member may edit it, and it decorates the existing entries. The page trait keeps only the Livewire entry points |
 | 6 | PR 2's in-place controls | The same Filament form component the modal and Edit all use, drawn in the entry's row. No browser controls of our own for any field type |
 | 7 | The preview slide-over (list page eye icon, `isEmbedded`) | Stays read-only, as today. Click-to-edit runs on the full record page only |
 | 8 | A member who may not edit (added 2026-12-22) | The Details rail shows a lock and the reason under its heading. The reason comes from the policy: `update()` returns a `Response`, and `EditableField::lockedReason()` reads it through `Gate::inspect()`. Today only the Viewer role is refused. The slide-over shows no lock |
 | 9 | A read-only custom attribute (added 2026-12-22) | Its row shows a lock instead of the pencil, with "Filled in automatically, so it can't be edited here." as its tooltip and accessible name. `settings->read_only` is the only per-field rule, set today by the integrations that write the value. A member who may not edit the record sees only the record-level lock |
 | 10 | The Highlights cards (added 2026-12-22) | Read-only. A card's value edits in the Details rail, so one field has one editor on the page. The opportunity stage bar keeps its buttons. A list editor (domains, links, emails, phones) opens at the text editor's size and edge: the value column's width, 28px rows and the same 1px focus ring |
+| 11 | What counts as a conflict (Manuk, 2026-12-29) | Only a change to the field being edited. A colleague, an email sync or an integration that changes another field of the same record never refuses the save. The first version compared `updated_at`, so any change to the record refused it |
 
 ## Approaches considered
 
@@ -64,8 +65,8 @@ MCP and chat would stay unprotected and a second rule would exist beside the act
 - Every value in the Details rail and the stage bar opens an editor for that one field when the member
   may update the record. The Highlights cards stay read-only (decision 10).
 - Every save goes through the entity's update action with only the changed key.
-- A save against a record someone changed after the page loaded is refused, and the member sees the
-  current value.
+- A save is refused when the same field changed after the member started editing it, and the member
+  sees the current value. A change to any other field does not refuse it (decision 11).
 - Clearing a value works for every type.
 - A member who may not edit the record sees why, once, under the Details heading, in the policy's words.
 
@@ -76,7 +77,7 @@ MCP and chat would stay unprotected and a second rule would exist beside the act
   every member who may update the record.
 - Editing in tables or on boards.
 - The record title (`name` in the header). It keeps Edit all for now.
-- A version column. `updated_at` carries the check.
+- A version column. The field's own value carries the check.
 - Editing in the preview slide-over that list pages open. It stays read-only.
 
 ## Anti-goals
@@ -193,13 +194,12 @@ how. Both PRs go through it.
     `company_id`, `contact.name` → `contact_id`.
   - Whether the member may edit is `Gate::allows('update', $record)`. The update action checks again
     when it saves.
-- **Decorate.** Given an existing entry, it adds the click target, the field key, the record's
-  `updated_at` and the hover state, through the entry's own wrapper attributes. Read-state formatting
-  stays with the entry. It is applied once in `RecordDetails::entries()` for the Details rail. The
+- **Decorate.** Given an existing entry, it adds the click target, the field key and the hover
+  state, through the entry's own wrapper attributes. Read-state formatting stays with the entry. It is applied once in `RecordDetails::entries()` for the Details rail. The
   stage bar in `RecordOverview` saves through its own buttons. On the embedded page (`isEmbedded`) and for a member without
   update permission it returns the entry unchanged.
-- **Save.** Given a resolved field, a value and the expected `updated_at`, it calls the entity's update
-  action with `['custom_attributes' => [$code => $value]]` or `[$column => $value]`.
+- **Save.** Given a resolved field, a value and the fingerprint of the value the member saw, it calls the
+  entity's update action with `['custom_attributes' => [$code => $value]]` or `[$column => $value]`.
   `CustomAttributeMerger` already keeps the values left out. The modal and the in-place editor both
   save through it, so one copy of the save exists.
 
@@ -209,16 +209,16 @@ how. Both PRs go through it.
   `['field' => <entry name>]`, the way `editNote` is mounted with `['note' => <id>]`
   (`RecordOverview::mountRecordAction`).
 - It resolves the field through `EditableField`. An unknown or forbidden key fails the action.
-- Its schema is the resolved component. It fills the form from the record, stores the record's
-  `updated_at`, and on submit saves through `EditableField`.
+- Its schema is the resolved component. It fills the form from the record, stores the
+  fingerprint of that value, and on submit saves through `EditableField`.
 
 ### PR 2: the same component in place
 
 - The page gets a one-field form, `inlineEditForm`, with its own state path. Its only component is the
   one `EditableField` resolves for the field being edited, so it is the same component as the modal's.
-- Clicking a decorated entry sets `editingField` on the page (and the `updated_at` the entry carried).
-  That entry's row then renders `inlineEditForm` in place of the read value. Every other row stays an
-  infolist entry.
+- Clicking a decorated entry sets `editingField` on the page, and the fingerprint of the value the editor
+  opens with. That entry's row then renders `inlineEditForm` in place of the read value. Every other row
+  stays an infolist entry.
 - Save timing comes from the component: choice, toggle and date components are made `->live()` and save
   on change. Text and number components save on Enter or a valid blur. Escape clears `editingField`.
 - Only the rich editor opens the `editField` modal. The decision of where a type edits lives in
@@ -226,21 +226,27 @@ how. Both PRs go through it.
 
 ### The conflict check
 
-- `UpdateCompany`, `UpdatePeople` and `UpdateOpportunity` take an optional
-  `?CarbonImmutable $expectedUpdatedAt = null`. When it is set and differs from the record's
-  `updated_at`, the action refuses before writing.
-- Saving a custom attribute already stamps the parent's `updated_at`
-  (`UsesCustomAttributes::stampUpdatedAtForCustomAttributes`), so stage or amount edits are caught.
-- The expected value is the `updated_at` of the value the member saw when they started editing
-  (builder's call, settled in review). The modal stores the record's `updated_at` when it fills the
-  form. An in-place entry carries the `updated_at` of the render that drew it. Livewire re-reads the
-  record on every request, so every render carries a fresh value: edits from another tab or from the
-  chat dock refuse only an editor that was already open on the older value, never the next one.
-- Every existing caller is migrated in the same change. Edit all, the REST API, MCP, chat, the board,
-  `ResetDemoAccountCommand`, `SyncGoodUsersCommand` and `SaveLinkedInProfile` pass nothing and keep
-  today's behaviour.
-- Known limit: `updated_at` is stored to the second, so two saves in the same second are not told
-  apart.
+Revised 2026-12-29 (decision 11). It compares one field's value, never the record's `updated_at`.
+
+- `UpdateCompany`, `UpdatePeople` and `UpdateOpportunity` take an optional `?SeenValue $seen = null`.
+  When it is set, the action locks and re-reads the record, compares the field with what the member
+  saw, and refuses before it writes. The comparison runs behind the lock, so two saves at the same
+  moment or in the same second are told apart.
+- `App\Data\SeenValue` holds the field and a fingerprint of its value: an HMAC over the record, the
+  field and the value, with a key derived from the app key. The value itself never reaches the browser
+  because of the check, which matters for an encrypted attribute.
+- Values are compared in the form `CanonicalValue` gives them, so a phone number, a link or a rich text
+  that only looks different after formatting is not a change. The order of a list is a change, because
+  the first email or phone is the main one.
+- The seen value is the one the editor opened with. The page keeps it in a locked property
+  (`$editSeen`). A stage bar button carries the fingerprint of the stage that render drew. A missing or
+  forged fingerprint is refused as a conflict.
+- Livewire re-reads the record on every request, so an edit from another tab or from the chat dock
+  refuses only an editor that was already open on the older value, never the next one.
+- Every other caller passes nothing and keeps today's behaviour: Edit all, the REST API, MCP, chat, the
+  board, `ResetDemoAccountCommand`, `SyncGoodUsersCommand` and `SaveLinkedInProfile`.
+- Known limits: an empty toggle and one set to no count as the same value. A phone number stored without
+  its country code counts as changed once Edit all has rewritten it with one.
 
 ### Edit all
 
@@ -248,18 +254,18 @@ The header Edit button uses Filament's default save today and does not call the 
 moves to `->using()` with the update action, so Edit all gets the same permission and tenant rules.
 Its form and look do not change.
 
-Edit all sends no expected `updated_at` (revised 2026-12-18, during Task 1). The person form already
+Edit all sends no seen value (revised 2026-12-18, during Task 1). The person form already
 has a field-level conflict rule, `Relaticle\Enrichment\ProtectLinkedInEdits`, pinned by
 `tests/Feature/Enrichment/LinkedInEditConflictTest.php`: it keeps a LinkedIn URL saved while the form
 was open, holds the draft only when both sides changed LinkedIn, and lets the last write win outside
-the enrichment pilot. A whole-record check would refuse saves that rule accepts. The stale check
-therefore applies to the new one-field editors only.
+the enrichment pilot. It writes many fields at once, so a check on one of them does not fit it. The
+conflict check therefore applies to the new one-field editors only.
 
 ### Refreshing after a save
 
 After any save the page reloads the record with `customAttributeValues.customAttribute.options` and
-calls `forceRender()`, as the Edit all `after()` hook does today. The new `updated_at` becomes the
-loaded value for the next edit.
+calls `forceRender()`, as the Edit all `after()` hook does today. The next edit takes its
+fingerprint from the reloaded record.
 
 ### Browser code (PR 2)
 
@@ -289,7 +295,9 @@ custom attribute of each family in PR 1:
 - a record link that points at another workspace's record is refused
 - a validation error keeps the input
 - clearing a value stores null
-- a stale `updated_at` is refused and nothing is written
+- a save is refused when its own field changed meanwhile, also within the same second, and goes through
+  when only another field changed
+- a value that only its formatting changed is not refused
 - Edit all saves through the update action, and `LinkedInEditConflictTest` keeps passing unchanged
 
 Browser tests for PR 2's in-place controls: open with click and with Enter, save, Escape cancels,

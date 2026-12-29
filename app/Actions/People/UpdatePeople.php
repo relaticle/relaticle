@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\People;
 
-use App\Exceptions\StaleRecordException;
+use App\Data\SeenValue;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CustomAttributeMerger;
 use App\Support\TenantFkValidator;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +18,7 @@ final readonly class UpdatePeople
     /**
      * @param  array<string, mixed>  $data
      */
-    public function execute(User $user, People $people, array $data, ?CarbonImmutable $expectedUpdatedAt = null): People
+    public function execute(User $user, People $people, array $data, ?SeenValue $seen = null): People
     {
         abort_unless($user->can('update', $people), 403);
 
@@ -27,10 +26,9 @@ final readonly class UpdatePeople
             'company_id' => Company::class,
         ]);
 
-        return DB::transaction(function () use ($people, $data, $expectedUpdatedAt): People {
+        return DB::transaction(function () use ($people, $data, $seen): People {
             $people->refreshForUpdate();
-
-            throw_if($expectedUpdatedAt instanceof CarbonImmutable && ! $people->updated_at->equalTo($expectedUpdatedAt), StaleRecordException::class);
+            $seen?->assertHeldBy($people);
 
             $people->update(CustomAttributeMerger::merge($people, Arr::only($data, ['name', 'company_id', 'custom_attributes'])));
 
