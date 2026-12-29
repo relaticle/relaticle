@@ -15,8 +15,13 @@ export function Banners() {
     const [isAsking, setIsAsking] = useState(false);
 
     const keepWorkspace = async () => {
-        showToast(await request<Toast>(`${url}/deletion`, { method: 'DELETE' }));
-        router.reload({ only: ['frame'] });
+        const answer = await request<Toast>(`${url}/deletion`, { method: 'DELETE' });
+
+        showToast(answer);
+
+        if (answer.status === 'success') {
+            router.replaceProp('frame.deletion', null);
+        }
     };
 
     return (

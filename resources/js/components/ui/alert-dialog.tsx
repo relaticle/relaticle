@@ -29,7 +29,7 @@ function AlertDialogOverlay({
       forceRender
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-gray-950/50 dark:bg-gray-950/75 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-gray-950/50 transition-opacity dark:bg-gray-950/75 duration-100 has-[~[data-nested-dialog-open],~*_[data-nested-dialog-open]]:opacity-0 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
