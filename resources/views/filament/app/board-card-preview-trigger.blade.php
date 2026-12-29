@@ -4,6 +4,6 @@
     size="xs"
     :label="__('filament/record-page.actions.open_preview')"
     :tooltip="__('filament/record-page.actions.open_preview')"
-    :x-on:click.stop="$open"
+    :wire:click.stop="$open"
     class="fi-board-card-preview-trigger"
 />
