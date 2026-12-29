@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { cn } from 'cn';
 import { ArrowDown, ArrowUp, ChevronDown, Copy, EllipsisVertical, Pencil, Plus, Table2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,7 @@ import { useDragOrder } from '../../lib/drag-order';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { Dialog, TextField } from '../Dialog';
-import { Panel, PanelItem, PanelNote, PanelSearch, whenChanged } from '../Panel';
+import { actionText, Panel, PanelItem, PanelNote, PanelSearch, whenChanged } from '../Panel';
 import { SheetBar } from '../SheetBar';
 import { panelFooter } from './HiddenColumns';
 import type { ViewEntry } from './types';
@@ -107,7 +108,7 @@ function Views({ table, current, onClose, onStep }: ViewsProps) {
                             role="menuitem"
                             aria-current={view === current || undefined}
                             isChosen={view === current}
-                            className={`min-w-0 flex-1 bg-transparent! ${isSearching ? '' : 'cursor-grab'}`}
+                            className={cn('min-w-0 flex-1 bg-transparent!', actionText, !isSearching && 'cursor-grab')}
                             onPointerDown={isSearching ? undefined : start(view.key)}
                             onClick={() => {
                                 onClose();
@@ -132,7 +133,7 @@ function Views({ table, current, onClose, onStep }: ViewsProps) {
                 {isSearching && matching.length === 0 && <PanelNote>{t('views.no_match')}</PanelNote>}
             </div>
             <div className={panelFooter}>
-                <PanelItem role="menuitem" onClick={() => onStep({ kind: 'create' })}>
+                <PanelItem role="menuitem" className={actionText} onClick={() => onStep({ kind: 'create' })}>
                     <Plus />
                     {t('views.save_current')}
                 </PanelItem>

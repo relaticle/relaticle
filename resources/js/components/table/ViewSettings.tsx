@@ -7,7 +7,7 @@ import { openNewAttribute } from '../../lib/new-attribute';
 import { useDragOrder } from '../../lib/drag-order';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
-import { Panel, PanelItem, whenChanged } from '../Panel';
+import { actionText, Panel, PanelItem, whenChanged } from '../Panel';
 import { SheetBar } from '../SheetBar';
 import { HiddenColumns, panelFooter } from './HiddenColumns';
 import type { Column } from './types';
@@ -118,7 +118,7 @@ function ShownColumns({ table, onAdd, onLabel }: { table: CompaniesTable; onAdd:
                 })}
             </div>
             <div className={panelFooter}>
-                <PanelItem data-view-settings-add="" onClick={onAdd}>
+                <PanelItem data-view-settings-add="" className={actionText} onClick={onAdd}>
                     <Plus />
                     {t('views.add_attribute')}
                     <ChevronRight className="ml-auto" />

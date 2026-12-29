@@ -91,7 +91,10 @@ const moveWithArrows = (event: KeyboardEvent<HTMLElement>) => {
 };
 
 export const itemLook =
-    'flex h-menu-row w-full shrink-0 justify-start gap-2 rounded-menu-item px-2 font-normal focus-visible:bg-muted focus-visible:ring-0 active:translate-y-0! max-sm:h-12 max-sm:gap-3 max-sm:px-3 max-sm:text-base [&_svg:not([class*=text-])]:text-muted-foreground';
+    'flex h-menu-row w-full shrink-0 justify-start gap-2 rounded-menu-item border-0 px-2 font-normal focus-visible:bg-muted focus-visible:ring-0 active:translate-y-0! max-sm:h-12 max-sm:gap-3 max-sm:px-3 max-sm:text-base [&_svg:not([class*=text-])]:text-gray-400 dark:[&_svg:not([class*=text-])]:text-gray-500';
+
+// The softer text of a row that leads somewhere or runs an action.
+export const actionText = 'text-gray-700 hover:text-gray-700 dark:text-gray-200 dark:hover:text-gray-200';
 
 export function PanelItem({ isChosen, className, children, ...props }: ComponentProps<'button'> & { isChosen?: boolean }) {
     return (
@@ -129,4 +132,4 @@ export function PanelSearch({ label, onSearch, onEnter, before, className, ...pr
 
 export const PanelNote = ({ className, ...props }: ComponentProps<'p'>) => <p className={cn('px-2 py-1.5 text-sm text-muted-foreground', className)} {...props} />;
 
-export const PanelRule = () => <div aria-hidden="true" className="-mx-1 my-1 h-px shrink-0 bg-(--border-subtle)" />;
+export const PanelRule = ({ className }: { className?: string }) => <div aria-hidden="true" className={cn('-mx-1 my-1 h-px shrink-0 bg-(--border-subtle)', className)} />;
