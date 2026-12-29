@@ -84,8 +84,7 @@ final readonly class CrmSummaryQuery
                 ->orWhere(fn (EloquentBuilder $query): EloquentBuilder => $query->where('entity_type', CrmEntity::Task->value)
                     ->whereIn('code', [TaskField::STATUS->value, TaskField::DUE_DATE->value])))
             ->with(['options' => static function (HasMany $options) use ($workspaceId): void {
-                $options->chaperone('customAttribute')->without('customAttribute')
-                    ->withoutGlobalScopes()->where('tenant_id', $workspaceId);
+                $options->withoutGlobalScopes()->where('tenant_id', $workspaceId);
             }])
             ->get()
             ->keyBy('code');

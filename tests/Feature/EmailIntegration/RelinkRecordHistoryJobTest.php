@@ -90,6 +90,21 @@ it('links earlier mail to a person created later with that address', function ()
     expect($email->people()->pluck('people.id')->all())->toBe([$person->getKey()]);
 });
 
+it('queues the record without the relations its save had loaded', function (): void {
+    $person = resolve(CreatePeople::class)->execute($this->user, [
+        'name' => 'Jane Doe',
+        'custom_attributes' => ['emails' => ['jane@partner.com']],
+    ]);
+    Bus::fake([RelinkRecordHistoryJob::class]);
+
+    $person->load('customAttributeValues.customAttribute')->update(['custom_attributes' => ['emails' => ['jane@acme.com']]]);
+
+    Bus::assertDispatched(
+        RelinkRecordHistoryJob::class,
+        fn (RelinkRecordHistoryJob $job): bool => unserialize(serialize($job))->record->getRelations() === [],
+    );
+});
+
 it('links an earlier meeting to a company created later with that domain', function (): void {
     $meeting = Meeting::factory()->create([
         'workspace_id' => $this->workspace->id,

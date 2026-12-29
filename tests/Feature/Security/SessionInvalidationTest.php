@@ -77,6 +77,16 @@ it('rejects a broadcasting auth request from a session opened before the passwor
     ])->assertUnauthorized();
 });
 
+it('refuses a guest on the broadcasting auth endpoint whatever the channel is called', function (string $channel): void {
+    $this->post('/broadcasting/auth', ['socket_id' => '1234.5678', 'channel_name' => $channel])
+        ->assertUnauthorized()
+        ->assertSessionMissing('url.intended');
+})->with([
+    'private channel' => ['private-App.Models.User.1'],
+    'channel without a prefix' => ['App.Models.User.1'],
+    'chat channel without a prefix' => ['chat.conversation.0198a7b2-3c4d-7e5f-8a9b-0c1d2e3f4a5b'],
+]);
+
 it('rejects an account settings write from a session opened before the password changed', function (): void {
     actingAs($this->user);
     getJson(route('chat.conversations'))->assertOk();

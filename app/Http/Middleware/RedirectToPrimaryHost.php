@@ -36,8 +36,6 @@ final readonly class RedirectToPrimaryHost
 {
     private const array EXEMPT_NAME_PREFIXES = ['livewire.', 'default-livewire.', 'sanctum.', 'passport.', 'passkey.', 'auth.socialite.', 'filament.exports.', 'filament.imports.'];
 
-    private const array EXEMPT_URIS = ['broadcasting/auth'];
-
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->isMethod('GET') && ! $request->isMethod('HEAD')) {
@@ -64,10 +62,6 @@ final readonly class RedirectToPrimaryHost
 
     private function isExempt(Route $route): bool
     {
-        if (in_array($route->uri(), self::EXEMPT_URIS, true)) {
-            return true;
-        }
-
         $name = $route->getName();
 
         if ($name !== null && Str::startsWith($name, self::EXEMPT_NAME_PREFIXES)) {

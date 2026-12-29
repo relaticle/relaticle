@@ -818,8 +818,8 @@ final class MicrosoftGraphMailService implements MailServiceInterface
 
         try {
             $decoded = json_decode($pageToken, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new RuntimeException('Microsoft Graph mail backfill page token is invalid.');
+        } catch (JsonException $e) {
+            throw new RuntimeException('Microsoft Graph mail backfill page token is invalid.', previous: $e);
         }
 
         $folders = is_array($decoded) ? $this->stringList($decoded['folders'] ?? null) : null;
@@ -927,7 +927,8 @@ final class MicrosoftGraphMailService implements MailServiceInterface
 
     private function folderDeltaUrl(string $folderId, ?int $daysBack): string
     {
-        $path = '/me/mailFolders/'.rawurlencode($folderId).'/messages/delta';
+        // Graph keeps this $select in every later link, so a sync page never carries message bodies.
+        $path = '/me/mailFolders/'.rawurlencode($folderId).'/messages/delta?$select=id,isRead';
 
         if ($daysBack === null || $daysBack <= 0) {
             return $path;
@@ -935,7 +936,7 @@ final class MicrosoftGraphMailService implements MailServiceInterface
 
         $afterIso = now()->subDays($daysBack)->toIso8601String();
 
-        return $path.'?$filter='.rawurlencode("receivedDateTime ge {$afterIso}");
+        return $path.'&$filter='.rawurlencode("receivedDateTime ge {$afterIso}");
     }
 
     private function initialDaysCap(): ?int

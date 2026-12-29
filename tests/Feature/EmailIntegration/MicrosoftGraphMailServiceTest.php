@@ -160,15 +160,15 @@ it('backfills Inbox, Sent Items, then every other folder and returns a cursor pe
             ['id' => 'inbox-folder-id'],
             ['id' => 'sent-folder-id'],
         ]),
-        graphFolderDeltaUrl('inbox-folder-id') => Http::response([
+        graphFolderDeltaUrl('inbox-folder-id').'?$select=id,isRead' => Http::response([
             'value' => [['id' => 'IN1', 'isRead' => false]],
             '@odata.deltaLink' => graphFolderDeltaUrl('inbox-folder-id').'?$deltatoken=INBOX',
         ]),
-        graphFolderDeltaUrl('sent-folder-id') => Http::response([
+        graphFolderDeltaUrl('sent-folder-id').'?$select=id,isRead' => Http::response([
             'value' => [['id' => 'SE1', 'isRead' => true]],
             '@odata.deltaLink' => graphFolderDeltaUrl('sent-folder-id').'?$deltatoken=SENT',
         ]),
-        graphFolderDeltaUrl('clients-folder-id') => Http::response([
+        graphFolderDeltaUrl('clients-folder-id').'?$select=id,isRead' => Http::response([
             'value' => [['id' => 'CL1', 'isRead' => true]],
             '@odata.deltaLink' => graphFolderDeltaUrl('clients-folder-id').'?$deltatoken=CLIENTS',
         ]),
@@ -238,7 +238,7 @@ it('syncs a folder nested inside the inbox', function (): void {
             'value' => [],
             '@odata.deltaLink' => graphFolderDeltaUrl('sent-folder-id').'?$deltatoken=FRESH',
         ]),
-        graphFolderDeltaUrl('receipts-folder-id') => Http::response([
+        graphFolderDeltaUrl('receipts-folder-id').'?$select=id,isRead' => Http::response([
             'value' => [['id' => 'RC1', 'isRead' => false]],
             '@odata.deltaLink' => graphFolderDeltaUrl('receipts-folder-id').'?$deltatoken=RECEIPTS',
         ]),
@@ -280,7 +280,7 @@ it('returns one backfill page and does not follow @odata.nextLink', function ():
     Http::preventStrayRequests();
     Http::fake([
         ...graphMailFolderFakes(),
-        graphFolderDeltaUrl('inbox-folder-id') => Http::response([
+        graphFolderDeltaUrl('inbox-folder-id').'?$select=id,isRead' => Http::response([
             'value' => [
                 ['id' => 'AAA1'],
             ],
@@ -310,7 +310,8 @@ it('applies the optional initial_days cap as a receivedDateTime filter', functio
     resolve(MicrosoftGraphServiceFactory::class)->make(makeAzureAccount())->initialBackfill(90);
 
     Http::assertSent(fn (Request $r): bool => str_contains((string) $r->url(), '/inbox-folder-id/messages/delta')
-        && str_contains(urldecode((string) $r->url()), 'receivedDateTime ge'));
+        && $r->data()['$select'] === 'id,isRead'
+        && str_starts_with($r->data()['$filter'], 'receivedDateTime ge '));
 });
 
 it('applies the same receivedDateTime filter when the next folder backfill starts', function (): void {

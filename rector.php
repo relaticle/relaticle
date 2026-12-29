@@ -75,6 +75,9 @@ return RectorConfig::configure()
         // A migration keeps the type as a string: the stored value outlives the class.
         StringClassNameToClassConstantRector::class => [
             __DIR__.'/database/migrations/2026_10_22_000002_archive_email_access_request_notifications.php',
+            // The class name sits inside a Blade template string, which the rule would cut in two.
+            __DIR__.'/app/Providers/Filament/AppPanelProvider.php',
+            __DIR__.'/packages/Cloud/src/Billing/Filament/BillingPanelHooks.php',
         ],
         // `$this` in a package relation's docblock makes every App\\Models override an incompatible return type.
         AddGenericReturnTypeToRelationsRector::class => [

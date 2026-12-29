@@ -35,4 +35,6 @@ interface HasCustomAttributes
      * @param  array<string, mixed>  $customAttributes
      */
     public function saveCustomAttributes(array $customAttributes, ?Model $tenant = null): void;
+
+    public function lockForCustomAttributeWrite(): void;
 }
