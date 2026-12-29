@@ -73,7 +73,7 @@ export function Section({ heading, children, remembers, startsClosed = false, on
                 <CollapsibleTrigger
                     render={<Button variant="ghost" size="icon-lg" />}
                     aria-label={t(isOpen ? 'ui.collapse' : 'ui.expand')}
-                    className="-my-1.5 -mr-2 text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted [&_svg]:size-5!"
+                    className="-my-1.5 -mr-2 text-gray-500 aria-expanded:bg-transparent aria-expanded:text-gray-500 aria-expanded:hover:bg-muted [&_svg]:size-5!"
                     onClick={(event) => event.stopPropagation()}
                 >
                     <ChevronUp className={isOpen ? undefined : 'rotate-180'} />

@@ -85,7 +85,7 @@ function Header({ place, recordUrl, strings, onMove }: { place: Place | null; re
     return (
         <header className="flex h-(--topbar-height) shrink-0 items-center gap-2 border-b border-gray-200/60 px-3 dark:border-white/10">
             <SheetClose render={<Button variant="outline" size="icon-sm" tabIndex={0} aria-label={t('ui.close')} title={t('ui.close')} className={headerButton} />}>
-                <X />
+                <X className={headerIcon} />
             </SheetClose>
             {strings && (
                 <OwnStrings value={strings}>
@@ -97,14 +97,16 @@ function Header({ place, recordUrl, strings, onMove }: { place: Place | null; re
     );
 }
 
-const headerButton = 'text-muted-foreground pointer-coarse:size-11';
+const headerButton = 'pointer-coarse:size-11';
+
+const headerIcon = 'text-muted-foreground group-hover/button:text-foreground';
 
 function Steps({ place, onMove }: { place: Place; onMove: Props['onMove'] }) {
     const t = useStrings();
 
     const step = (Icon: LucideIcon, label: string, id: string | null, position: number) => (
         <Button variant="outline" size="icon-sm" tabIndex={0} aria-label={label} title={label} disabled={id === null} className={headerButton} onClick={() => id && onMove({ id, position })}>
-            <Icon />
+            <Icon className={headerIcon} />
         </Button>
     );
 
@@ -122,8 +124,8 @@ function OpenRecord({ url }: { url: string }) {
     const label = t('record.actions.open_record');
 
     return (
-        <ButtonLink variant="outline" size="icon-sm" href={url} aria-label={label} title={label} className={`ms-auto ${headerButton} [&_svg]:size-3!`}>
-            <Maximize2 />
+        <ButtonLink variant="outline" size="icon-sm" href={url} aria-label={label} title={label} className={`ms-auto ${headerButton}`}>
+            <Maximize2 className={`size-3 ${headerIcon}`} />
         </ButtonLink>
     );
 }
@@ -141,7 +143,7 @@ function Content({ page, icon }: { page: Page; icon: string }) {
                 </SheetTitle>
                 {can.autofill && (
                     <Button variant="outline" tabIndex={0} onClick={() => openAutofill({ company: company.id })}>
-                        <Sparkles className="text-muted-foreground" />
+                        <Sparkles />
                         {t('ui.autofill')}
                     </Button>
                 )}
