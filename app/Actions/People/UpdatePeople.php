@@ -27,14 +27,12 @@ final readonly class UpdatePeople
             'company_id' => Company::class,
         ]);
 
-        throw_if($expectedUpdatedAt instanceof CarbonImmutable && ! $people->updated_at->equalTo($expectedUpdatedAt), StaleRecordException::class);
+        return DB::transaction(function () use ($people, $data, $expectedUpdatedAt): People {
+            $people->refreshForUpdate();
 
-        $attributes = Arr::only($data, ['name', 'company_id', 'custom_attributes']);
+            throw_if($expectedUpdatedAt instanceof CarbonImmutable && ! $people->updated_at->equalTo($expectedUpdatedAt), StaleRecordException::class);
 
-        $attributes = CustomAttributeMerger::merge($people, $attributes);
-
-        return DB::transaction(function () use ($people, $attributes): People {
-            $people->update($attributes);
+            $people->update(CustomAttributeMerger::merge($people, Arr::only($data, ['name', 'company_id', 'custom_attributes'])));
 
             return $people->refresh()->load('customAttributeValues.customAttribute.options');
         });

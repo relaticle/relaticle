@@ -6,6 +6,7 @@ use App\Actions\Company\UpdateCompany;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\People\UpdatePeople;
 use App\Enums\WorkspaceRole;
+use App\Exceptions\StaleRecordException;
 use App\Filament\Components\Infolists\EditableField;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
@@ -927,3 +928,34 @@ it('opens the rich editor modal wide', function (): void {
 
     expect($page->instance()->getMountedAction()->getModalWidth())->toBe(Width::FiveExtraLarge);
 });
+
+dataset('update actions', [
+    'company' => [Company::class, 'company', UpdateCompany::class],
+    'person' => [People::class, 'people', UpdatePeople::class],
+    'opportunity' => [Opportunity::class, 'opportunity', UpdateOpportunity::class],
+]);
+
+it('keeps another field saved after the record was loaded', function (string $model, string $entity, string $action): void {
+    [$code, $region] = array_map(fn (string $name): CustomAttribute => CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => $entity, 'type' => 'text', 'code' => $name, 'settings' => []]), ['deal_code', 'region']);
+    $record = $model::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001', 'region' => 'EMEA']]);
+    $loaded = $record->fresh('customAttributeValues.customAttribute');
+
+    resolve($action)->execute($this->user, $record->fresh(), ['custom_attributes' => ['region' => 'APAC']]);
+    resolve($action)->execute($this->user, $loaded, ['custom_attributes' => ['deal_code' => 'NEW-002']]);
+
+    $saved = $record->fresh('customAttributeValues.customAttribute');
+    expect($saved->getCustomAttributeValue($code))->toBe('NEW-002')
+        ->and($saved->getCustomAttributeValue($region))->toBe('APAC');
+})->with('update actions');
+
+it('refuses a save when the record changed after it was loaded', function (string $model, string $entity, string $action): void {
+    $record = $model::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Before']);
+    $loaded = $record->fresh();
+    $expected = $loaded->updated_at;
+    $this->travel(1)->minute();
+
+    resolve($action)->execute($this->user, $record->fresh(), ['name' => 'Theirs']);
+
+    expect(fn () => resolve($action)->execute($this->user, $loaded, ['name' => 'Mine'], $expected))->toThrow(StaleRecordException::class)
+        ->and($record->fresh()->name)->toBe('Theirs');
+})->with('update actions');
