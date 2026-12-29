@@ -127,6 +127,19 @@ it('finds a command only by the start of its words', function (): void {
         ->assertMissing(commandRow('add-column'));
 });
 
+it('finds a command by the second half of a hyphenated word', function (): void {
+    $this->user->update(['locale' => 'de']);
+
+    openCompaniesPage()
+        ->keys('.fi-body', 'Control+k')
+        ->fill(COMMAND_INPUT, 'mail')
+        ->assertVisible(commandRow('compose'))
+        ->fill(COMMAND_INPUT, 'e-mail')
+        ->assertVisible(commandRow('compose'))
+        ->fill(COMMAND_INPUT, 'ail')
+        ->assertMissing(commandRow('compose'));
+});
+
 it('stays on the type step when tab is pressed', function (): void {
     openCompaniesPage()
         ->keys('.fi-body', '/')

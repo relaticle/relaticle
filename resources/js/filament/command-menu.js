@@ -168,7 +168,9 @@
                 // Beside records a command matches only from the start of a word. A list page's heading names the page, not the command.
                 const start = this.step === null ? ' ' : ''
                 const matches = ({ name, group, scope }) => {
-                    const label = ` ${normalize(scope ? name : `${name} ${group}`)}`
+                    const text = normalize(scope ? name : `${name} ${group}`)
+                    // Twice, so "mail" and "e-mail" both find "E-Mail".
+                    const label = ` ${text} ${text.replace(/[^\p{L}\p{N}]+/gu, ' ')}`
 
                     return words.every((word) => label.includes(start + word))
                 }
