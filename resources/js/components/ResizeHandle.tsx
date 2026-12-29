@@ -16,14 +16,15 @@ type Props = {
     storageKey: string;
     label: string;
     className?: string;
+    // The edge it stands on: the leading one of a panel at the end of the page.
+    edge?: 'start' | 'end';
     // The most the panel may take on this page.
     room?: (panel: HTMLElement) => number;
     // For a panel that shuts when it is dragged narrower than this.
     shut?: { below: number; onChange: (isShut: boolean) => void };
 };
 
-// Stands on the trailing edge of the panel that holds it.
-export function ResizeHandle({ storageKey, label, className, room, shut }: Props) {
+export function ResizeHandle({ storageKey, label, className, edge = 'end', room, shut }: Props) {
     const handle = useRef<HTMLDivElement>(null);
     const bounds = window.resizableWidths[storageKey]!;
     const [isResizing, setIsResizing] = useState(false);
@@ -32,6 +33,7 @@ export function ResizeHandle({ storageKey, label, className, room, shut }: Props
     const panel = () => handle.current!.parentElement!;
     const widest = () => Math.min(bounds.max, room?.(panel()) ?? bounds.max);
     const clamp = (width: number, max: number) => Math.round(Math.min(max, Math.max(bounds.min, width)));
+    const growsLeft = () => (document.dir === 'rtl') !== (edge === 'start');
     const isShut = () => shut !== undefined && panel().offsetWidth < bounds.min;
 
     const measure = () => {
@@ -64,14 +66,14 @@ export function ResizeHandle({ storageKey, label, className, room, shut }: Props
         }
 
         const grip = event.currentTarget;
-        const edge = panel().getBoundingClientRect();
+        const box = panel().getBoundingClientRect();
         const max = widest();
-        const isRtl = document.dir === 'rtl';
+        const isLeft = growsLeft();
         let closed = isShut();
         let dragged: number | null = null;
 
         const move = (moved: globalThis.PointerEvent) => {
-            const wanted = isRtl ? edge.right - moved.clientX : moved.clientX - edge.left;
+            const wanted = isLeft ? box.right - moved.clientX : moved.clientX - box.left;
 
             if (shut && wanted < shut.below !== closed) {
                 closed = !closed;
@@ -101,7 +103,7 @@ export function ResizeHandle({ storageKey, label, className, room, shut }: Props
     };
 
     const press = (event: KeyboardEvent) => {
-        const step = document.dir === 'rtl' ? -STEP : STEP;
+        const step = growsLeft() ? -STEP : STEP;
         const wanted = { ArrowLeft: size.width - step, ArrowRight: size.width + step, Home: bounds.min, End: bounds.max }[event.key];
 
         if (wanted === undefined) {
@@ -143,7 +145,8 @@ export function ResizeHandle({ storageKey, label, className, room, shut }: Props
             tabIndex={0}
             data-resizing={isResizing || undefined}
             className={cn(
-                'absolute inset-y-0 -right-1 z-10 hidden w-2 cursor-col-resize touch-none outline-none select-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors hover:after:bg-primary-500 hover:after:delay-300 focus-visible:after:bg-primary-500 focus-visible:after:delay-0 data-resizing:after:bg-primary-500 data-resizing:after:delay-0 pointer-coarse:-right-2.5 pointer-coarse:w-5',
+                'absolute inset-y-0 z-10 hidden w-2 cursor-col-resize touch-none outline-none select-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors hover:after:bg-primary-500 hover:after:delay-300 focus-visible:after:bg-primary-500 focus-visible:after:delay-0 data-resizing:after:bg-primary-500 data-resizing:after:delay-0 pointer-coarse:w-5',
+                edge === 'start' ? '-left-1 pointer-coarse:-left-2.5' : '-right-1 pointer-coarse:-right-2.5',
                 className,
             )}
             onPointerDown={start}

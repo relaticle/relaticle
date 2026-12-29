@@ -432,12 +432,9 @@ it('hands the persisted steps to the turn-end reconcile', function (): void {
         'next_steps' => [['label' => 'Import your companies', 'prompt' => 'Help me import my companies']],
     ]);
 
-    Livewire::test(ChatInterface::class)
-        ->call('latestAssistantMessage', $this->conversationId)
-        ->assertReturned(fn (array $payload): bool => $payload['id'] === $messageId
-            && $payload['next_steps'] === [
-                promptStep('Import your companies', 'Help me import my companies'),
-            ]);
+    $this->getJson(route('chat.conversations.reply', $this->conversationId))
+        ->assertJsonPath('reply.id', $messageId)
+        ->assertJsonPath('reply.next_steps', [promptStep('Import your companies', 'Help me import my companies')]);
 });
 
 it('reads no steps off a message that predates the feature', function (): void {

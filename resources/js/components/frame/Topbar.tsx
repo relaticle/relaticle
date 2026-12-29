@@ -2,6 +2,7 @@ import { cn } from 'cn';
 import { Menu, MessagesSquare, X } from 'lucide-react';
 import type { Ref } from 'react';
 import { Button } from '@/components/ui/button';
+import { announce } from '../../../../packages/Chat/resources/js/chat/events';
 import { setSidebarOpen, useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
 import { SidebarToggle } from './SidebarToggle';
@@ -40,7 +41,7 @@ export function Topbar({ heading }: { heading: Ref<HTMLDivElement> }) {
                     variant="outline"
                     title={t('ask')}
                     className="h-7 gap-1 px-2.25 bg-transparent dark:bg-transparent [&_svg]:text-gray-500! dark:[&_svg]:text-gray-400! max-lg:pointer-coarse:h-11"
-                    onClick={() => window.Livewire?.dispatch('chat:toggle-panel')}
+                    onClick={() => announce('chat:toggle-panel')}
                 >
                     <MessagesSquare />
                     {t('ask')}

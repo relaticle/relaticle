@@ -169,6 +169,7 @@ function useLiveRecord(hasCommunication: boolean) {
     useWindowEvent(RELATED_CHANGED, read);
     useWindowEvent('record-overview-refresh', read);
     useWindowEvent(VALUE_WRITTEN, read);
+    useWindowEvent('ai-write-completed', tellRelatedChanged);
 
     return read;
 }

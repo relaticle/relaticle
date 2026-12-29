@@ -5,8 +5,12 @@
 // (`hasPendingProposal`, `pendingLabel`) that stay inline there because a
 // `get` property cannot survive an object spread.
 
-import { MENTION_CHIP_CLASS } from './mention-chip';
+import { isKnownBlock } from './blocks';
 import { htmlToText } from './copy';
+import { announce } from './events';
+import { attributeIcon, recordChipIcon } from './icons';
+import { renderMarkdown } from './markdown';
+import { MENTION_CHIP_CLASS } from './mention-chip';
 
 const CONVERSATION_CACHE_MAX_MESSAGES = 200;
 const CONVERSATION_CACHE_LIMIT = 5;
@@ -153,7 +157,6 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     messageSearchUrlTemplate,
     messageSearchUnreachableText,
     messageSearchStalledText,
-    prependScrollAnchor: null,
     // Guards loadEarlier() against re-entry: the top-sentinel observer
     // (see initLoadEarlierObserver) re-checks on every qualifying layout
     // change, so without this a single scroll-to-top would fire the Livewire
@@ -405,7 +408,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // rather than in the template means an unregistered type leaves no empty
     // frame or stray margin behind.
     displayBlocks(msg) {
-        return (msg?.display_blocks || []).filter((block) => window.ChatModules.isKnownBlock(block?.block));
+        return (msg?.display_blocks || []).filter((block) => isKnownBlock(block?.block));
     },
 
     // Interleaved render plan for an assistant reply: html and block segments
@@ -418,7 +421,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // marker and appends the unplaced blocks below the reply in order.
     messageSegments(msg) {
         const blocks = this.displayBlocks(msg);
-        const html = msg.prerendered ? (msg.content || '') : window.renderMarkdown(msg.content || '');
+        const html = msg.prerendered ? (msg.content || '') : renderMarkdown(msg.content || '');
         const stripStray = (chunk) => chunk.replace(/\{\{block:\d+\}\}/g, '');
 
         // Marker N follows tool-call order. A blockless earlier tool can make
@@ -467,7 +470,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             .replace(/\[([^\]]*)\]\([^)]*$/, '$1')
             .replace(/\[[^\]]*$/, '');
 
-        return window.renderMarkdown(text);
+        return renderMarkdown(text);
     },
 
     blockTitle(block) {
@@ -634,7 +637,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // DOM on each one.
     initDaySeparatorObserver() {
         this.$nextTick(() => this.refreshDaySeparatorObserver());
-        this._unwatchDaySeparatorCount = this.$watch('messages.length', () => {
+        this._unwatchDaySeparatorCount = this.$watch(() => this.messages.length, () => {
             this.$nextTick(() => this.refreshDaySeparatorObserver());
         });
     },
@@ -781,27 +784,10 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         this.messages = snapshotMessages(cached) ?? cached;
         this.conversationId = targetConversationId;
 
-        // The cache stores messages only (see cacheConversationMessages()),
-        // not whether more history exists, so this cannot know the real
-        // answer for targetConversationId. Left stale (true, inherited from
-        // whichever conversation was open before), the top-sentinel observer
-        // could fire loadEarlierMessages() during this transitional window,
-        // before the real wire:navigate swap replaces this instance: that
-        // call would run against the Livewire component's STILL-OLD
-        // server-side conversationId and land its response in the array now
-        // painted for a different conversation. False is always safe here:
-        // the destroy()-then-remount that always follows repaints with the
-        // real value moments later. loadingEarlier and prependScrollAnchor
-        // reset alongside it for the same reason: left stale (inherited from
-        // whichever loadEarlier() call, if any, was in flight for the OLD
-        // conversation), a late response landing after this paint would
-        // apply its scroll-restore math against THIS conversation's now
-        // totally unrelated scrollHeight, and a stale loadingEarlier=true
-        // would wedge this freshly-painted conversation's own sentinel from
-        // ever loading its real history.
+        // The cache holds messages only, so whether more history exists is unknown. The page that always
+        // follows this paint brings the answer, and a page still loading for the old chat is dropped.
         this.hasMoreMessages = false;
         this.loadingEarlier = false;
-        this.prependScrollAnchor = null;
 
         // Hits and the highlight belong to the conversation being left: a
         // message id from it will never appear in the one being painted, so
@@ -948,25 +934,42 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             .replace(/'/g, '&#039;');
     },
 
-    // Shared by the manual "Load earlier messages" button and the top-sentinel
-    // observer. loadingEarlier is cleared in two places, deliberately NOT
-    // symmetrically: chat-interface.blade.php's chat:messages-prepended
-    // handler clears it only AFTER the scroll-restore has moved the sentinel
-    // out of view (confirmed empirically: clearing it any earlier, e.g. as
-    // soon as the $wire promise settles, races that restore: the sentinel
-    // is still geometrically visible for one more frame, the observer sees
-    // that and fires a second real request before the first one's restore
-    // has run). .catch() here only covers the request actually failing.
-    loadEarlier() {
-        if (this.loadingEarlier || !this.hasMoreMessages) return;
+    // Shared by the "Load earlier messages" button and the top sentinel's observer. loadingEarlier clears only
+    // after the scroll is restored: any earlier and the sentinel, still in view for one frame, asks for a page more.
+    async loadEarlier() {
+        const conversationId = this.conversationId;
+        const oldest = this.messages.find((m) => m.id)?.id;
+        if (this.loadingEarlier || !this.hasMoreMessages || !oldest) return;
         this.loadingEarlier = true;
 
-        const el = this.$refs.messages;
-        this.prependScrollAnchor = el ? el.scrollHeight : 0;
+        const height = this.$refs.messages?.scrollHeight ?? 0;
+        let page;
 
-        this.$wire.loadEarlierMessages().catch(() => {
+        try {
+            page = await this.readConversation(`earlier?before=${encodeURIComponent(oldest)}`);
+        } catch {
+            this.loadingEarlier = false;
+            return;
+        }
+
+        if (this.destroyed || this.conversationId !== conversationId) return;
+
+        page.messages.forEach((m) => this.hydrateServerMessage(m));
+        if (page.messages.length > 0) this.messages = [...page.messages, ...this.messages];
+        this.hasMoreMessages = page.hasMore;
+
+        this.$nextTick(() => {
+            const el = this.$refs.messages;
+            if (el) el.scrollTop = el.scrollHeight - height;
             this.loadingEarlier = false;
         });
+    },
+
+    async readConversation(part) {
+        const res = await fetch(`${this.conversationsUrl}/${this.conversationId}/${part}`, { headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error(`The chat answered ${res.status}.`);
+
+        return res.json();
     },
 
     visiblePendingActions() {
@@ -1063,9 +1066,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const id = pending.length > 0 ? pending[0].pending_action_id : null;
         this._lastActiveProposalId = id;
 
-        if (window.Livewire?.dispatch) {
-            window.Livewire.dispatch('proposal:set-active', { id, context: this.context, model: this.selectedModel ?? null });
-        }
+        announce('proposal:set-active', { id, context: this.context, model: this.selectedModel ?? null });
     },
 
     findPendingAction(id) {
@@ -1139,8 +1140,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
         if (!isNewResolution) return;
 
-        if (payload.decision === 'approved' && window.Livewire?.dispatch) {
-            window.Livewire.dispatch('ai-write-completed', {
+        if (payload.decision === 'approved') {
+            announce('ai-write-completed', {
                 entityType: action.entity_type ?? null,
                 operation: action.operation ?? null,
             });
@@ -1715,7 +1716,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const type = this.recordType(action);
         const deleted = action.operation === 'delete';
         const url = applied && !deleted ? action.record?.url : null;
-        const asChip = items.length === 0 && !!name && !!window.ChatModules.recordChipIcon(type) && (!applied || deleted || !!url);
+        const asChip = items.length === 0 && !!name && !!recordChipIcon(type) && (!applied || deleted || !!url);
         const summary = action.display?.summary ?? '';
         let label = '';
 
@@ -1902,7 +1903,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // shown beside it draws the same icon. A row the server marks keeps_label always keeps it.
     showsFieldLabel(field, action, item = null) {
         if (field.icon && action.operation !== 'update') return false;
-        if (action.operation === 'update' || field.keeps_label || !window.ATTRIBUTE_ICONS?.[field.attribute_icon]) return true;
+        if (action.operation === 'update' || field.keeps_label || !attributeIcon(field.attribute_icon)) return true;
 
         return this.labelArea(action, item).filter((f) => f.attribute_icon === field.attribute_icon).length > 1;
     },

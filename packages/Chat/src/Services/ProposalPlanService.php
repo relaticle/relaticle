@@ -325,7 +325,7 @@ final readonly class ProposalPlanService
 
     /**
      * The user-facing stand-in for a driver error. Mirrors what
-     * ProposalCard::reportDatabaseFailure() renders for a single proposal, so the
+     * ProposalDockDecisions::reportDatabaseFailure() renders for a single proposal, so the
      * plan path and the single-proposal path say the same thing.
      */
     public function databaseFailureMessage(QueryException $exception): string

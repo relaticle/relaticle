@@ -3,7 +3,7 @@
 // partial. It uploads first and hands the sender an id; nothing is sent here.
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
-export function chatAttachment({ uploadUrl, deleteUrlTemplate, context, maxBytes, texts }) {
+export function chatAttachment({ findConversation = null, uploadUrl, deleteUrlTemplate, context, maxBytes, texts }) {
     return {
         attachment: null,
         uploading: false,
@@ -129,6 +129,7 @@ export function chatAttachment({ uploadUrl, deleteUrlTemplate, context, maxBytes
         // the chatInterface root; the dashboard has none, so the upload opens
         // the conversation and the first send joins it.
         conversationScope() {
+            if (findConversation) return findConversation();
             const host = this._root?.closest('[x-data^="chatInterface"]');
             return host && window.Alpine ? window.Alpine.$data(host) : null;
         },

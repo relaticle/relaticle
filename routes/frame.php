@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ChatListController;
+use App\Http\Controllers\ChatPanelController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\FavoriteFolderController;
 use App\Http\Controllers\InboxController;
@@ -22,6 +24,8 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
     Route::put('favorites/{favorite}', [FavoriteController::class, 'update'])->name('favorites.update');
     Route::delete('favorites/{favorite}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
     Route::get('search', SearchController::class)->name('search');
+    Route::get('chat', ChatPanelController::class)->name('chat');
+    Route::get('chats', ChatListController::class)->name('chats');
     Route::get('inbox', [InboxController::class, 'show'])->name('inbox.show');
     Route::put('inbox', [InboxController::class, 'update'])->name('inbox.update');
     Route::put('inbox/{notification}', [InboxNotificationController::class, 'update'])->whereUuid('notification')->name('inbox.notifications.update');

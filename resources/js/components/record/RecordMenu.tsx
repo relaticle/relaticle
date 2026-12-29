@@ -12,6 +12,7 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { announce } from '../../../../packages/Chat/resources/js/chat/events';
 import { copyText } from '../../lib/copy';
 import { openForm } from '../../lib/record-form';
 import { useIsPhone } from '../../lib/screen';
@@ -50,7 +51,7 @@ export function RecordMenu({ page, trigger }: { page: CompanyPage; trigger: Reac
                                     {t('record.phone.edit')}
                                 </DropdownMenuItem>
                             )}
-                            <DropdownMenuItem onClick={() => window.Livewire?.dispatch('chat:open-panel')}>
+                            <DropdownMenuItem onClick={() => announce('chat:open-panel')}>
                                 <MessagesSquare />
                                 {t('record.phone.ask', { name: page.assistant })}
                             </DropdownMenuItem>

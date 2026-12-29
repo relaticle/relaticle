@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Ellipsis, MessageSquare, SquarePen, Trash } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { announce } from '../../../../packages/Chat/resources/js/chat/events';
 import { useFramePage, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
@@ -99,7 +100,7 @@ function ChatRow({ chat, onDelete }: { chat: Chat; onDelete: () => void }) {
     );
 }
 
-function ChatName({ chat, onDone }: { chat: Chat; onDone: () => void }) {
+export function ChatName({ chat, onDone }: { chat: Chat; onDone: () => void }) {
     const t = useStrings();
     const [title, setTitle] = useState(chat.title);
     const isDone = useRef(false);
@@ -119,7 +120,7 @@ function ChatName({ chat, onDone }: { chat: Chat; onDone: () => void }) {
                 const detail = { conversationId: saved.conversation_id, title: saved.title };
 
                 window.dispatchEvent(new CustomEvent('chat:renamed', { detail }));
-                window.Livewire?.dispatch('chat:conversation-renamed', detail);
+                announce('chat:conversation-renamed', detail);
 
                 return router.reload({ only: ['chats'], onFinish: onDone });
             } catch {
@@ -161,7 +162,7 @@ function ChatName({ chat, onDone }: { chat: Chat; onDone: () => void }) {
     );
 }
 
-function DeleteChat({ chat, onClose }: { chat: Chat; onClose: () => void }) {
+export function DeleteChat({ chat, onClose }: { chat: Chat; onClose: () => void }) {
     const t = useStrings();
     const [busy, setBusy] = useState(false);
 
@@ -170,7 +171,7 @@ function DeleteChat({ chat, onClose }: { chat: Chat; onClose: () => void }) {
 
         try {
             await request(chat.deleteUrl, { method: 'DELETE' });
-            window.Livewire?.dispatch('chat:conversation-deleted');
+            announce('chat:conversation-deleted', { conversationId: chat.id });
             readChats();
         } catch {
             tellFailure();

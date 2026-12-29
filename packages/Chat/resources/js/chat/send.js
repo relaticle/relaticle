@@ -5,6 +5,8 @@
 // `@js(...)` Blade calls inline in these method bodies before the move; they
 // carry the exact same route values. Conversation-scoped endpoints build on
 // `this.conversationsUrl`, set on the composed component by the same blade.
+import { announce } from './events';
+
 const jsonHeaders = () => ({
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -449,18 +451,9 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 url.hash = '';
                 history.replaceState(null, '', url.toString());
 
-                // Three audiences, deliberately: the side panel keeps its own
-                // list and listens on the window; the all-chats panel is a
-                // Livewire component whose $listeners only see Livewire events;
-                // and the sidebar's list is nested inside Filament's sidebar,
-                // where only a parent repaint reaches the DOM (see applyTitle).
-                // Firing fewer than all three leaves part of the UI without the
-                // new chat until a reload.
-                window.dispatchEvent(new CustomEvent('chat:conversation-created', {
-                    detail: { id: newId },
-                }));
-                window.Livewire?.dispatch('chat:conversation-created', { id: newId });
-                window.Livewire?.dispatch('refresh-sidebar');
+                // The side panel and the all-chats list hear the first, the sidebar's own list the second.
+                announce('chat:conversation-created', { id: newId });
+                announce('refresh-sidebar');
 
                 // Step 4: trigger the AI by hitting the existing send endpoint.
                 // It reserves a credit, dispatches ProcessChatMessage, and the

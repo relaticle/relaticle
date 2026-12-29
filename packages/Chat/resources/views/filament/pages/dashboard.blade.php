@@ -24,21 +24,8 @@
         <form @submit.prevent="submit()" class="mt-10 max-sm:-order-1 max-sm:mt-4">
             <div
                 x-data="chatEditor({
-                    placeholder: @js(__('Ask anything...')),
+                    ...@js(app(\Relaticle\Chat\Services\ChatClient::class)->editor()),
                     onSubmit: () => $root.dispatchEvent(new CustomEvent('dashboard:editor-submit', { bubbles: true })),
-                    mentionTexts: {
-                        listLabel: @js(__('Mention suggestions')),
-                        searching: @js(__('Searching…')),
-                        loadFailed: @js(__("Couldn't load suggestions.")),
-                        noMatches: @js(__('No matches for ":query".')),
-                        typeLabels: @js([
-                            'company' => __('Company'),
-                            'people' => __('Person'),
-                            'opportunity' => __('Opportunity'),
-                            'task' => __('Task'),
-                            'note' => __('Note'),
-                        ]),
-                    },
                 })"
                 x-on:dashboard:editor-submit.window="submit()"
                 x-on:chat:attachment-changed.window="if ($event.detail?.context === 'dashboard') pendingAttachment = $event.detail.attachment"

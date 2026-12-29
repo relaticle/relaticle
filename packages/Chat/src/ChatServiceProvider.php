@@ -255,12 +255,12 @@ final class ChatServiceProvider extends ServiceProvider
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::BODY_END,
-            $this->inAppPanel(fn (): View|Factory => view('chat::filament.app.chat-side-panel-hook')),
+            $this->onFilamentPages(fn (): View|Factory => view('chat::filament.app.chat-side-panel-hook')),
         );
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::BODY_END,
-            $this->inAppPanel(fn (): View|Factory => view('chat::filament.app.chat-all-chats-panel-hook')),
+            $this->onFilamentPages(fn (): View|Factory => view('chat::filament.app.chat-all-chats-panel-hook')),
         );
     }
 
@@ -271,5 +271,16 @@ final class ChatServiceProvider extends ServiceProvider
     private function inAppPanel(Closure $render): Closure
     {
         return fn (): View|Factory|string => Filament::getCurrentPanel()?->getId() === 'app' ? $render() : '';
+    }
+
+    /**
+     * A React page draws its own chat, and it is the only page that comes without scopes.
+     *
+     * @param  Closure(): (View|Factory|string)  $render
+     * @return Closure(array<string>): (View|Factory|string)
+     */
+    private function onFilamentPages(Closure $render): Closure
+    {
+        return fn (array $scopes): View|Factory|string => $scopes === [] ? '' : $this->inAppPanel($render)();
     }
 }

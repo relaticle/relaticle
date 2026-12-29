@@ -5,22 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomAttributeType;
 use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\User;
 use App\Rules\ValidCustomAttributes;
 use App\Services\Companies\CompaniesTable;
 use App\Services\Records\RecordForm;
-use App\Support\CustomAttributes\CustomAttributeInput;
+use App\Services\Records\RecordFormInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 
 final class RecordFormRequest extends FormRequest
 {
@@ -62,9 +58,7 @@ final class RecordFormRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return $this->definitions()
-            ->flatMap(static fn (CustomAttribute $attribute): array => ["custom_attributes.{$attribute->code}" => $attribute->name, "custom_attributes.{$attribute->code}.*" => $attribute->name])
-            ->all();
+        return resolve(RecordFormInput::class)->names($this->definitions());
     }
 
     public function recordId(): ?string
@@ -107,21 +101,10 @@ final class RecordFormRequest extends FormRequest
             return;
         }
 
-        $definitions = $this->definitions();
+        /** @var User $viewer */
+        $viewer = $this->user();
 
-        foreach ($submitted as $code => $value) {
-            $submitted[$code] = match ($definitions->get($code)?->type) {
-                CustomAttributeType::PHONE->value => $this->phoneNumbers($value),
-                CustomAttributeType::DATE_TIME->value => $this->inViewerZone($value),
-                CustomAttributeType::EMAIL->value,
-                CustomAttributeType::LINK->value,
-                CustomAttributeType::DOMAIN->value,
-                CustomAttributeType::TAGS_INPUT->value => is_array($value) ? array_values(array_filter($value, filled(...))) : $value,
-                default => $value,
-            };
-        }
-
-        $this->merge(['custom_attributes' => resolve(CustomAttributeInput::class)->normalize($this->workspaceId(), $this->entity()->value, $submitted, definitions: $definitions)]);
+        $this->merge(['custom_attributes' => resolve(RecordFormInput::class)->read($this->entity(), resolve(CompaniesTable::class)->workspace(), $viewer, $this->definitions(), $submitted)]);
     }
 
     /**
@@ -133,36 +116,6 @@ final class RecordFormRequest extends FormRequest
             RecordForm::RELATIONS => ['present', 'array'],
             RecordForm::RELATIONS.'.*' => ['string', 'regex:/^(people|opportunity):[0-9a-z]+$/i'],
         ];
-    }
-
-    private function phoneNumbers(mixed $value): mixed
-    {
-        if (! is_array($value)) {
-            return $value;
-        }
-
-        $phones = resolve(CountryPhoneService::class);
-        $numbers = [];
-
-        foreach ($value as $entry) {
-            $number = is_array($entry) && is_string($entry['number'] ?? null) ? trim($entry['number']) : '';
-
-            if ($number !== '') {
-                $numbers[] = $phones->formatToE164(is_string($entry['country'] ?? null) ? $entry['country'] : '', $number) ?? $number;
-            }
-        }
-
-        return $numbers;
-    }
-
-    private function inViewerZone(mixed $value): mixed
-    {
-        /** @var User $viewer */
-        $viewer = $this->user();
-
-        return is_string($value) && Validator::make(['value' => $value], ['value' => ['date']])->passes()
-            ? Date::parse($value, $viewer->effectiveTimezone())->toIso8601String()
-            : $value;
     }
 
     /**

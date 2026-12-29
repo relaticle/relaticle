@@ -26,18 +26,18 @@ export type FormContext = {
     onUploading: (change: 1 | -1) => void;
 };
 
-type Props = { id: string; field: FormField; value: unknown; errors: Record<string, string>; context: FormContext; onChange: (value: unknown) => void };
+type Props = { id: string; field: FormField; value: unknown; errors: Record<string, string>; context: FormContext; isLabelHidden?: boolean; onChange: (value: unknown) => void };
 
 export const errorOf = (field: FormField, errors: Record<string, string>) => errors[field.name] ?? Object.entries(errors).find(([name]) => name.startsWith(`${field.name}.`))?.[1];
 
-export function FormControl({ id, field, value, errors, context, onChange }: Props) {
+export function FormControl({ id, field, value, errors, context, isLabelHidden = false, onChange }: Props) {
     const error = errorOf(field, errors);
     const isSwitch = SWITCHES.includes(field.type);
 
     return (
         <Field data-invalid={error ? true : undefined} data-disabled={field.readOnly || undefined} className={cn('min-w-0 content-start', SPANS[field.span ?? 6] ?? 'sm:col-span-6', field.document && 'flex-1')}>
             <div className={cn('flex flex-col gap-2', field.document && 'flex-1', isSwitch && 'items-start max-sm:min-h-12 max-sm:flex-row max-sm:items-center max-sm:justify-between')}>
-                <FieldLabel id={`${id}-label`} htmlFor={id} className={cn('text-foreground', isSwitch && 'max-sm:flex-1')}>
+                <FieldLabel id={`${id}-label`} htmlFor={id} className={cn('text-foreground', isSwitch && 'max-sm:flex-1', isLabelHidden && 'sr-only')}>
                     <span>
                         {field.label}
                         {field.required && (

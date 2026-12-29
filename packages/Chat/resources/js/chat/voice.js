@@ -26,7 +26,7 @@ const MIN_RECORDING_MS = 500;
 // against. See the cap comment in TranscribeController.
 const AUDIO_BITS_PER_SECOND = 32_000;
 
-export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, failedText, silentText }) {
+export function voiceRecorder({ findEditor = null, transcribeUrl, unsupportedText, deniedText, failedText, silentText }) {
     return {
         recording: false,
         transcribing: false,
@@ -52,7 +52,7 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
         init() {
             this._root = this.$el;
 
-            this.$watch('recording || transcribing', (busy) => {
+            this.$watch(() => this.recording || this.transcribing, (busy) => {
                 const editor = this.editorScope();
                 if (editor) editor.dictating = busy;
             });
@@ -78,6 +78,7 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
         // wrapper chatInterface.localEditor() and the dashboard's own helper
         // resolve, scoped to this instance by DOM ancestry instead of a selector.
         editorScope() {
+            if (findEditor) return findEditor();
             const wrapper = this._root?.closest('[x-data*="chatEditor"]');
             return wrapper && window.Alpine ? window.Alpine.$data(wrapper) : null;
         },

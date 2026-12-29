@@ -18,6 +18,7 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Relaticle\Chat\Services\ChatContextService;
 
 /**
  * The menus come from the panel while Livewire pages still draw them too, so both frames list the same pages.
@@ -30,6 +31,7 @@ final readonly class PageFrame
         private Billing $billing,
         private SidebarFavorites $favorites,
         private SidebarChats $chats,
+        private ChatContextService $chatContext,
     ) {}
 
     /**
@@ -54,7 +56,20 @@ final readonly class PageFrame
             ],
             'favorites' => fn (): array => $this->favorites->tree($user, $workspace),
             'chats' => fn (): array => $this->chats->recent($user),
+            'chatRecord' => fn (): array => $this->chatRecord($request->fullUrl()),
         ];
+    }
+
+    /**
+     * The record the assistant takes as "this".
+     *
+     * @return array{type: ?string, id: ?string, label: ?string}
+     */
+    private function chatRecord(string $url): array
+    {
+        ['record_type' => $type, 'record_id' => $id, 'record_name' => $label] = $this->chatContext->getContextForUrl($url);
+
+        return ['type' => $type, 'id' => $id, 'label' => $label];
     }
 
     /**
@@ -171,6 +186,7 @@ final readonly class PageFrame
             'inbox' => Words::of('notifications.panel'),
             'search' => Words::of('filament-panels::global-search'),
             'views' => ['back' => __('filament/panel.tables.views.back')],
+            'assistant' => config()->string('chat.assistant_name'),
             'ask' => __('Ask :name', ['name' => config()->string('chat.assistant_name')]),
             'ui' => array_map(trans()->string(...), [
                 'close' => 'Close',
@@ -193,17 +209,43 @@ final readonly class PageFrame
                 'dark' => 'filament-panels::layout.actions.theme_switcher.dark.label',
                 'system' => 'filament-panels::layout.actions.theme_switcher.system.label',
             ]),
-            'chats' => array_map(trans()->string(...), [
-                'title' => 'Chats',
-                'empty' => "No chats yet. Ask about a deal, a person, or what's overdue.",
-                'all' => 'All chats',
-                'open_all' => 'Open all chats',
-                'actions' => 'Chat actions',
-                'rename' => 'Rename chat',
-                'delete' => 'Delete chat',
-                'delete_body' => 'Delete this chat? Messages and any pending actions will be removed.',
-            ]),
+            'chats' => $this->chatWords(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function chatWords(): array
+    {
+        return array_map(trans()->string(...), [
+            'title' => 'Chats',
+            'empty' => "No chats yet. Ask about a deal, a person, or what's overdue.",
+            'all' => 'All chats',
+            'open_all' => 'Open all chats',
+            'actions' => 'Chat actions',
+            'rename' => 'Rename chat',
+            'delete' => 'Delete chat',
+            'delete_body' => 'Delete this chat? Messages and any pending actions will be removed.',
+            'new' => 'New chat',
+            'close_all' => 'Close all chats panel',
+            'search' => 'Search chats...',
+            'search_label' => 'Search chats',
+            'no_matches' => 'No matches.',
+            'failed' => 'Could not load your chats. Try again.',
+            'panel' => 'Chat side panel',
+            'resize' => 'Resize chat panel',
+            'close' => 'Close chat panel',
+            'history' => 'View history',
+            'history_title' => 'Chat history',
+            'search_history' => 'Search history...',
+            'search_history_label' => 'Search chat history',
+            'loading' => 'Loading…',
+            'full_page' => 'Open in full page',
+            'copy_id' => 'Copy chat ID',
+            'copied' => 'Copied!',
+            'remove' => 'Delete',
+        ]);
     }
 
     private static function iconName(mixed $icon): string

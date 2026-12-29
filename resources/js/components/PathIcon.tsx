@@ -1,4 +1,6 @@
-export function PathIcon({ d, className }: { d: string; className?: string }) {
+import type { ComponentProps } from 'react';
+
+export function PathIcon({ d, ...svg }: { d: string } & ComponentProps<'svg'>) {
     return (
         <svg
             viewBox="0 0 24 24"
@@ -8,7 +10,7 @@ export function PathIcon({ d, className }: { d: string; className?: string }) {
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
-            className={className}
+            {...svg}
         >
             <path d={d} />
         </svg>

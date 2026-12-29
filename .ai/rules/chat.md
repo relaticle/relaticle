@@ -53,7 +53,7 @@ invalidates the Anthropic prompt-cache prefix from that turn on), and
 against rows already in the database.
 
 ## Deciding a proposal starts the next turn; it is not the user typing
-`TurnContinuationService::resume()` runs from the dock (`ProposalCard::settleAfterResolution`)
+`TurnContinuationService::resume()` runs from the dock (`ProposalDockDecisions::settleAfterResolution`)
 and queues `ProcessChatMessage(origin: MessageOrigin::Resume)`. Without it the user had to type
 "next" after every card just to hear what happened or to get the rest of a chained
 request. Four invariants keep it bounded, and all four are load-bearing:
@@ -107,20 +107,37 @@ detached node and the stale title returns with the template. And the all-chats
 panel is nested the same way and has the same defect, still unfixed: it shows
 the list as of its last full page load.
 
+## One chat, drawn twice: Livewire on the old pages, React on the React pages
+Companies runs on React (`resources/js/components/chat`), every other page on the Livewire chat, until those
+pages move too. Behaviour has one home, so a change is made once and both drawings get it.
+- The scripts in `packages/Chat/resources/js/chat` hold sending, streaming, the transcript, voice and files. The
+  Livewire chat hands them to Alpine, the React chat runs the same objects through `useScript()`.
+- `Transcript` reads a conversation and `ChatClient` holds every address, word and icon a chat starts from. A word
+  the React chat shows is a literal `__('...')` in `ChatClient`, because `lang:extract` finds nothing else.
+- `ProposalDock` holds the approval card, `ProposalDockView` what it shows, `ProposalDockDecisions` what its buttons
+  do. `ProposalCard` (Livewire) and `POST /chat/proposals` (React) only call them. A button rule or a warning
+  written in Blade or in React is missing from the other card.
+- `/chat/proposals` keeps nothing between two clicks: `ProposalDockState` goes to the browser and comes back, so
+  every id in it is read through the member's own proposals. `tests/Feature/Chat/ProposalDockTest.php` sends a
+  stranger's id in every place of the state and fails when one gets through.
+- The Livewire side panel and the all-chats panel do not mount on a React page (`ChatServiceProvider::onFilamentPages()`).
+  Two mounted chats answer the same shortcut and the same events.
+
 ## The dock lists every write; the footer decides exactly what is listed
 Since 2026-11 (user-directed redesign, spec `docs/superpowers/specs/2026-11-06-rela-approvals-redesign-design.md`)
 a proposal docks as a change list: one line per write showing every value it sets, and a
 batch, standalone or inside a plan, lists every record. Paging one record at a time
 (`prevItem`/`nextItem`, 2026-08) is gone. The invariant it protected still holds in its
 other form: the footer never decides more than the card shows, and it counts what it will
-write ("Approve 7 changes" counts records, never steps; `ProposalCard::approvableRecordCount()`).
+write ("Approve 7 changes" counts records, never steps; `ProposalDock::approvableRecordCount()`).
 In 2026 the footer decided one hidden record while the card listed every record, and a user
 who clicked Discard to dismiss the card rejected a record the card reported as created.
 - Leaving a write out is card state until Approve (`$leftOutSteps`, `$leftOutRows`), the same
   way `$excludedFields` is. `ProposalPlanService::approveAll()` rejects the left-out steps first
   (with their `cancelDependentsOf` cascade), then the left-out rows, then approves the rest, so a
-  failure mid-plan never leaves a left-out step pending. Both properties are client-writable and
-  `public mixed`; read them only through `cleanLeftOutSteps()` / `cleanLeftOutRows()`.
+  failure mid-plan never leaves a left-out step pending. Both come back from the browser:
+  `ProposalDockState::rules()` fixes their shape, and `ProposalDock::leftOutRowMap()` drops a row a
+  later step links to.
 - A line whose `$ref` points at a left-out step goes with it and says so ("{Name} is left out,
   so this task is left out too"), with a Keep button that restores the left-out ancestor. A batch
   row a later step links to (`$ref:<id>#n`) has no leave-out control, because `dependencyIds()`
@@ -129,7 +146,7 @@ who clicked Discard to dismiss the card rejected a record the card reported as c
   the tab order) and always visible below `sm`: touch has no hover.
 - Cmd/Ctrl+Enter runs only a primary that carries `data-proposal-shortcut`, which the card renders
   only when `primaryIsRisky()` is false: never a delete (`ProposalEntity::deletes()`), a plan holding
-  a delete, an email send, an invitation or an overwrite. `createCurrentFromShortcut()` checks
+  a delete, an email send, an invitation or an overwrite. `approveFromKeyboard()` checks
   `primaryIsRisky()` again server side. A WebAccess Allow keeps the shortcut.
 - An edit made to a record after an update proposal for it, on a field the proposal writes, is an
   overwrite. `ProposalConflictsQuery` reads it from the activity log (proposal `created_at` against
@@ -146,7 +163,7 @@ who clicked Discard to dismiss the card rejected a record the card reported as c
 
 ## The x leaves a field out at approval time, never from action_data
 Each excludable field row of a single-record card carries a leave-out x
-(`ProposalCard::$excludedFields` via `toggleField`, applied by `PendingActionService::approve`/
+(`ProposalDockState::$excludedFields` via `ProposalDock::toggleField()`, applied by `PendingActionService::approve`/
 `approveItem` via `sanitizedExclusions` + `withoutExcludedFields`). Plans and batch rows leave
 out whole lines and rows, never single fields. Left-out codes are stripped from the write IN
 MEMORY at execution; the stored action_data stays frozen (replay/prompt-cache contract). The list

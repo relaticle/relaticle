@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import type { PageRecord } from '../components/chat/Conversation';
 import type { Strings } from './strings';
 
 export type MenuRow = { name: string; label: string; icon: string; url: string; isNewTab: boolean; isPost: boolean };
@@ -22,7 +23,7 @@ export type Frame = {
     strings: Strings;
 };
 
-export type FramePage = { frame: Frame; favorites: (Folder | Favorite)[]; chats: { items: Chat[]; hasMore: boolean } };
+export type FramePage = { frame: Frame; favorites: (Folder | Favorite)[]; chats: { items: Chat[]; hasMore: boolean }; chatRecord: PageRecord };
 
 export const useFramePage = () => usePage<FramePage>().props;
 export const useFrame = () => useFramePage().frame;

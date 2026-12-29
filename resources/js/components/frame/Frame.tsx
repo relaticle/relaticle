@@ -4,7 +4,9 @@ import { useFrame } from '../../lib/frame';
 import { useInbox } from '../../lib/inbox';
 import { useSidebar } from '../../lib/sidebar';
 import { OwnStrings } from '../../lib/strings';
+import { AllChats } from './AllChats';
 import { BottomTabs } from './BottomTabs';
+import { ChatPanel } from './ChatPanel';
 import { InboxPanel } from './Inbox';
 import { closeDrawer, Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -41,6 +43,8 @@ export function Frame({ children }: { children: ReactNode }) {
                         <BottomTabs hasNews={inbox.count > 0} />
                     </div>
                     <InboxPanel inbox={inbox} />
+                    <AllChats />
+                    <ChatPanel />
                 </div>
             </TooltipProvider>
         </OwnStrings>

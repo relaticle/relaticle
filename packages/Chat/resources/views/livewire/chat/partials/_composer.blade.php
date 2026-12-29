@@ -65,20 +65,7 @@
         <form x-show="!hasPendingProposal" x-on:submit.prevent="sendMessage()">
             <div
                 x-data="chatEditor({
-                    placeholder: @js(__('Ask anything...')),
-                    mentionTexts: {
-                        listLabel: @js(__('Mention suggestions')),
-                        searching: @js(__('Searching…')),
-                        loadFailed: @js(__("Couldn't load suggestions.")),
-                        noMatches: @js(__('No matches for ":query".')),
-                        typeLabels: @js([
-                            'company' => __('Company'),
-                            'people' => __('Person'),
-                            'opportunity' => __('Opportunity'),
-                            'task' => __('Task'),
-                            'note' => __('Note'),
-                        ]),
-                    },
+                    ...@js(app(\Relaticle\Chat\Services\ChatClient::class)->editor()),
                     onSubmit: () => $root.dispatchEvent(new CustomEvent('chat:editor-submit', { bubbles: true, detail: { context: @js($context ?? 'conversation') } })),
                     onChange: ({ document, text }) => {
                         $root.dispatchEvent(new CustomEvent('chat:editor-change', { bubbles: true, detail: { document, text, context: @js($context ?? 'conversation') } }));

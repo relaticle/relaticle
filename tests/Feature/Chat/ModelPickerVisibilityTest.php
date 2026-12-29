@@ -20,25 +20,17 @@ use Relaticle\Cloud\Entitlements\PlanEntitlements;
 mutates(ModelRegistry::class, SelfHostedEntitlements::class, PlanEntitlements::class);
 
 /**
- * @return array{
- *     allowedModels: list<string>,
- *     paymentLocked: bool
- * }
+ * @return array{allowedModels: list<string>, paymentLocked: bool, currentPlanLabel: ?string}
  */
 function pickerState(string $html): array
 {
-    $html = html_entity_decode($html);
+    $script = (string) preg_replace('/\\\\+u0022/', '"', html_entity_decode($html));
 
-    preg_match("/allowedModels: JSON\.parse\('(.+?)'\)/", $html, $models);
-    preg_match('/paymentLocked: (true|false)/', $html, $locked);
+    return array_map(static function (string $name) use ($script): mixed {
+        expect(preg_match('/"'.$name.'":(\[[^\]]*\]|"[^"]*"|true|false|null)/', $script, $found))->toBe(1);
 
-    expect($models)->not->toBeEmpty()
-        ->and($locked)->not->toBeEmpty();
-
-    return [
-        'allowedModels' => json_decode(preg_replace('/\\\\+u0022/', '"', $models[1]), true),
-        'paymentLocked' => $locked[1] === 'true',
-    ];
+        return json_decode($found[1], true);
+    }, ['allowedModels' => 'allowedModels', 'paymentLocked' => 'paymentLocked', 'currentPlanLabel' => 'currentPlanLabel']);
 }
 
 beforeEach(function (): void {
@@ -182,26 +174,24 @@ it('keeps Pro-only models out of the picker for a billing-on the baseline worksp
 it('leaves the plan label out of the chat on a self-hosted install', function (): void {
     Feature::define(Billing::class, false);
 
-    expect(html_entity_decode(Livewire::test(ChatInterface::class)->html()))->toContain('currentPlanLabel: null');
+    expect(pickerState(Livewire::test(ChatInterface::class)->html())['currentPlanLabel'])->toBeNull();
 });
 
 it('leaves the plan label out of the dashboard composer on a self-hosted install', function (): void {
     Feature::define(Billing::class, false);
 
-    expect(html_entity_decode(livewire(Dashboard::class)->html()))->toContain('currentPlanLabel: null');
+    expect(pickerState(livewire(Dashboard::class)->html())['currentPlanLabel'])->toBeNull();
 });
 
 it('omits the plan label when the workspace has no plan', function (): void {
     withHostedBilling();
 
-    expect(html_entity_decode(Livewire::test(ChatInterface::class)->html()))->toContain('currentPlanLabel: null');
+    expect(pickerState(Livewire::test(ChatInterface::class)->html())['currentPlanLabel'])->toBeNull();
 });
 
 it('identifies legacy access in the chat', function (): void {
     withHostedBilling();
     $this->user->currentWorkspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
 
-    expect(html_entity_decode(Livewire::test(ChatInterface::class)->html()))
-        ->toContain("currentPlanLabel: '".__('billing.plans.legacy_free')."'")
-        ->not->toContain('currentPlanLabel: null');
+    expect(pickerState(Livewire::test(ChatInterface::class)->html())['currentPlanLabel'])->toBe(__('billing.plans.legacy_free'));
 });

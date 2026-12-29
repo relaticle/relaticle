@@ -23,6 +23,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
@@ -63,7 +64,29 @@ final readonly class RecordForm
             'originals' => $record instanceof Company || $record instanceof People
                 ? $this->enriched->originals($record, ['name' => $record->name, 'custom_attributes' => $values])
                 : [],
-            'countries' => $attributes->contains(static fn (CustomAttribute $attribute): bool => $attribute->type === CustomAttributeType::PHONE->value) ? $this->countries() : [],
+            'countries' => $attributes->contains($this->takesPhones(...)) ? $this->countries() : [],
+        ];
+    }
+
+    /**
+     * One control of the form for a record that does not exist yet, holding a value as its attribute would store it.
+     *
+     * @return array{field: FormField, value: mixed, countries: list<array{code: string, label: string, calling: string}>}|null
+     */
+    public function control(CrmEntity $entity, Workspace $workspace, User $user, string $name, mixed $value): ?array
+    {
+        $attributes = $this->shown($workspace, $entity);
+        $attribute = $attributes->first(static fn (CustomAttribute $attribute): bool => $attribute->getFieldName() === $name);
+        $field = array_find($this->fields($entity, $workspace, $user, $attributes, null), static fn (array $field): bool => $field['name'] === $name);
+
+        if ($field === null) {
+            return null;
+        }
+
+        return [
+            'field' => $field,
+            'value' => $attribute instanceof CustomAttribute ? $this->shaped($attribute, $this->dated($attribute, $value), $workspace, $user->effectiveTimezone()) : $value,
+            'countries' => $attribute instanceof CustomAttribute && $this->takesPhones($attribute) ? $this->countries() : [],
         ];
     }
 
@@ -299,8 +322,23 @@ final readonly class RecordForm
 
     private function value(CustomAttribute $attribute, ?Model $record, Workspace $workspace, string $zone): mixed
     {
-        $value = $record instanceof Model && method_exists($record, 'getCustomAttributeValue') ? $record->getCustomAttributeValue($attribute) : null;
+        return $this->shaped($attribute, $this->stored($attribute, $record), $workspace, $zone);
+    }
 
+    private function stored(CustomAttribute $attribute, ?Model $record): mixed
+    {
+        return $record instanceof Model && method_exists($record, 'getCustomAttributeValue') ? $record->getCustomAttributeValue($attribute) : null;
+    }
+
+    private function dated(CustomAttribute $attribute, mixed $value): mixed
+    {
+        return is_string($value) && filled($value) && in_array($attribute->type, [CustomAttributeType::DATE->value, CustomAttributeType::DATE_TIME->value], true)
+            ? Date::parse($value)
+            : $value;
+    }
+
+    private function shaped(CustomAttribute $attribute, mixed $value, Workspace $workspace, string $zone): mixed
+    {
         return match (CustomAttributeType::from($attribute->type)) {
             CustomAttributeType::CHECKBOX,
             CustomAttributeType::TOGGLE => (bool) $value,
@@ -309,7 +347,7 @@ final readonly class RecordForm
             CustomAttributeType::RICH_EDITOR => is_string($value) && filled($value) ? RichContentAttachments::forWorkspace((string) $workspace->getKey())->rewriteAttachmentUrls($value) : null,
             CustomAttributeType::PHONE => $this->phoneNumbers($value),
             CustomAttributeType::RECORD,
-            CustomAttributeType::RELATIONSHIP => $record instanceof Model ? $this->recordIds($attribute, $record) : [],
+            CustomAttributeType::RELATIONSHIP,
             CustomAttributeType::EMAIL,
             CustomAttributeType::LINK,
             CustomAttributeType::DOMAIN,
@@ -325,9 +363,7 @@ final readonly class RecordForm
      */
     private function recordIds(CustomAttribute $attribute, Model $record): array
     {
-        $value = method_exists($record, 'getCustomAttributeValue') ? $record->getCustomAttributeValue($attribute) : null;
-
-        return $this->filled($value);
+        return $this->filled($this->stored($attribute, $record));
     }
 
     /**
@@ -356,6 +392,11 @@ final readonly class RecordForm
         $names = $this->phones->getCountryOptionsWithNames();
 
         return array_map(fn (string $code): array => ['code' => $code, 'label' => $names[$code], 'calling' => "+{$this->phones->getCallingCode($code)}"], array_keys($names));
+    }
+
+    private function takesPhones(CustomAttribute $attribute): bool
+    {
+        return $attribute->type === CustomAttributeType::PHONE->value;
     }
 
     private function isLink(CustomAttribute $attribute): bool

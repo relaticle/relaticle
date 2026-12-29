@@ -96,7 +96,7 @@ export function PhoneListControl({ value, field, countries, ...props }: ControlP
             blank={{ country: value.at(-1)?.country ?? localCountry(countries), number: '' }}
             nameOf={(row) => row.number}
             draw={(row, change, attributes) => (
-                <>
+                <div className="flex min-w-0 flex-1 flex-wrap gap-1">
                     <Picker
                         id={`${attributes.id}-country`}
                         label={t('form.country')}
@@ -115,8 +115,8 @@ export function PhoneListControl({ value, field, countries, ...props }: ControlP
                         }
                         onChange={([country]) => country && change({ ...row, country: country.id })}
                     />
-                    <Input {...attributes} type="tel" value={row.number} placeholder={field.placeholder} disabled={field.readOnly} className={controlSize} onChange={(event) => change({ ...row, number: event.target.value })} />
-                </>
+                    <Input {...attributes} type="tel" value={row.number} placeholder={field.placeholder} disabled={field.readOnly} className={cn(controlSize, 'w-auto min-w-36 flex-1')} onChange={(event) => change({ ...row, number: event.target.value })} />
+                </div>
             )}
         />
     );
