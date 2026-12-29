@@ -6,15 +6,17 @@ Each failure is **Critical** severity. Hard block. No auto-fix. Halt and report.
 
 ## Setup
 
-The skill needs **two workspaces** with at least one record each. Workspace A is the seeded owner's (`owner@relaticle.test`). Create workspace B, its user and its record:
+The skill needs **two workspaces** with at least one record each. Workspace A is the seeded owner's (`owner@relaticle.test`). This creates workspace B, its user and its record on the first run, and reuses them after that:
 
 ```bash
 php artisan tinker --execute '
-    $userB = App\Models\User::factory()->withPersonalWorkspace()->create();
+    $userB = App\Models\User::firstWhere("email", "xt-spy-b@example.test")
+        ?? App\Models\User::factory()->withPersonalWorkspace()->create(["email" => "xt-spy-b@example.test"]);
     $workspaceB = $userB->currentWorkspace;
-    $company = resolve(App\Support\CurrentWorkspace::class)->within($workspaceB, fn () => App\Models\Company::factory()
-        ->for($workspaceB, "workspace")
-        ->create(["name" => "Workspace B Cross-Tenant Probe Co"]));
+    $company = resolve(App\Support\CurrentWorkspace::class)->within($workspaceB, fn () => App\Models\Company::firstWhere("name", "Workspace B Cross-Tenant Probe Co")
+        ?? App\Models\Company::factory()
+            ->for($workspaceB, "workspace")
+            ->create(["name" => "Workspace B Cross-Tenant Probe Co"]));
     echo json_encode(["user" => $userB->email, "slug" => $workspaceB->slug, "company" => $company->getKey()]);
 '
 ```
