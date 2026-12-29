@@ -58,6 +58,6 @@ return [
         'selected' => ':count ausgewählt',
         'without_record' => 'Ohne Eintrag erstellen',
         'choose_type' => 'Was möchten Sie erstellen?',
-        'create_named' => '„:name“ als neuen Datensatz erstellen',
+        'create_named' => '„:name“ als neuen Eintrag erstellen',
     ],
 ];
