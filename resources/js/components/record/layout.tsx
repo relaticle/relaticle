@@ -1,30 +1,23 @@
 import { ChevronUp } from 'lucide-react';
-import { Children, useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { cn } from 'cn';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Skeleton as Bone } from '@/components/ui/skeleton';
 import { useStrings } from '../../lib/strings';
 
-const oneColumn = { '--cols-default': 'repeat(1, minmax(0, 1fr))' } as CSSProperties;
-const oneCell = { '--col-span-default': 'span 1 / span 1' } as CSSProperties;
+export const cardLook = 'overflow-hidden rounded-xl bg-(--surface-block-bg) ring-1 ring-(--surface-block-border)';
 
-export function Stack({ children, className = '' }: { children: ReactNode; className?: string }) {
-    return (
-        <div className={`fi-grid fi-sc fi-sc-has-gap ${className}`} style={oneColumn}>
-            {Children.toArray(children).map((child, index) => (
-                <div key={index} className="fi-grid-col" style={oneCell}>
-                    <div className="fi-sc-component">{child}</div>
-                </div>
-            ))}
-        </div>
-    );
-}
+const LENGTHS = ['w-1/2', 'w-1/3', 'w-2/5'];
 
 export function Skeleton({ rows, inCard = false }: { rows: number; inCard?: boolean }) {
     return (
-        <div className={`fi-record-skeleton ${inCard ? 'fi-record-overview-card' : ''}`} aria-busy="true">
+        <div className={cn('py-1.5', inCard && [cardLook, 'px-2'])} aria-busy="true">
             {Array.from({ length: rows }, (_, row) => (
-                <div key={row} className="fi-record-skeleton-row">
-                    <span className="fi-record-skeleton-dot" />
-                    <span className="fi-record-skeleton-text" />
-                    {inCard && <span className="fi-record-skeleton-meta" />}
+                <div key={row} className={cn('flex h-8 items-center gap-2.5 *:rounded-full *:motion-reduce:animate-none', inCard && 'px-2')}>
+                    <Bone className="size-5 shrink-0" />
+                    <Bone className={cn('h-2.5', LENGTHS[row % LENGTHS.length])} />
+                    {inCard && <Bone className="ml-auto h-2.5 w-12 shrink-0" />}
                 </div>
             ))}
         </div>
@@ -50,67 +43,43 @@ const saveClosed = (name: string, isClosed: boolean) => {
     }
 };
 
-type SectionProps = {
-    heading: ReactNode;
-    children: ReactNode;
-    className: string;
-    remembers?: string;
-    startsClosed?: boolean;
-    onOpen?: () => void;
-    end?: ReactNode;
-    isFixed?: boolean;
-    isDense?: boolean;
-};
+export const sectionLook = 'border-t border-gray-200/60 pt-4 max-sm:px-3 max-sm:py-3 dark:border-white/10';
 
-export function Section({ heading, children, className, remembers, startsClosed = false, onOpen, end, isFixed = false, isDense = false }: SectionProps) {
+type SectionProps = { heading: string; children: ReactNode; remembers?: string; startsClosed?: boolean; onOpen?: () => void };
+
+export function Section({ heading, children, remembers, startsClosed = false, onOpen }: SectionProps) {
     const t = useStrings();
     const id = useId();
-    const [isClosed, setIsClosed] = useState(() => (remembers ? readClosed(remembers) : startsClosed));
+    const [isOpen, setIsOpen] = useState(() => !(remembers ? readClosed(remembers) : startsClosed));
 
-    const toggle = () => {
-        if (isClosed) {
+    const change = (opens: boolean) => {
+        if (opens) {
             onOpen?.();
         }
 
         if (remembers) {
-            saveClosed(remembers, !isClosed);
+            saveClosed(remembers, !opens);
         }
 
-        setIsClosed(!isClosed);
+        setIsOpen(opens);
     };
 
     return (
-        <div className={`${className} fi-sc-section`}>
-            <section aria-labelledby={`${id}-heading`} className={`fi-section fi-section-not-contained fi-section-has-header fi-compact ${isFixed ? '' : 'fi-collapsible'} ${isClosed ? 'fi-collapsed' : ''}`}>
-                <header className="fi-section-header" onClick={isFixed ? undefined : toggle}>
-                    <div className="fi-section-header-content fi-section-header-content-has-heading">
-                        <div className="fi-section-header-text-ctn">
-                            <h2 id={`${id}-heading`} className="fi-section-header-heading">
-                                {heading}
-                            </h2>
-                        </div>
-                        {end && <div className="fi-section-header-after-ctn">{end}</div>}
-                    </div>
-                    {!isFixed && (
-                        <button
-                            type="button"
-                            aria-label={t(isClosed ? 'ui.expand' : 'ui.collapse')}
-                            aria-expanded={!isClosed}
-                            aria-controls={`${id}-content`}
-                            className="fi-icon-btn fi-size-md fi-section-collapse-btn"
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                toggle();
-                            }}
-                        >
-                            <ChevronUp className="fi-icon fi-size-md" />
-                        </button>
-                    )}
-                </header>
-                <div id={`${id}-content`} className="fi-section-content-ctn">
-                    <Stack className={`fi-section-content ${isDense ? 'fi-sc-dense' : ''}`}>{children}</Stack>
-                </div>
-            </section>
-        </div>
+        <Collapsible open={isOpen} onOpenChange={change} render={<section aria-labelledby={id} />} className={sectionLook}>
+            <header className="flex cursor-pointer items-center justify-between gap-3 max-sm:min-h-11" onClick={() => change(!isOpen)}>
+                <h2 id={id} className="min-w-0 flex-1 text-sm/6 font-medium text-muted-foreground">
+                    {heading}
+                </h2>
+                <CollapsibleTrigger
+                    render={<Button variant="ghost" size="icon-lg" />}
+                    aria-label={t(isOpen ? 'ui.collapse' : 'ui.expand')}
+                    className="-my-1.5 -mr-2 text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted [&_svg]:size-5!"
+                    onClick={(event) => event.stopPropagation()}
+                >
+                    <ChevronUp className={isOpen ? undefined : 'rotate-180'} />
+                </CollapsibleTrigger>
+            </header>
+            <CollapsibleContent className="pt-2.5">{children}</CollapsibleContent>
+        </Collapsible>
     );
 }

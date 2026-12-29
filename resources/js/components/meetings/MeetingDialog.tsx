@@ -9,7 +9,7 @@ import { tellRelatedChanged, useRelated } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { ButtonLink } from '../ButtonLink';
-import { PickerBar } from '../form/Picker';
+import { SheetBar } from '../SheetBar';
 import { PathIcon } from '../PathIcon';
 import { QuestionDialog } from '../Questions';
 import { Skeleton } from '../record/layout';
@@ -163,7 +163,7 @@ function AnswerMenu({ response, onRespond }: { response: Meeting['response']; on
                 {response.label}
                 <ChevronDown />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={label} heading={<PickerBar title={label} onClose={() => setIsOpen(false)} />}>
+            <DropdownMenuContent align="end" aria-label={label} heading={<SheetBar title={label} onClose={() => setIsOpen(false)} />}>
                 <DropdownMenuGroup>
                     {ANSWERS.map((answer) => (
                         <DropdownMenuItem key={answer} disabled={answer === response.value} variant={answer === 'declined' ? 'destructive' : 'default'} onClick={() => onRespond(answer)}>
@@ -176,7 +176,7 @@ function AnswerMenu({ response, onRespond }: { response: Meeting['response']; on
     );
 }
 
-const DOTS: Record<Meeting['response']['tone'], string> = { success: 'bg-emerald-500', warning: 'bg-amber-500', danger: 'bg-red-500', gray: 'bg-gray-400', primary: 'bg-primary' };
+const DOTS: Record<Meeting['response']['tone'], string> = { success: 'bg-emerald-500', warning: 'bg-amber-500', danger: 'bg-red-500', gray: 'bg-gray-400', info: 'bg-blue-500', primary: 'bg-primary' };
 
 const ToneDot = ({ tone }: Pick<Meeting['response'], 'tone'>) => <span aria-hidden="true" className={`size-2 rounded-full ${DOTS[tone]}`} />;
 

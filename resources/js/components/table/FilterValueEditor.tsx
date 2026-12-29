@@ -1,6 +1,11 @@
-import { Check, Search } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { cn } from 'cn';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useStrings } from '../../lib/strings';
+import { PanelItem, PanelNote, PanelSearch } from '../Panel';
 import { ME, isLookup, isListEditor, labelFor, optionColor, summary, valueIds, type Chip, type ChipContext } from './chips';
 import { FilterMark } from './FilterMark';
 import type { Option, Period, PeriodUnit } from './types';
@@ -54,12 +59,13 @@ function TextEditor({ chip, label, isNumber, onChange, onKeyDown }: InputProps &
     const t = useStrings();
 
     return (
-        <div className="fi-filter-editor">
-            <input
+        <div className="flex gap-1.5 p-1">
+            <Input
                 type={isNumber ? 'number' : 'text'}
                 step={isNumber ? 'any' : undefined}
                 value={(chip.value as string | number | null) ?? ''}
                 maxLength={255}
+                className={cn(fieldLook, isNumber ? 'w-28' : 'w-56')}
                 placeholder={t(isNumber ? 'filters.number_value' : 'filters.type_value')}
                 aria-label={label}
                 onChange={(event) => onChange({ value: event.target.value, display: event.target.value })}
@@ -78,24 +84,25 @@ function DateEditor({ chip, label, onChange, onDone, onKeyDown }: InputProps) {
     };
 
     return (
-        <div className="fi-filter-editor">
-            <input
+        <div className="flex gap-1.5 p-1">
+            <Input
                 type="date"
+                className={cn(fieldLook, 'w-40')}
                 value={chip.value === '@today' ? '' : ((chip.value as string | null) ?? '')}
                 aria-label={label}
                 onChange={(event) => onChange({ value: event.target.value, display: event.target.value && written(event.target.value) })}
                 onKeyDown={onKeyDown}
             />
-            <button
-                type="button"
-                className="fi-filter-today"
+            <Button
+                variant="outline"
+                className="max-sm:h-10 max-sm:text-base"
                 onClick={() => {
                     onChange({ value: '@today', display: t('filters.today') }, true);
                     onDone();
                 }}
             >
                 {t('filters.today_shortcut')}
-            </button>
+            </Button>
         </div>
     );
 }
@@ -117,9 +124,10 @@ function PeriodEditor({ chip, context, onChange, onKeyDown }: InputProps) {
 
     return (
         <div>
-            <div className="fi-filter-editor">
-                <input
+            <div className="flex gap-1.5 p-1">
+                <Input
                     type="number"
+                    className={cn(fieldLook, 'w-28')}
                     min={1}
                     step={1}
                     inputMode="numeric"
@@ -130,15 +138,15 @@ function PeriodEditor({ chip, context, onChange, onKeyDown }: InputProps) {
                     onChange={(event) => set({ amount: event.target.value })}
                     onKeyDown={onKeyDown}
                 />
-                <select aria-label={t('filters.unit')} value={value.unit} onChange={(event) => set({ unit: event.target.value })}>
+                <NativeSelect aria-label={t('filters.unit')} className="max-sm:[&_select]:h-10 max-sm:[&_select]:text-base" value={value.unit} onChange={(event) => set({ unit: event.target.value })}>
                     {context.units.map((unit) => (
-                        <option key={unit.value} value={unit.value}>
+                        <NativeSelectOption key={unit.value} value={unit.value}>
                             {unit.label}
-                        </option>
+                        </NativeSelectOption>
                     ))}
-                </select>
+                </NativeSelect>
             </div>
-            <p className="fi-filter-hint">{t('filters.stays_relative')}</p>
+            <PanelNote className="pt-1.5 pb-0.5 text-xs">{t('filters.stays_relative')}</PanelNote>
         </div>
     );
 }
@@ -151,24 +159,21 @@ function UnitEditor({ chip, context, label, onChange, onDone }: Props) {
         <div>
             <div role="listbox" aria-label={label}>
                 {context.units.map((unit) => (
-                    <button
+                    <PanelItem
                         key={unit.value}
-                        type="button"
                         role="option"
-                        className="fi-filter-item"
-                        data-pop-item
+                        isChosen={chosen === unit.value}
                         aria-selected={chosen === unit.value}
                         onClick={() => {
                             onChange({ value: { unit: unit.value }, display: unit.thisPeriod }, true);
                             onDone();
                         }}
                     >
-                        <span>{unit.thisPeriod}</span>
-                        {chosen === unit.value && <Check className="fi-menu-check fi-icon fi-size-md" />}
-                    </button>
+                        {unit.thisPeriod}
+                    </PanelItem>
                 ))}
             </div>
-            <p className="fi-filter-hint">{t('filters.stays_relative')}</p>
+            <PanelNote className="pt-1.5 pb-0.5 text-xs">{t('filters.stays_relative')}</PanelNote>
         </div>
     );
 }
@@ -233,45 +238,40 @@ function ListEditor({ chip, context, label, optionsUrl, onChange, onDone }: Prop
     };
 
     return (
-        <div className="fi-filter-searchable">
+        <>
             {(lookup || field.options.length > SEARCH_THRESHOLD) && (
-                <label className="fi-filter-find">
-                    <Search className="fi-icon fi-size-md" />
-                    <input
-                        type="search"
-                        value={find}
-                        maxLength={100}
-                        placeholder={t('filters.search_options')}
-                        aria-label={t('filters.search_options')}
-                        onChange={(event) => {
-                            setFind(event.target.value);
-                            setPinned(checked);
-                        }}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                                event.preventDefault();
-                                onDone();
-                            }
-                        }}
-                    />
-                </label>
+                <PanelSearch
+                    label={t('filters.search_options')}
+                    value={find}
+                    maxLength={100}
+                    className="max-sm:mt-0"
+                    onSearch={(query) => {
+                        setFind(query);
+                        setPinned(checked);
+                    }}
+                    onEnter={onDone}
+                />
             )}
-            <div className="fi-filter-options" role="listbox" aria-multiselectable="true" aria-label={label}>
+            <div role="listbox" aria-multiselectable="true" aria-label={label} className="min-h-0 overflow-y-auto overscroll-contain">
                 {items.map((option) => {
                     const isChecked = checked.includes(option.id);
                     const color = optionColor(option);
 
                     return (
-                        <button key={option.id} type="button" role="option" className="fi-filter-item" data-pop-item aria-selected={isChecked} onClick={() => toggle(option)}>
-                            <span className={`fi-filter-box${isChecked ? ' fi-on' : ''}`}>{isChecked && <Check className="fi-icon fi-size-md" />}</span>
-                            {color && <span className="fi-filter-dot" style={{ '--option-color': color } as React.CSSProperties} />}
+                        <PanelItem key={option.id} role="option" aria-selected={isChecked} onClick={() => toggle(option)}>
+                            <span className={cn('grid size-3.5 shrink-0 place-items-center rounded-[4px] ring-1 ring-gray-300 ring-inset dark:ring-gray-600', isChecked && 'bg-primary-600 ring-0 dark:bg-primary-500')}>
+                                {isChecked && <Check className="size-2.5 stroke-3 text-white" />}
+                            </span>
+                            {color && <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
                             <FilterMark option={option} />
-                            <span className="fi-filter-label">{option.label}</span>
-                        </button>
+                            <span className="truncate">{option.label}</span>
+                        </PanelItem>
                     );
                 })}
-                {items.length === 0 && !searching && <p className="fi-menu-empty">{t('filters.no_options')}</p>}
+                {items.length === 0 && !searching && <PanelNote>{t('filters.no_options')}</PanelNote>}
             </div>
-        </div>
+        </>
     );
 }
+
+const fieldLook = 'h-8 bg-background max-sm:h-10 max-sm:w-full max-sm:text-base dark:bg-gray-900';

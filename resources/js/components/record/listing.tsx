@@ -109,10 +109,10 @@ export function LoadingRows({ columns, before = 0, after = 1 }: { columns: numbe
     ));
 }
 
-export function LoadingList() {
+export function LoadingList({ rows = 5 }: { rows?: number }) {
     return (
         <div aria-hidden="true" className="flex flex-col border-t">
-            {Array.from({ length: 5 }, (_, row) => (
+            {Array.from({ length: rows }, (_, row) => (
                 <div key={row} className="flex h-16 flex-col justify-center gap-2 border-b px-4">
                     <Skeleton className="h-3 w-3/5" />
                     <Skeleton className="h-3 w-2/5" />

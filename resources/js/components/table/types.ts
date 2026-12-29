@@ -57,6 +57,8 @@ export type Cell = {
     pending?: string;
 };
 
+export const textOf = (cell: Cell = {}) => cell.text ?? cell.badges?.map((badge) => badge.label).join(', ') ?? cell.records?.[0]?.name ?? cell.links?.[0]?.label;
+
 export type Row = { id: string; url: string; deleted: boolean; cells: Record<string, Cell> };
 export type Palettes = Record<string, Record<string, string>>;
 export type Rows = { data: Row[]; palettes: Palettes; total: number; overview: string; page: number; lastPage: number; pages: string[] };

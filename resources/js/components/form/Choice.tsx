@@ -4,7 +4,8 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
-import { controlSize, PickerBar } from './Picker';
+import { controlSize } from './Picker';
+import { SheetBar } from '../SheetBar';
 
 export const Required = ({ children }: { children: ReactNode }) => (
     <span>
@@ -34,7 +35,7 @@ export function Choice({ label, value, error, required = false, choices, onChang
                 <SelectTrigger id={id} aria-labelledby={`${id}-label ${id}`} aria-invalid={error ? true : undefined} aria-describedby={error && `${id}-note`} className={cn(controlSize, 'w-full data-[size=default]:h-9 max-sm:data-[size=default]:h-12')}>
                     {chosen ? <Label {...chosen} /> : <span className="text-muted-foreground">{t('form.choose')}</span>}
                 </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false} aria-label={label} heading={<PickerBar title={label} onClose={() => setIsOpen(false)} />}>
+                <SelectContent alignItemWithTrigger={false} aria-label={label} heading={<SheetBar title={label} onClose={() => setIsOpen(false)} />}>
                     {choices.map((choice) => (
                         <SelectItem key={choice.value} value={choice.value} disabled={choice.disabled} className="max-sm:min-h-12 max-sm:px-4 max-sm:text-base">
                             <span className="flex min-w-0 flex-col whitespace-normal">

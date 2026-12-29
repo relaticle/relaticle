@@ -1,22 +1,24 @@
 import { ChevronDown, ChevronRight, EllipsisVertical, EyeOff, GripVertical, Pin, Plus, SlidersHorizontal, Tag } from 'lucide-react';
-import { useState, type KeyboardEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { openNewAttribute } from '../../lib/new-attribute';
 import { useDragOrder } from '../../lib/drag-order';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
-import { Popover } from '../Popover';
-import { IconButton, MenuButton, MenuItem } from '../ui';
-import { HiddenColumns } from './HiddenColumns';
+import { Panel, PanelItem, whenChanged } from '../Panel';
+import { SheetBar } from '../SheetBar';
+import { HiddenColumns, panelFooter } from './HiddenColumns';
 import type { Column } from './types';
 import type { CompaniesTable } from './useCompaniesTable';
 
-const TRIGGER = '.fi-view-settings-trigger';
+const TRIGGER = '[data-view-settings]';
 const optionsOf = (name: string) => `[data-drag-key="${CSS.escape(name)}"] [data-row-menu]`;
 
-type Props = { table: CompaniesTable; isOpen: boolean; onToggle: () => void; onClose: () => void; onBack?: () => void; onLabel: (column: Column, returnTo: string) => void };
+type Props = { table: CompaniesTable; isOpen: boolean; onOpen: () => void; onClose: () => void; onBack?: () => void; onLabel: (column: Column, returnTo: string) => void };
 
-export function ViewSettings({ table, isOpen, onToggle, onClose, onBack, onLabel }: Props) {
+export function ViewSettings({ table, isOpen, onOpen, onClose, onBack, onLabel }: Props) {
     const t = useStrings();
     const [isAdding, setIsAdding] = useState(false);
 
@@ -35,39 +37,36 @@ export function ViewSettings({ table, isOpen, onToggle, onClose, onBack, onLabel
         focusSoon('[data-view-settings-add]');
     };
 
+    const back = isAdding ? leaveAdding : onBack;
+
     return (
-        <div className="fi-view-settings">
-            <MenuButton isOpen={isOpen} opens="dialog" aria-label={t('views.settings')} className="fi-view-settings-trigger" onClick={isOpen ? close : onToggle}>
-                <SlidersHorizontal className="fi-icon fi-view-settings-icon" />
-                <span className="fi-view-settings-text">{t('views.settings')}</span>
-                <ChevronDown className="fi-icon fi-view-switcher-chevron" />
-            </MenuButton>
-            {isOpen && (
-                <Popover key={isAdding ? 'add' : 'list'} title={t('phone.fields')} className="fi-dropdown-panel fi-width-xs" gap={8} onClose={close} onBack={isAdding ? leaveAdding : onBack}>
-                    <div role="group" aria-label={t('views.view_settings_panel')} className="fi-view-settings-panel">
-                        {isAdding ? (
-                            <HiddenColumns columns={table.state.columns.filter((column) => !column.shown)} itemLabel="views.show_column" onPick={(column) => table.columns.show(column.name)} onBack={leaveAdding} onCreate={table.page.attributeTypes.length > 0 ? create : undefined} />
-                        ) : (
-                            <ShownColumns
-                                table={table}
-                                onAdd={() => setIsAdding(true)}
-                                onLabel={(column) => {
-                                    close();
-                                    onLabel(column, TRIGGER);
-                                }}
-                            />
-                        )}
-                    </div>
-                </Popover>
-            )}
-        </div>
+        <Popover open={isOpen} onOpenChange={whenChanged({ onOpen, onClose: close, onBack: back })}>
+            <PopoverTrigger data-view-settings="" aria-label={t('views.settings')} render={<Button variant="outline" className="gap-1 max-sm:hidden" />}>
+                <SlidersHorizontal className="text-muted-foreground" />
+                {t('views.settings')}
+                <ChevronDown className="-mr-0.5" />
+            </PopoverTrigger>
+            <Panel step={isAdding ? 'add' : 'list'} title={t('phone.fields')} label={t('views.view_settings_panel')} role="group" className="w-80 overflow-hidden" onClose={close} onBack={back}>
+                {isAdding ? (
+                    <HiddenColumns columns={table.state.columns.filter((column) => !column.shown)} itemLabel="views.show_column" onPick={(column) => table.columns.show(column.name)} onBack={leaveAdding} onCreate={table.page.attributeTypes.length > 0 ? create : undefined} />
+                ) : (
+                    <ShownColumns
+                        table={table}
+                        onAdd={() => setIsAdding(true)}
+                        onLabel={(column) => {
+                            close();
+                            onLabel(column, TRIGGER);
+                        }}
+                    />
+                )}
+            </Panel>
+        </Popover>
     );
 }
 
 function ShownColumns({ table, onAdd, onLabel }: { table: CompaniesTable; onAdd: () => void; onLabel: (column: Column) => void }) {
     const t = useStrings();
     const { shown, state, columns } = table;
-    const [menu, setMenu] = useState<{ column: Column; trigger: HTMLElement } | null>(null);
     const pins = shown.filter((column) => state.pinned.includes(column.name)).map((column) => column.name);
     const free = shown.filter((column) => !state.pinned.includes(column.name)).map((column) => column.name);
     const { order, start } = useDragOrder(free, (next) => {
@@ -82,7 +81,6 @@ function ShownColumns({ table, onAdd, onLabel }: { table: CompaniesTable; onAdd:
         const at = shown.indexOf(column);
         const neighbour = shown[at + 1] ?? shown[at - 1];
 
-        setMenu(null);
         columns.hide(column.name);
 
         if (neighbour) {
@@ -90,79 +88,78 @@ function ShownColumns({ table, onAdd, onLabel }: { table: CompaniesTable; onAdd:
         }
     };
 
-    const leaveOnTab = (event: KeyboardEvent) => {
-        if (event.key === 'Tab') {
-            event.preventDefault();
-            menu?.trigger.focus();
-            setMenu(null);
-        }
-    };
+    return (
+        <>
+            <p className="px-3 pb-2 text-sm text-muted-foreground sm:hidden">{t('phone.fields_hint')}</p>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+                {[...pins, ...order].flatMap((name) => shown.find((column) => column.name === name) ?? []).map((column) => {
+                    const isPinned = pins.includes(column.name);
+
+                    return (
+                        <div
+                            key={column.name}
+                            className="group/column flex h-menu-row items-center gap-1 rounded-menu-item pr-1 pl-0.5 text-sm hover:bg-muted has-focus-visible:bg-muted has-aria-expanded:bg-muted max-sm:h-12 max-sm:text-base"
+                            {...{ [isPinned ? 'data-column-pinned' : 'data-drag-key']: column.name }}
+                        >
+                            {isPinned ? (
+                                <span className={handle} title={t('views.pinned_column')}>
+                                    <Pin className="size-menu-icon" />
+                                    <span className="sr-only">{t('views.pinned_column')}</span>
+                                </span>
+                            ) : (
+                                <button type="button" tabIndex={-1} aria-hidden="true" className={`${handle} cursor-grab touch-none`} onPointerDown={start(column.name)}>
+                                    <GripVertical className="size-menu-icon" />
+                                </button>
+                            )}
+                            <span className="min-w-0 flex-1 truncate">{column.label}</span>
+                            <ColumnOptions column={column} onLabel={() => onLabel(column)} onHide={() => hide(column)} />
+                        </div>
+                    );
+                })}
+            </div>
+            <div className={panelFooter}>
+                <PanelItem data-view-settings-add="" onClick={onAdd}>
+                    <Plus />
+                    {t('views.add_attribute')}
+                    <ChevronRight className="ml-auto" />
+                </PanelItem>
+            </div>
+        </>
+    );
+}
+
+const handle = 'flex size-6 shrink-0 items-center justify-center text-gray-400 max-sm:size-11 dark:text-gray-500';
+
+function ColumnOptions({ column, onLabel, onHide }: { column: Column; onLabel: () => void; onHide: () => void }) {
+    const t = useStrings();
+    const [isOpen, setIsOpen] = useState(false);
 
     return (
-        <div className="fi-view-settings-view">
-            <p className="fi-phone-hint sm:hidden">{t('phone.fields_hint')}</p>
-            <div className="fi-view-settings-scroll">
-                <div className="fi-view-settings-list">
-                    {[...pins, ...order].flatMap((name) => shown.find((column) => column.name === name) ?? []).map((column) => {
-                        const isPinned = pins.includes(column.name);
-
-                        return (
-                            <div key={column.name} className="fi-view-settings-row" {...{ [isPinned ? 'data-column-pinned' : 'data-drag-key']: column.name }}>
-                                {isPinned ? (
-                                    <span className="fi-view-settings-handle fi-view-settings-pin" title={t('views.pinned_column')}>
-                                        <Pin className="fi-icon" />
-                                        <span className="sr-only">{t('views.pinned_column')}</span>
-                                    </span>
-                                ) : (
-                                    <button type="button" tabIndex={-1} aria-hidden="true" className="fi-view-settings-handle fi-view-settings-grip touch-none" onPointerDown={start(column.name)}>
-                                        <GripVertical className="fi-icon" />
-                                    </button>
-                                )}
-                                <span className="fi-view-settings-label">{column.label}</span>
-                                <IconButton
-                                    icon={EllipsisVertical}
-                                    tabIndex={0}
-                                    label={t('views.column_options', { column: column.label })}
-                                    aria-haspopup="menu"
-                                    aria-expanded={menu?.column.name === column.name}
-                                    data-pop-item
-                                    data-row-menu
-                                    className="fi-view-settings-row-menu-trigger"
-                                    onClick={(event) => setMenu(menu?.column.name === column.name ? null : { column, trigger: event.currentTarget })}
-                                />
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-            <div className="fi-dropdown-list fi-view-settings-footer">
-                <MenuItem icon={Plus} role="button" tabIndex={0} data-view-settings-add onClick={onAdd}>
-                    <span className="fi-view-settings-add">
-                        {t('views.add_attribute')}
-                        <ChevronRight className="fi-icon fi-view-settings-add-chevron" />
-                    </span>
-                </MenuItem>
-            </div>
-            {menu &&
-                createPortal(
-                    <div onKeyDown={leaveOnTab} className="contents">
-                        <Popover title={menu.column.label} label={t('column_menu.options')} role="menu" anchor={menu.trigger} gap={4} detached className="fi-dropdown-panel fi-view-settings-row-menu" onClose={() => setMenu(null)}>
-                            <div className="fi-dropdown-list">
-                                <MenuItem icon={Tag} onClick={() => onLabel(menu.column)}>
-                                    {t('column_menu.edit_label')}
-                                </MenuItem>
-                            </div>
-                            {menu.column.hideable && (
-                                <div className="fi-dropdown-list">
-                                    <MenuItem icon={EyeOff} onClick={() => hide(menu.column)}>
-                                        {t('column_menu.hide')}
-                                    </MenuItem>
-                                </div>
-                            )}
-                        </Popover>
-                    </div>,
-                    document.body,
+        <DropdownMenu modal={false} open={isOpen} onOpenChange={setIsOpen}>
+            <DropdownMenuTrigger
+                data-panel-item=""
+                data-row-menu=""
+                aria-label={t('views.column_options', { column: column.label })}
+                title={t('views.column_options', { column: column.label })}
+                render={<Button variant="ghost" size="icon-xs" className="text-gray-400 group-hover/column:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/column:text-gray-200 dark:focus-visible:text-gray-200" />}
+            >
+                <EllipsisVertical className="size-menu-icon" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent aria-label={t('column_menu.options')} className="w-56" heading={<SheetBar title={column.label} onClose={() => setIsOpen(false)} />}>
+                <DropdownMenuItem onClick={onLabel}>
+                    <Tag />
+                    {t('column_menu.edit_label')}
+                </DropdownMenuItem>
+                {column.hideable && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={onHide}>
+                            <EyeOff />
+                            {t('column_menu.hide')}
+                        </DropdownMenuItem>
+                    </>
                 )}
-        </div>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

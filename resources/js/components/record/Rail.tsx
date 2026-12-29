@@ -1,148 +1,174 @@
 import { ClipboardCheck, Ellipsis, FileText, Mail, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { cn } from 'cn';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetFooter } from '@/components/ui/sheet';
 import { openAutofill } from '../../lib/autofill';
-import { askToRestore } from './changes';
 import { openForm } from '../../lib/record-form';
-import { isPhone } from '../../lib/screen';
+import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { useWindowEvent } from '../../lib/window-event';
+import { ButtonLink } from '../ButtonLink';
 import { SheetBar } from '../SheetBar';
-import { RecordChip } from '../table/RecordChip';
-import { Button, MenuButton } from '../ui';
-import { DetailEntry } from './Entry';
-import { Section, Skeleton, Stack } from './layout';
-import { useFavorite } from './RecordMenu';
+import { RecordChip, RecordTile } from '../table/RecordChip';
+import { askToRestore } from './changes';
+import { DetailValue, Line } from './Entry';
+import { Section, Skeleton, sectionLook } from './layout';
+import { RecordMenu, useFavorite } from './RecordMenu';
 import type { CompanyPage, Detail } from './types';
 
 const SHOWN_DETAILS = 8;
-const RAIL_SECTION = 'fi-record-rail-section';
 
-export type MenuState = { isOpen: boolean; toggle: (anchor: HTMLElement) => void };
-type Props = { page: CompanyPage; menu: MenuState; sheet: { isOpen: boolean; close: () => void }; onReadCommunication: () => void };
+type Props = { page: CompanyPage; sheet: { isOpen: boolean; close: () => void }; onHeaderLeaves: (isAway: boolean) => void; onReadCommunication: () => void };
 
-export function Rail({ page, menu, sheet, onReadCommunication }: Props) {
-    const { company, can } = page;
-    const t = useStrings();
+export function Rail({ page, sheet, onHeaderLeaves, onReadCommunication }: Props) {
+    const isPhone = useIsPhone();
+    const sections = <Sections page={page} isInSheet={isPhone} onReadCommunication={onReadCommunication} />;
 
-    return (
-        <Stack>
-            <Stack className="lg:fi-grid-cols">
-                <PhoneHeader page={page} />
-                {company.deleted && (
-                    <div className="fi-phone-record-deleted fi-sc-flex fi-from-default">
-                        <div className="fi-growable">
-                            <p className="fi-sc-text">{t('record.phone.deleted')}</p>
-                        </div>
-                        {can.restore && <Button onClick={() => askToRestore(page, t)}>{t('ui.restore')}</Button>}
-                    </div>
-                )}
-                <NameRow page={page} menu={menu} />
-                <QuickActions page={page} />
-                <DetailsSheet page={page} sheet={sheet} onReadCommunication={onReadCommunication} />
-            </Stack>
-        </Stack>
-    );
-}
-
-// The phone's top bar says "Company" while this header is in view, and the name once it has scrolled away.
-function PhoneHeader({ page: { company, icon } }: { page: CompanyPage }) {
-    const header = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const observer = new IntersectionObserver(([entry]) => document.documentElement.toggleAttribute('data-record-named', !entry?.isIntersecting));
-
-        observer.observe(header.current!);
-
-        return () => observer.disconnect();
-    }, []);
+    if (isPhone) {
+        return (
+            <>
+                <PhoneHeader page={page} onLeaves={onHeaderLeaves} />
+                {page.company.deleted ? <Deleted page={page} /> : <QuickActions page={page} />}
+                <DetailsSheet page={page} sheet={sheet}>
+                    {sections}
+                </DetailsSheet>
+            </>
+        );
+    }
 
     return (
-        <div ref={header} className="fi-phone-record-header">
-            <RecordChip name={company.name} image={company.image} icon={icon} shape="rounded" size="lg" />
-            {company.phoneLine && <p className="fi-phone-record-line">{company.phoneLine}</p>}
+        <div className="flex flex-col gap-6">
+            <NameRow page={page} />
+            <QuickActions page={page} />
+            {sections}
         </div>
     );
 }
 
-export const starred = 'fill-warning-400 text-warning-500';
+// The phone's top bar says "Company" while this header is in view, and the name once it has scrolled away.
+function PhoneHeader({ page: { company, icon }, onLeaves }: { page: CompanyPage; onLeaves: Props['onHeaderLeaves'] }) {
+    const header = useRef<HTMLDivElement>(null);
 
-function NameRow({ page, menu }: { page: CompanyPage; menu: MenuState }) {
+    useEffect(() => {
+        const observer = new IntersectionObserver(([entry]) => onLeaves(!entry?.isIntersecting));
+
+        observer.observe(header.current!);
+
+        return () => observer.disconnect();
+    }, [onLeaves]);
+
+    return (
+        <div ref={header} className="flex items-center gap-3 py-3">
+            <RecordTile image={company.image} icon={icon} shape="rounded" size="xl" />
+            <div className="min-w-0">
+                <p className="line-clamp-2 text-xl/6 font-semibold wrap-break-word">{company.name}</p>
+                {company.phoneLine && <p className="mt-0.5 truncate text-sm/5 text-muted-foreground">{company.phoneLine}</p>}
+            </div>
+        </div>
+    );
+}
+
+function Deleted({ page }: { page: CompanyPage }) {
+    const t = useStrings();
+
+    return (
+        <div className="mb-2 flex items-center justify-between gap-3 rounded-xl bg-danger-50 py-1 pr-2 pl-4 dark:bg-danger-400/10">
+            <p className="text-base/6 text-danger-700 dark:text-danger-400">{t('record.phone.deleted')}</p>
+            {page.can.restore && (
+                <Button variant="outline" className="h-11" onClick={() => askToRestore(page, t)}>
+                    {t('ui.restore')}
+                </Button>
+            )}
+        </div>
+    );
+}
+
+export const starred = 'fill-warning-400 text-warning-500!';
+
+function NameRow({ page }: { page: CompanyPage }) {
     const t = useStrings();
     const { company, can, favorite, icon } = page;
     const { toggle } = useFavorite(page);
     const starLabel = t(favorite.isStarred ? 'favorites.remove' : 'favorites.add');
 
     return (
-        <div className="fi-record-header fi-sc-flex fi-from-default fi-vertical-align-center">
-            <div className="fi-growable">
-                <div className="fi-in-entry">
-                    <div className="fi-in-entry-label fi-sr-only" role="term">
-                        {t('ui.name')}
-                    </div>
-                    <div className="fi-in-entry-content-col">
-                        <div className="fi-in-entry-content-ctn" role="definition">
-                            <div className="fi-in-entry-content">
-                                <div className="fi-in-text-item fi-size-lg fi-font-semibold fi-record-title fi-in-text fi-wrapped">
-                                    <RecordChip name={company.name} image={company.image} icon={icon} shape="rounded" size="lg" />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div>
-                <div className="fi-record-rail-actions fi-sc-actions">
-                    <div className="fi-ac">
-                        {!company.deleted && (
-                            <button type="button" title={starLabel} aria-label={starLabel} aria-pressed={favorite.isStarred} className="fi-ac-link-action fi-link fi-size-sm" onClick={toggle}>
-                                <Star className={`fi-icon fi-size-sm ${favorite.isStarred ? starred : ''}`} />
-                            </button>
-                        )}
-                        {can.update && (
-                            <Button icon={SquarePen} onClick={() => openForm({ entity: 'company', record: company.id })}>
-                                {t('ui.edit')}
-                            </Button>
-                        )}
-                        <MenuButton icon={Ellipsis} isOpen={menu.isOpen} aria-label={t('ui.actions')} onClick={(event) => menu.toggle(event.currentTarget)} />
-                    </div>
-                </div>
+        <div className="flex items-center gap-4">
+            <dl className="min-w-0 flex-1 text-lg font-semibold">
+                <dt className="sr-only">{t('ui.name')}</dt>
+                <dd>
+                    <RecordChip name={company.name} image={company.image} icon={icon} shape="rounded" size="lg" />
+                </dd>
+            </dl>
+            <div className="flex shrink-0 items-center gap-3">
+                {!company.deleted && (
+                    <Button variant="ghost" size="icon" title={starLabel} aria-label={starLabel} aria-pressed={favorite.isStarred} className="-mx-2" onClick={toggle}>
+                        <Star className={favorite.isStarred ? starred : 'text-gray-400 dark:text-gray-500'} />
+                    </Button>
+                )}
+                {can.update && (
+                    <Button variant="outline" onClick={() => openForm({ entity: 'company', record: company.id })}>
+                        <SquarePen />
+                        {t('ui.edit')}
+                    </Button>
+                )}
+                <RecordMenu
+                    page={page}
+                    trigger={
+                        <Button variant="outline" aria-label={t('ui.actions')}>
+                            <Ellipsis />
+                        </Button>
+                    }
+                />
             </div>
         </div>
     );
 }
+
+const quickLook =
+    'max-sm:h-14 max-sm:min-w-0 max-sm:flex-col max-sm:gap-1 max-sm:rounded-xl max-sm:border-0 max-sm:bg-gray-100 max-sm:px-1 max-sm:text-foreground max-sm:active:bg-gray-200 dark:max-sm:bg-white/5 dark:max-sm:active:bg-white/10 max-sm:[&_svg]:size-5! max-sm:[&_svg]:text-gray-700! dark:max-sm:[&_svg]:text-gray-200!';
+
+// One word stands under each icon on a phone, because an icon alone does not say what it does.
+const Word = ({ children }: { children: string }) => <span className="max-w-full truncate text-xs/4 sm:hidden">{children}</span>;
 
 function QuickActions({ page: { company, can, compose } }: { page: CompanyPage }) {
     const t = useStrings();
-    const action = (icon: LucideIcon, label: string, phoneLabel: string, run: () => void) => <Button icon={icon} title={label} aria-label={label} data-phone-label={phoneLabel} onClick={run} />;
+    const composing = (
+        <>
+            <Mail />
+            <span className="max-sm:sr-only">{t('ui.compose')}</span>
+            <Word>{t('record.phone.email')}</Word>
+        </>
+    );
+    const action = (Icon: LucideIcon, label: string, word: string, run: () => void) => (
+        <Button variant="outline" title={label} aria-label={label} className={quickLook} onClick={run}>
+            <Icon />
+            <Word>{word}</Word>
+        </Button>
+    );
 
     return (
-        <div className="fi-record-rail-quick-actions fi-sc-actions">
-            <div className="fi-ac">
-                {compose?.settingsUrl && (
-                    <a href={compose.settingsUrl} className="fi-btn fi-size-sm" data-phone-label={t('record.phone.email')}>
-                        <Mail className="fi-icon fi-size-sm" />
-                        {t('ui.compose')}
-                    </a>
-                )}
-                {compose && !compose.settingsUrl && (
-                    <Button icon={Mail} data-composes data-phone-label={t('record.phone.email')} onClick={() => window.Livewire?.dispatch('composer:open')}>
-                        {t('ui.compose')}
-                    </Button>
-                )}
-                {can.createNote && action(FileText, t('record.actions.new_note'), t('record.phone.note'), () => openForm({ entity: 'note', company: company.id }))}
-                {can.createTask && action(ClipboardCheck, t('record.actions.new_task'), t('record.phone.task'), () => openForm({ entity: 'task', company: company.id }))}
-                {can.autofill && action(Sparkles, t('ui.autofill'), t('record.phone.autofill'), () => openAutofill({ company: company.id }))}
-            </div>
+        <div className="flex gap-3 max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:gap-2 max-sm:pb-2">
+            {compose?.settingsUrl && (
+                <ButtonLink variant="outline" href={compose.settingsUrl} className={quickLook}>
+                    {composing}
+                </ButtonLink>
+            )}
+            {compose && !compose.settingsUrl && (
+                <Button variant="outline" className={quickLook} onClick={() => window.Livewire?.dispatch('composer:open')}>
+                    {composing}
+                </Button>
+            )}
+            {can.createNote && action(FileText, t('record.actions.new_note'), t('record.phone.note'), () => openForm({ entity: 'note', company: company.id }))}
+            {can.createTask && action(ClipboardCheck, t('record.actions.new_task'), t('record.phone.task'), () => openForm({ entity: 'task', company: company.id }))}
+            {can.autofill && action(Sparkles, t('ui.autofill'), t('record.phone.autofill'), () => openAutofill({ company: company.id }))}
         </div>
     );
 }
 
-function DetailsSheet({ page, sheet, onReadCommunication }: Pick<Props, 'page' | 'sheet' | 'onReadCommunication'>) {
+function DetailsSheet({ page: { company, can }, sheet: { isOpen, close }, children }: { page: CompanyPage; sheet: Props['sheet']; children: ReactNode }) {
     const t = useStrings();
-    const root = useRef<HTMLDivElement>(null);
     const hasValueMenu = useRef(false);
-    const { isOpen, close } = sheet;
-    const { company, can, details, recordInfo, hasEmail, communication } = page;
 
     // The Escape or the tap that closes the menu of a value must not reach the sheet as well.
     useWindowEvent<boolean>('value-menu', (hasMenu) => {
@@ -152,70 +178,21 @@ function DetailsSheet({ page, sheet, onReadCommunication }: Pick<Props, 'page' |
             setTimeout(() => (hasValueMenu.current = false));
         }
     });
-    useWindowEvent('phone-details-close', close);
-
-    useEffect(() => {
-        const element = root.current!;
-
-        if (!isOpen) {
-            return;
-        }
-
-        const escaped = (event: globalThis.KeyboardEvent) => event.key === 'Escape' && !hasValueMenu.current && close();
-
-        element.querySelector<HTMLElement>('.fi-sheet-bar button')?.focus();
-        element.addEventListener('sheet-close', close);
-        window.addEventListener('keydown', escaped);
-
-        return () => {
-            element.removeEventListener('sheet-close', close);
-            window.removeEventListener('keydown', escaped);
-        };
-    }, [isOpen, close]);
-
-    const keepFocus = (event: KeyboardEvent) => {
-        if (!isOpen || event.key !== 'Tab') {
-            return;
-        }
-
-        const stops = [...root.current!.querySelectorAll<HTMLElement>('a[href], button, [tabindex="0"]')].filter((stop) => stop.checkVisibility({ visibilityProperty: true }));
-        const [first, last] = [stops[0], stops.at(-1)];
-
-        if (document.activeElement === (event.shiftKey ? first : last)) {
-            event.preventDefault();
-            (event.shiftKey ? last : first)?.focus();
-        }
-    };
-
-    const line = (detail: Detail) => <DetailEntry key={detail.name} detail={detail} palettes={details.palettes} isInline />;
 
     return (
-        <div
-            ref={root}
-            data-sheet="react"
-            data-open={isOpen || undefined}
-            className="fi-record-details-sheet"
-            {...(isOpen && isPhone() ? { role: 'dialog', 'aria-modal': true, 'aria-label': t('record.sections.details') } : {})}
-            onKeyDown={keepFocus}
-        >
-            <Stack>
-                <SheetBar title={t('record.sections.details')} onClose={close} />
-                <Section heading={t('record.sections.details')} className={RAIL_SECTION} remembers="record-details">
-                    <Details lines={details.fields.map(line)} />
-                </Section>
-                {hasEmail && (
-                    <Section heading={t('communication')} className={RAIL_SECTION} startsClosed onOpen={communication ? undefined : onReadCommunication}>
-                        {communication ? <Stack className="fi-sc-dense">{communication.map(line)}</Stack> : <Skeleton rows={3} />}
-                    </Section>
-                )}
-                <Section heading={t('record.sections.record_info')} className={RAIL_SECTION} startsClosed isDense>
-                    {recordInfo.map(line)}
-                </Section>
+        <Sheet open={isOpen} onOpenChange={(open, details) => (hasValueMenu.current ? details.cancel() : !open && close())}>
+            <SheetContent
+                side="bottom"
+                showCloseButton={false}
+                aria-label={t('record.sections.details')}
+                className="max-h-[92dvh] gap-0 overflow-y-auto overscroll-contain rounded-t-2xl px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            >
+                <SheetBar title={t('record.sections.details')} onClose={close} className="-mx-2" />
+                {children}
                 {can.update && !company.deleted && (
-                    <div className="fi-sheet-footer">
+                    <SheetFooter className="sticky bottom-0 -mx-2 mt-1 bg-popover px-4 pt-2 pb-1">
                         <Button
-                            tone="primary"
-                            className="w-full"
+                            className="h-11"
                             onClick={() => {
                                 close();
                                 openForm({ entity: 'company', record: company.id });
@@ -223,28 +200,66 @@ function DetailsSheet({ page, sheet, onReadCommunication }: Pick<Props, 'page' |
                         >
                             {t('record.phone.edit')}
                         </Button>
-                    </div>
+                    </SheetFooter>
                 )}
-            </Stack>
-        </div>
+            </SheetContent>
+        </Sheet>
     );
 }
 
-function Details({ lines }: { lines: React.ReactNode[] }) {
+function Sections({ page, isInSheet, onReadCommunication }: { page: CompanyPage; isInSheet: boolean; onReadCommunication: () => void }) {
+    const t = useStrings();
+    const { details, recordInfo, hasEmail, communication } = page;
+    const lines = (all: Detail[]) => (
+        <dl className="grid gap-3">
+            {all.map((detail) => (
+                <Line key={detail.name} label={detail.label} icon={detail.icon}>
+                    <DetailValue detail={detail} palettes={details.palettes} />
+                </Line>
+            ))}
+        </dl>
+    );
+    const fields = <Details fields={details.fields} lines={lines} />;
+
+    return (
+        <>
+            {isInSheet ? (
+                <div className={cn(sectionLook, 'border-t-0 max-sm:pt-0')}>{fields}</div>
+            ) : (
+                <Section heading={t('record.sections.details')} remembers="record-details">
+                    {fields}
+                </Section>
+            )}
+            {hasEmail && (
+                <Section heading={t('communication')} startsClosed onOpen={communication ? undefined : onReadCommunication}>
+                    {communication ? lines(communication) : <Skeleton rows={3} />}
+                </Section>
+            )}
+            <Section heading={t('record.sections.record_info')} startsClosed>
+                {lines(recordInfo)}
+            </Section>
+        </>
+    );
+}
+
+function Details({ fields, lines }: { fields: Detail[]; lines: (fields: Detail[]) => ReactNode }) {
     const t = useStrings();
     const [showsAll, setShowsAll] = useState(false);
 
     return (
-        <Stack className="fi-sc-dense">
-            {(showsAll ? lines : lines.slice(0, SHOWN_DETAILS)).concat(
-                lines.length > SHOWN_DETAILS ? (
-                    <button key="toggle" type="button" className="fi-record-details-toggle" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
-                        {t(showsAll ? 'record.show_less' : 'record.view_all')}
-                    </button>
-                ) : (
-                    []
-                ),
+        <>
+            {lines(showsAll ? fields : fields.slice(0, SHOWN_DETAILS))}
+            {fields.length > SHOWN_DETAILS && (
+                <button
+                    type="button"
+                    tabIndex={0}
+                    aria-expanded={showsAll}
+                    className="mt-3 rounded-sm text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11"
+                    onClick={() => setShowsAll(!showsAll)}
+                >
+                    {t(showsAll ? 'record.show_less' : 'record.view_all')}
+                </button>
             )}
-        </Stack>
+        </>
     );
 }

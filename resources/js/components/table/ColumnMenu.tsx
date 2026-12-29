@@ -1,8 +1,8 @@
-import { ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, Check, EyeOff, Pencil, Pin, PinOff, Settings, Sparkles, Tag, type LucideIcon } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, EyeOff, Pencil, Pin, PinOff, Settings, Sparkles, Tag, type LucideIcon } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { swallowDoubleClickTail } from '../../lib/clicks';
 import { useStrings } from '../../lib/strings';
-import { Popover } from '../Popover';
-import { MenuItem } from '../ui';
+import { SheetBar } from '../SheetBar';
 import type { moveTargets } from './columns';
 import type { Column, Direction } from './types';
 
@@ -40,63 +40,78 @@ export function ColumnMenu({ column, header, targets, isPinned, direction, onSor
     };
 
     return (
-        <Popover title={column.label} label={t('column_menu.options')} role="menu" anchor={header} gap={4} detached className="fi-dropdown-panel fi-ta-column-menu" onClose={onClose}>
-            {column.sortable && (
-                <div className="fi-dropdown-list">
-                    {DIRECTIONS.map(([value, icon, label]) => (
-                        <MenuItem key={value} icon={icon} role="menuitemradio" aria-checked={direction === value} onClick={choose(() => onSort(value))}>
-                            {t(label)}
-                            {direction === value && <Check className="fi-menu-check fi-icon fi-size-md" />}
-                        </MenuItem>
-                    ))}
-                </div>
-            )}
-            {targets.isMovable && (
-                <div className="fi-dropdown-list">
-                    <MenuItem icon={ArrowLeft} disabled={!left} onClick={left ? choose(() => onMove(left.before)) : undefined}>
-                        {t('column_menu.move_left')}
-                    </MenuItem>
-                    <MenuItem icon={ArrowRight} disabled={!right} onClick={right ? choose(() => onMove(right.before)) : undefined}>
-                        {t('column_menu.move_right')}
-                    </MenuItem>
-                </div>
-            )}
-            {(column.settings || column.run) && (
-                <div className="fi-dropdown-list">
-                    {column.settings && (
-                        <MenuItem icon={Settings} onClick={choose(onSettings)}>
-                            {column.settings}
-                        </MenuItem>
-                    )}
-                    {column.run && (
-                        <MenuItem icon={Sparkles} onClick={choose(onRun)}>
-                            {column.run}
-                        </MenuItem>
-                    )}
-                </div>
-            )}
-            <div className="fi-dropdown-list">
-                <MenuItem icon={isPinned ? PinOff : Pin} onClick={choose(isPinned ? onUnpin : onPin)}>
-                    {t(isPinned ? 'column_menu.unpin' : 'column_menu.pin')}
-                </MenuItem>
-            </div>
-            <div className="fi-dropdown-list">
-                <MenuItem icon={Tag} onClick={choose(onLabel)}>
-                    {t('column_menu.edit_label')}
-                </MenuItem>
-                {column.hideable && (
-                    <MenuItem icon={EyeOff} onClick={choose(() => onHide(targets.neighbour))}>
-                        {t('column_menu.hide')}
-                    </MenuItem>
+        <DropdownMenu open modal={false} onOpenChange={(_isOpen, { reason }) => reason !== 'item-press' && onClose()}>
+            <DropdownMenuContent
+                anchor={header}
+                aria-label={t('column_menu.options')}
+                className="w-56"
+                finalFocus={() => header.querySelector<HTMLElement>('[data-column-menu-trigger]')}
+                heading={<SheetBar title={column.label} onClose={onClose} />}
+            >
+                {column.sortable && (
+                    <>
+                        <DropdownMenuRadioGroup value={direction}>
+                            {DIRECTIONS.map(([value, Icon, label]) => (
+                                <DropdownMenuRadioItem key={value} value={value} closeOnClick onClick={choose(() => onSort(value))}>
+                                    <Icon />
+                                    {t(label)}
+                                </DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                        <DropdownMenuSeparator />
+                    </>
                 )}
-            </div>
-            {editUrl && (
-                <div className="fi-dropdown-list">
-                    <MenuItem icon={Pencil} onClick={() => window.location.assign(editUrl)}>
-                        {t('column_menu.edit_attribute')}
-                    </MenuItem>
-                </div>
-            )}
-        </Popover>
+                {targets.isMovable && (
+                    <>
+                        <DropdownMenuItem disabled={!left} onClick={left ? choose(() => onMove(left.before)) : undefined}>
+                            <ArrowLeft />
+                            {t('column_menu.move_left')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled={!right} onClick={right ? choose(() => onMove(right.before)) : undefined}>
+                            <ArrowRight />
+                            {t('column_menu.move_right')}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                    </>
+                )}
+                {column.settings && (
+                    <DropdownMenuItem onClick={choose(onSettings)}>
+                        <Settings />
+                        {column.settings}
+                    </DropdownMenuItem>
+                )}
+                {column.run && (
+                    <DropdownMenuItem onClick={choose(onRun)}>
+                        <Sparkles />
+                        {column.run}
+                    </DropdownMenuItem>
+                )}
+                {(column.settings || column.run) && <DropdownMenuSeparator />}
+                <DropdownMenuItem onClick={choose(isPinned ? onUnpin : onPin)}>
+                    {isPinned ? <PinOff /> : <Pin />}
+                    {t(isPinned ? 'column_menu.unpin' : 'column_menu.pin')}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={choose(onLabel)}>
+                    <Tag />
+                    {t('column_menu.edit_label')}
+                </DropdownMenuItem>
+                {column.hideable && (
+                    <DropdownMenuItem onClick={choose(() => onHide(targets.neighbour))}>
+                        <EyeOff />
+                        {t('column_menu.hide')}
+                    </DropdownMenuItem>
+                )}
+                {editUrl && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem render={<a href={editUrl} />}>
+                            <Pencil />
+                            {t('column_menu.edit_attribute')}
+                        </DropdownMenuItem>
+                    </>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

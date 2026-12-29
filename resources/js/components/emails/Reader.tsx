@@ -11,7 +11,7 @@ import { useRelated } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
-import { PickerBar } from '../form/Picker';
+import { SheetBar } from '../SheetBar';
 import { Face } from '../meetings/Faces';
 import { QuestionDialog } from '../Questions';
 import { Skeleton } from '../record/layout';
@@ -239,7 +239,7 @@ function People({ email: { sender, to, people } }: { email: Email }) {
                     )}
                 </PopoverTrigger>
                 <PopoverContent align="start" aria-label={label} className="w-max max-w-xl gap-0 p-0">
-                    <PickerBar title={label} onClose={() => setIsOpen(false)} />
+                    <SheetBar title={label} onClose={() => setIsOpen(false)} />
                     <dl className="flex flex-col gap-1.5 px-3.5 py-2.5 max-sm:px-4 max-sm:py-4">
                         {people.map((group) => (
                             <div key={group.label} className="flex items-baseline gap-4">

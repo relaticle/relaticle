@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { PathIcon } from '../PathIcon';
 
-const SIZES = { sm: ['size-5', 'size-3'], md: ['size-6', 'size-3.5'], row: ['size-8', 'size-4'], lg: ['size-10', 'size-5'] };
+const SIZES = { sm: ['size-5', 'size-3'], md: ['size-6', 'size-3.5'], row: ['size-8', 'size-4'], lg: ['size-10', 'size-5'], xl: ['size-12', 'size-5'] };
 
 type Props = { name: string; image?: string | null; icon?: string | null; shape?: string; size?: keyof typeof SIZES };
 
 export function RecordChip({ name, image, icon, shape, size }: Props) {
     return (
-        <span className="fi-record-chip inline-flex min-w-0 max-w-full items-center gap-2 align-middle">
+        <span className="inline-flex min-w-0 max-w-full items-center gap-2 align-middle">
             <RecordTile image={image} icon={icon} shape={shape} size={size} />
             <span className="truncate">{name}</span>
         </span>

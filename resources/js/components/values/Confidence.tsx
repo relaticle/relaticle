@@ -16,6 +16,8 @@ function citationsOf(marks: Marks): string[] {
 
 export const marksOf = (value: Element | null): Marks => Object.fromEntries([...(value?.attributes ?? [])].map(({ name, value }) => [name, value]));
 
+export const ConfidenceDot = ({ marks }: { marks: Marks }) => <span className={`size-2 shrink-0 rounded-full ${dots[marks['data-confidence'] ?? ''] ?? ''}`} />;
+
 export function Confidence({ marks, isTitled = false }: { marks: Marks; isTitled?: boolean }) {
     const t = useStrings();
     const level = marks['data-confidence'] ?? '';
@@ -26,7 +28,7 @@ export function Confidence({ marks, isTitled = false }: { marks: Marks; isTitled
     return (
         <div data-slot="confidence">
             <div className="flex items-center gap-2 font-medium">
-                <span className={`size-2 shrink-0 rounded-full ${dots[level] ?? ''}`} />
+                <ConfidenceDot marks={marks} />
                 {isTitled ? <PopoverTitle>{title}</PopoverTitle> : title}
                 <span className="font-normal text-muted-foreground">{t(`confidence.${level}`)}</span>
             </div>

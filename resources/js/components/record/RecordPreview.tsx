@@ -24,7 +24,7 @@ type Preview = { page: Page; place: Place | null; strings: Strings };
 type Props = { shown: Previewed; listUrl: string; icon: string; onMove: (shown: Previewed) => void; onClose: (isLeaving: boolean) => void };
 
 // The list behind the preview stays in use, so only a click on the page itself closes it.
-const KEEPS_OPEN = '.fi-record-preview-trigger, [role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-slot^=toast], [data-composer-window], .fi-modal, .fi-no';
+const KEEPS_OPEN = '[data-preview-trigger], [role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-slot^=toast], [data-composer-window], .fi-modal, .fi-no';
 
 export function RecordPreview({ shown, listUrl, icon, onMove, onClose }: Props) {
     const t = useStrings();
@@ -146,9 +146,7 @@ function Content({ page, icon }: { page: Page; icon: string }) {
                     </Button>
                 )}
             </div>
-            <div className="fi-record-pane">
-                <Tabs company={company} can={can} tabs={tabs} lateBadges={lateBadges} open={open} onOpen={setOpen} overview={<Overview page={page} onTab={setOpen} />} />
-            </div>
+            <Tabs company={company} can={can} tabs={tabs} lateBadges={lateBadges} open={open} onOpen={setOpen} overview={<Overview page={page} onTab={setOpen} />} />
         </>
     );
 }

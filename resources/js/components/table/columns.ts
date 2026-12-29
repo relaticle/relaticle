@@ -2,13 +2,9 @@ import type { Column, TableState } from './types';
 
 type Arrangement = Pick<TableState, 'columns' | 'pinned'>;
 
-export const columnId = (name: string) =>
-    name
-        .replace(/([a-z])([A-Z])/g, '$1-$2')
-        .replace(/_/g, '-')
-        .toLowerCase();
+export const columnSelector = (cell: 'th' | 'td', name = '') => `${cell}[data-column="${CSS.escape(name)}"]`;
 
-export const headerSelector = (name: string) => `th[data-resizable-column-id="${CSS.escape(columnId(name))}"] [data-column-menu-trigger]`;
+export const headerSelector = (name: string) => `${columnSelector('th', name)} [data-column-menu-trigger]`;
 
 const pinnedFirst = ({ columns, pinned }: Arrangement): Arrangement => {
     const isPinned = (column: Column) => column.shown && pinned.includes(column.name);

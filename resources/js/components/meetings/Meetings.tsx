@@ -9,7 +9,7 @@ import { tellRelatedChanged } from '../../lib/related';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, type Toast } from '../../lib/toast';
-import { PickerBar } from '../form/Picker';
+import { SheetBar } from '../SheetBar';
 import { headLook, LoadingList, LoadingRows, PAGE_SIZES, SortableHead, TabBar, useListing } from '../record/listing';
 import { LoadFailed, Message } from '../record/Message';
 import type { CompanyPage, RecordTab } from '../record/types';
@@ -90,11 +90,7 @@ export function Meetings({ company, tab, can }: Props) {
             {status === 'failed' && !rows && <LoadFailed onRetry={read} />}
             {rows?.data.length === 0 &&
                 (rows.hidden ? <Message icon={<ShieldCheck className="size-5" />} heading={rows.hidden.heading} text={rows.hidden.description} /> : <Message icon={<Calendar className="size-5" />} heading={t('ui.no_meetings')} />)}
-            {rows && rows.total > 0 && (
-                <div className="px-6 py-3 max-sm:px-4">
-                    <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />
-                </div>
-            )}
+            {rows && rows.total > 0 && <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />}
             {opened && <MeetingDialog key={opened} company={company} url={`${url}/${opened}`} onClose={() => setOpened(null)} />}
             {linking && <LinkDialog company={company} url={`${url}/${linking}`} onClose={() => setLinking(null)} />}
         </div>
@@ -111,7 +107,7 @@ function WhenFilter({ when, onChange }: { when: string; onChange: (when: string)
                 <Funnel />
                 {when && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={t('ui.filter')} heading={<PickerBar title={t('ui.filter')} onClose={() => setIsOpen(false)} />}>
+            <DropdownMenuContent align="end" aria-label={t('ui.filter')} heading={<SheetBar title={t('ui.filter')} onClose={() => setIsOpen(false)} />}>
                 <DropdownMenuRadioGroup value={when} onValueChange={onChange}>
                     <DropdownMenuRadioItem closeOnClick value="">{t('ui.all')}</DropdownMenuRadioItem>
                     <DropdownMenuRadioItem closeOnClick value="upcoming">{t('meetings.filters.upcoming.label')}</DropdownMenuRadioItem>
@@ -131,7 +127,7 @@ function RowMenu({ onView, onLink, onUnlink }: { onView: () => void; onLink?: ()
             <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" tabIndex={0} aria-label={t('ui.actions')} title={t('ui.actions')} className="text-muted-foreground max-sm:size-11" />}>
                 <EllipsisVertical />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={t('ui.actions')} heading={<PickerBar title={t('ui.actions')} onClose={() => setIsOpen(false)} />}>
+            <DropdownMenuContent align="end" aria-label={t('ui.actions')} heading={<SheetBar title={t('ui.actions')} onClose={() => setIsOpen(false)} />}>
                 <DropdownMenuGroup>
                     <DropdownMenuItem onClick={onView}>
                         <Eye />

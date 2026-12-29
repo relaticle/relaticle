@@ -44,7 +44,7 @@ export function AutofillSettings({ url, header, onSaved, onBack, onClose }: Prop
                     align="start"
                     className="w-88 gap-0 p-0"
                     initialFocus={() => document.querySelector<HTMLElement>('[data-autofill-settings] [data-slot=select-trigger]')}
-                    finalFocus={() => header.querySelector<HTMLElement>('[data-pop-trigger]')}
+                    finalFocus={() => header.querySelector<HTMLElement>('[data-column-menu-trigger]')}
                 >
                     <div className="flex h-10 shrink-0 items-center gap-1 border-b px-1.5 max-sm:h-12">
                         <Button variant="ghost" size="icon-sm" aria-label={t('autofill.variable.back')} className="text-muted-foreground max-sm:size-11" onClick={onBack}>

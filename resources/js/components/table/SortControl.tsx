@@ -1,10 +1,14 @@
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown, CircleHelp, GripVertical, Plus, X } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
+import { cn } from 'cn';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { useDragOrder } from '../../lib/drag-order';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
+import { ButtonLink } from '../ButtonLink';
+import { itemLook, Panel, PanelRule, whenChanged } from '../Panel';
 import { PathIcon } from '../PathIcon';
-import { Popover } from '../Popover';
 import { SearchList } from './FieldPicker';
 import type { Column, Sort } from './types';
 
@@ -13,7 +17,7 @@ type Props = {
     sorts: Sort[];
     helpUrl: string;
     isOpen: boolean;
-    onToggle: () => void;
+    onOpen: () => void;
     onClose: () => void;
     onBack?: () => void;
     onChange: (sorts: Sort[]) => void;
@@ -21,7 +25,7 @@ type Props = {
 
 const control = (column: string, name: string) => `[data-sort-row="${CSS.escape(column)}"] [data-sort-${name}]`;
 
-export function SortControl({ columns, sorts, helpUrl, isOpen, onToggle, onClose, onBack, onChange }: Props) {
+export function SortControl({ columns, sorts, helpUrl, isOpen, onOpen, onClose, onBack, onChange }: Props) {
     const t = useStrings();
     const [picking, setPicking] = useState<{ replaces: string | null } | null>(null);
     const [wasOpen, setWasOpen] = useState(isOpen);
@@ -78,104 +82,97 @@ export function SortControl({ columns, sorts, helpUrl, isOpen, onToggle, onClose
 
     const back = picking !== null && sorts.length > 0 ? () => { setPicking(null); focusSoon(control(replaced ?? first?.column ?? '', 'field')); } : onBack;
 
+    const step = isPicking ? 'pick' : 'list';
+
     return (
-        <div className="fi-filter-part">
-            <button
-                type="button"
-                tabIndex={0}
-                data-pop-trigger
-                aria-haspopup="dialog"
-                aria-expanded={isOpen}
+        <Popover open={isOpen} onOpenChange={whenChanged({ onOpen, onClose, onBack: back })}>
+            <PopoverTrigger
+                className={cn(ghostLook, first && 'border-transparent bg-background text-gray-700 ring-1 ring-gray-950/10 dark:border-transparent dark:bg-gray-900 dark:text-gray-200 dark:ring-white/15')}
                 aria-label={first ? t(sorts.length > 1 ? 'filters.sort_set_more' : 'filters.sort_set', { column: labelOf(first.column), direction: directionOf(first), count: sorts.length - 1 }) : t('filters.sort')}
-                className={`fi-filter-ghost ${first ? 'fi-set' : ''} ${isOpen ? 'fi-open' : ''}`}
-                onClick={onToggle}
             >
-                {first?.direction === 'asc' ? <ArrowUpNarrowWide className="fi-icon fi-size-md" /> : <ArrowDownWideNarrow className="fi-icon fi-size-md" />}
+                <DirectionIcon direction={first?.direction ?? 'desc'} />
                 {first ? (
-                    <span className="inline-flex min-w-0 gap-1 max-sm:hidden">
-                        <span className="fi-filter-muted">{t('filters.sorted_by')}</span>
-                        <span className="fi-filter-sorted-column">{labelOf(first.column)}</span>
-                        {sorts.length > 1 && <span className="fi-filter-muted">{t('filters.sort_more', { count: sorts.length - 1 })}</span>}
+                    <span className="inline-flex min-w-0 gap-1">
+                        <span className="font-normal text-muted-foreground">{t('filters.sorted_by')}</span>
+                        <span className="truncate">{labelOf(first.column)}</span>
+                        {sorts.length > 1 && <span className="font-normal text-muted-foreground">{t('filters.sort_more', { count: sorts.length - 1 })}</span>}
                     </span>
                 ) : (
-                    <span className="max-sm:hidden">{t('filters.sort')}</span>
+                    t('filters.sort')
                 )}
-            </button>
-
-            {isOpen && (
-                <Popover key={isPicking ? 'pick' : 'list'} title={t('filters.sort_by')} role="dialog" label={t('filters.sort_by')} className={`fi-filter-pop ${isPicking ? 'fi-filter-pop-picker' : ''}`} onClose={onClose} onBack={back}>
-                    <div data-sort-pop className={isPicking ? 'fi-filter-searchable' : 'fi-filter-sorts'}>
-                        {isPicking ? (
-                            <SearchList
-                                items={free.map((column) => ({ key: column.name, label: column.label, icon: column.icon }))}
-                                chosen={replaced}
-                                label={t('filters.sort_by')}
-                                placeholder={t('filters.find_sort')}
-                                onPick={(item) => pick(item.key)}
-                            />
-                        ) : (
-                            <>
-                                <div className="fi-filter-sort-list">
-                                    {order.flatMap((name) => sorts.find((sort) => sort.column === name) ?? []).map((sort) => (
-                                        <div key={sort.column} className="fi-filter-sort-row" data-drag-key={sort.column} data-sort-row={sort.column}>
-                                            <button
-                                                type="button"
-                                                tabIndex={0}
-                                                className="fi-filter-sort-grip touch-none"
-                                                data-pop-item
-                                                data-sort-grip
-                                                aria-label={t('filters.sort_move', { column: labelOf(sort.column) })}
-                                                onPointerDown={start(sort.column)}
-                                                onKeyDown={(event) => move(event, sort)}
-                                            >
-                                                <GripVertical className="fi-icon fi-size-md" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                tabIndex={0}
-                                                className="fi-filter-sort-select fi-filter-sort-field"
-                                                data-pop-item
-                                                data-sort-field
-                                                aria-label={t('filters.sort_field', { column: labelOf(sort.column) })}
-                                                onClick={() => setPicking({ replaces: sort.column })}
-                                            >
-                                                <PathIcon d={columns.find((column) => column.name === sort.column)?.icon ?? ''} />
-                                                <span className="fi-filter-label">{labelOf(sort.column)}</span>
-                                                <ChevronDown className="fi-filter-sort-chevron fi-icon fi-size-md" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                tabIndex={0}
-                                                className="fi-filter-sort-select fi-filter-sort-direction"
-                                                data-pop-item
-                                                aria-label={t('filters.sort_direction', { column: labelOf(sort.column), direction: directionOf(sort) })}
-                                                onClick={() => onChange(sorts.map((other) => (other === sort ? { ...sort, direction: sort.direction === 'asc' ? 'desc' : 'asc' } : other)))}
-                                            >
-                                                {sort.direction === 'asc' ? <ArrowUpNarrowWide className="fi-icon fi-size-md" /> : <ArrowDownWideNarrow className="fi-icon fi-size-md" />}
-                                                <span>{t(sort.direction === 'asc' ? 'filters.sort_ascending_label' : 'filters.sort_descending_label')}</span>
-                                            </button>
-                                            <button type="button" tabIndex={0} className="fi-filter-sort-remove" data-pop-item data-sort-remove aria-label={t('filters.sort_remove', { column: labelOf(sort.column) })} onClick={() => remove(sort)}>
-                                                <X className="fi-icon fi-size-md" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                                {sorts.length < columns.length && (
-                                    <button type="button" tabIndex={0} className="fi-filter-sort-add" data-pop-item onClick={() => setPicking({ replaces: null })}>
-                                        <Plus className="fi-icon fi-size-md" />
-                                        {t('filters.sort_add')}
-                                    </button>
-                                )}
-                                <div className="fi-filter-rule" aria-hidden="true" />
-                                <a href={helpUrl} target="_blank" rel="noopener" className="fi-filter-item fi-filter-sort-learn" data-pop-item>
-                                    <CircleHelp className="fi-icon fi-size-md" />
-                                    <span>{t('filters.sort_learn')}</span>
-                                </a>
-                            </>
-                        )}
-                    </div>
-                </Popover>
-            )}
-        </div>
+            </PopoverTrigger>
+            <Panel step={step} title={t('filters.sort_by')} role="dialog" sideOffset={6} className={cn('overflow-hidden', isPicking ? 'min-w-70' : 'w-104')} onClose={onClose} onBack={back}>
+                <div data-sort-pop="" className="flex min-h-0 flex-col overflow-y-auto">
+                    {isPicking ? (
+                        <SearchList
+                            items={free.map((column) => ({ key: column.name, label: column.label, icon: column.icon }))}
+                            chosen={replaced}
+                            label={t('filters.sort_by')}
+                            placeholder={t('filters.find_sort')}
+                            onPick={(item) => pick(item.key)}
+                        />
+                    ) : (
+                        <>
+                            <div className="flex flex-col gap-1 p-1">
+                                {order.flatMap((name) => sorts.find((sort) => sort.column === name) ?? []).map((sort) => (
+                                    <div key={sort.column} className="flex items-center gap-1.5 bg-popover" data-drag-key={sort.column} data-sort-row={sort.column}>
+                                        <button
+                                            type="button"
+                                            tabIndex={0}
+                                            className={cn(squareLook, 'cursor-grab touch-none')}
+                                            data-panel-item=""
+                                            data-sort-grip=""
+                                            aria-label={t('filters.sort_move', { column: labelOf(sort.column) })}
+                                            onPointerDown={start(sort.column)}
+                                            onKeyDown={(event) => move(event, sort)}
+                                        >
+                                            <GripVertical className="size-menu-icon" />
+                                        </button>
+                                        <Button variant="outline" className={cn(selectLook, 'flex-1')} data-panel-item="" data-sort-field="" aria-label={t('filters.sort_field', { column: labelOf(sort.column) })} onClick={() => setPicking({ replaces: sort.column })}>
+                                            <PathIcon d={columns.find((column) => column.name === sort.column)?.icon ?? ''} />
+                                            <span className="truncate">{labelOf(sort.column)}</span>
+                                            <ChevronDown className="ml-auto max-sm:hidden" />
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            className={cn(selectLook, 'w-36 shrink-0 max-sm:w-auto')}
+                                            data-panel-item=""
+                                            aria-label={t('filters.sort_direction', { column: labelOf(sort.column), direction: directionOf(sort) })}
+                                            onClick={() => onChange(sorts.map((other) => (other === sort ? { ...sort, direction: sort.direction === 'asc' ? 'desc' : 'asc' } : other)))}
+                                        >
+                                            <DirectionIcon direction={sort.direction} />
+                                            <span className="max-sm:hidden">{t(sort.direction === 'asc' ? 'filters.sort_ascending_label' : 'filters.sort_descending_label')}</span>
+                                        </Button>
+                                        <button type="button" tabIndex={0} className={squareLook} data-panel-item="" data-sort-remove="" aria-label={t('filters.sort_remove', { column: labelOf(sort.column) })} onClick={() => remove(sort)}>
+                                            <X className="size-menu-icon" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                            {sorts.length < columns.length && (
+                                <Button variant="outline" className={cn(selectLook, 'mx-1 mb-1 gap-1.5 self-start')} data-panel-item="" onClick={() => setPicking({ replaces: null })}>
+                                    <Plus />
+                                    {t('filters.sort_add')}
+                                </Button>
+                            )}
+                            <PanelRule />
+                            <ButtonLink variant="ghost" href={helpUrl} target="_blank" rel="noopener" data-panel-item="" className={cn(itemLook, 'text-muted-foreground')}>
+                                <CircleHelp />
+                                {t('filters.sort_learn')}
+                            </ButtonLink>
+                        </>
+                    )}
+                </div>
+            </Panel>
+        </Popover>
     );
 }
+
+// The dashed buttons of the filter bar. A phone has them in its own menu.
+export const ghostLook =
+    'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted aria-expanded:text-gray-700 max-sm:hidden dark:border-white/15 dark:hover:text-gray-200 dark:aria-expanded:text-gray-200 [&_svg]:size-4 [&_svg]:shrink-0';
+
+const squareLook = 'flex size-menu-row shrink-0 items-center justify-center rounded-menu-item text-gray-400 outline-none hover:bg-muted hover:text-gray-700 focus-visible:bg-muted max-sm:h-10 dark:text-gray-500 dark:hover:text-gray-200';
+const selectLook = 'h-menu-row min-w-0 justify-start gap-2 font-normal max-sm:h-10 max-sm:text-base';
+
+const DirectionIcon = ({ direction }: { direction: Sort['direction'] }) => (direction === 'asc' ? <ArrowUpNarrowWide /> : <ArrowDownWideNarrow />);

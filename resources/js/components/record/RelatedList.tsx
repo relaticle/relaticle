@@ -1,17 +1,17 @@
 import { Check } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { cn } from 'cn';
 import { openForm } from '../../lib/record-form';
 import { completeTask, reopenTask } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
+import { PhoneRow, rowTitleLook } from '../PhoneRow';
 import { RecordTile } from '../table/RecordChip';
-import type { Cell } from '../table/types';
+import { textOf } from '../table/types';
 import { LoadingList } from './listing';
 import type { CompanyPage, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
 
 const DATES = ['date', 'date_time'];
-
-const textOf = (cell: Cell = {}) => cell.text ?? cell.badges?.map((badge) => badge.label).join(', ') ?? cell.records?.[0]?.name ?? cell.links?.[0]?.label;
 
 type Props = { company: CompanyPage['company']; label: string; icon: string; info: RelatedTableInfo; rows: RelatedRows | null; isLoading: boolean; menuOf: (row: RelatedRow) => ReactNode };
 
@@ -80,51 +80,44 @@ function Row({ row, entity, company, lines, date, isDone, isLate, canTick, tile,
         });
     };
 
-    const titleLook = `block w-full truncate text-left text-base/6 font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset ${isTicked ? 'text-muted-foreground line-through' : ''}`;
+    const titleLook = cn(rowTitleLook, isTicked && 'text-muted-foreground line-through');
 
     return (
-        <li className="relative flex min-h-16 items-stretch pl-4 active:bg-muted">
-            {tile && <span className="mr-3 self-center">{tile}</span>}
-            {canTick && (
-                <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={isTicked}
-                    aria-label={`${t('ui.complete_task')}: ${row.title}`}
-                    className="z-1 mr-2 -ml-2.5 flex size-11 shrink-0 items-center justify-center self-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={toggle}
-                >
-                    <span className={`flex size-6 items-center justify-center rounded-full border ${isTicked ? 'border-primary bg-primary text-primary-foreground' : 'border-gray-400 text-transparent dark:border-gray-500'}`}>
-                        <Check className="size-4" />
-                    </span>
-                </button>
-            )}
-            <div className="flex min-w-0 flex-1 items-center border-b pr-1">
-                <div className="min-w-0 flex-1 py-2.5">
-                    {entity === 'people' ? (
-                        <a href={row.url} className={titleLook}>
-                            {row.title}
-                        </a>
-                    ) : (
-                        <button type="button" className={titleLook} onClick={() => openForm({ entity, record: row.id })}>
-                            {row.title}
+        <PhoneRow
+            lines={lines}
+            before={
+                <>
+                    {tile && <span className="mr-3 self-center">{tile}</span>}
+                    {canTick && (
+                        <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={isTicked}
+                            aria-label={`${t('ui.complete_task')}: ${row.title}`}
+                            className="z-1 mr-2 -ml-2.5 flex size-11 shrink-0 items-center justify-center self-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={toggle}
+                        >
+                            <span className={`flex size-6 items-center justify-center rounded-full border ${isTicked ? 'border-primary bg-primary text-primary-foreground' : 'border-gray-400 text-transparent dark:border-gray-500'}`}>
+                                <Check className="size-4" />
+                            </span>
                         </button>
                     )}
-                    {lines.length > 0 && (
-                        <div className="flex text-sm/5 text-muted-foreground">
-                            <span className="max-w-3/5 shrink-0 truncate">{lines[0]}</span>
-                            {lines[1] && (
-                                <span className="min-w-0 truncate">
-                                    <span className="mx-1.5">·</span>
-                                    {lines[1]}
-                                </span>
-                            )}
-                        </div>
-                    )}
-                </div>
-                {date && <span className={`shrink-0 pl-3 text-sm tabular-nums ${isLate && !isTicked ? 'text-destructive' : 'text-muted-foreground'}`}>{date}</span>}
-                <span className="z-1 ml-auto shrink-0">{menu}</span>
-            </div>
-        </li>
+                </>
+            }
+            title={
+                entity === 'people' ? (
+                    <a href={row.url} className={titleLook}>
+                        {row.title}
+                    </a>
+                ) : (
+                    <button type="button" className={titleLook} onClick={() => openForm({ entity, record: row.id })}>
+                        {row.title}
+                    </button>
+                )
+            }
+        >
+            {date && <span className={`shrink-0 pl-3 text-sm tabular-nums ${isLate && !isTicked ? 'text-destructive' : 'text-muted-foreground'}`}>{date}</span>}
+            <span className="z-1 mr-1 ml-auto shrink-0">{menu}</span>
+        </PhoneRow>
     );
 }

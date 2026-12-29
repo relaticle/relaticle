@@ -4,11 +4,12 @@ import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxTrigger } from '@/components/ui/combobox';
 import { useStrings } from '../../lib/strings';
+import { SheetBar } from '../SheetBar';
 import { RecordChip } from '../table/RecordChip';
 import type { FormOption } from './types';
 
 export const controlSize = 'h-9 text-sm max-sm:h-12 max-sm:text-base';
-const triggerLook = 'w-full border-input justify-between bg-transparent px-2.5 font-normal aria-expanded:bg-transparent hover:bg-transparent dark:bg-input/30';
+const triggerLook = 'w-full border-input text-foreground justify-between bg-transparent px-2.5 font-normal aria-expanded:bg-transparent hover:bg-transparent dark:bg-input/30';
 
 type Props = {
     id: string;
@@ -74,7 +75,7 @@ export function Picker({ id, label, name, options, chosen, placeholder, searchLa
                 {canClear && chosen.length > 0 && !disabled && <ClearButton onClear={() => onChange([])} />}
             </div>
             <ComboboxContent aria-label={label}>
-                <PickerBar title={label} onClose={() => setIsOpen(false)} />
+                <SheetBar title={label} onClose={() => setIsOpen(false)} />
                 <ComboboxInput showTrigger={false} placeholder={searchLabel} aria-label={searchLabel} className="max-sm:h-12! max-sm:[&_input]:text-base" />
                 <ComboboxEmpty>{empty ?? t('form.no_results')}</ComboboxEmpty>
                 <ComboboxList aria-label={label} className="max-sm:max-h-[60dvh]">
@@ -144,18 +145,5 @@ export function ClearButton({ onClear }: { onClear: () => void }) {
         <Button variant="ghost" size="icon-xs" aria-label={t('form.clear')} className="absolute inset-y-0 right-8 my-auto text-muted-foreground max-sm:right-7 max-sm:size-11" onClick={onClear}>
             <X />
         </Button>
-    );
-}
-
-export function PickerBar({ title, onClose }: { title: string; onClose: () => void }) {
-    const t = useStrings();
-
-    return (
-        <div className="flex items-center justify-between border-b py-1 pr-1 pl-4 sm:hidden">
-            <span className="text-base font-semibold">{title}</span>
-            <Button variant="ghost" tabIndex={-1} aria-label={t('ui.close')} className="size-11" onClick={onClose}>
-                <X className="size-5" />
-            </Button>
-        </div>
     );
 }

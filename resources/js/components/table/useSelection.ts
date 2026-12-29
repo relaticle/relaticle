@@ -5,7 +5,7 @@ export type Selection = ReturnType<typeof useSelection>;
 export function useSelection(pageIds: string[], filters: string) {
     const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
     const [filteredBy, setFilteredBy] = useState(filters);
-    const [isPhoneSelecting, setIsPhoneSelecting] = useState(false);
+    const [isSelecting, setIsSelecting] = useState(false);
     const last = useRef<string | null>(null);
     const page = useRef(pageIds);
 
@@ -43,10 +43,10 @@ export function useSelection(pageIds: string[], filters: string) {
     const isPageTicked = pageIds.length > 0 && ticked === pageIds.length;
 
     useEffect(() => {
-        document.documentElement.toggleAttribute('data-selecting', isPhoneSelecting);
+        document.documentElement.toggleAttribute('data-selecting', isSelecting);
 
         return () => document.documentElement.removeAttribute('data-selecting');
-    }, [isPhoneSelecting]);
+    }, [isSelecting]);
 
     return {
         ids: useMemo(() => [...ids], [ids]),
@@ -57,9 +57,10 @@ export function useSelection(pageIds: string[], filters: string) {
         isPageTicked,
         isPagePartlyTicked: ticked > 0 && !isPageTicked,
         togglePage: () => change(pageIds, !isPageTicked),
-        startOnPhone: () => setIsPhoneSelecting(true),
+        isSelecting,
+        startOnPhone: () => setIsSelecting(true),
         stopOnPhone: () => {
-            setIsPhoneSelecting(false);
+            setIsSelecting(false);
             clear();
         },
     };

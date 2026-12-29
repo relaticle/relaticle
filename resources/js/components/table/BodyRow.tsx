@@ -1,15 +1,25 @@
 import { memo, type CSSProperties } from 'react';
+import { cn } from 'cn';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useStrings } from '../../lib/strings';
 import type { Previewed } from '../record/RecordPreview';
 import { CellTools } from '../values/CellTools';
 import { CellValue, holdsLinks } from './CellValue';
-import { columnId } from './columns';
-import { ColumnLabel } from './HeaderCell';
+import { pinnedLook } from './HeaderCell';
 import type { Column, Palettes, Row } from './types';
 import type { Selection } from './useSelection';
 
-const PHONE_DATES = ['date', 'date_time', 'ago'];
-const HIDDEN_ON_PHONES = ['creator.name', 'created_at'];
+const rowLook = 'group/row transition-colors duration-75 hover:bg-gray-50 has-aria-expanded:bg-gray-50 data-lit:bg-gray-50 dark:hover:bg-white/5 dark:has-aria-expanded:bg-white/5 dark:data-lit:bg-white/5';
+
+export const cellLook = 'border-b border-gray-200/60 p-0 dark:border-white/5';
+
+export const selectionCellLook = 'h-10.25 pr-3 pl-4 lg:pl-6';
+
+// Rows scroll under a pinned cell, so it draws the colors of its row without letting them through.
+export const pinnedCellLook =
+    'z-1 bg-background group-hover/row:bg-(--surface-table-head-bg) group-has-aria-expanded/row:bg-(--surface-table-head-bg) group-data-lit/row:bg-(--surface-table-head-bg)';
+
+const valueCellLook = `${cellLook} overflow-hidden border-r dark:border-r-gray-800 data-dragged:bg-gray-100 data-dragged:*:invisible dark:data-dragged:bg-gray-800 group-data-reordering/table:transition-transform group-data-reordering/table:duration-150`;
 
 type Props = {
     row: Row;
@@ -30,45 +40,30 @@ export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, ico
     const t = useStrings();
 
     return (
-        <tr className={`fi-ta-row fi-clickable ${isTicked ? 'fi-selected' : ''} ${isPreviewed ? 'fi-record-previewing' : ''}`}>
+        <tr className={rowLook} data-lit={isTicked || isPreviewed || undefined} data-previewed={isPreviewed || undefined}>
             {onTick && (
-                <td className="fi-ta-cell fi-ta-selection-cell">
-                    <input
-                        type="checkbox"
-                        value={row.id}
-                        checked={isTicked}
-                        aria-label={t('ui.select_record', { key: row.id })}
-                        className="fi-ta-record-checkbox fi-checkbox-input"
-                        onChange={(event) => onTick(row.id, event.target.checked, (event.nativeEvent as MouseEvent).shiftKey)}
-                    />
+                <td className={cn(cellLook, selectionCellLook, pinned.length > 0 && [pinnedLook, pinnedCellLook, 'left-0'], isTicked && 'inset-shadow-[2px_0_0_0_var(--color-primary-600)] dark:inset-shadow-[2px_0_0_0_var(--color-primary-500)]')}>
+                    <Checkbox checked={isTicked} aria-label={t('ui.select_record', { key: row.id })} onCheckedChange={(ticked, { event }) => onTick(row.id, ticked, event instanceof MouseEvent && event.shiftKey)} />
                 </td>
             )}
             {columns.map((column) => {
-                const id = columnId(column.name);
-                const cell = row.cells[column.name] ?? {};
+                const { [column.name]: cell = {} } = row.cells;
                 const value = <CellValue cell={cell} column={column} icon={icon} palettes={palettes} linksUrl={`${linksUrl}/${row.id}/links/${column.attribute}`} onPreview={() => onPreview({ id: row.id, position })} />;
+                const isSourced = cell.marks !== undefined && 'data-enriched' in cell.marks;
 
                 return (
                     <td
                         key={column.name}
-                        className={`fi-ta-cell fi-ta-cell-${id} ${HIDDEN_ON_PHONES.includes(column.name) ? 'sm:fi-visible' : ''}`}
-                        data-resizable-width=""
-                        data-resizable-column-id={id}
-                        data-column-pinned={pinned.includes(column.name) ? '1' : '0'}
-                        data-column-pinned-last={pinned.at(-1) === column.name || undefined}
-                        data-column-title={column.kind === 'title' ? '1' : undefined}
-                        data-column-trailing={PHONE_DATES.includes(column.kind) || column.kind === 'amount' ? '1' : undefined}
-                        data-phone-date={cell.phone}
+                        data-column={column.name}
+                        data-pinned-last={pinned.at(-1) === column.name || undefined}
+                        className={cn(valueCellLook, isSourced && 'bg-linear-to-r from-(--enriched) to-(--enriched)', pinned.includes(column.name) && [pinnedLook, pinnedCellLook])}
                         style={styles[column.name]}
                     >
-                        <div className="fi-ta-cell-label">
-                            <ColumnLabel column={column} />
-                        </div>
                         <CellTools marks={cell.pending ? undefined : cell.marks}>
                             {holdsLinks(column) ? (
-                                <div className="fi-ta-col">{value}</div>
+                                <div>{value}</div>
                             ) : (
-                                <a href={row.url} className="fi-ta-col">
+                                <a href={row.url} className="block outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
                                     {value}
                                 </a>
                             )}
@@ -76,9 +71,7 @@ export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, ico
                     </td>
                 );
             })}
-            <td className="fi-ta-cell">
-                <div className="fi-ta-actions">{row.deleted && <span className="fi-phone-deleted sm:hidden">{t('phone.deleted')}</span>}</div>
-            </td>
+            <td className={cellLook} />
         </tr>
     );
 });

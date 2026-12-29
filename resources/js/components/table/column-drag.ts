@@ -1,4 +1,5 @@
 import { swallowNextClick } from '../../lib/clicks';
+import { columnSelector } from './columns';
 
 const DRAG_THRESHOLD = 4;
 const AUTO_SCROLL_EDGE = 48;
@@ -6,25 +7,25 @@ const AUTO_SCROLL_MAX_SPEED = 18;
 
 type Slot = { th: HTMLElement; left: number; width: number; elements: HTMLElement[] };
 
-const cellsOf = (table: HTMLTableElement, th: HTMLElement) => [...table.querySelectorAll<HTMLElement>(`td[data-resizable-column-id="${CSS.escape(th.dataset.resizableColumnId ?? '')}"]`)];
+const cellsOf = (table: HTMLTableElement, th: HTMLElement) => [...table.querySelectorAll<HTMLElement>(columnSelector('td', th.dataset.column))];
 
 const createGhost = ({ th, elements }: Slot, table: HTMLTableElement, box: HTMLElement) => {
     const cells = elements.slice(1);
     const { top } = th.getBoundingClientRect();
     const bottom = Math.min(window.innerHeight, box.getBoundingClientRect().bottom, (cells.at(-1) ?? th).getBoundingClientRect().bottom);
-    const { font, color } = getComputedStyle(table);
     const ghost = document.createElement('div');
 
-    ghost.className = 'fi-ta-column-drag-ghost';
+    ghost.className = 'pointer-events-none fixed z-61 overflow-hidden rounded-lg popover-surface';
     ghost.inert = true;
-    Object.assign(ghost.style, { width: `${th.offsetWidth}px`, height: `${bottom - top}px`, font, color });
+    Object.assign(ghost.style, { width: `${th.offsetWidth}px`, height: `${bottom - top}px` });
     ghost.append(
         ...[...cells, th].map((cell) => {
             const copy = document.createElement('div');
+            const { font, color, padding } = getComputedStyle(cell);
 
-            copy.className = `${cell.className} fi-ta-column-drag-ghost-cell`;
-            Object.assign(copy.style, { top: `${cell.getBoundingClientRect().top - top}px`, height: `${cell.offsetHeight}px`, padding: getComputedStyle(cell).padding });
-            copy.append(...[...cell.children].filter((child) => !child.matches('.column-resize-handle-bar') && getComputedStyle(child).display !== 'none').map((child) => child.cloneNode(true)));
+            copy.className = 'absolute inset-x-0 box-border flex flex-col justify-center overflow-hidden border-b border-gray-200/60 bg-background dark:border-white/5';
+            Object.assign(copy.style, { top: `${cell.getBoundingClientRect().top - top}px`, height: `${cell.offsetHeight}px`, font, color, padding });
+            copy.append(...[...cell.children].filter((child) => !child.matches('[data-column-resize]')).map((child) => child.cloneNode(true)));
 
             return copy;
         }),
@@ -40,7 +41,7 @@ const dropIndex = (slots: Slot[], source: Slot, left: number) => {
     const before = slots.slice(0, start).filter((slot) => middle(slot) < left).length;
     const after = slots.slice(start + 1).filter((slot) => middle(slot) < left + source.width).length;
 
-    return Math.max(before + after, slots.filter((slot) => slot.th.dataset.columnPinned === '1').length);
+    return Math.max(before + after, slots.filter((slot) => slot.th.dataset.pinned !== undefined).length);
 };
 
 const shiftColumns = (slots: Slot[], source: Slot, index: number) => {
@@ -62,14 +63,14 @@ type Drag = { onStart: () => void; onDrop: (before: number | null) => void };
 
 export const startColumnDrag = (event: PointerEvent, th: HTMLElement, { onStart, onDrop }: Drag) => {
     const table = th.closest('table');
-    const box = th.closest<HTMLElement>('.fi-ta-content-ctn');
+    const box = th.closest<HTMLElement>('[data-table-box]');
 
     if (!table?.tHead || !box) {
         return;
     }
 
     const head = table.tHead;
-    const headers = [...head.querySelectorAll<HTMLElement>('th[data-resizable-column-id]')];
+    const headers = [...head.querySelectorAll<HTMLElement>('th[data-column]')];
     const slots = headers.map((header): Slot => ({ th: header, left: header.offsetLeft, width: header.offsetWidth, elements: [header, ...cellsOf(table, header)] }));
     const source = slots[headers.indexOf(th)] as Slot;
     const startIndex = slots.indexOf(source);
@@ -79,6 +80,11 @@ export const startColumnDrag = (event: PointerEvent, th: HTMLElement, { onStart,
     let index = startIndex;
     let moveFrame = 0;
     let scrollFrame = 0;
+
+    const mark = (isDragged: boolean) => {
+        source.elements.forEach((element) => element.toggleAttribute('data-dragged', isDragged));
+        table.toggleAttribute('data-reordering', isDragged);
+    };
 
     const update = () => {
         moveFrame = 0;
@@ -127,9 +133,9 @@ export const startColumnDrag = (event: PointerEvent, th: HTMLElement, { onStart,
             onStart();
             window.getSelection()?.removeAllRanges();
             ghost = createGhost(source, table, box);
-            source.elements.forEach((element) => element.classList.add('fi-ta-column-dragging'));
-            table.classList.add('fi-ta-reordering');
-            document.body.classList.add('reordering-column');
+            mark(true);
+            // The header that holds the pointer keeps its cursor wherever the pointer goes.
+            th.setPointerCapture(event.pointerId);
         }
 
         moveFrame ||= requestAnimationFrame(update);
@@ -151,9 +157,7 @@ export const startColumnDrag = (event: PointerEvent, th: HTMLElement, { onStart,
         update();
         swallowNextClick();
         ghost.remove();
-        source.elements.forEach((element) => element.classList.remove('fi-ta-column-dragging'));
-        table.classList.remove('fi-ta-reordering');
-        document.body.classList.remove('reordering-column');
+        mark(false);
         slots.forEach((slot) => slot.elements.forEach((element) => element.style.removeProperty('transform')));
 
         const edges = box.getBoundingClientRect();

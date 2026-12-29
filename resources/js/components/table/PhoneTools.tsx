@@ -1,6 +1,7 @@
 import { ArrowDownWideNarrow, ArrowUpDown, ChevronRight, CircleCheck, ListFilter, Rows3, type LucideIcon } from 'lucide-react';
+import { Popover } from '@/components/ui/popover';
 import { useStrings } from '../../lib/strings';
-import { Popover } from '../Popover';
+import { Panel, PanelItem, whenChanged } from '../Panel';
 import type { PanelId, Panels } from './open-panel';
 import type { CompaniesTable } from './useCompaniesTable';
 
@@ -10,10 +11,6 @@ export function PhoneTools({ table, panels, filterCount, onSelect }: Props) {
     const t = useStrings();
     const { shown, sorts, page } = table;
     const sort = sorts[0];
-
-    if (!panels.isOpen('tools')) {
-        return null;
-    }
 
     const lines: { icon: LucideIcon; label: string; value?: string | number; opens?: PanelId; run?: () => void }[] = [
         { opens: 'add', icon: ListFilter, label: t('filters.add'), value: filterCount || '' },
@@ -37,18 +34,20 @@ export function PhoneTools({ table, panels, filterCount, onSelect }: Props) {
         }
     };
 
+    const close = () => panels.close('tools');
+
     return (
-        <div className="fi-filter-part sm:hidden">
-            <Popover title={t('phone.tools')} label={t('phone.tools')} role="dialog" className="fi-filter-pop" onClose={() => panels.close('tools')}>
+        <Popover open={panels.isOpen('tools')} onOpenChange={whenChanged({ onClose: close })}>
+            <Panel title={t('phone.tools')} role="dialog" anchor={document.body} className="sm:hidden" onClose={close}>
                 {lines.map((line) => (
-                    <button key={line.label} type="button" className="fi-filter-item" data-pop-item onClick={() => pick(line)}>
-                        <line.icon className="fi-icon fi-size-md" />
-                        <span>{line.label}</span>
-                        {line.value !== undefined && <span className="fi-filter-item-value">{line.value}</span>}
-                        {line.opens && <ChevronRight className={`fi-icon fi-size-md ${line.value === undefined ? 'ms-auto' : ''}`} />}
-                    </button>
+                    <PanelItem key={line.label} onClick={() => pick(line)}>
+                        <line.icon />
+                        {line.label}
+                        {line.value !== undefined && <span className="ml-auto min-w-0 truncate text-muted-foreground">{line.value}</span>}
+                        {line.opens && <ChevronRight className={line.value === undefined ? 'ml-auto' : ''} />}
+                    </PanelItem>
                 ))}
-            </Popover>
-        </div>
+            </Panel>
+        </Popover>
     );
 }

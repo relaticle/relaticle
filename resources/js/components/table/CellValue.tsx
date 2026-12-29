@@ -1,7 +1,11 @@
 import { Check, CircleCheck, CircleX, Copy, PanelRight } from 'lucide-react';
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
+import { cn } from 'cn';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { useStrings } from '../../lib/strings';
-import { Popover } from '../Popover';
+import { Panel } from '../Panel';
 import { RecordChip } from './RecordChip';
 import type { Cell, Column, LinkValue, Palettes, RecordValue } from './types';
 
@@ -11,138 +15,138 @@ type Props = { cell: Cell; column: Pick<Column, 'kind' | 'label'>; icon: string;
 
 export const holdsLinks = (column: Pick<Column, 'kind'>) => column.kind === 'links' || column.kind === 'records';
 
+// A rated value leaves room for its dot.
+const valueLook = 'min-h-10 px-3 py-2 text-sm/6 text-gray-950 data-confidence:pr-7 dark:text-white';
+
 export function CellValue({ cell, column, icon, linksUrl, palettes, onPreview }: Props) {
     const t = useStrings();
-    const marks = cell.pending ? { ...cell.marks, 'data-value-pending': cell.pending } : cell.marks;
+    const { marks } = cell;
+
+    if (cell.pending) {
+        return (
+            <div {...marks} className={cn(valueLook, 'animate-pulse truncate text-muted-foreground')}>
+                {cell.pending}
+            </div>
+        );
+    }
 
     switch (column.kind) {
         case 'title':
         case 'member':
             return (
-                <div className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-950 dark:text-white">
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                        {cell.text ? (
-                            <RecordChip name={cell.text} image={cell.image} icon={column.kind === 'title' ? icon : null} shape={column.kind === 'title' ? 'rounded' : undefined} />
-                        ) : (
-                            <span className="fi-linked-records-cell-empty" />
-                        )}
-                    </div>
+                <div className={cn(valueLook, 'flex w-full items-center gap-2')}>
+                    <div className="flex min-w-0 flex-1 items-center">{cell.text && <RecordChip name={cell.text} image={cell.image} icon={column.kind === 'title' ? icon : null} shape={column.kind === 'title' ? 'rounded' : undefined} />}</div>
                     {column.kind === 'title' && onPreview && (
-                        <button
-                            type="button"
+                        <Button
+                            variant="outline"
+                            size="icon-xs"
+                            data-preview-trigger=""
                             title={t('ui.preview')}
                             aria-label={t('ui.preview')}
-                            className="fi-icon-btn fi-size-xs fi-record-preview-trigger"
+                            className="opacity-0 transition-opacity duration-75 group-focus-within/row:opacity-100 group-hover/row:opacity-100 group-has-aria-expanded/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 [&_svg]:size-3.5! [&_svg]:text-gray-500! dark:[&_svg]:text-gray-400!"
                             onClick={(event) => {
                                 event.preventDefault();
                                 event.stopPropagation();
                                 onPreview();
                             }}
                         >
-                            <PanelRight className="fi-icon fi-size-sm" />
-                        </button>
+                            <PanelRight />
+                        </Button>
                     )}
                 </div>
             );
         case 'checkbox':
             return (
-                <div {...marks} className="fi-ta-icon">
-                    {cell.checked ? <CircleCheck className="fi-icon fi-size-lg fi-color fi-color-primary fi-text-color-600 dark:fi-text-color-400" /> : <CircleX className="fi-icon fi-size-lg" />}
-                    <span className="fi-sr-only">{t(cell.checked ? 'ui.yes' : 'ui.no')}</span>
+                <div {...marks} className={valueLook}>
+                    {cell.checked ? <CircleCheck className="size-6 text-primary-600 dark:text-primary-400" /> : <CircleX className="size-6 text-gray-400 dark:text-gray-500" />}
+                    <span className="sr-only">{t(cell.checked ? 'ui.yes' : 'ui.no')}</span>
                 </div>
             );
         case 'badges':
-            return cell.badges ? (
-                <div {...marks} className="fi-ta-text-item fi-ta-text fi-ta-text-has-badges">
-                    <span className="flex flex-wrap gap-1">
-                        {cell.badges.map((badge) => (
-                            <Badge key={badge.label} label={badge.label} palette={badge.color ? palettes[badge.color] : undefined} />
-                        ))}
-                        {cell.more && <span className="text-sm text-gray-400 dark:text-gray-500">+{cell.more}</span>}
-                    </span>
+            return (
+                <div {...marks} className={cn(valueLook, 'flex flex-wrap items-center gap-1')}>
+                    {cell.badges?.map((badge) => <ValueBadge key={badge.label} label={badge.label} palette={badge.color ? palettes[badge.color] : undefined} />)}
+                    {cell.more && <span className="text-gray-400 dark:text-gray-500">+{cell.more}</span>}
                 </div>
-            ) : (
-                <div {...marks} className="fi-ta-text" />
             );
         case 'color':
-            return <div {...marks} className="fi-ta-color">{cell.color && <div className="fi-ta-color-item" style={{ backgroundColor: cell.color }} />}</div>;
+            return (
+                <div {...marks} className={valueLook}>
+                    {cell.color && <div className="size-6 rounded-md ring-1 ring-gray-950/10 dark:ring-white/20" style={{ backgroundColor: cell.color }} />}
+                </div>
+            );
         case 'links':
             return <LinksCell links={cell.links ?? []} marks={marks} label={column.label} />;
         case 'records':
             return <RecordsCell cell={cell} url={linksUrl} />;
         default:
-            return cell.text ? (
-                <div {...marks} className="fi-ta-text fi-ta-text-item fi-size-sm" title={cell.title}>
+            return (
+                <div {...marks} className={cn(valueLook, 'truncate')} title={cell.title}>
                     {cell.text}
                 </div>
-            ) : (
-                <div {...marks} className="fi-ta-text" />
             );
     }
 }
 
-export function Badge({ label, palette, classes = '' }: { label: string; palette?: Record<string, string>; classes?: string }) {
+export function ValueBadge({ label, palette }: { label: string; palette?: Record<string, string> }) {
     return (
-        <span className={`fi-badge fi-size-sm ${palette ? 'fi-color' : ''} ${classes}`} style={palette}>
-            {label}
-        </span>
+        <Badge
+            style={palette}
+            className={cn(
+                'max-w-full min-w-5 justify-start rounded-lg border-0 px-1.5 tracking-tight ring-1 ring-inset',
+                palette
+                    ? 'bg-(--color-50) text-(--text) ring-(--color-600)/10 dark:bg-(--color-400)/10 dark:text-(--dark-text) dark:ring-(--color-400)/30'
+                    : 'bg-gray-50 text-gray-600 ring-gray-600/10 dark:bg-gray-400/10 dark:text-gray-200 dark:ring-gray-400/20',
+            )}
+        >
+            <span className="truncate">{label}</span>
+        </Badge>
     );
 }
 
-type MoreProps = { hidden: number; label: string; width: string; marks?: Record<string, string>; first: ReactNode; onOpen?: () => void; children: ReactNode };
+type MoreProps = { hidden: number; label: string; className: string; marks?: Record<string, string>; first: ReactNode; onOpen?: () => void; children: ReactNode };
 
-function MoreValues({ hidden, label, width, marks, first, onOpen, children }: MoreProps) {
+function MoreValues({ hidden, label, className, marks, first, onOpen, children }: MoreProps) {
     const t = useStrings();
     const [isOpen, setIsOpen] = useState(false);
 
-    const toggle = () => {
-        if (!isOpen) {
-            onOpen?.();
-        }
-
-        setIsOpen(!isOpen);
-    };
-
     if (hidden === 0) {
         return (
-            <div {...marks} className="fi-ta-text relative">
+            <div {...marks} className={cn(valueLook, 'flex items-center')}>
                 {first}
             </div>
         );
     }
 
-    const press = (event: KeyboardEvent) => {
-        if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) {
-            event.preventDefault();
-            toggle();
+    const change = (opens: boolean) => {
+        setIsOpen(opens);
+
+        if (opens) {
+            onOpen?.();
         }
     };
 
     return (
-        <div {...marks} className="fi-ta-text relative cursor-pointer" tabIndex={0} role="button" data-pop-trigger aria-haspopup="menu" aria-expanded={isOpen} onClick={toggle} onKeyDown={press}>
-            <span className="inline-flex max-w-full items-center gap-x-2 text-left">
+        <Popover open={isOpen} onOpenChange={change}>
+            <PopoverTrigger nativeButton={false} aria-haspopup="menu" render={<div {...marks} />} className={cn(valueLook, 'flex cursor-pointer items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset')}>
                 {first}
-                <span className="shrink-0 text-sm whitespace-nowrap text-gray-400 dark:text-gray-500" aria-hidden="true">
+                <span className="shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true">
                     +{hidden}
                 </span>
                 <span className="sr-only">{t('ui.more_hidden', { count: hidden })}</span>
-            </span>
-            {isOpen && (
-                <Popover title={label} label={label} role="menu" gap={4} className={`z-50 rounded-menu popover-surface p-1 ${width}`} onClose={() => setIsOpen(false)}>
-                    <div className="max-h-menu-max overflow-y-auto" onClick={(event) => event.stopPropagation()}>
-                        {children}
-                    </div>
-                </Popover>
-            )}
-        </div>
+            </PopoverTrigger>
+            <Panel title={label} role="menu" sideOffset={4} className={className} onClose={() => setIsOpen(false)}>
+                {children}
+            </Panel>
+        </Popover>
     );
 }
 
-const menuRow = 'flex min-h-menu-row items-center rounded-menu-item px-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800';
+const menuRow = 'flex min-h-menu-row items-center rounded-menu-item px-2 hover:bg-muted max-sm:min-h-12';
 
 function LinksCell({ links, marks, label }: { links: LinkValue[]; marks?: Record<string, string>; label: string }) {
     return (
-        <MoreValues hidden={Math.max(0, links.length - 1)} label={label} width="w-64" marks={marks} first={links[0] && <CopyableLink link={links[0]} />}>
+        <MoreValues hidden={Math.max(0, links.length - 1)} label={label} className="w-64" marks={marks} first={links[0] && <CopyableLink link={links[0]} />}>
             {links.map((link) => (
                 <div key={link.href} role="menuitem" className={menuRow}>
                     <CopyableLink link={link} />
@@ -220,7 +224,7 @@ function RecordsCell({ cell, url }: { cell: Cell; url?: string }) {
         <MoreValues
             hidden={cell.more ?? Math.max(0, (cell.records?.length ?? 0) - 1)}
             label={t('ui.all_records')}
-            width="w-56"
+            className="w-56"
             first={first && <RecordLink record={first} className="max-w-full min-w-0 text-primary-600 hover:underline dark:text-primary-400" />}
             onOpen={() => void load()}
         >

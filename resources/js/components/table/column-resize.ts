@@ -1,4 +1,5 @@
 import { swallowNextClick } from '../../lib/clicks';
+import { columnSelector } from './columns';
 import type { CompaniesPage } from './types';
 
 type Bounds = CompaniesPage['limits']['width'];
@@ -14,10 +15,10 @@ const inset = (element: Element) => {
 };
 
 export const contentWidth = (th: HTMLElement, bounds: Bounds) => {
-    const cells = [...(th.closest('table')?.querySelectorAll<HTMLElement>(`td[data-resizable-column-id="${CSS.escape(th.dataset.resizableColumnId ?? '')}"]`) ?? [])];
+    const cells = [...(th.closest('table')?.querySelectorAll<HTMLElement>(columnSelector('td', th.dataset.column)) ?? [])];
     const measured = [
-        { box: th, content: th.querySelector<HTMLElement>('.fi-ta-resizable-label') },
-        ...cells.map((cell) => ({ box: cell, content: cell.querySelector<HTMLElement>('.fi-ta-cell-content > *') })),
+        { box: th, content: th.querySelector<HTMLElement>('[data-column-label]') },
+        ...cells.map((cell) => ({ box: cell, content: cell.querySelector<HTMLElement>('[data-cell-content] > *') })),
     ].flatMap(({ box, content }) => (content ? [{ box, content }] : []));
 
     // Every write comes before the first read, because a read between writes lays the whole table out again.
@@ -33,8 +34,8 @@ export const contentWidth = (th: HTMLElement, bounds: Bounds) => {
 type Resize = { bounds: Bounds; onMove: (width: number) => void; onDone: (width: number) => void };
 
 export const startColumnResize = (event: PointerEvent, th: HTMLElement, { bounds, onMove, onDone }: Resize) => {
-    const handle = event.currentTarget as HTMLElement;
-    const box = th.closest<HTMLElement>('.fi-ta-content-ctn');
+    const handle = event.target as HTMLElement;
+    const box = th.closest<HTMLElement>('[data-table-box]');
 
     if (event.button !== 0 || !box) {
         return;
@@ -53,11 +54,12 @@ export const startColumnResize = (event: PointerEvent, th: HTMLElement, { bounds
     let width = startWidth;
     let frame = 0;
 
-    guide.className = 'column-resize-guideline';
+    guide.className = 'pointer-events-none absolute top-0 z-15 -ml-px hidden w-0.5 bg-primary-500';
     guide.style.height = `${th.closest('table')?.offsetHeight ?? 0}px`;
     box.append(guide);
-    handle.classList.add('active');
-    document.body.classList.add('resizing-column');
+    handle.dataset.resizing = '';
+    // The handle that holds the pointer keeps its cursor wherever the pointer goes.
+    handle.setPointerCapture(event.pointerId);
 
     const draw = () => {
         frame = 0;
@@ -84,8 +86,7 @@ export const startColumnResize = (event: PointerEvent, th: HTMLElement, { bounds
         document.removeEventListener('pointercancel', stop);
         cancelAnimationFrame(frame);
         guide.remove();
-        handle.classList.remove('active');
-        document.body.classList.remove('resizing-column');
+        delete handle.dataset.resizing;
 
         if (Math.abs(released.pageX - event.pageX) >= DRAG_THRESHOLD) {
             swallowNextClick();

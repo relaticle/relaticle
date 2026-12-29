@@ -151,11 +151,7 @@ export function RelatedTable({ company, tab, info }: Props) {
             )}
             {status === 'failed' && !rows && <LoadFailed onRetry={read} />}
             {rows?.data.length === 0 && <Message icon={<PathIcon d={tab.icon} className="size-5" />} heading={words.empty} text={words.emptyHint} />}
-            {rows && rows.total > 0 && (
-                <div className="px-6 py-3 max-sm:px-4">
-                    <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />
-                </div>
-            )}
+            {rows && rows.total > 0 && <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />}
             {isAttaching && <AttachDialog company={company} types={[entity]} title={words.attach} submit={t('ui.attach')} onAttach={(id) => save('attach', [id])} onClose={() => setIsAttaching(false)} />}
         </div>
     );

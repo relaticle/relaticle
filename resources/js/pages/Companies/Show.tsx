@@ -1,12 +1,13 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, Ellipsis, Star } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { cn } from 'cn';
+import { Button } from '@/components/ui/button';
 import { AutofillDialog } from '../../components/autofill/AutofillDialog';
 import { RecordForm } from '../../components/form/RecordForm';
 import { Questions } from '../../components/Questions';
-import { TopbarSlot } from '../../components/PageHeading';
+import { barButton, TopbarSlot } from '../../components/PageHeading';
 import { PathIcon } from '../../components/PathIcon';
-import { Stack } from '../../components/record/layout';
 import { Overview } from '../../components/record/Overview';
 import { Rail, starred } from '../../components/record/Rail';
 import { RailHandle } from '../../components/record/RailHandle';
@@ -15,6 +16,7 @@ import { OVERVIEW, Tabs } from '../../components/record/Tabs';
 import type { CompanyPage, RecordTab } from '../../components/record/types';
 import { writeAddress } from '../../lib/address';
 import { RELATED_CHANGED, tellRelatedChanged } from '../../lib/related';
+import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
@@ -25,81 +27,75 @@ export default function Show() {
     const t = useStrings();
     const page = usePage<CompanyPage>().props;
     const { company, tabs, urls, icon } = page;
-    const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-    const [sheetOpener, setSheetOpener] = useState<HTMLElement | null>(null);
-    const layout = useRef<HTMLDivElement>(null);
+    const [isSheetOpen, setIsSheetOpen] = useState(false);
+    const [isHeaderAway, setIsHeaderAway] = useState(false);
+    const root = useRef<HTMLDivElement>(null);
     const { open, show } = useOpenTab(tabs);
 
-    useStacking(layout);
+    useStacking(root);
 
     const read = useLiveRecord(page.communication !== undefined);
+    const closeSheet = useCallback(() => setIsSheetOpen(false), []);
 
-    const closeSheet = useCallback(() => {
-        setSheetOpener((opener) => {
-            requestAnimationFrame(() => opener?.isConnected && opener.focus());
+    // On a phone an address opens the composer, when a mailbox is connected to send from.
+    const compose = (event: MouseEvent) => {
+        const address = event.target instanceof Element && event.target.closest('a[href^="mailto:"]');
 
-            return null;
-        });
-    }, []);
-    const toggleMenu = (anchor: HTMLElement) => setMenuAnchor(menuAnchor ? null : anchor);
+        if (!address || !isPhone() || !page.compose || page.compose.settingsUrl) {
+            return;
+        }
+
+        event.preventDefault();
+        closeSheet();
+        window.Livewire?.dispatch('composer:open', { payload: { to: [address.getAttribute('href')!.slice('mailto:'.length)] } });
+    };
 
     return (
-        <div className={`fi-page fi-resource-view-record-page fi-resource-companies fi-resource-record-${company.id} fi-record-page`}>
+        <div ref={root} className="px-4 sm:py-6 md:px-6 lg:px-8 record-split:p-0" onClick={compose}>
             <Head title={company.name} />
             <TopbarSlot>
-                <a href={urls.list} className="fi-record-breadcrumb-link">
-                    <ChevronLeft className="fi-icon fi-size-md fi-record-breadcrumb-back" />
-                    <PathIcon d={icon} className="lucide fi-icon fi-size-md fi-record-breadcrumb-icon" />
-                    <span className="fi-record-breadcrumb-label">{t('ui.records')}</span>
+                <a href={urls.list} className={backLook}>
+                    <ChevronLeft className="size-6 sm:hidden" />
+                    <PathIcon d={icon} className="size-4 max-sm:hidden" />
+                    <span className="max-sm:sr-only">{t('ui.records')}</span>
                 </a>
-                <span className="fi-record-breadcrumb-separator" aria-hidden="true">
+                <span className="-mr-1 -ml-2.5 text-gray-300 max-sm:hidden dark:text-gray-600" aria-hidden="true">
                     /
                 </span>
-                <span className="fi-phone-record-kind" aria-hidden="true">
-                    {company.kind}
-                </span>
-                <h1 className="fi-topbar-page-title" title={company.name}>
+                {!isHeaderAway && (
+                    <span className="min-w-0 truncate sm:hidden" aria-hidden="true">
+                        {company.kind}
+                    </span>
+                )}
+                <h1 className={cn('min-w-0 truncate', !isHeaderAway && 'max-sm:sr-only')} title={company.name}>
                     {company.name}
                 </h1>
-                <PhoneActions page={page} isMenuOpen={menuAnchor !== null} onMenu={toggleMenu} />
+                <PhoneActions page={page} />
             </TopbarSlot>
-            <div className="fi-page-header-main-ctn">
-                <div className="fi-page-main">
-                    <div className="fi-page-content">
-                        <Stack>
-                            <div ref={layout} className="fi-record-layout fi-sc-flex fi-from-xl">
-                                <div>
-                                    <div className="fi-record-rail">
-                                        <Rail
-                                            page={page}
-                                            menu={{ isOpen: menuAnchor !== null, toggle: toggleMenu }}
-                                            sheet={{ isOpen: sheetOpener !== null, close: closeSheet }}
-                                            onReadCommunication={() => router.reload({ only: ['communication'] })}
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <RailHandle />
-                                </div>
-                                <div className="fi-growable">
-                                    <div className="fi-record-pane">
-                                        <Tabs
-                                            company={company}
-                                            can={page.can}
-                                            tabs={tabs}
-                                            lateBadges={page.lateBadges}
-                                            open={open}
-                                            onOpen={show}
-                                            overview={<Overview page={page} onTab={show} onAllDetails={setSheetOpener} />}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </Stack>
+            <div className="flex flex-col sm:gap-6 record-split:min-h-[calc(100dvh-var(--topbar-height))] record-split:flex-row record-split:gap-0">
+                <div className="relative record-split:w-(--record-rail-width) record-split:max-w-[calc(100%-var(--record-pane-min-width))] record-split:shrink-0 record-split:border-r record-split:border-gray-200/60 dark:record-split:border-white/10">
+                    <div className="record-split:sticky record-split:top-0 record-split:max-h-[calc(100dvh-var(--topbar-height))] record-split:overflow-y-auto record-split:p-5">
+                        <Rail
+                            page={page}
+                            sheet={{ isOpen: isSheetOpen, close: closeSheet }}
+                            onHeaderLeaves={setIsHeaderAway}
+                            onReadCommunication={() => router.reload({ only: ['communication'] })}
+                        />
                     </div>
+                    <RailHandle />
+                </div>
+                <div className="min-w-0 flex-1">
+                    <Tabs
+                        company={company}
+                        can={page.can}
+                        tabs={tabs}
+                        lateBadges={page.lateBadges}
+                        open={open}
+                        onOpen={show}
+                        overview={<Overview page={page} onTab={show} onAllDetails={() => setIsSheetOpen(true)} />}
+                    />
                 </div>
             </div>
-            {menuAnchor && <RecordMenu page={page} anchor={menuAnchor} onClose={() => setMenuAnchor(null)} />}
             <Questions />
             <AutofillDialog url={urls.list} onStarted={read} />
             <RecordForm url={urls.list} onSaved={tellRelatedChanged} />
@@ -107,21 +103,30 @@ export default function Show() {
     );
 }
 
-function PhoneActions({ page, isMenuOpen, onMenu }: { page: CompanyPage; isMenuOpen: boolean; onMenu: (anchor: HTMLElement) => void }) {
+// On a phone the link is a back button, and its label stays for screen readers.
+const backLook =
+    '-ml-1.5 inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-normal text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:-mr-2 max-sm:-ml-3 max-sm:size-11 max-sm:justify-center max-sm:p-0';
+
+function PhoneActions({ page }: { page: CompanyPage }) {
     const t = useStrings();
     const { toggle } = useFavorite(page);
     const { isStarred } = page.favorite;
 
     return (
-        <div className="fi-phone-heading-end sm:hidden">
+        <div className="-mr-3 ml-auto flex shrink-0 items-center sm:hidden">
             {!page.company.deleted && (
-                <button type="button" aria-pressed={isStarred} aria-label={t(isStarred ? 'favorites.remove' : 'favorites.add')} className="fi-phone-bar-btn" onClick={toggle}>
-                    <Star className={`fi-icon fi-size-md ${isStarred ? starred : ''}`} />
-                </button>
+                <Button variant="ghost" aria-pressed={isStarred} aria-label={t(isStarred ? 'favorites.remove' : 'favorites.add')} className={barButton} onClick={toggle}>
+                    <Star className={isStarred ? starred : undefined} />
+                </Button>
             )}
-            <button type="button" aria-haspopup="menu" aria-expanded={isMenuOpen} aria-label={t('record.phone.more')} className="fi-phone-bar-btn" onClick={(event) => onMenu(event.currentTarget)}>
-                <Ellipsis className="fi-icon fi-size-md" />
-            </button>
+            <RecordMenu
+                page={page}
+                trigger={
+                    <Button variant="ghost" aria-label={t('record.phone.more')} className={barButton}>
+                        <Ellipsis />
+                    </Button>
+                }
+            />
         </div>
     );
 }
@@ -167,20 +172,18 @@ function useLiveRecord(hasCommunication: boolean) {
     return read;
 }
 
-function useStacking(layout: React.RefObject<HTMLDivElement | null>) {
+// The details stand beside the record only where both keep their smallest width.
+function useStacking(root: React.RefObject<HTMLDivElement | null>) {
     useEffect(() => {
         const page = document.documentElement;
-        const main = layout.current?.closest('.fi-main-ctn');
         const needed = window.resizableWidths['record-rail-width']!.min + parseFloat(getComputedStyle(page).getPropertyValue('--record-pane-min-width'));
-        const observer = new ResizeObserver(([entry]) => page.classList.toggle('fi-record-stacked', entry !== undefined && entry.contentRect.width < needed));
+        const observer = new ResizeObserver(([entry]) => page.classList.toggle('fi-record-stacked', entry !== undefined && entry.borderBoxSize[0]!.inlineSize < needed));
 
-        if (main) {
-            observer.observe(main);
-        }
+        observer.observe(root.current!);
 
         return () => {
             observer.disconnect();
             page.classList.remove('fi-record-stacked');
         };
-    }, [layout]);
+    }, [root]);
 }

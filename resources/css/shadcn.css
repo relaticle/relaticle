@@ -73,7 +73,7 @@
         transform: none !important;
 
         & > * {
-            @apply max-h-[calc(85dvh-var(--visible-top,0px)-var(--keyboard-height,0px))]! w-full! max-w-none! rounded-b-none pb-[env(safe-area-inset-bottom)];
+            @apply max-h-[calc(85dvh-var(--visible-top,0px)-var(--keyboard-height,0px))]! w-full! max-w-none! rounded-t-2xl! rounded-b-none! pb-[env(safe-area-inset-bottom)];
         }
     }
 }
@@ -103,7 +103,12 @@
 }
 
 @utility phone-sheet-backdrop {
-    @apply fixed inset-0 z-50 bg-black/30 sm:hidden;
+    @apply fixed inset-0 z-50 bg-gray-950/50 sm:hidden;
+}
+
+/* The page holds still under an open sheet. */
+html:has([data-react-sheet]) {
+    @apply max-sm:overflow-hidden;
 }
 
 @theme inline {
@@ -143,6 +148,15 @@
     [data-slot] * {
         @apply border-border outline-ring/50;
     }
+}
+
+/* The frame gives a React page its whole area, and the page sets its own gaps. */
+.fi-app-layout .fi-main:has(> #app) {
+    @apply px-0 sm:h-full;
+}
+
+#app {
+    @apply sm:h-full;
 }
 
 [data-rich-text] .ProseMirror {

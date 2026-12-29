@@ -17,8 +17,6 @@ use App\Models\Workspace;
 use App\Services\Records\RecordCells;
 use App\Support\IconPath;
 use Carbon\CarbonInterface;
-use Filament\Support\Facades\FilamentColor;
-use Filament\Support\View\Components\BadgeComponent;
 use Illuminate\Support\Collection;
 use Relaticle\CustomAttributes\Services\Relationships\MissingRelationshipDefinitions;
 use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
@@ -94,7 +92,6 @@ final readonly class CompanyDetails
     public function communicationIntelligence(Company $company, User $viewer, string $zone): array
     {
         $metrics = $this->visibility->visibleCommunicationIntelligence($company, $viewer);
-        $color = FilamentColor::getComponentClasses(BadgeComponent::class, $metrics->connectionStrength->getColor());
 
         $line = fn (string $field, string $icon, ?string $text): array => $this->line($field, __("filament/communication-intelligence.fields.{$field}.label"), $icon, CellKind::Text, $text === null
             ? ['placeholder' => __("filament/communication-intelligence.fields.{$field}.placeholder")]
@@ -105,7 +102,7 @@ final readonly class CompanyDetails
             $line('first_interaction', 'lucide-clock', $date($metrics->firstInteractionAt())),
             $line('last_interaction', 'lucide-clock', $date($metrics->lastInteractionAt())),
             $this->line('connection_strength', __('filament/communication-intelligence.fields.connection_strength.label'), 'lucide-signal', CellKind::Badges, [
-                'badges' => [['label' => $metrics->connectionStrength->getLabel(), 'color' => null, 'classes' => implode(' ', $color)]],
+                'badges' => [['label' => $metrics->connectionStrength->getLabel(), 'color' => null, 'tone' => $metrics->connectionStrength->getColor()]],
             ]),
             $line('strongest_connection', 'lucide-user', $metrics->strongestConnectionName),
             $line('first_email', 'lucide-mail', $date($metrics->firstEmailAt)),

@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { copyText } from '../../lib/copy';
 import { openForm } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
-import { PickerBar } from '../form/Picker';
+import { SheetBar } from '../SheetBar';
 import type { RelatedRow, RelatedTableInfo } from './types';
 
 type Props = { row: RelatedRow; entity: RelatedTableInfo['entity']; onAsk: (kind: 'detach' | 'delete') => void };
@@ -19,7 +19,7 @@ export function RowMenu({ row, entity, onAsk }: Props) {
             <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" tabIndex={0} aria-label={t('ui.actions')} title={t('ui.actions')} className="text-muted-foreground max-sm:size-11" />}>
                 <EllipsisVertical />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={t('ui.actions')} heading={<PickerBar title={t('ui.actions')} onClose={() => setIsOpen(false)} />}>
+            <DropdownMenuContent align="end" aria-label={t('ui.actions')} heading={<SheetBar title={t('ui.actions')} onClose={() => setIsOpen(false)} />}>
                 {entity === 'task' && (
                     <DropdownMenuGroup className="mb-1 border-b pb-1">
                         <DropdownMenuItem onClick={() => copyText(row.url, t('record.notifications.url_copied'))}>

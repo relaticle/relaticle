@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { useStrings } from '../../lib/strings';
-import { ClearButton, controlSize, OptionLabel, Picker, PickerBar } from './Picker';
+import { ClearButton, controlSize, OptionLabel, Picker } from './Picker';
+import { SheetBar } from '../SheetBar';
 import type { ControlProps, FormOption } from './types';
 
 const SEARCH_THRESHOLD = 8;
@@ -44,7 +45,7 @@ export function SelectControl({ id, field, value, error, onChange }: ControlProp
                 <SelectTrigger id={id} aria-labelledby={`${id}-label ${id}`} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={cn(controlSize, 'w-full data-[size=default]:h-9 max-sm:data-[size=default]:h-12', chosen && 'pr-2')}>
                     {chosen ? <OptionLabel option={chosen} /> : <span className="text-muted-foreground">{placeholder}</span>}
                 </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false} aria-label={field.label} heading={<PickerBar title={field.label} onClose={() => setIsOpen(false)} />}>
+                <SelectContent alignItemWithTrigger={false} aria-label={field.label} heading={<SheetBar title={field.label} onClose={() => setIsOpen(false)} />}>
                     {options.length === 0 && <p className="p-2 text-muted-foreground">{t('form.no_options')}</p>}
                     {options.map((option) => (
                         <SelectItem key={option.id} value={option.id} className="max-sm:min-h-12 max-sm:px-4 max-sm:text-base">

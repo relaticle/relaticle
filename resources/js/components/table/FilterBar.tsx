@@ -1,14 +1,18 @@
-import { Check, Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, type FocusEvent } from 'react';
+import { cn } from 'cn';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
-import { Popover } from '../Popover';
+import { whenChanged } from '../Panel';
+import { SheetBar } from '../SheetBar';
 import { chipLabel, isComplete } from './chips';
 import { FieldPicker } from './FieldPicker';
-import { FilterChip } from './FilterChip';
+import { chipLook, FilterChip, partLook } from './FilterChip';
 import type { Panels } from './open-panel';
 import { PhoneTools } from './PhoneTools';
-import { SortControl } from './SortControl';
+import { ghostLook, SortControl } from './SortControl';
 import type { DeletedMode } from './types';
 import { useChips } from './useChips';
 import type { CompaniesTable } from './useCompaniesTable';
@@ -51,11 +55,11 @@ export function FilterBar({ table, panels, onSelect }: Props) {
     const reveal = (event: FocusEvent<HTMLElement>) => {
         const scroller = strip.current;
 
-        if (!scroller || !event.target.matches(':focus-visible') || event.target.closest('[data-popover]')) {
+        if (!scroller || !scroller.contains(event.target) || !event.target.matches(':focus-visible')) {
             return;
         }
 
-        const chip = event.target.closest<HTMLElement>('.fi-filter-chip');
+        const chip = event.target.closest<HTMLElement>('[data-filter-chip]');
         const shownPart = chip && chip.offsetWidth <= scroller.clientWidth - FADE_WIDTH * 2 ? chip : event.target;
         const bounds = scroller.getBoundingClientRect();
         const box = shownPart.getBoundingClientRect();
@@ -69,21 +73,28 @@ export function FilterBar({ table, panels, onSelect }: Props) {
     };
 
     return (
-        <div className="fi-filter-bar" data-filter-bar data-filtered={complete.length > 0 || state.deleted !== null || undefined}>
-            <div className="fi-filter-bar-scroll">
-                <div ref={strip} role="group" aria-label={t('filters.bar')} className="fi-filter-bar-start" onScroll={fade} onFocus={reveal}>
+        <div className={cn('flex items-center gap-3 px-4 max-sm:hidden sm:min-h-11 sm:border-b sm:py-2 lg:px-6', (complete.length > 0 || state.deleted !== null) && 'max-sm:flex max-sm:py-2')}>
+            <div className={fadeLook}>
+                <div
+                    ref={strip}
+                    role="group"
+                    aria-label={t('filters.bar')}
+                    className="-m-0.5 flex items-center gap-1.5 overflow-x-auto overscroll-x-contain p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    onScroll={fade}
+                    onFocus={reveal}
+                >
                     <PhoneTools table={table} panels={panels} filterCount={complete.length + (state.deleted ? 1 : 0)} onSelect={onSelect} />
                     <SortControl
                         columns={shown.filter((column) => column.sortable)}
                         sorts={sorts}
                         helpUrl={page.urls.sortHelp}
                         isOpen={panels.isOpen('sort')}
-                        onToggle={() => panels.toggle('sort')}
+                        onOpen={() => panels.show('sort')}
                         onClose={() => panels.close('sort')}
                         onBack={panels.backToTools}
                         onChange={table.sortBy}
                     />
-                    <span className="fi-filter-sep" aria-hidden="true" />
+                    <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-border max-sm:hidden" />
                     {chips.map((chip) => (
                         <FilterChip
                             key={chip.id}
@@ -121,50 +132,38 @@ export function FilterBar({ table, panels, onSelect }: Props) {
                         />
                     ))}
                     {state.deleted && <DeletedChip mode={state.deleted} panels={panels} onChange={(deleted) => table.change({ deleted })} />}
-                    <div className="fi-filter-part">
-                        <button
-                            type="button"
-                            tabIndex={0}
-                            data-pop-trigger
-                            data-filter-add
-                            aria-haspopup="listbox"
-                            aria-expanded={panels.isOpen('add')}
-                            aria-label={t('filters.add_label')}
-                            className={`fi-filter-ghost ${panels.isOpen('add') ? 'fi-open' : ''}`}
-                            onClick={() => panels.toggle('add')}
-                        >
-                            <Plus className="fi-icon fi-size-md" />
-                            {chips.length === 0 && <span>{t('filters.add')}</span>}
-                        </button>
-                        {panels.isOpen('add') && (
-                            <FieldPicker
-                                items={fields}
-                                label={t('filters.add_label')}
-                                placeholder={t('filters.find_field')}
-                                marksChosen={false}
-                                active={complete.map((chip) => ({ id: chip.id, label: chipLabel(chip, context) }))}
-                                onOpenChip={(id) => {
-                                    const chip = chips.find((candidate) => candidate.id === id);
+                    <Popover open={panels.isOpen('add')} onOpenChange={whenChanged({ onOpen: () => panels.show('add'), onClose: () => panels.close('add'), onBack: panels.backToTools })}>
+                        <PopoverTrigger data-filter-add="" aria-haspopup="listbox" aria-label={t('filters.add_label')} className={ghostLook}>
+                            <Plus />
+                            {chips.length === 0 && t('filters.add')}
+                        </PopoverTrigger>
+                        <FieldPicker
+                            items={fields}
+                            label={t('filters.add_label')}
+                            placeholder={t('filters.find_field')}
+                            marksChosen={false}
+                            active={complete.map((chip) => ({ id: chip.id, label: chipLabel(chip, context) }))}
+                            onOpenChip={(id) => {
+                                const chip = chips.find((candidate) => candidate.id === id);
 
-                                    panels.show(id, chip && context.conditionOf(chip)?.takesValue ? 'value' : 'condition');
-                                }}
-                                extra={
-                                    state.deleted
-                                        ? undefined
-                                        : {
-                                              label: t('filters.deleted_records'),
-                                              onPick: () => {
-                                                  panels.close('add');
-                                                  table.change({ deleted: 'included' });
-                                              },
-                                          }
-                                }
-                                onPick={(item) => panels.show(edit.add(item.key), 'condition')}
-                                onClose={() => panels.close('add')}
-                                onBack={panels.backToTools}
-                            />
-                        )}
-                    </div>
+                                panels.show(id, chip && context.conditionOf(chip)?.takesValue ? 'value' : 'condition');
+                            }}
+                            extra={
+                                state.deleted
+                                    ? undefined
+                                    : {
+                                          label: t('filters.deleted_records'),
+                                          onPick: () => {
+                                              panels.close('add');
+                                              table.change({ deleted: 'included' });
+                                          },
+                                      }
+                            }
+                            onPick={(item) => panels.show(edit.add(item.key), 'condition')}
+                            onClose={() => panels.close('add')}
+                            onBack={panels.backToTools}
+                        />
+                    </Popover>
                 </div>
             </div>
         </div>
@@ -178,52 +177,42 @@ function DeletedChip({ mode, panels, onChange }: { mode: 'included' | 'only'; pa
     const isOpen = panels.isOpen('deleted');
 
     return (
-        <div className="fi-filter-chip" role="group" aria-label={t('filters.deleted_mode_for', { mode: t(`filters.deleted_${mode}`) })}>
-            <span className="fi-filter-seg fi-filter-field">
-                <Trash2 className="fi-icon fi-size-md" />
-                <span>{t('filters.deleted_records')}</span>
+        <div data-filter-chip="" role="group" aria-label={t('filters.deleted_mode_for', { mode: t(`filters.deleted_${mode}`) })} className={cn(chipLook, 'max-sm:h-9 max-sm:rounded-full max-sm:bg-primary-50 max-sm:ring-primary-600/15 max-sm:dark:bg-primary-400/10 max-sm:dark:ring-primary-400/20')}>
+            <span className={cn(partLook, phoneLook, 'cursor-default font-medium text-gray-700 hover:bg-transparent dark:text-gray-200')}>
+                <Trash2 className="text-muted-foreground" />
+                {t('filters.deleted_records')}
             </span>
-            <div className="fi-filter-part">
-                <button type="button" tabIndex={0} data-pop-trigger aria-haspopup="menu" aria-expanded={isOpen} className={`fi-filter-seg fi-filter-val ${isOpen ? 'fi-open' : ''}`} onClick={() => panels.toggle('deleted')}>
-                    <span>{t(`filters.deleted_${mode}`)}</span>
-                </button>
-                {isOpen && (
-                    <Popover title={t('filters.deleted_records')} label={t('filters.deleted_records')} role="menu" className="fi-filter-pop" onClose={() => panels.close('deleted')}>
+            <DropdownMenu modal={false} open={isOpen} onOpenChange={whenChanged({ onOpen: () => panels.show('deleted'), onClose: () => panels.close('deleted') })}>
+                <DropdownMenuTrigger tabIndex={0} className={cn(partLook, phoneLook, 'font-medium')}>
+                    {t(`filters.deleted_${mode}`)}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent sideOffset={6} aria-label={t('filters.deleted_records')} heading={<SheetBar title={t('filters.deleted_records')} onClose={() => panels.close('deleted')} />}>
+                    <DropdownMenuRadioGroup value={mode} onValueChange={onChange}>
                         {MODES.map((option) => (
-                            <button
-                                key={option}
-                                type="button"
-                                tabIndex={0}
-                                role="menuitemradio"
-                                aria-checked={mode === option}
-                                className="fi-filter-item"
-                                data-pop-item
-                                onClick={() => {
-                                    panels.close('deleted');
-                                    onChange(option);
-                                }}
-                            >
-                                <span>{t(`filters.deleted_${option}`)}</span>
-                                {mode === option && <Check className="fi-menu-check fi-icon fi-size-md" />}
-                            </button>
+                            <DropdownMenuRadioItem key={option} value={option} closeOnClick>
+                                {t(`filters.deleted_${option}`)}
+                            </DropdownMenuRadioItem>
                         ))}
-                    </Popover>
-                )}
-            </div>
-            <div className="fi-filter-part">
-                <button
-                    type="button"
-                    tabIndex={0}
-                    aria-label={t('filters.deleted_remove')}
-                    className="fi-filter-seg fi-filter-more"
-                    onClick={() => {
-                        onChange(null);
-                        focusSoon('[data-filter-add]');
-                    }}
-                >
-                    <X className="fi-icon fi-size-md" />
-                </button>
-            </div>
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            <button
+                type="button"
+                tabIndex={0}
+                aria-label={t('filters.deleted_remove')}
+                className={cn(partLook, phoneLook, 'rounded-r-lg border-r-0 px-1 text-muted-foreground')}
+                onClick={() => {
+                    onChange(null);
+                    focusSoon('[data-filter-add]');
+                }}
+            >
+                <X />
+            </button>
         </div>
     );
 }
+
+const phoneLook = 'max-sm:inline-flex max-sm:border-r-0 max-sm:text-primary-700 max-sm:dark:text-primary-300';
+
+const fadeLook =
+    "relative min-w-0 flex-1 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-8 before:bg-linear-to-r before:from-background before:to-transparent before:opacity-0 before:transition-opacity after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:z-10 after:w-8 after:bg-linear-to-l after:from-background after:to-transparent after:opacity-0 after:transition-opacity data-fade-start:before:opacity-100 data-fade-end:after:opacity-100";

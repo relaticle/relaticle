@@ -5,7 +5,7 @@ import type { Cell, Column, Palettes, Row, Rows } from '../table/types';
 export type DetailCell = Omit<Cell, 'badges'> & {
     html?: string;
     placeholder?: string;
-    badges?: { label: string; color: string | null; classes?: string }[];
+    badges?: { label: string; color: string | null; tone?: Tone }[];
 };
 
 export type Detail = { name: string; label: string; icon: string; kind: Column['kind']; cell: DetailCell };

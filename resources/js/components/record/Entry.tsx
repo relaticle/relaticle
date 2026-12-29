@@ -1,63 +1,60 @@
 import { CircleCheck, CircleX } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { cn } from 'cn';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
-import { Badge, CopyableLink } from '../table/CellValue';
+import { ToneBadge } from '../ToneBadge';
+import { CopyableLink, ValueBadge } from '../table/CellValue';
 import { RecordChip } from '../table/RecordChip';
 import type { Palettes, RecordValue } from '../table/types';
 import type { Detail } from './types';
 
-type Look = { isInline?: boolean; isHighlight?: boolean };
+type EntryProps = { label: string; icon: string; className?: string; children: ReactNode };
 
-export function Entry({ label, icon, isInline = false, isHighlight = false, children }: Look & { label: string; icon: string; children: ReactNode }) {
+// A thumb hits a link in a value also just beside it.
+const thumbLinks = 'max-sm:[&_a]:relative max-sm:[&_a]:after:absolute max-sm:[&_a]:after:-inset-x-1 max-sm:[&_a]:after:-inset-y-2.5';
+
+// One line of the details beside the record.
+export function Line({ label, icon, children }: EntryProps) {
     return (
-        <div className={`fi-in-entry ${isInline ? 'fi-in-entry-has-inline-label' : ''} ${isHighlight ? 'fi-record-highlight' : ''}`}>
-            <div className="fi-in-entry-label-col">
-                <div className="fi-in-entry-label-ctn">
-                    <div className="fi-sc fi-inline fi-sc-has-gap fi-sc-dense">
-                        <div>
-                            <div className="fi-sc-component">
-                                <PathIcon d={icon} className="lucide fi-color fi-color-primary fi-sc-icon fi-icon fi-size-md" />
-                            </div>
-                        </div>
-                    </div>
-                    <div className="fi-in-entry-label" role="term">
-                        {label}
-                    </div>
-                </div>
-            </div>
-            <div className="fi-in-entry-content-col">
-                <div className="fi-in-entry-content-ctn" role="definition">
-                    <div className="fi-in-entry-content">{children}</div>
-                </div>
-            </div>
+        <div className="grid grid-cols-[var(--record-label-width)_minmax(0,1fr)] items-start gap-x-3 text-sm max-sm:min-h-11 max-sm:items-center">
+            <dt className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                <PathIcon d={icon} className="size-4 shrink-0" />
+                <span className="truncate max-sm:overflow-visible max-sm:whitespace-normal">{label}</span>
+            </dt>
+            <dd className={cn('min-w-0', thumbLinks)}>{children}</dd>
         </div>
     );
 }
 
-export function DetailEntry({ detail, palettes = {}, placeholder, ...look }: Look & { detail: Detail; palettes?: Palettes; placeholder?: string }) {
-    const t = useStrings();
-
+// A card on a wide screen, and one row of a list on a phone.
+export function Highlight({ label, icon, className, children }: EntryProps) {
     return (
-        <Entry label={detail.label} icon={detail.icon} {...look}>
-            <DetailValue detail={detail} palettes={palettes} empty={detail.cell.placeholder ?? placeholder ?? t('record.empty')} />
-        </Entry>
+        <div
+            className={cn(
+                'flex min-h-26 flex-col justify-between gap-3 px-3.5 py-3 text-sm font-medium sm:rounded-xl sm:bg-(--surface-block-bg) sm:ring-1 sm:ring-(--surface-block-border)',
+                'max-sm:grid max-sm:min-h-12 max-sm:grid-cols-[9rem_minmax(0,1fr)] max-sm:items-center max-sm:border-b max-sm:border-(--border-subtle) max-sm:px-4 max-sm:py-2 max-sm:text-base max-sm:font-normal max-[22.5rem]:grid-cols-[7.25rem_minmax(0,1fr)]',
+                className,
+            )}
+        >
+            <dt className="flex min-w-0 items-center justify-between gap-2 text-sm font-normal text-muted-foreground max-sm:flex-row-reverse max-sm:justify-end">
+                <span className="truncate">{label}</span>
+                <PathIcon d={icon} className="size-4 shrink-0 text-gray-400 max-[22.5rem]:hidden dark:text-gray-500" />
+            </dt>
+            <dd className={cn('min-w-0', thumbLinks)}>{children}</dd>
+        </div>
     );
 }
 
-const textItem = 'fi-in-text-item fi-size-sm fi-in-text fi-wrapped';
-
-function DetailValue({ detail: { kind, cell }, palettes, empty }: { detail: Detail; palettes: Palettes; empty: string }) {
+export function DetailValue({ detail: { kind, cell }, palettes = {}, placeholder }: { detail: Detail; palettes?: Palettes; placeholder?: string }) {
     const t = useStrings();
-    const noValues = <span className="text-gray-400 dark:text-gray-500">{empty}</span>;
+    const empty = <span className="text-sm font-normal text-gray-400 dark:text-gray-500">{cell.placeholder ?? placeholder ?? t('record.empty')}</span>;
 
     if (kind === 'checkbox') {
-        const Icon = cell.checked ? CircleCheck : CircleX;
-
         return (
-            <div {...cell.marks} className="fi-in-icon fi-wrapped">
-                <Icon className={`fi-icon fi-size-lg ${cell.checked ? 'fi-color fi-color-primary fi-text-color-500 dark:fi-text-color-500' : ''}`} />
-                <span className="fi-sr-only">{t(cell.checked ? 'ui.yes' : 'ui.no')}</span>
+            <div {...cell.marks}>
+                {cell.checked ? <CircleCheck className="size-6 text-primary-500" /> : <CircleX className="size-6 text-gray-400 dark:text-gray-500" />}
+                <span className="sr-only">{t(cell.checked ? 'ui.yes' : 'ui.no')}</span>
             </div>
         );
     }
@@ -65,51 +62,45 @@ function DetailValue({ detail: { kind, cell }, palettes, empty }: { detail: Deta
     if (kind === 'links') {
         return (
             <div {...cell.marks} className="flex flex-wrap gap-x-3 gap-y-1">
-                {cell.links?.map((link) => <CopyableLink key={link.href} link={link} isInCell={false} />) ?? noValues}
+                {cell.links?.map((link) => <CopyableLink key={link.href} link={link} isInCell={false} />) ?? empty}
             </div>
         );
     }
 
     if (kind === 'records') {
-        return <div className="flex flex-wrap gap-x-4 gap-y-2">{cell.records?.map((record) => <LinkedRecord key={record.id} record={record} />) ?? noValues}</div>;
+        return <div className="flex flex-wrap gap-x-4 gap-y-2">{cell.records?.map((record) => <LinkedRecord key={record.id} record={record} />) ?? empty}</div>;
     }
 
     if (cell.badges) {
         return (
-            <div {...cell.marks} className="fi-in-text-has-badges fi-in-text fi-wrapped">
-                <ul>
-                    {cell.badges.map((badge) => (
-                        <li key={badge.label} className="fi-in-text-item">
-                            <Badge label={badge.label} palette={badge.color ? palettes[badge.color] : undefined} classes={badge.classes} />
-                        </li>
-                    ))}
-                </ul>
-            </div>
+            <ul {...cell.marks} className="flex flex-wrap gap-x-1.5 gap-y-1">
+                {cell.badges.map((badge) => (
+                    <li key={badge.label} className="max-w-full">
+                        {badge.tone ? <ToneBadge tone={badge.tone}>{badge.label}</ToneBadge> : <ValueBadge label={badge.label} palette={badge.color ? palettes[badge.color] : undefined} />}
+                    </li>
+                ))}
+            </ul>
         );
     }
 
     if (cell.color) {
         return (
-            <div {...cell.marks} className="fi-in-color fi-wrapped">
-                <div className="fi-in-color-item" style={{ backgroundColor: cell.color }} />
+            <div {...cell.marks}>
+                <div className="size-6 rounded-md ring-1 ring-gray-950/10 dark:ring-white/20" style={{ backgroundColor: cell.color }} />
             </div>
         );
     }
 
     if (cell.html) {
-        return <div {...cell.marks} className={textItem} dangerouslySetInnerHTML={{ __html: cell.html }} />;
+        return <div {...cell.marks} className="wrap-break-word [&_a]:hover:underline [&_a]:focus-visible:underline" dangerouslySetInnerHTML={{ __html: cell.html }} />;
     }
 
     if (!cell.text) {
-        return (
-            <div {...cell.marks} className="fi-in-text">
-                <p className="fi-in-placeholder">{empty}</p>
-            </div>
-        );
+        return <div {...cell.marks}>{empty}</div>;
     }
 
     return (
-        <div {...cell.marks} className={textItem} title={cell.title}>
+        <div {...cell.marks} className="wrap-break-word" title={cell.title}>
             {kind === 'member' ? <RecordChip name={cell.text} image={cell.image} size="md" /> : cell.text}
         </div>
     );
@@ -123,12 +114,12 @@ function LinkedRecord({ record }: { record: RecordValue }) {
         <a
             href={record.url}
             title={title}
-            className="-mx-1 inline-flex max-w-full items-center rounded px-1 py-0.5 text-sm text-gray-950 underline decoration-gray-300 underline-offset-2 transition-colors hover:bg-gray-100 dark:text-white dark:decoration-gray-600 dark:hover:bg-gray-800"
+            className="-mx-1 inline-flex max-w-full items-center rounded px-1 py-0.5 text-sm underline decoration-gray-300 underline-offset-2 transition-colors hover:bg-gray-100 dark:decoration-gray-600 dark:hover:bg-gray-800"
         >
             {chip}
         </a>
     ) : (
-        <div title={title} className="inline-flex max-w-full items-center text-sm text-gray-950 dark:text-white">
+        <div title={title} className="inline-flex max-w-full items-center text-sm">
             {chip}
         </div>
     );

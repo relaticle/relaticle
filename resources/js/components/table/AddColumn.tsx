@@ -1,12 +1,12 @@
-import { ChevronLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { openNewAttribute } from '../../lib/new-attribute';
 import { useStrings } from '../../lib/strings';
+import { Panel, PanelItem, whenChanged } from '../Panel';
 import { PathIcon } from '../PathIcon';
-import { Popover } from '../Popover';
-import { IconButton, MenuItem } from '../ui';
-import { HiddenColumns } from './HiddenColumns';
+import { BackButton, HiddenColumns } from './HiddenColumns';
 import type { AttributeType } from './types';
 import type { CompaniesTable } from './useCompaniesTable';
 
@@ -25,47 +25,42 @@ export function AddColumn({ table, types }: { table: CompaniesTable; types: Attr
         setIsOpen(false);
         setIsCreating(false);
     };
+    const onBack = isCreating ? () => setIsCreating(false) : undefined;
 
     return (
-        <span className="fi-ta-add-column">
-            <button ref={trigger} type="button" data-pop-trigger aria-haspopup="menu" aria-expanded={isOpen} className="fi-ta-add-column-trigger" onClick={() => setIsOpen(!isOpen)}>
-                <Plus className="fi-icon fi-size-md" />
-                <span>{t('views.add_column')}</span>
-            </button>
-            {isOpen &&
-                createPortal(
-                    <Popover
-                        key={isCreating ? 'types' : 'columns'}
-                        title={t(isCreating ? 'views.create_attribute' : 'views.add_column')}
-                        label={t('views.add_column')}
-                        role="group"
-                        align="end"
-                        gap={2}
-                        detached
-                        anchor={trigger.current}
-                        className="fi-dropdown-panel fi-width-xs fi-ta-add-column-menu"
-                        onClose={close}
-                        onBack={isCreating ? () => setIsCreating(false) : undefined}
-                    >
-                        {isCreating ? (
-                            <AttributeTypes types={types} onBack={() => setIsCreating(false)} onDone={close} />
-                        ) : (
-                            <HiddenColumns
-                                columns={hidden}
-                                itemLabel="views.add_column_attribute"
-                                onPick={(column) => {
-                                    close();
-                                    table.columns.show(column.name);
-                                    trigger.current?.focus();
-                                }}
-                                onCreate={types.length > 0 ? () => setIsCreating(true) : undefined}
-                                createsInSteps
-                            />
-                        )}
-                    </Popover>,
-                    document.body,
+        <Popover open={isOpen} onOpenChange={whenChanged({ onOpen: () => setIsOpen(true), onClose: close, onBack })}>
+            <PopoverTrigger ref={trigger} aria-haspopup="menu" render={<Button variant="ghost" size="sm" className="gap-1.5 px-2 text-sm text-muted-foreground" />}>
+                <Plus className="size-4" />
+                {t('views.add_column')}
+            </PopoverTrigger>
+            <Panel
+                step={isCreating ? 'types' : 'columns'}
+                title={t(isCreating ? 'views.create_attribute' : 'views.add_column')}
+                label={t('views.add_column')}
+                role="group"
+                align="end"
+                sideOffset={2}
+                className="w-xs overflow-hidden"
+                onClose={close}
+                onBack={onBack}
+            >
+                {isCreating ? (
+                    <AttributeTypes types={types} onBack={() => setIsCreating(false)} onDone={close} />
+                ) : (
+                    <HiddenColumns
+                        columns={hidden}
+                        itemLabel="views.add_column_attribute"
+                        onPick={(column) => {
+                            close();
+                            table.columns.show(column.name);
+                            trigger.current?.focus();
+                        }}
+                        onCreate={types.length > 0 ? () => setIsCreating(true) : undefined}
+                        createsInSteps
+                    />
                 )}
-        </span>
+            </Panel>
+        </Popover>
     );
 }
 
@@ -73,32 +68,26 @@ function AttributeTypes({ types, onBack, onDone }: { types: AttributeType[]; onB
     const t = useStrings();
 
     return (
-        <div className="fi-view-settings-view">
-            <div className="fi-view-settings-search">
-                <IconButton icon={ChevronLeft} label={t('views.back')} onClick={onBack} />
-                <span className="fi-view-settings-label">{t('views.create_attribute')}</span>
+        <>
+            <div className="-mx-1 -mt-1 mb-1 flex h-10 shrink-0 items-center border-b border-(--border-subtle) pr-3 pl-1 text-sm">
+                <BackButton onBack={onBack} />
+                {t('views.create_attribute')}
             </div>
-            <div className="fi-view-settings-scroll">
-                <div className="fi-dropdown-list">
-                    {types.map(({ type, label, icon }) => (
-                        <MenuItem
-                            key={type}
-                            role="button"
-                            tabIndex={0}
-                            aria-label={t('views.create_attribute_type', { type: label })}
-                            onClick={() => {
-                                onDone();
-                                openNewAttribute(type);
-                            }}
-                        >
-                            <span className="flex items-center gap-2">
-                                <PathIcon d={icon} className="lucide fi-icon fi-size-md" />
-                                {label}
-                            </span>
-                        </MenuItem>
-                    ))}
-                </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+                {types.map(({ type, label, icon }) => (
+                    <PanelItem
+                        key={type}
+                        aria-label={t('views.create_attribute_type', { type: label })}
+                        onClick={() => {
+                            onDone();
+                            openNewAttribute(type);
+                        }}
+                    >
+                        <PathIcon d={icon} />
+                        {label}
+                    </PanelItem>
+                ))}
             </div>
-        </div>
+        </>
     );
 }
