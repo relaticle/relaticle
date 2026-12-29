@@ -223,7 +223,7 @@ final class EntityConfigurator implements EntityConfigurationInterface
         $instance = new self;
 
         foreach ($properties as $property => $value) {
-            $instance->$property = $value;
+            $instance->{$property} = $value;
         }
 
         return $instance;

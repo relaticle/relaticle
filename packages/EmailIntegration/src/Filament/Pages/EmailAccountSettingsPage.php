@@ -132,6 +132,12 @@ final class EmailAccountSettingsPage extends Page implements HasSchemas
         return $this->account()->showsSyncProgress();
     }
 
+    /** @param array<string, mixed> $arguments */
+    protected function findAccount(array $arguments): ?ConnectedAccount
+    {
+        return $arguments['account_id'] === $this->accountId ? $this->account() : null;
+    }
+
     protected function afterAccountChanged(): void
     {
         $this->account = null;

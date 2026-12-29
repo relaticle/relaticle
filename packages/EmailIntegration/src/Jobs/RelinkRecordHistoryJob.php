@@ -18,6 +18,7 @@ use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 use Illuminate\Queue\Attributes\Queue;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\UniqueFor;
+use Illuminate\Queue\Attributes\WithoutRelations;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Actions\LinkEmailAction;
@@ -32,6 +33,7 @@ use Relaticle\EmailIntegration\Support\CompanyDomainMatcher;
 #[Queue('emails-sync')]
 #[Timeout(300)]
 #[UniqueFor(600)]
+#[WithoutRelations]
 final class RelinkRecordHistoryJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;

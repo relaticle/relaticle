@@ -29,6 +29,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Navigation\NavigationItem;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
@@ -244,6 +245,16 @@ test('the custom attributes form refuses the domain type and still creates a tex
         ->pluck('type', 'name');
 
     expect($created->all())->toBe(['Plain probe' => 'text']);
+});
+
+test('the custom attributes list does not look each attribute up again for its row menu', function (): void {
+    DB::enableQueryLog();
+    livewire(ManageFieldsTable::class, ['entityType' => 'company'])->assertOk();
+
+    $lookups = collect(DB::getQueryLog())->pluck('query')
+        ->filter(fn (string $sql): bool => str_contains($sql, '"custom_attributes"."id" = ?'));
+
+    expect($lookups)->toBeEmpty();
 });
 
 test('the custom attributes create form submits with create in italian, never save', function (): void {

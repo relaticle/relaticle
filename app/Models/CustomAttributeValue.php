@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue as BaseCustomAttributeValue;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
@@ -51,8 +52,8 @@ final class CustomAttributeValue extends BaseCustomAttributeValue
         return $this->getConnection()->transaction(function () use ($options): bool {
             $entity = $this->ownRecord();
 
-            if ($entity instanceof Model) {
-                $entity->newQueryWithoutScopes()->whereKey($entity->getKey())->lockForUpdate()->first();
+            if ($entity instanceof HasCustomAttributes) {
+                $entity->lockForCustomAttributeWrite();
             }
 
             return parent::save($options);

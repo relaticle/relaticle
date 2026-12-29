@@ -22,6 +22,7 @@ use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
 use App\Services\WorkspaceActivationFacts;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
@@ -849,6 +850,20 @@ it('names the stages a workspace created before the presets actually has, not it
         ->toContain('use_case: Recruiting')
         ->toContain('stages: Prospecting, Qualification')
         ->not->toContain('Sourced');
+});
+
+it('reads the stage attribute once, not again for every stage', function (): void {
+    $workspace = User::factory()->withPersonalWorkspace()->create()->currentWorkspace;
+    $workspace->forceFill(['onboarding_use_case' => OnboardingUseCase::Sales])->save();
+    $agent = resolve(CrmAssistant::class)->withWorkspace($workspace->fresh())->withSetupMode(true);
+
+    DB::enableQueryLog();
+    expect($agent->dynamicInstructions())->toContain('stages: Prospecting, Qualification');
+
+    $reads = collect(DB::getQueryLog())->pluck('query')
+        ->filter(fn (string $sql): bool => str_starts_with($sql, 'select * from "custom_attributes"'));
+
+    expect($reads)->toHaveCount(1);
 });
 
 it('strips prompt punctuation from a stage a user renamed', function (): void {
