@@ -192,6 +192,40 @@ it('previews a company from its list row, steps to the next one and closes on es
         ->assertNoJavaScriptErrors();
 });
 
+it('marks the preview arrows as busy on every step, not only the first', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    collect([3, 2, 1])->each(fn (int $daysAgo): Company => Company::factory()->recycle([$user, $workspace])->create(['created_at' => now()->subDays($daysAgo)]));
+
+    $next = '.fi-record-preview-header button[aria-label="'.__('filament/record-page.preview.next').'"]';
+    $watchNext = <<<JS
+        (() => {
+            const button = document.querySelector('{$next}');
+            window.busySteps = [];
+            new MutationObserver(() => {
+                const position = document.querySelector('.fi-record-preview-position').innerText.trim().split(' ')[0];
+                if (button.getAttribute('aria-disabled') && button.hasAttribute('wire:click') && ! window.busySteps.includes(position)) window.busySteps.push(position);
+            }).observe(button, { attributes: true, attributeFilter: ['aria-disabled'] });
+        })()
+    JS;
+
+    $page = visitAs($user, "/app/{$workspace->slug}/companies", 1440, 900)
+        ->hover('.fi-ta-row:first-of-type [class~="fi-ta-cell-name"]')
+        ->click('.fi-ta-row:first-of-type .fi-record-preview-trigger')
+        ->assertSee('1 of 3 in Companies');
+
+    $page->script($watchNext);
+
+    $page->click($next)
+        ->assertSee('2 of 3 in Companies')
+        ->click($next)
+        ->assertSee('3 of 3 in Companies')
+        ->assertScript('window.busySteps', ['1', '2'])
+        ->assertNoJavaScriptErrors();
+});
+
 it('keeps the preview open while a tab lists the rest of a task\'s assignees', function (): void {
     $this->withVite();
 

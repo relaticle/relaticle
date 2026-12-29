@@ -21,6 +21,7 @@
             :label="__('filament/record-page.preview.previous')"
             :tooltip="__('filament/record-page.preview.previous')"
             :disabled="$previousKey === null"
+            wire:target="replaceMountedAction"
             :wire:click="$previousKey === null ? null : $step($previousKey, $position - 1)"
             class="fi-record-preview-header-btn"
         />
@@ -31,6 +32,7 @@
             :label="__('filament/record-page.preview.next')"
             :tooltip="__('filament/record-page.preview.next')"
             :disabled="$nextKey === null"
+            wire:target="replaceMountedAction"
             :wire:click="$nextKey === null ? null : $step($nextKey, $position + 1)"
             class="fi-record-preview-header-btn"
         />
