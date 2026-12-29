@@ -8,7 +8,6 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Relaticle\EmailIntegration\Actions\SaveEmailDraftAction;
 use Relaticle\EmailIntegration\Actions\SendEmailAction;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
@@ -182,7 +181,7 @@ it('inline composer prefills a reply from the selected email and queues it', fun
         ->assertSet('replyMode', 'reply')
         ->assertSet('to', ['sender@contact.com'])
         ->assertSet('subject', 'Re: Original Subject')
-        ->assertSet('inReplyToEmailId', $this->inboundEmail->id)
+        ->assertSet('sourceEmailId', $this->inboundEmail->id)
         ->set('bodyHtml', '<p>Reply via composer</p>')
         ->call('send')
         ->assertHasNoErrors()
@@ -197,10 +196,27 @@ it('inline composer prefills a reply from the selected email and queues it', fun
         ->and($reply->in_reply_to)->toBe($this->inboundEmail->rfc_message_id);
 });
 
-it('refuses a client that sets the reply target directly', function (): void {
+it('never threads or quotes an email of another workspace that a client names as the source', function (): void {
+    $foreign = Email::factory()->inbound()->create([
+        'privacy_tier' => EmailPrivacyTier::FULL,
+        'rfc_message_id' => '<foreign@example.com>',
+        'thread_id' => 'thread-foreign',
+    ]);
+    EmailBody::create(['email_id' => $foreign->id, 'body_html' => '<p>Foreign body</p>', 'body_text' => 'Foreign body']);
+
     livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->set('inReplyToEmailId', $this->inboundEmail->id);
-})->throws(CannotUpdateLockedPropertyException::class);
+        ->call('openReply', $this->inboundEmail->id, 'reply')
+        ->set('sourceEmailId', $foreign->id)
+        ->set('bodyHtml', '<p>Reply via composer</p>')
+        ->call('send')
+        ->assertHasNoErrors();
+
+    $reply = Email::query()->where('user_id', $this->user->id)->where('direction', EmailDirection::OUTBOUND)->sole();
+
+    expect($reply->in_reply_to)->toBeNull()
+        ->and($reply->thread_id)->toBeNull()
+        ->and($reply->body->body_html)->not->toContain('Foreign body');
+});
 
 it('addresses a reply and a reply-all to the Reply-To address instead of the sender', function (): void {
     EmailParticipant::create([
@@ -268,9 +284,7 @@ it('inline composer prefills reply-all and forward from their modes', function (
     livewire(EmailComposer::class, ['dock' => 'inline'])
         ->call('openReply', $this->inboundEmail->id, 'forward')
         ->assertSet('subject', 'Fwd: Original Subject')
-        // A forward has no recipient yet, and does not thread against the original.
         ->assertSet('to', [])
-        ->assertSet('inReplyToEmailId', null)
         ->set('to', ['forward-to@example.com'])
         ->set('bodyHtml', '<p>See below</p>')
         ->call('send')
@@ -281,7 +295,8 @@ it('inline composer prefills reply-all and forward from their modes', function (
         ->where('creation_source', EmailCreationSource::FORWARD)
         ->sole();
 
-    expect($forward->body->body_html)->toContain('<p>Original body</p>');
+    expect($forward->body->body_html)->toContain('<p>Original body</p>')
+        ->and($forward->in_reply_to)->toBeNull();
 });
 
 it('a reply saved as a draft still threads when it is sent later', function (): void {
@@ -297,7 +312,7 @@ it('a reply saved as a draft still threads when it is sent later', function (): 
     livewire(EmailComposer::class)
         ->call('open', [], $draftId)
         ->assertSet('replyMode', 'reply')
-        ->assertSet('inReplyToEmailId', $this->inboundEmail->id)
+        ->assertSet('sourceEmailId', $this->inboundEmail->id)
         ->call('send')
         ->assertHasNoErrors();
 
@@ -339,7 +354,7 @@ it('resumes a reply draft on the sender own copy when a teammate holds a restric
 
     livewire(EmailComposer::class)
         ->call('open', [], $draftId)
-        ->assertSet('inReplyToEmailId', $this->inboundEmail->id)
+        ->assertSet('sourceEmailId', $this->inboundEmail->id)
         ->call('send')
         ->assertHasNoErrors();
 
@@ -447,10 +462,17 @@ it('a forward saved as a draft keeps its source without threading against it', f
     livewire(EmailComposer::class)
         ->call('open', [], $draftId)
         ->assertSet('replyMode', 'forward')
-        // The source is kept so the composer can show what is being forwarded...
         ->assertSet('sourceEmailId', $this->inboundEmail->id)
-        // ...but a forward is a new message, so it must not thread against it.
-        ->assertSet('inReplyToEmailId', null);
+        ->set('to', ['forward-to@example.com'])
+        ->call('send')
+        ->assertHasNoErrors();
+
+    $forward = Email::query()
+        ->where('direction', EmailDirection::OUTBOUND)
+        ->where('creation_source', EmailCreationSource::FORWARD)
+        ->sole();
+
+    expect($forward->in_reply_to)->toBeNull();
 });
 
 it('lists and sends the original attachments when forwarding', function (): void {

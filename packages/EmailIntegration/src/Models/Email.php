@@ -186,6 +186,19 @@ final class Email extends Model
      * @return Builder<Email>
      */
     #[Scope]
+    protected function draftedBy(Builder $query, User $user): Builder
+    {
+        return $query
+            ->where($query->qualifyColumn('user_id'), $user->getKey())
+            ->where($query->qualifyColumn('workspace_id'), $user->current_workspace_id)
+            ->where($query->qualifyColumn('status'), EmailStatus::DRAFT);
+    }
+
+    /**
+     * @param  Builder<Email>  $query
+     * @return Builder<Email>
+     */
+    #[Scope]
     protected function createdOverMcp(Builder $query): Builder
     {
         return $query->where('creation_source', EmailCreationSource::MCP);
