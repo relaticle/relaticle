@@ -498,12 +498,17 @@
                 this.spinnerTimer = setTimeout(() => (this.isPreviewSlow = true), SPINNER_DELAY)
 
                 this.previewTimer = setTimeout(async () => {
-                    const html = await wire.preview(row.type, row.id).catch(() => null)
+                    let html = ''
 
-                    this.previews[row.key] = html ?? ''
+                    try {
+                        html = (await wire.preview(row.type, row.id)) ?? ''
+                        this.previews[row.key] = html
+                    } catch {
+                        // Not kept, so the next visit to the row asks again.
+                    }
 
                     if (this.previewKey === row.key) {
-                        this.preview = this.previews[row.key]
+                        this.preview = html
                         this.stopSpinner()
                     }
                 }, PREVIEW_DELAY)

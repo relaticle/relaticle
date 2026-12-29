@@ -187,6 +187,22 @@ it('shows a spinner instead of the previous record while the side panel loads sl
         ->assertNoJavaScriptErrors();
 });
 
+it('asks for a side panel again after it failed', function (): void {
+    $page = openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'goo')
+        ->assertSeeIn('[data-command-preview]', 'Goodwill');
+
+    $page->script('(() => { const send = window.fetch; window.fetch = async (url, options) => { if (String(options?.body).includes(\'"method":"preview"\')) { window.fetch = send; window.previewFailed = true; return new Response("", { status: 500 }) } return send(url, options) } })()');
+
+    $page->keys(COMMAND_INPUT, 'ArrowDown')
+        ->assertScript('window.previewFailed === true')
+        ->keys(COMMAND_INPUT, 'ArrowUp')
+        ->assertSeeIn('[data-command-preview]', 'Goodwill')
+        ->keys(COMMAND_INPUT, 'ArrowDown')
+        ->assertSeeIn('[data-command-preview]', 'Google');
+});
+
 it('says a search failed and offers to try again', function (): void {
     $page = openCompaniesPage()->keys('.fi-body', '/')->assertVisible(commandRow($this->google));
     $page->script('window.realFetch = window.fetch; window.fetch = async () => { throw new TypeError("Failed to fetch") }; true');
