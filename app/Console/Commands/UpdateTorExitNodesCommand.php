@@ -35,9 +35,10 @@ final class UpdateTorExitNodesCommand extends Command
                 'exception' => $exception->getMessage(),
             ]);
 
-            $this->error("The Tor exit list could not be refreshed: {$exception->getMessage()}");
+            $this->warn("The Tor exit list could not be refreshed: {$exception->getMessage()}");
 
-            return self::FAILURE;
+            // TorExitListCheck fails after three missed runs, so one missed run is not an incident.
+            return self::SUCCESS;
         }
 
         $this->comment("Stored {$count} Tor exit addresses.");

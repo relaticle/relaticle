@@ -69,9 +69,9 @@ final class FakeMailService implements MailServiceInterface
 
 function bindFakeMailService(FakeMailService $fake): void
 {
-    app()->bind(MailServiceFactoryInterface::class, fn (): MailServiceFactoryInterface => new class($fake) implements MailServiceFactoryInterface
+    app()->bind(MailServiceFactoryInterface::class, fn (): MailServiceFactoryInterface => new readonly class($fake) implements MailServiceFactoryInterface
     {
-        public function __construct(private readonly MailServiceInterface $service) {}
+        public function __construct(private MailServiceInterface $service) {}
 
         public function make(ConnectedAccount $account): MailServiceInterface
         {

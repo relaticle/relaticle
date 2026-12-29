@@ -429,14 +429,14 @@ test('issuance fails closed when the application key is not valid base64', funct
 test('challenge digests cannot be derived without an application key', function (): void {
     config(['app.key' => '']);
 
-    expect(fn () => EmailChallenge::hashCode('flow-id', EmailChallengePurpose::VERIFY_EMAIL, '123456'))
+    expect(fn (): string => EmailChallenge::hashCode('flow-id', EmailChallengePurpose::VERIFY_EMAIL, '123456'))
         ->toThrow(RuntimeException::class);
 });
 
 test('challenge digests cannot be derived from an invalid application key', function (): void {
     config(['app.key' => 'base64:not-valid-base64!!']);
 
-    expect(fn () => EmailChallenge::hashFlowSecret('some-flow-secret'))
+    expect(fn (): string => EmailChallenge::hashFlowSecret('some-flow-secret'))
         ->toThrow(RuntimeException::class);
 });
 

@@ -11,6 +11,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Filament\Integration\Builders\FormContainer;
 
 final class TaskForm
 {
@@ -30,7 +31,9 @@ final class TaskForm
                     ->label(__('filament/resources/task.fields.title.label'))
                     ->required()
                     ->maxLength(255),
-                self::customAttributeRow(array_values(array_diff($propertyCodes, $excludeFields))),
+                FormContainer::make(['default' => 1, 'sm' => max(count(array_diff($propertyCodes, $excludeFields)), 1)])
+                    ->only($propertyCodes)
+                    ->except($excludeFields),
                 Grid::make(['default' => 1, 'sm' => 3])
                     ->schema([
                         WorkspaceMemberSelect::make('assignees')
@@ -47,17 +50,5 @@ final class TaskForm
                 CustomAttributes::form()->except([...$placedCodes, ...$excludeFields])->build(),
             ])
             ->columns(1);
-    }
-
-    /**
-     * @param  array<int, string>  $codes
-     */
-    private static function customAttributeRow(array $codes): Grid
-    {
-        return Grid::make(['default' => 1, 'sm' => max(count($codes), 1)])
-            ->schema(array_map(
-                fn (string $code): Grid => CustomAttributes::form()->only([$code])->build(),
-                $codes,
-            ));
     }
 }

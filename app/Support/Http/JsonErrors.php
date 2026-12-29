@@ -10,6 +10,6 @@ final readonly class JsonErrors
 {
     public static function for(Request $request): bool
     {
-        return $request->is('api/*') || $request->getHost() === config('app.api_domain') || $request->expectsJson();
+        return $request->is('api/*', 'broadcasting/auth') || $request->getHost() === config('app.api_domain') || $request->expectsJson();
     }
 }

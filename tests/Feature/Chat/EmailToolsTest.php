@@ -572,6 +572,7 @@ function chatEmailConversation(User $user): string
     return $id;
 }
 
+/** @param  array<string, mixed>  $proposal */
 function pendingChatEmail(array $proposal): PendingAction
 {
     return PendingAction::query()->findOrFail($proposal['pending_action_id']);

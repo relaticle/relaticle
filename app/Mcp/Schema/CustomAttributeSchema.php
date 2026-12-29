@@ -62,7 +62,7 @@ final readonly class CustomAttributeSchema
                 ->where('tenant_id', $workspaceId)
                 ->where('entity_type', $entity->value)
                 ->active()
-                ->select('id', 'entity_type', 'code', 'name', 'type')
+                ->select('id', 'entity_type', 'code', 'name', 'type', 'settings')
                 ->with(['options:id,custom_attribute_id,name,settings'])
                 ->withRelationshipDefinition()
                 ->get();

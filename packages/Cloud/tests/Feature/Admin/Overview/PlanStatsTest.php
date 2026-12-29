@@ -67,20 +67,23 @@ it('counts customer workspaces per plan exactly as the workspace list filters th
     $trialing = OverviewData::trial(OverviewData::workspaceOf(OverviewData::owner()));
     $scale = workspaceOn(Plan::Scale);
     $free = workspaceOn(Plan::Baseline);
+    $trialEnded = workspaceOn(Plan::Pro);
+    $trialEnded->forceFill(['trial_ends_at' => now()->subDay()])->save();
     $internal = OverviewData::workspaceOf(OverviewData::internalOwner());
     $internal->forceFill(['plan' => Plan::Scale])->save();
 
     livewire(PlanStats::class)
-        ->assertSee('50% of 4 customer workspaces')
-        ->assertSee('1 on trial')
-        ->assertSee('25% of 4 customer workspaces')
+        ->assertSeeInOrder(['Cloud Pro', '40% of 5 customer workspaces', '1 on trial', 'Cloud Scale', '20% of 5 customer workspaces'])
         ->assertSee('filters%5Bplan%5D%5Bvalue%5D=scale', escape: false);
 
     livewire(ListWorkspaces::class)
         ->filterTable('internal', false)
         ->filterTable('plan', Plan::Scale->value)
         ->assertCanSeeTableRecords([$scale])
-        ->assertCanNotSeeTableRecords([$pro, $trialing, $free, $internal]);
+        ->assertCanNotSeeTableRecords([$pro, $trialing, $free, $trialEnded, $internal])
+        ->filterTable('plan', Plan::Pro->value)
+        ->assertCanSeeTableRecords([$pro, $trialing])
+        ->assertCanNotSeeTableRecords([$trialEnded]);
 });
 
 it('counts the credit packs customers bought this month', function (): void {

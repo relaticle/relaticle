@@ -174,7 +174,7 @@ it('throws and names the offending file when a page is missing its title', funct
 
     Config::set('documentation.content_path', $this->fixturePath);
 
-    expect(fn () => new DocsRepository)
+    expect(fn (): DocsRepository => new DocsRepository)
         ->toThrow(RuntimeException::class, 'help/getting-started/broken.md');
 });
 
@@ -187,7 +187,7 @@ it('throws and names the offending file when a page is missing its order', funct
 
     Config::set('documentation.content_path', $this->fixturePath);
 
-    expect(fn () => new DocsRepository)
+    expect(fn (): DocsRepository => new DocsRepository)
         ->toThrow(RuntimeException::class, 'help/getting-started/broken.md');
 });
 
@@ -217,7 +217,7 @@ it('shows a feature-gated category and its pages while the feature is on', funct
 it('throws and names the offending file when a category gates on an unknown feature', function (): void {
     writeFeatureGatedFixture($this->fixturePath, 'NoSuchFeature');
 
-    expect(fn () => new DocsRepository)
+    expect(fn (): DocsRepository => new DocsRepository)
         ->toThrow(RuntimeException::class, 'help/gated/_index.md');
 });
 
@@ -225,7 +225,7 @@ it('throws and names the file and key for an unknown front-matter key', function
     writeFeatureGatedFixture($this->fixturePath, 'EmailIntegration');
     File::put("{$this->fixturePath}/help/open/typo.md", "---\ntitle: Typo\ndescription: A page with a misspelled key.\norder: 2\nrelatd: [help/open/outside]\n---\n\nBody.\n");
 
-    expect(fn () => new DocsRepository)
+    expect(fn (): DocsRepository => new DocsRepository)
         ->toThrow(fn (RuntimeException $exception) => expect($exception->getMessage())->toContain('[help/open/typo.md]')->toContain('relatd'));
 });
 
@@ -251,7 +251,7 @@ it('throws and names the offending file when a page gates on an unknown feature'
     writeFeatureGatedFixture($this->fixturePath, 'EmailIntegration');
     File::put("{$this->fixturePath}/help/open/billing.md", "---\ntitle: Billing\ndescription: A page gated on a missing feature.\norder: 2\nfeature: NoSuchFeature\n---\n\nBody.\n");
 
-    expect(fn () => new DocsRepository)
+    expect(fn (): DocsRepository => new DocsRepository)
         ->toThrow(RuntimeException::class, 'help/open/billing.md');
 });
 

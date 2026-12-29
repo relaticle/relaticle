@@ -40,7 +40,7 @@ it('returns a pre-authorized PendingRequest with the access token', function ():
         ->make($account)
         ->get('https://graph.microsoft.com/v1.0/me');
 
-    Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer still-valid-token')
+    Http::assertSent(fn ($request): bool => $request->hasHeader('Authorization', 'Bearer still-valid-token')
         && $request->hasHeader('Prefer', 'IdType="ImmutableId"'));
 });
 
@@ -95,7 +95,7 @@ it('refreshes and persists a new access token when expired', function (): void {
         ->and($fresh->refresh_token)->toBe('rotated-refresh')
         ->and($fresh->token_expires_at->isFuture())->toBeTrue();
 
-    Http::assertSent(fn ($request) => str_contains((string) $request->url(), 'login.microsoftonline.com'));
+    Http::assertSent(fn ($request): bool => str_contains((string) $request->url(), 'login.microsoftonline.com'));
     Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer fresh-token'));
 });
 
@@ -123,7 +123,7 @@ it('refreshes when token_expires_at is null', function (): void {
         ->get('https://graph.microsoft.com/v1.0/me');
 
     expect($account->refresh()->access_token)->toBe('fresh-token');
-    Http::assertSent(fn ($request) => str_contains((string) $request->url(), 'login.microsoftonline.com'));
+    Http::assertSent(fn ($request): bool => str_contains((string) $request->url(), 'login.microsoftonline.com'));
 });
 
 it('fails with an auth-error marker instead of POSTing an empty refresh token', function (): void {

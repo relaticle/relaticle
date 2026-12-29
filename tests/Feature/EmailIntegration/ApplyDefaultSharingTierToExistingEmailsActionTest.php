@@ -25,6 +25,7 @@ beforeEach(function (): void {
     Filament::setTenant($this->workspace);
 });
 
+/** @param  array<string, mixed>  $attributes */
 function sharingMailbox(User $user, Workspace $workspace, array $attributes = []): ConnectedAccount
 {
     $mailbox = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([

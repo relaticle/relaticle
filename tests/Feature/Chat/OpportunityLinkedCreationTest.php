@@ -126,7 +126,7 @@ it('renders linked company and contact names in the create proposal display data
     $fields = collect($pending->display_data['fields'] ?? []);
     $values = $fields->pluck('value')->all();
 
-    expect(implode(' ', array_filter($values, 'is_string')))
+    expect(implode(' ', array_filter($values, is_string(...))))
         ->toContain('Acme')
         ->toContain('Angel');
 });

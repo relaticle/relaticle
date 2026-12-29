@@ -212,7 +212,7 @@ describe('/api/v1/user endpoint', function (): void {
 
         $this->getJson('/api/v1/user')
             ->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('data.id', (string) $this->user->id)
                 ->where('data.type', 'users')
                 ->where('data.attributes.name', $this->user->name)

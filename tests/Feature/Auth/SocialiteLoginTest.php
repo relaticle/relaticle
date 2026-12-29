@@ -22,6 +22,10 @@ use App\Support\Auth\IdentityConfirmation;
 use App\Support\Locales;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification as FilamentNotification;
+use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Testing\CachedState;
@@ -506,7 +510,7 @@ test('an existing linked account still signs in when the provider now reports a 
 test('callback from socialite provider handles error gracefully', function (): void {
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,
-        fn () => throw new Exception('Socialite error'),
+        fn (): never => throw new Exception('Socialite error'),
     );
 
     $response = $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'test-code']));
@@ -807,7 +811,7 @@ test('link callback treats an invalid oauth state as a failed link attempt', fun
 
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,
-        fn () => throw new InvalidStateException,
+        fn (): never => throw new InvalidStateException,
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
@@ -815,6 +819,72 @@ test('link callback treats an invalid oauth state as a failed link attempt', fun
 
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);
 });
+
+/** @param list<int>|null $entraErrorCodes */
+function answerTokenRequestWith(int $status, string $error, string $provider = 'google', ?array $entraErrorCodes = null): void
+{
+    config([
+        "services.{$provider}.client_id" => 'test-client-id',
+        "services.{$provider}.client_secret" => 'test-client-secret',
+        "services.{$provider}.guzzle" => ['handler' => HandlerStack::create(new MockHandler([
+            new Response($status, [], json_encode(array_filter(['error' => $error, 'error_codes' => $entraErrorCodes]), JSON_THROW_ON_ERROR)),
+        ]))],
+    ]);
+}
+
+test('a sign-in code the provider refuses sends the person back to start again and is not reported', function (): void {
+    Exceptions::fake();
+    answerTokenRequestWith(400, 'invalid_grant');
+
+    $this->withSession(['state' => 'known-state'])
+        ->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'fakecode123', 'state' => 'known-state']))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['login' => __('auth.confirm.state_mismatch')]);
+
+    Exceptions::assertNothingReported();
+});
+
+test('a provider that refuses our own client secret is reported', function (): void {
+    Exceptions::fake();
+    answerTokenRequestWith(401, 'invalid_client');
+
+    $this->withSession(['state' => 'known-state'])
+        ->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted', 'state' => 'known-state']))
+        ->assertRedirect(route('login'));
+
+    Exceptions::assertReported(ClientException::class);
+});
+
+test('a microsoft sign-in code that is made up, expired or used twice is not reported', function (int $entraErrorCode): void {
+    Exceptions::fake();
+    answerTokenRequestWith(400, 'invalid_grant', 'microsoft', [$entraErrorCode]);
+
+    $this->withSession(['state' => 'known-state'])
+        ->get(route('auth.socialite.callback', ['provider' => 'microsoft', 'code' => 'fakecode123', 'state' => 'known-state']))
+        ->assertSessionHasErrors(['login' => __('auth.confirm.state_mismatch')]);
+
+    Exceptions::assertNothingReported();
+})->with([
+    'malformed' => [9002313],
+    'invalid' => [70000],
+    'expired' => [70008],
+    'already used' => [54005],
+]);
+
+test('a microsoft refusal that our app registration or a company policy causes is reported', function (int $entraErrorCode): void {
+    Exceptions::fake();
+    answerTokenRequestWith(400, 'invalid_grant', 'microsoft', [$entraErrorCode]);
+
+    $this->withSession(['state' => 'known-state'])
+        ->get(route('auth.socialite.callback', ['provider' => 'microsoft', 'code' => 'accepted', 'state' => 'known-state']))
+        ->assertSessionDoesntHaveErrors(['login' => __('auth.confirm.state_mismatch')])
+        ->assertRedirect(route('login'));
+
+    Exceptions::assertReported(ClientException::class);
+})->with([
+    'permission missing in the app registration' => [65001],
+    'blocked by conditional access' => [53003],
+]);
 
 test('link callback rejects an expired operation grant', function (): void {
     $user = User::factory()->withWorkspace()->create();

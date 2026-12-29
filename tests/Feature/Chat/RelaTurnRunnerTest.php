@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\Exceptions\RateLimitedException;
 use Laravel\Ai\Gateway\StepContext;
+use Laravel\Ai\Gateway\StepResponse;
 use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Messages\ToolResultMessage;
@@ -154,7 +155,7 @@ it('reuses the given conversation across invocations', function (): void {
 });
 
 it('records a failed sample when the turn throws', function (): void {
-    CrmAssistant::fake(fn () => throw new RuntimeException('provider down'));
+    CrmAssistant::fake(fn (): never => throw new RuntimeException('provider down'));
     $turn = new RelaTurn(EvalWorkspace::seed());
 
     $envelope = json_decode($turn('anything'), true);
@@ -167,7 +168,7 @@ it('records a failed sample when the turn throws', function (): void {
 
 it('does not run a later turn of a conversation whose earlier turn failed', function (): void {
     RelaTurn::forget();
-    CrmAssistant::fake(fn () => throw new RuntimeException('provider down'));
+    CrmAssistant::fake(fn (): never => throw new RuntimeException('provider down'));
     $workspace = EvalWorkspace::seed();
     $turn = new RelaTurn($workspace, conversationId: (string) $workspace->conversation()->getKey());
 
@@ -182,7 +183,7 @@ it('does not run a later turn of a conversation whose earlier turn failed', func
 
 it('keeps running independent samples after one of them failed', function (): void {
     RelaTurn::forget();
-    CrmAssistant::fake(fn () => throw new RuntimeException('provider down'));
+    CrmAssistant::fake(fn (): never => throw new RuntimeException('provider down'));
     $turn = new RelaTurn(EvalWorkspace::seed());
 
     $turn('first');
@@ -239,7 +240,7 @@ it('reads the served model, cache legs, reasoning and step count from the stored
 
 it('keeps the retry cause and retries a rate limited turn three times', function (): void {
     Sleep::fake();
-    CrmAssistant::fake(fn () => throw RateLimitedException::forProvider('anthropic'));
+    CrmAssistant::fake(fn (): never => throw RateLimitedException::forProvider('anthropic'));
     $turn = new RelaTurn(EvalWorkspace::seed());
 
     $envelope = json_decode($turn('anything'), true);
@@ -429,7 +430,7 @@ it('resolves a candidate model the catalog does not offer', function (): void {
 });
 
 it('refuses an unknown effort before any turn runs', function (): void {
-    expect(fn () => EvalModels::effortFrom('extreme'))->toThrow(RuntimeException::class);
+    expect(fn (): ?string => EvalModels::effortFrom('extreme'))->toThrow(RuntimeException::class);
 });
 
 it('keeps the configured effort when none is asked for and applies a valid one', function (): void {
@@ -657,6 +658,7 @@ function fakeClaudeScenario(array $steps): string
     return $path;
 }
 
+/** @return array<string, mixed> */
 function fakeClaudeRecord(string $scenario): array
 {
     return json_decode((string) file_get_contents($scenario.'.record'), true, flags: JSON_THROW_ON_ERROR);
@@ -671,6 +673,10 @@ function startFakeClaude(string ...$tools): ClaudeCodeProcess
     ], $tools));
 }
 
+/**
+ * @param  list<array{string, string, array<string, mixed>}>  $calls
+ * @return array<string, mixed>
+ */
 function toolMessage(string $id, array $calls, ?string $text = null): array
 {
     return ['do' => 'message', 'id' => $id, 'stop' => 'tool_use', 'blocks' => [
@@ -679,6 +685,7 @@ function toolMessage(string $id, array $calls, ?string $text = null): array
     ]];
 }
 
+/** @return array<string, mixed> */
 function textMessage(string $id, string $text): array
 {
     return ['do' => 'message', 'id' => $id, 'blocks' => [['type' => 'text', 'text' => $text]]];
@@ -893,7 +900,7 @@ it('fails fast with claude code own error when it writes one and exits while the
     $process = startFakeClaude('ListCompaniesTool');
     $started = microtime(true);
 
-    expect(fn () => $process->nextStep())->toThrow(RuntimeException::class, 'Claude Code failed: You have hit your usage limit')
+    expect(fn (): StepResponse => $process->nextStep())->toThrow(RuntimeException::class, 'Claude Code failed: You have hit your usage limit')
         ->and(microtime(true) - $started)->toBeLessThan(10);
 
     $process->release();
@@ -922,7 +929,7 @@ it('reports a silent exit as an exit and not as a wait that timed out', function
     fakeClaudeScenario([['do' => 'init'], toolMessage('m1', [['toolu_1', 'ListCompaniesTool', []]]), ['do' => 'exit', 'code' => 2]]);
     $process = startFakeClaude('ListCompaniesTool');
 
-    expect(fn () => $process->nextStep())->toThrow(RuntimeException::class, 'Claude Code exited before the turn ended');
+    expect(fn (): StepResponse => $process->nextStep())->toThrow(RuntimeException::class, 'Claude Code exited before the turn ended');
 
     $process->release();
 });
@@ -1020,7 +1027,7 @@ it('fails the turn when the init line does not show the plan, the rela server an
     fakeClaudeScenario([['do' => 'init', ...$init], textMessage('m1', 'x'), ['do' => 'result']]);
     $process = startFakeClaude('ListCompaniesTool');
 
-    expect(fn () => $process->nextStep())->toThrow(RuntimeException::class, $message);
+    expect(fn (): StepResponse => $process->nextStep())->toThrow(RuntimeException::class, $message);
 
     $process->release();
 })->with([
@@ -1033,7 +1040,7 @@ it('fails the turn when the init line does not show the plan, the rela server an
 it('removes its directory and socket when claude cannot be started', function (): void {
     isolatedTempRoot();
 
-    expect(fn () => ClaudeCodeProcess::start('claude-sonnet-5', 'high', 'x', 'y', [['name' => 'T', 'description' => 'T', 'inputSchema' => ['bad' => NAN]]]))->toThrow(JsonException::class)
+    expect(fn (): ClaudeCodeProcess => ClaudeCodeProcess::start('claude-sonnet-5', 'high', 'x', 'y', [['name' => 'T', 'description' => 'T', 'inputSchema' => ['bad' => NAN]]]))->toThrow(JsonException::class)
         ->and(glob(ClaudeCodeProcess::$tempRoot.'/*'))->toBe([]);
 });
 
@@ -1069,7 +1076,7 @@ it('refuses a plan run of a model the claude code gateway cannot serve', functio
 it('fails a claude code message that carries no model id instead of storing an empty one', function (): void {
     $line = '{"type":"assistant","message":{"id":"m1","content":[{"type":"text","text":"x"}],"usage":{"input_tokens":1,"output_tokens":1}}}';
 
-    expect(fn () => StreamJson::step($line))->toThrow(RuntimeException::class, 'no model id');
+    expect(fn (): StepResponse => StreamJson::step($line))->toThrow(RuntimeException::class, 'no model id');
 });
 
 it('points every claude model at the claude code provider under the plan runner', function (): void {

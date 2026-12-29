@@ -100,6 +100,12 @@ final class EmailAccountsPage extends Page
         return filament()->getTenant();
     }
 
+    /** @param array<string, mixed> $arguments */
+    protected function findAccount(array $arguments): ?ConnectedAccount
+    {
+        return $this->connectedAccounts->whereNull('deleted_at')->find((string) $arguments['account_id']);
+    }
+
     protected function afterAccountChanged(): void
     {
         $this->refreshAccounts();

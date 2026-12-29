@@ -1,4 +1,4 @@
-**Effective date:** December 19, 2026
+**Effective date:** December 28, 2026
 
 This Privacy Policy explains how Relaticle ("we", "us", "our") collects, uses, and protects your personal data when you use our services.
 
@@ -54,7 +54,7 @@ The Cloud service uses the following third-party providers:
 - **Error monitoring:** For detecting and fixing bugs. An error report can include data from the request that failed
 - **AI providers:** For AI features you use, such as the assistant, email thread summaries and AI autofill (currently enabled in Relaticle HQ only). They receive only the content needed to answer that request.
 - **Payments:** For Cloud plan billing. Card details go to the payment provider directly
-- **Analytics:** Fathom receives normalized page paths and intentional events. We omit query strings, raw referrer URLs, account identifiers, and CRM content
+- **Analytics:** Fathom receives normalized page paths, the referring site, and intentional events. We omit query strings, raw referrer URLs, account identifiers, and CRM content
 - **Company logos:** Your browser loads a company's logo from Brandfetch's CDN, so Brandfetch receives the company domains shown on your screen. Our own logo service receives a company domain when it looks up a logo
 - **Product updates:** For the update emails described in section 2
 

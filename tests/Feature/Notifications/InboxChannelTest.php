@@ -137,7 +137,7 @@ it('does not broadcast when the surrounding transaction rolls back', function ()
     Event::fake([DatabaseNotificationsSent::class]);
 
     try {
-        DB::transaction(function (): void {
+        DB::transaction(function (): never {
             $this->user->notifyNow(new GroupedInboxNotification($this->task, 'task:1', 'first'));
 
             throw new RuntimeException('rolled back');

@@ -94,10 +94,9 @@ final readonly class HandleIdempotencyKey
 
     private function cacheKey(Request $request, string $key): string
     {
-        $scope = (string) ($this->currentWorkspace->get()?->getKey() ?? $request->user()?->getAuthIdentifier());
-
         return 'api:idempotency:'.hash('sha256', implode('|', [
-            $scope,
+            (string) $this->currentWorkspace->get()?->getKey(),
+            (string) $request->user()?->getAuthIdentifier(),
             $request->method(),
             $request->path(),
             $key,

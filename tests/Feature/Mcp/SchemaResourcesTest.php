@@ -19,6 +19,7 @@ use App\Providers\AppServiceProvider;
 use App\Queries\CustomAttributeFilterSchema;
 use App\Support\CustomAttributes\CustomAttributeSchemaCache;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -49,6 +50,25 @@ it('returns valid company schema with correct fields', function (): void {
         ->assertSee('"name"')
         ->assertSee('"relationships"')
         ->assertSee('"custom_attributes"');
+});
+
+it('publishes readable option labels for an encrypted attribute', function (): void {
+    $attribute = CustomAttribute::factory()->create([
+        'tenant_id' => $this->user->currentWorkspace->getKey(),
+        'entity_type' => 'company',
+        'type' => CustomAttributeType::SELECT->value,
+        'code' => 'risk_level',
+        'name' => 'Risk level',
+        'settings' => new CustomAttributeSettingsData(encrypted: true),
+    ]);
+    $attribute->options()->create(['tenant_id' => $attribute->tenant_id, 'name' => 'Needs legal review', 'sort_order' => 1]);
+
+    expect($attribute->options()->toBase()->value('name'))->not->toContain('Needs legal review');
+
+    RelaticleServer::actingAs($this->user)
+        ->resource(CompanySchemaResource::class)
+        ->assertOk()
+        ->assertSee('Needs legal review');
 });
 
 it('returns valid people schema with correct fields', function (): void {

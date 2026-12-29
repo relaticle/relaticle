@@ -775,7 +775,7 @@ it('tells the member when the copy name is taken between the check and the write
     $view = viewFor($this->user, ['name' => 'Hot leads']);
     SavedView::creating(function (SavedView $copy): void {
         if ($copy->name === 'Hot leads copy') {
-            SavedView::withoutEvents(fn () => viewFor($this->user, ['name' => 'Hot leads copy']));
+            SavedView::withoutEvents(fn (): SavedView => viewFor($this->user, ['name' => 'Hot leads copy']));
         }
     });
 

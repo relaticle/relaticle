@@ -286,6 +286,19 @@ it('updates participant contact_id when linked to a person', function (): void {
     expect($participant->fresh()->contact_id)->toBe($person->getKey());
 });
 
+it('looks up the email attribute once for all participants of an email', function (): void {
+    $email = makeLinkEmail();
+    EmailParticipant::factory()->count(3)->create(['email_id' => $email->getKey()]);
+
+    DB::enableQueryLog();
+    resolve(LinkEmailAction::class)->execute($email);
+
+    $lookups = collect(DB::getQueryLog())
+        ->filter(fn (array $query): bool => str_starts_with($query['query'], 'select * from "custom_attributes"') && $query['bindings'] === ['emails', 'people', $this->workspace->getKey()]);
+
+    expect($lookups)->toHaveCount(1);
+});
+
 it('does not auto-create companies when auto_create_companies is false', function (): void {
     $this->workspace->update([
         'contact_creation_mode' => ContactCreationMode::All,
