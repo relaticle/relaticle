@@ -192,7 +192,7 @@ it('previews a company from its list row, steps to the next one and closes on es
         ->assertNoJavaScriptErrors();
 });
 
-it('marks the preview arrows as busy on every step, not only the first', function (): void {
+it('marks the clicked row as busy, then the preview arrows on every step', function (): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -212,9 +212,13 @@ it('marks the preview arrows as busy on every step, not only the first', functio
     JS;
 
     $page = visitAs($user, "/app/{$workspace->slug}/companies", 1440, 900)
-        ->hover('.fi-ta-row:first-of-type [class~="fi-ta-cell-name"]')
-        ->click('.fi-ta-row:first-of-type .fi-record-preview-trigger')
-        ->assertSee('1 of 3 in Companies');
+        ->hover('.fi-ta-row:first-of-type [class~="fi-ta-cell-name"]');
+
+    watchBusyButtons($page, '.fi-ta-row .fi-record-preview-trigger');
+
+    $page->click('.fi-ta-row:first-of-type .fi-record-preview-trigger')
+        ->assertSee('1 of 3 in Companies')
+        ->assertScript(BUSY_BUTTONS, [0]);
 
     $page->script($watchNext);
 
