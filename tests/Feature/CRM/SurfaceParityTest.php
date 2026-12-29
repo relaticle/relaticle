@@ -128,7 +128,10 @@ function chatServableIncludes(CrmEntity $entity, array $includes): array
     }));
 }
 
-/** @return list<string> */
+/**
+ * @param  list<string>  $includes
+ * @return list<string>
+ */
 function relationIncludesOnly(array $includes): array
 {
     return array_values(array_filter($includes, fn (string $include): bool => ! str_ends_with($include, 'Count')));

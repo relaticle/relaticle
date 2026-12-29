@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+/** @return array<string, mixed> */
 function registryManifest(): array
 {
     return json_decode((string) file_get_contents(base_path('server.json')), true, flags: JSON_THROW_ON_ERROR);

@@ -13,6 +13,7 @@ use Relaticle\EmailIntegration\Models\Meeting;
 
 mutates(StoreMeetingAction::class);
 
+/** @param  array<string, mixed>  $overrides */
 function payload(array $overrides = []): NormalizedMeetingPayload
 {
     return new NormalizedMeetingPayload(

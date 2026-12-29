@@ -23,6 +23,7 @@ function writeSecretAccessStatus(string $path, int $scannedAt, array $unexpected
     file_put_contents($path, json_encode(['scanned_at' => $scannedAt, 'unexpected' => $unexpected]));
 }
 
+/** @return array{at: int, exe: string, auid: string, path: string} */
 function unexpectedSecretRead(int $at, string $exe = '/usr/bin/cat'): array
 {
     return ['at' => $at, 'exe' => $exe, 'auid' => 'forge', 'path' => '/home/forge/relaticle.com/.env'];

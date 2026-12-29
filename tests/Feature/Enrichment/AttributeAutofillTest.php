@@ -1337,6 +1337,7 @@ function autofillOnPage(People $person): Testable
     return livewire(ViewPeople::class, ['record' => $person->id])->callAction(autofillRecordAction());
 }
 
+/** @param  list<People>  $people */
 function autofillSelection(array $people, CustomAttribute $attribute): Testable
 {
     return livewire(ListPeople::class)
