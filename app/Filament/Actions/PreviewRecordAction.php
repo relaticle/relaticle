@@ -16,7 +16,6 @@ use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Js;
 use Livewire\Component;
 
@@ -141,24 +140,22 @@ final class PreviewRecordAction extends ViewAction
      */
     private function windowOnCurrentPage(Builder $query, Model $record, ListRecords $livewire): ?array
     {
-        $perPage = $livewire->getTableRecordsPerPage();
+        $perPage = (int) $livewire->getTableRecordsPerPage();
 
-        return is_numeric($perPage)
-            ? $this->windowWithin($query, $record, ((int) $livewire->getTablePage() - 1) * (int) $perPage, (int) $perPage)
-            : $this->windowWithin($query, $record, 0, null);
+        return $this->windowWithin($query, $record, ((int) $livewire->getTablePage() - 1) * $perPage, $perPage);
     }
 
     /**
-     * Reads one key past each end of the range, so its first and last records have neighbours too.
-     *
      * @param  Builder<Model>  $query
      * @return array{position: int, previousKey: ?string, nextKey: ?string}|null
      */
-    private function windowWithin(Builder $query, Model $record, int $offset, ?int $length): ?array
+    private function windowWithin(Builder $query, Model $record, int $offset, int $length): ?array
     {
+        // One key past each end, so the first and last records of the range have neighbours too.
         $start = max($offset - 1, 0);
         $keys = (clone $query)->toBase()
-            ->when($length !== null, fn (QueryBuilder $keys): QueryBuilder => $keys->offset($start)->limit($offset - $start + $length + 1))
+            ->offset($start)
+            ->limit($offset - $start + $length + 1)
             ->pluck($record->getQualifiedKeyName())
             ->map(fn (mixed $key): string => (string) $key)
             ->all();
@@ -170,7 +167,7 @@ final class PreviewRecordAction extends ViewAction
 
         $position = $start + $index;
 
-        if ($position < $offset || ($length !== null && $position >= $offset + $length)) {
+        if ($position < $offset || $position >= $offset + $length) {
             return null;
         }
 
