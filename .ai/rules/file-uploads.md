@@ -24,7 +24,7 @@ paths:
 Durable user files go through medialibrary with a named collection on the owning
 model (`App\Enums\MediaCollection`). Three exemptions: import CSVs under
 `storage/app/imports` (transient), Jetstream profile photos (framework-owned),
-and outbound email compose/template images on `EmailAttachment::DISK`.
+and outbound email compose/template images on `EmailAttachment::disk()`.
 
 - `media.workspace_id` is a real column. Scope every media query on it, never on a
   `custom_properties` JSON path. There is deliberately no `media.custom_attribute_id`:

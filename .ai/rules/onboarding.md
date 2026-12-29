@@ -6,7 +6,9 @@ paths:
   - 'app/Actions/Onboarding/**'
   - 'app/Livewire/App/Onboarding/**'
   - 'app/Enums/ActivationStep.php'
+  - 'app/Console/Commands/SendSetupNudgeCommand.php'
   - 'tests/Feature/Onboarding/**'
+  - 'tests/Browser/Onboarding/**'
 ---
 
 # Onboarding steps (spatie/laravel-onboard)

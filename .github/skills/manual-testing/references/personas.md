@@ -15,7 +15,7 @@ Each persona maps to a specific bug class. Each charter must justify which perso
 
 ## Default User
 
-**Profile:** Logged-in admin of own team. Normal data volumes. Default browser.
+**Profile:** Logged-in admin of own workspace. Normal data volumes. Default browser.
 
 **Login:** `owner@relaticle.test`, through its button on the login page (`references/surfaces.md`).
 
@@ -29,7 +29,7 @@ Each persona maps to a specific bug class. Each charter must justify which perso
 
 ## First-Time User
 
-**Profile:** Brand-new team, fresh signup. Empty CRM (zero Companies, People, Opportunities, Tasks, Notes). Follows the onboarding flow.
+**Profile:** Brand-new workspace, fresh signup. Empty CRM (zero Companies, People, Opportunities, Tasks, Notes). Follows the onboarding flow.
 
 **Login:** `fresh@relaticle.test` opens the first-run wizard, and `empty@relaticle.test` has a workspace with no records.
 
@@ -104,7 +104,7 @@ Each persona maps to a specific bug class. Each charter must justify which perso
 
 ## Cross-Tenant Spy
 
-**Profile:** Logged in as Team A admin. Aware of Team B's existence. Probes for isolation gaps.
+**Profile:** Logged in as Workspace A admin. Aware of Workspace B's existence. Probes for isolation gaps.
 
 **Setup:** Two workspaces must exist in the dev DB, each with a record. The setup section of `references/multi-tenant-checklist.md` creates the second.
 
