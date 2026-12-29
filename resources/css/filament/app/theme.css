@@ -26,6 +26,7 @@
 
 
 @source '../../../../app/Filament';
+@source '../../../../app/Providers/Filament';
 @source '../../../../resources/views';
 
 /* Chat */
