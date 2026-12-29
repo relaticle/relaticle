@@ -412,8 +412,8 @@ final readonly class MicrosoftCalendarService implements CalendarServiceInterfac
 
         try {
             $decoded = json_decode($pageToken, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new InvalidArgumentException('Invalid Microsoft calendar page token.');
+        } catch (JsonException $e) {
+            throw new InvalidArgumentException('Invalid Microsoft calendar page token.', previous: $e);
         }
 
         throw_unless(is_array($decoded), InvalidArgumentException::class, 'Invalid Microsoft calendar page token.');

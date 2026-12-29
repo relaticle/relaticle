@@ -19,7 +19,6 @@ use App\Models\Workspace;
 use App\Queries\EntityFilters;
 use App\Queries\Onboarding\ArrivedRecordsQuery;
 use App\Services\WorkspaceActivationFacts;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\URL;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\Provider;
@@ -803,8 +802,7 @@ PROMPT;
             ->where('tenant_id', $workspace->getKey())
             ->forEntity(Opportunity::class)
             ->where('code', OpportunityField::STAGE->value)
-            // The relation eager-loads its own parent, which is the row already in hand.
-            ->with(['options' => fn (Relation $query): Relation => $query->without('customAttribute')])
+            ->with('options')
             ->first();
 
         return $this->stageNames = array_values(

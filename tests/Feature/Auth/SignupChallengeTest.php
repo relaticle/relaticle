@@ -553,7 +553,7 @@ it('keeps the previous tor exit list when a refresh fails', function (callable $
     Log::spy();
 
     $this->artisan('tor:update-exit-nodes')->assertSuccessful();
-    $this->artisan('tor:update-exit-nodes')->assertFailed();
+    $this->artisan('tor:update-exit-nodes')->expectsOutputToContain('could not be refreshed')->assertSuccessful();
 
     expect(resolve(TorExitNodes::class)->contains('127.0.0.1'))->toBeTrue();
     Log::shouldHaveReceived('warning')->once();

@@ -172,8 +172,7 @@ final class DeleteCustomAttributeTool implements Tool
     private function displayItem(CustomAttribute $field): array
     {
         $holders = CustomAttributeValue::query()->holdingAValue($field)->count();
-        $options = $field->options()->get()->each->setRelation('customAttribute', $field)
-            ->map(static fn (CustomAttributeOption $option): string => (string) $option->name)->all();
+        $options = $field->options->map(static fn (CustomAttributeOption $option): string => (string) $option->name)->all();
 
         $rows = [
             ['label' => __('Name'), 'value' => (string) $field->name],

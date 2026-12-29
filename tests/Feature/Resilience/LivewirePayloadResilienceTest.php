@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Exceptions\PublicPropertyNotFoundException;
+use Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException;
 use Livewire\Features\SupportLifecycleHooks\DirectlyCallingLifecycleHooksNotAllowedException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
@@ -81,10 +82,10 @@ it('responds 419 instead of 500 to a tampered livewire snapshot', function (): v
         ->assertStatus(419);
 });
 
-function postTamperedLivewireUpdate(TestCase $test, array $updates, array $calls = []): TestResponse
+function postTamperedLivewireUpdate(TestCase $test, array $updates, array $calls = [], string $component = ''): TestResponse
 {
     $page = $test->get(route('filament.sysadmin.auth.login'))->assertOk()->getContent();
-    preg_match('/wire:snapshot="([^"]+)"/', $page, $matches);
+    preg_match('/wire:snapshot="([^"]+'.preg_quote($component, '/').'[^"]+)"/', $page, $matches);
 
     return $test->postJson(route('default-livewire.update'), [
         'components' => [
@@ -134,6 +135,14 @@ it('responds 419 and logs a warning once for a call to a missing method', functi
     Log::shouldHaveReceived('warning')->withArgs(
         fn (string $message, array $context): bool => ($context['exception'] ?? null) === MethodNotFoundException::class,
     )->once();
+});
+
+it('responds 419 and does not report an upload sent to a component without uploads', function (): void {
+    Exceptions::fake();
+
+    postTamperedLivewireUpdate($this, [], [['method' => '_startUpload', 'params' => ['file', [], false], 'metadata' => []]], 'filament.livewire.notifications')->assertStatus(419);
+
+    Exceptions::assertNotReported(MissingFileUploadsTraitException::class);
 });
 
 it('still reports a listed livewire exception raised outside a livewire update', function (): void {
