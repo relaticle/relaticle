@@ -75,7 +75,7 @@ final readonly class RecordOverview
      * @param  class-string<Page>  $pageClass
      * @return array<int, Component>
      */
-    public static function components(Company|People|Opportunity $record, array $nativeEntries, array $highlights, array $tabs, string $pageClass, bool $canUpdate, bool $defer = false): array
+    public static function components(Company|People|Opportunity $record, array $nativeEntries, array $highlights, array $tabs, string $pageClass, bool $canUpdate, bool $defer): array
     {
         $openTasks = self::openTasks($record)['items'];
 
