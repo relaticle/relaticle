@@ -513,10 +513,14 @@ it('swaps the open preview for the next card instead of stacking a second one', 
     $openPreviews = 'document.querySelectorAll(".fi-modal-window.fi-record-preview").length';
     $previewTitle = 'document.querySelector(".fi-modal-window.fi-record-preview .fi-record-preview-title")?.innerText.trim()';
 
-    visitAs($user, "/app/{$workspace->slug}/opportunities/board", 1920, 1080)
-        ->hover("[data-card-id=\"{$first->getKey()}\"]")
-        ->click("[data-card-id=\"{$first->getKey()}\"] .fi-board-card-preview-trigger")
+    $page = visitAs($user, "/app/{$workspace->slug}/opportunities/board", 1920, 1080)
+        ->hover("[data-card-id=\"{$first->getKey()}\"]");
+
+    watchBusyButtons($page, '.fi-board-card-preview-trigger');
+
+    $page->click("[data-card-id=\"{$first->getKey()}\"] .fi-board-card-preview-trigger")
         ->wait(1)
+        ->assertScript(BUSY_BUTTONS, [0])
         ->assertScript($openPreviews, 1)
         ->assertScript($previewTitle, 'Rooftop pilot')
         ->hover("[data-card-id=\"{$second->getKey()}\"]")

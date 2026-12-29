@@ -32,7 +32,7 @@
             size="xs"
             :label="__('filament/record-page.actions.open_preview')"
             :tooltip="__('filament/record-page.actions.open_preview')"
-            x-on:click.prevent.stop="{{ PreviewRecordAction::open(['position' => null], ['table' => true, 'recordKey' => $recordKey]) }}"
+            wire:click.prevent.stop="{{ PreviewRecordAction::open(['position' => null], ['table' => true, 'recordKey' => $recordKey]) }}"
             class="fi-record-preview-trigger"
         />
     @endif
