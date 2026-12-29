@@ -86,7 +86,10 @@ No buttons? The personas are not seeded: run `php artisan db:seed --class=LocalS
 The form itself is identifier-first: `/app/login` shows `id="form.email"` and "Continue", and the
 password field comes on the next step. Use it only to test the form.
 
-**Sysadmin panel.** It has no persona buttons. Sign in through its form with the login in section 3.
+**Sysadmin panel.** It has no persona buttons. Its local login page has one "Developer Login" button,
+which signs in `sysadmin@relaticle.com` with no password step (verified: 2026-12-29). Click it with the
+same `eval`, matching `"Developer Login"`. No such user? Run
+`php artisan db:seed --class=SystemAdministratorSeeder`.
 
 - Never target `input[name="email"]` on the app login page. It matches a hidden input of a
   login-link form, and `fill` against it hung the daemon (verified: 2026-06-12). Filament's own
