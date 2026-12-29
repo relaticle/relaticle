@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\CustomAttributes\TaskField;
 use App\Filament\Resources\CompanyResource;
 use App\Http\Controllers\RecordFormController;
 use App\Http\Controllers\RecordLinkConflictController;
@@ -96,6 +97,17 @@ it('names the field and the entry that is wrong', function (): void {
         ->assertJsonValidationErrors(['account_owner_id']);
 
     expect(Company::query()->count())->toBe(0);
+});
+
+it('keeps status, priority and due date of a task in that order whatever order the workspace gave its attributes', function (): void {
+    foreach ([TaskField::DUE_DATE, TaskField::PRIORITY, TaskField::STATUS] as $position => $field) {
+        CustomAttribute::query()->forEntity(Task::class)->where('code', $field)->firstOrFail()->update(['sort_order' => $position]);
+    }
+
+    $row = ['custom_attributes.status', 'custom_attributes.priority', 'custom_attributes.due_date'];
+    $names = $this->getJson("{$this->url}/forms/task")->assertOk()->json('fields.*.name');
+
+    expect(array_values(array_intersect($names, $row)))->toBe($row);
 });
 
 it('links a new note, task and person to the company it was made from', function (): void {

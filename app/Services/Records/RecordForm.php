@@ -183,7 +183,7 @@ final readonly class RecordForm
         $placed = match ($entity) {
             CrmEntity::Task => [
                 $this->input('title', __('filament/resources/task.fields.title.label'), 255),
-                ...$this->attributeFields($byCode->only([TaskField::STATUS->value, TaskField::PRIORITY->value, TaskField::DUE_DATE->value]), $record, span: 2),
+                ...$this->attributeFields(collect([TaskField::STATUS, TaskField::PRIORITY, TaskField::DUE_DATE])->map(static fn (TaskField $field): ?CustomAttribute => $byCode->get($field->value))->filter(), $record, span: 2),
                 ['name' => 'assignee_ids', 'label' => __('filament/resources/task.fields.assignees.label'), 'type' => 'members', 'multiple' => true, 'span' => 2,
                     'placeholder' => __('filament/resources/task.fields.assignees.placeholder'), 'options' => $this->records->members($workspace, $user)],
                 [...$this->relations($record), 'span' => 4],
