@@ -759,6 +759,7 @@ it('refuses every in-place entry point for a viewer', function (): void {
     $this->actingAs($viewer);
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertDontSeeHtml('fi-record-stage-button')
         ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
         ->assertSet('editingField', null)
         ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), $opportunity->updated_at->toIso8601String())
