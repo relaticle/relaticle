@@ -282,7 +282,7 @@ final readonly class RecordCells
             ? [$this->choice->resolve($record, $attribute)]
             : $this->choices->resolve($record, $attribute), static fn (mixed $label): bool => is_string($label) && $label !== ''));
         $colors = $attribute->settings->enable_option_colors
-            ? $attribute->options->mapWithKeys(static fn ($option): array => [$option->name => $option->settings->color])->filter()->all()
+            ? $attribute->options->mapWithKeys(static fn (CustomAttributeOption $option): array => [$option->name => $option->settings->color])->filter()->all()
             : [];
 
         return [
