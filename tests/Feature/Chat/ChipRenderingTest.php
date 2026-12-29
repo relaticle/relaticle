@@ -161,6 +161,15 @@ it('degrades a null-url citation to its plain name', function (): void {
         ->toContain('Linked to Test Person.');
 });
 
+it('shows a number that stands alone as text and keeps a numbered list', function (string $markdown, string $expected): void {
+    expect((new MarkdownRenderer)->render($markdown))->toBe($expected);
+})->with([
+    'the whole answer' => ['1204.', "<p>1204.</p>\n"],
+    'before a question' => ["21.\n\nWant me to show them?", "<p>21.</p>\n<p>Want me to show them?</p>\n"],
+    'after a sentence' => ["You have this many:\n\n21.\n", "<p>You have this many:</p>\n<p>21.</p>\n"],
+    'a list that starts at 9' => ["9. Call Hannah\n10. Send the quote", "<ol start=\"9\">\n<li>Call Hannah</li>\n<li>Send the quote</li>\n</ol>\n"],
+]);
+
 it('wraps markdown tables in a scrollable region', function (): void {
     $html = (new MarkdownRenderer)->render("| a | b |\n|---|---|\n| 1 | 2 |");
 

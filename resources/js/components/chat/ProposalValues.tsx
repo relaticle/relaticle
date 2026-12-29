@@ -173,7 +173,7 @@ export function LineValues({ line, dock, stepId, index }: { line: ProposedLine; 
                                         className={cn(
                                             'size-5 self-center pointer-coarse:size-8 [&>svg]:size-3',
                                             // Over the field's icon: a button that takes room pushes the pair to the next line, away from the mouse.
-                                            'pointer-fine:sm:absolute pointer-fine:sm:top-1/2 pointer-fine:sm:-translate-y-1/2 pointer-fine:sm:bg-(--surface-block-bg) pointer-fine:sm:group-hover/pair:opacity-100',
+                                            'pointer-fine:sm:absolute pointer-fine:sm:top-1/2 pointer-fine:sm:-translate-y-1/2 pointer-fine:sm:bg-(--surface-elevated-bg) pointer-fine:sm:group-hover/pair:opacity-100',
                                             row.glyph ? 'pointer-fine:sm:start-[0.8125rem]' : 'pointer-fine:sm:end-0',
                                             hoverOnly,
                                         )}

@@ -27,6 +27,7 @@
 
 
 @source '../../../../app/Filament';
+@source '../../../../app/Providers/Filament';
 @source '../../../../resources/views';
 @source '../../../../resources/js/components';
 @source '../../../../resources/js/pages';

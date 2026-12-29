@@ -89,7 +89,7 @@ const addPickerBar = (frames = 10) => {
         return
     }
 
-    if (sheet.querySelector(':scope > .fi-sheet-bar')) {
+    if (sheet.querySelector('.fi-sheet-bar')) {
         return
     }
 

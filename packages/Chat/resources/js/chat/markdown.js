@@ -88,9 +88,11 @@ const applyRecordChips = (html) => {
 // Keep this normalization aligned with MarkdownRenderer.
 // Blank lines isolate block markers before parsing.
 // Null record links fall back to plain text.
+// A number alone in its paragraph is an answer ("1204."), never an empty list item.
 const normalizeChatMarkdown = (text) => text
     .replace(/^[ \t]*(\{\{block:\d+\}\})[ \t]*$/gm, '\n$1\n')
     .replace(/\[([^\]]+)\]\(null\)/g, '$1')
+    .replace(/(^|\n\n)([ \t]*\d+)\.[ \t]*(?=\n\n|\n?$)/g, '$1$2\\.')
 
 // Keep character-identical with MarkdownRenderer::wrapTables().
 const wrapTables = (html) => {
@@ -116,7 +118,7 @@ const MARKDOWN_ALLOWED_TAGS = [
 ]
 
 const MARKDOWN_ALLOWED_ATTR = [
-    'href', 'title', 'align', 'class',
+    'href', 'title', 'align', 'class', 'start',
     'data-record-type', 'tabindex', 'role', 'aria-hidden', 'aria-checked', 'aria-disabled',
     'viewbox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'd',
 ]
