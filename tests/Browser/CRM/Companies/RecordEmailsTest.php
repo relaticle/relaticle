@@ -32,6 +32,7 @@ it('writes a reply under the open email and keeps it as a draft', function (): v
         ->click("{$reader} >> ".byRole('button', 'Use template'))
         ->click("{$reader} >> internal:text=\"Save as template\"")
         ->assertVisible($template)
+        ->assertScript("document.activeElement.closest('.fi-modal') !== null")
         ->keys($template, 'Escape')
         ->assertMissing($template)
         ->assertSeeIn($editor, 'We agree')
@@ -39,5 +40,9 @@ it('writes a reply under the open email and keeps it as a draft', function (): v
         ->assertMissing($reader)
         ->click(tabPanel('Emails', 'internal:text="Data processing terms" >> nth=0'))
         ->assertSeeIn($editor, 'We agree')
+        ->click("{$reader} >> ".byRole('button', 'Use template'))
+        ->assertVisible("{$reader} >> internal:text=\"Save as template\"")
+        ->click("{$reader} >> ".byRole('button', 'Close'))
+        ->assertMissing($reader)
         ->assertNoJavaScriptErrors();
 });

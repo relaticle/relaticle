@@ -56,7 +56,7 @@ export function Reader({ url, id, onClose }: { url: string; id: string; onClose:
             return;
         }
 
-        if (details.event.defaultPrevented || isFilamentOpen()) {
+        if (details.reason !== 'close-press' && (details.event.defaultPrevented || isFilamentOpen())) {
             details.cancel();
             details.allowPropagation();
 
