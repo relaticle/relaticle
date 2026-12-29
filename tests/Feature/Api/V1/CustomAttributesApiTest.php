@@ -45,7 +45,7 @@ it('can list custom attributes with expected structure', function (): void {
         ->assertJsonCount($this->seededCount + 1, 'data');
 
     $field = collect($response->json('data'))
-        ->first(fn ($item) => ($item['attributes']['code'] ?? null) === 'cf_industry');
+        ->first(fn ($item): bool => ($item['attributes']['code'] ?? null) === 'cf_industry');
 
     expect($field)
         ->not->toBeNull()
@@ -75,7 +75,7 @@ it('returns required as false for every custom attribute', function (): void {
     $response->assertOk();
 
     $field = collect($response->json('data'))
-        ->first(fn ($item) => ($item['attributes']['code'] ?? null) === 'cf_notes');
+        ->first(fn ($item): bool => ($item['attributes']['code'] ?? null) === 'cf_notes');
 
     expect($field)->not->toBeNull()
         ->and($field['attributes']['required'])->toBeFalse();
@@ -185,7 +185,7 @@ it('includes options for select fields', function (): void {
     $response->assertOk();
 
     $fieldData = collect($response->json('data'))
-        ->first(fn ($item) => ($item['attributes']['code'] ?? null) === 'cf_status');
+        ->first(fn ($item): bool => ($item['attributes']['code'] ?? null) === 'cf_status');
 
     expect($fieldData)->not->toBeNull()
         ->and($fieldData['attributes']['options'])->toHaveCount(2)

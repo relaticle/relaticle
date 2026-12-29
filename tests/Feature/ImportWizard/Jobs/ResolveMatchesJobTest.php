@@ -61,7 +61,7 @@ function createStoreForMatchResolution(
         'status' => ImportStatus::Reviewing,
         'total_rows' => count($rows),
         'headers' => $headers,
-        'column_mappings' => collect($mappings)->map(fn (ColumnData $m) => $m->toArray())->all(),
+        'column_mappings' => collect($mappings)->map(fn (ColumnData $m): array => $m->toArray())->all(),
     ]);
 
     $store = ImportStore::create($import->id);
@@ -102,7 +102,7 @@ it('resolves all rows as Create when no match field mapped', function (): void {
 
     $rows = $this->store->query()->get();
     expect($rows)->toHaveCount(2)
-        ->and($rows->every(fn ($row) => $row->match_action === RowMatchAction::Create))->toBeTrue();
+        ->and($rows->every(fn ($row): bool => $row->match_action === RowMatchAction::Create))->toBeTrue();
 });
 
 it('resolves Update when email matches existing record', function (): void {

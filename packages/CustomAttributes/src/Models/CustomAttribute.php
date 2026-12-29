@@ -105,7 +105,7 @@ class CustomAttribute extends Model
         /** @var HasMany<CustomAttributeOption, self> */
         return $this->hasMany(CustomAttributes::optionModel())
             ->withoutGlobalScope(TenantScope::class)
-            ->with('customAttribute')
+            ->chaperone('customAttribute')
             ->orderBy('sort_order');
     }
 

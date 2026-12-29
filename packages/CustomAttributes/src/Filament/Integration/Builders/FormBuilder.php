@@ -22,6 +22,10 @@ final class FormBuilder extends BaseBuilder
     {
         $fieldComponentFactory = resolve(FieldComponentFactory::class);
 
-        return $this->getFields()->map(fn (CustomAttribute $customAttribute) => $fieldComponentFactory->create($customAttribute));
+        return $this->getFields()
+            // A form that names its fields shows them in that order. Without only() every key ties, so sort_order stands.
+            ->sortBy(fn (CustomAttribute $customAttribute): int|string|false => array_search($customAttribute->code, $this->only, true))
+            ->values()
+            ->map(fn (CustomAttribute $customAttribute) => $fieldComponentFactory->create($customAttribute));
     }
 }

@@ -27,6 +27,7 @@ function writeRawJsonValue(string $entityId, CustomAttribute $field, array $valu
     );
 }
 
+/** @return list<string> */
 function readRawJsonValue(string $entityId, CustomAttribute $field): array
 {
     return json_decode((string) DB::table('custom_attribute_values')->where('entity_id', $entityId)->where('custom_attribute_id', $field->getKey())->value('json_value'), true);

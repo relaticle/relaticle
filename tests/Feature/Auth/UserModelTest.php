@@ -85,5 +85,5 @@ test('sends notifications in the recipient language', function (): void {
 
     $user->notify(new VerifyEmail);
 
-    Notification::assertSentTo($user, VerifyEmail::class, fn ($notification, $channels, $notifiable, $locale) => $locale === 'de');
+    Notification::assertSentTo($user, VerifyEmail::class, fn ($notification, $channels, $notifiable, $locale): bool => $locale === 'de');
 });

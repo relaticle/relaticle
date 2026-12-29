@@ -41,6 +41,7 @@ function setCustomValue(User $user, object $record, string $entity, string $code
     resolve(CurrentWorkspace::class)->within($workspace, fn () => $record->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($workspace->getKey(), $entity, $code), $value));
 }
 
+/** @param  list<string>  $options */
 function selectFieldOn(User $user, string $entity, string $code, array $options): void
 {
     resolve(CreateCustomAttribute::class)->execute($user, [

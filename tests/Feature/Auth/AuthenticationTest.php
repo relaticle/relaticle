@@ -60,6 +60,7 @@ function buildRealPasskeyAssertion(string $rpId, string $origin, string $challen
     return PasskeyAssertionFixture::build($rpId, $origin, $challenge, $credentialId, $userVerified);
 }
 
+/** @param  array<string, mixed>  $assertion */
 function storePasskeyAssertionFor(User $user, array $assertion): Passkey
 {
     return Passkey::create([

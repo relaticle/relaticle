@@ -45,10 +45,10 @@ afterEach(function (): void {
  */
 function fakeStripeCustomerApi(ArrayObject $calls, bool $fails = false): void
 {
-    ApiRequestor::setHttpClient(new class($calls, $fails) implements ClientInterface
+    ApiRequestor::setHttpClient(new readonly class($calls, $fails) implements ClientInterface
     {
         /** @param  ArrayObject<int, array{url: string, params: array<string, mixed>}>  $calls */
-        public function __construct(private readonly ArrayObject $calls, private readonly bool $fails) {}
+        public function __construct(private ArrayObject $calls, private bool $fails) {}
 
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
         {

@@ -362,7 +362,7 @@ it('allows a foreign asset url origin for scripts, styles, fonts and images', fu
 
 it('allows the bunny font host on the horizon dashboard only', function (): void {
     config()->set('app.csp.mode', 'enforce');
-    Route::middleware('web')->get('/horizon/_test', fn () => '<html></html>');
+    Route::middleware('web')->get('/horizon/_test', fn (): string => '<html></html>');
 
     $horizon = $this->get('/horizon/_test')->headers->get('Content-Security-Policy');
     $login = $this->get('/app/login')->headers->get('Content-Security-Policy');

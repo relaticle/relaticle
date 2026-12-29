@@ -173,7 +173,7 @@ it('reads the workspace custom attributes once across every tool schema of a mul
             ->count();
     });
 
-    expect($customAttributeQueriesPerStep->all())->toBe([3, 0, 0]);
+    expect($customAttributeQueriesPerStep->all())->toBe([2, 0, 0]);
 });
 
 it('describes a custom attribute created after the schema was first read', function (): void {

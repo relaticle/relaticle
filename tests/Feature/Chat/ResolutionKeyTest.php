@@ -18,7 +18,7 @@ it('derives a stable resolution key from the turn id', function (): void {
         turnId: '01TURNAAAAAAAAAAAAAAAAAAAA',
     );
 
-    $resolutionKey = (fn () => $this->resolutionKey())->call($job);
+    $resolutionKey = (fn (): string => $this->resolutionKey())->call($job);
 
     expect($resolutionKey)->toBe('resolve-01TURNAAAAAAAAAAAAAAAAAAAA');
 });

@@ -37,6 +37,7 @@ function lockTestConversation(): array
 }
 
 /**
+ * @param  array<string, mixed>  $conversation
  * @param  array<string, mixed>  $data
  * @param  array<string, mixed>  $display
  */
@@ -57,7 +58,11 @@ function lockTestProposal(array $conversation, string $actionClass, string $enti
     ]);
 }
 
-/** @return list<PendingAction> */
+/**
+ * @param  array<string, mixed>  $conversation
+ * @param  list<string>  $names
+ * @return list<PendingAction>
+ */
 function lockTestCompanies(array $conversation, array $names): array
 {
     return array_map(
