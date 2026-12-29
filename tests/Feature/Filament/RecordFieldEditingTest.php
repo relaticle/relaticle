@@ -1102,3 +1102,15 @@ it('tells a reordered list and a restyled text apart', function (string $type, m
     'the first email is the main one' => ['email', ['a@example.com', 'b@example.com'], ['b@example.com', 'a@example.com']],
     'bold text' => ['rich-editor', '<p>Hi there</p>', '<p>Hi <strong>there</strong></p>'],
 ]);
+
+it('keeps an encrypted value readable and unrefused when another field is saved', function (): void {
+    $secret = dealCode($this, 'secret', 'text', ['encrypted' => true]);
+    dealCode($this, 'region');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['secret' => 'hush', 'region' => 'EMEA']]);
+    $before = seen($opportunity, $secret);
+
+    resolve(UpdateOpportunity::class)->execute($this->user, $opportunity->fresh(), ['custom_attributes' => ['region' => 'APAC']]);
+
+    expect(customValue($opportunity, $secret))->toBe('hush')
+        ->and(seen($opportunity, $secret))->toBe($before);
+});
