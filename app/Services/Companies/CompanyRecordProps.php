@@ -17,6 +17,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Records\RecordActivity;
+use App\Services\Records\RecordForm;
 use App\Services\Records\RecordSummary;
 use App\Support\CanonicalRecordUrl;
 use App\Support\CustomAttributes\PhoneValue;
@@ -52,6 +53,7 @@ final readonly class CompanyRecordProps
         private RecordSummary $summary,
         private CanonicalRecordUrl $urls,
         private EmailPresenter $emails,
+        private RecordForm $form,
     ) {}
 
     /**
@@ -235,9 +237,9 @@ final readonly class CompanyRecordProps
             'bulk_bar' => Words::of('filament/panel.tables.bulk_bar'),
             ...$this->emails->words(),
             'mailbox' => Words::of('filament/pages/email-accounts.not_connected.record'),
-            'composer' => Words::of('filament/emails/composer.actions'),
             'meeting' => Words::of('filament/resources/meeting'),
             'meetings' => Words::of('filament/relation-managers/meetings'),
+            'form' => $this->form->interfaceStrings(),
             'ui' => [...$this->tableProps->interfaceStrings(), ...$this->interfaceStrings()],
         ];
     }

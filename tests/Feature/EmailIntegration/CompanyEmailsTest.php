@@ -241,7 +241,10 @@ it('opens an email from the Inbox only for a member who may read it', function (
     $foreign = Email::factory()->full()->create();
     $frame = Str::before($this->page, '/companies').'/frame';
 
-    $this->getJson("{$frame}/inbox-emails/email/{$email->getKey()}")->assertJsonPath('id', $email->getKey());
+    $this->getJson("{$frame}/inbox-emails/email/{$email->getKey()}")
+        ->assertJsonPath('id', $email->getKey())
+        ->assertJsonPath('strings.composer.download_attachment', __('filament/emails/composer.actions.download_attachment'))
+        ->assertJsonPath('strings.form.search', __('custom-attributes::custom-attributes.option.search_placeholder'));
     $this->getJson("{$frame}/emails/{$email->getKey()}")->assertJsonPath('subject', 'Data processing terms')->assertJsonPath('canShare', true);
     $this->getJson("{$frame}/inbox-emails/email/{$foreign->getKey()}")->assertJsonPath('notice.status', 'warning');
     $this->getJson("{$frame}/emails/{$foreign->getKey()}")->assertNotFound();

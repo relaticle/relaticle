@@ -132,7 +132,7 @@ final readonly class CompaniesController
             'assistant' => config()->string('chat.assistant_name'),
             'icon' => CrmEntity::Company->iconPath(),
             'urls' => ['list' => $this->urls->listPageUrl(CrmEntity::Company, $workspace)],
-            'strings' => fn (): array => [...$this->record->words(), 'form' => $this->form->interfaceStrings()],
+            'strings' => $this->record->words(...),
         ]);
     }
 

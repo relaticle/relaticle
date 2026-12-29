@@ -195,7 +195,11 @@ it('previews a deleted company, hides one of another workspace and leaves the re
     $deleted = Company::factory()->for($this->workspace)->create(['deleted_at' => now()]);
     $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
 
-    $this->getJson("{$this->url}/table/{$deleted->id}/preview?position=0")->assertOk()->assertJsonPath('page.can.restore', true)->assertJsonPath('place', null);
+    $this->getJson("{$this->url}/table/{$deleted->id}/preview?position=0")
+        ->assertOk()
+        ->assertJsonPath('page.can.restore', true)
+        ->assertJsonPath('place', null)
+        ->assertJsonPath('strings.form.search', __('custom-attributes::custom-attributes.option.search_placeholder'));
     $this->getJson("{$this->url}/table/{$foreign->id}/preview?position=0")->assertNotFound();
     $this->getJson("{$this->url}/table/{$deleted->id}/preview")->assertJsonValidationErrorFor('position');
 

@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Http\Controllers;
 
 use App\Data\Notice;
 use App\Models\User;
+use App\Services\Records\RecordForm;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ use Relaticle\EmailIntegration\Services\EmailPresenter;
  */
 final readonly class InboxEmailController
 {
-    public function __construct(private EmailPresenter $presenter) {}
+    public function __construct(private EmailPresenter $presenter, private RecordForm $form) {}
 
     public function show(#[RouteParameter('about')] string $about, #[RouteParameter('id')] string $id, #[CurrentUser] User $user): JsonResponse
     {
@@ -85,7 +86,7 @@ final readonly class InboxEmailController
      */
     private function opened(Email $email, array $more = []): array
     {
-        return ['id' => $email->id, ...$more, 'strings' => $this->presenter->words()];
+        return ['id' => $email->id, ...$more, 'strings' => [...$this->presenter->words(), 'form' => $this->form->interfaceStrings()]];
     }
 
     /**

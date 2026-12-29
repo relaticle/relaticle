@@ -73,6 +73,7 @@ final readonly class EmailPresenter
             'emails' => Words::of('filament/pages/email-inbox'),
             'record_emails' => Words::of('filament/pages/record-emails'),
             'access_requests' => Words::of('filament/pages/email-access-requests.actions'),
+            'composer' => Words::of('filament/emails/composer.actions'),
             'load_failed' => Words::of('filament/panel.tables.load_failed'),
         ];
     }
