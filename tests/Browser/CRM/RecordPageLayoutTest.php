@@ -46,6 +46,9 @@ it('sets the details rail beside the work pane on desktop and moves it into a sh
 
     $page->click('.fi-phone-details-link')
         ->assertVisible('.fi-record-details-sheet[data-open]')
+        ->click('.fi-record-details-sheet .fi-sheet-title')
+        ->wait(0.5)
+        ->assertCount('.fi-record-details-sheet .fi-sheet-bar', 1)
         ->keys('.fi-record-details-sheet .fi-sheet-bar button', 'Escape')
         ->assertMissing('.fi-record-details-sheet')
         ->assertScript("document.activeElement.matches('.fi-phone-details-link')", true)
