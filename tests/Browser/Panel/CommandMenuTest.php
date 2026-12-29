@@ -263,6 +263,20 @@ it('leaves slash, t and n alone while typing and while a dialog is open', functi
         ->assertCount('.fi-modal-open', 1);
 });
 
+it('leaves slash, t and n alone while a menu is open', function (): void {
+    $page = openCompaniesPage()
+        ->click('.fi-topbar .fi-user-menu-trigger')
+        ->assertVisible('.fi-topbar .fi-user-menu .fi-dropdown-panel');
+
+    foreach (['/', 't', 'n'] as $key) {
+        $page->keys('.fi-body', $key);
+    }
+
+    $page->wait(0.3)
+        ->assertMissing(COMMAND_INPUT)
+        ->assertCount('.fi-modal-open', 0);
+});
+
 it('returns focus to where it was on escape', function (): void {
     $page = openCompaniesPage();
     $page->script('document.querySelector(".fi-sidebar-item-btn").focus()');

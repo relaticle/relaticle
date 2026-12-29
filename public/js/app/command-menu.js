@@ -751,6 +751,7 @@
 
                 return (
                     this.isDialogOpen(target) ||
+                    [...document.querySelectorAll('.fi-dropdown-panel, [role=menu]')].some((menu) => menu.getClientRects().length > 0) ||
                     Boolean(target?.isContentEditable) ||
                     Boolean(target?.closest?.('input, textarea, select, [role=dialog], [role=menu], [role=listbox]')) ||
                     Boolean(sidePanel && getComputedStyle(sidePanel).display !== 'none')
