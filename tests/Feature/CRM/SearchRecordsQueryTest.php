@@ -92,6 +92,13 @@ it('keeps the record changed last when the limit cuts the list', function (): vo
     expect(resolve(SearchRecordsQuery::class)->get($this->user, 'nova', [CrmEntity::Company], 1)->pluck('name')->all())->toBe(['Nova Works']);
 });
 
+it('keeps an older exact match when the limit cuts the list', function (): void {
+    Company::factory()->for($this->workspace)->create(['name' => 'Nova', 'updated_at' => now()->subYear()]);
+    Company::factory()->for($this->workspace)->create(['name' => 'Casa Nova', 'updated_at' => now()]);
+
+    expect(resolve(SearchRecordsQuery::class)->get($this->user, 'nova', [CrmEntity::Company], 1)->pluck('name')->all())->toBe(['Nova']);
+});
+
 it('lists an untitled record by its change date when there is no text', function (): void {
     Note::factory()->for($this->workspace)->create(['title' => '', 'updated_at' => now()->subWeek()]);
     Note::factory()->for($this->workspace)->create(['title' => 'Site visit', 'updated_at' => now()]);
