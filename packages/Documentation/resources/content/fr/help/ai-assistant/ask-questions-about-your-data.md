@@ -4,19 +4,21 @@ description: Posez vos questions à Rela avec vos propres mots sur vos entrepris
 order: 1
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: f6e58a8a59a7
+source: 55d70edaf943
 ---
 
 Rela, l'assistant IA intégré, répond en langage courant aux questions sur vos entreprises, personnes, opportunités, tâches et notes, et met un lien vers chaque enregistrement qu'il cite. Écrivez dans **Posez votre question...** sur l'accueil ou cliquez sur **Demander à Rela** en haut, avec jusqu'à 5 000 caractères et un fichier de {{ fact:chat.max_attachment_size }} maximum par message.
 
 ::::steps
 1. Ouvrez **Accueil** et écrivez dans **Posez votre question...**, ou cliquez sur **Demander à Rela** dans la barre du haut pour ouvrir le chat par-dessus la page où vous êtes.
-2. Tapez **@** pour mentionner un enregistrement. Les entreprises, personnes, opportunités, tâches et notes apparaissent pendant la saisie, et Rela lit celui que vous choisissez.
+2. Posez votre question avec vos propres mots, par exemple quelles opportunités se concluent ce mois-ci.
 3. Pour partager un fichier, cliquez sur **Joindre un fichier CSV, TXT ou MD**.
 4. Envoyez le message. Rela répond dans le chat et met un lien vers chaque enregistrement mentionné.
 ::::
 
 ![La zone de message sur Accueil avec une question sur les opportunités qui se concluent ce mois-ci, prête à envoyer, au-dessus du bouton de pièce jointe, du sélecteur de modèle sur Auto et du bouton d'envoi](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
+
+Tapez **@** pour mentionner un enregistrement. Les entreprises, personnes, opportunités, tâches et notes apparaissent pendant la saisie, et Rela lit celui que vous choisissez.
 
 ## Ce à quoi Rela peut répondre
 

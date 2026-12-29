@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth\Concerns;
 
 use App\Enums\SocialiteProvider;
+use GuzzleHttp\Exception\ClientException;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
@@ -15,6 +17,9 @@ use Throwable;
 
 trait ResolvesSocialiteUsers
 {
+    // Entra's codes for a sign-in code that is malformed, invalid, expired or already used.
+    private const array ENTRA_BAD_CODE_ERRORS = [9002313, 70000, 70008, 54005];
+
     /**
      * @throws InvalidStateException
      * @throws Throwable
@@ -28,7 +33,21 @@ trait ResolvesSocialiteUsers
             $driver->redirectUrl($redirectUrl);
         }
 
-        $user = $driver->user();
+        try {
+            $user = $driver->user();
+        } catch (ClientException $e) {
+            $answer = json_decode((string) $e->getResponse()->getBody(), true);
+            // Entra also answers invalid_grant for a missing permission or a company policy, and only error_codes tells them apart.
+            $otherFaults = array_diff((array) data_get($answer, 'error_codes'), self::ENTRA_BAD_CODE_ERRORS);
+
+            if (data_get($answer, 'error') === 'invalid_grant' && $otherFaults === []) {
+                Log::warning('A provider refused a sign-in code', ['provider' => $provider, 'message' => $e->getMessage()]);
+
+                throw new InvalidStateException(message: $e->getMessage(), code: $e->getCode(), previous: $e);
+            }
+
+            throw $e;
+        }
 
         if ($driver instanceof MicrosoftProvider && $user instanceof AbstractUser) {
             $user->setRaw([...$user->getRaw(), 'tid' => $driver->getClaims()?->tid]);

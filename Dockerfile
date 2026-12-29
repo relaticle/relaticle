@@ -3,7 +3,7 @@
 ###########################################
 # Stage 1: Composer dependencies
 ###########################################
-FROM composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 AS composer
+FROM composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer
 
 WORKDIR /app
 
@@ -43,7 +43,7 @@ RUN --mount=type=bind,from=composer,source=/app/vendor,target=/app/vendor \
 ###########################################
 # Stage 3: Production image
 ###########################################
-FROM serversideup/php:8.5.14-fpm-nginx@sha256:40790b59ba64446e7f33ed033aa52c0b80af41f003055ef03a5662ea76fb5536 AS production
+FROM serversideup/php:8.5.14-fpm-nginx@sha256:85225926ccd87cb4339160c9f1e8a6c03e6ad1d7bf008a885e27f19e646f7e32 AS production
 
 LABEL org.opencontainers.image.title="Relaticle CRM"
 LABEL org.opencontainers.image.description="Modern, open-source CRM platform"

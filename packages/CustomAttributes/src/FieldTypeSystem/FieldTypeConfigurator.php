@@ -100,7 +100,7 @@ final class FieldTypeConfigurator
         $instance = new self;
 
         foreach ($properties as $property => $value) {
-            $instance->$property = $value;
+            $instance->{$property} = $value;
         }
 
         return $instance;

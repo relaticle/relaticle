@@ -49,7 +49,7 @@ abstract class BaseBuilder
 
         throw_unless($model instanceof Model, InvalidArgumentException::class, 'Model must be an Eloquent Model.');
 
-        if (! $this instanceof TableBuilder) {
+        if ($model->exists && ! $this instanceof TableBuilder) {
             $model->loadMissing('customAttributeValues.customAttribute.options');
         }
 

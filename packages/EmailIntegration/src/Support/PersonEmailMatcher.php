@@ -36,11 +36,11 @@ final readonly class PersonEmailMatcher
 
     public function emailField(string $workspaceId): ?BaseCustomAttribute
     {
-        return CustomAttribute::query()
+        return once(fn (): ?BaseCustomAttribute => CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('code', 'emails')
             ->where('entity_type', 'people')
             ->where('tenant_id', $workspaceId)
-            ->first();
+            ->first());
     }
 }
