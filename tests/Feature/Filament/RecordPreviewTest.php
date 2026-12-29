@@ -169,26 +169,14 @@ it('places a company on a later page of the list and links its neighbours', func
         ->toContain($companies[11]->getKey());
 });
 
-it('opens the preview before its activity and related records load', function (): void {
+it('opens the preview with its related records already loaded', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff notes']));
 
     livewire(ListCompanies::class)
         ->mountAction(TestAction::make('preview')->table($company))
-        ->assertMountedActionModalSee(__('filament/record-page.overview.highlights'))
-        ->assertMountedActionModalSeeHtml('fi-record-skeleton')
-        ->assertMountedActionModalDontSee('Kickoff notes');
-});
-
-it('shows the related records at once when a member returns to the overview tab', function (): void {
-    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff notes']));
-
-    livewire(ViewCompany::class, ['record' => $company->getKey(), 'isEmbedded' => true])
-        ->set('activeRelationManager', '0')
-        ->set('activeRelationManager', null)
-        ->assertSee('Kickoff notes')
-        ->assertDontSeeHtml('fi-record-skeleton');
+        ->assertMountedActionModalSee('Kickoff notes')
+        ->assertMountedActionModalDontSeeHtml('fi-record-skeleton');
 });
 
 it('offers the preview in the row menu for keyboard and touch users', function (string $model, string $list): void {

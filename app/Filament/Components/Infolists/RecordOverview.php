@@ -42,6 +42,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
+use Livewire\Livewire as LivewireManager;
 use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
 
 /**
@@ -75,7 +76,7 @@ final readonly class RecordOverview
      * @param  class-string<Page>  $pageClass
      * @return array<int, Component>
      */
-    public static function components(Company|People|Opportunity $record, array $nativeEntries, array $highlights, array $tabs, string $pageClass, bool $canUpdate, bool $defer): array
+    public static function components(Company|People|Opportunity $record, array $nativeEntries, array $highlights, array $tabs, string $pageClass, bool $canUpdate): array
     {
         $openTasks = self::openTasks($record)['items'];
 
@@ -83,8 +84,8 @@ final readonly class RecordOverview
             Group::make([
                 self::phoneNextTask($openTasks->first()),
                 RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, $openTasks), $canUpdate),
-                self::activity($tabs['activity']['key'] ?? null, $defer),
-                Livewire::make(RelatedPreview::class, ['lazy' => $defer ? 'on-load' : false, 'tabs' => $tabs, 'pageClass' => $pageClass])
+                self::activity($tabs['activity']['key'] ?? null),
+                Livewire::make(RelatedPreview::class, [...self::deferOnPageLoad(), 'tabs' => $tabs, 'pageClass' => $pageClass])
                     ->key('relatedPreview'),
             ])
                 ->model($record)
@@ -140,6 +141,14 @@ final readonly class RecordOverview
             ],
             ['notes', 'tasks', ...(isset($tabs['emails']) ? ['emails'] : []), ...($listsOpportunities ? ['opportunities'] : [])],
         );
+    }
+
+    /**
+     * @return array{lazy: bool}
+     */
+    private static function deferOnPageLoad(): array
+    {
+        return ['lazy' => ! LivewireManager::isLivewireRequest()];
     }
 
     /**
@@ -239,7 +248,7 @@ final readonly class RecordOverview
             ]);
     }
 
-    private static function activity(?string $tabKey, bool $defer): Section
+    private static function activity(?string $tabKey): Section
     {
         return Section::make(__('filament/record-page.overview.activity'))
             ->contained(false)
@@ -251,7 +260,7 @@ final readonly class RecordOverview
                     ->alpineClickHandler(self::selectTab($tabKey)),
             ]))
             ->schema([
-                Livewire::make(ActivityPreview::class, ['lazy' => $defer ? 'on-load' : false])->key('activityPreview'),
+                Livewire::make(ActivityPreview::class, self::deferOnPageLoad())->key('activityPreview'),
             ])
             ->extraAttributes(['class' => 'fi-record-overview-section']);
     }

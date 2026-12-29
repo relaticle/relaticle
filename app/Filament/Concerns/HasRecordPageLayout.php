@@ -72,11 +72,8 @@ trait HasRecordPageLayout
     #[Locked]
     public bool $isEmbedded = false;
 
-    private bool $isMounting = false;
-
     public function mount(int|string $record, bool $isEmbedded = false): void
     {
-        $this->isMounting = true;
         $this->isEmbedded = $isEmbedded;
 
         parent::mount($record);
@@ -225,7 +222,6 @@ trait HasRecordPageLayout
                 $this->overviewTabs(),
                 static::class,
                 Gate::allows('update', $this->crmRecord()),
-                defer: $this->isMounting,
             ));
     }
 
