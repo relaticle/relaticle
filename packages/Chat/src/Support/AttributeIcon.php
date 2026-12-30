@@ -31,6 +31,8 @@ final readonly class AttributeIcon
         'Send at' => 'lucide-clock',
         'Scheduled for' => 'lucide-clock',
         'In reply to' => 'lucide-reply',
+        'Quoted email' => 'lucide-quote',
+        'Attachments' => 'lucide-paperclip',
         'Role' => 'lucide-shield',
         'Record type' => 'lucide-shapes',
         'Type' => 'lucide-blocks',

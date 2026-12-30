@@ -22,11 +22,11 @@ final readonly class SendAssistantEmailDraft
         private QueuedSendNotifier $notifier,
     ) {}
 
-    /** @param  array{draft_id: string, scheduled_for?: ?string}  $data */
+    /** @param  array{draft_id: string, draft_version?: string, scheduled_for?: ?string}  $data */
     public function execute(User $user, array $data): Email
     {
         $email = DB::transaction(function () use ($user, $data): Email {
-            $payload = $this->prepareSend->execute($user, $data['draft_id'], EmailCreationSource::CHAT, $data['scheduled_for'] ?? null);
+            $payload = $this->prepareSend->execute($user, $data['draft_id'], EmailCreationSource::CHAT, $data['scheduled_for'] ?? null, $data['draft_version'] ?? '');
 
             try {
                 $email = $this->sendEmail->execute($user, [

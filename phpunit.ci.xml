@@ -61,6 +61,7 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="ANTHROPIC_API_KEY" value="fake-anthropic-key"/>
         <env name="OPENAI_API_KEY" value="fake-openai-key"/>
+        <server name="OPENROUTER_API_KEY" value=""/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="REDIS_MAX_RETRIES" value="0"/>
