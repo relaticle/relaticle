@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
-use App\Enums\RecordPage;
+use App\Attributes\ActiveWorkspace;
+use App\Domain\Records\Queries\RecordsQuery;
+use App\Domain\Records\Support\RecordTable;
 use App\Models\User;
-use App\Services\Records\RecordTable;
+use App\Models\Workspace;
 use App\Support\PageLinks;
+use App\Web\Records\Enums\RecordPage;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
@@ -22,12 +25,12 @@ use Relaticle\EmailIntegration\Services\MeetingPresenter;
 final readonly class RecordMeetingController
 {
     public function __construct(
-        private RecordTable $table,
+        private RecordsQuery $query,
         private RecordMeetingsQuery $meetings,
         private MeetingPresenter $presenter,
     ) {}
 
-    public function index(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, EmailVisibilityService $visibility): JsonResponse
+    public function index(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, EmailVisibilityService $visibility): JsonResponse
     {
         $request->validate([
             'search' => ['nullable', 'string', 'max:1000'],
@@ -35,7 +38,7 @@ final readonly class RecordMeetingController
             'sort' => ['nullable', Rule::in(['starts_at:asc', 'starts_at:desc'])],
         ]);
 
-        $found = $this->table->record($records, $record);
+        $found = $this->query->find($workspace, $records->entity(), $record);
         Gate::authorize('view', $found);
         Gate::authorize('viewAny', Meeting::class);
 
@@ -53,12 +56,12 @@ final readonly class RecordMeetingController
         ]);
     }
 
-    public function show(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user): JsonResponse
+    public function show(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace): JsonResponse
     {
-        $found = $this->meetings->for($user, $this->table->record($records, $record))->findOrFail($meeting);
+        $found = $this->meetings->for($user, $this->query->find($workspace, $records->entity(), $record))->findOrFail($meeting);
         Gate::authorize('view', $found);
         Gate::authorize('viewAny', Meeting::class);
 
-        return response()->json($this->presenter->detail($user, $this->table->workspace(), $found));
+        return response()->json($this->presenter->detail($user, $workspace, $found));
     }
 }

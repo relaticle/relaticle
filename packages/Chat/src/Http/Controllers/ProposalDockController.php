@@ -8,11 +8,11 @@ use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Relaticle\Chat\Enums\ProposalDockAct as Act;
+use Relaticle\Chat\Http\Presenters\ProposalFieldForm;
 use Relaticle\Chat\Http\Requests\ProposalDockRequest;
 use Relaticle\Chat\Services\ProposalDock;
 use Relaticle\Chat\Services\ProposalDockDecisions;
 use Relaticle\Chat\Services\ProposalDockView;
-use Relaticle\Chat\Services\ProposalFieldForm;
 
 final readonly class ProposalDockController
 {

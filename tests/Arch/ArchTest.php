@@ -29,6 +29,17 @@ use Relaticle\EmailIntegration\Filament\RelationManagers\BaseMeetingsRelationMan
 use Spatie\QueryBuilder\Filters\Filter;
 use Spatie\QueryBuilder\Sorts\Sort;
 
+$domainQueryLayers = [];
+$webRequestLayers = [];
+
+foreach (glob(dirname(__DIR__, 2).'/app/Domain/*/Queries', GLOB_ONLYDIR) ?: [] as $queryFolder) {
+    $domainQueryLayers[] = 'App\Domain\\'.basename(dirname($queryFolder)).'\Queries';
+}
+
+foreach (glob(dirname(__DIR__, 2).'/app/Web/*/Requests', GLOB_ONLYDIR) ?: [] as $requestFolder) {
+    $webRequestLayers[] = 'App\Web\\'.basename(dirname($requestFolder)).'\Requests';
+}
+
 arch()->preset()->php();
 
 // The strict preset is deliberately NOT enabled (evaluated 2026-06-12): its
@@ -54,6 +65,9 @@ arch()->preset()
         'App\ActivityLog',
         'App\Models\ActivityLog\Scopes\WorkspaceScope',
         'App\Notifications\Channels\\',
+        // One folder per business area. BeyondCrudTest holds their own rules.
+        'App\Domain',
+        'App\Web',
         // Chat tools intentionally reuse App\Http\Resources (consistent
         // LLM-facing payloads); the preset forbids resources outside Http.
         'Relaticle\Chat',
@@ -129,6 +143,7 @@ arch('avoid mutation')
         'App\Http\Controllers\Chat',
         'App\Http\Controllers\Mcp',
         'App\Http\Requests',
+        ...$webRequestLayers,
         'App\Http\Resources',
         'App\Jobs',
         'App\Listeners',
@@ -201,6 +216,7 @@ arch('avoid inheritance')
         'App\Filament',
         'App\Http\Controllers\Mcp',
         'App\Http\Requests',
+        ...$webRequestLayers,
         'App\Http\Resources',
         'App\Jobs',
         'App\Data',
@@ -432,7 +448,7 @@ foreach ($packageQueryLayers as $packageQueryLayer) {
         ->toUse(["{$transportRoot}\Http", "{$transportRoot}\Livewire", "{$transportRoot}\Filament", "{$transportRoot}\Tools", "{$transportRoot}\Jobs"]);
 }
 
-foreach (['App\Queries', ...$packageQueryLayers] as $queryRoot) {
+foreach (['App\Queries', ...$domainQueryLayers, ...$packageQueryLayers] as $queryRoot) {
     arch("{$queryRoot} takes the acting user and reads no ambient user, request or workspace")
         ->expect($queryRoot)
         ->not
@@ -452,7 +468,7 @@ foreach (['App', ...$packageRoots] as $codeRoot) {
         ->expect($codeRoot)
         ->not
         ->toUse('Spatie\QueryBuilder\QueryBuilder')
-        ->ignoring(['App\Queries', ...$packageQueryLayers]);
+        ->ignoring(['App\Queries', ...$domainQueryLayers, ...$packageQueryLayers]);
 }
 
 arch('CRM API write requests share the custom attribute contract')

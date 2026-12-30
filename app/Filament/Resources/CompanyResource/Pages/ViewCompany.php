@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Resources\CompanyResource\Pages;
 
 use App\Enums\CustomAttributes\CompanyField;
-use App\Enums\RecordPage;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
+use App\Web\Records\Enums\RecordPage;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;

@@ -7,6 +7,7 @@ namespace App\PHPStan\Rules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\MethodCall;
@@ -22,7 +23,7 @@ use PHPStan\Type\ObjectType;
 
 /**
  * Enforces the project's core write-path convention: all create/update/delete
- * operations go through action classes in app/Actions. Flags Eloquent write
+ * operations go through action classes in app/Actions or app/Domain/<Area>/Actions. Flags Eloquent write
  * calls (on models, eloquent builders, and relations) made from UI and
  * transport surfaces (controllers, MCP tools, Livewire components, Filament
  * resources, chat tools) where business logic must not live.
@@ -37,6 +38,7 @@ final readonly class EloquentWriteOutsideActionRule implements Rule
     /**
      * @param  list<string>  $guardedNamespaces  namespaces where Eloquent writes are forbidden
      * @param  list<string>  $writeMethods
+     * @param  list<string>  $writingNamespaces  patterns inside a guarded namespace that may write
      */
     public function __construct(
         private ReflectionProvider $reflectionProvider,
@@ -49,6 +51,7 @@ final readonly class EloquentWriteOutsideActionRule implements Rule
             'insert', 'upsert',
             'attach', 'detach', 'sync', 'syncWithoutDetaching', 'toggle',
         ],
+        private array $writingNamespaces = [],
     ) {}
 
     public function getNodeType(): string
@@ -143,7 +146,7 @@ final readonly class EloquentWriteOutsideActionRule implements Rule
     {
         $namespace = $scope->getNamespace();
 
-        if ($namespace === null) {
+        if ($namespace === null || Str::is($this->writingNamespaces, $namespace)) {
             return false;
         }
 

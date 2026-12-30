@@ -8,7 +8,7 @@ use App\Filament\Components\Infolists\RecordOverview;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
-use App\Services\Records\RecordSummary;
+use App\Web\Records\Presenters\RecordSummary;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;

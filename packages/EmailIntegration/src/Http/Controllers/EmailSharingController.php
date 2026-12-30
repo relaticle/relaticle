@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
-use App\Enums\RecordPage;
+use App\Attributes\ActiveWorkspace;
 use App\Models\User;
-use App\Support\IconPath;
+use App\Models\Workspace;
+use App\Web\Records\Enums\RecordPage;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
@@ -16,38 +17,26 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Relaticle\EmailIntegration\Actions\UpdateEmailSharingAction;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Http\ViewModels\EmailSharingViewModel;
 use Relaticle\EmailIntegration\Models\Email;
-use Relaticle\EmailIntegration\Services\EmailFinder;
+use Relaticle\EmailIntegration\Queries\OpenedEmailQuery;
 use Relaticle\EmailIntegration\Services\EmailSharingService;
 
 final readonly class EmailSharingController
 {
     public function __construct(
-        private EmailFinder $emails,
+        private OpenedEmailQuery $emails,
         private EmailSharingService $sharing,
     ) {}
 
-    public function edit(#[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user): JsonResponse
+    public function edit(#[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace): JsonResponse
     {
-        $found = $this->email($user, $records, $record, $email);
-        $teammates = $this->sharing->teammates($user);
-
-        return response()->json([
-            'tier' => $found->privacy_tier,
-            'shares' => $this->sharing->rows($found),
-            'tiers' => array_map(static fn (EmailPrivacyTier $tier): array => [
-                'value' => $tier,
-                'label' => $tier->getLabel(),
-                'description' => $tier->getDescription(),
-                'icon' => IconPath::for($tier->getIcon()),
-            ], EmailPrivacyTier::cases()),
-            'teammates' => array_map(static fn (string $id, string $name): array => ['id' => $id, 'label' => $name], array_keys($teammates), $teammates),
-        ]);
+        return response()->json(new EmailSharingViewModel($user, $this->email($user, $workspace, $records, $record, $email), $this->sharing));
     }
 
-    public function update(Request $request, #[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, UpdateEmailSharingAction $share): JsonResponse
+    public function update(Request $request, #[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, UpdateEmailSharingAction $share): JsonResponse
     {
-        $found = $this->email($user, $records, $record, $email);
+        $found = $this->email($user, $workspace, $records, $record, $email);
 
         /** @var array{tier: string, shares?: list<array{tier: string, shared_with: list<string>}>} $values */
         $values = $request->validate([
@@ -66,9 +55,9 @@ final readonly class EmailSharingController
         return response()->json(['status' => 'success', 'title' => __('filament/pages/record-emails.notifications.sharing_saved.title')]);
     }
 
-    private function email(User $user, ?RecordPage $records, ?string $record, string $id): Email
+    private function email(User $user, Workspace $workspace, ?RecordPage $records, ?string $record, string $id): Email
     {
-        $email = $this->emails->find($user, $records, $record, $id);
+        $email = $this->emails->find($user, $workspace, $records?->entity(), $record, $id);
         Gate::authorize('share', $email);
 
         return $email;

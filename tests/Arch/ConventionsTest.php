@@ -80,30 +80,10 @@ function actionDirectories(): array
 
     return [
         $root.'/app/Actions',
+        ...glob($root.'/app/Domain/*/Actions', GLOB_ONLYDIR) ?: [],
         ...glob($root.'/packages/*/src/Actions', GLOB_ONLYDIR) ?: [],
         ...glob($root.'/packages/Cloud/src/*/Actions', GLOB_ONLYDIR) ?: [],
     ];
-}
-
-/**
- * @param  list<string>  $directories
- * @return list<string>
- */
-function phpFilesUnder(array $directories): array
-{
-    $root = dirname(__DIR__, 2).'/';
-    $files = [];
-
-    foreach ($directories as $directory) {
-        /** @var SplFileInfo $file */
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
-            if ($file->getExtension() === 'php') {
-                $files[] = str_replace($root, '', $file->getPathname());
-            }
-        }
-    }
-
-    return $files;
 }
 
 /**
@@ -1444,6 +1424,7 @@ it('names a class in a domain folder of Queries with the Query suffix', function
     $offenders = array_filter(
         phpFilesUnder([
             ...$domainFolders,
+            ...glob($root.'/app/Domain/*/Queries', GLOB_ONLYDIR) ?: [],
             ...glob($root.'/packages/*/src/Queries', GLOB_ONLYDIR) ?: [],
             ...glob($root.'/packages/*/src/*/Queries', GLOB_ONLYDIR) ?: [],
         ]),
@@ -1474,6 +1455,8 @@ it('guards every Queries folder against writes in phpstan.neon', function (): vo
 
     $namespaces = [
         'App\\Queries',
+        'App\\Domain',
+        'App\\Web',
         ...array_map(
             static fn (string $folder): string => 'Relaticle\\'.str_replace('/', '\\', str_replace('/src/', '/', substr($folder, strlen($root.'/packages/')))),
             [

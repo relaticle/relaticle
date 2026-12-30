@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\Billing;
-use App\Data\BillingNotice;
 use App\Data\SubscriptionEnding;
-use App\Data\UpgradeOffer;
+use App\Domain\Billing\Data\BillingNotice;
+use App\Domain\Billing\Data\UpgradeOffer;
 use App\Models\User;
 use App\Models\Workspace;
 

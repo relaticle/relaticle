@@ -65,7 +65,7 @@
         <form x-show="!hasPendingProposal" x-on:submit.prevent="sendMessage()">
             <div
                 x-data="chatEditor({
-                    ...@js(app(\Relaticle\Chat\Services\ChatClient::class)->editor()),
+                    ...@js(app(\Relaticle\Chat\Http\Presenters\ChatClient::class)->editor()),
                     onSubmit: () => $root.dispatchEvent(new CustomEvent('chat:editor-submit', { bubbles: true, detail: { context: @js($context ?? 'conversation') } })),
                     onChange: ({ document, text }) => {
                         $root.dispatchEvent(new CustomEvent('chat:editor-change', { bubbles: true, detail: { document, text, context: @js($context ?? 'conversation') } }));

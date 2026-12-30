@@ -14,7 +14,7 @@ use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
-use App\Services\Records\RecordSummary;
+use App\Web\Records\Presenters\RecordSummary;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\Entry;
 use Filament\Infolists\Components\TextEntry;

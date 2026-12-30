@@ -8,7 +8,7 @@ use App\Filament\Components\Infolists\RecordOverview;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
-use App\Services\Records\RecordSummary;
+use App\Web\Records\Presenters\RecordSummary;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Contracts\View\View;

@@ -6,9 +6,9 @@ namespace Relaticle\Cloud\Billing;
 
 use App\Contracts\Billing;
 use App\Contracts\Entitlements;
-use App\Data\BillingNotice;
 use App\Data\SubscriptionEnding;
-use App\Data\UpgradeOffer;
+use App\Domain\Billing\Data\BillingNotice;
+use App\Domain\Billing\Data\UpgradeOffer;
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
 use App\Features\Billing as BillingFeature;

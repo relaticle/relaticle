@@ -6,13 +6,13 @@ namespace App\Filament\Pages\Concerns;
 
 use App\Actions\Jetstream\InviteWorkspaceMember;
 use App\Actions\Onboarding\MoveWorkspaceSetup;
+use App\Domain\Workspaces\Support\InvitationPace;
 use App\Enums\WorkspaceRole;
 use App\Enums\WorkspaceSetupStep;
 use App\Exceptions\WorkspaceInvitationRateLimitedException;
 use App\Livewire\App\Workspaces\Concerns\SendsWorkspaceInvitations;
 use App\Models\WorkspaceInvitation;
 use App\Support\EmailAddress;
-use App\Support\Workspaces\InvitationPace;
 use App\Support\Workspaces\RoleOptions;
 use Closure;
 use Filament\Forms\Components\Select;

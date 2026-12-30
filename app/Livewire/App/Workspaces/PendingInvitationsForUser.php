@@ -6,9 +6,9 @@ namespace App\Livewire\App\Workspaces;
 
 use App\Actions\Jetstream\AcceptWorkspaceInvitation;
 use App\Actions\Jetstream\DeclineWorkspaceInvitation;
+use App\Domain\Workspaces\Queries\PendingInvitationsQuery;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\WorkspaceInvitation;
-use App\Queries\Workspaces\PendingInvitationsQuery;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;

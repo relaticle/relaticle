@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\RecordPageController;
 use App\Models\TablePreference;
+use App\Web\Records\Controllers\RecordPageController;
 
 mutates(RecordPageController::class);
 

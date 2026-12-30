@@ -17,7 +17,8 @@ abstract class EloquentWriteOutsideActionRuleTest extends RuleTestCase
     {
         return new EloquentWriteOutsideActionRule(
             reflectionProvider: $this->createReflectionProvider(),
-            guardedNamespaces: ['App\Http\Controllers', 'App\Livewire'],
+            guardedNamespaces: ['App\Http\Controllers', 'App\Livewire', 'App\Domain'],
+            writingNamespaces: ['App\Domain\*\Actions'],
         );
     }
 }
@@ -38,4 +39,11 @@ it('flags eloquent writes in guarded namespaces', function (): void {
 
 it('allows writes outside guarded namespaces and reads inside', function (): void {
     $this->analyse([__DIR__.'/data/eloquent-write-allowed.php'], []);
+});
+
+it('lets the domain write in its actions only', function (): void {
+    $this->analyse([__DIR__.'/data/eloquent-write-in-domain-action.php'], []);
+    $this->analyse([__DIR__.'/data/eloquent-write-in-domain-query.php'], [
+        ['Eloquent write ->create() in a UI/transport surface: route writes through an action class in app/Actions (see .ai/guidelines/relaticle/architecture.md).', 9],
+    ]);
 });

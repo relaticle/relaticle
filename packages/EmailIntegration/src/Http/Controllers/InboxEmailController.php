@@ -6,7 +6,7 @@ namespace Relaticle\EmailIntegration\Http\Controllers;
 
 use App\Data\Notice;
 use App\Models\User;
-use App\Services\Records\RecordForm;
+use App\Web\Records\Presenters\RecordForm;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
