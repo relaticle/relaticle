@@ -14,8 +14,6 @@ use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 
 final readonly class RecordColumns
 {
-    public const string TITLE = 'name';
-
     public function __construct(private WorkspaceCustomAttributes $attributes) {}
 
     /**
@@ -39,18 +37,19 @@ final readonly class RecordColumns
      */
     private function builtIn(CrmEntity $entity): array
     {
-        $column = static fn (string $name, string $label, CellKind $kind, bool $isHideable = true, bool $isHidden = false): TableColumn => new TableColumn(
+        $column = static fn (string $name, string $label, CellKind $kind, bool $isHideable = true, bool $isHidden = false, bool $isSortable = true): TableColumn => new TableColumn(
             name: $name,
-            label: __("{$entity->words()}.fields.{$label}.label"),
+            label: __(str_contains($label, '/') ? $label : "{$entity->words()}.fields.{$label}.label"),
             icon: FilterFieldCatalog::columnIcon($name),
             kind: $kind,
+            isSortable: $isSortable,
             isHideable: $isHideable,
             isHidden: $isHidden,
         );
 
         return match ($entity) {
             CrmEntity::Company => [
-                $column(self::TITLE, 'name', CellKind::Title, isHideable: false),
+                $column('name', 'name', CellKind::Title, isHideable: false),
                 $column('accountOwner.name', 'account_owner', CellKind::Member),
                 $column('creator.name', 'created_by', CellKind::Text),
                 $column('deleted_at', 'deleted_at', CellKind::DateTime, isHidden: true),
@@ -58,14 +57,30 @@ final readonly class RecordColumns
                 $column('updated_at', 'updated_at', CellKind::Ago),
             ],
             CrmEntity::People => [
-                $column(self::TITLE, 'name', CellKind::Title, isHideable: false),
+                $column('name', 'name', CellKind::Title, isHideable: false),
                 $column('company.name', 'company', CellKind::Records, isHideable: false),
                 $column('creator.name', 'creator', CellKind::Text),
                 $column('created_at', 'created_at', CellKind::DateTime, isHidden: true),
                 $column('updated_at', 'updated_at', CellKind::DateTime, isHidden: true),
                 $column('deleted_at', 'deleted_at', CellKind::DateTime, isHidden: true),
             ],
-            default => abort(404),
+            CrmEntity::Opportunity => [
+                $column('name', 'filament/panel.tables.views.name', CellKind::Title, isHideable: false),
+                $column('creator.name', 'creator', CellKind::Text),
+                $column('deleted_at', 'deleted_at', CellKind::DateTime, isHidden: true),
+                $column('created_at', 'created_at', CellKind::DateTime, isHidden: true),
+                $column('updated_at', 'updated_at', CellKind::DateTime, isHidden: true),
+            ],
+            CrmEntity::Task => [
+                $column('title', 'title', CellKind::Title, isHideable: false),
+                $column('relations', 'filament/components/linked-records.label', CellKind::Linked, isSortable: false),
+                $column('assignees.name', 'assignees', CellKind::Linked, isHidden: true, isSortable: false),
+                $column('creator.name', 'creator', CellKind::Text),
+                $column('created_at', 'created_at', CellKind::DateTime, isHidden: true),
+                $column('updated_at', 'updated_at', CellKind::DateTime, isHidden: true),
+                $column('deleted_at', 'deleted_at', CellKind::DateTime, isHidden: true),
+            ],
+            CrmEntity::Note => abort(404),
         };
     }
 }

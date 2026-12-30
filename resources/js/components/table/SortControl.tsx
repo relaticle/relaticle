@@ -87,7 +87,7 @@ export function SortControl({ columns, sorts, helpUrl, isOpen, onOpen, onClose, 
     return (
         <Popover open={isOpen} onOpenChange={whenChanged({ onOpen, onClose, onBack: back })}>
             <PopoverTrigger
-                className={cn(ghostLook, first && 'border-transparent bg-background text-gray-700 ring-1 ring-gray-950/10 dark:border-transparent dark:bg-gray-900 dark:text-gray-200 dark:ring-white/15')}
+                className={cn(ghostLook, first && setLook)}
                 aria-label={first ? t(sorts.length > 1 ? 'filters.sort_set_more' : 'filters.sort_set', { column: labelOf(first.column), direction: directionOf(first), count: sorts.length - 1 }) : t('filters.sort')}
             >
                 <DirectionIcon direction={first?.direction ?? 'desc'} />
@@ -171,6 +171,9 @@ export function SortControl({ columns, sorts, helpUrl, isOpen, onOpen, onClose, 
 // The dashed buttons of the filter bar. A phone has them in its own menu.
 export const ghostLook =
     'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted aria-expanded:text-gray-700 max-sm:hidden dark:border-white/15 dark:hover:text-gray-200 dark:aria-expanded:text-gray-200 [&_svg]:size-4 [&_svg]:shrink-0';
+
+// The same button once it holds a choice.
+export const setLook = 'border-transparent bg-background text-gray-700 ring-1 ring-gray-950/10 dark:border-transparent dark:bg-gray-900 dark:text-gray-200 dark:ring-white/15';
 
 const squareLook = 'flex size-menu-row shrink-0 items-center justify-center rounded-menu-item text-gray-400 outline-none hover:bg-muted hover:text-gray-700 focus-visible:bg-muted max-sm:h-10 dark:text-gray-500 dark:hover:text-gray-200';
 const selectLook = 'h-menu-row min-w-0 justify-start gap-2 font-normal max-sm:h-10 max-sm:text-base';

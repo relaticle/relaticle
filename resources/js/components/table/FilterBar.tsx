@@ -10,6 +10,7 @@ import { SheetBar } from '../SheetBar';
 import { chipLabel, isComplete } from './chips';
 import { FieldPicker } from './FieldPicker';
 import { chipLook, FilterChip, partLook } from './FilterChip';
+import { GroupControl } from './GroupControl';
 import type { Panels } from './open-panel';
 import { PhoneTools } from './PhoneTools';
 import { ghostLook, SortControl } from './SortControl';
@@ -94,6 +95,9 @@ export function FilterBar({ table, panels, onSelect }: Props) {
                         onBack={panels.backToTools}
                         onChange={table.sortBy}
                     />
+                    {page.groups.length > 0 && (
+                        <GroupControl table={table} isOpen={panels.isOpen('group')} onOpen={() => panels.show('group')} onClose={() => panels.close('group')} onBack={panels.backToTools} />
+                    )}
                     <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-border max-sm:hidden" />
                     {chips.map((chip) => (
                         <FilterChip

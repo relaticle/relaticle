@@ -28,6 +28,8 @@ final class ManageTasks extends ManageRecords implements TracksPendingValues
 
     protected static string $resource = TaskResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:tasks,index';
+
     #[Override]
     public function mount(): void
     {

@@ -34,6 +34,8 @@ use Illuminate\Support\Str;
  */
 final readonly class RecordSummary
 {
+    public const string STAGE_PROGRESS = 'stage_progress';
+
     public const string NEXT_TASK = 'next_task';
 
     public const string LAST_INTERACTION = 'last_interaction_at';

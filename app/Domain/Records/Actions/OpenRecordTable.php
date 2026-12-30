@@ -32,7 +32,7 @@ final readonly class OpenRecordTable
     ) {}
 
     /**
-     * @param  array<array-key, mixed>  $query  the filters and sorts the address asks for
+     * @param  array<array-key, mixed>  $query  the filters, sorts and grouping the address asks for
      */
     public function execute(User $user, Workspace $workspace, CrmEntity $entity, array $query = [], bool $isBareArrival = false): OpenedTable
     {
@@ -55,7 +55,7 @@ final readonly class OpenRecordTable
         }
 
         $columns = $this->columns->for($entity, $workspace);
-        $items = array_map(static fn (array $item): array => ['column' => $columns[$item['name'] ?? RecordColumns::TITLE], 'shown' => $item['isToggled'] ?? true], $state->columns);
+        $items = array_map(static fn (array $item): array => ['column' => $columns[$item['name'] ?? $entity->titleColumn()], 'shown' => $item['isToggled'] ?? true], $state->columns);
 
         return new OpenedTable($state, $items, $view, $views, $order);
     }
@@ -84,6 +84,10 @@ final readonly class OpenRecordTable
 
         if ($sort !== '') {
             $state->sort = $sort;
+        }
+
+        if (is_string($query['grouping'] ?? null)) {
+            $state->grouping = $query['grouping'];
         }
 
         if (is_array($query['filters'] ?? null) && $query['filters'] !== []) {

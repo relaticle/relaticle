@@ -173,6 +173,19 @@ enum CrmEntity: string
         };
     }
 
+    /**
+     * The custom attributes a list of the record type can be grouped by.
+     *
+     * @return list<string>
+     */
+    public function groupedBy(): array
+    {
+        return match ($this) {
+            self::Task => [TaskField::STATUS->value, TaskField::PRIORITY->value],
+            self::Company, self::People, self::Opportunity, self::Note => [],
+        };
+    }
+
     public function boardFieldCode(): ?string
     {
         return match ($this) {

@@ -1,6 +1,7 @@
 import { router, usePage, usePoll } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AUTOFILL_STARTED } from '../../lib/autofill';
+import { RELATED_CHANGED } from '../../lib/related';
 import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 import { hideColumn, labelColumn, moveColumn, pinColumn, showColumn, unpinColumn } from './columns';
@@ -30,7 +31,7 @@ export function useRecordTable() {
     }
 
     const payload = useCallback(() => {
-        const { columns, sort, rules, deleted, perPage, widths, labels, pinned } = live.current.state;
+        const { columns, sort, rules, deleted, grouping, perPage, widths, labels, pinned } = live.current.state;
 
         return {
             view: live.current.view,
@@ -39,6 +40,7 @@ export function useRecordTable() {
                 rules: rules.map(({ field, condition, value }) => ({ field, condition, value })),
                 sort,
                 deleted,
+                grouping,
                 perPage,
                 widths,
                 labels,
@@ -137,6 +139,7 @@ export function useRecordTable() {
 
     const hasRows = page.rows !== undefined;
 
+    useWindowEvent(RELATED_CHANGED, () => read());
     useWindowEvent(VALUE_WRITTEN, () => read());
     useWindowEvent(AUTOFILL_STARTED, () => read());
     useWindowEvent('ai-write-completed', () => read());

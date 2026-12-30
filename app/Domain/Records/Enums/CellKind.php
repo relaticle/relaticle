@@ -21,6 +21,8 @@ enum CellKind: string
     case RichText = 'rich_text';
     case Color = 'color';
     case Records = 'records';
+    case Linked = 'linked';
+    case Progress = 'progress';
 
     public static function forAttribute(CustomAttributeType $type): self
     {

@@ -10,10 +10,13 @@ use App\Domain\Records\Support\RecordColumns;
 use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\CustomAttributeRelationship;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\IconPath;
 use App\Web\Records\Enums\RecordPage;
 use Carbon\CarbonInterface;
@@ -29,6 +32,7 @@ final readonly class RecordPageDetails
     public function __construct(
         private RecordColumns $columns,
         private RecordCells $cells,
+        private WorkspaceCustomAttributes $attributes,
         private EmailVisibilityService $visibility,
         private MissingRelationshipDefinitions $missingDefinitions,
     ) {}
@@ -36,15 +40,15 @@ final readonly class RecordPageDetails
     /**
      * @return array{fields: list<Detail>, palettes: object}
      */
-    public function all(RecordPage $records, Company|People $record, Workspace $workspace, string $zone): array
+    public function all(RecordPage $records, Company|People|Opportunity $record, Workspace $workspace, string $zone): array
     {
         $columns = $this->shown($records, $workspace);
 
         return [
-            'fields' => array_values($columns->map(function (TableColumn $column) use ($records, $record, $zone): array {
+            'fields' => array_values($columns->map(function (TableColumn $column) use ($record, $zone): array {
                 ['kind' => $kind, 'cell' => $cell] = $this->cells->detail($record, $column, $zone);
 
-                return $this->line($column->name, $column->label, $records->builtInDetails()[$column->name] ?? $column->icon, $kind, $cell);
+                return $this->line($column->name, $column->label, $column->icon, $kind, $cell);
             })->all()),
             'palettes' => (object) $this->cells->palettes(array_values($columns->all())),
         ];
@@ -53,24 +57,48 @@ final readonly class RecordPageDetails
     /**
      * @return list<string|Detail>
      */
-    public function highlights(RecordPage $records, Company|People $record, User $viewer, string $zone): array
+    public function highlights(RecordPage $records, Company|People|Opportunity $record, User $viewer, string $zone): array
     {
         $lastInteraction = $this->visibility->lastInteractionAt($record, $viewer);
 
-        return array_map(fn (string $name): string|array => match ($name) {
+        return array_values(array_filter(array_map(fn (string $name): string|array|null => match ($name) {
+            RecordSummary::STAGE_PROGRESS => $this->stageProgress($record),
             RecordSummary::NEXT_TASK => $this->line($name, __('filament/record-page.overview.next_task'), CrmEntity::Task->icon(), CellKind::Text, []),
             RecordSummary::LAST_INTERACTION => $this->line($name, __('filament/record-page.overview.last_interaction'), 'lucide-messages-square', CellKind::Ago, array_filter([
                 'text' => $lastInteraction?->diffForHumans(),
                 'title' => $this->cells->dateTime($lastInteraction, $zone),
             ])),
             default => $name,
-        }, $records->highlights());
+        }, $records->highlights())));
+    }
+
+    /**
+     * @return Detail|null
+     */
+    private function stageProgress(Company|People|Opportunity $record): ?array
+    {
+        $entity = CrmEntity::from($record->getMorphClass());
+        $stage = $this->attributes->forEntity($record->workspace_id, $entity->value)->where('active', true)->firstWhere('code', $entity->boardFieldCode());
+
+        if (! $stage instanceof CustomAttribute) {
+            return null;
+        }
+
+        $current = (string) $record->getCustomAttributeValue($stage);
+
+        return $this->line(RecordSummary::STAGE_PROGRESS, $stage->name, 'lucide-chart-no-axes-column', CellKind::Progress, [
+            'steps' => $stage->options->map(static fn (CustomAttributeOption $option): array => [
+                'label' => (string) $option->name,
+                'color' => $stage->settings->enable_option_colors ? $option->settings->color : null,
+                'current' => (string) $option->getKey() === $current,
+            ])->values()->all(),
+        ]);
     }
 
     /**
      * @return list<Detail>
      */
-    public function recordInfo(Company|People $record, string $zone): array
+    public function recordInfo(Company|People|Opportunity $record, string $zone): array
     {
         $creator = $record->isSystemCreated() ? null : $record->creator;
 
@@ -86,7 +114,7 @@ final readonly class RecordPageDetails
     /**
      * @return list<Detail>
      */
-    public function communicationIntelligence(Company|People $record, User $viewer, string $zone): array
+    public function communicationIntelligence(Company|People|Opportunity $record, User $viewer, string $zone): array
     {
         $metrics = $this->visibility->visibleCommunicationIntelligence($record, $viewer);
 
@@ -111,13 +139,15 @@ final readonly class RecordPageDetails
     }
 
     /**
-     * @return Collection<string, TableColumn>
+     * @return Collection<int, TableColumn>
      */
     private function shown(RecordPage $records, Workspace $workspace): Collection
     {
-        return collect($this->columns->for($records->entity(), $workspace))->filter(function (TableColumn $column) use ($records): bool {
+        $attributes = array_filter($this->columns->for($records->entity(), $workspace), static fn (TableColumn $column): bool => $column->attribute instanceof CustomAttribute);
+
+        return collect([...$records->builtInDetails(), ...array_values($attributes)])->filter(function (TableColumn $column): bool {
             if (! $column->attribute instanceof CustomAttribute) {
-                return isset($records->builtInDetails()[$column->name]);
+                return true;
             }
 
             if ($column->kind !== CellKind::Records || $column->attribute->relationshipDefinition() instanceof CustomAttributeRelationship) {

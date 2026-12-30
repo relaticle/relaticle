@@ -50,6 +50,8 @@ Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('recor
     Route::get('table/options', [RecordFilterOptionController::class, 'index'])->name('options');
     Route::get('table/{record}/preview', [RecordPreviewController::class, 'show'])->name('preview');
     Route::get('table/{record}/links/{attribute}', [RecordLinkController::class, 'index'])->name('links');
+    Route::post('table/{task}/tick', [RecordTaskTickController::class, 'store'])->name('tick')->where('records', RecordPage::Tasks->value);
+    Route::delete('table/{task}/tick', [RecordTaskTickController::class, 'destroy'])->name('untick')->where('records', RecordPage::Tasks->value);
     Route::put('views/order', [RecordTableViewOrderController::class, 'update'])->name('views.order');
     Route::post('views', [RecordTableViewController::class, 'store'])->name('views.store');
     Route::put('views/{view}', [RecordTableViewController::class, 'update'])->name('views.update');

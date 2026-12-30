@@ -6,6 +6,7 @@ namespace App\Web\Records\Presenters;
 
 use App\Models\Company;
 use App\Models\Note;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
@@ -36,7 +37,7 @@ final readonly class RecordTabs
         });
     }
 
-    public function badge(User $user, Company|People $record, RecordTab $tab): ?string
+    public function badge(User $user, Company|People|Opportunity $record, RecordTab $tab): ?string
     {
         return once(fn (): ?string => match ($tab) {
             RecordTab::People => $record instanceof Company ? $this->counted($record->people()->count()) : null,

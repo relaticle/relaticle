@@ -25,6 +25,7 @@ final readonly class RecordMassSendController
 
     public function store(#[RouteParameter('records')] RecordPage $records, Request $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace): JsonResponse
     {
+        abort_unless($records->takesMassSend(), 404);
         abort_unless(Feature::active(EmailIntegration::class) && ConnectedAccount::hasSendableFor($user, $workspace), 403);
         $request->validate(['ids' => ['required', 'array', 'max:'.RecordTable::MAX_SELECTED], 'ids.*' => ['string']]);
 

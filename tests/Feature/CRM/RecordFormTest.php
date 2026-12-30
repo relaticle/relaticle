@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributes\TaskField;
+use App\Enums\WorkspaceRole;
 use App\Filament\Resources\CompanyResource;
+use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\PeopleResource;
+use App\Filament\Resources\TaskResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -183,6 +186,57 @@ it('saves a person whose company was deleted and keeps the link, but takes no ot
     $save($gone->id)->assertOk();
 
     expect($person->refresh())->name->toBe('Ada Lovelace')->company_id->toBe($gone->id);
+});
+
+it('gives an opportunity a company and a contact, and takes neither from another workspace', function (): void {
+    $elsewhere = User::factory()->withWorkspace()->create()->currentWorkspace;
+    [$foreignCompany, $foreignContact] = [Company::factory()->for($elsewhere)->create(), People::factory()->for($elsewhere)->create()];
+    $company = Company::factory()->for($this->workspace)->create();
+    $contact = People::factory()->for($this->workspace)->create();
+    $url = OpportunityResource::getUrl(tenant: $this->workspace);
+    $body = fn (?string $company, ?string $contact): array => ['name' => 'Enterprise Plan', 'company_id' => $company, 'contact_id' => $contact];
+
+    $id = $this->postJson("{$url}/forms/opportunity", $body($company->id, $contact->id))->assertCreated()->json('id');
+    $held = fn (): array => Opportunity::query()->findOrFail($id)->only(['company_id', 'contact_id']);
+    $this->getJson("{$url}/forms/opportunity/{$id}")->assertOk()->assertJsonPath('values.company_id', $company->id)->assertJsonPath('values.contact_id', $contact->id);
+
+    $this->putJson("{$url}/forms/opportunity/{$id}", $body($foreignCompany->id, $foreignContact->id))->assertJsonValidationErrors(['company_id', 'contact_id']);
+    expect($held())->toBe(['company_id' => $company->id, 'contact_id' => $contact->id]);
+
+    $this->putJson("{$url}/forms/opportunity/{$id}", $body(null, null))->assertOk();
+    expect($held())->toBe(['company_id' => null, 'contact_id' => null]);
+});
+
+it('keeps the deleted company and contact of an opportunity when the form is saved', function (): void {
+    $company = Company::factory()->for($this->workspace)->create();
+    $contact = People::factory()->for($this->workspace)->create();
+    $opportunity = Opportunity::factory()->for($this->workspace)->create(['company_id' => $company->id, 'contact_id' => $contact->id]);
+    $company->delete();
+    $contact->delete();
+
+    $this->putJson(OpportunityResource::getUrl(tenant: $this->workspace)."/forms/opportunity/{$opportunity->id}", ['name' => 'Renamed', 'company_id' => $company->id, 'contact_id' => $contact->id])->assertOk();
+
+    expect($opportunity->refresh())->name->toBe('Renamed')->company_id->toBe($company->id)->contact_id->toBe($contact->id);
+});
+
+it('opens the form of a deleted task to read, and refuses to save it', function (): void {
+    $task = Task::factory()->for($this->workspace)->create(['title' => 'Send the quote', 'deleted_at' => now()]);
+    $url = TaskResource::getUrl(tenant: $this->workspace)."/forms/task/{$task->id}";
+
+    $form = $this->getJson($url)->assertOk()->assertJsonPath('text.heading', 'View Send the quote')->assertJsonMissingPath('text.submit');
+    expect(array_unique(array_column($form->json('fields'), 'readOnly')))->toBe([true]);
+
+    $this->putJson($url, ['title' => 'Changed', 'assignee_ids' => [], 'relations' => []])->assertNotFound();
+});
+
+it('opens the form of a task to a viewer to read only', function (): void {
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $task = Task::factory()->for($this->workspace)->create();
+
+    $form = $this->actingAs($viewer)->getJson(TaskResource::getUrl(tenant: $this->workspace)."/forms/task/{$task->id}")->assertOk()->assertJsonMissingPath('text.submit');
+    expect(array_unique(array_column($form->json('fields'), 'readOnly')))->toBe([true]);
 });
 
 it('answers a new company with the option a picker shows', function (): void {

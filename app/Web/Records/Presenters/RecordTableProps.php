@@ -7,9 +7,9 @@ namespace App\Web\Records\Presenters;
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
 use App\Domain\Records\Data\OpenedTable;
+use App\Domain\Records\Data\RowGroup;
 use App\Domain\Records\Data\TableColumn;
 use App\Domain\Records\Queries\RecordTableQuery;
-use App\Domain\Records\Support\RecordColumns;
 use App\Domain\Records\Support\RecordTable;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
@@ -19,8 +19,10 @@ use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\SavedView;
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\FilterBar\FilterField;
@@ -31,6 +33,7 @@ use App\Support\ColumnWidth;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\IconPath;
 use App\Support\PageLinks;
+use App\Web\Records\Enums\RecordPage;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\CustomAttributes\CustomAttributes;
@@ -48,6 +51,7 @@ final readonly class RecordTableProps
         private RecordTableQuery $query,
         private RecordCells $cells,
         private AutofillRuns $autofill,
+        private TaskTicks $ticks,
     ) {}
 
     /**
@@ -64,6 +68,7 @@ final readonly class RecordTableProps
             'sort' => $state->sort,
             'rules' => array_map(static fn (array $rule, array $described): array => [...$rule, ...$described], $rules, $described),
             'deleted' => FilterRules::deletedMode($state->filters['trashed']['value']),
+            'grouping' => $state->grouping,
             'perPage' => $state->perPage,
             'widths' => (object) $state->widths,
             'labels' => (object) $state->labels,
@@ -77,10 +82,14 @@ final readonly class RecordTableProps
     public function rows(CrmEntity $entity, User $user, Workspace $workspace, OpenedTable $opened, int $page): array
     {
         $shown = array_values($opened->shownColumns());
-        $found = $this->query->paginate($entity, $user, $workspace, $this->table->rows($entity, $user, $workspace, $opened, $page));
+        $asked = $this->table->rows($entity, $user, $workspace, $opened, $page);
+        $found = $this->query->paginate($entity, $user, $workspace, $asked);
+        $records = $found->getCollection()->whereInstanceOf([Company::class, People::class, Opportunity::class, Task::class])->values();
 
         return [
-            'data' => $this->cells->rows($entity, $workspace, $found->getCollection()->whereInstanceOf([Company::class, People::class]), $shown, $user->effectiveTimezone()),
+            'data' => $this->cells->rows($entity, $workspace, $records, $shown, $user->effectiveTimezone()),
+            'groups' => $asked->group instanceof RowGroup ? $records->map(fn (Company|People|Opportunity|Task $record): string => $this->cells->group($record, $asked->group->column))->all() : null,
+            'ticks' => $entity === CrmEntity::Task ? $this->ticks->of($workspace, $records) : null,
             'palettes' => (object) $this->cells->palettes($shown),
             ...PageLinks::of($found),
         ];
@@ -104,6 +113,16 @@ final readonly class RecordTableProps
                 'shape' => $condition->valueShape($field->kind),
             ], $field->conditions()),
         ], $this->table->catalog($entity, $user, $workspace, $opened->state->labels)));
+    }
+
+    /**
+     * @return list<array{key: string, label: string, icon: string}>
+     */
+    public function groups(CrmEntity $entity, Workspace $workspace): array
+    {
+        $groups = $this->table->groups($entity, $workspace);
+
+        return array_map(fn (string $key, TableColumn $column): array => ['key' => $key, 'label' => $column->label, 'icon' => $this->iconPath($column->icon)], array_keys($groups), $groups);
     }
 
     /**
@@ -137,13 +156,14 @@ final readonly class RecordTableProps
     /**
      * @return list<array{name: string, label: string, question?: array{title: string, submit: string}}>
      */
-    public function bulkActions(CrmEntity $entity, User $user, Workspace $workspace): array
+    public function bulkActions(RecordPage $records, User $user, Workspace $workspace): array
     {
+        $entity = $records->entity();
         $canAutofill = $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::RecordsUpdate)
             && $this->autofill->attributes($workspace, $entity->value)->isNotEmpty();
 
         return array_values(array_filter([
-            Feature::active(EmailIntegration::class) && ConnectedAccount::hasSendableFor($user, $workspace) ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
+            $records->takesMassSend() && Feature::active(EmailIntegration::class) && ConnectedAccount::hasSendableFor($user, $workspace) ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
             $canAutofill ? ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run')] : null,
             $user->can('exportAny', $entity->model()) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => __("{$entity->words()}.plural_label")])] : null,
             $user->can('restoreAny', $entity->model()) ? $this->change($entity, 'restore', 'restore') : null,
@@ -193,6 +213,7 @@ final readonly class RecordTableProps
         return array_map(static fn (string $key): string => __($key, ['label' => __("{$entity->words()}.label"), 'records' => Str::lower(__("{$entity->words()}.plural_label"))]), [
             'create' => 'filament-actions::create.single.label',
             'select_page' => 'filament-tables::table.fields.bulk_select_page.label',
+            'select_group' => 'filament-tables::table.fields.bulk_select_group.label',
             'select_record' => 'filament-tables::table.fields.bulk_select_record.label',
             'select' => 'filament/panel.phone.select',
             'preview' => 'filament/record-page.actions.open_preview',
@@ -212,10 +233,14 @@ final readonly class RecordTableProps
             'copy' => 'custom-attributes::custom-attributes.values.copy',
             'copied' => 'custom-attributes::custom-attributes.values.copied',
             'more_hidden' => 'custom-attributes::custom-attributes.values.more_hidden',
+            'show_all_records' => 'filament/components/linked-records.show_all',
             'yes' => 'filament-infolists::components.entries.icon.true',
             'no' => 'filament-infolists::components.entries.icon.false',
             'ai_badge' => 'custom-attributes::custom-attributes.marker.ai_badge',
             'all_records' => 'custom-attributes::custom-attributes.values.all_records',
+            'complete_task' => 'filament/pages/dashboard.tasks.complete',
+            'task_completed' => 'filament/pages/dashboard.tasks.completed',
+            'undo' => 'filament/pages/boards.view_settings.undo',
         ]);
     }
 
@@ -272,7 +297,7 @@ final readonly class RecordTableProps
         try {
             return IconPath::for($icon);
         } catch (RuntimeException) {
-            return IconPath::for(FilterFieldCatalog::columnIcon(RecordColumns::TITLE));
+            return IconPath::for(FilterFieldCatalog::columnIcon('name'));
         }
     }
 }

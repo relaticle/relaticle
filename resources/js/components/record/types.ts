@@ -40,13 +40,13 @@ export type RelatedSection = {
 export type RelatedChange = 'attach' | 'detach' | 'delete';
 export type RelatedColumn = Pick<Column, 'name' | 'label' | 'kind' | 'sortable'>;
 export type RelatedTableInfo = {
-    entity: Exclude<FormRequest['entity'], 'company'>;
+    entity: Exclude<FormRequest['entity'], 'company' | 'opportunity'>;
     columns: RelatedColumn[];
     can: { create: boolean; attach: boolean; detach: boolean; detachSelected: boolean; deleteSelected: boolean };
     words: { create: string; attach: string; detachSelected: string; deleteSelected: string; empty: string; emptyHint: string };
 };
 export type RelatedRow = Row & { title: string; can: { update: boolean; delete: boolean } };
-export type RelatedRows = Omit<Rows, 'data'> & { data: RelatedRow[]; ticks: { done: string[]; late: string[] } | null };
+export type RelatedRows = Omit<Rows, 'data' | 'groups'> & { data: RelatedRow[] };
 
 export type ActivityChange = { label: string; old: string; new: string; full: { old: string; new: string } | null };
 export type ActivityEntry = {

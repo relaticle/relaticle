@@ -342,9 +342,9 @@ final class EmailVisibilityService
     /**
      * @return array{heading: string, description: string}|null
      */
-    public function recordMailboxHiddenCopy(People|Company $record): ?array
+    public function recordMailboxHiddenCopy(People|Company|Opportunity $record): ?array
     {
-        $enforcement = $this->recordMailboxHiddenEnforcement($record);
+        $enforcement = $record instanceof Opportunity ? null : $this->recordMailboxHiddenEnforcement($record);
 
         if (! $enforcement instanceof EmailVisibilityEnforcement) {
             return null;

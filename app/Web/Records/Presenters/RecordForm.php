@@ -59,10 +59,12 @@ final readonly class RecordForm
         $attributes = $this->shown($workspace, $entity);
         $builtIn = $this->builtInValues($entity, $links, $user, $record);
         $values = $attributes->mapWithKeys(fn (CustomAttribute $attribute): array => [$attribute->code => $this->value($attribute, $record, $workspace, $zone)])->all();
+        $fields = $this->fields($entity, $links, $workspace, $user, $attributes, $record);
+        $isReadOnly = $record instanceof Model && ($record->getAttribute('deleted_at') !== null || $user->cannot('update', $record));
 
         return [
-            'text' => $this->text($entity, $record),
-            'fields' => $this->fields($entity, $links, $workspace, $user, $attributes, $record),
+            'text' => $this->text($entity, $record, $isReadOnly),
+            'fields' => $isReadOnly ? array_map(static fn (array $field): array => [...$field, 'readOnly' => true, 'creates' => null], $fields) : $fields,
             'values' => [...$builtIn, 'custom_attributes' => (object) $values],
             'originals' => $record instanceof Company || $record instanceof People
                 ? $this->enriched->originals($record, [...$builtIn, 'custom_attributes' => $values])
@@ -136,10 +138,12 @@ final readonly class RecordForm
     /**
      * @return array<string, string>
      */
-    private function text(CrmEntity $entity, ?Model $record): array
+    private function text(CrmEntity $entity, ?Model $record, bool $isReadOnly): array
     {
         if ($record instanceof Model) {
-            return array_map(static fn (string $key): string => __($key, ['label' => $record->getAttribute($entity->titleColumn())]), [
+            return array_map(static fn (string $key): string => __($key, ['label' => $record->getAttribute($entity->titleColumn())]), $isReadOnly ? [
+                'heading' => 'filament-actions::view.single.modal.heading',
+            ] : [
                 'heading' => 'filament-actions::edit.single.modal.heading',
                 'submit' => 'filament-actions::edit.single.modal.actions.save.label',
                 'saved' => 'filament-actions::edit.single.notifications.saved.title',
@@ -203,9 +207,13 @@ final readonly class RecordForm
                 ['name' => 'account_owner_id', 'label' => __('filament/resources/company.fields.account_owner_id.label'), 'type' => 'members', 'span' => 3, 'options' => $this->records->members($workspace, $user)],
             ],
             CrmEntity::People => in_array(CrmEntity::Company, $links, true)
-                ? [[...$this->input('name', __('filament/panel.tables.views.name'), 255), 'span' => 3], $this->company($user, $record)]
+                ? [[...$this->input('name', __('filament/panel.tables.views.name'), 255), 'span' => 3], $this->linkedRecord('company_id', __('filament/resources/person.fields.company_id.label'), CrmEntity::Company, $record, $this->newCompany($user))]
                 : [$this->input('name', __('filament/panel.tables.views.name'), 255)],
-            CrmEntity::Opportunity => [$this->input('name', __('filament/panel.tables.views.name'), 255)],
+            CrmEntity::Opportunity => [
+                [...$this->input('name', __('filament/panel.tables.views.name'), 255), 'placeholder' => __('filament/resources/opportunity.fields.name.placeholder')],
+                ...in_array(CrmEntity::Company, $links, true) ? [$this->linkedRecord('company_id', __('filament/resources/opportunity.fields.company_id.label'), CrmEntity::Company, $record)] : [],
+                ...in_array(CrmEntity::People, $links, true) ? [$this->linkedRecord('contact_id', __('filament/resources/opportunity.fields.contact_id.label'), CrmEntity::People, $record)] : [],
+            ],
         };
 
         $rest = $byCode->except(array_map(static fn (array $field): string => str_replace('custom_attributes.', '', $field['name']), $placed));
@@ -222,23 +230,30 @@ final readonly class RecordForm
     }
 
     /**
+     * @param  array{entity: string, label: string}|null  $creates  the record type the picker can make on the spot
      * @return FormField
      */
-    private function company(User $user, ?Model $record): array
+    private function linkedRecord(string $column, string $label, CrmEntity $type, ?Model $record, ?array $creates = null): array
     {
-        $id = $record?->getAttribute('company_id');
-
         return [
-            'name' => 'company_id',
-            'label' => __('filament/resources/person.fields.company_id.label'),
+            'name' => $column,
+            'label' => $label,
             'type' => 'records',
             'span' => 3,
-            'targets' => [CrmEntity::Company->value],
-            'options' => $this->records->found(CrmEntity::Company, $this->filled($id)),
-            'creates' => $user->can('create', Company::class)
-                ? ['entity' => CrmEntity::Company->value, 'label' => __('filament/resources/person.pages.list.actions.create_company.label')]
-                : null,
+            'targets' => [$type->value],
+            'options' => $this->records->found($type, $this->filled($record?->getAttribute($column))),
+            'creates' => $creates,
         ];
+    }
+
+    /**
+     * @return array{entity: string, label: string}|null
+     */
+    private function newCompany(User $user): ?array
+    {
+        return $user->can('create', Company::class)
+            ? ['entity' => CrmEntity::Company->value, 'label' => __('filament/resources/person.pages.list.actions.create_company.label')]
+            : null;
     }
 
     /**
@@ -340,6 +355,7 @@ final readonly class RecordForm
             $record instanceof Task => ['title' => $record->title, 'assignee_ids' => $record->assignees()->pluck('users.id')->all(), self::RELATIONS => array_column($this->records->linked($record, $links), 'id')],
             $record instanceof Note => ['title' => $record->title, self::RELATIONS => array_column($this->records->linked($record, $links), 'id')],
             $entity === CrmEntity::People && in_array(CrmEntity::Company, $links, true) => ['name' => $record?->getAttribute('name') ?? '', 'company_id' => $record?->getAttribute('company_id')],
+            $entity === CrmEntity::Opportunity => ['name' => $record?->getAttribute('name') ?? '', 'company_id' => $record?->getAttribute('company_id'), 'contact_id' => $record?->getAttribute('contact_id')],
             $record instanceof Model => ['name' => $record->getAttribute('name')],
             $entity === CrmEntity::Company => ['name' => '', 'account_owner_id' => $user->getKey()],
             $entity === CrmEntity::Task => ['title' => '', 'assignee_ids' => [], self::RELATIONS => []],

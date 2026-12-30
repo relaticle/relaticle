@@ -11,7 +11,6 @@ use App\Enums\CustomAttributeType;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
-use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -20,6 +19,7 @@ use App\Support\CustomAttributes\PhoneValue;
 use App\Support\IconPath;
 use App\Support\Media\RichContentAttachments;
 use Carbon\CarbonInterface;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Filament\Support\View\Components\BadgeComponent;
@@ -100,6 +100,14 @@ final readonly class RecordCells
                 ->mapWithKeys(static fn (string $style): array => [Str::before($style, ':') => trim(Str::after($style, ':'))])
                 ->all(),
         ])->all();
+    }
+
+    /** The heading over the rows that share a value. */
+    public function group(Model&HasCustomAttributes $record, TableColumn $column): string
+    {
+        $value = $column->attribute instanceof CustomAttribute ? $this->choice->resolve($record, $column->attribute) : null;
+
+        return "{$column->label}: ".(is_string($value) && $value !== '' ? $value : __('filament/pages/boards.view_settings.no_value_column', ['attribute' => $column->label]));
     }
 
     /**
@@ -187,13 +195,15 @@ final readonly class RecordCells
     private function builtIn(Model&HasCustomAttributes $record, TableColumn $column, string $zone): array
     {
         return match ($column->name) {
-            'name', 'title' => ['text' => $record->getAttribute($column->name), 'image' => $record instanceof Company || $record instanceof People ? $record->getFilamentAvatarUrl() : null],
+            'name', 'title' => ['text' => $record->getAttribute($column->name), 'image' => $record instanceof HasAvatar ? $record->getFilamentAvatarUrl() : null],
             'accountOwner.name' => $record instanceof Company && $record->accountOwner instanceof User
                 ? ['text' => $record->accountOwner->name, 'image' => $record->accountOwner->getFilamentAvatarUrl()]
                 : [],
             'assignees.name' => ['records' => $record instanceof Task ? $this->members($record->assignees) : []],
             'creator.name' => ['text' => $record->getAttribute('created_by')],
-            'company.name' => ['records' => $record instanceof People && $record->company instanceof Company ? $this->company($record->company) : []],
+            'company.name' => ['records' => $this->linked(CrmEntity::Company, $record->getRelationValue('company'))],
+            'contact.name' => ['records' => $this->linked(CrmEntity::People, $record->getRelationValue('contact'))],
+            'relations' => ['records' => array_merge(...array_map(fn (CrmEntity $type): array => $this->linked($type, $record->getRelationValue($type->relationName())), CrmEntity::linkable()))],
             default => $this->moment($record->getAttribute($column->name), $column->kind, $zone),
         };
     }
@@ -211,11 +221,12 @@ final readonly class RecordCells
     /**
      * @return list<array<string, mixed>>
      */
-    private function company(Company $company): array
+    private function linked(CrmEntity $type, mixed $related): array
     {
-        $entity = Entities::getEntity(CrmEntity::Company->value);
+        $entity = Entities::getEntity($type->value);
+        $records = array_values(array_filter($related instanceof Collection ? $related->all() : [$related], static fn (mixed $record): bool => $record instanceof Model));
 
-        return $entity instanceof EntityConfigurationData ? $this->withIconPaths($this->chips->chips($entity, [$company], [$company->getKey()])) : [];
+        return $entity instanceof EntityConfigurationData ? $this->withIconPaths($this->chips->chips($entity, $records, array_map(static fn (Model $record): string => (string) $record->getKey(), $records))) : [];
     }
 
     /**

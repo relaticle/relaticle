@@ -37,6 +37,7 @@ final readonly class RecordListAddress
             ]),
             'sort' => $sorts[0],
             'then_sort' => $sorts[1] ?? null,
+            'grouping' => $state->grouping,
             'page' => $page > 1 ? $page : null,
         ]);
     }

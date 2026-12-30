@@ -52,7 +52,11 @@ final class RecordFormRequest extends FormRequest
                     'name' => ['required', 'string', 'max:255'],
                     'company_id' => ['nullable', 'string', Rule::exists('companies', 'id')->where('workspace_id', $workspace)],
                 ],
-                CrmEntity::Opportunity => ['name' => ['required', 'string', 'max:255']],
+                CrmEntity::Opportunity => [
+                    'name' => ['required', 'string', 'max:255'],
+                    'company_id' => ['nullable', 'string', Rule::exists('companies', 'id')->where('workspace_id', $workspace)],
+                    'contact_id' => ['nullable', 'string', Rule::exists('people', 'id')->where('workspace_id', $workspace)],
+                ],
             },
             'owner' => ['nullable', 'array:entity,id'],
             'owner.entity' => ['required_with:owner', Rule::in(array_map(static fn (RecordPage $records): string => $records->entity()->value, RecordPage::cases()))],

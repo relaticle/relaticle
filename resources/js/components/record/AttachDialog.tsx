@@ -13,7 +13,7 @@ const TYPING_DELAY = 250;
 
 type Props = {
     record: RecordPage['record'];
-    types: (FormEntity | 'opportunity')[];
+    types: FormEntity[];
     title: string;
     submit: string;
     // Offers any record once, instead of one record after another of those the open record lacks.

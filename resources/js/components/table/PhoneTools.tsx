@@ -1,7 +1,8 @@
-import { ArrowDownWideNarrow, ArrowUpDown, ChevronRight, CircleCheck, ListFilter, Rows3, type LucideIcon } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpDown, ChevronRight, CircleCheck, Layers, ListFilter, Rows3, type LucideIcon } from 'lucide-react';
 import { Popover } from '@/components/ui/popover';
 import { useStrings } from '../../lib/strings';
 import { Panel, PanelItem, whenChanged } from '../Panel';
+import { groupOf } from './groups';
 import type { PanelId, Panels } from './open-panel';
 import type { RecordTable } from './useRecordTable';
 
@@ -20,6 +21,7 @@ export function PhoneTools({ table, panels, filterCount, onSelect }: Props) {
             label: t('filters.sort'),
             value: sort && `${shown.find((column) => column.name === sort.column)?.label}, ${t(sort.direction === 'asc' ? 'filters.sort_ascending' : 'filters.sort_descending')}`,
         },
+        ...(page.groups.length > 0 ? [{ opens: 'group' as const, icon: Layers, label: t('filters.group'), value: page.groups.find((group) => group.key === groupOf(table.state)?.key)?.label ?? '' }] : []),
         { opens: 'settings', icon: Rows3, label: t('phone.fields') },
         ...(onSelect ? [{ icon: CircleCheck, label: t('ui.select'), run: onSelect }] : []),
         ...(page.can.import || page.can.export ? [{ opens: 'transfer' as const, icon: ArrowUpDown, label: t('resource.pages.list.actions.import_export.label') }] : []),

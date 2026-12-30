@@ -9,7 +9,7 @@ import { PathIcon } from './PathIcon';
 type Props = {
     children: string;
     icon: string;
-    backUrl: string;
+    backUrl: string | null;
     view: { name: string; label: string; onOpen: () => void };
     end?: ReactNode;
 };
@@ -28,9 +28,11 @@ export function PageHeading({ children, icon, backUrl, view, end }: Props) {
 
     return (
         <TopbarSlot>
-            <ButtonLink variant="ghost" href={backUrl} aria-label={t('phone.back')} className={`${barButton} -mr-2 -ml-3 sm:hidden [&_svg]:size-6!`}>
-                <ChevronLeft />
-            </ButtonLink>
+            {backUrl && (
+                <ButtonLink variant="ghost" href={backUrl} aria-label={t('phone.back')} className={`${barButton} -mr-2 -ml-3 sm:hidden [&_svg]:size-6!`}>
+                    <ChevronLeft />
+                </ButtonLink>
+            )}
             <PathIcon d={icon} className="-mr-1.5 size-4 shrink-0 text-muted-foreground max-sm:hidden" />
             <div className="min-w-0 max-sm:relative max-sm:flex max-sm:h-11 max-sm:flex-col max-sm:justify-center max-sm:leading-tight">
                 <h1 className="min-w-0 truncate">{children}</h1>

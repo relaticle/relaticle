@@ -19,6 +19,8 @@ final class ListOpportunities extends ListRecords implements TracksPendingValues
 
     protected static string $resource = OpportunityResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:opportunities,index';
+
     #[Override]
     protected function getHeaderActions(): array
     {

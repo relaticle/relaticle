@@ -35,6 +35,11 @@ final readonly class RecordPageController
 
     public function index(Request $request, #[RouteParameter('records')] RecordPage $records, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, OpenRecordTable $open, OpenTableView $openView, RecordListAddress $address, RecordTableProps $table, RecordForm $form, CanonicalRecordUrl $urls): Response|RedirectResponse
     {
+        // Links made before a task had an address of its own.
+        if ($records->opensInForm() && $request->filled('tableActionRecord')) {
+            return redirect()->to($urls->buildOrFail($records->entity(), $request->string('tableActionRecord')->toString(), $workspace));
+        }
+
         if ($request->query->has('view')) {
             if (! $openView->execute($user, $workspace, $records->entity(), $request->string('view')->toString())) {
                 Inertia::flash('toast', ['status' => 'warning', 'title' => __('filament/panel.tables.views.unavailable')]);

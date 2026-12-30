@@ -52,6 +52,7 @@ export function useSelection(pageIds: string[], filters: string) {
         ids: useMemo(() => [...ids], [ids]),
         has: (id: string) => ids.has(id),
         toggle,
+        toggleAll: change,
         select,
         clear,
         isPageTicked,

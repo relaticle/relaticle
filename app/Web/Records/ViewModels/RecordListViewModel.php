@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Web\Records\ViewModels;
 
 use App\Domain\Records\Data\OpenedTable;
+use App\Enums\PhoneTab;
+use App\Enums\WorkspaceCapability;
 use App\Filament\Pages\Records;
 use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Models\User;
@@ -44,8 +46,10 @@ final readonly class RecordListViewModel implements ProvidesInertiaProperties
         return [
             'entity' => $entity,
             'shape' => $this->records->shape(),
+            'opensInForm' => $this->records->opensInForm(),
             'table' => fn (): array => $this->table->table($entity, $this->user, $this->workspace, $this->opened),
             'fields' => fn (): array => $this->table->fields($entity, $this->user, $this->workspace, $this->opened),
+            'groups' => fn (): array => $this->table->groups($entity, $this->workspace),
             'views' => fn (): array => $this->table->views($entity, $this->opened, $this->user->effectiveTimezone()),
             'rows' => Inertia::defer(fn (): array => $this->table->rows($entity, $this->user, $this->workspace, $this->opened, $this->page)),
             'limits' => $this->table->limits(...),
@@ -53,7 +57,7 @@ final readonly class RecordListViewModel implements ProvidesInertiaProperties
             'icon' => $entity->iconPath(),
             'viewerId' => $this->user->getKey(),
             'can' => $this->can(...),
-            'bulk' => fn (): array => $this->table->bulkActions($entity, $this->user, $this->workspace),
+            'bulk' => fn (): array => $this->table->bulkActions($this->records, $this->user, $this->workspace),
             'attributeTypes' => fn (): array => $this->table->attributeTypes($this->user, $this->workspace),
             'attributeTargets' => Entities::getLookupOptions(...),
             'urls' => $this->urls(),
@@ -70,6 +74,7 @@ final readonly class RecordListViewModel implements ProvidesInertiaProperties
 
         return [
             'create' => $this->user->can('create', $model),
+            'update' => $this->user->hasWorkspaceCapability($this->workspace->getKey(), WorkspaceCapability::RecordsUpdate),
             'import' => $this->records->importPage()::canAccess(),
             'export' => $this->user->can('exportAny', $model),
             'manageAttributes' => CustomAttributesPlugin::get()->isAuthorized(),
@@ -77,15 +82,17 @@ final readonly class RecordListViewModel implements ProvidesInertiaProperties
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, ?string>
      */
     private function urls(): array
     {
+        $list = $this->urls->listPageUrl($this->records->entity(), $this->workspace);
+
         return [
-            'list' => $this->urls->listPageUrl($this->records->entity(), $this->workspace),
+            'list' => $list,
             'import' => $this->records->importPage()::getUrl(),
             'editAttribute' => CustomAttributes::getUrl(['currentEntityType' => $this->records->entity()->value, 'action' => 'editField', 'actionComponent' => 'fields']),
-            'back' => Records::getUrl(),
+            'back' => PhoneTab::forUrl($list) === PhoneTab::Records ? Records::getUrl() : null,
             'sortHelp' => DocUrl::helpPage('getting-started', 'find-anything-with-search-and-filters').'#sort-and-group-a-list',
         ];
     }

@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Domain\Records\Actions;
 
 use App\Actions\Company\DeleteCompany;
+use App\Actions\Opportunity\DeleteOpportunity;
 use App\Actions\People\DeletePeople;
-use App\Domain\Companies\Actions\ForceDeleteCompany;
-use App\Domain\Companies\Actions\RestoreCompany;
-use App\Domain\People\Actions\ForceDeletePeople;
-use App\Domain\People\Actions\RestorePeople;
+use App\Actions\Task\DeleteTask;
 use App\Domain\Records\Enums\RecordChange;
 use App\Domain\Records\Queries\RecordsQuery;
 use App\Enums\CrmEntity;
 use App\Models\Company;
+use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CustomAttributes\RestoreConflictMessage;
@@ -29,11 +29,11 @@ final readonly class ChangeRecords
     public function __construct(
         private RecordsQuery $records,
         private DeleteCompany $deleteCompany,
-        private RestoreCompany $restoreCompany,
-        private ForceDeleteCompany $forceDeleteCompany,
         private DeletePeople $deletePeople,
-        private RestorePeople $restorePeople,
-        private ForceDeletePeople $forceDeletePeople,
+        private DeleteOpportunity $deleteOpportunity,
+        private DeleteTask $deleteTask,
+        private RestoreRecord $restore,
+        private ForceDeleteRecord $forceDelete,
         private RestoreConflictMessage $conflicts,
     ) {}
 
@@ -50,7 +50,7 @@ final readonly class ChangeRecords
                 $this->change($user, $record, $change);
             } catch (UniqueCustomAttributeValueTaken) {
                 $refusals[] = __('filament/panel.restore_blocked.bulk_line', [
-                    'record' => $record->name,
+                    'record' => $record->getAttribute($entity->titleColumn()),
                     'conflict' => $this->conflicts->for($record, static fn (Model $holder): ?string => $holder->getAttribute($entity->titleColumn())),
                 ]);
             }
@@ -59,22 +59,22 @@ final readonly class ChangeRecords
         return $refusals;
     }
 
-    private function change(User $user, Company|People $record, RecordChange $change): void
+    private function change(User $user, Company|People|Opportunity|Task $record, RecordChange $change): void
     {
-        if ($record instanceof People) {
-            match ($change) {
-                RecordChange::Delete => $this->deletePeople->execute($user, $record),
-                RecordChange::Restore => $this->restorePeople->execute($user, $record),
-                RecordChange::ForceDelete => $this->forceDeletePeople->execute($user, $record),
-            };
-
-            return;
-        }
-
         match ($change) {
-            RecordChange::Delete => $this->deleteCompany->execute($user, $record),
-            RecordChange::Restore => $this->restoreCompany->execute($user, $record),
-            RecordChange::ForceDelete => $this->forceDeleteCompany->execute($user, $record),
+            RecordChange::Delete => $this->delete($user, $record),
+            RecordChange::Restore => $this->restore->execute($user, $record),
+            RecordChange::ForceDelete => $this->forceDelete->execute($user, $record),
+        };
+    }
+
+    private function delete(User $user, Company|People|Opportunity|Task $record): void
+    {
+        match (true) {
+            $record instanceof Company => $this->deleteCompany->execute($user, $record),
+            $record instanceof People => $this->deletePeople->execute($user, $record),
+            $record instanceof Opportunity => $this->deleteOpportunity->execute($user, $record),
+            $record instanceof Task => $this->deleteTask->execute($user, $record),
         };
     }
 }

@@ -19,12 +19,17 @@ const footerButton = 'max-sm:h-12 max-sm:rounded-xl max-sm:text-base';
 const isErrorOf = (field: FormField, name: string) => name === field.name || name.startsWith(`${field.name}.`);
 
 // Forms of a record: `openForm()` opens one from anywhere on the page.
-export function RecordForm({ url, onSaved }: { url: string; onSaved: () => void }) {
+export function RecordForm({ url, onSaved, onClose }: { url: string; onSaved: () => void; onClose?: () => void }) {
     const [asked, setAsked] = useState<FormRequest | null>(null);
 
     useWindowEvent<FormRequest>(FORM_REQUESTED, setAsked);
 
-    return <FormSheet asked={asked} url={url} onSaved={onSaved} onClose={() => setAsked(null)} />;
+    const close = () => {
+        setAsked(null);
+        onClose?.();
+    };
+
+    return <FormSheet asked={asked} url={url} onSaved={onSaved} onClose={close} />;
 }
 
 type SheetProps = {
@@ -224,15 +229,17 @@ function Fields({ data, asked, url, isNested, onEdit, onSaved }: FieldsProps) {
                 {writing && control(writing)}
             </div>
             <SheetFooter className="mt-0 flex-row justify-end border-t py-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-                <SheetClose render={<Button variant="outline" className="max-sm:hidden" />}>{t('ui.cancel')}</SheetClose>
+                <SheetClose render={<Button variant="outline" className={text.submit ? 'max-sm:hidden' : `${footerButton} max-sm:flex-1`} />}>{t(text.submit ? 'ui.cancel' : 'ui.close')}</SheetClose>
                 {text.submitAnother && !isNested && (
                     <Button variant="outline" disabled={isBusy} focusableWhenDisabled className={footerButton} onClick={() => form.current?.reportValidity() && void save(true)}>
                         {text.submitAnother}
                     </Button>
                 )}
-                <Button type="submit" disabled={isBusy} focusableWhenDisabled className={`${footerButton} max-sm:flex-1`}>
-                    {text.submit}
-                </Button>
+                {text.submit && (
+                    <Button type="submit" disabled={isBusy} focusableWhenDisabled className={`${footerButton} max-sm:flex-1`}>
+                        {text.submit}
+                    </Button>
+                )}
             </SheetFooter>
             {creating && <FormSheet asked={creating.asked} url={url} isNested onSaved={creating.take} onClose={() => setCreating({ ...creating, asked: null })} />}
         </form>

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { ChipPart } from './FilterChip';
 
-export type PanelId = 'views' | 'settings' | 'transfer' | 'tools' | 'sort' | 'add' | 'deleted' | number;
+export type PanelId = 'views' | 'settings' | 'transfer' | 'tools' | 'sort' | 'group' | 'add' | 'deleted' | number;
 type Open = { id: PanelId; part: ChipPart | null };
 
 export type Panels = ReturnType<typeof usePanels>;

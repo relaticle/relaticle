@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Records\Queries;
 
 use App\Domain\Records\Data\RecordTableRows;
+use App\Domain\Records\Data\RowGroup;
 use App\Domain\Records\Data\TableColumn;
 use App\Enums\CrmEntity;
 use App\Models\Company;
@@ -54,6 +55,10 @@ final readonly class RecordTableQuery
         };
 
         new TreeFilter($entity, $user, $rows->zone)($query, $rows->conditions, 'conditions');
+
+        if ($rows->group instanceof RowGroup) {
+            $this->sort($table, $query, $rows->group->column, $rows->group->direction);
+        }
 
         foreach ($rows->sorts as $sort) {
             $this->sort($table, $query, $sort['column'], $sort['direction']);

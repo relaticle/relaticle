@@ -1,5 +1,6 @@
 import type { Change } from '../../lib/ask';
 import type { FormEntity } from '../../lib/record-form';
+
 export type Direction = 'asc' | 'desc';
 export type Sort = { column: string; direction: Direction };
 
@@ -8,7 +9,7 @@ export type Column = {
     label: string;
     original: string;
     icon: string;
-    kind: 'title' | 'member' | 'text' | 'amount' | 'date' | 'date_time' | 'ago' | 'checkbox' | 'badges' | 'links' | 'rich_text' | 'color' | 'records';
+    kind: 'title' | 'member' | 'text' | 'amount' | 'date' | 'date_time' | 'ago' | 'checkbox' | 'badges' | 'links' | 'rich_text' | 'color' | 'records' | 'linked' | 'progress';
     sortable: boolean;
     hideable: boolean;
     shown: boolean;
@@ -34,6 +35,8 @@ export type TableState = {
     sort: string | null;
     rules: Rule[];
     deleted: DeletedMode;
+    // A group and its direction, like `status_group:desc`.
+    grouping: string | null;
     perPage: number;
     widths: Record<string, number>;
     labels: Record<string, string>;
@@ -53,6 +56,7 @@ export type Cell = {
     records?: RecordValue[];
     more?: number;
     color?: string;
+    steps?: { label: string; color: string | null; current: boolean }[];
     phone?: string;
     marks?: Record<string, string>;
     pending?: string;
@@ -62,27 +66,34 @@ export const textOf = (cell: Cell = {}) => cell.text ?? cell.badges?.map((badge)
 
 export type Row = { id: string; url: string; deleted: boolean; cells: Record<string, Cell> };
 export type Palettes = Record<string, Record<string, string>>;
-export type Rows = { data: Row[]; palettes: Palettes; total: number; overview: string; page: number; lastPage: number; pages: string[] };
+// `groups` names the group of every row, and `ticks` the tasks that are done or late.
+export type Rows = { data: Row[]; groups: string[] | null; ticks: { done: string[]; late: string[] } | null; palettes: Palettes; total: number; overview: string; page: number; lastPage: number; pages: string[] };
 export type BulkAction = { name: 'massSend' | 'autofillSelected' | 'export' | Change; label: string; question?: { title: string; submit: string } };
 export type AttributeType = { type: string; label: string; icon: string; hasOptions: boolean; isLink: boolean };
 export type ViewEntry = { key: string; label: string; created: string | null };
 
+export type Group = { key: string; label: string; icon: string };
+
 export type RecordListPage = {
     entity: FormEntity;
+    // Whether a row opens the form of its record. Every other record has a page of its own.
+    opensInForm: boolean;
     table: TableState;
     fields: Field[];
+    groups: Group[];
     views: { active: string | null; entries: ViewEntry[] };
     rows?: Rows;
     limits: { width: { min: number; max: number }; label: number; perPage: number[]; attributeName: number; attributeOptions: number };
     periodUnits: PeriodUnit[];
     icon: string;
-    shape: string;
+    // Null when a record shows no picture beside its name.
+    shape: string | null;
     viewerId: string;
-    can: { create: boolean; import: boolean; export: boolean; manageAttributes: boolean };
+    can: { create: boolean; update: boolean; import: boolean; export: boolean; manageAttributes: boolean };
     bulk: BulkAction[];
     attributeTypes: AttributeType[];
     attributeTargets: Record<string, string>;
-    urls: { list: string; import: string; editAttribute: string; sortHelp: string; back: string };
+    urls: { list: string; import: string; editAttribute: string; sortHelp: string; back: string | null };
 };
 
 export const parseSorts = (sort: string | null): Sort[] =>

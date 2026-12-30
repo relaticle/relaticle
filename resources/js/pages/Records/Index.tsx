@@ -21,6 +21,7 @@ import { ViewSettings } from '../../components/table/ViewSettings';
 import { useSelection, type Selection } from '../../components/table/useSelection';
 import { BUILT_IN, ViewSwitcher } from '../../components/table/ViewSwitcher';
 import { openExport } from '../../lib/export';
+import { useFormInAddress } from '../../lib/form-address';
 import { openForm } from '../../lib/record-form';
 import { tellRelatedChanged } from '../../lib/related';
 import { focusSoon, useIsPhone } from '../../lib/screen';
@@ -39,10 +40,7 @@ export default function Index() {
     const view = table.page.views.entries.find((entry) => entry.key === (table.page.views.active ?? BUILT_IN));
     const isFiltered = rules.length > 0 || deleted !== null;
     const create = () => openForm({ entity: table.page.entity });
-    const readAll = () => {
-        table.read();
-        tellRelatedChanged();
-    };
+    const forgetForm = useFormInAddress(table.page.entity, table.page.opensInForm);
 
     // The "+" of the phone's tab bar links here with `?action=create`.
     useEffect(() => {
@@ -103,8 +101,8 @@ export default function Index() {
             <Questions />
             {table.page.attributeTypes.length > 0 && <NewAttribute table={table} />}
             {can.export && <ExportDialog url={urls.list} />}
-            <AutofillDialog url={urls.list} onStarted={readAll} />
-            <RecordForm url={urls.list} onSaved={readAll} />
+            <AutofillDialog url={urls.list} onStarted={tellRelatedChanged} />
+            <RecordForm url={urls.list} onSaved={tellRelatedChanged} onClose={forgetForm} />
             {labelling && (
                 <LabelDialog
                     table={table}
