@@ -48,7 +48,11 @@ final class RecordFormRequest extends FormRequest
                     ...$this->relationRules(),
                 ],
                 CrmEntity::Note => ['title' => ['required', 'string', 'max:'.Note::TITLE_MAX_LENGTH], ...$this->relationRules()],
-                CrmEntity::People, CrmEntity::Opportunity => ['name' => ['required', 'string', 'max:255']],
+                CrmEntity::People => [
+                    'name' => ['required', 'string', 'max:255'],
+                    'company_id' => ['nullable', 'string', Rule::exists('companies', 'id')->where('workspace_id', $workspace)],
+                ],
+                CrmEntity::Opportunity => ['name' => ['required', 'string', 'max:255']],
             },
             'owner' => ['nullable', 'array:entity,id'],
             'owner.entity' => ['required_with:owner', Rule::in(array_map(static fn (RecordPage $records): string => $records->entity()->value, RecordPage::cases()))],
@@ -64,6 +68,11 @@ final class RecordFormRequest extends FormRequest
     public function attributes(): array
     {
         return resolve(RecordFormInput::class)->names($this->definitions());
+    }
+
+    private function records(): RecordPage
+    {
+        return RecordPage::from((string) $this->route('records'));
     }
 
     public function recordId(): ?string
@@ -88,7 +97,7 @@ final class RecordFormRequest extends FormRequest
         if ($this->exists(RecordForm::RELATIONS)) {
             $linked = collect($this->array(RecordForm::RELATIONS))->groupBy(static fn (string $key): string => Str::before($key, ':'));
 
-            foreach ([CrmEntity::People, CrmEntity::Opportunity] as $type) {
+            foreach ($this->records()->linkedTypes() as $type) {
                 $values["{$type->value}_ids"] = array_values($linked->get($type->value, collect())->map(static fn (string $key): string => Str::after($key, ':'))->all());
             }
         }
@@ -136,7 +145,7 @@ final class RecordFormRequest extends FormRequest
     {
         return [
             RecordForm::RELATIONS => ['present', 'array'],
-            RecordForm::RELATIONS.'.*' => ['string', 'regex:/^(people|opportunity):[0-9a-z]+$/i'],
+            RecordForm::RELATIONS.'.*' => ['string', 'regex:/^('.implode('|', array_column($this->records()->linkedTypes(), 'value')).'):[0-9a-z]+$/i'],
         ];
     }
 

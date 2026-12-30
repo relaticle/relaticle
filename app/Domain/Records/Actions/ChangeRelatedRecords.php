@@ -43,7 +43,7 @@ final readonly class ChangeRelatedRecords
     /**
      * @param  list<string>  $ids
      */
-    public function execute(User $user, Workspace $workspace, Company $owner, CrmEntity $entity, RelatedRecordChange $change, array $ids): void
+    public function execute(User $user, Workspace $workspace, Company|People $owner, CrmEntity $entity, RelatedRecordChange $change, array $ids): void
     {
         if ($change === RelatedRecordChange::Attach) {
             Gate::forUser($user)->authorize('update', $owner);

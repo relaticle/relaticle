@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Domain\Records\Actions;
 
 use App\Actions\Company\DeleteCompany;
+use App\Actions\People\DeletePeople;
 use App\Domain\Companies\Actions\ForceDeleteCompany;
 use App\Domain\Companies\Actions\RestoreCompany;
+use App\Domain\People\Actions\ForceDeletePeople;
+use App\Domain\People\Actions\RestorePeople;
 use App\Domain\Records\Enums\RecordChange;
 use App\Domain\Records\Queries\RecordsQuery;
 use App\Enums\CrmEntity;
 use App\Models\Company;
+use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CustomAttributes\RestoreConflictMessage;
@@ -27,6 +31,9 @@ final readonly class ChangeRecords
         private DeleteCompany $deleteCompany,
         private RestoreCompany $restoreCompany,
         private ForceDeleteCompany $forceDeleteCompany,
+        private DeletePeople $deletePeople,
+        private RestorePeople $restorePeople,
+        private ForceDeletePeople $forceDeletePeople,
         private RestoreConflictMessage $conflicts,
     ) {}
 
@@ -52,8 +59,18 @@ final readonly class ChangeRecords
         return $refusals;
     }
 
-    private function change(User $user, Company $record, RecordChange $change): void
+    private function change(User $user, Company|People $record, RecordChange $change): void
     {
+        if ($record instanceof People) {
+            match ($change) {
+                RecordChange::Delete => $this->deletePeople->execute($user, $record),
+                RecordChange::Restore => $this->restorePeople->execute($user, $record),
+                RecordChange::ForceDelete => $this->forceDeletePeople->execute($user, $record),
+            };
+
+            return;
+        }
+
         match ($change) {
             RecordChange::Delete => $this->deleteCompany->execute($user, $record),
             RecordChange::Restore => $this->restoreCompany->execute($user, $record),

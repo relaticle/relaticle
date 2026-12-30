@@ -8,9 +8,9 @@ import { useStrings } from '../../lib/strings';
 import { SheetBar } from '../SheetBar';
 import type { RelatedRow, RelatedTableInfo } from './types';
 
-type Props = { row: RelatedRow; entity: RelatedTableInfo['entity']; onAsk: (kind: 'detach' | 'delete') => void };
+type Props = { row: RelatedRow; entity: RelatedTableInfo['entity']; canDetach: boolean; onAsk: (kind: 'detach' | 'delete') => void };
 
-export function RowMenu({ row, entity, onAsk }: Props) {
+export function RowMenu({ row, entity, canDetach, onAsk }: Props) {
     const t = useStrings();
     const [isOpen, setIsOpen] = useState(false);
 
@@ -45,7 +45,7 @@ export function RowMenu({ row, entity, onAsk }: Props) {
                             {t('ui.edit')}
                         </DropdownMenuItem>
                     )}
-                    {row.can.update && entity !== 'people' && (
+                    {row.can.update && canDetach && (
                         <DropdownMenuItem variant="destructive" onClick={() => onAsk('detach')}>
                             <Unlink />
                             {t('ui.detach')}

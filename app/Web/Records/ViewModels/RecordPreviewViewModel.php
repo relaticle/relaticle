@@ -6,6 +6,7 @@ namespace App\Web\Records\ViewModels;
 
 use App\Features\EmailIntegration;
 use App\Models\Company;
+use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Records\Enums\RecordPage;
@@ -25,7 +26,7 @@ final readonly class RecordPreviewViewModel implements Arrayable
      */
     public function __construct(
         private RecordPage $records,
-        private Company $record,
+        private Company|People $record,
         private User $user,
         private Workspace $workspace,
         private ?array $place,

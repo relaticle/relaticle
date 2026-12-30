@@ -1,16 +1,17 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { cn } from 'cn';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Refused, request } from '../../lib/http';
-import { FORM_REQUESTED, type FormRequest } from '../../lib/record-form';
+import { FORM_REQUESTED, type FormEntity, type FormRequest } from '../../lib/record-form';
 import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { FormControl } from './Control';
-import type { FormField, FormValues, RecordFormData } from './types';
+import type { FormField, FormOption, FormValues, RecordFormData } from './types';
 
 const ATTRIBUTE = 'custom_attributes.';
 const footerButton = 'max-sm:h-12 max-sm:rounded-xl max-sm:text-base';
@@ -19,44 +20,61 @@ const isErrorOf = (field: FormField, name: string) => name === field.name || nam
 
 // Forms of a record: `openForm()` opens one from anywhere on the page.
 export function RecordForm({ url, onSaved }: { url: string; onSaved: () => void }) {
-    const t = useStrings();
     const [asked, setAsked] = useState<FormRequest | null>(null);
-    const [data, setData] = useState<RecordFormData | null>(null);
-    const [isOpen, setIsOpen] = useState(false);
+
+    useWindowEvent<FormRequest>(FORM_REQUESTED, setAsked);
+
+    return <FormSheet asked={asked} url={url} onSaved={onSaved} onClose={() => setAsked(null)} />;
+}
+
+type SheetProps = {
+    asked: FormRequest | null;
+    url: string;
+    // Opened from a field of another form, which takes the one record made here.
+    isNested?: boolean;
+    onSaved: (record: FormOption) => void;
+    onClose: () => void;
+};
+
+function FormSheet({ asked, url, isNested = false, onSaved, onClose }: SheetProps) {
+    const t = useStrings();
+    const [loaded, setLoaded] = useState<{ asked: FormRequest; data: RecordFormData } | null>(null);
     const [isLeaving, setIsLeaving] = useState(false);
     const [round, setRound] = useState(0);
     const isEdited = useRef(false);
-    const loading = useRef<AbortController>(null);
+    // The form stays drawn while its sheet slides away.
+    const opened = asked === null || loaded?.asked === asked ? loaded : null;
 
-    useWindowEvent<FormRequest>(FORM_REQUESTED, async (next) => {
-        const load = (loading.current = new AbortController());
+    useEffect(() => {
+        if (asked === null) {
+            return;
+        }
+
+        const load = new AbortController();
 
         isEdited.current = false;
-        setAsked(next);
-        setData(null);
-        setIsOpen(true);
+        request<RecordFormData>(addressOf(url, asked), { signal: load.signal })
+            .then((data) => setLoaded({ asked, data }))
+            .catch(() => {
+                if (!load.signal.aborted) {
+                    onClose();
+                    tellFailure();
+                }
+            });
 
-        try {
-            setData(await request<RecordFormData>(addressOf(url, next), { signal: load.signal }));
-        } catch {
-            if (!load.signal.aborted) {
-                setIsOpen(false);
-                tellFailure();
-            }
-        }
-    });
+        return () => load.abort();
+    }, [asked]);
 
     const close = () => {
-        loading.current?.abort();
         setIsLeaving(false);
-        setIsOpen(false);
+        onClose();
     };
     const leave = () => (isPhone() && isEdited.current ? setIsLeaving(true) : close());
 
-    const saved = (startsAnother: boolean) => {
+    const saved = (record: FormOption, startsAnother: boolean) => {
         isEdited.current = false;
-        showToast({ status: 'success', title: data?.text.saved ?? '' });
-        onSaved();
+        showToast({ status: 'success', title: opened?.data.text.saved ?? '' });
+        onSaved(record);
 
         if (startsAnother) {
             setRound((count) => count + 1);
@@ -66,20 +84,20 @@ export function RecordForm({ url, onSaved }: { url: string; onSaved: () => void 
     };
 
     return (
-        <Sheet open={isOpen} onOpenChange={(open) => !open && leave()}>
+        <Sheet open={asked !== null} onOpenChange={(open) => !open && leave()}>
             <SheetContent
                 showCloseButton={false}
-                aria-busy={data === null}
-                className="gap-0 max-sm:top-(--visible-top,0px)! max-sm:bottom-(--keyboard-height,0px)! max-sm:h-auto! data-[side=right]:w-full data-[side=right]:sm:max-w-4xl"
+                aria-busy={opened === null}
+                className={cn('gap-0 max-sm:top-(--visible-top,0px)! max-sm:bottom-(--keyboard-height,0px)! max-sm:h-auto! data-[side=right]:w-full', isNested ? 'data-[side=right]:sm:max-w-lg' : 'data-[side=right]:sm:max-w-4xl')}
             >
                 <SheetHeader className="h-12 flex-row items-center justify-between border-b py-0 pr-2 sm:px-6 sm:pr-4">
-                    <SheetTitle className="truncate text-sm font-semibold max-sm:text-base">{data?.text.heading}</SheetTitle>
+                    <SheetTitle className="truncate text-sm font-semibold max-sm:text-base">{opened?.data.text.heading}</SheetTitle>
                     <SheetClose render={<Button variant="ghost" size="icon" tabIndex={-1} aria-label={t('ui.close')} className="text-muted-foreground max-sm:size-11" />}>
                         <X className="size-5" />
                     </SheetClose>
                 </SheetHeader>
-                {asked && data ? (
-                    <Fields key={round} data={data} asked={asked} url={url} onEdit={() => (isEdited.current = true)} onSaved={saved} />
+                {opened ? (
+                    <Fields key={round} data={opened.data} asked={opened.asked} url={url} isNested={isNested} onEdit={() => (isEdited.current = true)} onSaved={saved} />
                 ) : (
                     <div aria-hidden="true" className="flex flex-col gap-6 px-4 py-5 sm:px-6">
                         {[0, 1, 2, 3].map((row) => (
@@ -111,9 +129,10 @@ export function RecordForm({ url, onSaved }: { url: string; onSaved: () => void 
 
 const addressOf = (url: string, { entity, record }: FormRequest) => `${url}/forms/${entity}${record ? `/${record}` : ''}`;
 
-type FieldsProps = { data: RecordFormData; asked: FormRequest; url: string; onEdit: () => void; onSaved: (startsAnother: boolean) => void };
+type FieldsProps = { data: RecordFormData; asked: FormRequest; url: string; isNested: boolean; onEdit: () => void; onSaved: (record: FormOption, startsAnother: boolean) => void };
+type Creating = { asked: FormRequest | null; take: (record: FormOption) => void };
 
-function Fields({ data, asked, url, onEdit, onSaved }: FieldsProps) {
+function Fields({ data, asked, url, isNested, onEdit, onSaved }: FieldsProps) {
     const t = useStrings();
     const { text, fields, originals, countries } = data;
     const [values, setValues] = useState<FormValues>(() => Object.fromEntries(fields.map(({ name }) => [name, valueOf(data, name)])));
@@ -121,6 +140,7 @@ function Fields({ data, asked, url, onEdit, onSaved }: FieldsProps) {
     const [confirmed, setConfirmed] = useState<string[]>([]);
     const [uploads, setUploads] = useState(0);
     const [isSaving, setIsSaving] = useState(false);
+    const [creating, setCreating] = useState<Creating | null>(null);
     const form = useRef<HTMLFormElement>(null);
     const isBusy = isSaving || uploads > 0;
 
@@ -141,6 +161,7 @@ function Fields({ data, asked, url, onEdit, onSaved }: FieldsProps) {
         record: asked.record,
         countries,
         onConfirm: (id: string) => setConfirmed((ids) => [...ids, id]),
+        onCreate: (entity: FormEntity, take: Creating['take']) => setCreating({ asked: { entity }, take }),
         onUploading: useCallback((change: 1 | -1) => setUploads((count) => count + change), []),
     };
 
@@ -148,11 +169,11 @@ function Fields({ data, asked, url, onEdit, onSaved }: FieldsProps) {
         setIsSaving(true);
 
         try {
-            await request(addressOf(url, asked), {
+            const record = await request<FormOption>(addressOf(url, asked), {
                 method: asked.record ? 'PUT' : 'POST',
                 body: { ...answers(fields, values, confirmed), ...(asked.record ? { originals } : { owner: asked.owner && { entity: asked.owner.entity, id: asked.owner.id } }) },
             });
-            onSaved(startsAnother);
+            onSaved(record, startsAnother);
         } catch (failure) {
             if (failure instanceof Refused) {
                 const homeless = Object.entries(failure.errors).find(([name]) => !fields.some((field) => isErrorOf(field, name)));
@@ -182,7 +203,7 @@ function Fields({ data, asked, url, onEdit, onSaved }: FieldsProps) {
     const control = (field: FormField) => (
         <FormControl
             key={field.name}
-            id={`field-${field.name.replace('.', '-')}`}
+            id={`${isNested ? 'nested-' : ''}field-${field.name.replace('.', '-')}`}
             field={field}
             value={values[field.name]}
             errors={errors}
@@ -204,7 +225,7 @@ function Fields({ data, asked, url, onEdit, onSaved }: FieldsProps) {
             </div>
             <SheetFooter className="mt-0 flex-row justify-end border-t py-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
                 <SheetClose render={<Button variant="outline" className="max-sm:hidden" />}>{t('ui.cancel')}</SheetClose>
-                {text.submitAnother && (
+                {text.submitAnother && !isNested && (
                     <Button variant="outline" disabled={isBusy} focusableWhenDisabled className={footerButton} onClick={() => form.current?.reportValidity() && void save(true)}>
                         {text.submitAnother}
                     </Button>
@@ -213,6 +234,7 @@ function Fields({ data, asked, url, onEdit, onSaved }: FieldsProps) {
                     {text.submit}
                 </Button>
             </SheetFooter>
+            {creating && <FormSheet asked={creating.asked} url={url} isNested onSaved={creating.take} onClose={() => setCreating({ ...creating, asked: null })} />}
         </form>
     );
 }

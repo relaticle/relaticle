@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Web\Records\Presenters;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Favorite;
 use App\Models\Note;
+use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -22,8 +22,10 @@ use App\Support\IconPath;
 use App\Support\Words;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Enums\RecordTab;
+use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
+use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\ComposeRecordRecipientResolver;
@@ -50,14 +52,15 @@ final readonly class RecordPageProps
         private CanonicalRecordUrl $urls,
         private EmailPresenter $emails,
         private RecordForm $form,
+        private CountryPhoneService $phones,
     ) {}
 
     /**
      * What a new email on this page starts with.
      *
-     * @return array{to: list<string>, linkRecordType: class-string<Company>, linkRecordId: string}
+     * @return array{to: list<string>, linkRecordType: class-string<Company|People>, linkRecordId: string}
      */
-    public function emailStart(Company $record): array
+    public function emailStart(Company|People $record): array
     {
         return [
             'to' => $this->recipients->toAddressesFor($record),
@@ -67,12 +70,11 @@ final readonly class RecordPageProps
     }
 
     /**
-     * @return array{id: string, entity: CrmEntity, name: string, kind: string, shape: string, image: ?string, deleted: bool, url: string, phoneLine: ?string}
+     * @return array{id: string, entity: CrmEntity, name: string, kind: string, shape: string, image: ?string, deleted: bool, url: string, phoneLine: ?string, call: ?string}
      */
-    public function record(RecordPage $records, Company $record, Workspace $workspace): array
+    public function record(RecordPage $records, Company|People $record, Workspace $workspace): array
     {
-        $domains = $this->attributes->forEntity($workspace, $record->getMorphClass())
-            ->first(static fn (CustomAttribute $attribute): bool => $attribute->code === CompanyField::DOMAINS->value && $attribute->active);
+        $number = Str::before((string) $this->fact($record, $workspace, $records->phoneNumber()), ',');
 
         return [
             'id' => (string) $record->getKey(),
@@ -83,14 +85,30 @@ final readonly class RecordPageProps
             'image' => $record->getFilamentAvatarUrl(),
             'deleted' => $record->trashed(),
             'url' => $this->urls->buildOrFail($records->entity(), (string) $record->getKey(), $workspace),
-            'phoneLine' => $domains instanceof CustomAttribute ? PhoneValue::of($record, $domains) : null,
+            'phoneLine' => implode(' · ', array_filter(array_map(fn (string $name): ?string => $this->fact($record, $workspace, $name), $records->phoneLine()))) ?: null,
+            'call' => $number === '' ? null : 'tel:'.$this->phones->dialNumber($number),
         ];
+    }
+
+    /**
+     * The value of a column in one short line.
+     */
+    private function fact(Company|People $record, Workspace $workspace, ?string $name): ?string
+    {
+        if ($name === null || ! Str::startsWith($name, 'custom_attributes.')) {
+            return $name === null ? null : data_get($record, $name);
+        }
+
+        $attribute = $this->attributes->forEntity($workspace, $record->getMorphClass())
+            ->first(static fn (CustomAttribute $attribute): bool => $attribute->getFieldName() === $name && $attribute->active);
+
+        return $attribute instanceof CustomAttribute ? PhoneValue::of($record, $attribute) : null;
     }
 
     /**
      * @return array<string, bool>
      */
-    public function can(User $user, Workspace $workspace, Company $record): array
+    public function can(User $user, Workspace $workspace, Company|People $record): array
     {
         return [
             'update' => $user->can('update', $record),
@@ -106,7 +124,7 @@ final readonly class RecordPageProps
     /**
      * @return array{settingsUrl: ?string}|null null when this record takes no email
      */
-    public function compose(User $user, Workspace $workspace, Company $record): ?array
+    public function compose(User $user, Workspace $workspace, Company|People $record): ?array
     {
         if (! Feature::active(EmailIntegration::class) || $this->visibility->hidesRecordMailbox($record)) {
             return null;
@@ -118,7 +136,7 @@ final readonly class RecordPageProps
     /**
      * @return array{isStarred: bool, folder: ?string, folders: list<array{id: string, name: string}>}
      */
-    public function favorite(User $user, Company $record): array
+    public function favorite(User $user, Company|People $record): array
     {
         $favorite = Favorite::ownedFor($user, $record);
         $folders = Favorite::query()->ownedBy($user, $record->workspace_id)->folders()->orderBy('position')->orderBy('id')->get();
@@ -133,7 +151,7 @@ final readonly class RecordPageProps
     /**
      * @return list<array{key: string, name: string, label: string, icon: string, badge: ?string, table: array<string, mixed>|null}>
      */
-    public function tabs(RecordPage $records, User $user, Workspace $workspace, Company $record): array
+    public function tabs(RecordPage $records, User $user, Workspace $workspace, Company|People $record): array
     {
         $tabs = $this->tabs->open($records, $user);
 
@@ -143,7 +161,7 @@ final readonly class RecordPageProps
             'label' => $tab->label(),
             'icon' => IconPath::for($tab->icon()),
             'badge' => $tab === RecordTab::Emails ? null : $this->tabs->badge($user, $record, $tab),
-            'table' => $tab->entity() instanceof CrmEntity ? $this->relatedTables->describe($user, $workspace, $record, $tab->entity()) : null,
+            'table' => $tab->entity() instanceof CrmEntity ? $this->relatedTables->describe($records, $user, $workspace, $record, $tab->entity()) : null,
         ], array_keys($tabs), $tabs);
     }
 
@@ -152,7 +170,7 @@ final readonly class RecordPageProps
      *
      * @return array<int, ?string>
      */
-    public function lateBadges(RecordPage $records, User $user, Company $record): array
+    public function lateBadges(RecordPage $records, User $user, Company|People $record): array
     {
         return collect($this->tabs->open($records, $user))
             ->filter(static fn (RecordTab $tab): bool => $tab === RecordTab::Emails)
@@ -163,7 +181,7 @@ final readonly class RecordPageProps
     /**
      * @return array{id: string, title: string, due: ?array{label: string, tone: string}, assignee: ?string, canTick: bool}|null
      */
-    public function nextTask(Company $record, string $zone): ?array
+    public function nextTask(Company|People $record, string $zone): ?array
     {
         /** @var OpenTask|null $task */
         $task = $this->summary->openTasks($record)['items']->first();
@@ -180,7 +198,7 @@ final readonly class RecordPageProps
     /**
      * @return list<DrawnEntry>
      */
-    public function latestActivity(Company $record): array
+    public function latestActivity(Company|People $record): array
     {
         return $this->activity->draw($this->summary->latestActivity($record)->whereInstanceOf(TimelineEntry::class));
     }
@@ -188,7 +206,7 @@ final readonly class RecordPageProps
     /**
      * @return list<array<string, mixed>>
      */
-    public function related(RecordPage $records, User $user, Company $record, string $zone): array
+    public function related(RecordPage $records, User $user, Company|People $record, string $zone): array
     {
         $tabs = collect($this->tabs->open($records, $user))
             ->filter(static fn (RecordTab $tab): bool => in_array($tab, [RecordTab::Notes, RecordTab::Tasks, RecordTab::Emails], true))

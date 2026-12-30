@@ -28,6 +28,8 @@ final class ListPeople extends ListRecords implements TracksPendingValues
 
     protected static string $resource = PeopleResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:people,index';
+
     public function autofillColumnAction(): Action
     {
         return AutofillActions::column(People::class);

@@ -30,7 +30,7 @@ final readonly class RecordMassSendController
 
         return response()->json($this->composer->prepare(
             $this->query->findMany($workspace, $records->entity(), $request->array('ids')),
-            forCompanies: true,
+            forCompanies: $records === RecordPage::Companies,
         ));
     }
 }

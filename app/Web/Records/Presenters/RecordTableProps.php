@@ -19,6 +19,7 @@ use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
 use App\Models\Workspace;
@@ -79,7 +80,7 @@ final readonly class RecordTableProps
         $found = $this->query->paginate($entity, $user, $workspace, $this->table->rows($entity, $user, $workspace, $opened, $page));
 
         return [
-            'data' => $this->cells->rows($entity, $workspace, $found->getCollection()->whereInstanceOf(Company::class), $shown, $user->effectiveTimezone()),
+            'data' => $this->cells->rows($entity, $workspace, $found->getCollection()->whereInstanceOf([Company::class, People::class]), $shown, $user->effectiveTimezone()),
             'palettes' => (object) $this->cells->palettes($shown),
             ...PageLinks::of($found),
         ];

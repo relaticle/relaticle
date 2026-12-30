@@ -60,7 +60,7 @@ export function RelatedTable({ record, tab, info }: Props) {
             .then(selection.select)
             .catch(tellFailure);
 
-    const menuOf = (row: RelatedRow) => <RowMenu row={row} entity={entity} onAsk={(kind) => askFor(kind, row)} />;
+    const menuOf = (row: RelatedRow) => <RowMenu row={row} entity={entity} canDetach={can.detach} onAsk={(kind) => askFor(kind, row)} />;
     const isSelectable = !isPhone && (can.deleteSelected || can.detachSelected);
 
     return (

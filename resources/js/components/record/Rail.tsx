@@ -1,4 +1,4 @@
-import { ClipboardCheck, Ellipsis, FileText, Mail, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
+import { ClipboardCheck, Ellipsis, FileText, Mail, Phone, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
@@ -150,6 +150,12 @@ function QuickActions({ page: { record, can, compose } }: { page: RecordPage }) 
 
     return (
         <div className="flex gap-3 max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:gap-2 max-sm:pb-2">
+            {record.call && (
+                <ButtonLink variant="outline" href={record.call} className={`${quickLook} sm:hidden`}>
+                    <Phone />
+                    <Word>{t('record.phone.call')}</Word>
+                </ButtonLink>
+            )}
             {compose?.settingsUrl && (
                 <ButtonLink variant="outline" href={compose.settingsUrl} className={quickLook}>
                     {composing}

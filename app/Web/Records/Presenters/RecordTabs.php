@@ -36,10 +36,10 @@ final readonly class RecordTabs
         });
     }
 
-    public function badge(User $user, Company $record, RecordTab $tab): ?string
+    public function badge(User $user, Company|People $record, RecordTab $tab): ?string
     {
         return once(fn (): ?string => match ($tab) {
-            RecordTab::People => $this->counted($record->people()->count()),
+            RecordTab::People => $record instanceof Company ? $this->counted($record->people()->count()) : null,
             RecordTab::Tasks => $this->counted($record->tasks()->count()),
             RecordTab::Notes => $this->counted($record->notes()->count()),
             RecordTab::Emails => $this->visibility->visibleEmailCountBadge($record, $user),

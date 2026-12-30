@@ -7,6 +7,7 @@ namespace App\Web\Records\Controllers;
 use App\Attributes\ActiveWorkspace;
 use App\Domain\Records\Queries\RecordsQuery;
 use App\Models\Company;
+use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Records\Enums\RecordPage;
@@ -40,7 +41,7 @@ final readonly class RecordAutofillController
         return response()->json($this->runs->start($user, array_values($attributes->all()), [(string) $found->getKey()])['notices']);
     }
 
-    private function record(Workspace $workspace, RecordPage $records, string $id, User $user): Company
+    private function record(Workspace $workspace, RecordPage $records, string $id, User $user): Company|People
     {
         $record = $this->query->find($workspace, $records->entity(), $id);
         abort_if($record->trashed(), 404);

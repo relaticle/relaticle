@@ -11,6 +11,7 @@ use App\Attributes\ActiveWorkspace;
 use App\Domain\Records\Queries\RecordsQuery;
 use App\Models\Company;
 use App\Models\Favorite;
+use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Records\Enums\RecordPage;
@@ -43,7 +44,7 @@ final readonly class RecordFavoriteController
         return back();
     }
 
-    private function record(Workspace $workspace, RecordPage $records, string $id): Company
+    private function record(Workspace $workspace, RecordPage $records, string $id): Company|People
     {
         $record = $this->query->find($workspace, $records->entity(), $id);
         abort_if($record->trashed(), 404);

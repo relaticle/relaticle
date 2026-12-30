@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\CustomAttributes\TaskField;
 use App\Filament\Resources\CompanyResource;
+use App\Filament\Resources\PeopleResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -20,6 +21,8 @@ use App\Web\Records\Requests\RecordFormRequest;
 use Filament\Facades\Filament;
 use Illuminate\Testing\TestResponse;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Models\Enrichment;
 use Tests\Helpers\RecordFieldFixture;
 
 mutates(RecordFormController::class, RecordFormRequest::class, RecordForm::class, RecordOptions::class, RecordOptionController::class, RecordLinkConflictController::class);
@@ -32,6 +35,7 @@ beforeEach(function (): void {
     Filament::setCurrentPanel('app');
     Filament::setTenant($this->workspace);
     $this->url = CompanyResource::getUrl(tenant: $this->workspace);
+    $this->peopleUrl = PeopleResource::getUrl(tenant: $this->workspace);
     $this->attribute = fn (string $code): CustomAttribute => CustomAttribute::query()->where('entity_type', 'company')->where('code', $code)->with('options')->firstOrFail();
     $this->stored = fn (Company $company, string $code): mixed => Company::query()->with('customAttributeValues.customAttribute')->findOrFail($company->id)->getCustomAttributeValue(($this->attribute)($code));
 });
@@ -142,6 +146,93 @@ it('keeps the companies of a task when its other links change', function (): voi
     expect($task->refresh())->title->toBe('Renamed')
         ->and($task->companies->modelKeys())->toBe([$company->id])
         ->and($task->people)->toBeEmpty();
+});
+
+it('gives a person a company, changes it and takes it away', function (): void {
+    $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
+    [$acme, $globex] = array_map(fn (string $name): Company => Company::factory()->for($this->workspace)->create(['name' => $name]), ['Acme', 'Globex']);
+
+    $id = $this->postJson("{$this->peopleUrl}/forms/people", ['name' => 'Ada', 'company_id' => $acme->id])->assertCreated()->json('id');
+    $save = fn (?string $company): TestResponse => $this->putJson("{$this->peopleUrl}/forms/people/{$id}", ['name' => 'Ada', 'company_id' => $company]);
+    $held = fn (): ?string => People::query()->findOrFail($id)->company_id;
+
+    $form = $this->getJson("{$this->peopleUrl}/forms/people/{$id}")->assertOk()->assertJsonPath('values.company_id', $acme->id);
+    expect(collect($form->json('fields'))->firstWhere('name', 'company_id'))
+        ->options->toHaveCount(1)
+        ->options->{0}->label->toBe('Acme')
+        ->creates->entity->toBe('company');
+
+    $save($globex->id)->assertOk();
+    expect($held())->toBe($globex->id);
+
+    $save($foreign->id)->assertJsonValidationErrors('company_id');
+    expect($held())->toBe($globex->id);
+
+    $save(null)->assertOk();
+    expect($held())->toBeNull();
+});
+
+it('saves a person whose company was deleted and keeps the link, but takes no other deleted company', function (): void {
+    [$gone, $other] = Company::factory()->for($this->workspace)->count(2)->create()->all();
+    $person = People::factory()->for($this->workspace)->for($gone)->create(['name' => 'Ada']);
+    $gone->delete();
+    $other->delete();
+    $save = fn (string $company): TestResponse => $this->putJson("{$this->peopleUrl}/forms/people/{$person->id}", ['name' => 'Ada Lovelace', 'company_id' => $company]);
+
+    $save($other->id)->assertJsonValidationErrors('company_id');
+    $save($gone->id)->assertOk();
+
+    expect($person->refresh())->name->toBe('Ada Lovelace')->company_id->toBe($gone->id);
+});
+
+it('answers a new company with the option a picker shows', function (): void {
+    $this->postJson("{$this->peopleUrl}/forms/company", ['name' => 'Acme'])->assertCreated()
+        ->assertExactJson([...$this->getJson("{$this->peopleUrl}/options?types[]=company&search=Acme")->json(0), 'id' => Company::query()->sole()->id]);
+});
+
+it('leaves the company out of the form of a person on the page of that company', function (): void {
+    $company = Company::factory()->for($this->workspace)->create();
+    $person = People::factory()->for($this->workspace)->for($company)->create();
+
+    foreach (['', "/{$person->id}"] as $record) {
+        expect($this->getJson("{$this->url}/forms/people{$record}")->assertOk()->json('fields.*.name'))->not->toContain('company_id');
+    }
+
+    $this->putJson("{$this->url}/forms/people/{$person->id}", ['name' => 'Renamed'])->assertOk();
+    expect($person->refresh())->name->toBe('Renamed')->company_id->toBe($company->id);
+});
+
+it('links a task made on the page of a person to companies and opportunities and keeps its people', function (): void {
+    [$ada, $bea] = People::factory()->for($this->workspace)->count(2)->create()->all();
+    $company = Company::factory()->for($this->workspace)->create();
+    $deal = Opportunity::factory()->for($this->workspace)->create();
+    $relations = ["company:{$company->id}", "opportunity:{$deal->id}"];
+
+    $id = $this->postJson("{$this->peopleUrl}/forms/task", ['title' => 'Call', 'relations' => $relations, 'assignee_ids' => [], 'owner' => ['entity' => 'people', 'id' => $ada->id]])->assertCreated()->json('id');
+    $task = Task::query()->findOrFail($id);
+    $task->people()->attach($bea);
+
+    $form = $this->getJson("{$this->peopleUrl}/forms/task/{$id}")->assertOk()->assertJsonPath('values.relations', $relations);
+    expect(collect($form->json('fields'))->firstWhere('name', 'relations')['targets'])->toBe(['company', 'opportunity']);
+
+    $this->putJson("{$this->peopleUrl}/forms/task/{$id}", ['title' => 'Call', 'relations' => ["people:{$ada->id}"], 'assignee_ids' => []])->assertJsonValidationErrors('relations.0');
+    $this->putJson("{$this->peopleUrl}/forms/task/{$id}", ['title' => 'Call', 'relations' => [$relations[1]], 'assignee_ids' => []])->assertOk();
+
+    expect($task->refresh()->companies)->toBeEmpty()
+        ->and($task->opportunities->modelKeys())->toBe([$deal->id])
+        ->and($task->people->modelKeys())->toEqualCanonicalizing([$ada->id, $bea->id]);
+});
+
+it('keeps the company a lookup wrote while the form was open', function (): void {
+    [$old, $found] = Company::factory()->for($this->workspace)->count(2)->create()->all();
+    $person = People::factory()->for($this->workspace)->for($old)->create(['name' => 'Ada']);
+    Enrichment::factory()->forPerson($person)->status(EnrichmentStatus::Applied)->create(['written' => [['target' => 'company', 'before' => null, 'after' => $found->id, 'rule' => 'company', 'at' => now()->toIso8601ZuluString()]]]);
+    $form = $this->getJson("{$this->peopleUrl}/forms/people/{$person->id}")->assertOk()->json();
+    $person->update(['company_id' => $found->id]);
+
+    $this->putJson("{$this->peopleUrl}/forms/people/{$person->id}", ['name' => 'Ada Lovelace', 'company_id' => $form['values']['company_id'], 'originals' => $form['originals']])->assertOk();
+
+    expect($person->refresh())->name->toBe('Ada Lovelace')->company_id->toBe($found->id);
 });
 
 it('refuses a record of another workspace', function (): void {
