@@ -1,0 +1,66 @@
+---
+paths:
+  - 'app/Domain/**'
+  - 'app/Web/**'
+  - 'packages/Chat/src/Http/**'
+  - 'packages/EmailIntegration/src/Http/**'
+  - 'resources/js/pages/**'
+---
+
+# Domain and web code: Laravel Beyond CRUD
+
+The React app splits code the way Brent Roose's Laravel Beyond CRUD does. `app/Domain` says what the
+business does. `app/Web` says what a React page asks for and shows. `tests/Arch/BeyondCrudTest.php`
+holds every rule below, unless the rule says that a reviewer reads for it.
+
+## Where a class goes
+
+| Layer | Path | Folders |
+|---|---|---|
+| Domain | `app/Domain/<Area>/<Folder>/` | `Actions`, `Data`, `Enums`, `Events`, `Exceptions`, `Queries`, `Rules`, `Support` |
+| Web | `app/Web/<Area>/<Folder>/` | `Controllers`, `Enums`, `Middleware`, `Presenters`, `Requests`, `Support`, `ViewModels` |
+
+An area is a business word (`Records`, `Inbox`, `Workspaces`), never a technical one. A new class for a
+React screen goes here, and so does a class of the old layout that a React change rewrites.
+
+`app/Models`, `app/Enums`, `app/Actions` and `app/Queries` keep the code that the panel, the REST API,
+MCP and chat share today. Do not move a class only to change its folder: `App\Models` is imported in
+about 1,900 files. A package is a domain of its own, so its `Actions`, `Data` and `Queries` stay in the
+package, and its `Http` folder is its web layer.
+
+## The domain knows no page
+
+- It takes the acting user, the workspace and a data object as arguments. It never reads a request, a
+  session, `auth()` or `CurrentWorkspace`, and never returns a response.
+- It never uses Filament. `ExportRecords` is the one listed exception, and it leaves with the Filament
+  exporters.
+- An action has one public method, `execute()`, and checks the permission itself. Only
+  `app/Domain/<Area>/Actions` may write to the database: `EloquentWriteOutsideActionRule` (PHPStan) fails
+  a write anywhere else in the two layers.
+- It takes a `CrmEntity`, never a `RecordPage`, because a page is a web word.
+
+## A web controller stays thin
+
+- It has only the resource methods or `__invoke`. A button that changes state is a controller of its own
+  (`RecordFavoriteController`), never an extra method.
+- `#[ActiveWorkspace] Workspace $workspace` gives it the workspace, or answers 404. It never asks
+  `CurrentWorkspace`.
+- A form request turns input into a data object: `RecordFormRequest::toInput()` returns `RecordInput`.
+- An Inertia page gets a view model that implements `ProvidesInertiaProperties`, never an array. A JSON
+  answer with more than one plain value gets a view model that implements `Arrayable`. A reviewer reads
+  for the JSON half.
+- A presenter shapes one part that several pages share (`RecordCells`). A view model shapes one whole
+  answer and composes presenters.
+
+## Leaving the old panel
+
+`app/Web` may use a Filament page class only from the `$waitsForItsPage` list in the test, and that list
+only shrinks: the test fails when a listed class no longer needs the panel. `App\Web` is used by the web
+layers, the providers and the panel screens that still draw the same data. A service, an action or a
+query that needs it is in the wrong layer.
+
+## Adding an entity to the shared record pages
+
+Add a case to `App\Web\Records\Enums\RecordPage`. It owns the shape, tabs, highlights, exporter and
+import page. A difference between two entities is a method on that enum or on `CrmEntity`, never an
+`if` on the model class inside a presenter. No test reads for this, so a reviewer does.

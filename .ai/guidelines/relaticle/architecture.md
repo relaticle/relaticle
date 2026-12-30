@@ -9,6 +9,8 @@ no composer.json of their own. Service providers are registered in
 | Location | Owns |
 |---|---|
 | `app/` | CRM domain: models, actions, Filament app panel, API, MCP server |
+| `app/Domain/<Area>` | What the business does for the React app: actions, data objects, queries. It knows no page, request or session |
+| `app/Web/<Area>` | What the React pages ask for and show: controllers, form requests, presenters, view models |
 | `packages/Chat` | AI assistant (agents, chat tools, credit system, streaming) |
 | `packages/SystemAdmin` | Internal admin panel (separate Filament panel) |
 | `packages/ImportWizard` | CSV import flows |
@@ -173,12 +175,21 @@ resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest o
   `tests/Feature/Filament/App/Exports/ExportDownloadTest.php` fails when the export notice lands
   in the other workspace
 
+## The React app (Laravel Beyond CRUD)
+
+The customer app moves from Filament to React and Inertia. Every class of a React screen goes in
+`app/Domain/<Area>` or `app/Web/<Area>`, split the way Laravel Beyond CRUD splits domain and
+application code. `.ai/rules/beyond-crud.md` holds the rules, and `tests/Arch/BeyondCrudTest.php` fails
+when one is broken. Models, enums and the actions the other surfaces share keep their place until a
+React change rewrites them.
+
 ## Actions (business operations)
 
 An action is one business operation: a class that takes input, does something, and gives
 output. Most are writes. Write operations (create, update, delete) that reach the domain from
-a transport surface go through action classes in `app/Actions/<Domain>/`. Never inline business
-logic in controllers, MCP tools, Livewire components, or Filament resources.
+a transport surface go through action classes in `app/Actions/<Domain>/`, or in
+`app/Domain/<Area>/Actions/` for the React app. Never inline business logic in controllers,
+MCP tools, Livewire components, or Filament resources.
 Actions are the single source of truth for business logic and side effects
 (notifications, syncs, etc.).
 
@@ -261,6 +272,7 @@ of the Actions folders").
 |---|---|
 | a predicate over one model's columns | a `#[Scope]` on the model |
 | one entity's list, or a read across models | `app/Queries/<Domain>/<Name>Query.php` |
+| a read only the React app needs | `app/Domain/<Area>/Queries/<Name>Query.php` |
 | a read over a package's own models | `packages/<Name>/src/Queries/<Name>Query.php` |
 | a read with one caller | inline in that caller |
 

@@ -115,6 +115,8 @@ services:
         arguments:
             guardedNamespaces:
                 - App\Http\Controllers
+                - App\Web
+                - App\Domain
                 - App\Mcp
                 - App\Livewire
                 - App\Filament
@@ -138,6 +140,8 @@ services:
                 - Relaticle\EmailIntegration\Queries
                 - Relaticle\CustomAttributes\Livewire
                 - Relaticle\CustomAttributes\Filament
+            writingNamespaces:
+                - App\Domain\*\Actions
         tags:
             - phpstan.rules.rule
     -
