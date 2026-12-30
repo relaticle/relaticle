@@ -7,6 +7,7 @@ namespace Relaticle\Chat\Services;
 use App\Contracts\Billing;
 use App\Contracts\Entitlements;
 use App\Enums\Plan;
+use App\Enums\RecordPage;
 use App\Enums\WorkspaceCapability;
 use App\Filament\Pages\ChatConversation;
 use App\Filament\Pages\Dashboard;
@@ -52,7 +53,7 @@ final readonly class ChatClient
             'model' => $user->ai_preferences['default_model'] ?? 'auto',
             'newChatUrl' => $this->newChatUrl($workspace),
             'proposalsUrl' => route('chat.proposals'),
-            'imagesUrl' => route('filament.app.companies-table.forms.images', ['tenant' => $workspace]),
+            'imagesUrl' => route('filament.app.records.forms.images', ['tenant' => $workspace, 'records' => RecordPage::Companies]),
             'strings' => $this->words(),
         ];
     }

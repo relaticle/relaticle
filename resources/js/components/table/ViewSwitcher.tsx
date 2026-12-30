@@ -13,10 +13,10 @@ import { actionText, Panel, PanelItem, PanelNote, PanelSearch, whenChanged } fro
 import { SheetBar } from '../SheetBar';
 import { panelFooter } from './HiddenColumns';
 import type { ViewEntry } from './types';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 
 type Step = { kind: 'create' } | { kind: 'rename' | 'delete'; view: ViewEntry };
-type Props = { table: CompaniesTable; isOpen: boolean; onOpen: () => void; onClose: () => void };
+type Props = { table: RecordTable; isOpen: boolean; onOpen: () => void; onClose: () => void };
 
 export const BUILT_IN = 'list';
 const actionsOf = (key: string) => `[data-drag-key="${CSS.escape(key)}"] [data-view-actions]`;
@@ -55,7 +55,7 @@ const Tile = () => (
     </span>
 );
 
-type ViewsProps = { table: CompaniesTable; current?: ViewEntry; onClose: () => void; onStep: (step: Step) => void };
+type ViewsProps = { table: RecordTable; current?: ViewEntry; onClose: () => void; onStep: (step: Step) => void };
 
 function Views({ table, current, onClose, onStep }: ViewsProps) {
     const t = useStrings();
@@ -193,7 +193,7 @@ function ViewActions({ view, canMoveUp, canMoveDown, onMove, onCopy, onStep }: A
     );
 }
 
-function ViewDialog({ table, step, onClose }: { table: CompaniesTable; step: Step; onClose: () => void }) {
+function ViewDialog({ table, step, onClose }: { table: RecordTable; step: Step; onClose: () => void }) {
     const t = useStrings();
     const [name, setName] = useState(step.kind === 'rename' ? step.view.label : '');
     const [error, setError] = useState<string>();

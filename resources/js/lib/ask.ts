@@ -9,4 +9,4 @@ export const ask = (question: Question) => window.dispatchEvent(new CustomEvent(
 
 export type Change = 'delete' | 'restore' | 'force-delete';
 
-export const changeCompanies = async (url: string, change: Change, ids: string[]) => showToast(await request<Toast>(`${url}/records/${change}`, { method: 'POST', body: { ids } }));
+export const changeRecords = async (url: string, change: Change, ids: string[]) => showToast(await request<Toast>(`${url}/records/${change}`, { method: 'POST', body: { ids } }));

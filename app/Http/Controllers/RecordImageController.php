@@ -7,7 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\Upload\StorePendingUpload;
 use App\Enums\UploadSource;
 use App\Models\User;
-use App\Services\Companies\CompaniesTable;
+use App\Services\Records\RecordTable;
 use App\Support\Media\UploadAllowlist;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +16,7 @@ use Illuminate\Http\UploadedFile;
 
 final readonly class RecordImageController
 {
-    public function store(Request $request, #[CurrentUser] User $user, CompaniesTable $table, StorePendingUpload $upload): JsonResponse
+    public function store(Request $request, #[CurrentUser] User $user, RecordTable $table, StorePendingUpload $upload): JsonResponse
     {
         $images = array_filter(UploadAllowlist::mimeTypes(), UploadAllowlist::isImage(...));
         $request->validate(['image' => ['required', 'file', 'mimetypes:'.implode(',', $images), 'max:'.intdiv(UploadAllowlist::maxBytes(), 1024)]]);

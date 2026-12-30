@@ -8,9 +8,9 @@ import { Panel, PanelItem, whenChanged } from '../Panel';
 import { PathIcon } from '../PathIcon';
 import { BackButton, HiddenColumns } from './HiddenColumns';
 import type { AttributeType } from './types';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 
-export function AddColumn({ table, types }: { table: CompaniesTable; types: AttributeType[] }) {
+export function AddColumn({ table, types }: { table: RecordTable; types: AttributeType[] }) {
     const t = useStrings();
     const trigger = useRef<HTMLButtonElement>(null);
     const [isOpen, setIsOpen] = useState(false);

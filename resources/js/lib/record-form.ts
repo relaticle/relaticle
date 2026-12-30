@@ -1,5 +1,5 @@
 export type FormEntity = 'company' | 'people' | 'task' | 'note';
-export type FormRequest = { entity: FormEntity; record?: string; company?: string };
+export type FormRequest = { entity: FormEntity; record?: string; owner?: { entity: FormEntity; id: string } };
 
 export const FORM_REQUESTED = 'record-form-requested';
 

@@ -8,7 +8,7 @@ import { AddColumn } from './AddColumn';
 import { BodyRow, cellLook, selectionCellLook } from './BodyRow';
 import { HeaderCell, headLook, pinnedLook } from './HeaderCell';
 import type { Column } from './types';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 import type { Selection } from './useSelection';
 
 const ADD_COLUMN_WIDTH = 224;
@@ -19,7 +19,7 @@ const SKELETON_ROWS = 12;
 const BAR_WIDTHS = [70, 45, 60, 35, 55];
 
 type Props = {
-    table: CompaniesTable;
+    table: RecordTable;
     selection: Selection;
     openMenu: string | null;
     onMenu: (name: string, header: HTMLElement) => void;
@@ -37,7 +37,7 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
     const [isScrolled, setIsScrolled] = useState(false);
     const [resizing, setResizing] = useState<{ name: string; width: number } | null>(null);
     const { state, shown, sorts, columns } = table;
-    const { rows, icon, urls, bulk, limits, attributeTypes } = table.page;
+    const { rows, icon, shape, urls, bulk, limits, attributeTypes } = table.page;
     const isSelectable = bulk.length > 0;
     const selectionWidth = isSelectable ? SELECTION_WIDTH : 0;
 
@@ -94,7 +94,7 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
             onScroll={(event) => setIsScrolled(event.currentTarget.scrollLeft > 0)}
         >
             <div style={{ minWidth: columnsWidth }}>
-                <table aria-label={t('company.plural_label')} data-scrolled={isScrolled || undefined} className="group/table w-full table-fixed border-separate border-spacing-0" style={variables as CSSProperties}>
+                <table aria-label={t('resource.plural_label')} data-scrolled={isScrolled || undefined} className="group/table w-full table-fixed border-separate border-spacing-0" style={variables as CSSProperties}>
                     <thead className="sticky top-0 z-16">
                         <tr>
                             {isSelectable && (
@@ -138,6 +138,7 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
                                 styles={styles}
                                 pinned={sticking}
                                 icon={icon}
+                                shape={shape}
                                 palettes={rows.palettes}
                                 linksUrl={`${urls.list}/table`}
                                 position={(rows.page - 1) * state.perPage + index}

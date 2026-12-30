@@ -58,7 +58,7 @@ export function ExportDialog({ url }: { url: string }) {
     };
 
     return (
-        <Dialog heading={t('company.pages.list.actions.export.heading')} submit={t('export.actions.export.label')} width="md" busy={busy} onSubmit={() => void start()} onClose={() => setChoices(null)}>
+        <Dialog heading={t('resource.pages.list.actions.export.heading')} submit={t('export.actions.export.label')} width="md" busy={busy} onSubmit={() => void start()} onClose={() => setChoices(null)}>
             <div role="group" aria-labelledby={id} className="flex flex-col gap-2">
                 <div className="flex min-h-8 items-center gap-2">
                     <span id={id} className="mr-auto text-sm font-medium">

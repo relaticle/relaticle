@@ -9,14 +9,14 @@ import { PhoneRow, rowTitleLook } from '../PhoneRow';
 import { RecordTile } from '../table/RecordChip';
 import { textOf } from '../table/types';
 import { LoadingList } from './listing';
-import type { CompanyPage, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
+import type { RecordPage, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
 
 const DATES = ['date', 'date_time'];
 
-type Props = { company: CompanyPage['company']; label: string; icon: string; info: RelatedTableInfo; rows: RelatedRows | null; isLoading: boolean; menuOf: (row: RelatedRow) => ReactNode };
+type Props = { record: RecordPage['record']; label: string; icon: string; info: RelatedTableInfo; rows: RelatedRows | null; isLoading: boolean; menuOf: (row: RelatedRow) => ReactNode };
 
 // The same table on a phone: the title over the first two values, with the date at the end.
-export function RelatedList({ company, label, icon, info: { entity, columns }, rows, isLoading, menuOf }: Props) {
+export function RelatedList({ record, label, icon, info: { entity, columns }, rows, isLoading, menuOf }: Props) {
     const [title, ...others] = columns;
     const date = others.find((column) => DATES.includes(column.kind));
 
@@ -40,7 +40,7 @@ export function RelatedList({ company, label, icon, info: { entity, columns }, r
                         date={date && row.cells[date.name]?.phone}
                         isDone={isDone}
                         isLate={rows.ticks?.late.includes(row.id) ?? false}
-                        company={company}
+                        record={record}
                         canTick={canTick}
                         tile={entity === 'people' && title && <RecordTile image={row.cells[title.name]?.image} icon={icon} size="row" />}
                         menu={menuOf(row)}
@@ -54,7 +54,7 @@ export function RelatedList({ company, label, icon, info: { entity, columns }, r
 type RowProps = {
     row: RelatedRow;
     entity: RelatedTableInfo['entity'];
-    company: CompanyPage['company'];
+    record: RecordPage['record'];
     lines: string[];
     date?: string;
     isDone: boolean;
@@ -64,14 +64,14 @@ type RowProps = {
     menu: ReactNode;
 };
 
-function Row({ row, entity, company, lines, date, isDone, isLate, canTick, tile, menu }: RowProps) {
+function Row({ row, entity, record, lines, date, isDone, isLate, canTick, tile, menu }: RowProps) {
     const t = useStrings();
     const [isTicked, setIsTicked] = useState(isDone);
 
     useEffect(() => setIsTicked(isDone), [isDone]);
 
     const toggle = () => {
-        const save = isTicked ? reopenTask(company.url, row.id) : completeTask(company.url, row.id, t);
+        const save = isTicked ? reopenTask(record.url, row.id) : completeTask(record.url, row.id, t);
 
         setIsTicked(!isTicked);
         save.catch(() => {

@@ -19,8 +19,8 @@ use App\Models\Note;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\Companies\CompaniesTable;
 use App\Services\Records\RecordForm;
+use App\Services\Records\RecordTable;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Database\Eloquent\Model;
@@ -31,7 +31,7 @@ use Relaticle\Enrichment\EnrichedEdit;
 
 final readonly class RecordFormController
 {
-    public function __construct(private CompaniesTable $table, private RecordForm $form) {}
+    public function __construct(private RecordTable $table, private RecordForm $form) {}
 
     public function create(#[RouteParameter('entity')] string $entity, #[CurrentUser] User $user): JsonResponse
     {

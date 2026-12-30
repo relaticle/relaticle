@@ -150,7 +150,7 @@ function Fields({ data, asked, url, onEdit, onSaved }: FieldsProps) {
         try {
             await request(addressOf(url, asked), {
                 method: asked.record ? 'PUT' : 'POST',
-                body: { ...answers(fields, values, confirmed), ...(asked.record ? { originals } : { company: asked.company }) },
+                body: { ...answers(fields, values, confirmed), ...(asked.record ? { originals } : { owner: asked.owner && { entity: asked.owner.entity, id: asked.owner.id } }) },
             });
             onSaved(startsAnother);
         } catch (failure) {

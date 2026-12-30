@@ -351,7 +351,7 @@ export function useEmail() {
         }
     };
 
-    // Every page outside Companies loads a new document, and the email in progress must not go with the old one.
+    // Every page React does not draw loads a new document, and the email in progress must not go with the old one.
     useEffect(() => {
         const warn = (event: BeforeUnloadEvent) => {
             if (latest.current && (latest.current.files.length > 0 || JSON.stringify(latest.current.draft).length > MAX_FAREWELL_BYTES)) {

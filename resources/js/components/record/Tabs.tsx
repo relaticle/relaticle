@@ -9,11 +9,11 @@ import { PathIcon } from '../PathIcon';
 import { Meetings } from '../meetings/Meetings';
 import { Activity } from './Activity';
 import { RelatedTable } from './RelatedTable';
-import type { CompanyPage, RecordTab } from './types';
+import type { RecordPage, RecordTab } from './types';
 
 export const OVERVIEW = '';
 
-type Props = { company: CompanyPage['company']; can: CompanyPage['can']; tabs: RecordTab[]; lateBadges?: Record<string, string | null>; open: string; onOpen: (key: string) => void; overview: ReactNode };
+type Props = { record: RecordPage['record']; can: RecordPage['can']; tabs: RecordTab[]; lateBadges?: Record<string, string | null>; open: string; onOpen: (key: string) => void; overview: ReactNode };
 
 const listLook = cn(
     'w-full justify-start gap-0.5 overflow-x-auto rounded-none border-b border-gray-200/60 px-4 py-0 group-data-horizontal/tabs:h-auto record-split:pt-2 dark:border-white/10',
@@ -29,7 +29,7 @@ const tabLook = cn(
 
 const overviewLook = 'sm:mr-3 sm:before:absolute sm:before:inset-y-1 sm:before:-right-2 sm:before:w-px sm:before:bg-current sm:before:opacity-15';
 
-export function Tabs({ company, can, tabs, lateBadges, open, onOpen, overview }: Props) {
+export function Tabs({ record, can, tabs, lateBadges, open, onOpen, overview }: Props) {
     const t = useStrings();
     const list = useRef<HTMLDivElement>(null);
     const shown = tabs.find(({ key }) => key === open);
@@ -60,10 +60,10 @@ export function Tabs({ company, can, tabs, lateBadges, open, onOpen, overview }:
             </TabsContent>
             {shown && (
                 <TabsContent key={open} value={open} className={cn(panelLook, 'sm:mt-6')}>
-                    {shown.table && <RelatedTable company={company} tab={shown} info={shown.table} />}
-                    {shown.name === 'activities' && <Activity company={company} />}
-                    {shown.name === 'emails' && <Emails company={company} tab={shown} />}
-                    {shown.name === 'meetings' && <Meetings company={company} tab={shown} can={can} />}
+                    {shown.table && <RelatedTable record={record} tab={shown} info={shown.table} />}
+                    {shown.name === 'activities' && <Activity record={record} />}
+                    {shown.name === 'emails' && <Emails record={record} tab={shown} />}
+                    {shown.name === 'meetings' && <Meetings record={record} tab={shown} can={can} />}
                 </TabsContent>
             )}
         </TabsRoot>

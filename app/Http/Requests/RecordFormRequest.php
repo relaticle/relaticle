@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\User;
 use App\Rules\ValidCustomAttributes;
-use App\Services\Companies\CompaniesTable;
 use App\Services\Records\RecordForm;
 use App\Services\Records\RecordFormInput;
+use App\Services\Records\RecordTable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -47,7 +48,9 @@ final class RecordFormRequest extends FormRequest
                 CrmEntity::Note => ['title' => ['required', 'string', 'max:'.Note::TITLE_MAX_LENGTH], ...$this->relationRules()],
                 CrmEntity::People, CrmEntity::Opportunity => ['name' => ['required', 'string', 'max:255']],
             },
-            'company' => ['nullable', 'string', Rule::exists('companies', 'id')->where('workspace_id', $workspace)],
+            'owner' => ['nullable', 'array:entity,id'],
+            'owner.entity' => ['required_with:owner', Rule::in(array_map(static fn (RecordPage $records): string => $records->entity()->value, RecordPage::cases()))],
+            'owner.id' => ['required_with:owner', 'string', Rule::exists(($this->owner() ?? CrmEntity::Company)->table(), 'id')->where('workspace_id', $workspace)],
             'originals' => ['array'],
             ...new ValidCustomAttributes($workspace, $this->entity()->value, ignoreEntityId: $this->recordId(), definitions: $this->definitions())->toRules($this->input('custom_attributes')),
         ];
@@ -75,7 +78,7 @@ final class RecordFormRequest extends FormRequest
      */
     public function values(): array
     {
-        $values = Arr::except($this->validated(), ['company', 'originals', RecordForm::RELATIONS, ValidCustomAttributes::RETIRED_KEY]);
+        $values = Arr::except($this->validated(), ['owner', 'originals', RecordForm::RELATIONS, ValidCustomAttributes::RETIRED_KEY]);
 
         if ($this->exists(RecordForm::RELATIONS)) {
             $linked = collect($this->array(RecordForm::RELATIONS))->groupBy(static fn (string $key): string => Str::before($key, ':'));
@@ -85,12 +88,26 @@ final class RecordFormRequest extends FormRequest
             }
         }
 
-        if ($this->recordId() === null && $this->filled('company')) {
-            $company = $this->string('company')->toString();
-            $values += $this->entity() === CrmEntity::People ? ['company_id' => $company] : ['company_ids' => [$company]];
+        $owner = $this->owner();
+
+        if ($this->recordId() === null && $owner instanceof CrmEntity) {
+            $id = $this->string('owner.id')->toString();
+            $links = "{$owner->value}_ids";
+
+            return $this->entity() === CrmEntity::People
+                ? [...$values, 'company_id' => $id]
+                : [...$values, $links => array_values(array_unique([...Arr::wrap($values[$links] ?? []), $id]))];
         }
 
         return $values;
+    }
+
+    /** The record whose page the new one is made on. */
+    private function owner(): ?CrmEntity
+    {
+        $entity = $this->input('owner.entity');
+
+        return is_string($entity) ? CrmEntity::tryFrom($entity) : null;
     }
 
     protected function prepareForValidation(): void
@@ -104,7 +121,7 @@ final class RecordFormRequest extends FormRequest
         /** @var User $viewer */
         $viewer = $this->user();
 
-        $this->merge(['custom_attributes' => resolve(RecordFormInput::class)->read($this->entity(), resolve(CompaniesTable::class)->workspace(), $viewer, $this->definitions(), $submitted)]);
+        $this->merge(['custom_attributes' => resolve(RecordFormInput::class)->read($this->entity(), resolve(RecordTable::class)->workspace(), $viewer, $this->definitions(), $submitted)]);
     }
 
     /**
@@ -123,12 +140,12 @@ final class RecordFormRequest extends FormRequest
      */
     private function definitions(): Collection
     {
-        return resolve(RecordForm::class)->shown(resolve(CompaniesTable::class)->workspace(), $this->entity())->keyBy('code');
+        return resolve(RecordForm::class)->shown(resolve(RecordTable::class)->workspace(), $this->entity())->keyBy('code');
     }
 
     private function workspaceId(): string
     {
-        return (string) resolve(CompaniesTable::class)->workspace()->getKey();
+        return (string) resolve(RecordTable::class)->workspace()->getKey();
     }
 
     /**
@@ -136,6 +153,6 @@ final class RecordFormRequest extends FormRequest
      */
     private function memberIds(): array
     {
-        return array_values(User::query()->memberOf(resolve(CompaniesTable::class)->workspace())->pluck('id')->map(strval(...))->all());
+        return array_values(User::query()->memberOf(resolve(RecordTable::class)->workspace())->pluck('id')->map(strval(...))->all());
     }
 }

@@ -29,7 +29,7 @@ final class ListCompanies extends ListRecords implements TracksPendingValues
     /** @var class-string<CompanyResource> */
     protected static string $resource = CompanyResource::class;
 
-    protected static string|array $routeMiddleware = 'react.companies:index';
+    protected static string|array $routeMiddleware = 'react.pages:companies,index';
 
     /**
      * Get the actions available on the resource index header.

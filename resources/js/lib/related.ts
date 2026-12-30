@@ -7,22 +7,22 @@ import { useWindowEvent } from './window-event';
 
 export const RELATED_CHANGED = 'related-changed';
 
-// Something linked to the open company was made, changed or removed.
+// Something linked to the open record was made, changed or removed.
 export const tellRelatedChanged = () => window.dispatchEvent(new CustomEvent(RELATED_CHANGED));
 
-const tick = (company: string, task: string) => `${company}/tasks/${task}/tick`;
+const tick = (record: string, task: string) => `${record}/tasks/${task}/tick`;
 
 // Without a status the task goes to the first open one.
-export const reopenTask = async (company: string, task: string, status?: string) => {
-    await request(tick(company, task), { method: 'DELETE', body: status === undefined ? undefined : { status } });
+export const reopenTask = async (record: string, task: string, status?: string) => {
+    await request(tick(record, task), { method: 'DELETE', body: status === undefined ? undefined : { status } });
     tellRelatedChanged();
 };
 
-export const completeTask = async (company: string, task: string, t: Translate) => {
-    const { previous } = await request<{ previous: string }>(tick(company, task), { method: 'POST' });
+export const completeTask = async (record: string, task: string, t: Translate) => {
+    const { previous } = await request<{ previous: string }>(tick(record, task), { method: 'POST' });
 
     tellRelatedChanged();
-    showToast({ status: 'success', title: t('ui.task_completed'), action: { label: t('ui.undo'), run: () => void reopenTask(company, task, previous) } });
+    showToast({ status: 'success', title: t('ui.task_completed'), action: { label: t('ui.undo'), run: () => void reopenTask(record, task, previous) } });
 };
 
 // Reads what a tab shows, and reads it again after a change. The old answer stays until the new one is here.

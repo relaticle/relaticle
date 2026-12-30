@@ -19,15 +19,15 @@ import { headLook, LoadingRows, PAGE_SIZES, SortableHead, TabBar, useListing } f
 import { LoadFailed, Message } from './Message';
 import { RelatedList } from './RelatedList';
 import { RowMenu } from './RowMenu';
-import type { CompanyPage, RecordTab, RelatedChange, RelatedColumn, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
+import type { RecordPage, RecordTab, RelatedChange, RelatedColumn, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
 
-type Props = { company: CompanyPage['company']; tab: RecordTab; info: RelatedTableInfo };
+type Props = { record: RecordPage['record']; tab: RecordTab; info: RelatedTableInfo };
 
-export function RelatedTable({ company, tab, info }: Props) {
+export function RelatedTable({ record, tab, info }: Props) {
     const t = useStrings();
     const isPhone = useIsPhone();
     const { can, words, entity } = info;
-    const url = `${company.url}/related/${entity}`;
+    const url = `${record.url}/related/${entity}`;
     const { asked, change, rows, status, read } = useListing<RelatedRows>(url, `${tab.name}RelationManagerPage`);
     const [isAttaching, setIsAttaching] = useState(false);
     const pageIds = rows?.data.map((row) => row.id) ?? [];
@@ -67,7 +67,7 @@ export function RelatedTable({ company, tab, info }: Props) {
         <div data-slot="related-table" className="flex flex-col max-sm:-mx-4">
             <TabBar label={tab.label} onSearch={(search) => change({ search, page: 1 })}>
                 {can.create && (
-                    <Button variant="outline" tabIndex={0} className="max-sm:h-11 max-sm:flex-1" onClick={() => openForm({ entity, company: company.id })}>
+                    <Button variant="outline" tabIndex={0} className="max-sm:h-11 max-sm:flex-1" onClick={() => openForm({ entity, owner: record })}>
                         <Plus className="text-muted-foreground" />
                         {words.create}
                     </Button>
@@ -103,7 +103,7 @@ export function RelatedTable({ company, tab, info }: Props) {
                 </div>
             )}
             {isPhone ? (
-                <RelatedList company={company} label={tab.label} icon={tab.icon} info={info} rows={rows} isLoading={status === 'loading'} menuOf={menuOf} />
+                <RelatedList record={record} label={tab.label} icon={tab.icon} info={info} rows={rows} isLoading={status === 'loading'} menuOf={menuOf} />
             ) : (
                 <Table aria-label={tab.label} aria-busy={status === 'loading'} className={rows && status === 'loading' ? 'opacity-60' : ''}>
                     <TableHeader>
@@ -152,7 +152,7 @@ export function RelatedTable({ company, tab, info }: Props) {
             {status === 'failed' && !rows && <LoadFailed onRetry={read} />}
             {rows?.data.length === 0 && <Message icon={<PathIcon d={tab.icon} className="size-5" />} heading={words.empty} text={words.emptyHint} />}
             {rows && rows.total > 0 && <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />}
-            {isAttaching && <AttachDialog company={company} types={[entity]} title={words.attach} submit={t('ui.attach')} onAttach={(id) => save('attach', [id])} onClose={() => setIsAttaching(false)} />}
+            {isAttaching && <AttachDialog record={record} types={[entity]} title={words.attach} submit={t('ui.attach')} onAttach={(id) => save('attach', [id])} onClose={() => setIsAttaching(false)} />}
         </div>
     );
 }
@@ -160,7 +160,7 @@ export function RelatedTable({ company, tab, info }: Props) {
 type CellProps = { row: RelatedRow; column: RelatedColumn; entity: RelatedTableInfo['entity']; icon: string; palettes: RelatedRows['palettes']; isTitle: boolean };
 
 function RowCell({ row, column, entity, icon, palettes, isTitle }: CellProps) {
-    const value = <CellValue cell={row.cells[column.name] ?? {}} column={column} icon={icon} palettes={palettes} />;
+    const value = <CellValue cell={row.cells[column.name] ?? {}} column={column} icon={icon} shape="rounded" palettes={palettes} />;
     const stop = isTitle ? 0 : -1;
 
     if (holdsLinks(column)) {

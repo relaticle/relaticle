@@ -2,7 +2,7 @@ import { ChevronDown, Send, Sparkles, Trash, Undo2, X, type LucideIcon } from 'l
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ask, changeCompanies, type Change } from '../../lib/ask';
+import { ask, changeRecords, type Change } from '../../lib/ask';
 import { openAutofill } from '../../lib/autofill';
 import { openExport } from '../../lib/export';
 import { openMassSend } from '../../lib/mass-send';
@@ -50,7 +50,7 @@ export function BulkBar({ actions, selection, deleted, url, onChanged }: Props) 
             ...question,
             tone: IN_MORE.includes(name) ? 'danger' : undefined,
             run: async () => {
-                await changeCompanies(url, name as Change, ids);
+                await changeRecords(url, name as Change, ids);
                 clear();
                 onChanged();
             },

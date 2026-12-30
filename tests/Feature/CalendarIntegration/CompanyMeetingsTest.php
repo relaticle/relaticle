@@ -9,9 +9,9 @@ use App\Models\People;
 use App\Models\User;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
 use Relaticle\EmailIntegration\Exceptions\MeetingResponseFailed;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyMeetingController;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyMeetingLinkController;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyMeetingResponseController;
+use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingController;
+use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingLinkController;
+use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingResponseController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Models\MeetingAttendee;
@@ -20,14 +20,14 @@ use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceFactoryInterfac
 use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceInterface;
 use Relaticle\EmailIntegration\Services\MeetingPresenter;
 
-mutates(CompanyMeetingController::class, CompanyMeetingLinkController::class, CompanyMeetingResponseController::class, MeetingPresenter::class, RecordMeetingsQuery::class);
+mutates(RecordMeetingController::class, RecordMeetingLinkController::class, RecordMeetingResponseController::class, MeetingPresenter::class, RecordMeetingsQuery::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-10 10:00:00');
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->getKey(), 'user_id' => $this->user->getKey(), 'email_address' => 'me@example.com',
         'capabilities' => ['email' => true, 'calendar' => true],

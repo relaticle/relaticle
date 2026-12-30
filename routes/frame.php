@@ -38,7 +38,7 @@ use Relaticle\EmailIntegration\Http\Controllers\MailboxImportRetryController;
 /** @var Panel $panel */
 Route::prefix('frame')->name('frame.')->middleware(array_filter([
     $panel->isEmailVerificationRequired() ? $panel->getEmailVerifiedMiddleware() : null,
-    'react.companies',
+    'react.pages',
 ]))->group(function (): void {
     Route::post('folders', [FavoriteFolderController::class, 'store'])->name('folders.store');
     Route::put('folders/{folder}', [FavoriteFolderController::class, 'update'])->name('folders.update');

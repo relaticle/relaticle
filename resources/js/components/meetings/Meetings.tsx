@@ -12,7 +12,7 @@ import { showToast, type Toast } from '../../lib/toast';
 import { SheetBar } from '../SheetBar';
 import { headLook, LoadingList, LoadingRows, PAGE_SIZES, SortableHead, TabBar, useListing } from '../record/listing';
 import { LoadFailed, Message } from '../record/Message';
-import type { CompanyPage, RecordTab } from '../record/types';
+import type { RecordPage, RecordTab } from '../record/types';
 import { Pagination } from '../table/Pagination';
 import { ToneBadge } from '../ToneBadge';
 import { Faces } from './Faces';
@@ -20,12 +20,12 @@ import { LinkDialog } from './LinkDialog';
 import { MeetingDialog } from './MeetingDialog';
 import type { MeetingRow, MeetingRows } from './types';
 
-type Props = { company: CompanyPage['company']; tab: RecordTab; can: CompanyPage['can'] };
+type Props = { record: RecordPage['record']; tab: RecordTab; can: RecordPage['can'] };
 
-export function Meetings({ company, tab, can }: Props) {
+export function Meetings({ record, tab, can }: Props) {
     const t = useStrings();
     const isPhone = useIsPhone();
-    const url = `${company.url}/meetings`;
+    const url = `${record.url}/meetings`;
     const { asked, change, rows, status, read } = useListing<MeetingRows>(url, 'meetingsRelationManagerPage', { column: 'starts_at', direction: 'desc' });
     const [opened, setOpened] = useState<string | null>(null);
     const [linking, setLinking] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function Meetings({ company, tab, can }: Props) {
             submit: t('meeting.actions.unlink_record.submit'),
             tone: 'danger',
             run: async () => {
-                showToast(await request<Toast>(`${url}/${meeting.id}/links`, { method: 'DELETE', body: { entity: 'company', id: company.id } }));
+                showToast(await request<Toast>(`${url}/${meeting.id}/links`, { method: 'DELETE', body: { entity: record.entity, id: record.id } }));
                 tellRelatedChanged();
             },
         });
@@ -91,8 +91,8 @@ export function Meetings({ company, tab, can }: Props) {
             {rows?.data.length === 0 &&
                 (rows.hidden ? <Message icon={<ShieldCheck className="size-5" />} heading={rows.hidden.heading} text={rows.hidden.description} /> : <Message icon={<Calendar className="size-5" />} heading={t('ui.no_meetings')} />)}
             {rows && rows.total > 0 && <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />}
-            {opened && <MeetingDialog key={opened} company={company} url={`${url}/${opened}`} onClose={() => setOpened(null)} />}
-            {linking && <LinkDialog company={company} url={`${url}/${linking}`} onClose={() => setLinking(null)} />}
+            {opened && <MeetingDialog key={opened} record={record} url={`${url}/${opened}`} onClose={() => setOpened(null)} />}
+            {linking && <LinkDialog record={record} url={`${url}/${linking}`} onClose={() => setLinking(null)} />}
         </div>
     );
 }

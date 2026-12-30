@@ -11,14 +11,14 @@ import { PathIcon } from '../PathIcon';
 import { DetailValue, Highlight } from './Entry';
 import { cardLook, Skeleton } from './layout';
 import { Timeline } from './Timeline';
-import type { ActivityEntry, CompanyPage, Due, NextTask, Person, RelatedItem, RelatedSection } from './types';
+import type { ActivityEntry, Due, NextTask, Person, RecordPage, RelatedItem, RelatedSection } from './types';
 
 const NEXT_TASK = 'next_task';
 const ACTIVITY_TAB = '0';
 
 const openTask = (id: string) => openForm({ entity: 'task', record: id });
 
-export type OverviewPage = Pick<CompanyPage, 'company' | 'can' | 'details' | 'highlights' | 'nextTask' | 'activity' | 'related' | 'hasEmail'>;
+export type OverviewPage = Pick<RecordPage, 'record' | 'can' | 'details' | 'highlights' | 'nextTask' | 'activity' | 'related' | 'hasEmail'>;
 
 type Props = { page: OverviewPage; onTab: (key: string) => void; onAllDetails?: () => void };
 
@@ -28,13 +28,13 @@ export function Overview({ page, onTab, onAllDetails }: Props) {
 
     return (
         <div className="flex flex-col gap-6 pt-5 pb-6 sm:px-6 sm:pb-8">
-            {nextTask && <PhoneNextTask key={nextTask.id} task={nextTask} company={page.company.url} />}
+            {nextTask && <PhoneNextTask key={nextTask.id} task={nextTask} record={page.record} />}
             <Highlights page={page} onAllDetails={onAllDetails} />
             <Block heading={t('record.overview.activity')} isMain end={<ViewAll onClick={() => onTab(ACTIVITY_TAB)} />}>
                 {activity ? <Activity entries={activity} /> : <Skeleton rows={3} inCard />}
             </Block>
             {related
-                ? related.map((section) => <Related key={section.label} company={page.company.id} section={section} onTab={onTab} />)
+                ? related.map((section) => <Related key={section.label} record={page.record} section={section} onTab={onTab} />)
                 : ['notes', 'tasks', ...(hasEmail ? ['emails'] : []), 'opportunities'].map((name) => (
                       <Block key={name} heading={t(`record.overview.${name}`)} className={name === 'opportunities' ? 'sm:hidden' : 'max-sm:hidden'}>
                           <Skeleton rows={2} inCard />
@@ -84,13 +84,13 @@ function DueDate({ due, children }: { due: Due; children?: ReactNode }) {
     );
 }
 
-function PhoneNextTask({ task, company }: { task: NextTask; company: string }) {
+function PhoneNextTask({ task, record }: { task: NextTask; record: RecordPage['record'] }) {
     const t = useStrings();
     const [isDone, setIsDone] = useState(false);
 
     const complete = () => {
         setIsDone(true);
-        completeTask(company, task.id, t).catch(() => {
+        completeTask(record.url, task.id, t).catch(() => {
             setIsDone(false);
             tellFailure();
         });
@@ -210,13 +210,13 @@ function Activity({ entries }: { entries: ActivityEntry[] }) {
     );
 }
 
-function Related({ company, section, onTab }: { company: string; section: RelatedSection; onTab: Props['onTab'] }) {
+function Related({ record, section, onTab }: { record: RecordPage['record']; section: RelatedSection; onTab: Props['onTab'] }) {
     const { label, count, items, empty, emptyIcon, viewAll, create, createLabel } = section;
     const end = (
         <>
             {viewAll && <ViewAll onClick={() => onTab(viewAll)} />}
             {create && (
-                <Button variant="ghost" size="icon-sm" title={createLabel} aria-label={createLabel} className="text-muted-foreground max-sm:size-11" onClick={() => openForm({ entity: create, company })}>
+                <Button variant="ghost" size="icon-sm" title={createLabel} aria-label={createLabel} className="text-muted-foreground max-sm:size-11" onClick={() => openForm({ entity: create, owner: record })}>
                     <Plus />
                 </Button>
             )}

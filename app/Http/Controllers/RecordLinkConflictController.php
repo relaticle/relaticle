@@ -6,7 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CrmEntity;
 use App\Models\CustomAttribute;
-use App\Services\Companies\CompaniesTable;
+use App\Services\Records\RecordTable;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +15,7 @@ use Relaticle\CustomAttributes\Services\Relationships\CardinalityGuard;
 
 final readonly class RecordLinkConflictController
 {
-    public function show(Request $request, #[RouteParameter('attribute')] string $attribute, CompaniesTable $table, CardinalityGuard $guard): JsonResponse
+    public function show(Request $request, #[RouteParameter('attribute')] string $attribute, RecordTable $table, CardinalityGuard $guard): JsonResponse
     {
         $link = CustomAttribute::query()->where('tenant_id', $table->workspace()->getKey())->withRelationshipDefinition()->findOrFail($attribute);
         $target = $link->targetEntityType();

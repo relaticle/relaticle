@@ -16,11 +16,11 @@ import { askToRestore } from './changes';
 import { DetailValue, Line } from './Entry';
 import { Section, Skeleton, sectionLook } from './layout';
 import { RecordMenu, useFavorite } from './RecordMenu';
-import type { CompanyPage, Detail } from './types';
+import type { Detail, RecordPage } from './types';
 
 const SHOWN_DETAILS = 8;
 
-type Props = { page: CompanyPage; sheet: { isOpen: boolean; close: () => void }; onHeaderLeaves: (isAway: boolean) => void; onReadCommunication: () => void };
+type Props = { page: RecordPage; sheet: { isOpen: boolean; close: () => void }; onHeaderLeaves: (isAway: boolean) => void; onReadCommunication: () => void };
 
 export function Rail({ page, sheet, onHeaderLeaves, onReadCommunication }: Props) {
     const isPhone = useIsPhone();
@@ -30,7 +30,7 @@ export function Rail({ page, sheet, onHeaderLeaves, onReadCommunication }: Props
         return (
             <>
                 <PhoneHeader page={page} onLeaves={onHeaderLeaves} />
-                {page.company.deleted ? <Deleted page={page} /> : <QuickActions page={page} />}
+                {page.record.deleted ? <Deleted page={page} /> : <QuickActions page={page} />}
                 <DetailsSheet page={page} sheet={sheet}>
                     {sections}
                 </DetailsSheet>
@@ -47,8 +47,8 @@ export function Rail({ page, sheet, onHeaderLeaves, onReadCommunication }: Props
     );
 }
 
-// The phone's top bar says "Company" while this header is in view, and the name once it has scrolled away.
-function PhoneHeader({ page: { company, icon }, onLeaves }: { page: CompanyPage; onLeaves: Props['onHeaderLeaves'] }) {
+// The phone's top bar says what kind of record this is while this header is in view, and the name once it has scrolled away.
+function PhoneHeader({ page: { record, icon }, onLeaves }: { page: RecordPage; onLeaves: Props['onHeaderLeaves'] }) {
     const header = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -61,16 +61,16 @@ function PhoneHeader({ page: { company, icon }, onLeaves }: { page: CompanyPage;
 
     return (
         <div ref={header} className="flex items-center gap-3 py-3">
-            <RecordTile image={company.image} icon={icon} shape="rounded" size="xl" />
+            <RecordTile image={record.image} icon={icon} shape={record.shape} size="xl" />
             <div className="min-w-0">
-                <p className="line-clamp-2 text-xl/6 font-semibold wrap-break-word">{company.name}</p>
-                {company.phoneLine && <p className="mt-0.5 truncate text-sm/5 text-muted-foreground">{company.phoneLine}</p>}
+                <p className="line-clamp-2 text-xl/6 font-semibold wrap-break-word">{record.name}</p>
+                {record.phoneLine && <p className="mt-0.5 truncate text-sm/5 text-muted-foreground">{record.phoneLine}</p>}
             </div>
         </div>
     );
 }
 
-function Deleted({ page }: { page: CompanyPage }) {
+function Deleted({ page }: { page: RecordPage }) {
     const t = useStrings();
 
     return (
@@ -87,9 +87,9 @@ function Deleted({ page }: { page: CompanyPage }) {
 
 export const starred = 'fill-warning-400 text-warning-500!';
 
-function NameRow({ page }: { page: CompanyPage }) {
+function NameRow({ page }: { page: RecordPage }) {
     const t = useStrings();
-    const { company, can, favorite, icon } = page;
+    const { record, can, favorite, icon } = page;
     const { toggle } = useFavorite(page);
     const starLabel = t(favorite.isStarred ? 'favorites.remove' : 'favorites.add');
 
@@ -98,17 +98,17 @@ function NameRow({ page }: { page: CompanyPage }) {
             <dl className="min-w-0 flex-1 text-lg font-semibold">
                 <dt className="sr-only">{t('ui.name')}</dt>
                 <dd>
-                    <RecordChip name={company.name} image={company.image} icon={icon} shape="rounded" size="lg" />
+                    <RecordChip name={record.name} image={record.image} icon={icon} shape={record.shape} size="lg" />
                 </dd>
             </dl>
             <div className="flex shrink-0 items-center gap-3">
-                {!company.deleted && (
+                {!record.deleted && (
                     <Button variant="ghost" size="icon" title={starLabel} aria-label={starLabel} aria-pressed={favorite.isStarred} className="-mx-2" onClick={toggle}>
                         <Star className={favorite.isStarred ? starred : 'text-gray-400 dark:text-gray-500'} />
                     </Button>
                 )}
                 {can.update && (
-                    <Button variant="outline" onClick={() => openForm({ entity: 'company', record: company.id })}>
+                    <Button variant="outline" onClick={() => openForm({ entity: record.entity, record: record.id })}>
                         <SquarePen />
                         {t('ui.edit')}
                     </Button>
@@ -132,7 +132,7 @@ const quickLook =
 // One word stands under each icon on a phone, because an icon alone does not say what it does.
 const Word = ({ children }: { children: string }) => <span className="max-w-full truncate text-xs/4 sm:hidden">{children}</span>;
 
-function QuickActions({ page: { company, can, compose } }: { page: CompanyPage }) {
+function QuickActions({ page: { record, can, compose } }: { page: RecordPage }) {
     const t = useStrings();
     const composing = (
         <>
@@ -160,14 +160,14 @@ function QuickActions({ page: { company, can, compose } }: { page: CompanyPage }
                     {composing}
                 </Button>
             )}
-            {can.createNote && action(FileText, t('record.actions.new_note'), t('record.phone.note'), () => openForm({ entity: 'note', company: company.id }))}
-            {can.createTask && action(ClipboardCheck, t('record.actions.new_task'), t('record.phone.task'), () => openForm({ entity: 'task', company: company.id }))}
-            {can.autofill && action(Sparkles, t('ui.autofill'), t('record.phone.autofill'), () => openAutofill({ company: company.id }))}
+            {can.createNote && action(FileText, t('record.actions.new_note'), t('record.phone.note'), () => openForm({ entity: 'note', owner: record }))}
+            {can.createTask && action(ClipboardCheck, t('record.actions.new_task'), t('record.phone.task'), () => openForm({ entity: 'task', owner: record }))}
+            {can.autofill && action(Sparkles, t('ui.autofill'), t('record.phone.autofill'), () => openAutofill({ record: record.id }))}
         </div>
     );
 }
 
-function DetailsSheet({ page: { company, can }, sheet: { isOpen, close }, children }: { page: CompanyPage; sheet: Props['sheet']; children: ReactNode }) {
+function DetailsSheet({ page: { record, can }, sheet: { isOpen, close }, children }: { page: RecordPage; sheet: Props['sheet']; children: ReactNode }) {
     const t = useStrings();
     const hasValueMenu = useRef(false);
 
@@ -190,13 +190,13 @@ function DetailsSheet({ page: { company, can }, sheet: { isOpen, close }, childr
             >
                 <SheetBar title={t('record.sections.details')} onClose={close} className="-mx-2" />
                 {children}
-                {can.update && !company.deleted && (
+                {can.update && !record.deleted && (
                     <SheetFooter className="sticky bottom-0 -mx-2 mt-1 bg-popover px-4 pt-2 pb-1">
                         <Button
                             className="h-11"
                             onClick={() => {
                                 close();
-                                openForm({ entity: 'company', record: company.id });
+                                openForm({ entity: record.entity, record: record.id });
                             }}
                         >
                             {t('record.phone.edit')}
@@ -208,7 +208,7 @@ function DetailsSheet({ page: { company, can }, sheet: { isOpen, close }, childr
     );
 }
 
-function Sections({ page, isInSheet, onReadCommunication }: { page: CompanyPage; isInSheet: boolean; onReadCommunication: () => void }) {
+function Sections({ page, isInSheet, onReadCommunication }: { page: RecordPage; isInSheet: boolean; onReadCommunication: () => void }) {
     const t = useStrings();
     const { details, recordInfo, hasEmail, communication } = page;
     const lines = (all: Detail[]) => (

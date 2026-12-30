@@ -14,13 +14,13 @@ use Laravel\Ai\Exceptions\AiException;
 use Relaticle\EmailIntegration\Agents\ThreadSummarizer;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Http\Controllers\CompanyEmailController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailSharingController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailSummaryController;
 use Relaticle\EmailIntegration\Http\Controllers\InboxEmailController;
 use Relaticle\EmailIntegration\Http\Controllers\MailboxImportRetryController;
+use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
@@ -35,7 +35,7 @@ use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;
 use Relaticle\EmailIntegration\Services\EmailFinder;
 use Relaticle\EmailIntegration\Services\EmailPresenter;
 
-mutates(EmailController::class, EmailFinder::class, InboxEmailController::class, MailboxImportRetryController::class, CompanyEmailController::class, EmailSharingController::class, EmailSummaryController::class, EmailAccessRequestController::class, EmailPresenter::class, RecordEmailsQuery::class);
+mutates(EmailController::class, EmailFinder::class, InboxEmailController::class, MailboxImportRetryController::class, RecordEmailController::class, EmailSharingController::class, EmailSummaryController::class, EmailAccessRequestController::class, EmailPresenter::class, RecordEmailsQuery::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-10 10:00:00');
@@ -46,7 +46,7 @@ beforeEach(function (): void {
     $this->workspace->users()->attach($this->teammate, ['role' => WorkspaceRole::Member->value]);
     $this->teammate->switchWorkspace($this->workspace);
     $this->actingAs($this->owner);
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->getKey(), 'user_id' => $this->owner->getKey()]));
     $this->company = Company::factory()->for($this->workspace)->create();
     $this->email = function (array $attributes = [], string $body = '<p>Two redlines</p>'): Email {

@@ -1,4 +1,5 @@
 import type { Change } from '../../lib/ask';
+import type { FormEntity } from '../../lib/record-form';
 export type Direction = 'asc' | 'desc';
 export type Sort = { column: string; direction: Direction };
 
@@ -66,7 +67,8 @@ export type BulkAction = { name: 'massSend' | 'autofillSelected' | 'export' | Ch
 export type AttributeType = { type: string; label: string; icon: string; hasOptions: boolean; isLink: boolean };
 export type ViewEntry = { key: string; label: string; created: string | null };
 
-export type CompaniesPage = {
+export type RecordListPage = {
+    entity: FormEntity;
     table: TableState;
     fields: Field[];
     views: { active: string | null; entries: ViewEntry[] };
@@ -74,6 +76,7 @@ export type CompaniesPage = {
     limits: { width: { min: number; max: number }; label: number; perPage: number[]; attributeName: number; attributeOptions: number };
     periodUnits: PeriodUnit[];
     icon: string;
+    shape: string;
     viewerId: string;
     can: { create: boolean; import: boolean; export: boolean; manageAttributes: boolean };
     bulk: BulkAction[];
