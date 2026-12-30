@@ -33,6 +33,7 @@ look. Controls appear only after the user clicks or presses a key.
 | 9 | A read-only custom attribute (added 2026-12-22) | Its row shows a lock instead of the pencil, with "Filled in automatically, so it can't be edited here." as its tooltip and accessible name. `settings->read_only` is the only per-field rule, set today by the integrations that write the value. A member who may not edit the record sees only the record-level lock |
 | 10 | The Highlights cards (added 2026-12-22) | Read-only. A card's value edits in the Details rail, so one field has one editor on the page. The opportunity stage bar keeps its buttons. A list editor (domains, links, emails, phones) opens at the text editor's size and edge: the value column's width, 28px rows and the same 1px focus ring |
 | 11 | What counts as a conflict (Manuk, 2026-12-29) | Only a change to the field being edited. A colleague, an email sync or an integration that changes another field of the same record never refuses the save. The first version compared `updated_at`, so any change to the record refused it |
+| 12 | A deleted record (Manuk, 2026-12-30) | Read-only. Its fields and the stage bar open no editor, Edit is gone from the header and the menu, and the Details rail shows the lock with "This record is deleted. Restore it to edit it." `EditableField::canEdit()` owns the rule. The policy does not, because it answers for the role |
 
 ## Approaches considered
 
@@ -96,7 +97,8 @@ MCP and chat would stay unprotected and a second rule would exist beside the act
 - When the member can update the record, hovering the value shows a soft background and a pencil.
   The whole value is the target. It is focusable, and Enter or Space opens the editor.
 - An empty value keeps today's placeholder and is clickable the same way.
-- A member without update permission sees no hover, no pencil, and nothing to click.
+- A member without update permission sees no hover, no pencil, and nothing to click. A deleted record
+  looks the same to everyone (decision 12).
 - The preview slide-over shows the same values read-only, with no hover or pencil.
 - Chips that link to another record (company, point of contact, account owner) keep their link.
   The pencil beside the chip opens the editor, and the chip itself still navigates.
@@ -192,8 +194,8 @@ how. Both PRs go through it.
     stays the one owner of these components.
   - Entry names map to columns: `accountOwner.name` → `account_owner_id`, `company.name` →
     `company_id`, `contact.name` → `contact_id`.
-  - Whether the member may edit is `Gate::allows('update', $record)`. The update action checks again
-    when it saves.
+  - Whether the member may edit is `EditableField::canEdit()`: the record is not deleted and
+    `Gate::allows('update', $record)`. The update action checks the permission again when it saves.
 - **Decorate.** Given an existing entry, it adds the click target, the field key and the hover
   state, through the entry's own wrapper attributes. Read-state formatting stays with the entry. It is applied once in `RecordDetails::entries()` for the Details rail. The
   stage bar in `RecordOverview` saves through its own buttons. On the embedded page (`isEmbedded`) and for a member without
@@ -298,6 +300,8 @@ custom attribute of each family in PR 1:
 - a save is refused when its own field changed meanwhile, also within the same second, and goes through
   when only another field changed
 - a value that only its formatting changed is not refused
+- a deleted record opens no editor, and an editor left open while a colleague deletes the record closes
+  with the reason and writes nothing
 - Edit all saves through the update action, and `LinkedInEditConflictTest` keeps passing unchanged
 
 Browser tests for PR 2's in-place controls: open with click and with Enter, save, Escape cancels,

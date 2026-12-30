@@ -317,6 +317,22 @@ it('marks nothing for a viewer and tells them why with a lock', function (string
     'opportunity' => [ViewOpportunity::class, Opportunity::class],
 ]);
 
+it('marks nothing on a deleted record and says why with a lock', function (string $page, string $model): void {
+    $record = $model::factory()->recycle([$this->user, $this->workspace])->create();
+    $record->delete();
+
+    livewire($page, ['record' => $record->getKey()])
+        ->assertDontSeeHtml('data-editable-field')
+        ->assertDontSeeHtml('fi-record-stage-button')
+        ->assertSeeHtml('fi-record-locked')
+        ->assertSee(__('filament/record-page.inline_edit.deleted'))
+        ->assertActionDoesNotExist(editAllAction());
+})->with([
+    'company' => [ViewCompany::class, Company::class],
+    'person' => [ViewPeople::class, People::class],
+    'opportunity' => [ViewOpportunity::class, Opportunity::class],
+]);
+
 it('shows no lock to a member who may edit', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -773,6 +789,47 @@ it('refuses every in-place entry point for a viewer', function (): void {
         ->assertForbidden();
 
     expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('refuses every in-place entry point on a deleted record until it is restored', function (): void {
+    dealCode($this);
+    [$stage, $options, $opportunity] = stageOptions($this);
+    $opportunity->delete();
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->assertSet('editingField', null)
+        ->mountAction(editField('custom_attributes.deal_code'))
+        ->assertActionNotMounted('editField')
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), seen($opportunity, $stage))
+        ->assertNotified(__('filament/record-page.inline_edit.deleted'));
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+
+    $page->callAction(TestAction::make('restore')->schemaComponent('deletedActions', schema: 'infolist'))
+        ->assertSeeHtml('data-editable-field')
+        ->assertDontSeeHtml('fi-record-locked')
+        ->assertActionVisible(editAllAction());
+});
+
+it('closes an open editor and says why when a colleague deletes the record', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->set('inlineEditData.custom_attributes.deal_code', 'MINE');
+
+    $opportunity->fresh()->delete();
+
+    $page->call('saveInlineEdit')
+        ->assertOk()
+        ->assertNotified(__('filament/record-page.inline_edit.deleted'))
+        ->assertNotDispatched('inline-edit-saved')
+        ->assertSet('editingField', null)
+        ->assertSeeHtml('fi-record-locked');
+
+    expect(customValue($opportunity, $code))->toBe('OLD-001');
 });
 
 it('refuses a save when no field is open', function (): void {

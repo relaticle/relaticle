@@ -90,11 +90,15 @@ final readonly class EditableField
 
     public static function canEdit(Company|People|Opportunity $record): bool
     {
-        return Gate::allows('update', $record);
+        return ! $record->trashed() && Gate::allows('update', $record);
     }
 
     public static function lockedReason(Company|People|Opportunity $record): ?string
     {
+        if ($record->trashed()) {
+            return __('filament/record-page.inline_edit.deleted');
+        }
+
         $response = Gate::inspect('update', $record);
 
         return $response->allowed() ? null : $response->message();

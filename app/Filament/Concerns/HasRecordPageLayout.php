@@ -143,7 +143,7 @@ trait HasRecordPageLayout
                     ->extraAttributes(['class' => 'fi-record-rail-section']),
                 RecordDetails::recordInfo(),
                 View::make('filament.app.phone-record-details-edit')
-                    ->visible(fn (): bool => ! $this->crmRecord()->trashed() && Gate::allows('update', $this->crmRecord())),
+                    ->visible(fn (): bool => EditableField::canEdit($this->crmRecord())),
             ])->extraAttributes([
                 'class' => 'fi-record-details-sheet',
                 'data-sheet' => '',
@@ -355,7 +355,24 @@ trait HasRecordPageLayout
 
     public function saveInlineEdit(): void
     {
+        if ($this->refusesDeletedRecord()) {
+            return;
+        }
+
         $this->saveOpenEdit();
+    }
+
+    private function refusesDeletedRecord(): bool
+    {
+        if (! $this->crmRecord()->trashed()) {
+            return false;
+        }
+
+        $this->refreshRelatedRecordCounts();
+        $this->notifyRefused('deleted');
+        $this->cancelInlineEdit();
+
+        return true;
     }
 
     private function saveOpenEdit(): bool
@@ -410,6 +427,10 @@ trait HasRecordPageLayout
 
     public function saveFieldValue(string $field, mixed $value, string $seen): void
     {
+        if ($this->refusesDeletedRecord()) {
+            return;
+        }
+
         $editable = $this->guardedField($field);
         abort_unless($editable instanceof EditableField, 403);
 
@@ -454,7 +475,7 @@ trait HasRecordPageLayout
             $field->save($this->editingUser(), $this->crmRecord(), $value, $this->editSeen);
         } catch (StaleRecordException) {
             $this->reloadRecord();
-            $this->notifyStale();
+            $this->notifyRefused('stale');
             $this->dispatch('inline-edit-refused', row: $this->editingRow);
 
             return false;
@@ -552,11 +573,14 @@ trait HasRecordPageLayout
         }, $tabs);
     }
 
-    private function notifyStale(): void
+    /**
+     * @param  'stale'|'deleted'  $reason
+     */
+    private function notifyRefused(string $reason): void
     {
         Notification::make()
             ->warning()
-            ->title(__('filament/record-page.inline_edit.stale'))
+            ->title(__("filament/record-page.inline_edit.{$reason}"))
             ->send();
     }
 
@@ -606,6 +630,7 @@ trait HasRecordPageLayout
                 ->icon('lucide-square-pen')
                 ->color('gray')
                 ->size(Size::Small)
+                ->hidden(fn (): bool => $this->crmRecord()->trashed())
                 ->using(fn (array $data): Model => EditableField::update($this->editingUser(), $this->crmRecord(), $data))
                 ->after(fn () => $this->refreshRelatedRecordCounts()),
             ActionGroup::make([
@@ -615,6 +640,7 @@ trait HasRecordPageLayout
                         ->icon('lucide-square-pen')
                         ->extraAttributes(['class' => 'fi-phone-only'])
                         ->authorize('update')
+                        ->hidden(fn (): bool => $this->crmRecord()->trashed())
                         ->alpineClickHandler("close(); \$wire.mountAction('edit', {}, ".Js::from(['recordKey' => $this->crmRecord()->getKey(), 'schemaComponent' => 'infolist.recordActions']).')'),
                     Action::make('askOnPhone')
                         ->label(__('filament/record-page.phone.ask', ['name' => (string) config('chat.assistant_name')]))

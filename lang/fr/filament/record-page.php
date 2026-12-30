@@ -58,6 +58,7 @@ return [
         'retry' => 'Réessayer',
         'add' => 'Ajouter :field',
         'stale' => "Quelqu'un d'autre a modifié ce champ. Vérifiez la valeur actuelle et réessayez.",
+        'deleted' => 'Cette fiche est supprimée. Restaurez-la pour la modifier.',
         'read_only' => 'Rempli automatiquement, il ne peut donc pas être modifié ici.',
     ],
     'empty' => '—',

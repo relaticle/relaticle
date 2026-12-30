@@ -58,6 +58,7 @@ return [
         'retry' => 'Reintentar',
         'add' => 'Añadir :field',
         'stale' => 'Alguien más modificó este campo. Revisa el valor actual e inténtalo de nuevo.',
+        'deleted' => 'Este registro está eliminado. Restáuralo para editarlo.',
         'read_only' => 'Se completa automáticamente, así que no se puede editar aquí.',
     ],
     'empty' => '—',

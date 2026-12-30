@@ -94,7 +94,10 @@ trait HasPhoneRecord
                 RestoreAction::make()
                     ->authorize('restore')
                     ->failureNotificationTitle(fn (RestoreAction $action): ?string => resolve(RestoreConflictMessage::class)->for($this->crmRecord(), $action->getRecordTitle(...)))
-                    ->after(fn () => $this->reloadRecord()),
+                    ->after(function (): void {
+                        $this->reloadRecord();
+                        unset($this->cachedSchemas['infolist'], $this->cachedSchemas['content']);
+                    }),
             ])->key('deletedActions')->grow(false),
         ])
             ->visible(fn (): bool => $this->crmRecord()->trashed())

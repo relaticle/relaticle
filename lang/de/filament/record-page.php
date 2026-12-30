@@ -58,6 +58,7 @@ return [
         'retry' => 'Erneut versuchen',
         'add' => ':field hinzufügen',
         'stale' => 'Jemand hat dieses Feld geändert. Prüfe den aktuellen Wert und versuche es erneut.',
+        'deleted' => 'Dieser Datensatz ist gelöscht. Stelle ihn wieder her, um ihn zu bearbeiten.',
         'read_only' => 'Wird automatisch ausgefüllt und kann hier nicht bearbeitet werden.',
     ],
     'empty' => '—',
