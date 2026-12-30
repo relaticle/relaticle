@@ -57,6 +57,29 @@ final readonly class EmailForAgent
         ];
     }
 
+    public function title(Email $email, User $viewer): ?string
+    {
+        $summary = $this->summary($email, $viewer);
+
+        if ($summary === null) {
+            return null;
+        }
+
+        $sender = $email->participants->first(fn (EmailParticipant $participant): bool => $participant->role === EmailParticipantRole::FROM);
+        $from = match (true) {
+            ! $sender instanceof EmailParticipant => null,
+            filled($sender->name) => "{$sender->name} <{$sender->email_address}>",
+            default => $sender->email_address,
+        };
+
+        return match (true) {
+            is_string($summary['subject']) && $from !== null => "\"{$summary['subject']}\" from {$from}",
+            is_string($summary['subject']) => "\"{$summary['subject']}\"",
+            $from !== null => "Email from {$from}",
+            default => null,
+        };
+    }
+
     /**
      * @return array{
      *     id: string,

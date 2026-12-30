@@ -42,12 +42,15 @@ use Relaticle\Chat\Tools\Email\SendEmailDraftTool;
 use Relaticle\Chat\Tools\Email\SendEmailTool;
 use Relaticle\Chat\Tools\Email\UpdateEmailDraftTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
+use Relaticle\EmailIntegration\Actions\ComposeAgentDraft;
+use Relaticle\EmailIntegration\Actions\PrepareAgentDraftSend;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmailDraft;
 use Relaticle\EmailIntegration\Actions\QueueAgentEmailAction;
 use Relaticle\EmailIntegration\Actions\SaveAgentEmailDraft;
 use Relaticle\EmailIntegration\Actions\SaveAssistantEmailDraft;
 use Relaticle\EmailIntegration\Actions\SendAssistantEmail;
+use Relaticle\EmailIntegration\Actions\SendAssistantEmailDraft;
 use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
@@ -65,7 +68,7 @@ use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(SendEmailDraftTool::class, UpdateEmailDraftTool::class, DeleteEmailDraftTool::class, CancelEmailTool::class, RescheduleEmailTool::class, RetryEmailTool::class, ListEmailsTool::class, GetEmailTool::class, ListEmailAccountsTool::class, CreateEmailDraftTool::class, SaveAssistantEmailDraft::class, SaveAgentEmailDraft::class, PrepareAgentEmailDraft::class, SendEmailTool::class, SendAssistantEmail::class, PrepareAgentEmail::class);
+mutates(SendEmailDraftTool::class, UpdateEmailDraftTool::class, DeleteEmailDraftTool::class, CancelEmailTool::class, RescheduleEmailTool::class, RetryEmailTool::class, ListEmailsTool::class, GetEmailTool::class, ListEmailAccountsTool::class, CreateEmailDraftTool::class, SaveAssistantEmailDraft::class, SaveAgentEmailDraft::class, PrepareAgentEmailDraft::class, SendEmailTool::class, SendAssistantEmail::class, PrepareAgentEmail::class, SendAssistantEmailDraft::class, PrepareAgentDraftSend::class, ComposeAgentDraft::class);
 
 beforeEach(function (): void {
     $this->viewer = User::factory()->withWorkspace()->create();
@@ -1821,6 +1824,19 @@ describe('a saved draft or a queued email', function (): void {
             return Email::query()->where('status', EmailStatus::DRAFT)->where('user_id', $user->id)->latest('created_at')->firstOrFail();
         };
 
+        $this->originalEmail = function (string $body = 'The floor price is 91,000'): Email {
+            $original = ($this->emailFrom)($this->viewer, ['subject' => 'Confidential offer', 'rfc_message_id' => '<offer@acme.test>']);
+            EmailBody::query()->create(['email_id' => $original->getKey(), 'body_html' => "<p>{$body}</p>", 'body_text' => $body]);
+
+            foreach (['cc' => ['boss@acme.test', 'legal@acme.test'], 'bcc' => ['hidden@acme.test']] as $role => $addresses) {
+                foreach ($addresses as $address) {
+                    EmailParticipant::query()->create(['email_id' => $original->getKey(), 'email_address' => $address, 'role' => $role]);
+                }
+            }
+
+            return $original;
+        };
+
         $this->queued = function (array $overrides = []): Email {
             resolve(PendingActionService::class)->approve(
                 pendingChatEmail(proposeChatEmails($this->viewer, SendEmailTool::class, [chatSendRecord($this->viewerAccount, $overrides)])),
@@ -1850,6 +1866,136 @@ describe('a saved draft or a queued email', function (): void {
             ->and($sent->creation_source)->toBe(EmailCreationSource::CHAT)
             ->and($sent->getKey())->not->toBe($draft->getKey());
     });
+
+    it('shows everything a reply draft sends, the quoted original included, before it is approved', function (): void {
+        $original = ($this->originalEmail)();
+        $draft = ($this->draftOf)($this->viewer, $this->viewerAccount, [
+            'to' => ['Client@acme.test'],
+            'cc' => ['boss@acme.test'],
+            'bcc' => ['legal@acme.test'],
+            'in_reply_to_email_id' => $original->getKey(),
+        ]);
+        EmailAttachment::query()->create(['email_id' => $draft->getKey(), 'filename' => 'prices.pdf', 'mime_type' => 'application/pdf', 'size' => 10, 'storage_path' => 'email-attachments/prices.pdf']);
+
+        $result = proposeChatEmails($this->viewer, SendEmailDraftTool::class, [['draft_id' => $draft->getKey()]]);
+
+        expect(collect($result['display']['fields'])->pluck('value', 'label')->all())->toBe([
+            'Subject' => 'Next steps',
+            'From' => $this->viewerAccount->email_address,
+            'To' => 'Client@acme.test',
+            'CC' => 'boss@acme.test',
+            'BCC' => 'legal@acme.test',
+            'Attachments' => 'prices.pdf',
+            'In reply to' => '"Confidential offer" from Acme Client <client@acme.test>',
+            'Message' => "Hi Dana,\n\nHere is the plan.",
+            'Quoted email' => 'The floor price is 91,000',
+        ]);
+    });
+
+    it('sends the original below a reply draft only when everyone it goes to was on it', function (array $recipients, bool $quoted): void {
+        $draft = ($this->draftOf)($this->viewer, $this->viewerAccount, [...$recipients, 'in_reply_to_email_id' => ($this->originalEmail)()->getKey()]);
+
+        $result = proposeChatEmails($this->viewer, SendEmailDraftTool::class, [['draft_id' => $draft->getKey()]]);
+        resolve(PendingActionService::class)->approve(pendingChatEmail($result), $this->viewer);
+
+        $sent = Email::query()->with('body')->where('status', EmailStatus::QUEUED)->sole();
+
+        expect(str_contains((string) $sent->body->body_html, 'The floor price is 91,000'))->toBe($quoted)
+            ->and(collect($result['display']['fields'])->pluck('label')->contains('Quoted email'))->toBe($quoted)
+            ->and($sent->in_reply_to)->toBe('<offer@acme.test>');
+    })->with([
+        'the sender' => [['to' => ['client@acme.test']], true],
+        'the sender with someone new in to' => [['to' => ['client@acme.test', 'newcomer@globex.test']], false],
+        'the sender with someone new in cc' => [['to' => ['client@acme.test'], 'cc' => ['newcomer@globex.test']], false],
+        'the sender with someone new in bcc' => [['to' => ['client@acme.test'], 'bcc' => ['newcomer@globex.test']], false],
+        'someone hidden in bcc on the original' => [['to' => ['hidden@acme.test']], false],
+    ]);
+
+    it('shows the forwarded text on the card and sends it to a new recipient', function (): void {
+        $draft = ($this->draftOf)($this->viewer, $this->viewerAccount, ['to' => ['partner@globex.test'], 'in_reply_to_email_id' => ($this->originalEmail)()->getKey()]);
+        $draft->update(['creation_source' => EmailCreationSource::FORWARD]);
+
+        $result = proposeChatEmails($this->viewer, SendEmailDraftTool::class, [['draft_id' => $draft->getKey()]]);
+        resolve(PendingActionService::class)->approve(pendingChatEmail($result), $this->viewer);
+
+        expect(collect($result['display']['fields'])->pluck('value', 'label')->all())
+            ->toHaveKey('Quoted email', 'The floor price is 91,000')
+            ->not->toHaveKey('In reply to')
+            ->and(Email::query()->with('body')->where('status', EmailStatus::QUEUED)->sole()->body->body_html)->toContain('The floor price is 91,000');
+    });
+
+    it('refuses to send a draft that changed after its card was made', function (Closure $change): void {
+        $draft = ($this->draftOf)($this->viewer, $this->viewerAccount);
+        $card = pendingChatEmail(proposeChatEmails($this->viewer, SendEmailDraftTool::class, [['draft_id' => $draft->getKey()]]));
+
+        $change->call($this, $draft);
+
+        expect(fn () => resolve(PendingActionService::class)->approve($card, $this->viewer))->toThrow(ValidationException::class, 'This draft changed after its card was made')
+            ->and($card->fresh()->status)->toBe(PendingActionStatus::Pending)
+            ->and($draft->fresh()->status)->toBe(EmailStatus::DRAFT)
+            ->and(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(0);
+    })->with([
+        'rewritten to someone else' => [function (Email $draft): void {
+            resolve(PendingActionService::class)->approve(pendingChatEmail(proposeChatEmails($this->viewer, UpdateEmailDraftTool::class, [[
+                ...chatDraftRecord($this->viewerAccount, ['to' => ['newcomer@globex.test']]),
+                'draft_id' => $draft->getKey(),
+            ]])), $this->viewer);
+        }],
+        'a new message' => [fn (Email $draft) => $draft->body()->update(['body_html' => '<p>Changed</p>'])],
+        'a file added' => [fn (Email $draft) => EmailAttachment::query()->create(['email_id' => $draft->getKey(), 'filename' => 'prices.pdf', 'mime_type' => 'application/pdf', 'size' => 10, 'storage_path' => 'email-attachments/prices.pdf'])],
+    ]);
+
+    it('refuses to send a reply draft when another mailbox got a newer copy of the quoted email after its card was made', function (): void {
+        $draft = ($this->draftOf)($this->viewer, $this->viewerAccount, ['to' => ['client@acme.test'], 'in_reply_to_email_id' => ($this->originalEmail)()->getKey()]);
+        $card = pendingChatEmail(proposeChatEmails($this->viewer, SendEmailDraftTool::class, [['draft_id' => $draft->getKey()]]));
+
+        $secondMailbox = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->viewer->id]));
+        $copy = ($this->emailFrom)($this->viewer, ['connected_account_id' => $secondMailbox->getKey(), 'rfc_message_id' => '<offer@acme.test>', 'sent_at' => now()->addMinute()]);
+        EmailBody::query()->create(['email_id' => $copy->getKey(), 'body_html' => '<p>The floor price is 12,000</p>', 'body_text' => 'The floor price is 12,000']);
+
+        expect(fn () => resolve(PendingActionService::class)->approve($card, $this->viewer))->toThrow(ValidationException::class, 'This draft changed after its card was made')
+            ->and(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(0);
+    });
+
+    it('proposes and sends a draft saved without a message', function (): void {
+        $draft = ($this->draftOf)($this->viewer, $this->viewerAccount);
+        $draft->body()->update(['body_html' => null, 'body_text' => null]);
+
+        $result = proposeChatEmails($this->viewer, SendEmailDraftTool::class, [['draft_id' => $draft->getKey()]]);
+        resolve(PendingActionService::class)->approve(pendingChatEmail($result), $this->viewer);
+
+        expect(collect($result['display']['fields'])->pluck('label')->all())->toBe(['Subject', 'From', 'To'])
+            ->and(Email::query()->where('status', EmailStatus::QUEUED)->sole()->subject)->toBe('Next steps');
+    });
+
+    it('says how much of a very long original the card leaves out', function (): void {
+        $original = ($this->originalEmail)(str_repeat('a', 20_000).str_repeat('b', 1_500));
+        $draft = ($this->draftOf)($this->viewer, $this->viewerAccount, ['in_reply_to_email_id' => $original->getKey()]);
+
+        $result = proposeChatEmails($this->viewer, SendEmailDraftTool::class, [['draft_id' => $draft->getKey()]]);
+
+        [$shown, $note] = explode("\n\n", (string) collect($result['display']['fields'])->pluck('value', 'label')->get('Quoted email'));
+
+        expect(strlen($shown))->toBe(20_000)
+            ->and($note)->toBe('(1,500 more characters)');
+    });
+
+    it('shows who gets an outbox email and what it says before it goes out', function (string $class, EmailStatus $status, array $extra): void {
+        $email = ($this->queued)(['cc' => ['ops@acme.test'], 'bcc' => ['legal@acme.test']]);
+        $email->update(['status' => $status]);
+
+        $result = proposeChatEmails($this->viewer, $class, [['email_id' => $email->getKey(), ...$extra]]);
+
+        expect(collect($result['display']['fields'])->pluck('value', 'label')->all())->toMatchArray([
+            'To' => 'lena@acme.test',
+            'CC' => 'ops@acme.test',
+            'BCC' => 'legal@acme.test',
+            'Message' => 'Confirmed.',
+        ]);
+    })->with([
+        'retry' => [RetryEmailTool::class, EmailStatus::FAILED, []],
+        'reschedule' => [RescheduleEmailTool::class, EmailStatus::QUEUED, ['scheduled_for' => '2099-01-01T09:00:00+00:00']],
+    ]);
 
     it('reads a send time without an offset in the timezone of the signed-in user', function (): void {
         $this->travelTo('2026-11-02 08:00:00');
