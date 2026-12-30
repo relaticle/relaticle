@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'action' => 'Berika',
+    'request_id' => 'Beriknings-ID från request-enrichment-tool.',
+    'record_id' => 'Personens ULID från sökningen.',
+    'suggestion_id' => 'ID för det förslag användaren valde i den här granskningen.',
+    'find' => 'Hitta LinkedIn-profil',
+    'live' => 'Dela bara uppgifter som du har från en källa utanför synkroniserad e-post och kalender. Detta skickar uppgifterna nedan och använder en av :limit månatliga uppslagningar för HQ.',
+    'email' => 'Descovo via Treg: :email',
+    'fallback' => 'Om e-post inte ger någon träff används HarvestAPI via Treg: :inputs',
+    'review' => 'Välj en profil för att bara spara dess LinkedIn-URL. Förslag går ut efter 10 minuter.',
+    'profile' => 'LinkedIn-profil',
+    'open' => 'Öppna profil',
+    'save' => 'Spara LinkedIn-URL',
+    'dismiss' => 'Avfärda',
+    'saved' => 'LinkedIn-URL sparad.',
+    'choose' => 'Välj en profil innan du sparar.',
+    'restricted' => 'Uppslagning är inte tillgänglig. Den här personen behöver en personlig e-postadress utan aktiva begränsningar.',
+    'busy' => 'En uppslagning pågår redan. Försök igen när den är klar.',
+    'budget' => 'HQ har för lite budget kvar för den här uppslagningen idag.',
+    'limit' => 'HQ har använt alla sina uppslagningar den här månaden. Kvoten återställs den första dagen i månaden kl. 00:00 UTC.',
+    'expired' => 'Den här granskningen har gått ut eller stängts. Starta en ny uppslagning.',
+    'failed' => 'Uppslagningen misslyckades. Försök igen.',
+    'changed' => 'Posten eller behörigheterna för uppslagning har ändrats. Granska posten och försök igen.',
+    'empty' => 'Ingen matchande LinkedIn-profil hittades.',
+    'edit_conflict' => 'Någon ändrade LinkedIn-adressen. Granska det senaste värdet innan du sparar dina ändringar.',
+    'evidence' => [
+        'email' => 'Hittad via e-post.',
+        'name_match' => 'Namnet matchar.',
+        'name_missing' => 'Inget fullständigt namn att jämföra.',
+        'name_conflict' => 'Namnet matchar inte.',
+        'company_current' => 'Nuvarande arbetsgivare matchar.',
+        'company_former' => 'Arbetade tidigare på :company.',
+        'company_former_unnamed' => 'En tidigare arbetsgivare matchar.',
+        'company_none' => 'Ingen matchande arbetsgivare hittades.',
+    ],
+];
