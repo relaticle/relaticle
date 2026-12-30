@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Relaticle\Chat\Services;
+namespace Relaticle\Chat\Http\Presenters;
 
 use App\Contracts\Billing;
 use App\Contracts\Entitlements;
@@ -19,6 +19,7 @@ use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Data\SetupOption;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Enums\ProposalOutcome;
+use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Support\ChatProse;
 
 /**

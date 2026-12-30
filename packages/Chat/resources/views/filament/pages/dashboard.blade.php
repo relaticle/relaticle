@@ -24,7 +24,7 @@
         <form @submit.prevent="submit()" class="mt-10 max-sm:-order-1 max-sm:mt-4">
             <div
                 x-data="chatEditor({
-                    ...@js(app(\Relaticle\Chat\Services\ChatClient::class)->editor()),
+                    ...@js(app(\Relaticle\Chat\Http\Presenters\ChatClient::class)->editor()),
                     onSubmit: () => $root.dispatchEvent(new CustomEvent('dashboard:editor-submit', { bubbles: true })),
                 })"
                 x-on:dashboard:editor-submit.window="submit()"

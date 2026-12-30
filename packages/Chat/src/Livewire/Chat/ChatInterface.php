@@ -7,7 +7,7 @@ namespace Relaticle\Chat\Livewire\Chat;
 use App\Livewire\BaseLivewireComponent;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
-use Relaticle\Chat\Services\ChatClient;
+use Relaticle\Chat\Http\Presenters\ChatClient;
 use Relaticle\Chat\Services\Transcript;
 
 /**

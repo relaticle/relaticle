@@ -31,11 +31,11 @@ use Relaticle\EmailIntegration\Models\EmailThread;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRequestedNotification;
 use Relaticle\EmailIntegration\Notifications\EmailSharedNotification;
+use Relaticle\EmailIntegration\Queries\OpenedEmailQuery;
 use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;
-use Relaticle\EmailIntegration\Services\EmailFinder;
 use Relaticle\EmailIntegration\Services\EmailPresenter;
 
-mutates(EmailController::class, EmailFinder::class, InboxEmailController::class, MailboxImportRetryController::class, RecordEmailController::class, EmailSharingController::class, EmailSummaryController::class, EmailAccessRequestController::class, EmailPresenter::class, RecordEmailsQuery::class);
+mutates(EmailController::class, OpenedEmailQuery::class, InboxEmailController::class, MailboxImportRetryController::class, RecordEmailController::class, EmailSharingController::class, EmailSummaryController::class, EmailAccessRequestController::class, EmailPresenter::class, RecordEmailsQuery::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-10 10:00:00');

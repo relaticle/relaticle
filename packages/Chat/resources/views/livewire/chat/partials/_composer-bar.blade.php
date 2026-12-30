@@ -20,7 +20,7 @@
      dashboard gets the same gate without having to remember it. --}}
 @php
     $showStopButton ??= true;
-    $chatClient = app(\Relaticle\Chat\Services\ChatClient::class);
+    $chatClient = app(\Relaticle\Chat\Http\Presenters\ChatClient::class);
     $voice = $chatClient->voice();
     $voiceAvailable = $voice !== null;
     $streaming = $showStopButton ? 'isStreaming' : 'false';

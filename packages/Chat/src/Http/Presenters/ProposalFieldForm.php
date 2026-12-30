@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Relaticle\Chat\Services;
+namespace Relaticle\Chat\Http\Presenters;
 
 use App\Enums\CrmEntity;
 use App\Models\Workspace;
@@ -11,6 +11,7 @@ use App\Web\Records\Presenters\RecordForm;
 use App\Web\Records\Support\RecordFormInput;
 use Illuminate\Support\Facades\Validator;
 use Relaticle\Chat\Models\PendingAction;
+use Relaticle\Chat\Services\ProposalDock;
 
 /**
  * The control the React card opens on one value of a proposal: the one a record form has for the same field.

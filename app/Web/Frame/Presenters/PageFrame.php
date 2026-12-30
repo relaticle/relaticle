@@ -15,9 +15,6 @@ use App\Support\IconPath;
 use App\Support\Impersonation\Impersonator;
 use App\Support\PlainText;
 use App\Support\Words;
-use App\Web\Chats\Presenters\SidebarChats;
-use App\Web\Onboarding\Presenters\SidebarGuide;
-use App\Web\Workspaces\Presenters\InvitationCard;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationGroup;
@@ -25,7 +22,6 @@ use Filament\Navigation\NavigationItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Laravel\Pennant\Feature;
-use Relaticle\Chat\Services\ChatContextService;
 use Relaticle\EmailIntegration\Services\ComposerClient;
 
 /**
@@ -37,12 +33,7 @@ final readonly class PageFrame
 {
     public function __construct(
         private Billing $billing,
-        private SidebarFavorites $favorites,
-        private SidebarChats $chats,
-        private ChatContextService $chatContext,
         private ComposerClient $composer,
-        private SidebarGuide $guide,
-        private InvitationCard $invitation,
         private Impersonator $impersonator,
         private CanonicalRecordUrl $urls,
     ) {}
@@ -53,43 +44,24 @@ final readonly class PageFrame
     public function props(Request $request, User $user, Workspace $workspace): array
     {
         return [
-            'frame' => fn (): array => [
-                'workspace' => $this->workspace($workspace),
-                'workspaces' => $this->otherWorkspaces($user, $workspace),
-                'workspaceMenu' => $this->workspaceMenu(),
-                'user' => ['id' => $user->getKey(), 'name' => $user->name, 'image' => Filament::getUserAvatarUrl($user)],
-                'userMenu' => $this->userMenu(),
-                'navigation' => $this->navigation(),
-                'tabs' => $this->tabs($request->fullUrl()),
-                'url' => rtrim((string) Filament::getUrl($workspace), '/').'/frame',
-                'reactUrls' => $this->urls->reactListUrls($workspace),
-                'canInvite' => $user->can('manageMembers', $workspace),
-                'billing' => $this->billing->sidebarNotice($user, $workspace),
-                'upgrade' => $this->billing->upgradeOffer($user, $workspace),
-                'deletion' => $this->deletion($user, $workspace),
-                'impersonated' => $this->impersonator->active($request) ? ['text' => __('filament/panel.impersonation.banner', ['name' => $user->name, 'email' => $user->email]), 'stopUrl' => route('impersonation.stop')] : null,
-                'timezoneUrl' => $user->timezone === null ? route('filament.app.timezone.sync') : null,
-                'hasEmail' => Feature::active(EmailIntegration::class),
-                'strings' => $this->words(),
-            ],
-            'favorites' => fn (): array => $this->favorites->tree($user, $workspace),
-            'chats' => fn (): array => $this->chats->recent($user),
-            'guide' => fn (): ?array => $this->guide->for($user, $workspace),
-            'invitation' => fn (): ?array => $this->invitation->for($user),
-            'chatRecord' => fn (): array => $this->chatRecord($request->fullUrl()),
+            'workspace' => $this->workspace($workspace),
+            'workspaces' => $this->otherWorkspaces($user, $workspace),
+            'workspaceMenu' => $this->workspaceMenu(),
+            'user' => ['id' => $user->getKey(), 'name' => $user->name, 'image' => Filament::getUserAvatarUrl($user)],
+            'userMenu' => $this->userMenu(),
+            'navigation' => $this->navigation(),
+            'tabs' => $this->tabs($request->fullUrl()),
+            'url' => rtrim((string) Filament::getUrl($workspace), '/').'/frame',
+            'reactUrls' => $this->urls->reactListUrls($workspace),
+            'canInvite' => $user->can('manageMembers', $workspace),
+            'billing' => $this->billing->sidebarNotice($user, $workspace),
+            'upgrade' => $this->billing->upgradeOffer($user, $workspace),
+            'deletion' => $this->deletion($user, $workspace),
+            'impersonated' => $this->impersonator->active($request) ? ['text' => __('filament/panel.impersonation.banner', ['name' => $user->name, 'email' => $user->email]), 'stopUrl' => route('impersonation.stop')] : null,
+            'timezoneUrl' => $user->timezone === null ? route('filament.app.timezone.sync') : null,
+            'hasEmail' => Feature::active(EmailIntegration::class),
+            'strings' => $this->words(),
         ];
-    }
-
-    /**
-     * The record the assistant takes as "this".
-     *
-     * @return array{type: ?string, id: ?string, label: ?string}
-     */
-    private function chatRecord(string $url): array
-    {
-        ['record_type' => $type, 'record_id' => $id, 'record_name' => $label] = $this->chatContext->getContextForUrl($url);
-
-        return ['type' => $type, 'id' => $id, 'label' => $label];
     }
 
     /**

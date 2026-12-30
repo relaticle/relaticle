@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
+use App\Attributes\ActiveWorkspace;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Web\Records\Enums\RecordPage;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
@@ -21,15 +23,15 @@ use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
-use Relaticle\EmailIntegration\Services\EmailFinder;
+use Relaticle\EmailIntegration\Queries\OpenedEmailQuery;
 
 final readonly class EmailAccessRequestController
 {
-    public function __construct(private EmailFinder $emails) {}
+    public function __construct(private OpenedEmailQuery $emails) {}
 
-    public function store(Request $request, #[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, RequestEmailAccessAction $ask): JsonResponse
+    public function store(Request $request, #[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RequestEmailAccessAction $ask): JsonResponse
     {
-        $found = $this->emails->find($user, $records, $record, $email);
+        $found = $this->emails->find($user, $workspace, $records?->entity(), $record, $email);
         Gate::authorize('requestAccess', $found);
         $request->validate(['tier' => ['required', Rule::enum(EmailPrivacyTier::class)]], attributes: ['tier' => Str::lcfirst(__('filament/pages/record-emails.fields.tier_requested.label'))]);
 
@@ -38,9 +40,9 @@ final readonly class EmailAccessRequestController
             : $this->warn(__('filament/pages/record-emails.notifications.pending_request.title'));
     }
 
-    public function update(Request $request, #[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[RouteParameter('accessRequest')] string $accessRequest, #[CurrentUser] User $user, ApproveEmailAccessRequestAction $approve, DenyEmailAccessRequestAction $deny): JsonResponse
+    public function update(Request $request, #[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[RouteParameter('accessRequest')] string $accessRequest, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, ApproveEmailAccessRequestAction $approve, DenyEmailAccessRequestAction $deny): JsonResponse
     {
-        $found = $this->emails->find($user, $records, $record, $email);
+        $found = $this->emails->find($user, $workspace, $records?->entity(), $record, $email);
         Gate::authorize('share', $found);
         $request->validate(['decision' => ['required', Rule::enum(EmailAccessRequestStatus::class)->only([EmailAccessRequestStatus::APPROVED, EmailAccessRequestStatus::DENIED])]]);
         $decision = EmailAccessRequestStatus::from($request->string('decision')->toString());
@@ -55,9 +57,9 @@ final readonly class EmailAccessRequestController
         return $warning === null ? $this->done(__("filament/pages/email-access-requests.notifications.{$decision->value}")) : $this->warn($warning);
     }
 
-    public function destroy(#[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[RouteParameter('accessRequest')] string $accessRequest, #[CurrentUser] User $user, CancelEmailAccessRequestAction $cancel): JsonResponse
+    public function destroy(#[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[RouteParameter('accessRequest')] string $accessRequest, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, CancelEmailAccessRequestAction $cancel): JsonResponse
     {
-        $asked = $this->emails->find($user, $records, $record, $email)->accessRequests()->with('owner')->openFrom($user)->find($accessRequest);
+        $asked = $this->emails->find($user, $workspace, $records?->entity(), $record, $email)->accessRequests()->with('owner')->openFrom($user)->find($accessRequest);
 
         return $asked instanceof EmailAccessRequest && $cancel->execute($asked, $user)
             ? $this->done(__('filament/pages/email-access-requests.notifications.cancelled'))
