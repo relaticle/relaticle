@@ -1,12 +1,12 @@
 import { CircleCheck, CircleX } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { cn } from 'cn';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
 import { ToneBadge } from '../ToneBadge';
 import { CopyableLink, ValueBadge } from '../table/CellValue';
 import { RecordChip } from '../table/RecordChip';
-import type { Palettes, RecordValue } from '../table/types';
+import type { Cell, Palettes, RecordValue } from '../table/types';
 import type { Detail } from './types';
 
 type EntryProps = { label: string; icon: string; className?: string; children: ReactNode };
@@ -71,6 +71,10 @@ export function DetailValue({ detail: { kind, cell }, palettes = {}, placeholder
         return <div className="flex flex-wrap gap-x-4 gap-y-2">{cell.records?.map((record) => <LinkedRecord key={record.id} record={record} />) ?? empty}</div>;
     }
 
+    if (kind === 'progress') {
+        return <Progress steps={cell.steps ?? []} empty={empty} />;
+    }
+
     if (cell.badges) {
         return (
             <ul {...cell.marks} className="flex flex-wrap gap-x-1.5 gap-y-1">
@@ -102,6 +106,35 @@ export function DetailValue({ detail: { kind, cell }, palettes = {}, placeholder
     return (
         <div {...cell.marks} className="wrap-break-word" title={cell.title}>
             {kind === 'member' ? <RecordChip name={cell.text} image={cell.image} size="md" /> : cell.text}
+        </div>
+    );
+}
+
+// Where the record stands among the stages: its name, and one bar per stage.
+function Progress({ steps, empty }: { steps: NonNullable<Cell['steps']>; empty: ReactNode }) {
+    const t = useStrings();
+    const at = steps.findIndex((step) => step.current);
+    const current = steps[at]?.label;
+
+    return (
+        <div className="flex flex-col gap-2">
+            {current === undefined ? empty : <span>{current}</span>}
+            <ol className="-my-1 flex gap-1" aria-label={current ?? t('record.empty')}>
+                {steps.map((step, index) => (
+                    <li
+                        key={step.label}
+                        title={step.label}
+                        className={cn(
+                            "relative h-3 flex-1 cursor-default before:absolute before:inset-x-0 before:top-1 before:h-1 before:rounded-full before:bg-(--stage-color) before:opacity-20 before:content-['']",
+                            index < at && 'before:opacity-45',
+                            index === at && 'before:opacity-100',
+                        )}
+                        style={{ '--stage-color': step.color ?? 'var(--color-gray-400)' } as CSSProperties}
+                    >
+                        <span className="sr-only">{step.label}</span>
+                    </li>
+                ))}
+            </ol>
         </div>
     );
 }

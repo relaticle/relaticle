@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -6,6 +6,7 @@ import { useStrings } from '../../lib/strings';
 import type { Previewed } from '../record/RecordPreview';
 import { AddColumn } from './AddColumn';
 import { BodyRow, cellLook, selectionCellLook } from './BodyRow';
+import { headingOf, rowsOf } from './groups';
 import { HeaderCell, headLook, pinnedLook } from './HeaderCell';
 import type { Column } from './types';
 import type { RecordTable } from './useRecordTable';
@@ -37,7 +38,7 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
     const [isScrolled, setIsScrolled] = useState(false);
     const [resizing, setResizing] = useState<{ name: string; width: number } | null>(null);
     const { state, shown, sorts, columns } = table;
-    const { rows, icon, shape, urls, bulk, limits, attributeTypes } = table.page;
+    const { rows, entity, opensInForm, icon, shape, urls, bulk, limits, attributeTypes } = table.page;
     const isSelectable = bulk.length > 0;
     const selectionWidth = isSelectable ? SELECTION_WIDTH : 0;
 
@@ -130,24 +131,31 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
                         </tr>
                     </thead>
                     <tbody>
-                        {rows?.data.map((row, index) => (
-                            <BodyRow
-                                key={row.id}
-                                row={row}
-                                columns={shown}
-                                styles={styles}
-                                pinned={sticking}
-                                icon={icon}
-                                shape={shape}
-                                palettes={rows.palettes}
-                                linksUrl={`${urls.list}/table`}
-                                position={(rows.page - 1) * state.perPage + index}
-                                isPreviewed={previewed?.id === row.id}
-                                onPreview={onPreview}
-                                isTicked={selection.has(row.id)}
-                                onTick={isSelectable ? selection.toggle : undefined}
-                            />
-                        ))}
+                        {rows?.data.map((row, index) => {
+                            const heading = headingOf(rows, index);
+
+                            return (
+                                <Fragment key={row.id}>
+                                    {heading !== undefined && <GroupHeading heading={heading} ids={rowsOf(rows, heading)} span={shown.length + 1} selection={isSelectable ? selection : undefined} />}
+                                    <BodyRow
+                                        row={row}
+                                        form={opensInForm ? entity : undefined}
+                                        columns={shown}
+                                        styles={styles}
+                                        pinned={sticking}
+                                        icon={icon}
+                                        shape={shape}
+                                        palettes={rows.palettes}
+                                        linksUrl={`${urls.list}/table`}
+                                        position={(rows.page - 1) * state.perPage + index}
+                                        isPreviewed={previewed?.id === row.id}
+                                        onPreview={onPreview}
+                                        isTicked={selection.has(row.id)}
+                                        onTick={isSelectable ? selection.toggle : undefined}
+                                    />
+                                </Fragment>
+                            );
+                        })}
                         {table.isLoading &&
                             Array.from({ length: SKELETON_ROWS }, (_, row) => (
                                 <tr key={row}>
@@ -173,5 +181,24 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
                 )}
             </div>
         </div>
+    );
+}
+
+function GroupHeading({ heading, ids, span, selection }: { heading: string; ids: string[]; span: number; selection?: Selection }) {
+    const t = useStrings();
+    const ticked = ids.filter((id) => selection?.has(id)).length;
+    const isTicked = ticked === ids.length;
+
+    return (
+        <tr className="bg-(--surface-table-head-bg)">
+            {selection && (
+                <td className={cn(cellLook, 'pr-3 pl-4 lg:pl-6')}>
+                    <Checkbox checked={isTicked} indeterminate={ticked > 0 && !isTicked} aria-label={t('ui.select_group', { title: heading })} onCheckedChange={() => selection.toggleAll(ids, !isTicked)} />
+                </td>
+            )}
+            <th scope="rowgroup" colSpan={span} className={cn(cellLook, 'text-left')}>
+                <span className="sticky left-0 inline-block px-3 py-2 text-sm font-medium">{heading}</span>
+            </th>
+        </tr>
     );
 }

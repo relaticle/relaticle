@@ -1,5 +1,5 @@
 import { Plus, Trash2, X } from 'lucide-react';
-import { useEffect, useRef, type FocusEvent } from 'react';
+import { useEffect, useRef, type FocusEvent, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
@@ -10,8 +10,9 @@ import { SheetBar } from '../SheetBar';
 import { chipLabel, isComplete } from './chips';
 import { FieldPicker } from './FieldPicker';
 import { chipLook, FilterChip, partLook } from './FilterChip';
+import { GroupControl } from './GroupControl';
 import type { Panels } from './open-panel';
-import { PhoneTools } from './PhoneTools';
+import { PhoneTools, type Tool } from './PhoneTools';
 import { ghostLook, SortControl } from './SortControl';
 import type { DeletedMode } from './types';
 import { useChips } from './useChips';
@@ -19,9 +20,9 @@ import type { RecordTable } from './useRecordTable';
 
 const FADE_WIDTH = 32;
 
-type Props = { table: RecordTable; panels: Panels; onSelect?: () => void };
+type Props = { table: RecordTable; panels: Panels; tools?: Tool[]; end?: ReactNode; onSelect?: () => void };
 
-export function FilterBar({ table, panels, onSelect }: Props) {
+export function FilterBar({ table, panels, tools, end, onSelect }: Props) {
     const t = useStrings();
     const strip = useRef<HTMLDivElement>(null);
     const { state, shown, sorts, page } = table;
@@ -83,7 +84,7 @@ export function FilterBar({ table, panels, onSelect }: Props) {
                     onScroll={fade}
                     onFocus={reveal}
                 >
-                    <PhoneTools table={table} panels={panels} filterCount={complete.length + (state.deleted ? 1 : 0)} onSelect={onSelect} />
+                    <PhoneTools table={table} panels={panels} filterCount={complete.length + (state.deleted ? 1 : 0)} tools={tools} onSelect={onSelect} />
                     <SortControl
                         columns={shown.filter((column) => column.sortable)}
                         sorts={sorts}
@@ -94,6 +95,9 @@ export function FilterBar({ table, panels, onSelect }: Props) {
                         onBack={panels.backToTools}
                         onChange={table.sortBy}
                     />
+                    {page.groups.length > 0 && (
+                        <GroupControl table={table} isOpen={panels.isOpen('group')} onOpen={() => panels.show('group')} onClose={() => panels.close('group')} onBack={panels.backToTools} />
+                    )}
                     <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-border max-sm:hidden" />
                     {chips.map((chip) => (
                         <FilterChip
@@ -149,7 +153,7 @@ export function FilterBar({ table, panels, onSelect }: Props) {
                                 panels.show(id, chip && context.conditionOf(chip)?.takesValue ? 'value' : 'condition');
                             }}
                             extra={
-                                state.deleted
+                                state.deleted || table.isBoard
                                     ? undefined
                                     : {
                                           label: t('filters.deleted_records'),
@@ -166,6 +170,7 @@ export function FilterBar({ table, panels, onSelect }: Props) {
                     </Popover>
                 </div>
             </div>
+            {end}
         </div>
     );
 }

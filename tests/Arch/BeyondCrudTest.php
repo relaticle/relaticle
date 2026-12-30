@@ -87,7 +87,7 @@ it('reaches the old panel from the web app only where a page still lives there',
         'App\Web\Onboarding\Presenters\ActivationGuide',
         'App\Web\Onboarding\Presenters\SidebarGuide',
         'App\Web\Records\Enums\RecordPage',
-        'App\Web\Records\ViewModels\RecordListViewModel',
+        'App\Web\Records\Presenters\RecordCollectionProps',
         'App\Web\Search\ViewModels\SearchViewModel',
     ];
 

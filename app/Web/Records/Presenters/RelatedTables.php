@@ -15,6 +15,7 @@ use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
@@ -23,9 +24,7 @@ use App\Services\FilterBar\SortList;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\PageLinks;
 use App\Web\Records\Enums\RecordPage;
-use Carbon\CarbonInterface;
 use Filament\Forms\Components\Select;
-use Illuminate\Database\Eloquent\Collection;
 
 /**
  * The tables of people, tasks and notes on a record's page.
@@ -38,6 +37,7 @@ final readonly class RelatedTables
         private WorkspaceCustomAttributes $attributes,
         private RelatedRecordsQuery $records,
         private RecordCells $cells,
+        private TaskTicks $ticks,
     ) {}
 
     /**
@@ -45,7 +45,7 @@ final readonly class RelatedTables
      *
      * @return array<string, mixed>
      */
-    public function describe(RecordPage $records, User $user, Workspace $workspace, Company|People $owner, CrmEntity $entity): array
+    public function describe(RecordPage $records, User $user, Workspace $workspace, Company|People|Opportunity $owner, CrmEntity $entity): array
     {
         $linksExisting = $entity !== CrmEntity::People && $records->linksExisting();
         $words = $entity === CrmEntity::People ? 'person' : $entity->value;
@@ -63,7 +63,7 @@ final readonly class RelatedTables
                 'create' => $user->can('create', $entity->model()),
                 'attach' => $linksExisting && $user->can('update', $owner),
                 'detach' => $linksExisting,
-                'detachSelected' => $linksExisting && $entity === CrmEntity::Note && $user->can('update', $owner),
+                'detachSelected' => $records->detachesSelected($entity) && $user->can('update', $owner),
                 'deleteSelected' => $user->can('deleteAny', $entity->model()),
             ],
             'words' => [
@@ -80,7 +80,7 @@ final readonly class RelatedTables
     /**
      * @return array<string, mixed>
      */
-    public function rows(User $user, Workspace $workspace, Company|People $owner, CrmEntity $entity, string $search, ?string $sort, int $perPage, int $page): array
+    public function rows(User $user, Workspace $workspace, Company|People|Opportunity $owner, CrmEntity $entity, string $search, ?string $sort, int $perPage, int $page): array
     {
         $columns = $this->columns($workspace, $entity);
         $sorts = SortList::parse($sort);
@@ -103,7 +103,7 @@ final readonly class RelatedTables
                 'title' => $record->getAttribute($entity->titleColumn()),
                 'can' => ['update' => $user->can('update', $record), 'delete' => $user->can('delete', $record)],
             ], $this->cells->rows($entity, $workspace, $shown, $columns, $user->effectiveTimezone()), $shown->all()),
-            'ticks' => $entity === CrmEntity::Task ? $this->ticks($workspace, $shown) : null,
+            'ticks' => $entity === CrmEntity::Task ? $this->ticks->of($workspace, $shown) : null,
             'palettes' => (object) $this->cells->palettes($columns),
             ...PageLinks::of($found),
         ];
@@ -114,7 +114,7 @@ final readonly class RelatedTables
      *
      * @return list<string>
      */
-    public function ids(User $user, Workspace $workspace, Company|People $owner, CrmEntity $entity, string $search): array
+    public function ids(User $user, Workspace $workspace, Company|People|Opportunity $owner, CrmEntity $entity, string $search): array
     {
         return $this->records->ids($user, $owner, $entity, $search, $this->searched($this->columns($workspace, $entity), $entity));
     }
@@ -152,36 +152,5 @@ final readonly class RelatedTables
                 ...$only(PeopleField::JOB_TITLE, PeopleField::EMAILS),
             ],
         };
-    }
-
-    /**
-     * The tasks that are done or late, or null when no status of the workspace means done.
-     *
-     * @param  Collection<int, People|Task|Note>  $tasks
-     * @return array{done: list<string>, late: list<string>}|null
-     */
-    private function ticks(Workspace $workspace, Collection $tasks): ?array
-    {
-        $attributes = $this->attributes->forEntity($workspace, CrmEntity::Task->value)->keyBy('code');
-        $status = $attributes->get(TaskField::STATUS->value);
-        $due = $attributes->get(TaskField::DUE_DATE->value);
-        $finished = $status?->terminalOptionIds() ?? [];
-
-        if (! $status instanceof CustomAttribute || $finished === []) {
-            return null;
-        }
-
-        [$done, $open] = $tasks->partition(static fn (People|Task|Note $task): bool => in_array((string) $task->getCustomAttributeValue($status), $finished, true));
-
-        return [
-            'done' => array_values($done->modelKeys()),
-            'late' => $due instanceof CustomAttribute
-                ? array_values($open->filter(static function (People|Task|Note $task) use ($due): bool {
-                    $date = $task->getCustomAttributeValue($due);
-
-                    return $date instanceof CarbonInterface && $date->isPast();
-                })->modelKeys())
-                : [],
-        ];
     }
 }

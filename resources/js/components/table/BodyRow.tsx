@@ -1,11 +1,13 @@
 import { memo, type CSSProperties } from 'react';
 import { cn } from 'cn';
 import { Checkbox } from '@/components/ui/checkbox';
+import type { FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import type { Previewed } from '../record/RecordPreview';
 import { CellTools } from '../values/CellTools';
 import { CellValue, holdsLinks } from './CellValue';
 import { pinnedLook } from './HeaderCell';
+import { RowLink } from './RowLink';
 import type { Column, Palettes, Row } from './types';
 import type { Selection } from './useSelection';
 
@@ -23,11 +25,12 @@ const valueCellLook = `${cellLook} overflow-hidden border-r dark:border-r-gray-8
 
 type Props = {
     row: Row;
+    form?: FormEntity;
     columns: Column[];
     styles: Record<string, CSSProperties>;
     pinned: string[];
     icon: string;
-    shape: string;
+    shape: string | null;
     palettes: Palettes;
     linksUrl: string;
     position: number;
@@ -37,7 +40,7 @@ type Props = {
     onTick?: Selection['toggle'];
 };
 
-export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, icon, shape, palettes, linksUrl, position, isPreviewed, onPreview, isTicked, onTick }: Props) {
+export const BodyRow = memo(function BodyRow({ row, form, columns, styles, pinned, icon, shape, palettes, linksUrl, position, isPreviewed, onPreview, isTicked, onTick }: Props) {
     const t = useStrings();
 
     return (
@@ -49,7 +52,7 @@ export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, ico
             )}
             {columns.map((column) => {
                 const { [column.name]: cell = {} } = row.cells;
-                const value = <CellValue cell={cell} column={column} icon={icon} shape={shape} palettes={palettes} linksUrl={`${linksUrl}/${row.id}/links/${column.attribute}`} onPreview={() => onPreview({ id: row.id, position })} />;
+                const value = <CellValue cell={cell} column={column} icon={icon} shape={shape} palettes={palettes} linksUrl={`${linksUrl}/${row.id}/links/${column.attribute}`} onPreview={form ? undefined : () => onPreview({ id: row.id, position })} />;
                 const isSourced = cell.marks !== undefined && 'data-enriched' in cell.marks;
 
                 return (
@@ -64,9 +67,9 @@ export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, ico
                             {holdsLinks(column) ? (
                                 <div>{value}</div>
                             ) : (
-                                <a href={row.url} className="block outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                                <RowLink row={row} form={form} className="block outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
                                     {value}
-                                </a>
+                                </RowLink>
                             )}
                         </CellTools>
                     </td>

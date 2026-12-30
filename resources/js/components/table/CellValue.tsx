@@ -11,9 +11,9 @@ import type { Cell, Column, LinkValue, Palettes, RecordValue } from './types';
 
 const COPIED_FOR = 2000;
 
-type Props = { cell: Cell; column: Pick<Column, 'kind' | 'label'>; icon: string; shape: string; palettes: Palettes; linksUrl?: string; onPreview?: () => void };
+type Props = { cell: Cell; column: Pick<Column, 'kind' | 'label'>; icon: string; shape: string | null; palettes: Palettes; linksUrl?: string; onPreview?: () => void };
 
-export const holdsLinks = (column: Pick<Column, 'kind'>) => column.kind === 'links' || column.kind === 'records';
+export const holdsLinks = (column: Pick<Column, 'kind'>) => ['links', 'records', 'linked'].includes(column.kind);
 
 // A rated value leaves room for its dot.
 const valueLook = 'min-h-10 px-3 py-2 text-sm/6 text-gray-950 data-confidence:pr-7 dark:text-white';
@@ -34,8 +34,10 @@ export function CellValue({ cell, column, icon, shape, linksUrl, palettes, onPre
         case 'title':
         case 'member':
             return (
-                <div className={cn(valueLook, 'flex w-full items-center gap-2')}>
-                    <div className="flex min-w-0 flex-1 items-center">{cell.text && <RecordChip name={cell.text} image={cell.image} icon={column.kind === 'title' ? icon : null} shape={column.kind === 'title' ? shape : undefined} />}</div>
+                <div className={cn(valueLook, 'flex w-full items-center gap-2', column.kind === 'title' && !shape && 'font-medium')}>
+                    <div className="flex min-w-0 flex-1 items-center">
+                        {cell.text && <RecordChip name={cell.text} image={cell.image} icon={column.kind === 'title' && shape ? icon : null} shape={(column.kind === 'title' && shape) || undefined} />}
+                    </div>
                     {column.kind === 'title' && onPreview && (
                         <Button
                             variant="outline"
@@ -79,6 +81,8 @@ export function CellValue({ cell, column, icon, shape, linksUrl, palettes, onPre
             return <LinksCell links={cell.links ?? []} marks={marks} label={column.label} />;
         case 'records':
             return <RecordsCell cell={cell} url={linksUrl} />;
+        case 'linked':
+            return <LinkedCell records={cell.records ?? []} label={column.label} />;
         default:
             return (
                 <div {...marks} className={cn(valueLook, 'truncate')} title={cell.title}>
@@ -234,5 +238,38 @@ function RecordsCell({ cell, url }: { cell: Cell; url?: string }) {
                 </div>
             ))}
         </MoreValues>
+    );
+}
+
+const linkedLook = '-mx-1 -my-0.5 inline-flex min-w-0 max-w-full items-center rounded-md px-1 py-0.5 hover:bg-gray-950/5 dark:hover:bg-white/10 [&_.truncate]:underline [&_.truncate]:decoration-gray-300 [&_.truncate]:underline-offset-2 dark:[&_.truncate]:decoration-gray-600';
+
+// Records of any type that belong to the row: the first, and a button that lists them all.
+function LinkedCell({ records, label }: { records: RecordValue[]; label: string }) {
+    const t = useStrings();
+    const [isOpen, setIsOpen] = useState(false);
+    const [first] = records;
+
+    return (
+        <div className={cn(valueLook, 'flex items-center gap-1.5')}>
+            {first && <RecordLink record={first} className={linkedLook} />}
+            {records.length > 1 && (
+                <Popover open={isOpen} onOpenChange={setIsOpen}>
+                    <PopoverTrigger
+                        aria-haspopup="menu"
+                        aria-label={t('ui.show_all_records', { count: records.length })}
+                        className="shrink-0 rounded-md bg-gray-950/5 px-1.5 py-0.5 text-xs font-medium text-gray-600 tabular-nums outline-none hover:bg-gray-950/10 hover:text-gray-950 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-950/10 aria-expanded:text-gray-950 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20 dark:hover:text-white dark:aria-expanded:bg-white/20"
+                    >
+                        +{records.length - 1}
+                    </PopoverTrigger>
+                    <Panel title={label} role="menu" sideOffset={6} className="w-64" onClose={() => setIsOpen(false)}>
+                        {records.map((record) => (
+                            <div key={record.id} role="menuitem" className={menuRow}>
+                                <RecordLink record={record} className="inline-flex w-full min-w-0 text-sm text-gray-950 dark:text-white" />
+                            </div>
+                        ))}
+                    </Panel>
+                </Popover>
+            )}
+        </div>
     );
 }

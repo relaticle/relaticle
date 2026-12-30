@@ -7,6 +7,7 @@ namespace App\Web\Records\Controllers;
 use App\Attributes\ActiveWorkspace;
 use App\Domain\Records\Queries\RecordsQuery;
 use App\Models\Company;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
@@ -44,7 +45,7 @@ final readonly class RecordAutofillController
     private function record(Workspace $workspace, RecordPage $records, string $id, User $user): Company|People
     {
         $record = $this->query->find($workspace, $records->entity(), $id);
-        abort_if($record->trashed(), 404);
+        abort_if($record instanceof Opportunity || $record->trashed(), 404);
         abort_unless($user->can('update', $record), 403);
 
         return $record;

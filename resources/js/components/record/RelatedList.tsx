@@ -1,12 +1,10 @@
-import { Check } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from 'cn';
 import { openForm } from '../../lib/record-form';
-import { completeTask, reopenTask } from '../../lib/related';
-import { useStrings } from '../../lib/strings';
-import { tellFailure } from '../../lib/toast';
+import { tickUrl } from '../../lib/related';
 import { PhoneRow, rowTitleLook } from '../PhoneRow';
 import { RecordTile } from '../table/RecordChip';
+import { TaskTick, tickedTitleLook, useTaskTick } from '../TaskTick';
 import { textOf } from '../table/types';
 import { LoadingList } from './listing';
 import type { RecordPage, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
@@ -65,22 +63,8 @@ type RowProps = {
 };
 
 function Row({ row, entity, record, lines, date, isDone, isLate, canTick, tile, menu }: RowProps) {
-    const t = useStrings();
-    const [isTicked, setIsTicked] = useState(isDone);
-
-    useEffect(() => setIsTicked(isDone), [isDone]);
-
-    const toggle = () => {
-        const save = isTicked ? reopenTask(record.url, row.id) : completeTask(record.url, row.id, t);
-
-        setIsTicked(!isTicked);
-        save.catch(() => {
-            setIsTicked(isTicked);
-            tellFailure();
-        });
-    };
-
-    const titleLook = cn(rowTitleLook, isTicked && 'text-muted-foreground line-through');
+    const { isTicked, toggle } = useTaskTick(tickUrl(record.url, row.id), isDone);
+    const titleLook = cn(rowTitleLook, isTicked && tickedTitleLook);
 
     return (
         <PhoneRow
@@ -88,20 +72,7 @@ function Row({ row, entity, record, lines, date, isDone, isLate, canTick, tile, 
             before={
                 <>
                     {tile && <span className="mr-3 self-center">{tile}</span>}
-                    {canTick && (
-                        <button
-                            type="button"
-                            role="checkbox"
-                            aria-checked={isTicked}
-                            aria-label={`${t('ui.complete_task')}: ${row.title}`}
-                            className="z-1 mr-2 -ml-2.5 flex size-11 shrink-0 items-center justify-center self-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            onClick={toggle}
-                        >
-                            <span className={`flex size-6 items-center justify-center rounded-full border ${isTicked ? 'border-primary bg-primary text-primary-foreground' : 'border-gray-400 text-transparent dark:border-gray-500'}`}>
-                                <Check className="size-4" />
-                            </span>
-                        </button>
-                    )}
+                    {canTick && <TaskTick title={row.title} isTicked={isTicked} onToggle={toggle} />}
                 </>
             }
             title={

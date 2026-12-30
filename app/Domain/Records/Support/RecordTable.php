@@ -7,6 +7,7 @@ namespace App\Domain\Records\Support;
 use App\Data\TableStateData;
 use App\Domain\Records\Data\OpenedTable;
 use App\Domain\Records\Data\RecordTableRows;
+use App\Domain\Records\Data\RowGroup;
 use App\Domain\Records\Data\TableColumn;
 use App\Enums\CrmEntity;
 use App\Models\SavedView;
@@ -42,14 +43,35 @@ final readonly class RecordTable
         $sorts = array_intersect_key(SortList::parse($state->sort), $sortable);
 
         return new RecordTableRows(
-            conditions: (new FilterRuleCompiler)->compile($state->filters['conditions']['rules'], $this->catalog($entity, $user, $workspace, []), $user, $zone),
+            conditions: $this->conditions($entity, $user, $workspace, $state->filters),
             zone: ViewerZone::strict($zone),
             deleted: FilterRules::deletedMode($state->filters['trashed']['value']),
             sorts: array_map(static fn (string $name, string $direction): array => ['column' => $sortable[$name], 'direction' => $direction], array_keys($sorts), $sorts),
             attributes: array_values(array_filter(array_column($shown, 'attribute'))),
+            group: $this->group($entity, $workspace, $state->grouping),
             perPage: (int) $state->perPage,
             page: $page,
         );
+    }
+
+    /**
+     * The records that pass the filters, for a page that arranges them itself.
+     *
+     * @param  array<array-key, mixed>  $filters
+     * @param  list<array{column: TableColumn, direction: 'asc'|'desc'}>  $sorts
+     */
+    public function filtered(CrmEntity $entity, User $user, Workspace $workspace, array $filters, array $sorts): RecordTableRows
+    {
+        return new RecordTableRows($this->conditions($entity, $user, $workspace, $filters), ViewerZone::strict($user->effectiveTimezone()), sorts: $sorts);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $filters
+     * @return array<array-key, mixed>
+     */
+    private function conditions(CrmEntity $entity, User $user, Workspace $workspace, array $filters): array
+    {
+        return (new FilterRuleCompiler)->compile($filters['conditions']['rules'], $this->catalog($entity, $user, $workspace, []), $user, $user->effectiveTimezone());
     }
 
     /**
@@ -62,6 +84,32 @@ final readonly class RecordTable
             ...array_map(static fn (TableColumn $column): string => $column->label, $this->columns->for($entity, $workspace)),
             ...$labels,
         ]);
+    }
+
+    /**
+     * The columns the list can be grouped by, each under the name a stored state gives it.
+     *
+     * @return array<string, TableColumn>
+     */
+    public function groups(CrmEntity $entity, Workspace $workspace): array
+    {
+        $columns = $this->columns->for($entity, $workspace);
+
+        return array_filter(array_map(
+            static fn (string $code): ?TableColumn => $columns["custom_attributes.{$code}"] ?? null,
+            array_combine(array_map(static fn (string $code): string => "{$code}_group", $entity->groupedBy()), $entity->groupedBy()),
+        ));
+    }
+
+    /**
+     * @param  ?string  $stored  a group and its direction, like `status_group:desc`
+     */
+    private function group(CrmEntity $entity, Workspace $workspace, ?string $stored): ?RowGroup
+    {
+        [$name, $direction] = [...explode(':', (string) $stored, 2), 'asc'];
+        $column = $this->groups($entity, $workspace)[$name] ?? null;
+
+        return $column instanceof TableColumn ? new RowGroup($column, $direction === 'desc' ? 'desc' : 'asc') : null;
     }
 
     public function viewState(SavedView $view, ?TablePreference $preference): TableStateData
@@ -83,6 +131,7 @@ final readonly class RecordTable
             columns: $arranged,
             sort: SortList::format(array_intersect_key(SortList::parse($state->sort), $columns)),
             filters: [...$filters, 'conditions' => FilterRules::heal($filters['conditions'], $catalog, $user)],
+            grouping: $this->group($entity, $workspace, $state->grouping) instanceof RowGroup ? $state->grouping : null,
             perPage: in_array($state->perPage, self::PAGE_SIZES, true) ? $state->perPage : self::PAGE_SIZES[0],
             widths: array_map(static fn (mixed $width): int => ColumnWidth::clamp((int) $width), array_filter(array_intersect_key($state->widths, $columns), is_numeric(...))),
             labels: $labels,

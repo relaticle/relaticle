@@ -66,7 +66,7 @@ export function Dialog({ heading, description, submit, cancel, tone = 'primary',
             <DialogContent
                 showCloseButton={false}
                 className={cn('max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]', WIDTHS[width])}
-                initialFocus={() => form.current?.querySelector<HTMLElement>('input, textarea, button') ?? true}
+                initialFocus={() => form.current?.querySelector<HTMLElement>('input:not([type=radio]), textarea, [role=radio][aria-checked=true], button:not([role=radio])') ?? true}
             >
                 <DialogHeader className="pr-8">
                     <DialogTitle>{heading}</DialogTitle>

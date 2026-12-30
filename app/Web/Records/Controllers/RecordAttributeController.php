@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Web\Records\Controllers;
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Enums\CustomAttributeType;
 use App\Models\User;
 use App\Support\CustomAttributes\NewAttributeErrors;
 use App\Web\Records\Enums\RecordPage;
@@ -29,6 +30,11 @@ final readonly class RecordAttributeController
             throw ValidationException::withMessages(NewAttributeErrors::from($exception, $request->string('name')->toString()));
         }
 
-        return response()->json(['status' => 'success', 'title' => __('filament/panel.tables.views.attribute_added', ['name' => e($attribute->name)])]);
+        return response()->json([
+            'code' => $attribute->code,
+            'fitsOnCards' => CustomAttributeType::from($attribute->type)->fitsOnCard(),
+            'status' => 'success',
+            'title' => __('filament/panel.tables.views.attribute_added', ['name' => $attribute->name]),
+        ]);
     }
 }

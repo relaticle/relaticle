@@ -58,6 +58,8 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
 
     protected static string $resource = OpportunityResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:opportunities,board';
+
     public function getTitle(): string
     {
         return __('filament/pages/boards.opportunities.title');

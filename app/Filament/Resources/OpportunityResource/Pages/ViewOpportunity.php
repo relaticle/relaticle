@@ -38,6 +38,8 @@ final class ViewOpportunity extends ViewRecord
 
     protected static string $resource = OpportunityResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:opportunities,show';
+
     public static function highlightNames(): array
     {
         return [

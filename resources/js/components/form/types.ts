@@ -29,7 +29,8 @@ export type FormField = {
 
 export type FormValues = Record<string, unknown>;
 export type RecordFormData = {
-    text: { heading: string; submit: string; submitAnother?: string; saved: string };
+    // Without `submit` the member may only read the record.
+    text: { heading: string; submit?: string; submitAnother?: string; saved?: string };
     fields: FormField[];
     values: FormValues & { custom_attributes: FormValues };
     originals: Record<string, string>;

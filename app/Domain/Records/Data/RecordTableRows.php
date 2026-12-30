@@ -20,6 +20,7 @@ final readonly class RecordTableRows
         public ?string $deleted = null,
         public array $sorts = [],
         public array $attributes = [],
+        public ?RowGroup $group = null,
         public int $perPage = 25,
         public int $page = 1,
     ) {}

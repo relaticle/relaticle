@@ -21,7 +21,7 @@ final readonly class RecordTaskTickController
 {
     public function __construct(private RecordsQuery $query) {}
 
-    public function store(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[RouteParameter('task')] string $task, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, CompleteTask $complete): JsonResponse
+    public function store(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('task')] string $task, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, CompleteTask $complete): JsonResponse
     {
         return response()->json(['previous' => $complete->execute($user, $this->task($workspace, $records, $record, $task))]);
     }
@@ -29,7 +29,7 @@ final readonly class RecordTaskTickController
     /**
      * Without `status` the task goes to the first open one. Undo sends the status the task had.
      */
-    public function destroy(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[RouteParameter('task')] string $task, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, ReopenTask $reopen): JsonResponse
+    public function destroy(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] ?string $record, #[RouteParameter('task')] string $task, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, ReopenTask $reopen): JsonResponse
     {
         $request->validate(['status' => ['nullable', 'string']]);
         $reopen->execute($user, $this->task($workspace, $records, $record, $task), $request->exists('status') ? (string) $request->input('status') : null);
@@ -37,9 +37,13 @@ final readonly class RecordTaskTickController
         return response()->json([]);
     }
 
-    private function task(Workspace $workspace, RecordPage $records, string $record, string $id): Task
+    /**
+     * @param  ?string  $record  the record whose page lists the task, or null in the list of all tasks
+     */
+    private function task(Workspace $workspace, RecordPage $records, ?string $record, string $id): Task
     {
-        /** @var Task */
-        return $this->query->find($workspace, $records->entity(), $record)->tasks()->findOrFail($id);
+        return $record === null
+            ? Task::query()->whereBelongsTo($workspace)->findOrFail($id)
+            : $this->query->find($workspace, $records->entity(), $record)->tasks()->findOrFail($id);
     }
 }

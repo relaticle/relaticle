@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Http\ViewModels;
 
 use App\Models\Company;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
@@ -33,7 +34,7 @@ final readonly class RecordEmailsViewModel implements Arrayable
     public function __construct(
         private User $user,
         private Workspace $workspace,
-        private Company|People $record,
+        private Company|People|Opportunity $record,
         private LengthAwarePaginator $emails,
         private RecordEmailsQuery $query,
         private EmailPresenter $presenter,

@@ -11,6 +11,7 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Favorite;
 use App\Models\Note;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
@@ -22,6 +23,7 @@ use App\Support\IconPath;
 use App\Support\Words;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Enums\RecordTab;
+use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
@@ -58,9 +60,9 @@ final readonly class RecordPageProps
     /**
      * What a new email on this page starts with.
      *
-     * @return array{to: list<string>, linkRecordType: class-string<Company|People>, linkRecordId: string}
+     * @return array{to: list<string>, linkRecordType: class-string<Company|People|Opportunity>, linkRecordId: string}
      */
-    public function emailStart(Company|People $record): array
+    public function emailStart(Company|People|Opportunity $record): array
     {
         return [
             'to' => $this->recipients->toAddressesFor($record),
@@ -72,7 +74,7 @@ final readonly class RecordPageProps
     /**
      * @return array{id: string, entity: CrmEntity, name: string, kind: string, shape: string, image: ?string, deleted: bool, url: string, phoneLine: ?string, call: ?string}
      */
-    public function record(RecordPage $records, Company|People $record, Workspace $workspace): array
+    public function record(RecordPage $records, Company|People|Opportunity $record, Workspace $workspace): array
     {
         $number = Str::before((string) $this->fact($record, $workspace, $records->phoneNumber()), ',');
 
@@ -82,7 +84,7 @@ final readonly class RecordPageProps
             'name' => $record->name,
             'kind' => $records->entity()->label(),
             'shape' => $records->shape(),
-            'image' => $record->getFilamentAvatarUrl(),
+            'image' => $record instanceof HasAvatar ? $record->getFilamentAvatarUrl() : null,
             'deleted' => $record->trashed(),
             'url' => $this->urls->buildOrFail($records->entity(), (string) $record->getKey(), $workspace),
             'phoneLine' => implode(' · ', array_filter(array_map(fn (string $name): ?string => $this->fact($record, $workspace, $name), $records->phoneLine()))) ?: null,
@@ -93,7 +95,7 @@ final readonly class RecordPageProps
     /**
      * The value of a column in one short line.
      */
-    private function fact(Company|People $record, Workspace $workspace, ?string $name): ?string
+    private function fact(Company|People|Opportunity $record, Workspace $workspace, ?string $name): ?string
     {
         if ($name === null || ! Str::startsWith($name, 'custom_attributes.')) {
             return $name === null ? null : data_get($record, $name);
@@ -108,7 +110,7 @@ final readonly class RecordPageProps
     /**
      * @return array<string, bool>
      */
-    public function can(User $user, Workspace $workspace, Company|People $record): array
+    public function can(User $user, Workspace $workspace, Company|People|Opportunity $record): array
     {
         return [
             'update' => $user->can('update', $record),
@@ -124,7 +126,7 @@ final readonly class RecordPageProps
     /**
      * @return array{settingsUrl: ?string}|null null when this record takes no email
      */
-    public function compose(User $user, Workspace $workspace, Company|People $record): ?array
+    public function compose(User $user, Workspace $workspace, Company|People|Opportunity $record): ?array
     {
         if (! Feature::active(EmailIntegration::class) || $this->visibility->hidesRecordMailbox($record)) {
             return null;
@@ -136,7 +138,7 @@ final readonly class RecordPageProps
     /**
      * @return array{isStarred: bool, folder: ?string, folders: list<array{id: string, name: string}>}
      */
-    public function favorite(User $user, Company|People $record): array
+    public function favorite(User $user, Company|People|Opportunity $record): array
     {
         $favorite = Favorite::ownedFor($user, $record);
         $folders = Favorite::query()->ownedBy($user, $record->workspace_id)->folders()->orderBy('position')->orderBy('id')->get();
@@ -151,7 +153,7 @@ final readonly class RecordPageProps
     /**
      * @return list<array{key: string, name: string, label: string, icon: string, badge: ?string, table: array<string, mixed>|null}>
      */
-    public function tabs(RecordPage $records, User $user, Workspace $workspace, Company|People $record): array
+    public function tabs(RecordPage $records, User $user, Workspace $workspace, Company|People|Opportunity $record): array
     {
         $tabs = $this->tabs->open($records, $user);
 
@@ -170,7 +172,7 @@ final readonly class RecordPageProps
      *
      * @return array<int, ?string>
      */
-    public function lateBadges(RecordPage $records, User $user, Company|People $record): array
+    public function lateBadges(RecordPage $records, User $user, Company|People|Opportunity $record): array
     {
         return collect($this->tabs->open($records, $user))
             ->filter(static fn (RecordTab $tab): bool => $tab === RecordTab::Emails)
@@ -181,7 +183,7 @@ final readonly class RecordPageProps
     /**
      * @return array{id: string, title: string, due: ?array{label: string, tone: string}, assignee: ?string, canTick: bool}|null
      */
-    public function nextTask(Company|People $record, string $zone): ?array
+    public function nextTask(Company|People|Opportunity $record, string $zone): ?array
     {
         /** @var OpenTask|null $task */
         $task = $this->summary->openTasks($record)['items']->first();
@@ -198,7 +200,7 @@ final readonly class RecordPageProps
     /**
      * @return list<DrawnEntry>
      */
-    public function latestActivity(Company|People $record): array
+    public function latestActivity(Company|People|Opportunity $record): array
     {
         return $this->activity->draw($this->summary->latestActivity($record)->whereInstanceOf(TimelineEntry::class));
     }
@@ -206,7 +208,7 @@ final readonly class RecordPageProps
     /**
      * @return list<array<string, mixed>>
      */
-    public function related(RecordPage $records, User $user, Company|People $record, string $zone): array
+    public function related(RecordPage $records, User $user, Company|People|Opportunity $record, string $zone): array
     {
         $tabs = collect($this->tabs->open($records, $user))
             ->filter(static fn (RecordTab $tab): bool => in_array($tab, [RecordTab::Notes, RecordTab::Tasks, RecordTab::Emails], true))
@@ -234,6 +236,7 @@ final readonly class RecordPageProps
     {
         return [
             'record' => Words::of('filament/record-page'),
+            'move_to' => Words::of('filament/pages/boards.move_to'),
             'favorites' => Words::of('favorites.actions'),
             'communication' => __('filament/communication-intelligence.heading'),
             'autofill' => Words::of('enrichment::enrichment.autofill'),
@@ -287,9 +290,6 @@ final readonly class RecordPageProps
             'deselect_all' => 'filament-tables::table.selection_indicator.actions.deselect_all.label',
             'copy_task_url' => 'filament/resources/task.actions.copy_url',
             'copy_task_id' => 'filament/resources/task.actions.copy_id',
-            'complete_task' => 'filament/pages/dashboard.tasks.complete',
-            'task_completed' => 'filament/pages/dashboard.tasks.completed',
-            'undo' => 'filament/pages/boards.view_settings.undo',
             'no_activity' => 'activity-log::messages.empty_state',
             'more_activity' => 'activity-log::messages.scroll_to_load_more',
             'show_full' => 'workspaces.activity.full_change.show',

@@ -3,7 +3,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { openForm } from '../../lib/record-form';
-import { completeTask } from '../../lib/related';
+import { completeTask, tickUrl } from '../../lib/related';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
@@ -90,7 +90,7 @@ function PhoneNextTask({ task, record }: { task: NextTask; record: RecordPage['r
 
     const complete = () => {
         setIsDone(true);
-        completeTask(record.url, task.id, t).catch(() => {
+        completeTask(tickUrl(record.url, task.id), t).catch(() => {
             setIsDone(false);
             tellFailure();
         });

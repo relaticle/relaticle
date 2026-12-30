@@ -25,13 +25,17 @@ final readonly class RecordPreviewController
 {
     public function show(Request $request, #[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RecordsQuery $query, OpenRecordTable $open, RecordTable $table, RecordTableQuery $rows, RecordPageProps $page, RecordPageDetails $details): JsonResponse
     {
-        $request->validate(['position' => ['required', 'integer', 'min:0']]);
+        $request->validate(['position' => ['nullable', 'integer', 'min:0']]);
         $entity = $records->entity();
         $found = $query->findWithValues($workspace, $entity, $record);
         Gate::authorize('view', $found);
 
-        $shown = $table->rows($entity, $user, $workspace, $open->execute($user, $workspace, $entity, $request->query->all()), max(1, $request->integer('page', 1)));
-        $place = $rows->place($entity, $user, $workspace, $shown, $record, $request->integer('position'));
+        $place = null;
+
+        if ($request->filled('position')) {
+            $shown = $table->rows($entity, $user, $workspace, $open->execute($user, $workspace, $entity, $request->query->all()), max(1, $request->integer('page', 1)));
+            $place = $rows->place($entity, $user, $workspace, $shown, $record, $request->integer('position'));
+        }
 
         return response()->json(new RecordPreviewViewModel($records, $found, $user, $workspace, $place, $page, $details));
     }

@@ -108,7 +108,7 @@ export function EmailTools({ state, email, canMassSend, isWaiting, isFormatting,
                     {canMassSend && (
                         <div className="flex items-center gap-3 max-sm:ms-auto">
                             <div className="flex items-center gap-1.5">
-                                <Switch id={id} checked={isMassSend} className="max-sm:h-6! max-sm:w-11! max-sm:[&>span]:size-5! max-sm:[&>span]:data-checked:translate-x-5!" onCheckedChange={(checked) => void state.setMassSend(checked)} />
+                                <Switch id={id} checked={isMassSend} onCheckedChange={(checked) => void state.setMassSend(checked)} />
                                 <label htmlFor={id} className="cursor-pointer text-xs text-gray-700 max-sm:py-3.5 dark:text-gray-200">
                                     {t('composer.mass_send.toggle')}
                                 </label>

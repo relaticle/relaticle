@@ -6,7 +6,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useStrings } from '../../lib/strings';
 import type { Rows } from './types';
 
-type Props = { rows: Omit<Rows, 'data' | 'palettes'>; sizes: number[]; perPage: number; onPage: (page: number) => void; onPerPage: (perPage: number) => void; className?: string };
+type Props = { rows: Pick<Rows, 'total' | 'overview' | 'page' | 'lastPage' | 'pages'>; sizes: number[]; perPage: number; onPage: (page: number) => void; onPerPage: (perPage: number) => void; className?: string };
 
 export function Pagination({ rows, sizes, perPage, onPage, onPerPage, className }: Props) {
     const t = useStrings();

@@ -201,7 +201,8 @@ it('previews a deleted company, hides one of another workspace and leaves the re
         ->assertJsonPath('place', null)
         ->assertJsonPath('strings.form.search', __('custom-attributes::custom-attributes.option.search_placeholder'));
     $this->getJson("{$this->url}/table/{$foreign->id}/preview?position=0")->assertNotFound();
-    $this->getJson("{$this->url}/table/{$deleted->id}/preview")->assertJsonValidationErrorFor('position');
+    $this->getJson("{$this->url}/table/{$deleted->id}/preview")->assertOk()->assertJsonPath('place', null);
+    $this->getJson("{$this->url}/table/{$deleted->id}/preview?position=-1")->assertJsonValidationErrorFor('position');
 
     expect(resolve(RecentRecords::class)->references($this->workspace->getKey()))->toBe([]);
 });
@@ -258,12 +259,12 @@ it('creates, renames, copies, orders, opens and deletes a view', function (): vo
     expect(array_column($entries()['entries'], 'key'))->toBe([$copy->id, 'list', $view->id]);
 
     $this->get("{$this->url}?view=all")->assertRedirect();
-    expect($entries()['active'])->toBeNull();
+    expect($entries()['active'])->toBe('list');
     $this->get("{$this->url}?view={$copy->id}")->assertRedirect();
     expect($entries()['active'])->toBe($copy->id);
 
     $this->delete("{$this->url}/views/{$copy->id}", ['view' => $copy->id, 'state' => $state])->assertRedirect();
-    expect($entries())->active->toBeNull()
+    expect($entries())->active->toBe('list')
         ->and(SavedView::query()->withoutGlobalScopes()->pluck('id')->all())->toBe([$view->id]);
 });
 
@@ -278,7 +279,7 @@ it('leaves the view of another member alone', function (): void {
     $this->get("{$this->url}?view={$view->id}")->assertRedirect();
 
     expect(SavedView::query()->withoutGlobalScopes()->pluck('name')->all())->toBe(['Private'])
-        ->and($this->get("{$this->url}?page=1")->inertiaProps('views.active'))->toBeNull();
+        ->and($this->get("{$this->url}?page=1")->inertiaProps('views.active'))->toBe('list');
 });
 
 it('offers only members of the workspace when a filter searches for an owner', function (): void {
@@ -440,7 +441,8 @@ it('creates an attribute for companies and shows its column', function (): void 
     $create = fn (array $data): TestResponse => $this->postJson("{$this->url}/attributes", $data);
 
     $create(['name' => 'Tier', 'type' => 'select', 'options' => [['name' => 'Gold'], ['name' => 'Silver']], 'entity_type' => 'people'])->assertOk()
-        ->assertJsonPath('title', 'Tier added to this view');
+        ->assertJson(['title' => 'Tier added to this view', 'code' => 'tier', 'fitsOnCards' => true]);
+    $create(['name' => 'R&D notes', 'type' => 'textarea'])->assertOk()->assertJson(['title' => 'R&D notes added to this view', 'fitsOnCards' => false]);
 
     $tier = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'tier');
     $column = collect($this->get($this->url)->inertiaProps('table.columns'))->firstWhere('attribute', $tier->getKey());

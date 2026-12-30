@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Records\Data;
+
+use App\Enums\SavedViewType;
+use App\Models\SavedView;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * The views a member can open on a record type, the built-in ones and their own, in the order they arranged them.
+ */
+final readonly class RecordViews
+{
+    public const string LIST = 'list';
+
+    public const string BOARD = 'board';
+
+    /**
+     * @param  Collection<int, SavedView>  $saved
+     * @param  list<string>  $order  built-in views by name, saved views by id
+     */
+    public function __construct(public Collection $saved, public array $order) {}
+
+    public function find(?string $id): ?SavedView
+    {
+        return $this->saved->find($id);
+    }
+
+    public function table(?string $id): ?SavedView
+    {
+        return $this->ofType(SavedViewType::Table, $id);
+    }
+
+    public function board(?string $id): ?SavedView
+    {
+        return $this->ofType(SavedViewType::Board, $id);
+    }
+
+    public function isBoard(string $key): bool
+    {
+        return $key === self::BOARD || $this->board($key) instanceof SavedView;
+    }
+
+    public function hasBoard(): bool
+    {
+        return in_array(self::BOARD, $this->order, true);
+    }
+
+    private function ofType(SavedViewType $type, ?string $id): ?SavedView
+    {
+        $view = $this->find($id);
+
+        return $view?->type === $type ? $view : null;
+    }
+}
