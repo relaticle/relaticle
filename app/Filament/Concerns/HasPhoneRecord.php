@@ -13,10 +13,8 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use App\Support\CustomAttributes\RestoreConflictMessage;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Filament\Actions\Action;
-use Filament\Actions\RestoreAction;
 use Filament\Facades\Filament;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Flex;
@@ -31,6 +29,8 @@ trait HasPhoneRecord
     use CompletesTasks;
 
     abstract private function crmRecord(): Company|People|Opportunity;
+
+    abstract private function restoreRecordAction(): Action;
 
     /**
      * What stands under the name, such as a job title and a company.
@@ -91,13 +91,7 @@ trait HasPhoneRecord
         return Flex::make([
             Text::make(__('filament/record-page.phone.deleted')),
             Actions::make([
-                RestoreAction::make()
-                    ->authorize('restore')
-                    ->failureNotificationTitle(fn (RestoreAction $action): ?string => resolve(RestoreConflictMessage::class)->for($this->crmRecord(), $action->getRecordTitle(...)))
-                    ->after(function (): void {
-                        $this->reloadRecord();
-                        unset($this->cachedSchemas['infolist'], $this->cachedSchemas['content']);
-                    }),
+                $this->restoreRecordAction(),
             ])->key('deletedActions')->grow(false),
         ])
             ->visible(fn (): bool => $this->crmRecord()->trashed())

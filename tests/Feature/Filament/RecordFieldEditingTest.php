@@ -791,7 +791,7 @@ it('refuses every in-place entry point for a viewer', function (): void {
     expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
 });
 
-it('refuses every in-place entry point on a deleted record until it is restored', function (): void {
+it('refuses every in-place entry point on a deleted record until it is restored', function (string $restoreFrom): void {
     dealCode($this);
     [$stage, $options, $opportunity] = stageOptions($this);
     $opportunity->delete();
@@ -806,10 +806,26 @@ it('refuses every in-place entry point on a deleted record until it is restored'
 
     expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
 
-    $page->callAction(TestAction::make('restore')->schemaComponent('deletedActions', schema: 'infolist'))
+    $page->callAction(TestAction::make('restore')->schemaComponent($restoreFrom, schema: 'infolist'))
         ->assertSeeHtml('data-editable-field')
         ->assertDontSeeHtml('fi-record-locked')
         ->assertActionVisible(editAllAction());
+})->with(['the phone notice' => 'deletedActions', 'the actions menu' => 'recordActions']);
+
+it('offers restore in the actions menu only on a deleted record and only to a member who may delete', function (): void {
+    [, , $opportunity] = stageOptions($this);
+    $restore = TestAction::make('restore')->schemaComponent('recordActions', schema: 'infolist');
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])->assertActionHidden($restore);
+
+    $opportunity->delete();
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])->assertActionVisible($restore);
+
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $this->actingAs($viewer);
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])->assertActionHidden($restore);
 });
 
 it('closes an open editor and says why when a colleague deletes the record', function (): void {

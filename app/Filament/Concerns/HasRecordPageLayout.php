@@ -24,12 +24,14 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CustomAttributes\RestoreConflictMessage;
 use App\Support\RecentRecords;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Field;
 use Filament\Infolists\Components\Entry;
 use Filament\Notifications\Notification;
@@ -622,6 +624,17 @@ trait HasRecordPageLayout
         return $this->getRecord();
     }
 
+    private function restoreRecordAction(): Action
+    {
+        return RestoreAction::make()
+            ->authorize('restore')
+            ->failureNotificationTitle(fn (RestoreAction $action): ?string => resolve(RestoreConflictMessage::class)->for($this->crmRecord(), $action->getRecordTitle(...)))
+            ->after(function (): void {
+                $this->reloadRecord();
+                unset($this->cachedSchemas['infolist'], $this->cachedSchemas['content']);
+            });
+    }
+
     private function recordActions(): Actions
     {
         return Actions::make([
@@ -661,6 +674,7 @@ trait HasRecordPageLayout
                         ->copies((string) $this->getRecord()->getKey(), __('filament/record-page.notifications.id_copied')),
                 ])->dropdown(false),
                 DeleteAction::make(),
+                $this->restoreRecordAction(),
             ])
                 ->button()
                 ->hiddenLabel()
