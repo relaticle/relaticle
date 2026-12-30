@@ -88,6 +88,7 @@ final readonly class RecordPageDetails
 
         return $this->line(RecordSummary::STAGE_PROGRESS, $stage->name, 'lucide-chart-no-axes-column', CellKind::Progress, [
             'steps' => $stage->options->map(static fn (CustomAttributeOption $option): array => [
+                'id' => (string) $option->getKey(),
                 'label' => (string) $option->name,
                 'color' => $stage->settings->enable_option_colors ? $option->settings->color : null,
                 'current' => (string) $option->getKey() === $current,

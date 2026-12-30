@@ -8,6 +8,7 @@ use App\Domain\Records\Queries\RecordsQuery;
 use App\Domain\Records\Support\RecordColumns;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
+use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
@@ -43,6 +44,8 @@ beforeEach(function (): void {
     $this->url = OpportunityResource::getUrl(tenant: $this->workspace);
     $this->stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage')->load('options');
     $this->foreign = fn (): Workspace => User::factory()->withWorkspace()->create()->currentWorkspace;
+    $this->stored = fn (Opportunity $opportunity, string $code): mixed => $opportunity->fresh('customAttributeValues.customAttribute.options')
+        ->getCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', $code));
     $this->inStage = fn (string $stage, array $attributes = []): Opportunity => Opportunity::factory()->for($this->workspace)->create([
         'custom_attributes' => ['stage' => (string) $this->stage->options->firstWhere('name', $stage)->getKey(), 'amount' => 56000],
         ...$attributes,
@@ -174,4 +177,32 @@ it('keeps the Filament pages for a workspace that is not on the list', function 
 
     $this->get("{$this->url}?view=all")->assertOk()->assertSeeLivewire(ListOpportunities::class);
     $this->get("{$this->url}/{$opportunity->id}")->assertOk()->assertSeeLivewire(ViewOpportunity::class);
+});
+
+it('moves an opportunity to another stage and keeps its other values', function (): void {
+    $opportunity = ($this->inStage)('Qualification');
+    $steps = collect($this->get("{$this->url}/{$opportunity->id}")->inertiaProps('highlights'))->firstWhere('kind', 'progress')['cell']['steps'];
+    $proposal = (string) $this->stage->options->firstWhere('name', 'Proposal/Price Quote')->getKey();
+    expect(collect($steps)->firstWhere('label', 'Proposal/Price Quote')['id'])->toBe($proposal);
+
+    $this->putJson("{$this->url}/{$opportunity->id}/stage", ['stage' => $proposal])->assertOk();
+
+    expect(($this->stored)($opportunity, 'stage'))->toBe($proposal)
+        ->and((float) ($this->stored)($opportunity, 'amount'))->toBe(56000.0);
+});
+
+it('refuses a stage that is not one of its own, a member who may only read, and a record type without stages', function (): void {
+    $opportunity = ($this->inStage)('Qualification');
+    $before = ($this->stored)($opportunity, 'stage');
+    $foreignStage = (string) WorkspaceCustomAttribute::byCode(($this->foreign)()->id, 'opportunity', 'stage')->options()->withoutGlobalScopes()->first()->getKey();
+    $company = Company::factory()->for($this->workspace)->create();
+    $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $another = (string) $this->stage->options->firstWhere('name', 'Closed Won')->getKey();
+
+    $this->putJson("{$this->url}/{$opportunity->id}/stage", ['stage' => $foreignStage])->assertJsonValidationErrors('stage');
+    $this->putJson(CompanyResource::getUrl(tenant: $this->workspace)."/{$company->id}/stage", ['stage' => $another])->assertNotFound();
+    $this->actingAs($viewer)->putJson("{$this->url}/{$opportunity->id}/stage", ['stage' => $another])->assertForbidden();
+
+    expect(($this->stored)($opportunity, 'stage'))->toBe($before);
 });

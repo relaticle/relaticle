@@ -56,7 +56,7 @@ export type Cell = {
     records?: RecordValue[];
     more?: number;
     color?: string;
-    steps?: { label: string; color: string | null; current: boolean }[];
+    steps?: { id: string; label: string; color: string | null; current: boolean }[];
     phone?: string;
     marks?: Record<string, string>;
     pending?: string;

@@ -1,4 +1,4 @@
-import { ClipboardCheck, Ellipsis, FileText, Mail, Phone, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
+import { ArrowRightLeft, ClipboardCheck, Ellipsis, FileText, Mail, Phone, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
@@ -6,10 +6,14 @@ import { Sheet, SheetContent, SheetFooter } from '@/components/ui/sheet';
 import { openAutofill } from '../../lib/autofill';
 import { openComposer } from '../../lib/composer';
 import { openForm } from '../../lib/record-form';
+import { request } from '../../lib/http';
+import { tellRelatedChanged } from '../../lib/related';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
+import { showToast, tellProblem } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { ButtonLink } from '../ButtonLink';
+import { MoveTo, type Place } from '../MoveTo';
 import { SheetBar } from '../SheetBar';
 import { RecordChip, RecordTile } from '../table/RecordChip';
 import { askToRestore } from './changes';
@@ -132,8 +136,9 @@ const quickLook =
 // One word stands under each icon on a phone, because an icon alone does not say what it does.
 const Word = ({ children }: { children: string }) => <span className="max-w-full truncate text-xs/4 sm:hidden">{children}</span>;
 
-function QuickActions({ page: { record, can, compose } }: { page: RecordPage }) {
+function QuickActions({ page }: { page: RecordPage }) {
     const t = useStrings();
+    const { record, can, compose } = page;
     const composing = (
         <>
             <Mail />
@@ -150,6 +155,7 @@ function QuickActions({ page: { record, can, compose } }: { page: RecordPage }) 
 
     return (
         <div className="flex gap-3 max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:gap-2 max-sm:pb-2">
+            {can.update && <Move page={page} />}
             {record.call && (
                 <ButtonLink variant="outline" href={record.call} className={`${quickLook} sm:hidden`}>
                     <Phone />
@@ -170,6 +176,40 @@ function QuickActions({ page: { record, can, compose } }: { page: RecordPage }) 
             {can.createTask && action(ClipboardCheck, t('record.actions.new_task'), t('record.phone.task'), () => openForm({ entity: 'task', owner: record }))}
             {can.autofill && action(Sparkles, t('ui.autofill'), t('record.phone.autofill'), () => openAutofill({ record: record.id }))}
         </div>
+    );
+}
+
+// Moves the record to another stage without opening its form.
+function Move({ page: { record, highlights } }: { page: RecordPage }) {
+    const t = useStrings();
+    const [isOpen, setIsOpen] = useState(false);
+    const stages = highlights.flatMap((highlight) => (typeof highlight === 'string' ? [] : (highlight.cell.steps ?? [])));
+    const current = stages.find((stage) => stage.current);
+
+    if (stages.length === 0) {
+        return null;
+    }
+
+    const move = async (to: Place, from?: Place) => {
+        setIsOpen(false);
+
+        try {
+            await request(`${record.url}/stage`, { method: 'PUT', body: { stage: to.id } });
+            tellRelatedChanged();
+            showToast({ status: 'success', title: t('move_to.moved', { column: to.label }), action: from && { label: t('ui.undo'), run: () => void move(from) } });
+        } catch (failure) {
+            tellProblem(failure);
+        }
+    };
+
+    return (
+        <>
+            <Button variant="outline" aria-label={t('move_to.label')} aria-haspopup="dialog" className={`${quickLook} sm:hidden`} onClick={() => setIsOpen(true)}>
+                <ArrowRightLeft />
+                <Word>{t('record.phone.move')}</Word>
+            </Button>
+            {isOpen && <MoveTo places={stages} current={current?.id ?? null} onPick={(stage) => void move(stage, current)} onClose={() => setIsOpen(false)} />}
+        </>
     );
 }
 

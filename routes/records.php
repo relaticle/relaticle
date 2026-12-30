@@ -19,6 +19,7 @@ use App\Web\Records\Controllers\RecordLinkConflictController;
 use App\Web\Records\Controllers\RecordLinkController;
 use App\Web\Records\Controllers\RecordOptionController;
 use App\Web\Records\Controllers\RecordPreviewController;
+use App\Web\Records\Controllers\RecordStageController;
 use App\Web\Records\Controllers\RecordTableAutofillController;
 use App\Web\Records\Controllers\RecordTableController;
 use App\Web\Records\Controllers\RecordTableViewController;
@@ -79,6 +80,7 @@ Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('recor
     Route::delete('values/{record}/{attribute}', [RecordValueController::class, 'destroy'])->name('values.destroy');
     Route::get('{record}/autofill', [RecordAutofillController::class, 'show'])->name('record.autofill.show');
     Route::post('{record}/autofill', [RecordAutofillController::class, 'store'])->name('record.autofill.store');
+    Route::put('{record}/stage', [RecordStageController::class, 'update'])->name('stage');
     Route::get('{record}/activity', [RecordActivityController::class, 'index'])->name('activity');
     Route::get('{record}/related/{entity}', [RelatedRecordController::class, 'index'])->name('related.index')->whereIn('entity', RelatedTables::ENTITIES);
     Route::post('{record}/related/{entity}/{change}', [RelatedRecordController::class, 'update'])->name('related.update')->whereIn('entity', RelatedTables::ENTITIES)->whereIn('change', RelatedRecordChange::cases());

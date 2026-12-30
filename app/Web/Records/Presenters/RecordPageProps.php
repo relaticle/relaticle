@@ -236,6 +236,7 @@ final readonly class RecordPageProps
     {
         return [
             'record' => Words::of('filament/record-page'),
+            'move_to' => Words::of('filament/pages/boards.move_to'),
             'favorites' => Words::of('favorites.actions'),
             'communication' => __('filament/communication-intelligence.heading'),
             'autofill' => Words::of('enrichment::enrichment.autofill'),
