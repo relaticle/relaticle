@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Livewire\App;
 
 use App\Actions\Notifications\ArchiveNotification;
-use App\Actions\Notifications\DecideInboxRequest;
 use App\Data\InboxRequest;
+use App\Domain\Inbox\Actions\DecideInboxRequest;
 use App\Enums\Notifications\RequestOutcome;
 use App\Filament\Pages\NotificationPreferences;
 use App\Models\Notification as NotificationRow;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\Frame\Inbox;
 use App\Support\CurrentWorkspace;
 use App\Support\Inbox\InboxRequests;
+use App\Web\Inbox\Presenters\Inbox;
 use Carbon\CarbonImmutable;
 use Filament\Livewire\DatabaseNotifications;
 use Illuminate\Contracts\Pagination\Paginator;

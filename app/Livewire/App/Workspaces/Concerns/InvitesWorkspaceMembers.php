@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\App\Workspaces\Concerns;
 
+use App\Domain\Workspaces\Rules\InvitableEmails;
 use App\Enums\WorkspaceRole;
-use App\Rules\InvitableEmails;
 use App\Support\EmailAddress;
 use App\Support\Workspaces\RoleOptions;
 use Filament\Actions\Action;

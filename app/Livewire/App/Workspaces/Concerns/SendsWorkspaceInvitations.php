@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\App\Workspaces\Concerns;
 
-use App\Actions\Workspace\SendWorkspaceInvitations;
 use App\Data\Notice;
+use App\Domain\Workspaces\Actions\SendWorkspaceInvitations;
 use Filament\Notifications\Notification;
 
 trait SendsWorkspaceInvitations

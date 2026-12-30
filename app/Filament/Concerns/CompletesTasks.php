@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Concerns;
 
 use App\Actions\Task\CompleteTask;
-use App\Actions\Task\ReopenTask;
+use App\Domain\Tasks\Actions\ReopenTask;
 use App\Models\Task;
 use App\Models\User;
 use Filament\Actions\Action;

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\CrmEntity;
-use App\Enums\RecordPage;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource;
 use App\Models\Workspace;
+use App\Web\Records\Enums\RecordPage;
 use Filament\Actions\EditAction;
 use Filament\Resources\Resource as FilamentResource;
 use Throwable;

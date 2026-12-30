@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Services;
 
-use App\Enums\RecordPage;
+use App\Domain\Records\Support\RecordTable;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\Records\RecordTable;
 use App\Support\CurrentWorkspace;
+use App\Web\Records\Enums\RecordPage;
 use Illuminate\Support\Facades\Gate;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;

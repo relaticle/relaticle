@@ -7,8 +7,8 @@ namespace Relaticle\Chat\Services;
 use App\Enums\CrmEntity;
 use App\Models\Workspace;
 use App\Rules\ValidCustomAttributes;
-use App\Services\Records\RecordForm;
-use App\Services\Records\RecordFormInput;
+use App\Web\Records\Presenters\RecordForm;
+use App\Web\Records\Requests\RecordFormInput;
 use Illuminate\Support\Facades\Validator;
 use Relaticle\Chat\Models\PendingAction;
 

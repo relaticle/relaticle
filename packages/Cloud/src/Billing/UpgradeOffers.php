@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Billing;
 
-use App\Data\UpgradeOffer;
+use App\Domain\Billing\Data\UpgradeOffer;
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
 use App\Features\Billing as BillingFeature;

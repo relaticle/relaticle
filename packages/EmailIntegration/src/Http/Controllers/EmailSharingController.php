@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
-use App\Enums\RecordPage;
 use App\Models\User;
 use App\Support\IconPath;
+use App\Web\Records\Enums\RecordPage;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
