@@ -510,7 +510,7 @@ test('an existing linked account still signs in when the provider now reports a 
 test('callback from socialite provider handles error gracefully', function (): void {
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,
-        fn () => throw new Exception('Socialite error'),
+        fn (): never => throw new Exception('Socialite error'),
     );
 
     $response = $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'test-code']));
@@ -811,7 +811,7 @@ test('link callback treats an invalid oauth state as a failed link attempt', fun
 
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,
-        fn () => throw new InvalidStateException,
+        fn (): never => throw new InvalidStateException,
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))

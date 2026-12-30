@@ -136,6 +136,9 @@ return [
         'openrouter' => [
             'driver' => 'openrouter',
             'key' => env('OPENROUTER_API_KEY'),
+            'models' => [
+                'text' => ['cheapest' => 'openai/gpt-5.6-luna'],
+            ],
         ],
 
         'voyageai' => [

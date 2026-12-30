@@ -39,6 +39,7 @@ beforeEach(function (): void {
     );
 });
 
+/** @param  array<string, mixed>  $overrides */
 function meetingRsvpInvitation(ConnectedAccount $account, array $overrides = []): Meeting
 {
     $meeting = Meeting::factory()->create([

@@ -47,6 +47,10 @@ beforeEach(function (): void {
     ]);
 });
 
+/**
+ * @param  list<array<string, mixed>>  $records
+ * @return array<string, mixed>
+ */
 function proposeNoteUpdates(string $convId, array $records): array
 {
     $tool = resolve(UpdateNoteTool::class);

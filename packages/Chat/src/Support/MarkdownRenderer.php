@@ -67,6 +67,8 @@ final readonly class MarkdownRenderer
     {
         $markdown = (string) preg_replace('/^[ \t]*(\{\{block:\d+\}\})[ \t]*$/m', "\n$1\n", $markdown);
 
-        return (string) preg_replace('/\[([^\]]+)\]\(null\)/', '$1', $markdown);
+        $markdown = (string) preg_replace('/\[([^\]]+)\]\(null\)/', '$1', $markdown);
+
+        return (string) preg_replace('/(^|\n\n)([ \t]*\d+)\.[ \t]*(?=\n\n|\n?$)/', '$1$2\\\\.', $markdown);
     }
 }

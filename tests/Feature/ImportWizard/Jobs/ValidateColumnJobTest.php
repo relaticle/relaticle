@@ -63,7 +63,7 @@ function createValidationStore(
         'status' => ImportStatus::Reviewing,
         'total_rows' => count($rows),
         'headers' => $headers,
-        'column_mappings' => collect($mappings)->map(fn (ColumnData $m) => $m->toArray())->all(),
+        'column_mappings' => collect($mappings)->map(fn (ColumnData $m): array => $m->toArray())->all(),
     ]);
 
     $store = ImportStore::create($import->id);

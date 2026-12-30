@@ -752,7 +752,7 @@ test('one inviter is capped across all the workspaces they own and the trip is l
 test('a rolled back invitation does not use up a slot', function (): void {
     foreach (range(1, 6) as $round) {
         try {
-            DB::transaction(function () use ($round): void {
+            DB::transaction(function () use ($round): never {
                 inviteThroughForm($this->user, $this->workspace, invitationEmails("rolled{$round}x", 10));
 
                 throw new RuntimeException('approval rolled back');

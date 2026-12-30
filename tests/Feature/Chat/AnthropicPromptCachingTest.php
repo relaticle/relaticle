@@ -28,7 +28,6 @@ function anthropicRequestBodyFor(CrmAssistant $agent): array
     $provider = app(AiManager::class)->textProvider('anthropic');
 
     $reflection = new ReflectionMethod($gateway, 'buildTextRequestBody');
-    $reflection->setAccessible(true);
 
     return $reflection->invoke(
         $gateway,

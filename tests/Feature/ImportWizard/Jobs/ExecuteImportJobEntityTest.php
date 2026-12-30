@@ -163,7 +163,7 @@ it('imports task with assignee resolved by email via entity link', function (): 
     $task = Task::where('workspace_id', $this->workspace->id)->where('title', 'Test Task')->first();
     expect($task)->not->toBeNull();
 
-    $assigneeIds = $task->assignees()->pluck('users.id')->map(fn ($id) => (string) $id)->all();
+    $assigneeIds = $task->assignees()->pluck('users.id')->map(fn ($id): string => (string) $id)->all();
     expect($assigneeIds)->toContain((string) $assignee->id);
 });
 
@@ -237,10 +237,10 @@ it('imports note with polymorphic entity links to company and person', function 
     $note = Note::where('workspace_id', $this->workspace->id)->where('title', 'Meeting Notes')->first();
     expect($note)->not->toBeNull();
 
-    expect($note->companies()->pluck('companies.id')->map(fn ($id) => (string) $id)->all())
+    expect($note->companies()->pluck('companies.id')->map(fn ($id): string => (string) $id)->all())
         ->toContain((string) $company->id);
 
-    expect($note->people()->pluck('people.id')->map(fn ($id) => (string) $id)->all())
+    expect($note->people()->pluck('people.id')->map(fn ($id): string => (string) $id)->all())
         ->toContain((string) $person->id);
 });
 

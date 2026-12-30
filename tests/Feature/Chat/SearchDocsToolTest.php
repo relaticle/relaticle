@@ -28,6 +28,7 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
 });
 
+/** @return array<string, mixed> */
 function searchDocs(string $query, ?int $limit = null): array
 {
     $payload = ['query' => $query];

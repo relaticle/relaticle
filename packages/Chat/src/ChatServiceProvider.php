@@ -29,6 +29,7 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Events\AgentFailed;
 use Laravel\Ai\Events\InvokingTool;
+use Laravel\Ai\Events\ProviderFailedOver;
 use Laravel\Ai\Events\StepFailed;
 use Laravel\Ai\Events\ToolFailed;
 use Livewire\Livewire;
@@ -51,6 +52,7 @@ use Relaticle\Chat\Settings\ChatSettings;
 use Relaticle\Chat\Storage\SupersededAwareConversationStore;
 use Relaticle\Chat\Support\AgentRunTelemetry;
 use Relaticle\Chat\Support\AttributeIcon;
+use Relaticle\Chat\Support\ChatTelemetry;
 use Relaticle\Chat\Support\RecordChipRenderer;
 
 final class ChatServiceProvider extends ServiceProvider
@@ -115,6 +117,9 @@ final class ChatServiceProvider extends ServiceProvider
             AgentRunTelemetry::class,
         );
         Event::listen(InvokingTool::class, EnsureMemberOnToolCallListener::class);
+        Event::listen(static function (ProviderFailedOver $event): void {
+            ChatTelemetry::providerFailed($event->exception, $event->model);
+        });
     }
 
     private function registerCommands(): void

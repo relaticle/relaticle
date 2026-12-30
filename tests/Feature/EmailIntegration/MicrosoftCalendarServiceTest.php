@@ -96,6 +96,31 @@ it('parses Graph calendarView/delta into CalendarEventData', function (): void {
         ->and($result->nextSyncToken)->toContain('$deltatoken=NEW');
 });
 
+it('reads Graph event times as UTC when Outlook names the zone its own way', function (): void {
+    Http::fake([
+        'https://graph.microsoft.com/v1.0/me/calendarView/delta*' => Http::response([
+            'value' => [
+                [
+                    'id' => 'evt-outlook-utc',
+                    'subject' => 'Webinar',
+                    'start' => ['dateTime' => '2026-06-01T09:00:00.0000000', 'timeZone' => 'tzone://Microsoft/Utc'],
+                    'end' => ['dateTime' => '2026-06-01T09:30:00.0000000', 'timeZone' => 'tzone://Microsoft/Utc'],
+                    'isCancelled' => false,
+                ],
+            ],
+            '@odata.deltaLink' => 'https://graph.microsoft.com/v1.0/me/calendarView/delta?$deltatoken=NEW',
+        ]),
+    ]);
+
+    $result = new MicrosoftCalendarService(makeAzureCalendarAccount(), resolve(MicrosoftGraphClientFactory::class))
+        ->fetchDelta(microsoftCalendarSyncCursor('https://graph.microsoft.com/v1.0/me/calendarView/delta?$deltatoken=OLD'));
+
+    expect($result->events)->toHaveCount(1)
+        ->and($result->events[0]->startsAt->toIso8601String())->toBe('2026-06-01T09:00:00+00:00')
+        ->and($result->events[0]->endsAt->toIso8601String())->toBe('2026-06-01T09:30:00+00:00')
+        ->and($result->nextSyncToken)->toBe(microsoftCalendarSyncCursor('https://graph.microsoft.com/v1.0/me/calendarView/delta?$deltatoken=NEW'));
+});
+
 it('treats a Graph all-day end as exclusive and stores the inclusive last day', function (): void {
     Http::fake([
         'https://graph.microsoft.com/v1.0/me/calendarView/delta*' => Http::response([

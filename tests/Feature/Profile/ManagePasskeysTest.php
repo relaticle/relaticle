@@ -64,7 +64,7 @@ it('does not show passkeys belonging to other users', function (): void {
 it('refreshes the list after loadPasskeys is called', function (): void {
     livewire(ManagePasskeys::class)
         ->assertDontSee('Freshly Added')
-        ->tap(fn () => createPasskey($this->user, 'Freshly Added'))
+        ->tap(fn (): Passkey => createPasskey($this->user, 'Freshly Added'))
         ->call('loadPasskeys')
         ->assertSee('Freshly Added');
 });

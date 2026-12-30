@@ -119,7 +119,7 @@ test('workspace events are dispatched', function (): void {
 
 test('slug is generated from name on creation', function (): void {
     Event::fake()->except(
-        fn (string $event) => str_starts_with($event, 'eloquent.')
+        fn (string $event): bool => str_starts_with($event, 'eloquent.')
     );
 
     $user = User::factory()->create();
@@ -135,7 +135,7 @@ test('slug is generated from name on creation', function (): void {
 
 test('unique slug is generated when duplicate name exists', function (): void {
     Event::fake()->except(
-        fn (string $event) => str_starts_with($event, 'eloquent.')
+        fn (string $event): bool => str_starts_with($event, 'eloquent.')
     );
 
     $user = User::factory()->create();
@@ -150,7 +150,7 @@ test('unique slug is generated when duplicate name exists', function (): void {
 
 test('special characters are handled in slug generation', function (): void {
     Event::fake()->except(
-        fn (string $event) => str_starts_with($event, 'eloquent.')
+        fn (string $event): bool => str_starts_with($event, 'eloquent.')
     );
 
     $user = User::factory()->create();
@@ -166,7 +166,7 @@ test('special characters are handled in slug generation', function (): void {
 
 test('explicitly provided slug is not overwritten', function (): void {
     Event::fake()->except(
-        fn (string $event) => str_starts_with($event, 'eloquent.')
+        fn (string $event): bool => str_starts_with($event, 'eloquent.')
     );
 
     $user = User::factory()->create();
@@ -183,7 +183,7 @@ test('explicitly provided slug is not overwritten', function (): void {
 
 test('random slug is generated when name has no alphanumeric characters', function (): void {
     Event::fake()->except(
-        fn (string $event) => str_starts_with($event, 'eloquent.')
+        fn (string $event): bool => str_starts_with($event, 'eloquent.')
     );
 
     $user = User::factory()->create();
@@ -211,7 +211,7 @@ test('slug is stable when name is updated', function (): void {
 
 test('auto-generated slug from reserved name gets suffixed', function (): void {
     Event::fake()->except(
-        fn (string $event) => str_starts_with($event, 'eloquent.')
+        fn (string $event): bool => str_starts_with($event, 'eloquent.')
     );
 
     $user = User::factory()->create();
@@ -278,14 +278,14 @@ test('reserved slugs cover all top-level route segments', function (): void {
     $excludedPrefixes = ['livewire', 'sanctum', 'filament', 'app', '__clockwork', 'clockwork', 'laravel-login-link-login', '_boost'];
 
     $firstSegments = collect($routes->getRoutes())
-        ->map(fn ($route) => explode('/', trim($route->uri(), '/'))[0] ?? '')
-        ->filter(fn (string $segment) => $segment !== '' && ! str_starts_with($segment, '{'))
-        ->reject(fn (string $segment) => in_array($segment, $excludedPrefixes, true) || str_starts_with($segment, 'livewire-'))
+        ->map(fn ($route): string => explode('/', trim($route->uri(), '/'))[0] ?? '')
+        ->filter(fn (string $segment): bool => $segment !== '' && ! str_starts_with($segment, '{'))
+        ->reject(fn (string $segment): bool => in_array($segment, $excludedPrefixes, true) || str_starts_with($segment, 'livewire-'))
         ->unique()
         ->values();
 
     $missing = $firstSegments->reject(
-        fn (string $segment) => in_array($segment, Workspace::RESERVED_SLUGS, true)
+        fn (string $segment): bool => in_array($segment, Workspace::RESERVED_SLUGS, true)
     );
 
     expect($missing->toArray())->toBeEmpty(

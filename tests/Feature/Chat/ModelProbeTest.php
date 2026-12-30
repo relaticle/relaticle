@@ -63,7 +63,7 @@ it('reports a 120-second timeout clearly for self-hosted providers instead of a 
     config()->set('ai.providers.ollama.url', 'http://127.0.0.1:11434');
 
     Http::fake([
-        '127.0.0.1:11434/*' => fn () => throw new ConnectionException('cURL error 28: Operation timed out after 120001 milliseconds'),
+        '127.0.0.1:11434/*' => fn (): never => throw new ConnectionException('cURL error 28: Operation timed out after 120001 milliseconds'),
     ]);
 
     $result = resolve(ModelProbe::class)('ollama', 'qwen2.5:7b');
