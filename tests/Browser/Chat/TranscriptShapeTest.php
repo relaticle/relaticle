@@ -410,11 +410,11 @@ it('paints a cited record as the same chip on the streamed and the reloaded pipe
         ->and($chips['navigating'])->toBeFalse();
 });
 
-it('renders line breaks, strikethrough, bare links and checklists the same on the streamed and the reloaded pipeline', function (): void {
+it('renders line breaks, strikethrough, bare links, checklists and list numbers the same on the streamed and the reloaded pipeline', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
-    $markdown = "Ship to:\nAnn Lee\n12 Main Street\n\n- [x] Confirm budget\n- [ ] Draft quote\n\n~~Old quote~~ replaced, see https://example.com/pricing";
+    $markdown = "Ship to:\nAnn Lee\n12 Main Street\n\n- [x] Confirm budget\n- [ ] Draft quote\n\n~~Old quote~~ replaced, see https://example.com/pricing\n\n1204.\n\n9. Call Hannah\n10. Send the quote";
     $markdownJson = json_encode($markdown, JSON_THROW_ON_ERROR);
     $serverHtmlJson = json_encode((new MarkdownRenderer)->render($markdown), JSON_THROW_ON_ERROR);
 
@@ -457,6 +457,7 @@ it('renders line breaks, strikethrough, bare links and checklists the same on th
                 tasks: Array.from(bubble.querySelectorAll('.chat-md-task')).map((node) => node.getAttribute('aria-checked')),
                 taskItems: Array.from(bubble.querySelectorAll('li')).map((node) => node.innerHTML.trim()),
                 inputs: bubble.querySelectorAll('input').length,
+                firstNumbers: Array.from(bubble.querySelectorAll('ol')).map((node) => node.start),
             })));
         })();
     JS), true, 512, JSON_THROW_ON_ERROR);
@@ -467,6 +468,8 @@ it('renders line breaks, strikethrough, bare links and checklists the same on th
         ->and($bubbles[0]['links'])->toBe(['https://example.com/pricing'])
         ->and($bubbles[0]['tasks'])->toBe(['true', 'false'])
         ->and($bubbles[0]['inputs'])->toBe(0)
+        ->and($bubbles[0]['firstNumbers'])->toBe([9])
+        ->and($bubbles[0]['text'])->toContain('1204.')
         ->and($bubbles[0]['text'])->not->toContain('[x]');
 });
 
