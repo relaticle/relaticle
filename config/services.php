@@ -68,7 +68,7 @@ return [
 
     'email_summary' => [
         'provider' => env('EMAIL_SUMMARY_PROVIDER', 'openai'),
-        'model' => env('EMAIL_SUMMARY_MODEL', 'gpt-4o-mini'),
+        'model' => env('EMAIL_SUMMARY_MODEL', 'gpt-6-luna'),
     ],
 
     'gmail' => [
