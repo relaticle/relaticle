@@ -8,9 +8,9 @@ use App\Contracts\Billing;
 use App\Enums\PhoneTab;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
-use App\Filament\Resources\CompanyResource;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CanonicalRecordUrl;
 use App\Support\IconPath;
 use App\Support\Impersonation\Impersonator;
 use App\Support\PlainText;
@@ -41,6 +41,7 @@ final readonly class PageFrame
         private SidebarGuide $guide,
         private InvitationCard $invitation,
         private Impersonator $impersonator,
+        private CanonicalRecordUrl $urls,
     ) {}
 
     /**
@@ -58,7 +59,7 @@ final readonly class PageFrame
                 'navigation' => $this->navigation(),
                 'tabs' => $this->tabs($request->fullUrl()),
                 'url' => rtrim((string) Filament::getUrl($workspace), '/').'/frame',
-                'companiesUrl' => CompanyResource::getUrl(),
+                'reactUrls' => $this->urls->reactListUrls($workspace),
                 'canInvite' => $user->can('manageMembers', $workspace),
                 'billing' => $this->billing->sidebarNotice($user, $workspace),
                 'upgrade' => $this->billing->upgradeOffer($user, $workspace),

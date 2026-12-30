@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
+use App\Enums\RecordPage;
 use App\Models\User;
 use App\Services\Records\RecordTable;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -18,14 +19,14 @@ use Relaticle\EmailIntegration\Queries\RecordMeetingsQuery;
 
 final readonly class RecordMeetingResponseController
 {
-    public function update(Request $request, #[RouteParameter('company')] string $company, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user, RecordTable $table, RecordMeetingsQuery $meetings, RespondToMeetingAction $respond): JsonResponse
+    public function update(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user, RecordTable $table, RecordMeetingsQuery $meetings, RespondToMeetingAction $respond): JsonResponse
     {
         $request->validate(['answer' => ['required', Rule::enum(AttendeeResponseStatus::class)->except(AttendeeResponseStatus::NEEDS_ACTION)]]);
         $answer = AttendeeResponseStatus::from($request->string('answer')->toString());
         $words = 'filament/resources/meeting.notifications.rsvp';
 
         try {
-            $respond->execute($user, $meetings->for($user, $table->company($company))->findOrFail($meeting), $answer);
+            $respond->execute($user, $meetings->for($user, $table->record($records, $record))->findOrFail($meeting), $answer);
         } catch (MeetingResponseFailed $failure) {
             report_unless($failure->missingMailboxCopy, $failure);
             $reason = $failure->missingMailboxCopy ? 'not_synced' : 'failed';

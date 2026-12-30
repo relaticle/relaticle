@@ -54,7 +54,7 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->page = CompanyResource::getUrl(tenant: $this->workspace);
@@ -404,7 +404,7 @@ it('hides the frame routes from a workspace that is not on the list and from a s
         $response->assertNotFound();
     }
 
-    config()->set('relaticle.features.react_companies', []);
+    config()->set('relaticle.features.react_pages', []);
     $this->actingAs($this->user);
 
     foreach (callFrameRoutes($this->frame) as $response) {

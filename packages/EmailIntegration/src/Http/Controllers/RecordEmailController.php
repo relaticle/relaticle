@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
+use App\Enums\RecordPage;
 use App\Models\User;
 use App\Services\Records\RecordTable;
 use App\Support\PageLinks;
@@ -31,16 +32,16 @@ final readonly class RecordEmailController
         private EmailVisibilityService $visibility,
     ) {}
 
-    public function index(Request $request, #[RouteParameter('company')] string $company, #[CurrentUser] User $user): JsonResponse
+    public function index(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[CurrentUser] User $user): JsonResponse
     {
         $request->validate(['search' => ['nullable', 'string', 'max:1000']]);
 
-        $record = $this->table->company($company);
-        Gate::authorize('view', $record);
+        $found = $this->table->record($records, $record);
+        Gate::authorize('view', $found);
         Gate::authorize('viewAny', Email::class);
 
-        $emails = $this->emails->paginate($user, $record, $request->string('search')->toString(), max(1, $request->integer('page', 1)));
-        $hidden = $this->visibility->recordMailboxHiddenCopy($record);
+        $emails = $this->emails->paginate($user, $found, $request->string('search')->toString(), max(1, $request->integer('page', 1)));
+        $hidden = $this->visibility->recordMailboxHiddenCopy($found);
         $isConnected = ConnectedAccount::hasConnectedFor($user, $this->table->workspace());
 
         return response()->json([
@@ -49,7 +50,7 @@ final readonly class RecordEmailController
             'overview' => __('filament/pages/email-inbox.pagination.range', ['first' => $emails->firstItem() ?? 0, 'last' => $emails->lastItem() ?? 0, 'total' => $emails->total()]),
             'hidden' => $hidden,
             'canCompose' => $isConnected && $hidden === null,
-            'connect' => $isConnected || $hidden !== null || $this->emails->hasAny($user, $record) ? null : $this->mailboxLinks(),
+            'connect' => $isConnected || $hidden !== null || $this->emails->hasAny($user, $found) ? null : $this->mailboxLinks(),
         ]);
     }
 

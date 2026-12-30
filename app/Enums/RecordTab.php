@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The tabs of a company's page, in order. The page's address names a tab by its place in this list.
+ * The tabs a record's page can hold. RecordPage::tabs() says which, in order.
  */
 enum RecordTab: string
 {

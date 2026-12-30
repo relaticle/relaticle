@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Http\Controllers\RecordActivityController;
 use App\Http\Controllers\RecordAttributeController;
 use App\Http\Controllers\RecordAutofillController;
@@ -39,14 +40,14 @@ use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingLinkController;
 use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingResponseController;
 
 /** @var Panel $panel */
-Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
+Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('records.')->middleware(array_filter([
     $panel->isEmailVerificationRequired() ? $panel->getEmailVerifiedMiddleware() : null,
-    'react.companies',
+    'react.pages',
 ]))->group(function (): void {
     Route::put('table', [RecordTableController::class, 'update'])->name('update');
     Route::get('table/options', [RecordFilterOptionController::class, 'index'])->name('options');
-    Route::get('table/{company}/preview', [RecordPreviewController::class, 'show'])->name('preview');
-    Route::get('table/{company}/links/{attribute}', [RecordLinkController::class, 'index'])->name('links');
+    Route::get('table/{record}/preview', [RecordPreviewController::class, 'show'])->name('preview');
+    Route::get('table/{record}/links/{attribute}', [RecordLinkController::class, 'index'])->name('links');
     Route::put('views/order', [RecordTableViewOrderController::class, 'update'])->name('views.order');
     Route::post('views', [RecordTableViewController::class, 'store'])->name('views.store');
     Route::put('views/{view}', [RecordTableViewController::class, 'update'])->name('views.update');
@@ -72,26 +73,26 @@ Route::prefix('companies')->name('companies-table.')->middleware(array_filter([
     Route::get('values/{record}/{attribute}', [RecordValueController::class, 'show'])->name('values.show');
     Route::put('values/{record}/{attribute}', [RecordValueController::class, 'update'])->name('values.update');
     Route::delete('values/{record}/{attribute}', [RecordValueController::class, 'destroy'])->name('values.destroy');
-    Route::get('{company}/autofill', [RecordAutofillController::class, 'show'])->name('record.autofill.show');
-    Route::post('{company}/autofill', [RecordAutofillController::class, 'store'])->name('record.autofill.store');
-    Route::get('{company}/activity', [RecordActivityController::class, 'index'])->name('activity');
-    Route::get('{company}/related/{entity}', [RelatedRecordController::class, 'index'])->name('related.index')->whereIn('entity', RelatedTables::ENTITIES);
-    Route::post('{company}/related/{entity}/{change}', [RelatedRecordController::class, 'update'])->name('related.update')->whereIn('entity', RelatedTables::ENTITIES)->whereIn('change', RelatedRecordController::CHANGES);
-    Route::post('{company}/tasks/{task}/tick', [RecordTaskTickController::class, 'store'])->name('tasks.tick');
-    Route::delete('{company}/tasks/{task}/tick', [RecordTaskTickController::class, 'destroy'])->name('tasks.untick');
-    Route::get('{company}/emails', [RecordEmailController::class, 'index'])->name('emails.index');
-    Route::get('{company}/emails/{email}', [EmailController::class, 'show'])->name('emails.show');
-    Route::get('{company}/emails/{email}/sharing', [EmailSharingController::class, 'edit'])->name('emails.sharing.edit');
-    Route::put('{company}/emails/{email}/sharing', [EmailSharingController::class, 'update'])->name('emails.sharing.update');
-    Route::post('{company}/emails/{email}/summary', [EmailSummaryController::class, 'store'])->name('emails.summary');
-    Route::post('{company}/emails/{email}/requests', [EmailAccessRequestController::class, 'store'])->name('emails.requests.store');
-    Route::put('{company}/emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'update'])->name('emails.requests.update');
-    Route::delete('{company}/emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'destroy'])->name('emails.requests.destroy');
-    Route::get('{company}/meetings', [RecordMeetingController::class, 'index'])->name('meetings.index');
-    Route::get('{company}/meetings/{meeting}', [RecordMeetingController::class, 'show'])->name('meetings.show');
-    Route::put('{company}/meetings/{meeting}/answer', [RecordMeetingResponseController::class, 'update'])->name('meetings.answer');
-    Route::post('{company}/meetings/{meeting}/links', [RecordMeetingLinkController::class, 'store'])->name('meetings.link');
-    Route::delete('{company}/meetings/{meeting}/links', [RecordMeetingLinkController::class, 'destroy'])->name('meetings.unlink');
-    Route::put('{company}/favorite', [RecordFavoriteController::class, 'update'])->name('favorite.update');
-    Route::delete('{company}/favorite', [RecordFavoriteController::class, 'destroy'])->name('favorite.destroy');
+    Route::get('{record}/autofill', [RecordAutofillController::class, 'show'])->name('record.autofill.show');
+    Route::post('{record}/autofill', [RecordAutofillController::class, 'store'])->name('record.autofill.store');
+    Route::get('{record}/activity', [RecordActivityController::class, 'index'])->name('activity');
+    Route::get('{record}/related/{entity}', [RelatedRecordController::class, 'index'])->name('related.index')->whereIn('entity', RelatedTables::ENTITIES);
+    Route::post('{record}/related/{entity}/{change}', [RelatedRecordController::class, 'update'])->name('related.update')->whereIn('entity', RelatedTables::ENTITIES)->whereIn('change', RelatedRecordController::CHANGES);
+    Route::post('{record}/tasks/{task}/tick', [RecordTaskTickController::class, 'store'])->name('tasks.tick');
+    Route::delete('{record}/tasks/{task}/tick', [RecordTaskTickController::class, 'destroy'])->name('tasks.untick');
+    Route::get('{record}/emails', [RecordEmailController::class, 'index'])->name('emails.index');
+    Route::get('{record}/emails/{email}', [EmailController::class, 'show'])->name('emails.show');
+    Route::get('{record}/emails/{email}/sharing', [EmailSharingController::class, 'edit'])->name('emails.sharing.edit');
+    Route::put('{record}/emails/{email}/sharing', [EmailSharingController::class, 'update'])->name('emails.sharing.update');
+    Route::post('{record}/emails/{email}/summary', [EmailSummaryController::class, 'store'])->name('emails.summary');
+    Route::post('{record}/emails/{email}/requests', [EmailAccessRequestController::class, 'store'])->name('emails.requests.store');
+    Route::put('{record}/emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'update'])->name('emails.requests.update');
+    Route::delete('{record}/emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'destroy'])->name('emails.requests.destroy');
+    Route::get('{record}/meetings', [RecordMeetingController::class, 'index'])->name('meetings.index');
+    Route::get('{record}/meetings/{meeting}', [RecordMeetingController::class, 'show'])->name('meetings.show');
+    Route::put('{record}/meetings/{meeting}/answer', [RecordMeetingResponseController::class, 'update'])->name('meetings.answer');
+    Route::post('{record}/meetings/{meeting}/links', [RecordMeetingLinkController::class, 'store'])->name('meetings.link');
+    Route::delete('{record}/meetings/{meeting}/links', [RecordMeetingLinkController::class, 'destroy'])->name('meetings.unlink');
+    Route::put('{record}/favorite', [RecordFavoriteController::class, 'update'])->name('favorite.update');
+    Route::delete('{record}/favorite', [RecordFavoriteController::class, 'destroy'])->name('favorite.destroy');
 });

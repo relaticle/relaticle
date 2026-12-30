@@ -12,7 +12,7 @@ import { Overview } from '../../components/record/Overview';
 import { Rail, starred } from '../../components/record/Rail';
 import { RecordMenu, useFavorite } from '../../components/record/RecordMenu';
 import { OVERVIEW, Tabs } from '../../components/record/Tabs';
-import type { CompanyPage, RecordTab } from '../../components/record/types';
+import type { RecordPage, RecordTab } from '../../components/record/types';
 import { ResizeHandle } from '../../components/ResizeHandle';
 import { writeAddress } from '../../lib/address';
 import { openComposer } from '../../lib/composer';
@@ -22,12 +22,12 @@ import { useStrings } from '../../lib/strings';
 import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 
-const LIVE = ['company', 'can', 'favorite', 'details', 'highlights', 'recordInfo', 'nextTask', 'tabs', 'lateBadges', 'activity', 'related'];
+const LIVE = ['record', 'can', 'favorite', 'details', 'highlights', 'recordInfo', 'nextTask', 'tabs', 'lateBadges', 'activity', 'related'];
 
 export default function Show() {
     const t = useStrings();
-    const page = usePage<CompanyPage>().props;
-    const { company, tabs, urls, icon } = page;
+    const page = usePage<RecordPage>().props;
+    const { record, tabs, urls, icon } = page;
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [isHeaderAway, setIsHeaderAway] = useState(false);
     const root = useRef<HTMLDivElement>(null);
@@ -53,7 +53,7 @@ export default function Show() {
 
     return (
         <div ref={root} className="px-4 sm:py-6 md:px-6 lg:px-8 record-split:p-0" onClick={compose}>
-            <Head title={company.name} />
+            <Head title={record.name} />
             <TopbarSlot>
                 <a href={urls.list} className={backLook}>
                     <ChevronLeft className="size-6 sm:hidden" />
@@ -65,11 +65,11 @@ export default function Show() {
                 </span>
                 {!isHeaderAway && (
                     <span className="min-w-0 truncate sm:hidden" aria-hidden="true">
-                        {company.kind}
+                        {record.kind}
                     </span>
                 )}
-                <h1 className={cn('min-w-0 truncate', !isHeaderAway && 'max-sm:sr-only')} title={company.name}>
-                    {company.name}
+                <h1 className={cn('min-w-0 truncate', !isHeaderAway && 'max-sm:sr-only')} title={record.name}>
+                    {record.name}
                 </h1>
                 <PhoneActions page={page} />
             </TopbarSlot>
@@ -87,7 +87,7 @@ export default function Show() {
                 </div>
                 <div className="min-w-0 flex-1">
                     <Tabs
-                        company={company}
+                        record={record}
                         can={page.can}
                         tabs={tabs}
                         lateBadges={page.lateBadges}
@@ -110,14 +110,14 @@ const besideTabs = (rail: HTMLElement) => rail.parentElement!.clientWidth - pars
 const backLook =
     '-ml-1.5 inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-normal text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:-mr-2 max-sm:-ml-3 max-sm:size-11 max-sm:justify-center max-sm:p-0';
 
-function PhoneActions({ page }: { page: CompanyPage }) {
+function PhoneActions({ page }: { page: RecordPage }) {
     const t = useStrings();
     const { toggle } = useFavorite(page);
     const { isStarred } = page.favorite;
 
     return (
         <div className="-mr-3 ml-auto flex shrink-0 items-center sm:hidden">
-            {!page.company.deleted && (
+            {!page.record.deleted && (
                 <Button variant="ghost" aria-pressed={isStarred} aria-label={t(isStarred ? 'favorites.remove' : 'favorites.add')} className={barButton} onClick={toggle}>
                     <Star className={isStarred ? starred : undefined} />
                 </Button>

@@ -12,6 +12,7 @@ use App\Actions\Task\AttachTaskRelationships;
 use App\Actions\Task\DeleteTask;
 use App\Actions\Task\DetachTaskRelationships;
 use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\People;
@@ -37,11 +38,11 @@ final readonly class RelatedRecordController
         private RelatedRecordsQuery $records,
     ) {}
 
-    public function index(Request $request, #[RouteParameter('company')] string $company, #[RouteParameter('entity')] string $entity, #[CurrentUser] User $user): JsonResponse
+    public function index(Request $request, #[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[RouteParameter('entity')] string $entity, #[CurrentUser] User $user): JsonResponse
     {
         $request->validate(['search' => ['nullable', 'string', 'max:1000'], 'sort' => ['nullable', 'string'], 'ids' => ['boolean']]);
 
-        $asked = [$user, $this->table->workspace(), $this->table->company($company), CrmEntity::from($entity), $request->string('search')->toString()];
+        $asked = [$records, $user, $this->table->workspace(), $this->table->record($records, $record), CrmEntity::from($entity), $request->string('search')->toString()];
 
         return response()->json($request->boolean('ids') ? $this->related->ids(...$asked) : $this->related->rows(
             ...$asked,
@@ -51,27 +52,27 @@ final readonly class RelatedRecordController
         ));
     }
 
-    public function update(Request $request, #[RouteParameter('company')] string $company, #[RouteParameter('entity')] string $entity, #[RouteParameter('change')] string $change, #[CurrentUser] User $user): JsonResponse
+    public function update(Request $request, #[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[RouteParameter('entity')] string $entity, #[RouteParameter('change')] string $change, #[CurrentUser] User $user): JsonResponse
     {
         $request->validate(['ids' => ['required', 'array', 'max:'.RecordTable::MAX_SELECTED], 'ids.*' => ['string']]);
 
         $type = CrmEntity::from($entity);
-        $owner = $this->table->company($company);
+        $owner = $this->table->record($records, $record);
         $ids = array_values($request->array('ids'));
 
         if ($change === 'attach') {
             Gate::authorize('update', $owner);
-            $records = $type->model()::query()->whereBelongsTo($this->table->workspace())->findOrFail($ids);
+            $found = $type->model()::query()->whereBelongsTo($this->table->workspace())->findOrFail($ids);
         } else {
-            $records = $this->records->find($user, $owner, $type, $ids);
+            $found = $this->records->find($records, $user, $owner, $type, $ids);
         }
 
-        DB::transaction(function () use ($user, $owner, $change, $records): void {
-            foreach ($records as $record) {
+        DB::transaction(function () use ($records, $user, $owner, $change, $found): void {
+            foreach ($found as $linked) {
                 match ($change) {
-                    'attach' => $this->attach($user, $owner, $record),
-                    'detach' => $this->detach($user, $owner, $record),
-                    default => $this->delete($user, $record),
+                    'attach' => $this->attach($records, $user, $owner, $linked),
+                    'detach' => $this->detach($records, $user, $owner, $linked),
+                    default => $this->delete($user, $linked),
                 };
             }
         });
@@ -86,30 +87,30 @@ final readonly class RelatedRecordController
         ]);
     }
 
-    private function attach(User $user, Company $company, mixed $record): void
+    private function attach(RecordPage $records, User $user, Company $owner, mixed $linked): void
     {
         match (true) {
-            $record instanceof Task => resolve(AttachTaskRelationships::class)->execute($user, $record, ['company_ids' => [$company->getKey()]]),
-            $record instanceof Note => resolve(AttachNoteRelationships::class)->execute($user, $record, ['company_ids' => [$company->getKey()]]),
+            $linked instanceof Task => resolve(AttachTaskRelationships::class)->execute($user, $linked, ["{$records->entity()->value}_ids" => [$owner->getKey()]]),
+            $linked instanceof Note => resolve(AttachNoteRelationships::class)->execute($user, $linked, ["{$records->entity()->value}_ids" => [$owner->getKey()]]),
             default => abort(404),
         };
     }
 
-    private function detach(User $user, Company $company, mixed $record): void
+    private function detach(RecordPage $records, User $user, Company $owner, mixed $linked): void
     {
         match (true) {
-            $record instanceof Task => resolve(DetachTaskRelationships::class)->execute($user, $record, ['company_ids' => [$company->getKey()]]),
-            $record instanceof Note => resolve(DetachNoteRelationships::class)->execute($user, $record, ['company_ids' => [$company->getKey()]]),
+            $linked instanceof Task => resolve(DetachTaskRelationships::class)->execute($user, $linked, ["{$records->entity()->value}_ids" => [$owner->getKey()]]),
+            $linked instanceof Note => resolve(DetachNoteRelationships::class)->execute($user, $linked, ["{$records->entity()->value}_ids" => [$owner->getKey()]]),
             default => abort(404),
         };
     }
 
-    private function delete(User $user, mixed $record): void
+    private function delete(User $user, mixed $linked): void
     {
         match (true) {
-            $record instanceof People => resolve(DeletePeople::class)->execute($user, $record),
-            $record instanceof Task => resolve(DeleteTask::class)->execute($user, $record),
-            $record instanceof Note => resolve(DeleteNote::class)->execute($user, $record),
+            $linked instanceof People => resolve(DeletePeople::class)->execute($user, $linked),
+            $linked instanceof Task => resolve(DeleteTask::class)->execute($user, $linked),
+            $linked instanceof Note => resolve(DeleteNote::class)->execute($user, $linked),
             default => abort(404),
         };
     }

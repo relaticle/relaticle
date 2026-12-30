@@ -6,8 +6,7 @@ namespace App\Queries\Records;
 
 use App\Data\RecordTableRows;
 use App\Data\TableColumn;
-use App\Enums\CrmEntity;
-use App\Models\Company;
+use App\Enums\RecordPage;
 use App\Models\CustomAttribute;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
@@ -24,10 +23,10 @@ final readonly class RecordTableQuery
     /**
      * @return LengthAwarePaginator<int, Model>
      */
-    public function paginate(User $user, Workspace $workspace, RecordTableRows $rows): LengthAwarePaginator
+    public function paginate(RecordPage $records, User $user, Workspace $workspace, RecordTableRows $rows): LengthAwarePaginator
     {
-        return $this->for($user, $workspace, $rows)
-            ->with(['creator', 'accountOwner', 'media', 'domainValue', 'customAttributeValues.customAttribute.options'])
+        return $this->for($records, $user, $workspace, $rows)
+            ->with(['creator', ...$records->relations()])
             ->when(
                 array_any($rows->attributes, static fn (CustomAttribute $attribute): bool => $attribute->requiresRelationship()),
                 static fn (Builder $query): Builder => $query->with(['outgoingLinks', 'incomingLinks']),
@@ -38,36 +37,38 @@ final readonly class RecordTableQuery
     /**
      * @return Builder<Model>
      */
-    public function for(User $user, Workspace $workspace, RecordTableRows $rows): Builder
+    public function for(RecordPage $records, User $user, Workspace $workspace, RecordTableRows $rows): Builder
     {
-        abort_unless($user->can('viewAny', Company::class), 403);
+        abort_unless($user->can('viewAny', $records->entity()->model()), 403);
+        $table = $records->entity()->table();
 
-        $query = CrmEntity::Company->model()::query()
+        $query = $records->entity()->model()::query()
             ->withoutGlobalScope(WorkspaceScope::class)
-            ->where('companies.workspace_id', $workspace->getKey());
+            ->where("{$table}.workspace_id", $workspace->getKey());
 
         match ($rows->deleted) {
             'included' => $query->withoutGlobalScope(SoftDeletingScope::class),
-            'only' => $query->withoutGlobalScope(SoftDeletingScope::class)->whereNotNull('companies.deleted_at'),
+            'only' => $query->withoutGlobalScope(SoftDeletingScope::class)->whereNotNull("{$table}.deleted_at"),
             default => $query,
         };
 
-        new TreeFilter(CrmEntity::Company, $user, $rows->zone)($query, $rows->conditions, 'conditions');
+        new TreeFilter($records->entity(), $user, $rows->zone)($query, $rows->conditions, 'conditions');
 
         foreach ($rows->sorts as $sort) {
-            $this->sort($query, $sort['column'], $sort['direction']);
+            $this->sort($table, $query, $sort['column'], $sort['direction']);
         }
 
-        return $query->latest('companies.created_at')->orderByDesc('companies.id');
+        return $query->latest("{$table}.created_at")->orderByDesc("{$table}.id");
     }
 
     /**
      * @return array{position: int, previous: string|null, next: string|null, total: int}|null
      */
-    public function place(User $user, Workspace $workspace, RecordTableRows $rows, string $id, int $position): ?array
+    public function place(RecordPage $records, User $user, Workspace $workspace, RecordTableRows $rows, string $id, int $position): ?array
     {
-        $query = $this->for($user, $workspace, $rows)->toBase();
-        $ids = static fn (int $offset, int $limit): array => array_values($query->clone()->offset($offset)->limit($limit)->pluck('companies.id')->all());
+        $table = $records->entity()->table();
+        $query = $this->for($records, $user, $workspace, $rows)->toBase();
+        $ids = static fn (int $offset, int $limit): array => array_values($query->clone()->offset($offset)->limit($limit)->pluck("{$table}.id")->all());
 
         $around = static function (int $position) use ($ids, $id): ?array {
             $start = max($position - 1, 0);
@@ -87,7 +88,7 @@ final readonly class RecordTableQuery
      * @param  Builder<Model>  $query
      * @param  'asc'|'desc'  $direction
      */
-    private function sort(Builder $query, TableColumn $column, string $direction): void
+    private function sort(string $table, Builder $query, TableColumn $column, string $direction): void
     {
         if ($column->attribute instanceof CustomAttribute) {
             new CustomAttributeSort($column->attribute)($query, $direction === 'desc', $column->name);
@@ -96,9 +97,9 @@ final readonly class RecordTableQuery
         }
 
         match ($column->name) {
-            'accountOwner.name' => $query->orderBy($this->memberName('account_owner_id'), $direction),
-            'creator.name' => $query->orderBy($this->memberName('creator_id'), $direction),
-            default => $query->orderBy("companies.{$column->name}", $direction),
+            'accountOwner.name' => $query->orderBy($this->memberName("{$table}.account_owner_id"), $direction),
+            'creator.name' => $query->orderBy($this->memberName("{$table}.creator_id"), $direction),
+            default => $query->orderBy("{$table}.{$column->name}", $direction),
         };
     }
 
@@ -107,6 +108,6 @@ final readonly class RecordTableQuery
      */
     private function memberName(string $foreignKey): Builder
     {
-        return User::query()->select('name')->whereColumn('users.id', "companies.{$foreignKey}")->limit(1);
+        return User::query()->select('name')->whereColumn('users.id', $foreignKey)->limit(1);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Records;
 
+use App\Enums\RecordPage;
 use App\Enums\RecordTab;
 use App\Models\Company;
 use App\Models\Note;
@@ -23,9 +24,9 @@ final readonly class RecordTabs
      *
      * @return array<int, RecordTab>
      */
-    public function open(User $user): array
+    public function open(RecordPage $records, User $user): array
     {
-        return array_filter(RecordTab::cases(), static fn (RecordTab $tab): bool => match ($tab) {
+        return array_filter($records->tabs(), static fn (RecordTab $tab): bool => match ($tab) {
             RecordTab::Activity => true,
             RecordTab::People => $user->can('viewAny', People::class),
             RecordTab::Tasks => $user->can('viewAny', Task::class),
@@ -35,13 +36,13 @@ final readonly class RecordTabs
         });
     }
 
-    public function badge(User $user, Company $company, RecordTab $tab): ?string
+    public function badge(User $user, Company $record, RecordTab $tab): ?string
     {
         return once(fn (): ?string => match ($tab) {
-            RecordTab::People => $this->counted($company->people()->count()),
-            RecordTab::Tasks => $this->counted($company->tasks()->count()),
-            RecordTab::Notes => $this->counted($company->notes()->count()),
-            RecordTab::Emails => $this->visibility->visibleEmailCountBadge($company, $user),
+            RecordTab::People => $this->counted($record->people()->count()),
+            RecordTab::Tasks => $this->counted($record->tasks()->count()),
+            RecordTab::Notes => $this->counted($record->notes()->count()),
+            RecordTab::Emails => $this->visibility->visibleEmailCountBadge($record, $user),
             RecordTab::Activity, RecordTab::Meetings => null,
         });
     }

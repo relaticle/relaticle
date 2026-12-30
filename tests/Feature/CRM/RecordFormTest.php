@@ -27,7 +27,7 @@ mutates(RecordFormController::class, RecordFormRequest::class, RecordForm::class
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     Filament::setTenant($this->workspace);
@@ -116,9 +116,9 @@ it('links a new note, task and person to the company it was made from', function
     $deal = Opportunity::factory()->for($this->workspace)->create();
     $relations = ["people:{$person->id}", "opportunity:{$deal->id}"];
 
-    $this->postJson("{$this->url}/forms/note", ['title' => 'Call', 'relations' => $relations, 'company' => $company->id])->assertCreated();
-    $this->postJson("{$this->url}/forms/task", ['title' => 'Send quote', 'relations' => $relations, 'assignee_ids' => [$this->user->id], 'company' => $company->id])->assertCreated();
-    $this->postJson("{$this->url}/forms/people", ['name' => 'Sam', 'company' => $company->id])->assertCreated();
+    $this->postJson("{$this->url}/forms/note", ['title' => 'Call', 'relations' => $relations, 'owner' => ['entity' => 'company', 'id' => $company->id]])->assertCreated();
+    $this->postJson("{$this->url}/forms/task", ['title' => 'Send quote', 'relations' => $relations, 'assignee_ids' => [$this->user->id], 'owner' => ['entity' => 'company', 'id' => $company->id]])->assertCreated();
+    $this->postJson("{$this->url}/forms/people", ['name' => 'Sam', 'owner' => ['entity' => 'company', 'id' => $company->id]])->assertCreated();
 
     $note = $company->notes()->sole();
     $task = $company->tasks()->sole();
@@ -151,7 +151,7 @@ it('refuses a record of another workspace', function (): void {
 
     $this->getJson("{$this->url}/forms/company/{$foreign->id}")->assertNotFound();
     $this->putJson("{$this->url}/forms/company/{$foreign->id}", ['name' => 'Mine'])->assertNotFound();
-    $this->postJson("{$this->url}/forms/note", ['title' => 'Call', 'relations' => [], 'company' => $foreign->id])->assertJsonValidationErrors('company');
+    $this->postJson("{$this->url}/forms/note", ['title' => 'Call', 'relations' => [], 'owner' => ['entity' => 'company', 'id' => $foreign->id]])->assertJsonValidationErrors('owner.id');
     $this->postJson("{$this->url}/forms/note", ['title' => 'Call', 'relations' => ["people:{$person->id}"]])->assertUnprocessable();
     $this->getJson("{$this->url}/options?types[]=people")->assertOk()->assertExactJson([]);
 

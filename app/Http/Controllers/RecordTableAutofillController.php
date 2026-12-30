@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Enums\WorkspaceCapability;
 use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Records\RecordTable;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Relaticle\Enrichment\AutofillRuns;
@@ -25,13 +26,13 @@ final readonly class RecordTableAutofillController
         private AutofillQuery $query,
     ) {}
 
-    public function index(#[CurrentUser] User $user): JsonResponse
+    public function index(#[RouteParameter('records')] RecordPage $records, #[CurrentUser] User $user): JsonResponse
     {
         $workspace = $this->workspace($user);
-        $attributes = $this->runs->attributes($workspace, CrmEntity::Company->value);
+        $attributes = $this->runs->attributes($workspace, $records->entity()->value);
 
         return response()->json([
-            'refusal' => $this->runs->runnable($workspace, CrmEntity::Company->value)->isEmpty() ? $this->runs->webUnavailable() : null,
+            'refusal' => $this->runs->runnable($workspace, $records->entity()->value)->isEmpty() ? $this->runs->webUnavailable() : null,
             'attributes' => $attributes->map(static fn (CustomAttribute $attribute): array => [
                 'id' => $attribute->getKey(),
                 'name' => $attribute->name,
@@ -40,10 +41,10 @@ final readonly class RecordTableAutofillController
         ]);
     }
 
-    public function create(Request $request, #[CurrentUser] User $user): JsonResponse
+    public function create(#[RouteParameter('records')] RecordPage $records, Request $request, #[CurrentUser] User $user): JsonResponse
     {
         $workspace = $this->workspace($user);
-        $attribute = $this->attribute($request, $workspace);
+        $attribute = $this->attribute($records, $request, $workspace);
 
         return response()->json([
             'refusal' => AttributesAutofill::runnable($workspace, $attribute) ? null : $this->runs->webUnavailable(),
@@ -51,9 +52,9 @@ final readonly class RecordTableAutofillController
         ]);
     }
 
-    public function store(Request $request, #[CurrentUser] User $user): JsonResponse
+    public function store(#[RouteParameter('records')] RecordPage $records, Request $request, #[CurrentUser] User $user): JsonResponse
     {
-        $attribute = $this->attribute($request, $this->workspace($user));
+        $attribute = $this->attribute($records, $request, $this->workspace($user));
 
         return response()->json($this->runs->start($user, [$attribute], $this->recordIds($request, $attribute))['notices']);
     }
@@ -66,7 +67,7 @@ final readonly class RecordTableAutofillController
         return $workspace;
     }
 
-    private function attribute(Request $request, Workspace $workspace): CustomAttribute
+    private function attribute(RecordPage $records, Request $request, Workspace $workspace): CustomAttribute
     {
         $request->validate([
             'attribute' => ['required', 'string'],
@@ -74,11 +75,11 @@ final readonly class RecordTableAutofillController
             'ids.*' => ['string'],
         ]);
 
-        return $this->runs->attributes($workspace, CrmEntity::Company->value)->findOrFail($request->string('attribute')->toString());
+        return $this->runs->attributes($workspace, $records->entity()->value)->findOrFail($request->string('attribute')->toString());
     }
 
     /**
-     * @return list<string> without `ids` every company the attribute can still fill
+     * @return list<string> without `ids` every record the attribute can still fill
      */
     private function recordIds(Request $request, CustomAttribute $attribute): array
     {

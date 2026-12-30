@@ -3,9 +3,9 @@ import { Popover } from '@/components/ui/popover';
 import { useStrings } from '../../lib/strings';
 import { Panel, PanelItem, whenChanged } from '../Panel';
 import type { PanelId, Panels } from './open-panel';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 
-type Props = { table: CompaniesTable; panels: Panels; filterCount: number; onSelect?: () => void };
+type Props = { table: RecordTable; panels: Panels; filterCount: number; onSelect?: () => void };
 
 export function PhoneTools({ table, panels, filterCount, onSelect }: Props) {
     const t = useStrings();
@@ -22,7 +22,7 @@ export function PhoneTools({ table, panels, filterCount, onSelect }: Props) {
         },
         { opens: 'settings', icon: Rows3, label: t('phone.fields') },
         ...(onSelect ? [{ icon: CircleCheck, label: t('ui.select'), run: onSelect }] : []),
-        ...(page.can.import || page.can.export ? [{ opens: 'transfer' as const, icon: ArrowUpDown, label: t('company.pages.list.actions.import_export.label') }] : []),
+        ...(page.can.import || page.can.export ? [{ opens: 'transfer' as const, icon: ArrowUpDown, label: t('resource.pages.list.actions.import_export.label') }] : []),
     ];
 
     const pick = ({ opens, run }: (typeof lines)[number]) => {

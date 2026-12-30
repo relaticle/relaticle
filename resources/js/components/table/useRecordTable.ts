@@ -4,7 +4,7 @@ import { AUTOFILL_STARTED } from '../../lib/autofill';
 import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 import { hideColumn, labelColumn, moveColumn, pinColumn, showColumn, unpinColumn } from './columns';
-import { formatSorts, parseSorts, type CompaniesPage, type Sort, type TableState } from './types';
+import { formatSorts, parseSorts, type RecordListPage, type Sort, type TableState } from './types';
 
 const POLL_EVERY = 2000;
 const PROPS = ['table', 'fields', 'views', 'rows'];
@@ -12,10 +12,10 @@ const PROPS = ['table', 'fields', 'views', 'rows'];
 type Visit = { only: string[]; preserveState: boolean; preserveScroll: boolean; replace: boolean } & Record<'onStart' | 'onNetworkError' | 'onHttpException' | 'onFinish', () => void>;
 type Write = (visit: Visit) => void;
 
-export type CompaniesTable = ReturnType<typeof useCompaniesTable>;
+export type RecordTable = ReturnType<typeof useRecordTable>;
 
-export function useCompaniesTable() {
-    const page = usePage<CompaniesPage>().props;
+export function useRecordTable() {
+    const page = usePage<RecordListPage>().props;
     const [draft, setDraft] = useState<TableState | null>(null);
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);

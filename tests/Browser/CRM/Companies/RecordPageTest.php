@@ -81,7 +81,7 @@ it('answers 404 for a company of another workspace', function (): void {
     $foreign = Company::factory()->for(User::factory()->withWorkspace()->create(['name' => 'Olga Other', 'email' => 'olga.other@example.com'])->currentWorkspace)->create(['name' => 'Foreign Corp']);
 
     if (companiesUiIsReact()) {
-        config()->set('relaticle.features.react_companies', [$stranger->currentWorkspace->getKey()]);
+        config()->set('relaticle.features.react_pages', [$stranger->currentWorkspace->getKey()]);
     }
 
     visitAs($stranger, "/app/{$this->slug}/companies/{$foreign->getKey()}", 1440, 900)

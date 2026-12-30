@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\OpportunityResource;
@@ -54,6 +55,16 @@ final readonly class CanonicalRecordUrl
     public function listPageUrl(CrmEntity $entity, Workspace $workspace, array $query = []): string
     {
         return $this->resource($entity)::getUrl('index', $query, panel: 'app', tenant: $workspace);
+    }
+
+    /**
+     * The lists React draws, each with its record pages below it.
+     *
+     * @return list<string>
+     */
+    public function reactListUrls(Workspace $workspace): array
+    {
+        return array_map(fn (RecordPage $records): string => $this->listPageUrl($records->entity(), $workspace), RecordPage::cases());
     }
 
     /**

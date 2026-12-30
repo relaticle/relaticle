@@ -11,12 +11,12 @@ import { actionText, Panel, PanelItem, whenChanged } from '../Panel';
 import { SheetBar } from '../SheetBar';
 import { HiddenColumns, panelFooter } from './HiddenColumns';
 import type { Column } from './types';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 
 const TRIGGER = '[data-view-settings]';
 const optionsOf = (name: string) => `[data-drag-key="${CSS.escape(name)}"] [data-row-menu]`;
 
-type Props = { table: CompaniesTable; isOpen: boolean; onOpen: () => void; onClose: () => void; onBack?: () => void; onLabel: (column: Column, returnTo: string) => void };
+type Props = { table: RecordTable; isOpen: boolean; onOpen: () => void; onClose: () => void; onBack?: () => void; onLabel: (column: Column, returnTo: string) => void };
 
 export function ViewSettings({ table, isOpen, onOpen, onClose, onBack, onLabel }: Props) {
     const t = useStrings();
@@ -64,7 +64,7 @@ export function ViewSettings({ table, isOpen, onOpen, onClose, onBack, onLabel }
     );
 }
 
-function ShownColumns({ table, onAdd, onLabel }: { table: CompaniesTable; onAdd: () => void; onLabel: (column: Column) => void }) {
+function ShownColumns({ table, onAdd, onLabel }: { table: RecordTable; onAdd: () => void; onLabel: (column: Column) => void }) {
     const t = useStrings();
     const { shown, state, columns } = table;
     const pins = shown.filter((column) => state.pinned.includes(column.name)).map((column) => column.name);

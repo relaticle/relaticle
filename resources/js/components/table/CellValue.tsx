@@ -11,14 +11,14 @@ import type { Cell, Column, LinkValue, Palettes, RecordValue } from './types';
 
 const COPIED_FOR = 2000;
 
-type Props = { cell: Cell; column: Pick<Column, 'kind' | 'label'>; icon: string; palettes: Palettes; linksUrl?: string; onPreview?: () => void };
+type Props = { cell: Cell; column: Pick<Column, 'kind' | 'label'>; icon: string; shape: string; palettes: Palettes; linksUrl?: string; onPreview?: () => void };
 
 export const holdsLinks = (column: Pick<Column, 'kind'>) => column.kind === 'links' || column.kind === 'records';
 
 // A rated value leaves room for its dot.
 const valueLook = 'min-h-10 px-3 py-2 text-sm/6 text-gray-950 data-confidence:pr-7 dark:text-white';
 
-export function CellValue({ cell, column, icon, linksUrl, palettes, onPreview }: Props) {
+export function CellValue({ cell, column, icon, shape, linksUrl, palettes, onPreview }: Props) {
     const t = useStrings();
     const { marks } = cell;
 
@@ -35,7 +35,7 @@ export function CellValue({ cell, column, icon, linksUrl, palettes, onPreview }:
         case 'member':
             return (
                 <div className={cn(valueLook, 'flex w-full items-center gap-2')}>
-                    <div className="flex min-w-0 flex-1 items-center">{cell.text && <RecordChip name={cell.text} image={cell.image} icon={column.kind === 'title' ? icon : null} shape={column.kind === 'title' ? 'rounded' : undefined} />}</div>
+                    <div className="flex min-w-0 flex-1 items-center">{cell.text && <RecordChip name={cell.text} image={cell.image} icon={column.kind === 'title' ? icon : null} shape={column.kind === 'title' ? shape : undefined} />}</div>
                     {column.kind === 'title' && onPreview && (
                         <Button
                             variant="outline"

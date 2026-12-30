@@ -7,6 +7,7 @@ namespace App\Queries\Records;
 use App\Data\RelatedRows;
 use App\Data\TableColumn;
 use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
@@ -21,7 +22,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
 /**
- * The people, tasks and notes of one company.
+ * The people, tasks and notes of one record.
  */
 final readonly class RelatedRecordsQuery
 {
@@ -30,9 +31,9 @@ final readonly class RelatedRecordsQuery
     /**
      * @return LengthAwarePaginator<int, Model>
      */
-    public function paginate(User $user, Company $company, CrmEntity $entity, RelatedRows $rows): LengthAwarePaginator
+    public function paginate(RecordPage $records, User $user, Company $owner, CrmEntity $entity, RelatedRows $rows): LengthAwarePaginator
     {
-        $query = $this->matching($user, $company, $entity, $rows->search, $rows->searched)->with([
+        $query = $this->matching($records, $user, $owner, $entity, $rows->search, $rows->searched)->with([
             'customAttributeValues.customAttribute.options',
             ...match ($entity) {
                 CrmEntity::People => ['media'],
@@ -54,27 +55,27 @@ final readonly class RelatedRecordsQuery
      * @param  list<CustomAttribute>  $searched
      * @return list<string>
      */
-    public function ids(User $user, Company $company, CrmEntity $entity, string $search, array $searched): array
+    public function ids(RecordPage $records, User $user, Company $owner, CrmEntity $entity, string $search, array $searched): array
     {
-        return array_values($this->matching($user, $company, $entity, $search, $searched)->pluck("{$entity->table()}.id")->all());
+        return array_values($this->matching($records, $user, $owner, $entity, $search, $searched)->pluck("{$entity->table()}.id")->all());
     }
 
     /**
      * @param  list<string>  $ids
      * @return Collection<int, Model>
      */
-    public function find(User $user, Company $company, CrmEntity $entity, array $ids): Collection
+    public function find(RecordPage $records, User $user, Company $owner, CrmEntity $entity, array $ids): Collection
     {
-        return $this->for($user, $company, $entity)->findMany($ids);
+        return $this->for($records, $user, $owner, $entity)->findMany($ids);
     }
 
     /**
      * @param  list<CustomAttribute>  $searched
      * @return Builder<Model>
      */
-    private function matching(User $user, Company $company, CrmEntity $entity, string $search, array $searched): Builder
+    private function matching(RecordPage $records, User $user, Company $owner, CrmEntity $entity, string $search, array $searched): Builder
     {
-        $query = $this->for($user, $company, $entity);
+        $query = $this->for($records, $user, $owner, $entity);
 
         foreach (Str::of($search)->squish()->explode(' ', self::SEARCH_WORDS)->filter() as $word) {
             $this->search($query, $entity, $searched, $word);
@@ -86,15 +87,15 @@ final readonly class RelatedRecordsQuery
     /**
      * @return Builder<Model>
      */
-    private function for(User $user, Company $company, CrmEntity $entity): Builder
+    private function for(RecordPage $records, User $user, Company $owner, CrmEntity $entity): Builder
     {
-        abort_unless($user->can('view', $company) && $user->can('viewAny', $entity->model()), 403);
+        abort_unless($user->can('view', $owner) && $user->can('viewAny', $entity->model()), 403);
 
         $query = $entity->model()::query();
 
         return $entity === CrmEntity::People
-            ? $query->where('people.company_id', $company->getKey())
-            : $query->whereHas('companies', static fn (Builder $companies): Builder => $companies->withoutGlobalScope(SoftDeletingScope::class)->whereKey($company->getKey()));
+            ? $query->where('people.company_id', $owner->getKey())
+            : $query->whereHas($records->entity()->relationName(), static fn (Builder $owners): Builder => $owners->withoutGlobalScope(SoftDeletingScope::class)->whereKey($owner->getKey()));
     }
 
     /**

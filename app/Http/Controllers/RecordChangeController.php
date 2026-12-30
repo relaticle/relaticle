@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\Company\DeleteCompany;
 use App\Actions\Company\ForceDeleteCompany;
 use App\Actions\Company\RestoreCompany;
+use App\Enums\RecordPage;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\Records\RecordTable;
@@ -25,28 +26,21 @@ final readonly class RecordChangeController
 
     public function __construct(
         private RecordTable $table,
-        private DeleteCompany $delete,
-        private RestoreCompany $restore,
-        private ForceDeleteCompany $forceDelete,
         private RestoreConflictMessage $conflicts,
     ) {}
 
-    public function update(Request $request, #[RouteParameter('change')] string $change, #[CurrentUser] User $user): JsonResponse
+    public function update(Request $request, #[RouteParameter('records')] RecordPage $records, #[RouteParameter('change')] string $change, #[CurrentUser] User $user): JsonResponse
     {
         $request->validate(['ids' => ['required', 'array', 'max:'.RecordTable::MAX_SELECTED], 'ids.*' => ['string']]);
         $refusals = [];
 
-        foreach (Company::withTrashed()->whereBelongsTo($this->table->workspace())->findMany($request->array('ids')) as $company) {
+        foreach ($this->table->records($records, $request->array('ids')) as $record) {
             try {
-                match ($change) {
-                    'restore' => $this->restore->execute($user, $company),
-                    'force-delete' => $this->forceDelete->execute($user, $company),
-                    default => $this->delete->execute($user, $company),
-                };
+                $this->change($user, $record, $change);
             } catch (UniqueCustomAttributeValueTaken) {
                 $refusals[] = __('filament/panel.restore_blocked.bulk_line', [
-                    'record' => $company->name,
-                    'conflict' => $this->conflicts->for($company, static fn (Model $holder): ?string => $holder instanceof Company ? $holder->name : null),
+                    'record' => $record->name,
+                    'conflict' => $this->conflicts->for($record, static fn (Model $holder): ?string => $holder->getAttribute($records->entity()->titleColumn())),
                 ]);
             }
         }
@@ -63,5 +57,14 @@ final readonly class RecordChangeController
             'status' => 'success',
             'title' => __($change === 'restore' ? 'filament-actions::restore.single.notifications.restored.title' : 'filament-actions::delete.single.notifications.deleted.title'),
         ]);
+    }
+
+    private function change(User $user, Company $record, string $change): void
+    {
+        match ($change) {
+            'restore' => resolve(RestoreCompany::class)->execute($user, $record),
+            'force-delete' => resolve(ForceDeleteCompany::class)->execute($user, $record),
+            default => resolve(DeleteCompany::class)->execute($user, $record),
+        };
     }
 }

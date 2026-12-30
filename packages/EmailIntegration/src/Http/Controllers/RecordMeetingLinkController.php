@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
 use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Models\User;
 use App\Services\Records\RecordTable;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -26,25 +27,25 @@ final readonly class RecordMeetingLinkController
         private RecordMeetingsQuery $meetings,
     ) {}
 
-    public function store(Request $request, #[RouteParameter('company')] string $company, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user, LinkMeetingToRecordAction $link): JsonResponse
+    public function store(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user, LinkMeetingToRecordAction $link): JsonResponse
     {
-        $link->execute($user, $this->meeting($user, $company, $meeting), $this->record($request));
+        $link->execute($user, $this->meeting($records, $user, $record, $meeting), $this->record($request));
 
         return response()->json(['status' => 'success', 'title' => __('filament/relation-managers/meetings.notifications.linked.title')]);
     }
 
-    public function destroy(Request $request, #[RouteParameter('company')] string $company, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user, UnlinkMeetingFromRecordAction $unlink): JsonResponse
+    public function destroy(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user, UnlinkMeetingFromRecordAction $unlink): JsonResponse
     {
-        $unlink->execute($user, $this->meeting($user, $company, $meeting), $this->record($request));
+        $unlink->execute($user, $this->meeting($records, $user, $record, $meeting), $this->record($request));
 
         return response()->json(['status' => 'success', 'title' => __('filament/relation-managers/meetings.notifications.unlinked.title')]);
     }
 
-    private function meeting(User $user, string $company, string $id): Meeting
+    private function meeting(RecordPage $records, User $user, string $record, string $id): Meeting
     {
         Gate::authorize('viewAny', Meeting::class);
 
-        return $this->meetings->for($user, $this->table->company($company))->findOrFail($id);
+        return $this->meetings->for($user, $this->table->record($records, $record))->findOrFail($id);
     }
 
     private function record(Request $request): Model

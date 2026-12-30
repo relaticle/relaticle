@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
+use App\Enums\RecordPage;
 use App\Models\User;
 use App\Support\IconPath;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -26,9 +27,9 @@ final readonly class EmailSharingController
         private EmailSharingService $sharing,
     ) {}
 
-    public function edit(#[RouteParameter('company')] ?string $company, #[RouteParameter('email')] string $email, #[CurrentUser] User $user): JsonResponse
+    public function edit(#[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user): JsonResponse
     {
-        $found = $this->email($user, $company, $email);
+        $found = $this->email($user, $records, $record, $email);
         $teammates = $this->sharing->teammates($user);
 
         return response()->json([
@@ -44,9 +45,9 @@ final readonly class EmailSharingController
         ]);
     }
 
-    public function update(Request $request, #[RouteParameter('company')] ?string $company, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, UpdateEmailSharingAction $share): JsonResponse
+    public function update(Request $request, #[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, UpdateEmailSharingAction $share): JsonResponse
     {
-        $found = $this->email($user, $company, $email);
+        $found = $this->email($user, $records, $record, $email);
 
         /** @var array{tier: string, shares?: list<array{tier: string, shared_with: list<string>}>} $values */
         $values = $request->validate([
@@ -65,9 +66,9 @@ final readonly class EmailSharingController
         return response()->json(['status' => 'success', 'title' => __('filament/pages/record-emails.notifications.sharing_saved.title')]);
     }
 
-    private function email(User $user, ?string $company, string $id): Email
+    private function email(User $user, ?RecordPage $records, ?string $record, string $id): Email
     {
-        $email = $this->emails->find($user, $company, $id);
+        $email = $this->emails->find($user, $records, $record, $id);
         Gate::authorize('share', $email);
 
         return $email;

@@ -18,7 +18,7 @@ export type Frame = {
     navigation: { label: string | null; items: { label: string; icon: string; url: string; isActive: boolean }[] }[];
     tabs: { name: string; label: string; icon: string; url: string; isActive: boolean }[];
     url: string;
-    companiesUrl: string;
+    reactUrls: string[];
     canInvite: boolean;
     hasEmail: boolean;
     billing: { label: string; action: string; isUrgent: boolean; url: string | null; modal: string | null } | null;
@@ -54,10 +54,9 @@ const pathOf = (url: string) => new URL(url, window.location.href).pathname;
 
 export const isCurrent = (url: string | null) => url !== null && pathOf(url) === window.location.pathname;
 
-// Companies are React pages, except their import. Every other page still loads its own document.
-export const isReactPage = (url: string, companiesUrl: string) => {
+// A list React draws and the pages below it are React pages, except its import. Every other page still loads its own document.
+export const isReactPage = (url: string, reactUrls: string[]) => {
     const path = pathOf(url);
-    const companies = pathOf(companiesUrl);
 
-    return path === companies || (path.startsWith(`${companies}/`) && path !== `${companies}/import`);
+    return reactUrls.map(pathOf).some((list) => path === list || (path.startsWith(`${list}/`) && path !== `${list}/import`));
 };

@@ -12,15 +12,15 @@ import { useWindowEvent } from '../../lib/window-event';
 import { ButtonLink } from '../ButtonLink';
 import { LoadingList, SearchBox, useListing } from '../record/listing';
 import { LoadFailed, Message } from '../record/Message';
-import type { CompanyPage, RecordTab } from '../record/types';
+import type { RecordPage, RecordTab } from '../record/types';
 import { EmailItem } from './EmailItem';
 import { Reader } from './Reader';
 import { RequestDialog } from './RequestDialog';
 import type { AccessForm, EmailRows } from './types';
 
-export function Emails({ company, tab }: { company: CompanyPage['company']; tab: RecordTab }) {
+export function Emails({ record, tab }: { record: RecordPage['record']; tab: RecordTab }) {
     const t = useStrings();
-    const url = `${company.url}/emails`;
+    const url = `${record.url}/emails`;
     const { asked, change, rows, status, read } = useListing<EmailRows>(url, 'emailsRelationManagerPage');
     const [opened, setOpened] = useState<string | null>(null);
     const [asking, setAsking] = useState<{ email: string; form: AccessForm } | null>(null);
@@ -29,7 +29,7 @@ export function Emails({ company, tab }: { company: CompanyPage['company']; tab:
 
     useWindowEvent(REQUESTS_CHANGED, read);
 
-    // A sent email opens here when it belongs to this company.
+    // A sent email opens here when it belongs to this record.
     useWindowEvent<{ emailId?: string }>(EMAIL_SENT, ({ emailId }) => {
         change({ search: '', page: 1 });
         setSent((count) => count + 1);

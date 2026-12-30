@@ -7,22 +7,22 @@ import { tellFailure } from '../../lib/toast';
 import { Dialog } from '../Dialog';
 import { Picker } from '../form/Picker';
 import type { FormOption } from '../form/types';
-import type { CompanyPage } from './types';
+import type { RecordPage } from './types';
 
 const TYPING_DELAY = 250;
 
 type Props = {
-    company: CompanyPage['company'];
+    record: RecordPage['record'];
     types: (FormEntity | 'opportunity')[];
     title: string;
     submit: string;
-    // Offers any record once, instead of one record after another of those the company lacks.
+    // Offers any record once, instead of one record after another of those the open record lacks.
     isAnyRecord?: boolean;
     onAttach: (id: string) => Promise<void>;
     onClose: () => void;
 };
 
-export function AttachDialog({ company, types, title, submit, isAnyRecord = false, onAttach, onClose }: Props) {
+export function AttachDialog({ record, types, title, submit, isAnyRecord = false, onAttach, onClose }: Props) {
     const t = useStrings();
     const id = useId();
     const [found, setFound] = useState<FormOption[]>([]);
@@ -41,11 +41,11 @@ export function AttachDialog({ company, types, title, submit, isAnyRecord = fals
             const query = new URLSearchParams([
                 ...types.map((type) => ['types[]', type]),
                 ['search', text],
-                ['unlinked', isAnyRecord ? '' : company.id],
+                ['unlinked', isAnyRecord ? '' : record.id],
             ]);
 
             try {
-                setFound(await request<FormOption[]>(`${company.url.slice(0, company.url.lastIndexOf('/'))}/options?${query}`, { signal: load.signal }));
+                setFound(await request<FormOption[]>(`${record.url.slice(0, record.url.lastIndexOf('/'))}/options?${query}`, { signal: load.signal }));
                 setState('no_results');
             } catch {
                 if (!load.signal.aborted) {
@@ -57,9 +57,9 @@ export function AttachDialog({ company, types, title, submit, isAnyRecord = fals
     };
 
     const attach = async (startsAnother: boolean) => {
-        const [record] = chosen;
+        const [picked] = chosen;
 
-        if (!record) {
+        if (!picked) {
             document.getElementById(id)?.focus();
 
             return;
@@ -68,7 +68,7 @@ export function AttachDialog({ company, types, title, submit, isAnyRecord = fals
         setIsBusy(true);
 
         try {
-            await onAttach(record.id);
+            await onAttach(picked.id);
             setChosen([]);
             setFound([]);
 

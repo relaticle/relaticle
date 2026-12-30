@@ -10,7 +10,7 @@ use App\Data\OpenedTable;
 use App\Data\RecordTableRows;
 use App\Data\TableColumn;
 use App\Data\TableStateData;
-use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Enums\SavedViewType;
 use App\Models\Company;
 use App\Models\SavedView;
@@ -28,6 +28,7 @@ use App\Services\FilterBar\SortList;
 use App\Support\CanonicalRecordUrl;
 use App\Support\ColumnWidth;
 use App\Support\CurrentWorkspace;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
@@ -56,44 +57,65 @@ final readonly class RecordTable
         return $workspace;
     }
 
-    public function company(string $id): Company
+    public function record(RecordPage $records, string $id): Company
     {
-        return Company::withTrashed()->whereBelongsTo($this->workspace())->findOrFail($id);
+        return $this->inWorkspace($records)->findOrFail($id);
     }
 
-    public function companyWithValues(string $id): Company
+    public function recordWithValues(RecordPage $records, string $id): Company
     {
-        return $this->company($id)->load(['accountOwner', 'media', 'domainValue', 'customAttributeValues.customAttribute.options']);
+        return $this->record($records, $id)->load($records->relations());
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $ids
+     * @return Collection<int, Company>
+     */
+    public function records(RecordPage $records, array $ids): Collection
+    {
+        return $this->inWorkspace($records)->findMany($ids);
+    }
+
+    /**
+     * @return Builder<Company>
+     */
+    private function inWorkspace(RecordPage $records): Builder
+    {
+        $query = match ($records) {
+            RecordPage::Companies => Company::withTrashed(),
+        };
+
+        return $query->whereBelongsTo($this->workspace());
     }
 
     /**
      * @param  array<array-key, mixed>  $query
      */
-    public function open(User $user, Workspace $workspace, array $query, bool $isBareArrival): OpenedTable
+    public function open(RecordPage $records, User $user, Workspace $workspace, array $query, bool $isBareArrival): OpenedTable
     {
-        $views = $this->views($user, $workspace);
-        $preference = $this->preferences->get($user, $workspace, CrmEntity::Company);
+        $views = $this->views($records, $user, $workspace);
+        $preference = $this->preferences->get($user, $workspace, $records->entity());
         $stored = $preference instanceof TablePreference && $preference->state->columns !== [] ? $preference : null;
-        $order = $this->order($views, $preference);
+        $order = $this->order($records, $views, $preference);
         $first = $views->find($order[0]);
         $opensFirst = $first instanceof SavedView && ($isBareArrival || ! $stored instanceof TablePreference);
         $view = $opensFirst ? $first : $views->find($stored?->active_view_id);
 
         $isUntouched = $stored instanceof TablePreference && $stored->state->withoutWidths()->hash() === $stored->applied_view_hash;
         $state = $view instanceof SavedView && ($opensFirst || $isUntouched) ? $this->viewState($view, $preference) : $stored->state ?? new TableStateData;
-        $state = $this->normalized($user, $workspace, $this->withQuery($state, $query));
+        $state = $this->normalized($records, $user, $workspace, $this->withQuery($state, $query));
 
         if ($opensFirst && $stored instanceof TablePreference && (! $isUntouched || $stored->active_view_id !== $first->getKey())) {
-            $this->save->execute($user, $workspace, CrmEntity::Company, $state, $first, $state->withoutWidths()->hash());
+            $this->save->execute($user, $workspace, $records->entity(), $state, $first, $state->withoutWidths()->hash());
         }
 
-        $columns = $this->columns->for($workspace);
+        $columns = $this->columns->for($records, $workspace);
         $items = array_map(static fn (array $item): array => ['column' => $columns[$item['name'] ?? RecordColumns::TITLE], 'shown' => $item['isToggled'] ?? true], $state->columns);
 
         return new OpenedTable($state, $items, $view, $views, $order);
     }
 
-    public function rows(User $user, Workspace $workspace, OpenedTable $opened, int $page = 1): RecordTableRows
+    public function rows(RecordPage $records, User $user, Workspace $workspace, OpenedTable $opened, int $page = 1): RecordTableRows
     {
         $state = $opened->state;
         $zone = $user->effectiveTimezone();
@@ -102,7 +124,7 @@ final readonly class RecordTable
         $sorts = array_intersect_key(SortList::parse($state->sort), $sortable);
 
         return new RecordTableRows(
-            conditions: (new FilterRuleCompiler)->compile($state->filters['conditions']['rules'], $this->catalog($user, $workspace, []), $user, $zone),
+            conditions: (new FilterRuleCompiler)->compile($state->filters['conditions']['rules'], $this->catalog($records, $user, $workspace, []), $user, $zone),
             zone: ViewerZone::strict($zone),
             deleted: FilterRules::deletedMode($state->filters['trashed']['value']),
             sorts: array_map(static fn (string $name, string $direction): array => ['column' => $sortable[$name], 'direction' => $direction], array_keys($sorts), $sorts),
@@ -112,48 +134,48 @@ final readonly class RecordTable
         );
     }
 
-    public function openView(User $user, Workspace $workspace, string $viewId): bool
+    public function openView(RecordPage $records, User $user, Workspace $workspace, string $viewId): bool
     {
-        $preference = $this->preferences->get($user, $workspace, CrmEntity::Company);
+        $preference = $this->preferences->get($user, $workspace, $records->entity());
 
         if ($viewId === SavedView::BUILT_IN_LIST_LINK) {
-            $this->openOwnTable($user, $workspace, $preference);
+            $this->openOwnTable($records, $user, $workspace, $preference);
 
             return true;
         }
 
-        $view = $this->views($user, $workspace)->find($viewId);
+        $view = $this->views($records, $user, $workspace)->find($viewId);
 
         if (! $view instanceof SavedView) {
             return false;
         }
 
-        $state = $this->normalized($user, $workspace, $this->viewState($view, $preference));
-        $this->save->execute($user, $workspace, CrmEntity::Company, $state, $view, $state->withoutWidths()->hash());
+        $state = $this->normalized($records, $user, $workspace, $this->viewState($view, $preference));
+        $this->save->execute($user, $workspace, $records->entity(), $state, $view, $state->withoutWidths()->hash());
 
         return true;
     }
 
-    public function save(User $user, Workspace $workspace, TableStateData $state, ?string $viewId): bool
+    public function save(RecordPage $records, User $user, Workspace $workspace, TableStateData $state, ?string $viewId): bool
     {
-        $view = $viewId === null ? null : $this->views($user, $workspace)->find($viewId);
-        $appliedHash = $view instanceof SavedView ? $this->normalized($user, $workspace, $view->tableState())->withoutWidths()->hash() : null;
+        $view = $viewId === null ? null : $this->views($records, $user, $workspace)->find($viewId);
+        $appliedHash = $view instanceof SavedView ? $this->normalized($records, $user, $workspace, $view->tableState())->withoutWidths()->hash() : null;
 
-        $open = $this->save->execute($user, $workspace, CrmEntity::Company, $this->normalized($user, $workspace, $state), $view, $appliedHash);
+        $open = $this->save->execute($user, $workspace, $records->entity(), $this->normalized($records, $user, $workspace, $state), $view, $appliedHash);
 
         return $viewId === null || $open instanceof SavedView;
     }
 
-    public function createView(User $user, Workspace $workspace, string $name, TableStateData $state, ?string $viewId): SavedView
+    public function createView(RecordPage $records, User $user, Workspace $workspace, string $name, TableStateData $state, ?string $viewId): SavedView
     {
-        $state = $this->normalized($user, $workspace, $state);
-        $view = $this->create->execute($user, $workspace, CrmEntity::Company, $name, $state);
+        $state = $this->normalized($records, $user, $workspace, $state);
+        $view = $this->create->execute($user, $workspace, $records->entity(), $name, $state);
 
         if ($viewId === null) {
-            $this->save->execute($user, $workspace, CrmEntity::Company, $state);
+            $this->save->execute($user, $workspace, $records->entity(), $state);
         }
 
-        $this->save->execute($user, $workspace, CrmEntity::Company, $state, $view, $state->withoutWidths()->hash());
+        $this->save->execute($user, $workspace, $records->entity(), $state, $view, $state->withoutWidths()->hash());
 
         return $view;
     }
@@ -161,9 +183,9 @@ final readonly class RecordTable
     /**
      * @return Collection<int, SavedView>
      */
-    public function views(User $user, Workspace $workspace): Collection
+    public function views(RecordPage $records, User $user, Workspace $workspace): Collection
     {
-        return $this->savedViews->get($user, $workspace, CrmEntity::Company)
+        return $this->savedViews->get($user, $workspace, $records->entity())
             ->filter(static fn (SavedView $view): bool => $view->type === SavedViewType::Table)
             ->values();
     }
@@ -172,10 +194,10 @@ final readonly class RecordTable
      * @param  array<string, string>  $labels
      * @return array<string, FilterField>
      */
-    public function catalog(User $user, Workspace $workspace, array $labels): array
+    public function catalog(RecordPage $records, User $user, Workspace $workspace, array $labels): array
     {
-        return FilterFieldCatalog::for(CrmEntity::Company, $user, [
-            ...array_map(static fn (TableColumn $column): string => $column->label, $this->columns->for($workspace)),
+        return FilterFieldCatalog::for($records->entity(), $user, [
+            ...array_map(static fn (TableColumn $column): string => $column->label, $this->columns->for($records, $workspace)),
             ...$labels,
         ]);
     }
@@ -198,14 +220,14 @@ final readonly class RecordTable
         ]);
     }
 
-    public function redirect(User $user, Workspace $workspace, int $page = 1): RedirectResponse
+    public function redirect(RecordPage $records, User $user, Workspace $workspace, int $page = 1): RedirectResponse
     {
-        $state = $this->open($user, $workspace, [], isBareArrival: false)->state;
+        $state = $this->open($records, $user, $workspace, [], isBareArrival: false)->state;
 
-        return redirect()->to($this->urls->listPageUrl(CrmEntity::Company, $workspace, $this->query($state, $page)));
+        return redirect()->to($this->urls->listPageUrl($records->entity(), $workspace, $this->query($state, $page)));
     }
 
-    private function openOwnTable(User $user, Workspace $workspace, ?TablePreference $preference): void
+    private function openOwnTable(RecordPage $records, User $user, Workspace $workspace, ?TablePreference $preference): void
     {
         if ($preference instanceof TablePreference && $preference->active_view_id === null && $preference->state->columns !== []) {
             return;
@@ -213,7 +235,7 @@ final readonly class RecordTable
 
         $state = $preference->own_state ?? new TableStateData;
         $state->widths = $preference->state->widths ?? [];
-        $this->save->execute($user, $workspace, CrmEntity::Company, $this->normalized($user, $workspace, $state));
+        $this->save->execute($user, $workspace, $records->entity(), $this->normalized($records, $user, $workspace, $state));
     }
 
     private function viewState(SavedView $view, ?TablePreference $preference): TableStateData
@@ -228,10 +250,10 @@ final readonly class RecordTable
      * @param  Collection<int, SavedView>  $views
      * @return list<string>
      */
-    private function order(Collection $views, ?TablePreference $preference): array
+    private function order(RecordPage $records, Collection $views, ?TablePreference $preference): array
     {
         $natural = [
-            ...CrmEntity::Company->builtInViews(),
+            ...$records->entity()->builtInViews(),
             ...$views->sortBy([['created_at', 'asc'], ['id', 'asc']])->map(static fn (SavedView $view): string => (string) $view->getKey())->values()->all(),
         ];
 
@@ -257,11 +279,11 @@ final readonly class RecordTable
         return $state;
     }
 
-    private function normalized(User $user, Workspace $workspace, TableStateData $state): TableStateData
+    private function normalized(RecordPage $records, User $user, Workspace $workspace, TableStateData $state): TableStateData
     {
-        $columns = $this->columns->for($workspace);
+        $columns = $this->columns->for($records, $workspace);
         $labels = $this->labels($state->labels, $columns);
-        $filters = FilterRules::fromLegacy($state->filters, $catalog = $this->catalog($user, $workspace, $labels));
+        $filters = FilterRules::fromLegacy($state->filters, $catalog = $this->catalog($records, $user, $workspace, $labels));
         $arranged = $this->arranged($state, $columns);
 
         return new TableStateData(

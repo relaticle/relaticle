@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\OpenedTable;
-use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Features\EmailIntegration;
 use App\Filament\Pages\Records;
 use App\Filament\Pages\Workspace\CustomAttributes;
@@ -38,127 +38,129 @@ use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
 
 final readonly class RecordPageController
 {
-    public const string OPENED = 'companies.opened';
+    public const string OPENED = 'records.opened';
 
     public function __construct(
         private RecordTable $table,
         private RecordTableProps $props,
         private RecordCells $cells,
-        private RecordTableQuery $companies,
-        private RecordPageProps $record,
+        private RecordTableQuery $query,
+        private RecordPageProps $page,
         private RecordPageDetails $details,
         private RecordForm $form,
         private CanonicalRecordUrl $urls,
     ) {}
 
-    public function index(Request $request, #[CurrentUser] User $user): Response|RedirectResponse
+    public function index(Request $request, #[RouteParameter('records')] RecordPage $records, #[CurrentUser] User $user): Response|RedirectResponse
     {
         $workspace = $this->table->workspace();
-        abort_unless($user->can('viewAny', Company::class), 403);
+        abort_unless($user->can('viewAny', $records->entity()->model()), 403);
 
         if ($request->query->has('view')) {
-            return $this->openView($request, $user, $workspace);
+            return $this->openView($records, $request, $user, $workspace);
         }
 
         $isBareArrival = $request->query->count() === 0 && ! $request->hasHeader(Header::PARTIAL_COMPONENT) && ! $request->session()->has(self::OPENED);
-        $opened = $this->table->open($user, $workspace, $request->query->all(), $isBareArrival);
+        $opened = $this->table->open($records, $user, $workspace, $request->query->all(), $isBareArrival);
 
-        return Inertia::render('Companies/Index', [
-            'table' => fn (): array => $this->props->table($user, $workspace, $opened),
-            'fields' => fn (): array => $this->props->fields($user, $workspace, $opened),
-            'views' => fn (): array => $this->props->views($opened, $user->effectiveTimezone()),
-            'rows' => Inertia::defer(fn (): array => $this->rows($user, $workspace, $opened, max(1, $request->integer('page', 1)))),
+        return Inertia::render('Records/Index', [
+            'entity' => $records->entity(),
+            'shape' => $records->shape(),
+            'table' => fn (): array => $this->props->table($records, $user, $workspace, $opened),
+            'fields' => fn (): array => $this->props->fields($records, $user, $workspace, $opened),
+            'views' => fn (): array => $this->props->views($records, $opened, $user->effectiveTimezone()),
+            'rows' => Inertia::defer(fn (): array => $this->rows($records, $user, $workspace, $opened, max(1, $request->integer('page', 1)))),
             'limits' => $this->props->limits(...),
             'periodUnits' => $this->props->periodUnits(...),
-            'icon' => CrmEntity::Company->iconPath(),
+            'icon' => $records->entity()->iconPath(),
             'viewerId' => $user->getKey(),
             'can' => fn (): array => [
-                'create' => $user->can('create', Company::class),
+                'create' => $user->can('create', $records->entity()->model()),
                 'import' => ImportCompanies::canAccess(),
-                'export' => $user->can('exportAny', Company::class),
+                'export' => $user->can('exportAny', $records->entity()->model()),
                 'manageAttributes' => CustomAttributesPlugin::get()->isAuthorized(),
             ],
-            'bulk' => fn (): array => $this->props->bulkActions($user, $workspace),
+            'bulk' => fn (): array => $this->props->bulkActions($records, $user, $workspace),
             'attributeTypes' => fn (): array => $this->props->attributeTypes($user, $workspace),
             'attributeTargets' => Entities::getLookupOptions(...),
             'urls' => [
-                'list' => $this->urls->listPageUrl(CrmEntity::Company, $workspace),
+                'list' => $this->urls->listPageUrl($records->entity(), $workspace),
                 'import' => ImportCompanies::getUrl(),
-                'editAttribute' => CustomAttributes::getUrl(['currentEntityType' => CrmEntity::Company->value, 'action' => 'editField', 'actionComponent' => 'fields']),
+                'editAttribute' => CustomAttributes::getUrl(['currentEntityType' => $records->entity()->value, 'action' => 'editField', 'actionComponent' => 'fields']),
                 'back' => Records::getUrl(),
                 'sortHelp' => DocUrl::helpPage('getting-started', 'find-anything-with-search-and-filters').'#sort-and-group-a-list',
             ],
             'strings' => fn (): array => [
                 ...Words::of('filament/panel.tables'),
                 'phone' => Words::of('filament/panel.phone'),
-                'company' => Words::of('filament/resources/company'),
+                'resource' => Words::of($records->words()),
                 'export' => Words::of('filament-actions::export.modal'),
                 'autofill' => Words::of('enrichment::enrichment.autofill'),
                 'confidence' => Words::of('custom-attributes::custom-attributes.confidence'),
                 'history' => Words::of('custom-attributes::custom-attributes.history'),
                 'value_menu' => Words::of('custom-attributes::custom-attributes.value_menu'),
                 'no_columns' => Words::of('filament-actions::export.notifications.no_columns'),
-                'ui' => $this->props->interfaceStrings(),
+                'ui' => $this->props->interfaceStrings($records),
                 'form' => $this->form->interfaceStrings(),
             ],
         ]);
     }
 
-    public function show(#[RouteParameter('record')] string $record, #[CurrentUser] User $user): Response
+    public function show(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[CurrentUser] User $user): Response
     {
         $workspace = $this->table->workspace();
-        $company = $this->table->companyWithValues($record);
-        Gate::authorize('view', $company);
-        $this->record->arrive($company);
+        $found = $this->table->recordWithValues($records, $record);
+        Gate::authorize('view', $found);
+        $this->page->arrive($found);
         $hasEmail = Feature::active(EmailIntegration::class);
         $zone = $user->effectiveTimezone();
 
-        return Inertia::render('Companies/Show', [
-            'company' => fn (): array => $this->record->company($company, $workspace),
-            'can' => fn (): array => $this->record->can($user, $workspace, $company),
-            'compose' => fn (): ?array => $this->record->compose($user, $workspace, $company),
-            'emailStart' => fn (): ?array => $hasEmail ? $this->record->emailStart($company) : null,
-            'favorite' => fn (): array => $this->record->favorite($user, $company),
-            'details' => fn (): array => $this->details->all($company, $workspace, $zone),
-            'highlights' => fn (): array => $this->details->highlights($company, $user, $zone),
-            'recordInfo' => fn (): array => $this->details->recordInfo($company, $zone),
-            'nextTask' => fn (): ?array => $this->record->nextTask($company, $zone),
-            'tabs' => fn (): array => $this->record->tabs($user, $workspace, $company),
-            'lateBadges' => Inertia::defer(fn (): array => $this->record->lateBadges($user, $company), 'badges'),
-            'activity' => Inertia::defer(fn (): array => $this->record->latestActivity($company), 'activity'),
-            'related' => Inertia::defer(fn (): array => $this->record->related($user, $company, $zone), 'related'),
-            'communication' => Inertia::optional(fn (): array => $this->details->communicationIntelligence($company, $user, $zone)),
+        return Inertia::render('Records/Show', [
+            'record' => fn (): array => $this->page->record($records, $found, $workspace),
+            'can' => fn (): array => $this->page->can($user, $workspace, $found),
+            'compose' => fn (): ?array => $this->page->compose($user, $workspace, $found),
+            'emailStart' => fn (): ?array => $hasEmail ? $this->page->emailStart($found) : null,
+            'favorite' => fn (): array => $this->page->favorite($user, $found),
+            'details' => fn (): array => $this->details->all($records, $found, $workspace, $zone),
+            'highlights' => fn (): array => $this->details->highlights($records, $found, $user, $zone),
+            'recordInfo' => fn (): array => $this->details->recordInfo($found, $zone),
+            'nextTask' => fn (): ?array => $this->page->nextTask($found, $zone),
+            'tabs' => fn (): array => $this->page->tabs($records, $user, $workspace, $found),
+            'lateBadges' => Inertia::defer(fn (): array => $this->page->lateBadges($records, $user, $found), 'badges'),
+            'activity' => Inertia::defer(fn (): array => $this->page->latestActivity($found), 'activity'),
+            'related' => Inertia::defer(fn (): array => $this->page->related($records, $user, $found, $zone), 'related'),
+            'communication' => Inertia::optional(fn (): array => $this->details->communicationIntelligence($found, $user, $zone)),
             'hasEmail' => $hasEmail,
             'assistant' => config()->string('chat.assistant_name'),
-            'icon' => CrmEntity::Company->iconPath(),
-            'urls' => ['list' => $this->urls->listPageUrl(CrmEntity::Company, $workspace)],
-            'strings' => $this->record->words(...),
+            'icon' => $records->entity()->iconPath(),
+            'urls' => ['list' => $this->urls->listPageUrl($records->entity(), $workspace)],
+            'strings' => fn (): array => $this->page->words($records),
         ]);
     }
 
-    private function openView(Request $request, User $user, Workspace $workspace): RedirectResponse
+    private function openView(RecordPage $records, Request $request, User $user, Workspace $workspace): RedirectResponse
     {
-        if (! $this->table->openView($user, $workspace, $request->string('view')->toString())) {
+        if (! $this->table->openView($records, $user, $workspace, $request->string('view')->toString())) {
             Inertia::flash('toast', ['status' => 'warning', 'title' => __('filament/panel.tables.views.unavailable')]);
         }
 
         $request->session()->flash(self::OPENED, true);
 
-        return $this->table->redirect($user, $workspace);
+        return $this->table->redirect($records, $user, $workspace);
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function rows(User $user, Workspace $workspace, OpenedTable $opened, int $page): array
+    private function rows(RecordPage $records, User $user, Workspace $workspace, OpenedTable $opened, int $page): array
     {
         $shown = array_values($opened->shownColumns());
-        $companies = $this->companies->paginate($user, $workspace, $this->table->rows($user, $workspace, $opened, $page));
+        $found = $this->query->paginate($records, $user, $workspace, $this->table->rows($records, $user, $workspace, $opened, $page));
 
         return [
-            'data' => $this->cells->rows(CrmEntity::Company, $workspace, $companies->getCollection()->whereInstanceOf(Company::class), $shown, $user->effectiveTimezone()),
+            'data' => $this->cells->rows($records->entity(), $workspace, $found->getCollection()->whereInstanceOf(Company::class), $shown, $user->effectiveTimezone()),
             'palettes' => (object) $this->cells->palettes($shown),
-            ...PageLinks::of($companies),
+            ...PageLinks::of($found),
         ];
     }
 }

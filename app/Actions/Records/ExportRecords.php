@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Company;
+namespace App\Actions\Records;
 
 use AnourValar\EloquentSerialize\Facades\EloquentSerializeFacade;
 use App\Data\RecordTableRows;
-use App\Filament\Exports\CompanyExporter;
-use App\Models\Company;
+use App\Enums\RecordPage;
 use App\Models\Export;
 use App\Models\User;
 use App\Models\Workspace;
@@ -16,30 +15,30 @@ use Filament\Actions\Exports\ExportDispatcher;
 use Filament\Actions\Exports\Jobs\PrepareCsvExport;
 use Illuminate\Support\Facades\DB;
 
-final readonly class ExportCompanies
+final readonly class ExportRecords
 {
     private const int CHUNK_SIZE = 100;
 
-    public function __construct(private RecordTableQuery $companies, private ExportDispatcher $dispatcher) {}
+    public function __construct(private RecordTableQuery $query, private ExportDispatcher $dispatcher) {}
 
     /**
      * @param  array<string, string>  $columnMap
      * @param  list<string>  $only
      */
-    public function execute(User $user, Workspace $workspace, RecordTableRows $rows, array $columnMap, array $only = []): Export
+    public function execute(RecordPage $records, User $user, Workspace $workspace, RecordTableRows $rows, array $columnMap, array $only = []): Export
     {
-        abort_unless($user->can('exportAny', Company::class), 403);
+        abort_unless($user->can('exportAny', $records->entity()->model()), 403);
 
-        $companies = $this->companies->for($user, $workspace, $rows)->with(['customAttributeValues.customAttribute.options']);
+        $matching = $this->query->for($records, $user, $workspace, $rows)->with(['customAttributeValues.customAttribute.options']);
 
         if ($only !== []) {
-            $companies->whereKey($only);
+            $matching->whereKey($only);
         }
 
         $export = new Export;
         $export->user()->associate($user);
-        $export->exporter = CompanyExporter::class;
-        $export->total_rows = $companies->toBase()->getCountForPagination();
+        $export->exporter = $records->exporter();
+        $export->total_rows = $matching->toBase()->getCountForPagination();
 
         $exporter = $export->getExporter($columnMap, options: []);
         $export->file_disk = $exporter->getFileDiskName();
@@ -55,7 +54,7 @@ final readonly class ExportCompanies
 
         $this->dispatcher->dispatch(
             export: $export,
-            serializedQuery: EloquentSerializeFacade::serialize($companies),
+            serializedQuery: EloquentSerializeFacade::serialize($matching),
             columnMap: $columnMap,
             options: [],
             formats: $exporter->getFormats(),

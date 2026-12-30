@@ -1,25 +1,25 @@
 import { router } from '@inertiajs/react';
-import { ask, changeCompanies } from '../../lib/ask';
+import { ask, changeRecords } from '../../lib/ask';
 import type { Translate } from '../../lib/strings';
-import type { CompanyPage } from './types';
+import type { RecordPage } from './types';
 
-export const askToDelete = ({ company, urls }: CompanyPage, t: Translate) =>
+export const askToDelete = ({ record, urls }: RecordPage, t: Translate) =>
     ask({
-        title: t('ui.delete_title', { label: company.name }),
+        title: t('ui.delete_title', { label: record.name }),
         submit: t('ui.delete'),
         tone: 'danger',
         run: async () => {
-            await changeCompanies(urls.list, 'delete', [company.id]);
+            await changeRecords(urls.list, 'delete', [record.id]);
             router.visit(urls.list);
         },
     });
 
-export const askToRestore = ({ company, urls }: CompanyPage, t: Translate) =>
+export const askToRestore = ({ record, urls }: RecordPage, t: Translate) =>
     ask({
-        title: t('ui.restore_title', { label: company.name }),
+        title: t('ui.restore_title', { label: record.name }),
         submit: t('ui.restore'),
         run: async () => {
-            await changeCompanies(urls.list, 'restore', [company.id]);
+            await changeRecords(urls.list, 'restore', [record.id]);
             router.reload();
         },
     });

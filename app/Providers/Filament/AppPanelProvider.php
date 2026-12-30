@@ -11,7 +11,7 @@ use App\Enums\OptionColor;
 use App\Enums\SupportFormType;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
-use App\Features\ReactCompanies;
+use App\Features\ReactPages;
 use App\Features\SupportMenu;
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\AccessTokens;
@@ -26,7 +26,6 @@ use App\Filament\Pages\EditWorkspace;
 use App\Filament\Pages\Workspace\ActivityLog;
 use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
-use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\OpportunityResource;
@@ -51,6 +50,7 @@ use App\Livewire\App\Profile\ScheduledDeletionInterstitial;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\BrandColors;
+use App\Support\CanonicalRecordUrl;
 use App\Support\Impersonation\Impersonator;
 use App\Support\SupportForms;
 use Exception;
@@ -400,9 +400,13 @@ final class AppPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): View|Factory|string => Feature::for(Filament::getTenant())->active(ReactCompanies::class)
-                    ? view('filament.app.react-pages', ['companiesPath' => parse_url(CompanyResource::getUrl(), PHP_URL_PATH)])
-                    : '',
+                static function (): View|Factory|string {
+                    $workspace = Filament::getTenant();
+
+                    return $workspace instanceof Workspace && Feature::for($workspace)->active(ReactPages::class)
+                        ? view('filament.app.react-pages', ['urls' => resolve(CanonicalRecordUrl::class)->reactListUrls($workspace)])
+                        : '';
+                },
             )
             // Filament loads the reveal script on demand, and the password field binds only then,
             // overwriting anything typed or autofilled before it arrived.
@@ -794,7 +798,7 @@ final class AppPanelProvider extends PanelProvider
             ->tenant(Workspace::class, slugAttribute: 'slug', ownershipRelationship: 'workspace')
             ->authenticatedTenantRoutes(function (Panel $panel): void {
                 require base_path('routes/frame.php');
-                require base_path('routes/companies.php');
+                require base_path('routes/records.php');
             })
             ->tenantRegistration(CreateWorkspace::class)
             ->tenantProfile(EditWorkspace::class)

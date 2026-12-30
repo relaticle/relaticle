@@ -140,7 +140,7 @@ function openCompaniesList(User $user, string $query = '', int $width = 1440, in
     test()->withVite();
 
     if (companiesUiIsReact()) {
-        config()->set('relaticle.features.react_companies', [$user->currentWorkspace->getKey()]);
+        config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
     }
 
     return visitAs($user, "/app/{$user->currentWorkspace->slug}/companies{$query}", $width, $height)
@@ -153,7 +153,7 @@ function openCompanyRecord(User $user, Company $company, string $query = '', int
     test()->withVite();
 
     if (companiesUiIsReact()) {
-        config()->set('relaticle.features.react_companies', [$user->currentWorkspace->getKey()]);
+        config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
     }
 
     return visitAs($user, "/app/{$user->currentWorkspace->slug}/companies/{$company->getKey()}{$query}", $width, $height)

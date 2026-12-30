@@ -16,7 +16,7 @@ import { FilterBar } from '../../components/table/FilterBar';
 import { NewAttribute } from '../../components/table/NewAttribute';
 import { usePanels, type Panels } from '../../components/table/open-panel';
 import type { Column } from '../../components/table/types';
-import { useCompaniesTable, type CompaniesTable } from '../../components/table/useCompaniesTable';
+import { useRecordTable, type RecordTable } from '../../components/table/useRecordTable';
 import { ViewSettings } from '../../components/table/ViewSettings';
 import { useSelection, type Selection } from '../../components/table/useSelection';
 import { BUILT_IN, ViewSwitcher } from '../../components/table/ViewSwitcher';
@@ -29,16 +29,16 @@ import { useStrings } from '../../lib/strings';
 export default function Index() {
     const t = useStrings();
     const isPhone = useIsPhone();
-    const table = useCompaniesTable();
+    const table = useRecordTable();
     const panels = usePanels();
     const [labelling, setLabelling] = useState<{ column: Column; returnTo: string } | null>(null);
     const { can, urls } = table.page;
-    const heading = t('company.navigation_label');
+    const heading = t('resource.navigation_label');
     const { rules, deleted } = table.state;
     const selection = useSelection(table.page.rows?.data.map((row) => row.id) ?? [], JSON.stringify([rules.map(({ field, condition, value }) => [field, condition, value]), deleted]));
     const view = table.page.views.entries.find((entry) => entry.key === (table.page.views.active ?? BUILT_IN));
     const isFiltered = rules.length > 0 || deleted !== null;
-    const create = () => openForm({ entity: 'company' });
+    const create = () => openForm({ entity: table.page.entity });
     const readAll = () => {
         table.read();
         tellRelatedChanged();
@@ -58,7 +58,7 @@ export default function Index() {
     const onLabel = (column: Column, returnTo: string) => setLabelling({ column, returnTo });
 
     return (
-        <div data-slot="companies" className="flex flex-col sm:h-full">
+        <div data-slot="records" className="flex flex-col sm:h-full">
             <Head title={heading} />
             {isPhone && selection.isSelecting ? (
                 <SelectingBar selection={selection} />
@@ -119,7 +119,7 @@ export default function Index() {
     );
 }
 
-function LabelDialog({ table, column, onClose }: { table: CompaniesTable; column: Column; onClose: () => void }) {
+function LabelDialog({ table, column, onClose }: { table: RecordTable; column: Column; onClose: () => void }) {
     const t = useStrings();
     const [label, setLabel] = useState(column.label);
 
@@ -138,10 +138,10 @@ function LabelDialog({ table, column, onClose }: { table: CompaniesTable; column
     );
 }
 
-function TransferMenu({ table, panels }: { table: CompaniesTable; panels: Panels }) {
+function TransferMenu({ table, panels }: { table: RecordTable; panels: Panels }) {
     const t = useStrings();
     const { can, urls } = table.page;
-    const label = t('company.pages.list.actions.import_export.label');
+    const label = t('resource.pages.list.actions.import_export.label');
     const close = () => panels.close('transfer');
 
     return (
@@ -154,13 +154,13 @@ function TransferMenu({ table, panels }: { table: CompaniesTable; panels: Panels
                 {can.import && (
                     <DropdownMenuItem onClick={() => window.location.assign(urls.import)}>
                         <Upload />
-                        {t('company.pages.list.actions.import.label')}
+                        {t('resource.pages.list.actions.import.label')}
                     </DropdownMenuItem>
                 )}
                 {can.export && (
                     <DropdownMenuItem onClick={() => openExport()}>
                         <Download />
-                        {t('company.pages.list.actions.export.label')}
+                        {t('resource.pages.list.actions.export.label')}
                     </DropdownMenuItem>
                 )}
             </DropdownMenuContent>

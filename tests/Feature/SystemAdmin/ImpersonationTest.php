@@ -102,7 +102,7 @@ it('shows the impersonation banner only while impersonating', function (): void 
 
 it('says on a React page who support is signed in as', function (): void {
     $workspace = $this->customer->currentWorkspace;
-    config()->set('relaticle.features.react_companies', [$workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $banner = fn (): mixed => $this->get(url()->getAppUrl("{$workspace->slug}/companies"))->assertOk()->inertiaProps('frame.impersonated');
 
     actingAs($this->customer, 'web');

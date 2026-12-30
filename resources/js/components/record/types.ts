@@ -64,8 +64,8 @@ export type ActivityEntry = {
 
 export type RecordTab = { key: string; name: string; label: string; icon: string; badge: string | null; table: RelatedTableInfo | null };
 
-export type CompanyPage = {
-    company: { id: string; name: string; kind: string; image: string | null; deleted: boolean; url: string; phoneLine: string | null };
+export type RecordPage = {
+    record: { id: string; entity: FormRequest['entity']; name: string; kind: string; image: string | null; shape: string; deleted: boolean; url: string; phoneLine: string | null };
     can: { update: boolean; delete: boolean; restore: boolean; createNote: boolean; createTask: boolean; linkMeetings: boolean; autofill: boolean };
     compose: { settingsUrl: string | null } | null;
     favorite: { isStarred: boolean; folder: string | null; folders: { id: string; name: string }[] };

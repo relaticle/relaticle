@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
+use App\Enums\RecordPage;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
@@ -17,9 +18,9 @@ use Relaticle\EmailIntegration\Services\EmailThreadSummaryService;
 
 final readonly class EmailSummaryController
 {
-    public function store(#[RouteParameter('company')] ?string $company, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, EmailFinder $emails, EmailThreadSummaryService $summaries): JsonResponse
+    public function store(#[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, EmailFinder $emails, EmailThreadSummaryService $summaries): JsonResponse
     {
-        $found = $emails->find($user, $company, $email);
+        $found = $emails->find($user, $records, $record, $email);
         Gate::authorize('viewBody', $found);
         $words = 'filament/pages/record-emails.actions.summarize_thread';
 

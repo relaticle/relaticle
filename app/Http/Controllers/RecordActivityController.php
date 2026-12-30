@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\RecordPage;
 use App\Services\Records\RecordActivity;
 use App\Services\Records\RecordTable;
 use Illuminate\Container\Attributes\RouteParameter;
@@ -15,11 +16,11 @@ final readonly class RecordActivityController
 {
     private const int LISTED = 20;
 
-    public function index(Request $request, #[RouteParameter('company')] string $company, RecordTable $table, RecordActivity $activity): JsonResponse
+    public function index(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, RecordTable $table, RecordActivity $activity): JsonResponse
     {
-        $record = $table->company($company);
-        Gate::authorize('view', $record);
+        $found = $table->record($records, $record);
+        Gate::authorize('view', $found);
 
-        return response()->json($activity->byWeek($record, max(self::LISTED, $request->integer('count'))));
+        return response()->json($activity->byWeek($found, max(self::LISTED, $request->integer('count'))));
     }
 }

@@ -19,23 +19,23 @@ import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { SheetBar } from '../SheetBar';
 import { askToDelete } from './changes';
-import type { CompanyPage } from './types';
+import type { RecordPage } from './types';
 
 const saving = { only: ['favorite', 'favorites'], preserveScroll: true, preserveState: true };
 
-export const useFavorite = ({ company, favorite }: Pick<CompanyPage, 'company' | 'favorite'>) => {
-    const url = `${company.url}/favorite`;
+export const useFavorite = ({ record, favorite }: Pick<RecordPage, 'record' | 'favorite'>) => {
+    const url = `${record.url}/favorite`;
     const place = (folder: string | null) => router.put(url, { folder }, saving);
     const remove = () => router.delete(url, saving);
 
     return { place, remove, toggle: () => (favorite.isStarred ? remove() : place(null)) };
 };
 
-export function RecordMenu({ page, trigger }: { page: CompanyPage; trigger: ReactElement }) {
+export function RecordMenu({ page, trigger }: { page: RecordPage; trigger: ReactElement }) {
     const t = useStrings();
     const isPhone = useIsPhone();
     const [isOpen, setIsOpen] = useState(false);
-    const { company, can } = page;
+    const { record, can } = page;
     const close = () => setIsOpen(false);
 
     return (
@@ -46,7 +46,7 @@ export function RecordMenu({ page, trigger }: { page: CompanyPage; trigger: Reac
                     <>
                         <DropdownMenuGroup>
                             {can.update && (
-                                <DropdownMenuItem onClick={() => openForm({ entity: 'company', record: company.id })}>
+                                <DropdownMenuItem onClick={() => openForm({ entity: record.entity, record: record.id })}>
                                     <SquarePen />
                                     {t('record.phone.edit')}
                                 </DropdownMenuItem>
@@ -59,18 +59,18 @@ export function RecordMenu({ page, trigger }: { page: CompanyPage; trigger: Reac
                         <DropdownMenuSeparator />
                     </>
                 )}
-                {!company.deleted && (
+                {!record.deleted && (
                     <>
                         <FavoriteItems page={page} onClose={close} />
                         <DropdownMenuSeparator />
                     </>
                 )}
                 <DropdownMenuGroup>
-                    <DropdownMenuItem onClick={() => copyText(company.url, t('record.notifications.url_copied'))}>
+                    <DropdownMenuItem onClick={() => copyText(record.url, t('record.notifications.url_copied'))}>
                         <Clipboard />
                         {t('record.actions.copy_page_url')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => copyText(company.id, t('record.notifications.id_copied'))}>
+                    <DropdownMenuItem onClick={() => copyText(record.id, t('record.notifications.id_copied'))}>
                         <Clipboard />
                         {t('record.actions.copy_record_id')}
                     </DropdownMenuItem>
@@ -89,7 +89,7 @@ export function RecordMenu({ page, trigger }: { page: CompanyPage; trigger: Reac
     );
 }
 
-function FavoriteItems({ page, onClose }: { page: CompanyPage; onClose: () => void }) {
+function FavoriteItems({ page, onClose }: { page: RecordPage; onClose: () => void }) {
     const t = useStrings();
     const { favorite } = page;
     const { place, remove } = useFavorite(page);
@@ -114,7 +114,7 @@ function FavoriteItems({ page, onClose }: { page: CompanyPage; onClose: () => vo
     );
 }
 
-type FolderMenuProps = { label: string; favorite: CompanyPage['favorite']; onPlace: (folder: string | null) => void; onClose: () => void };
+type FolderMenuProps = { label: string; favorite: RecordPage['favorite']; onPlace: (folder: string | null) => void; onClose: () => void };
 
 function FolderMenu({ label, favorite: { isStarred, folder: current, folders }, onPlace, onClose }: FolderMenuProps) {
     const t = useStrings();

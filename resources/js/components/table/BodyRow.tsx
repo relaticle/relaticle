@@ -27,6 +27,7 @@ type Props = {
     styles: Record<string, CSSProperties>;
     pinned: string[];
     icon: string;
+    shape: string;
     palettes: Palettes;
     linksUrl: string;
     position: number;
@@ -36,7 +37,7 @@ type Props = {
     onTick?: Selection['toggle'];
 };
 
-export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, icon, palettes, linksUrl, position, isPreviewed, onPreview, isTicked, onTick }: Props) {
+export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, icon, shape, palettes, linksUrl, position, isPreviewed, onPreview, isTicked, onTick }: Props) {
     const t = useStrings();
 
     return (
@@ -48,7 +49,7 @@ export const BodyRow = memo(function BodyRow({ row, columns, styles, pinned, ico
             )}
             {columns.map((column) => {
                 const { [column.name]: cell = {} } = row.cells;
-                const value = <CellValue cell={cell} column={column} icon={icon} palettes={palettes} linksUrl={`${linksUrl}/${row.id}/links/${column.attribute}`} onPreview={() => onPreview({ id: row.id, position })} />;
+                const value = <CellValue cell={cell} column={column} icon={icon} shape={shape} palettes={palettes} linksUrl={`${linksUrl}/${row.id}/links/${column.attribute}`} onPreview={() => onPreview({ id: row.id, position })} />;
                 const isSourced = cell.marks !== undefined && 'data-enriched' in cell.marks;
 
                 return (

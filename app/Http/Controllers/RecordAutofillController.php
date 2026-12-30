@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\RecordPage;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\Records\RecordTable;
@@ -19,30 +20,31 @@ final readonly class RecordAutofillController
         private AutofillRuns $runs,
     ) {}
 
-    public function show(#[RouteParameter('company')] string $company, #[CurrentUser] User $user): JsonResponse
+    public function show(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[CurrentUser] User $user): JsonResponse
     {
         $workspace = $this->table->workspace();
-        $record = $this->company($company, $user);
+        $found = $this->record($records, $record, $user);
 
         return response()->json([
-            ...$this->runs->recordCost($workspace, $record),
-            'items' => $this->runs->items($workspace, $record),
+            ...$this->runs->recordCost($workspace, $found),
+            'items' => $this->runs->items($workspace, $found),
         ]);
     }
 
-    public function store(#[RouteParameter('company')] string $company, #[CurrentUser] User $user): JsonResponse
+    public function store(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[CurrentUser] User $user): JsonResponse
     {
-        $record = $this->company($company, $user);
-        $attributes = $this->runs->attributes($this->table->workspace(), $record->getMorphClass());
+        $found = $this->record($records, $record, $user);
+        $attributes = $this->runs->attributes($this->table->workspace(), $found->getMorphClass());
 
-        return response()->json($this->runs->start($user, array_values($attributes->all()), [(string) $record->getKey()])['notices']);
+        return response()->json($this->runs->start($user, array_values($attributes->all()), [(string) $found->getKey()])['notices']);
     }
 
-    private function company(string $id, User $user): Company
+    private function record(RecordPage $records, string $id, User $user): Company
     {
-        $company = Company::query()->whereBelongsTo($this->table->workspace())->findOrFail($id);
-        abort_unless($user->can('update', $company), 403);
+        $record = $this->table->record($records, $id);
+        abort_if($record->trashed(), 404);
+        abort_unless($user->can('update', $record), 403);
 
-        return $company;
+        return $record;
     }
 }

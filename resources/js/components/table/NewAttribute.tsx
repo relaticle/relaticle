@@ -13,11 +13,11 @@ import { useWindowEvent } from '../../lib/window-event';
 import { Dialog, TextField } from '../Dialog';
 import { Choice, Required } from '../form/Choice';
 import { controlSize } from '../form/Picker';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 
 const DEFAULT_TYPE = 'text';
 
-export function NewAttribute({ table }: { table: CompaniesTable }) {
+export function NewAttribute({ table }: { table: RecordTable }) {
     const [asked, setAsked] = useState<{ type?: string } | null>(null);
 
     useWindowEvent<{ type?: string }>(ATTRIBUTE_REQUESTED, setAsked);
@@ -25,7 +25,7 @@ export function NewAttribute({ table }: { table: CompaniesTable }) {
     return asked && <NewAttributeDialog table={table} preset={asked.type ?? DEFAULT_TYPE} onClose={() => setAsked(null)} />;
 }
 
-function NewAttributeDialog({ table, preset, onClose }: { table: CompaniesTable; preset: string; onClose: () => void }) {
+function NewAttributeDialog({ table, preset, onClose }: { table: RecordTable; preset: string; onClose: () => void }) {
     const t = useStrings();
     const { attributeTypes, attributeTargets, limits, urls } = table.page;
     const [name, setName] = useState('');

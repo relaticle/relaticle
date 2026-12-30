@@ -24,8 +24,8 @@ export function AutofillDialog({ url, onStarted }: { url: string; onStarted: () 
     const quote = (attribute: string, ids?: string[], signal?: AbortSignal) => request<Quote>(`${url}/autofill/quote`, { method: 'POST', body: { attribute, ids }, signal });
 
     const look = async (asked: AutofillRequest): Promise<{ refusal?: Toast | null } & Omit<Open, 'asked'>> => {
-        if ('company' in asked) {
-            const { items, ...cost } = await request<RecordQuote>(`${url}/${asked.company}/autofill`);
+        if ('record' in asked) {
+            const { items, ...cost } = await request<RecordQuote>(`${url}/${asked.record}/autofill`);
 
             return { cost, items };
         }
@@ -86,8 +86,8 @@ export function AutofillDialog({ url, onStarted }: { url: string; onStarted: () 
         setBusy(true);
 
         try {
-            if ('company' in asked) {
-                (await request<Toast[]>(`${url}/${asked.company}/autofill`, { method: 'POST' })).forEach(showToast);
+            if ('record' in asked) {
+                (await request<Toast[]>(`${url}/${asked.record}/autofill`, { method: 'POST' })).forEach(showToast);
             } else {
                 await startAutofill(url, 'attribute' in asked ? asked.attribute : picked!, ids);
             }

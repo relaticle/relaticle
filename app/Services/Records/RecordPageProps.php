@@ -6,6 +6,7 @@ namespace App\Services\Records;
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\RecordPage;
 use App\Enums\RecordTab;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
@@ -54,11 +55,11 @@ final readonly class RecordPageProps
     ) {}
 
     /**
-     * Search offers the company again.
+     * Search offers the record again.
      */
-    public function arrive(Company $company): void
+    public function arrive(Company $record): void
     {
-        $this->recent->remember($company->workspace_id, $company->getMorphClass(), (string) $company->getKey());
+        $this->recent->remember($record->workspace_id, $record->getMorphClass(), (string) $record->getKey());
     }
 
     /**
@@ -66,56 +67,58 @@ final readonly class RecordPageProps
      *
      * @return array{to: list<string>, linkRecordType: class-string<Company>, linkRecordId: string}
      */
-    public function emailStart(Company $company): array
+    public function emailStart(Company $record): array
     {
         return [
-            'to' => $this->recipients->toAddressesFor($company),
-            'linkRecordType' => $company::class,
-            'linkRecordId' => (string) $company->getKey(),
+            'to' => $this->recipients->toAddressesFor($record),
+            'linkRecordType' => $record::class,
+            'linkRecordId' => (string) $record->getKey(),
         ];
     }
 
     /**
-     * @return array{id: string, name: string, kind: string, image: ?string, deleted: bool, url: string, phoneLine: ?string}
+     * @return array{id: string, entity: CrmEntity, name: string, kind: string, shape: string, image: ?string, deleted: bool, url: string, phoneLine: ?string}
      */
-    public function company(Company $company, Workspace $workspace): array
+    public function record(RecordPage $records, Company $record, Workspace $workspace): array
     {
-        $domains = $this->attributes->forEntity($workspace, $company->getMorphClass())
+        $domains = $this->attributes->forEntity($workspace, $record->getMorphClass())
             ->first(static fn (CustomAttribute $attribute): bool => $attribute->code === CompanyField::DOMAINS->value && $attribute->active);
 
         return [
-            'id' => (string) $company->getKey(),
-            'name' => $company->name,
-            'kind' => CrmEntity::Company->label(),
-            'image' => $company->getFilamentAvatarUrl(),
-            'deleted' => $company->trashed(),
-            'url' => $this->urls->buildOrFail(CrmEntity::Company, (string) $company->getKey(), $workspace),
-            'phoneLine' => $domains instanceof CustomAttribute ? PhoneValue::of($company, $domains) : null,
+            'id' => (string) $record->getKey(),
+            'entity' => $records->entity(),
+            'name' => $record->name,
+            'kind' => $records->entity()->label(),
+            'shape' => $records->shape(),
+            'image' => $record->getFilamentAvatarUrl(),
+            'deleted' => $record->trashed(),
+            'url' => $this->urls->buildOrFail($records->entity(), (string) $record->getKey(), $workspace),
+            'phoneLine' => $domains instanceof CustomAttribute ? PhoneValue::of($record, $domains) : null,
         ];
     }
 
     /**
      * @return array<string, bool>
      */
-    public function can(User $user, Workspace $workspace, Company $company): array
+    public function can(User $user, Workspace $workspace, Company $record): array
     {
         return [
-            'update' => $user->can('update', $company),
-            'delete' => ! $company->trashed() && $user->can('delete', $company),
-            'restore' => $company->trashed() && $user->can('restore', $company),
+            'update' => $user->can('update', $record),
+            'delete' => ! $record->trashed() && $user->can('delete', $record),
+            'restore' => $record->trashed() && $user->can('restore', $record),
             'createNote' => $user->can('create', Note::class),
             'createTask' => $user->can('create', Task::class),
             'linkMeetings' => $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::RecordsUpdate),
-            'autofill' => $user->can('update', $company) && $this->autofill->attributes($workspace, $company->getMorphClass())->isNotEmpty(),
+            'autofill' => $user->can('update', $record) && $this->autofill->attributes($workspace, $record->getMorphClass())->isNotEmpty(),
         ];
     }
 
     /**
-     * @return array{settingsUrl: ?string}|null null when this company takes no email
+     * @return array{settingsUrl: ?string}|null null when this record takes no email
      */
-    public function compose(User $user, Workspace $workspace, Company $company): ?array
+    public function compose(User $user, Workspace $workspace, Company $record): ?array
     {
-        if (! Feature::active(EmailIntegration::class) || $this->visibility->hidesRecordMailbox($company)) {
+        if (! Feature::active(EmailIntegration::class) || $this->visibility->hidesRecordMailbox($record)) {
             return null;
         }
 
@@ -125,10 +128,10 @@ final readonly class RecordPageProps
     /**
      * @return array{isStarred: bool, folder: ?string, folders: list<array{id: string, name: string}>}
      */
-    public function favorite(User $user, Company $company): array
+    public function favorite(User $user, Company $record): array
     {
-        $favorite = Favorite::ownedFor($user, $company);
-        $folders = Favorite::query()->ownedBy($user, $company->workspace_id)->folders()->orderBy('position')->orderBy('id')->get();
+        $favorite = Favorite::ownedFor($user, $record);
+        $folders = Favorite::query()->ownedBy($user, $record->workspace_id)->folders()->orderBy('position')->orderBy('id')->get();
 
         return [
             'isStarred' => $favorite instanceof Favorite,
@@ -140,17 +143,17 @@ final readonly class RecordPageProps
     /**
      * @return list<array{key: string, name: string, label: string, icon: string, badge: ?string, table: array<string, mixed>|null}>
      */
-    public function tabs(User $user, Workspace $workspace, Company $company): array
+    public function tabs(RecordPage $records, User $user, Workspace $workspace, Company $record): array
     {
-        $tabs = $this->tabs->open($user);
+        $tabs = $this->tabs->open($records, $user);
 
         return array_map(fn (int $key, RecordTab $tab): array => [
             'key' => (string) $key,
             'name' => $tab->value,
             'label' => $tab->label(),
             'icon' => IconPath::for($tab->icon()),
-            'badge' => $tab === RecordTab::Emails ? null : $this->tabs->badge($user, $company, $tab),
-            'table' => $tab->entity() instanceof CrmEntity ? $this->relatedTables->describe($user, $workspace, $company, $tab->entity()) : null,
+            'badge' => $tab === RecordTab::Emails ? null : $this->tabs->badge($user, $record, $tab),
+            'table' => $tab->entity() instanceof CrmEntity ? $this->relatedTables->describe($user, $workspace, $record, $tab->entity()) : null,
         ], array_keys($tabs), $tabs);
     }
 
@@ -159,21 +162,21 @@ final readonly class RecordPageProps
      *
      * @return array<int, ?string>
      */
-    public function lateBadges(User $user, Company $company): array
+    public function lateBadges(RecordPage $records, User $user, Company $record): array
     {
-        return collect($this->tabs->open($user))
+        return collect($this->tabs->open($records, $user))
             ->filter(static fn (RecordTab $tab): bool => $tab === RecordTab::Emails)
-            ->map(fn (RecordTab $tab): ?string => $this->tabs->badge($user, $company, $tab))
+            ->map(fn (RecordTab $tab): ?string => $this->tabs->badge($user, $record, $tab))
             ->all();
     }
 
     /**
      * @return array{id: string, title: string, due: ?array{label: string, tone: string}, assignee: ?string, canTick: bool}|null
      */
-    public function nextTask(Company $company, string $zone): ?array
+    public function nextTask(Company $record, string $zone): ?array
     {
         /** @var OpenTask|null $task */
-        $task = $this->summary->openTasks($company)['items']->first();
+        $task = $this->summary->openTasks($record)['items']->first();
 
         return $task === null ? null : [
             'id' => $task['id'],
@@ -187,19 +190,19 @@ final readonly class RecordPageProps
     /**
      * @return list<DrawnEntry>
      */
-    public function latestActivity(Company $company): array
+    public function latestActivity(Company $record): array
     {
-        return $this->activity->draw($this->summary->latestActivity($company)->whereInstanceOf(TimelineEntry::class));
+        return $this->activity->draw($this->summary->latestActivity($record)->whereInstanceOf(TimelineEntry::class));
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    public function related(User $user, Company $company, string $zone): array
+    public function related(RecordPage $records, User $user, Company $record, string $zone): array
     {
-        $tabs = collect($this->tabs->open($user))
+        $tabs = collect($this->tabs->open($records, $user))
             ->filter(static fn (RecordTab $tab): bool => in_array($tab, [RecordTab::Notes, RecordTab::Tasks, RecordTab::Emails], true))
-            ->mapWithKeys(fn (RecordTab $tab, int $key): array => [$tab->value => ['key' => (string) $key, 'count' => $this->tabs->badge($user, $company, $tab)]])
+            ->mapWithKeys(fn (RecordTab $tab, int $key): array => [$tab->value => ['key' => (string) $key, 'count' => $this->tabs->badge($user, $record, $tab)]])
             ->all();
 
         return array_values(array_map(fn (array $section): array => [
@@ -213,13 +216,13 @@ final readonly class RecordPageProps
                 'assignee' => $this->person($item['assignee']),
                 'open' => $item['open'] ?? null,
             ], $section['items']),
-        ], $this->summary->sections($company, $tabs, $zone)));
+        ], $this->summary->sections($record, $tabs, $zone)));
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function words(): array
+    public function words(RecordPage $records): array
     {
         return [
             'record' => Words::of('filament/record-page'),
@@ -237,17 +240,17 @@ final readonly class RecordPageProps
             'meeting' => Words::of('filament/resources/meeting'),
             'meetings' => Words::of('filament/relation-managers/meetings'),
             'form' => $this->form->interfaceStrings(),
-            'ui' => [...$this->tableProps->interfaceStrings(), ...$this->interfaceStrings()],
+            'ui' => [...$this->tableProps->interfaceStrings($records), ...$this->interfaceStrings($records)],
         ];
     }
 
     /**
      * @return array<string, string>
      */
-    private function interfaceStrings(): array
+    private function interfaceStrings(RecordPage $records): array
     {
         return [...array_map(trans()->string(...), [
-            'records' => 'filament/resources/company.navigation_label',
+            'records' => "{$records->words()}.navigation_label",
             'name' => 'filament/panel.tables.views.name',
             'edit' => 'filament-actions::edit.single.label',
             'actions' => 'filament-actions::group.trigger.label',

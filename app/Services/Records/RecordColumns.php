@@ -6,7 +6,7 @@ namespace App\Services\Records;
 
 use App\Data\TableColumn;
 use App\Enums\CellKind;
-use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
 use App\Services\FilterBar\FilterFieldCatalog;
@@ -21,11 +21,11 @@ final readonly class RecordColumns
     /**
      * @return array<string, TableColumn>
      */
-    public function for(Workspace $workspace): array
+    public function for(RecordPage $records, Workspace $workspace): array
     {
         $columns = [
-            ...$this->builtIn(),
-            ...$this->attributes->forEntity($workspace, CrmEntity::Company->value)
+            ...$this->builtIn($records),
+            ...$this->attributes->forEntity($workspace, $records->entity()->value)
                 ->filter(static fn (CustomAttribute $attribute): bool => $attribute->active && $attribute->typeData->tableColumn !== null)
                 ->map(TableColumn::forAttribute(...))
                 ->all(),
@@ -37,24 +37,26 @@ final readonly class RecordColumns
     /**
      * @return list<TableColumn>
      */
-    private function builtIn(): array
+    private function builtIn(RecordPage $records): array
     {
         $column = static fn (string $name, string $label, CellKind $kind, bool $isHidden = false): TableColumn => new TableColumn(
             name: $name,
-            label: __("filament/resources/company.fields.{$label}.label"),
+            label: __("{$records->words()}.fields.{$label}.label"),
             icon: FilterFieldCatalog::columnIcon($name),
             kind: $kind,
             isHideable: $name !== self::TITLE,
             isHidden: $isHidden,
         );
 
-        return [
-            $column(self::TITLE, 'name', CellKind::Title),
-            $column('accountOwner.name', 'account_owner', CellKind::Member),
-            $column('creator.name', 'created_by', CellKind::Text),
-            $column('deleted_at', 'deleted_at', CellKind::DateTime, isHidden: true),
-            $column('created_at', 'created_at', CellKind::DateTime),
-            $column('updated_at', 'updated_at', CellKind::Ago),
-        ];
+        return match ($records) {
+            RecordPage::Companies => [
+                $column(self::TITLE, 'name', CellKind::Title),
+                $column('accountOwner.name', 'account_owner', CellKind::Member),
+                $column('creator.name', 'created_by', CellKind::Text),
+                $column('deleted_at', 'deleted_at', CellKind::DateTime, isHidden: true),
+                $column('created_at', 'created_at', CellKind::DateTime),
+                $column('updated_at', 'updated_at', CellKind::Ago),
+            ],
+        };
     }
 }

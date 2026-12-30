@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
+use App\Enums\RecordPage;
 use App\Models\User;
 use App\Services\Records\RecordTable;
 use App\Support\PageLinks;
@@ -26,7 +27,7 @@ final readonly class RecordMeetingController
         private MeetingPresenter $presenter,
     ) {}
 
-    public function index(Request $request, #[RouteParameter('company')] string $company, #[CurrentUser] User $user, EmailVisibilityService $visibility): JsonResponse
+    public function index(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, EmailVisibilityService $visibility): JsonResponse
     {
         $request->validate([
             'search' => ['nullable', 'string', 'max:1000'],
@@ -34,11 +35,11 @@ final readonly class RecordMeetingController
             'sort' => ['nullable', Rule::in(['starts_at:asc', 'starts_at:desc'])],
         ]);
 
-        $record = $this->table->company($company);
-        Gate::authorize('view', $record);
+        $found = $this->table->record($records, $record);
+        Gate::authorize('view', $found);
         Gate::authorize('viewAny', Meeting::class);
 
-        $meetings = $this->meetings->paginate($user, $record, [
+        $meetings = $this->meetings->paginate($user, $found, [
             'search' => $request->string('search')->toString(),
             'when' => $request->input('when'),
             'direction' => $request->input('sort') === 'starts_at:asc' ? 'asc' : 'desc',
@@ -46,15 +47,15 @@ final readonly class RecordMeetingController
 
         return response()->json([
             'data' => array_map(fn (Meeting $meeting): array => $this->presenter->row($user, $meeting), $meetings->items()),
-            'hidden' => $visibility->recordMailboxHiddenCopy($record),
-            'canUnlink' => $user->can('update', $record),
+            'hidden' => $visibility->recordMailboxHiddenCopy($found),
+            'canUnlink' => $user->can('update', $found),
             ...PageLinks::of($meetings),
         ]);
     }
 
-    public function show(#[RouteParameter('company')] string $company, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user): JsonResponse
+    public function show(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user): JsonResponse
     {
-        $found = $this->meetings->for($user, $this->table->company($company))->findOrFail($meeting);
+        $found = $this->meetings->for($user, $this->table->record($records, $record))->findOrFail($meeting);
         Gate::authorize('view', $found);
         Gate::authorize('viewAny', Meeting::class);
 

@@ -10,6 +10,7 @@ use App\Enums\CellKind;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\CustomAttributes\TaskField;
+use App\Enums\RecordPage;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -25,7 +26,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The tables of people, tasks and notes on a company's page.
+ * The tables of people, tasks and notes on a record's page.
  */
 final readonly class RelatedTables
 {
@@ -42,7 +43,7 @@ final readonly class RelatedTables
      *
      * @return array<string, mixed>
      */
-    public function describe(User $user, Workspace $workspace, Company $company, CrmEntity $entity): array
+    public function describe(User $user, Workspace $workspace, Company $owner, CrmEntity $entity): array
     {
         $isLinked = $entity !== CrmEntity::People;
         $words = $entity === CrmEntity::People ? 'person' : $entity->value;
@@ -58,8 +59,8 @@ final readonly class RelatedTables
             ], $this->columns($workspace, $entity)),
             'can' => [
                 'create' => $user->can('create', $entity->model()),
-                'attach' => $isLinked && $user->can('update', $company),
-                'detachSelected' => $entity === CrmEntity::Note && $user->can('update', $company),
+                'attach' => $isLinked && $user->can('update', $owner),
+                'detachSelected' => $entity === CrmEntity::Note && $user->can('update', $owner),
                 'deleteSelected' => $user->can('deleteAny', $entity->model()),
             ],
             'words' => [
@@ -76,13 +77,13 @@ final readonly class RelatedTables
     /**
      * @return array<string, mixed>
      */
-    public function rows(User $user, Workspace $workspace, Company $company, CrmEntity $entity, string $search, ?string $sort, int $perPage, int $page): array
+    public function rows(RecordPage $records, User $user, Workspace $workspace, Company $owner, CrmEntity $entity, string $search, ?string $sort, int $perPage, int $page): array
     {
         $columns = $this->columns($workspace, $entity);
         $sorts = SortList::parse($sort);
         $sorted = array_find($columns, static fn (TableColumn $column): bool => $column->isSortable && isset($sorts[$column->name]));
 
-        $records = $this->records->paginate($user, $company, $entity, new RelatedRows(
+        $found = $this->records->paginate($records, $user, $owner, $entity, new RelatedRows(
             search: $search,
             searched: $this->searched($columns, $entity),
             sort: $sorted,
@@ -91,7 +92,7 @@ final readonly class RelatedTables
             page: $page,
         ));
 
-        $shown = $records->getCollection()->whereInstanceOf([People::class, Task::class, Note::class])->values();
+        $shown = $found->getCollection()->whereInstanceOf([People::class, Task::class, Note::class])->values();
 
         return [
             'data' => array_map(static fn (array $row, People|Task|Note $record): array => [
@@ -101,7 +102,7 @@ final readonly class RelatedTables
             ], $this->cells->rows($entity, $workspace, $shown, $columns, $user->effectiveTimezone()), $shown->all()),
             'ticks' => $entity === CrmEntity::Task ? $this->ticks($workspace, $shown) : null,
             'palettes' => (object) $this->cells->palettes($columns),
-            ...PageLinks::of($records),
+            ...PageLinks::of($found),
         ];
     }
 
@@ -110,9 +111,9 @@ final readonly class RelatedTables
      *
      * @return list<string>
      */
-    public function ids(User $user, Workspace $workspace, Company $company, CrmEntity $entity, string $search): array
+    public function ids(RecordPage $records, User $user, Workspace $workspace, Company $owner, CrmEntity $entity, string $search): array
     {
-        return $this->records->ids($user, $company, $entity, $search, $this->searched($this->columns($workspace, $entity), $entity));
+        return $this->records->ids($records, $user, $owner, $entity, $search, $this->searched($this->columns($workspace, $entity), $entity));
     }
 
     /**

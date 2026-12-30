@@ -15,11 +15,11 @@ import { PhoneTools } from './PhoneTools';
 import { ghostLook, SortControl } from './SortControl';
 import type { DeletedMode } from './types';
 import { useChips } from './useChips';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 
 const FADE_WIDTH = 32;
 
-type Props = { table: CompaniesTable; panels: Panels; onSelect?: () => void };
+type Props = { table: RecordTable; panels: Panels; onSelect?: () => void };
 
 export function FilterBar({ table, panels, onSelect }: Props) {
     const t = useStrings();

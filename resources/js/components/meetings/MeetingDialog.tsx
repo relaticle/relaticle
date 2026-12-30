@@ -14,7 +14,7 @@ import { PathIcon } from '../PathIcon';
 import { QuestionDialog } from '../Questions';
 import { Skeleton } from '../record/layout';
 import { LoadFailed } from '../record/Message';
-import type { CompanyPage } from '../record/types';
+import type { RecordPage } from '../record/types';
 import { ToneBadge } from '../ToneBadge';
 import { Face } from './Faces';
 import { LinkDialog } from './LinkDialog';
@@ -23,9 +23,9 @@ import type { Answer, LinkedRecord, Meeting } from './types';
 const ANSWERS: Answer[] = ['accepted', 'tentative', 'declined'];
 const link = 'text-primary underline-offset-2 hover:underline';
 
-type Props = { company: CompanyPage['company']; url: string; onClose: () => void };
+type Props = { record: RecordPage['record']; url: string; onClose: () => void };
 
-export function MeetingDialog({ company, url, onClose }: Props) {
+export function MeetingDialog({ record, url, onClose }: Props) {
     const t = useStrings();
     const { answer: meeting, status, read } = useRelated<Meeting>(url);
     const [question, setQuestion] = useState<Question | null>(null);
@@ -59,7 +59,7 @@ export function MeetingDialog({ company, url, onClose }: Props) {
             run: async () => {
                 await send('links', 'DELETE', { entity, id });
 
-                if (id === company.id) {
+                if (id === record.id) {
                     onClose();
                 }
             },
@@ -93,7 +93,7 @@ export function MeetingDialog({ company, url, onClose }: Props) {
                     {!meeting && (status === 'failed' ? <LoadFailed onRetry={read} /> : <Skeleton rows={6} />)}
                 </div>
                 {question && <QuestionDialog question={question} onClose={() => setQuestion(null)} />}
-                {isLinking && <LinkDialog company={company} url={url} onClose={() => setIsLinking(false)} />}
+                {isLinking && <LinkDialog record={record} url={url} onClose={() => setIsLinking(false)} />}
             </DialogContent>
         </Dialog>
     );

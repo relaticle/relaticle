@@ -9,5 +9,5 @@ use Relaticle\Cloud\Billing\Http\Controllers\SubscriptionCheckoutController;
 /** @var Panel $panel */
 Route::post('frame/checkout', [SubscriptionCheckoutController::class, 'store'])->name('checkout')->middleware(array_filter([
     $panel->isEmailVerificationRequired() ? $panel->getEmailVerifiedMiddleware() : null,
-    'react.companies',
+    'react.pages',
 ]));

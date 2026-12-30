@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
-use App\Features\ReactCompanies;
+use App\Features\ReactPages;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
@@ -21,7 +21,7 @@ use App\Http\Controllers\RecordTableAutofillController;
 use App\Http\Controllers\RecordTaskTickController;
 use App\Http\Controllers\RecordValueController;
 use App\Http\Controllers\RelatedRecordController;
-use App\Http\Middleware\ServeReactCompanies;
+use App\Http\Middleware\ServeReactPages;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Export;
@@ -58,7 +58,7 @@ use Relaticle\Enrichment\Enums\AutofillType;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(AutofillRuns::class, RecordPageController::class, RecordActivityController::class, RecordAttributeController::class, RecordTableAutofillController::class, RecordAutofillSettingController::class, RecordExportController::class, RecordFavoriteController::class, RecordMassSendController::class, RecordPreviewController::class, RecordAutofillController::class, RecordChangeController::class, RelatedRecordController::class, RecordTaskTickController::class, RecordTableQuery::class, RecordPageProps::class, RecordActivity::class, RecordValueController::class, RelatedRecordsQuery::class, RelatedTables::class, ServeReactCompanies::class, ReactCompanies::class);
+mutates(AutofillRuns::class, RecordPageController::class, RecordActivityController::class, RecordAttributeController::class, RecordTableAutofillController::class, RecordAutofillSettingController::class, RecordExportController::class, RecordFavoriteController::class, RecordMassSendController::class, RecordPreviewController::class, RecordAutofillController::class, RecordChangeController::class, RelatedRecordController::class, RecordTaskTickController::class, RecordTableQuery::class, RecordPageProps::class, RecordActivity::class, RecordValueController::class, RelatedRecordsQuery::class, RelatedTables::class, ServeReactPages::class, ReactPages::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -69,12 +69,12 @@ beforeEach(function (): void {
 });
 
 it('shows a workspace on the list the React page with only its own companies', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();
     Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
 
     $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-        ->component('Companies/Index')
+        ->component('Records/Index')
         ->missing('rows')
         ->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('rows.total', 1)
@@ -85,7 +85,7 @@ it('shows a workspace on the list the React page with only its own companies', f
 it('serves the workspace of the address to a member who last used another one', function (): void {
     $address = Workspace::factory()->create();
     $address->users()->attach($this->user, ['role' => WorkspaceRole::Member->value]);
-    config()->set('relaticle.features.react_companies', [$address->getKey()]);
+    config()->set('relaticle.features.react_pages', [$address->getKey()]);
     $company = Company::factory()->for($address)->create();
     Company::factory()->for($this->workspace)->create();
     $url = CompanyResource::getUrl(tenant: $address);
@@ -100,7 +100,7 @@ it('serves the workspace of the address to a member who last used another one', 
 });
 
 it('saves a change of the table and shows it on the next visit', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     [$globex, $acme] = [
         Company::factory()->for($this->workspace)->create(['name' => 'Globex']),
         Company::factory()->for($this->workspace)->create(['name' => 'Acme']),
@@ -135,14 +135,14 @@ it('saves a change of the table and shows it on the next visit', function (): vo
 });
 
 it('shows a company of the workspace and hides one of another workspace', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Acme']);
     $task = $company->tasks()->create(['title' => 'Book the demo', 'workspace_id' => $this->workspace->getKey()]);
     $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
 
     $this->get("{$this->url}/{$company->id}")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-        ->component('Companies/Show')
-        ->where('company.name', 'Acme')
+        ->component('Records/Show')
+        ->where('record.name', 'Acme')
         ->where('details.fields.0.name', 'accountOwner.name')
         ->where('nextTask.id', $task->id)
         ->where('can.update', true)
@@ -156,7 +156,7 @@ it('shows a company of the workspace and hides one of another workspace', functi
 });
 
 it('previews a company with its neighbours in the filtered and sorted list', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     [$globex, $acme, $hidden, $dunder] = array_map(
         fn (string $name): Company => Company::factory()->for($this->workspace)->create(['name' => $name]),
         ['Globex Inc', 'Acme Inc', 'Contoso Ltd', 'Dunder Inc'],
@@ -167,7 +167,7 @@ it('previews a company with its neighbours in the filtered and sorted list', fun
     ]);
     $place = fn (Company $company, int $position): ?array => $this->getJson("{$this->url}/table/{$company->id}/preview?{$list}&position={$position}")
         ->assertOk()
-        ->assertJsonPath('page.company.id', $company->id)
+        ->assertJsonPath('page.record.id', $company->id)
         ->json('place');
 
     expect($place($acme, 0))->toMatchArray(['position' => 0, 'previous' => null, 'next' => $dunder->id])
@@ -178,7 +178,7 @@ it('previews a company with its neighbours in the filtered and sorted list', fun
 });
 
 it('finds the neighbours of a preview across two pages of the list', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $companies = array_map(
         fn (int $number): Company => Company::factory()->for($this->workspace)->create(['name' => sprintf('Company %02d', $number)]),
         range(1, 27),
@@ -191,7 +191,7 @@ it('finds the neighbours of a preview across two pages of the list', function ()
 });
 
 it('previews a deleted company, hides one of another workspace and leaves the recent records alone', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $deleted = Company::factory()->for($this->workspace)->create(['deleted_at' => now()]);
     $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
 
@@ -207,7 +207,7 @@ it('previews a deleted company, hides one of another workspace and leaves the re
 });
 
 it('stars a company, moves it to a folder and takes the star away', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();
     $folder = Favorite::factory()->folder()->for($this->workspace)->for($this->user)->create();
     $star = "{$this->url}/{$company->id}/favorite";
@@ -224,7 +224,7 @@ it('stars a company, moves it to a folder and takes the star away', function ():
 });
 
 it('refuses a star on a company of another workspace and in a folder of another member', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();
     $stranger = User::factory()->withWorkspace()->create();
     $foreign = Company::factory()->for($stranger->currentWorkspace)->create();
@@ -237,7 +237,7 @@ it('refuses a star on a company of another workspace and in a folder of another 
 });
 
 it('creates, renames, copies, orders, opens and deletes a view', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $state = ['columns' => [], 'sort' => 'name:desc', 'rules' => [], 'deleted' => null, 'perPage' => 50, 'widths' => [], 'labels' => [], 'pinned' => []];
     $entries = fn (): array => $this->get("{$this->url}?page=1")->inertiaProps('views');
     $named = fn (string $name): SavedView => SavedView::query()->withoutGlobalScopes()->where('name', $name)->sole();
@@ -268,7 +268,7 @@ it('creates, renames, copies, orders, opens and deletes a view', function (): vo
 });
 
 it('leaves the view of another member alone', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $state = ['columns' => [], 'sort' => null, 'rules' => [], 'deleted' => null, 'perPage' => 25, 'widths' => [], 'labels' => [], 'pinned' => []];
     $view = SavedView::factory()->for(User::factory())->for($this->workspace)->create(['name' => 'Private']);
 
@@ -282,7 +282,7 @@ it('leaves the view of another member alone', function (): void {
 });
 
 it('offers only members of the workspace when a filter searches for an owner', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $member = User::factory()->create(['name' => 'Nora Quill']);
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
     User::factory()->withWorkspace()->create(['name' => 'Nora Stranger']);
@@ -295,7 +295,7 @@ it('offers only members of the workspace when a filter searches for an owner', f
 });
 
 it('lists every record a company links to and hides those of another workspace', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $partners = RecordFieldFixture::record($this->workspace, 'company', 'people', 'partners', RelationshipCardinality::ManyToMany);
     $people = People::factory()->for($this->workspace)->count(2)->create();
     $company = Company::factory()->for($this->workspace)->create();
@@ -309,7 +309,7 @@ it('lists every record a company links to and hides those of another workspace',
 });
 
 it('deletes, restores and force deletes only companies of the workspace', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();
     $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
     $change = fn (string $change): TestResponse => $this->postJson("{$this->url}/records/{$change}", ['ids' => [$company->id, $foreign->id]])->assertOk();
@@ -328,7 +328,7 @@ it('deletes, restores and force deletes only companies of the workspace', functi
 });
 
 it('refuses `:dataset` to a member who may not do it', function (string $change, bool $trashed): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $viewer->switchWorkspace($this->workspace);
@@ -344,7 +344,7 @@ it('refuses `:dataset` to a member who may not do it', function (string $change,
 ]);
 
 it('restores the free companies and names the one whose domain was taken', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $domains = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'domains');
     $holding = function (string $name, string $domain, bool $deleted) use ($domains): Company {
         $company = Company::factory()->for($this->workspace)->create(['name' => $name]);
@@ -366,7 +366,7 @@ it('restores the free companies and names the one whose domain was taken', funct
 });
 
 it('exports the companies the list shows, with the columns and labels the reader picked', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     Storage::fake('local');
     [$globex, $acme] = [
         Company::factory()->for($this->workspace)->create(['name' => 'Globex']),
@@ -395,7 +395,7 @@ it('exports the companies the list shows, with the columns and labels the reader
 });
 
 it('exports every column, the records a company links to included', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     Storage::fake('local');
     RecordFieldFixture::record($this->workspace, 'company', 'people', 'partners', RelationshipCardinality::ManyToMany);
     $person = People::factory()->for($this->workspace)->create(['name' => 'Priya Nair']);
@@ -411,7 +411,7 @@ it('exports every column, the records a company links to included', function ():
 });
 
 it('says an export has started when a worker runs it', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     config()->set('queue.default', 'redis');
     ExportAction::fake();
     Company::factory()->for($this->workspace)->count(2)->create();
@@ -424,7 +424,7 @@ it('says an export has started when a worker runs it', function (): void {
 });
 
 it('keeps the export from a member who may not take data out', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $viewer->switchWorkspace($this->workspace);
@@ -436,7 +436,7 @@ it('keeps the export from a member who may not take data out', function (): void
 });
 
 it('creates an attribute for companies and shows its column', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $create = fn (array $data): TestResponse => $this->postJson("{$this->url}/attributes", $data);
 
     $create(['name' => 'Tier', 'type' => 'select', 'options' => [['name' => 'Gold'], ['name' => 'Silver']], 'entity_type' => 'people'])->assertOk()
@@ -452,7 +452,7 @@ it('creates an attribute for companies and shows its column', function (): void 
 });
 
 it('keeps a member who may not manage fields from creating an attribute', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
     $member->switchWorkspace($this->workspace);
@@ -481,7 +481,7 @@ it('hides the routes of the React page from a workspace that is not on the list'
 });
 
 it('sends a member with an unverified email to the verification page from every route', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->user->forceFill(['email_verified_at' => null])->save();
 
     foreach (callCompanyRoutes($this->url, Company::factory()->for($this->workspace)->create()) as $response) {
@@ -490,13 +490,13 @@ it('sends a member with an unverified email to the verification page from every 
 });
 
 it('reads workspace IDs with spaces around them', function (): void {
-    putenv('RELATICLE_FEATURE_REACT_COMPANIES= first, second ,');
+    putenv('RELATICLE_FEATURE_REACT_PAGES= first, second ,');
 
-    expect((require config_path('relaticle.php'))['features']['react_companies'])->toBe(['first', 'second']);
-})->after(fn (): bool => putenv('RELATICLE_FEATURE_REACT_COMPANIES'));
+    expect((require config_path('relaticle.php'))['features']['react_pages'])->toBe(['first', 'second']);
+})->after(fn (): bool => putenv('RELATICLE_FEATURE_REACT_PAGES'));
 
 it('keeps the Filament pages for a workspace that is not on the list', function (): void {
-    config()->set('relaticle.features.react_companies', [User::factory()->withWorkspace()->create()->currentWorkspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [User::factory()->withWorkspace()->create()->currentWorkspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();
 
     $this->get($this->url)->assertOk()->assertSeeLivewire(ListCompanies::class);
@@ -504,13 +504,13 @@ it('keeps the Filament pages for a workspace that is not on the list', function 
 });
 
 it('hides the React page from a user outside the workspace', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
 
     $this->actingAs(User::factory()->withWorkspace()->create())->get($this->url)->assertNotFound();
 });
 
 it('sends a signed-out visitor to sign in', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     auth()->logout();
 
     $this->get($this->url)->assertRedirect(Filament::getLoginUrl());
@@ -528,7 +528,7 @@ function autofilledCompanyAttribute(Workspace $workspace, string $name, string $
 }
 
 it('says what a run of AI autofill changes and costs, then fills only companies of the workspace', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     AutofillAgent::fake(array_fill(0, 3, ['value' => 'Makes robots.', 'confidence' => 0.9, 'reasoning' => 'The name says so.', 'sources' => []]));
     $pitch = autofilledCompanyAttribute($this->workspace, 'Pitch', 'text', ['type' => 'summarize', 'prompt' => 'Write a pitch.']);
     [$acme, $globex] = Company::factory()->for($this->workspace)->count(2)->create()->all();
@@ -557,7 +557,7 @@ it('says what a run of AI autofill changes and costs, then fills only companies 
 });
 
 it('changes the AI settings of a column and names the field it refuses', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $pitch = autofilledCompanyAttribute($this->workspace, 'Pitch', 'text', ['type' => 'summarize', 'prompt' => 'Write a pitch.']);
     $url = "{$this->url}/autofill/{$pitch->id}/settings";
 
@@ -574,7 +574,7 @@ it('changes the AI settings of a column and names the field it refuses', functio
 });
 
 it('keeps AI autofill from a viewer and its settings from a member who may not manage fields', function (WorkspaceRole $role, bool $canRun): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $pitch = autofilledCompanyAttribute($this->workspace, 'Pitch', 'text', ['type' => 'summarize', 'prompt' => 'Write a pitch.']);
     $company = Company::factory()->for($this->workspace)->create();
     $member = User::factory()->create();
@@ -594,7 +594,7 @@ it('keeps AI autofill from a viewer and its settings from a member who may not m
 ]);
 
 it('writes and clears one value and shows both in its history', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $seats = mappingAttribute($this->workspace, 'company', 'Seats', 'number');
     $company = Company::factory()->for($this->workspace)->create();
     $url = "{$this->url}/values/company:{$company->id}/{$seats->id}";
@@ -611,7 +611,7 @@ it('writes and clears one value and shows both in its history', function (): voi
 });
 
 it('refuses a value to a viewer and on a company of another workspace', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $seats = mappingAttribute($this->workspace, 'company', 'Seats', 'number');
     $company = Company::factory()->for($this->workspace)->create();
     $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
@@ -631,7 +631,7 @@ it('refuses a value to a viewer and on a company of another workspace', function
 });
 
 it('drafts one email to the people of the ticked companies', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     Feature::define(EmailIntegration::class, true);
     [$acme, $globex] = Company::factory()->for($this->workspace)->count(2)->create()->all();
     $priya = People::factory()->for($this->workspace)->create(['name' => 'Priya Nair', 'company_id' => $acme->id]);
@@ -651,7 +651,7 @@ it('drafts one email to the people of the ticked companies', function (): void {
 });
 
 it('lists, searches, sorts and pages only the records of the company', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     [$company, $other] = Company::factory()->for($this->workspace)->count(2)->create()->all();
     $task = fn (string $title, Company $linked, string $due): Task => tap(Task::factory()->for($this->workspace)->create(['title' => $title, 'custom_attributes' => ['due_date' => $due]]), $linked->tasks()->attach(...));
     $call = $task('Call back', $company, '2026-03-02 09:00:00');
@@ -674,7 +674,7 @@ it('lists, searches, sorts and pages only the records of the company', function 
 });
 
 it('finds a person of the company by a value the table shows', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();
     [$priya] = People::factory()->for($this->workspace)->for($company)->count(2)->create()->all();
     resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $priya->update(['custom_attributes' => ['emails' => ['priya@example.com']]]));
@@ -685,7 +685,7 @@ it('finds a person of the company by a value the table shows', function (): void
 });
 
 it('attaches, detaches and deletes tasks and notes of the company', function (string $entity, string $model, string $relation): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     [$company, $other] = Company::factory()->for($this->workspace)->count(2)->create()->all();
     [$record, $elsewhere] = $model::factory()->for($this->workspace)->count(2)->create()->all();
     $other->{$relation}()->attach([$record->id, $elsewhere->id]);
@@ -712,7 +712,7 @@ it('attaches, detaches and deletes tasks and notes of the company', function (st
 ]);
 
 it('shows a viewer the tasks of a company and refuses every change', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $viewer->switchWorkspace($this->workspace);
@@ -733,7 +733,7 @@ it('shows a viewer the tasks of a company and refuses every change', function ()
 });
 
 it('ticks a task of the company off and gives it the old status back', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();
     $status = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'status')->load('options');
     $doing = (string) $status->options->firstWhere('name', 'In progress')->getKey();
@@ -755,7 +755,7 @@ it('ticks a task of the company off and gives it the old status back', function 
 });
 
 it('lists what happened to a company by week, twenty entries at a time', function (): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->travelTo('2026-11-02 10:00:00');
     $company = Company::withoutEvents(fn (): Company => Company::factory()->for($this->workspace)->create(['name' => 'Old name']));
     $foreign = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create();
@@ -775,7 +775,7 @@ it('lists what happened to a company by week, twenty entries at a time', functio
 });
 
 it('keeps the subject of a private email of a colleague out of the activity', function (EmailPrivacyTier $tier, bool $isSeen): void {
-    config()->set('relaticle.features.react_companies', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $colleague = User::factory()->create();
     $this->workspace->users()->attach($colleague, ['role' => WorkspaceRole::Member->value]);
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $colleague->id]));

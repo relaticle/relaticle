@@ -10,15 +10,15 @@ import { RecordPreview, type Previewed } from '../record/RecordPreview';
 import { BulkBar } from './BulkBar';
 import { ColumnMenu } from './ColumnMenu';
 import { headerSelector, moveTargets } from './columns';
-import { CompanyList } from './CompanyList';
 import { Grid } from './Grid';
 import { Pagination } from './Pagination';
+import { RecordList } from './RecordList';
 import type { Column } from './types';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 import type { Selection } from './useSelection';
 
 type OpenColumn = { name: string; header: HTMLElement };
-type Props = { table: CompaniesTable; selection: Selection; toolbar: ReactNode; onLabel: (column: Column, returnTo: string) => void };
+type Props = { table: RecordTable; selection: Selection; toolbar: ReactNode; onLabel: (column: Column, returnTo: string) => void };
 
 const messageLook = 'min-h-0 flex-1 justify-center';
 
@@ -83,7 +83,7 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
             {toolbar}
             {isPhone ? (
                 <>
-                    <CompanyList table={table} selection={selection} />
+                    <RecordList table={table} selection={selection} />
                     {pagination}
                 </>
             ) : (
@@ -100,7 +100,7 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
                 />
             )}
             {table.failed && !rows && <LoadFailed className={messageLook} onRetry={() => table.read()} />}
-            {isEmpty && <NoCompanies table={table} />}
+            {isEmpty && <NoRecords table={table} />}
             <BulkBar actions={bulk} selection={selection} deleted={state.deleted} url={urls.list} onChanged={() => table.read()} />
             {menu && menuColumn && (
                 <ColumnMenu
@@ -143,13 +143,13 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
     );
 }
 
-function NoCompanies({ table }: { table: CompaniesTable }) {
+function NoRecords({ table }: { table: RecordTable }) {
     const t = useStrings();
-    const records = t('company.plural_label');
+    const records = t('resource.plural_label');
     const icon = <Building2 className="size-5" />;
 
     if (table.state.rules.length === 0 && table.state.deleted === null) {
-        return <Message className={messageLook} icon={icon} heading={t('ui.empty', { model: records })} text={t('company.empty_state.description')} />;
+        return <Message className={messageLook} icon={icon} heading={t('ui.empty', { model: records })} text={t('resource.empty_state.description')} />;
     }
 
     return (

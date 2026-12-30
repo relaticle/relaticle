@@ -27,7 +27,7 @@ export function HiddenColumns({ columns, itemLabel, onPick, onBack, onCreate, cr
     return (
         <>
             <PanelSearch
-                label={t('views.search_attributes', { entity: t('company.label') })}
+                label={t('views.search_attributes', { entity: t('resource.label') })}
                 value={query}
                 before={onBack ? <BackButton onBack={onBack} /> : <></>}
                 className={onBack ? 'gap-0 pl-1' : undefined}

@@ -5,16 +5,16 @@ import { useStrings } from '../../lib/strings';
 import { Skeleton } from './layout';
 import { LoadFailed, Message } from './Message';
 import { Timeline } from './Timeline';
-import type { ActivityEntry, CompanyPage } from './types';
+import type { ActivityEntry, RecordPage } from './types';
 
 const LISTED = 20;
 
 type Week = { label: string; entries: ActivityEntry[] };
 
-export function Activity({ company }: { company: CompanyPage['company'] }) {
+export function Activity({ record }: { record: RecordPage['record'] }) {
     const t = useStrings();
     const [count, setCount] = useState(LISTED);
-    const { answer, status, read } = useRelated<{ groups: Week[]; hasMore: boolean }>(`${company.url}/activity?count=${count}`);
+    const { answer, status, read } = useRelated<{ groups: Week[]; hasMore: boolean }>(`${record.url}/activity?count=${count}`);
 
     if (!answer) {
         return status === 'failed' ? (

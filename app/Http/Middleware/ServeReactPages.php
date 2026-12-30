@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Features\ReactCompanies;
+use App\Enums\RecordPage;
+use App\Features\ReactPages;
 use App\Http\Controllers\RecordPageController;
 use App\Models\User;
 use App\Models\Workspace;
@@ -19,13 +20,13 @@ use Inertia\Middleware as InertiaMiddleware;
 use Laravel\Pennant\Feature;
 use Symfony\Component\HttpFoundation\Response;
 
-final readonly class ServeReactCompanies
+final readonly class ServeReactPages
 {
     public function __construct(private InertiaMiddleware $inertia, private CurrentWorkspace $current, private PageFrame $frame, private WaitingNotices $notices) {}
 
-    public function handle(Request $request, Closure $next, ?string $page = null): Response
+    public function handle(Request $request, Closure $next, ?string $records = null, ?string $page = null): Response
     {
-        if (! Feature::for($this->current->get())->active(ReactCompanies::class)) {
+        if (! Feature::for($this->current->get())->active(ReactPages::class)) {
             abort_if($page === null, 404);
 
             return $next($request);
@@ -45,7 +46,7 @@ final readonly class ServeReactCompanies
 
         return $this->inertia->handle($request, $page === null ? $next : fn (Request $request): Response => Router::toResponse(
             $request,
-            app()->call(RecordPageController::class."@{$page}", $request->route()->parametersWithoutNulls()),
+            app()->call(RecordPageController::class."@{$page}", [...$request->route()->parametersWithoutNulls(), 'records' => RecordPage::from((string) $records)]),
         ));
     }
 }

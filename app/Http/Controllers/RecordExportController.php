@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\Company\ExportCompanies;
-use App\Filament\Exports\CompanyExporter;
-use App\Models\Company;
+use App\Actions\Records\ExportRecords;
+use App\Enums\RecordPage;
 use App\Models\User;
 use App\Services\Records\RecordTable;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Number;
@@ -21,22 +21,22 @@ final readonly class RecordExportController
 {
     public function __construct(
         private RecordTable $table,
-        private ExportCompanies $export,
+        private ExportRecords $export,
         private NotificationMailbox $mailbox,
     ) {}
 
-    public function create(#[CurrentUser] User $user): JsonResponse
+    public function create(#[RouteParameter('records')] RecordPage $records, #[CurrentUser] User $user): JsonResponse
     {
-        abort_unless($user->can('exportAny', Company::class), 403);
+        abort_unless($user->can('exportAny', $records->entity()->model()), 403);
 
-        $columns = $this->columns();
+        $columns = $this->columns($records);
 
         return response()->json(array_map(static fn (string $name, string $label): array => ['name' => $name, 'label' => $label], array_keys($columns), $columns));
     }
 
-    public function store(Request $request, #[CurrentUser] User $user): JsonResponse
+    public function store(#[RouteParameter('records')] RecordPage $records, Request $request, #[CurrentUser] User $user): JsonResponse
     {
-        $columns = $this->columns();
+        $columns = $this->columns($records);
         $request->validate([
             'columns' => ['required', 'array'],
             'columns.*.name' => ['required', Rule::in(array_keys($columns))],
@@ -46,13 +46,14 @@ final readonly class RecordExportController
         ]);
 
         $workspace = $this->table->workspace();
-        $opened = $this->table->open($user, $workspace, $request->query->all(), isBareArrival: false);
+        $opened = $this->table->open($records, $user, $workspace, $request->query->all(), isBareArrival: false);
         /** @var array<string, string> $labels */
         $labels = array_column($request->array('columns'), 'label', 'name');
         $export = $this->export->execute(
+            $records,
             $user,
             $workspace,
-            $this->table->rows($user, $workspace, $opened),
+            $this->table->rows($records, $user, $workspace, $opened),
             array_replace(array_intersect_key($columns, $labels), $labels),
             array_values($request->array('ids')),
         );
@@ -87,9 +88,9 @@ final readonly class RecordExportController
     /**
      * @return array<string, string>
      */
-    private function columns(): array
+    private function columns(RecordPage $records): array
     {
-        return collect(CompanyExporter::getVisibleColumns())
+        return collect($records->exporter()::getVisibleColumns())
             ->mapWithKeys(static fn (ExportColumn $column): array => [$column->getName() => (string) $column->getLabel()])
             ->all();
     }

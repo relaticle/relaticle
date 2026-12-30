@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\Favorites\AddFavoriteRecord;
 use App\Actions\Favorites\MoveFavorite;
 use App\Actions\Favorites\RemoveFavoriteRecord;
+use App\Enums\RecordPage;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\User;
@@ -20,28 +21,31 @@ final readonly class RecordFavoriteController
 {
     public function __construct(private RecordTable $table) {}
 
-    public function update(Request $request, #[RouteParameter('company')] string $company, #[CurrentUser] User $user, AddFavoriteRecord $add, MoveFavorite $move): RedirectResponse
+    public function update(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, AddFavoriteRecord $add, MoveFavorite $move): RedirectResponse
     {
-        $record = $this->company($company);
-        $favorite = Favorite::ownedFor($user, $record);
+        $found = $this->record($records, $record);
+        $favorite = Favorite::ownedFor($user, $found);
         $folder = $request->filled('folder')
-            ? Favorite::query()->ownedBy($user, $record->workspace_id)->folders()->findOrFail($request->string('folder')->toString())
+            ? Favorite::query()->ownedBy($user, $found->workspace_id)->folders()->findOrFail($request->string('folder')->toString())
             : null;
 
-        $favorite instanceof Favorite ? $move->execute($user, $favorite, $folder) : $add->execute($user, $record, $folder);
+        $favorite instanceof Favorite ? $move->execute($user, $favorite, $folder) : $add->execute($user, $found, $folder);
 
         return back();
     }
 
-    public function destroy(#[RouteParameter('company')] string $company, #[CurrentUser] User $user, RemoveFavoriteRecord $remove): RedirectResponse
+    public function destroy(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, RemoveFavoriteRecord $remove): RedirectResponse
     {
-        $remove->execute($user, $this->company($company));
+        $remove->execute($user, $this->record($records, $record));
 
         return back();
     }
 
-    private function company(string $id): Company
+    private function record(RecordPage $records, string $id): Company
     {
-        return Company::query()->whereBelongsTo($this->table->workspace())->findOrFail($id);
+        $record = $this->table->record($records, $id);
+        abort_if($record->trashed(), 404);
+
+        return $record;
     }
 }

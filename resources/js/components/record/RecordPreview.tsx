@@ -13,11 +13,11 @@ import { Skeleton } from './layout';
 import { LoadFailed } from './Message';
 import { Overview, type OverviewPage } from './Overview';
 import { OVERVIEW, Tabs } from './Tabs';
-import type { CompanyPage } from './types';
+import type { RecordPage } from './types';
 
 export type Previewed = { id: string; position: number };
 
-type Page = OverviewPage & Pick<CompanyPage, 'tabs' | 'lateBadges'>;
+type Page = OverviewPage & Pick<RecordPage, 'tabs' | 'lateBadges'>;
 type Place = { position: number; previous: string | null; next: string | null; label: string };
 type Preview = { page: Page; place: Place | null; strings: Strings };
 
@@ -60,11 +60,11 @@ export function RecordPreview({ shown, listUrl, icon, onMove, onClose }: Props) 
                     aria-busy={status === 'loading'}
                     className="fixed inset-y-0 end-0 z-40 flex w-full max-w-4xl flex-col border-s border-gray-200/60 bg-white text-foreground shadow-xl transition duration-200 outline-none data-ending-style:translate-x-10 data-ending-style:opacity-0 data-starting-style:translate-x-10 data-starting-style:opacity-0 dark:border-white/10 dark:bg-gray-900"
                 >
-                    <Header place={answer?.place ?? null} recordUrl={answer?.page.company.url} onMove={onMove} strings={answer?.strings} />
+                    <Header place={answer?.place ?? null} recordUrl={answer?.page.record.url} onMove={onMove} strings={answer?.strings} />
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         {answer ? (
                             <OwnStrings value={answer.strings}>
-                                <Content key={answer.page.company.id} page={answer.page} icon={icon} />
+                                <Content key={answer.page.record.id} page={answer.page} icon={icon} />
                             </OwnStrings>
                         ) : (
                             <div className="p-6">
@@ -133,22 +133,22 @@ function OpenRecord({ url }: { url: string }) {
 function Content({ page, icon }: { page: Page; icon: string }) {
     const t = useStrings();
     const [open, setOpen] = useState(OVERVIEW);
-    const { company, can, tabs, lateBadges } = page;
+    const { record, can, tabs, lateBadges } = page;
 
     return (
         <>
             <div className="flex items-center justify-between gap-3 px-6 pt-5 pb-5">
                 <SheetTitle className="min-w-0 text-xl font-semibold tracking-tight">
-                    <RecordChip name={company.name} image={company.image} icon={icon} shape="rounded" size="lg" />
+                    <RecordChip name={record.name} image={record.image} icon={icon} shape={record.shape} size="lg" />
                 </SheetTitle>
                 {can.autofill && (
-                    <Button variant="outline" tabIndex={0} onClick={() => openAutofill({ company: company.id })}>
+                    <Button variant="outline" tabIndex={0} onClick={() => openAutofill({ record: record.id })}>
                         <Sparkles />
                         {t('ui.autofill')}
                     </Button>
                 )}
             </div>
-            <Tabs company={company} can={can} tabs={tabs} lateBadges={lateBadges} open={open} onOpen={setOpen} overview={<Overview page={page} onTab={setOpen} />} />
+            <Tabs record={record} can={can} tabs={tabs} lateBadges={lateBadges} open={open} onOpen={setOpen} overview={<Overview page={page} onTab={setOpen} />} />
         </>
     );
 }

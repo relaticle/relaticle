@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Models\CustomAttribute;
 use App\Services\Records\RecordTable;
 use App\Support\IconPath;
@@ -36,9 +36,9 @@ final readonly class RecordAutofillSettingController
         private FieldWriter $writer,
     ) {}
 
-    public function edit(#[RouteParameter('attribute')] string $attribute): JsonResponse
+    public function edit(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('attribute')] string $attribute): JsonResponse
     {
-        $attribute = $this->attribute($attribute);
+        $attribute = $this->attribute($records, $attribute);
 
         return response()->json([
             'setting' => AutofillSetting::of($attribute)->stored(),
@@ -58,9 +58,9 @@ final readonly class RecordAutofillSettingController
         ]);
     }
 
-    public function update(Request $request, #[RouteParameter('attribute')] string $attribute): JsonResponse
+    public function update(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('attribute')] string $attribute): JsonResponse
     {
-        $attribute = $this->attribute($attribute);
+        $attribute = $this->attribute($records, $attribute);
 
         try {
             $this->writer->update($attribute, ['settings' => ['additional' => [
@@ -75,11 +75,11 @@ final readonly class RecordAutofillSettingController
         return response()->json(['status' => 'success', 'title' => __('filament-actions::edit.single.notifications.saved.title')]);
     }
 
-    private function attribute(string $id): CustomAttribute
+    private function attribute(RecordPage $records, string $id): CustomAttribute
     {
         abort_unless(CustomAttributesPlugin::get()->isAuthorized(), 403);
 
-        return $this->runs->attributes($this->table->workspace(), CrmEntity::Company->value)->findOrFail($id);
+        return $this->runs->attributes($this->table->workspace(), $records->entity()->value)->findOrFail($id);
     }
 
     /**

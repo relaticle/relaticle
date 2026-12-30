@@ -4,7 +4,7 @@ import { PhoneRow, rowTitleLook } from '../PhoneRow';
 import { LoadingList } from '../record/listing';
 import { RecordTile } from './RecordChip';
 import { textOf, type Column, type Row } from './types';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 import type { Selection } from './useSelection';
 
 const AT_THE_END: Column['kind'][] = ['date', 'date_time', 'ago', 'amount'];
@@ -12,9 +12,9 @@ const SAYS_LITTLE: Column['kind'][] = ['title', 'checkbox', 'color'];
 const WIDE_SCREENS_ONLY = ['creator.name', 'created_at'];
 
 // The table on a phone: the name over the first two fields the member chose, with the first date or amount at the end.
-export function CompanyList({ table, selection }: { table: CompaniesTable; selection: Selection }) {
+export function RecordList({ table, selection }: { table: RecordTable; selection: Selection }) {
     const t = useStrings();
-    const { rows, icon } = table.page;
+    const { rows, icon, shape } = table.page;
     const fitting = table.shown.filter((column) => !WIDE_SCREENS_ONLY.includes(column.name));
     const title = table.shown.find((column) => column.kind === 'title')?.name ?? '';
     const end = fitting.find((column) => AT_THE_END.includes(column.kind));
@@ -25,14 +25,15 @@ export function CompanyList({ table, selection }: { table: CompaniesTable; selec
     }
 
     return (
-        <ul aria-label={t('company.plural_label')} className={`flex flex-col transition-opacity duration-150 ${table.busy ? 'opacity-50 delay-100' : ''}`}>
+        <ul aria-label={t('resource.plural_label')} className={`flex flex-col transition-opacity duration-150 ${table.busy ? 'opacity-50 delay-100' : ''}`}>
             {rows.data.map((row) => (
-                <CompanyRow
+                <RecordRow
                     key={row.id}
                     row={row}
                     name={row.cells[title]?.text ?? ''}
                     image={row.cells[title]?.image}
                     icon={icon}
+                    shape={shape}
                     lines={lines.flatMap((column) => textOf(row.cells[column.name]) ?? [])}
                     end={end && (row.cells[end.name]?.phone ?? row.cells[end.name]?.text)}
                     selection={selection}
@@ -42,9 +43,9 @@ export function CompanyList({ table, selection }: { table: CompaniesTable; selec
     );
 }
 
-type RowProps = { row: Row; name: string; image?: string; icon: string; lines: string[]; end?: string; selection: Selection };
+type RowProps = { row: Row; name: string; image?: string; icon: string; shape: string; lines: string[]; end?: string; selection: Selection };
 
-function CompanyRow({ row, name, image, icon, lines, end, selection }: RowProps) {
+function RecordRow({ row, name, image, icon, shape, lines, end, selection }: RowProps) {
     const t = useStrings();
     const isTicked = selection.has(row.id);
     const tick = () => selection.toggle(row.id, !isTicked, false);
@@ -58,7 +59,7 @@ function CompanyRow({ row, name, image, icon, lines, end, selection }: RowProps)
                     <Checkbox checked={isTicked} aria-label={t('ui.select_record', { key: name })} className="z-1 mr-4.5 ml-1 size-5.5 self-center" onCheckedChange={tick} />
                 ) : (
                     <span className="mr-3 self-center">
-                        <RecordTile image={image} icon={icon} shape="rounded" size="row" />
+                        <RecordTile image={image} icon={icon} shape={shape} size="row" />
                     </span>
                 )
             }

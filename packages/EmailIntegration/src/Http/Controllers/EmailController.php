@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
+use App\Enums\RecordPage;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
@@ -21,9 +22,9 @@ final readonly class EmailController
 {
     public function __construct(private EmailFinder $emails, private EmailPresenter $presenter) {}
 
-    public function show(Request $request, #[RouteParameter('company')] ?string $company, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, MarkEmailAsReadAction $markAsRead): JsonResponse
+    public function show(Request $request, #[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, MarkEmailAsReadAction $markAsRead): JsonResponse
     {
-        $found = $this->emails->find($user, $company, $email);
+        $found = $this->emails->find($user, $records, $record, $email);
         Gate::authorize('viewBody', $found);
         $markAsRead->execute($found->id, $user);
         $canShare = $user->can('share', $found);

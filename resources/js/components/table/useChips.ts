@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chipContext, chipFrom, isComplete, newChip, sameRules, toRule, type Chip } from './chips';
 import type { Condition } from './types';
-import type { CompaniesTable } from './useCompaniesTable';
+import type { RecordTable } from './useRecordTable';
 
 const TYPING_DELAY = 300;
 
-export function useChips(table: CompaniesTable) {
+export function useChips(table: RecordTable) {
     const { fields, periodUnits, viewerId, table: saved, views } = table.page;
     const context = useMemo(() => chipContext(fields, periodUnits, viewerId), [fields, periodUnits, viewerId]);
     const [chips, setChips] = useState<Chip[]>(() => saved.rules.map(chipFrom));

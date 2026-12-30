@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\CrmEntity;
+use App\Enums\RecordPage;
 use App\Models\CustomAttribute;
 use App\Services\Records\RecordCells;
 use App\Services\Records\RecordTable;
@@ -15,13 +15,13 @@ use Illuminate\Support\Facades\Gate;
 
 final readonly class RecordLinkController
 {
-    public function index(#[RouteParameter('company')] string $company, #[RouteParameter('attribute')] string $attribute, RecordTable $table, RecordCells $cells, WorkspaceCustomAttributes $attributes): JsonResponse
+    public function index(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[RouteParameter('attribute')] string $attribute, RecordTable $table, RecordCells $cells, WorkspaceCustomAttributes $attributes): JsonResponse
     {
-        $record = $table->company($company);
-        Gate::authorize('view', $record);
+        $found = $table->record($records, $record);
+        Gate::authorize('view', $found);
 
-        $linked = $attributes->forEntity($table->workspace(), CrmEntity::Company->value)->firstWhere('id', $attribute);
+        $linked = $attributes->forEntity($table->workspace(), $records->entity()->value)->firstWhere('id', $attribute);
 
-        return response()->json($linked instanceof CustomAttribute ? $cells->linkedRecords($record, $linked) : []);
+        return response()->json($linked instanceof CustomAttribute ? $cells->linkedRecords($found, $linked) : []);
     }
 }

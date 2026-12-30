@@ -1,8 +1,8 @@
 import { swallowNextClick } from '../../lib/clicks';
 import { columnSelector } from './columns';
-import type { CompaniesPage } from './types';
+import type { RecordListPage } from './types';
 
-type Bounds = CompaniesPage['limits']['width'];
+type Bounds = RecordListPage['limits']['width'];
 
 const DRAG_THRESHOLD = 4;
 
