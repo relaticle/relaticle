@@ -91,8 +91,7 @@
     ]);
 
     $providers = array_values(array_filter([
-        ['Hetzner', __('Hosts the application and its database, in Germany'), __('All workspace data')],
-        ['Laravel Forge', __('Manages the server and runs deploys'), __('Administrative access to the server')],
+        ['Laravel Cloud', __('Hosts the application and its database, in the United States'), __('All workspace data')],
         ['Mailcoach', __('Sends account, notification and product update email'), __('Recipient name, address, message content and usage tags')],
         ['Postmark', __('Delivers that email for Mailcoach'), __('Recipient address and message content')],
         ['GetLeads via Treg', __('Finds LinkedIn profiles and company details for Relaticle HQ only'), __('An email address or a company domain')],

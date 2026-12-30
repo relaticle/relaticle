@@ -58,12 +58,12 @@ it('names each service provider on a hosted install', function (string $provider
     withHostedBilling();
 
     $this->get('/security')->assertOk()->assertSee($provider);
-})->with(['Hetzner', 'Laravel Forge', 'Mailcoach', 'Postmark', 'GetLeads via Treg', 'Descovo via Treg', 'Crawl4AI via Treg', 'HarvestAPI via Treg', 'Stripe', 'Sentry', 'Fathom Analytics', 'Anthropic, OpenAI', 'Cloudflare Workers', 'Brandfetch', 'Maxforms', 'Oh Dear']);
+})->with(['Laravel Cloud', 'Mailcoach', 'Postmark', 'GetLeads via Treg', 'Descovo via Treg', 'Crawl4AI via Treg', 'HarvestAPI via Treg', 'Stripe', 'Sentry', 'Fathom Analytics', 'Anthropic, OpenAI', 'Cloudflare Workers', 'Brandfetch', 'Maxforms', 'Oh Dear']);
 
 it('says which country the hosted data lives in', function (): void {
     withHostedBilling();
 
-    $this->get('/security')->assertOk()->assertSee('Hosts the application and its database, in Germany');
+    $this->get('/security')->assertOk()->assertSee('Hosts the application and its database, in the United States');
 });
 
 it('names the operator instead of a provider table where hosted billing is off', function (): void {
@@ -72,8 +72,7 @@ it('names the operator instead of a provider table where hosted billing is off',
     $this->get('/security')->assertOk()
         ->assertSee('id="providers"', false)
         ->assertSee('This install is run by its own operator.')
-        ->assertDontSee('Hetzner')
-        ->assertDontSee('Laravel Forge');
+        ->assertDontSee('Laravel Cloud');
 });
 
 it('joins the AI provider names with the conjunction of the page language', function (): void {
