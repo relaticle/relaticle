@@ -435,6 +435,7 @@ function opportunityStageOptionIds(): array
     return CustomAttributeOption::query()->withoutGlobalScopes()->where('custom_attribute_id', $field->getKey())->orderBy('sort_order')->pluck('id')->map(strval(...))->all();
 }
 
+/** @return array<string, string> */
 function boardNameRule(string $value): array
 {
     return ['field' => 'name', 'condition' => 'contains', 'value' => $value];

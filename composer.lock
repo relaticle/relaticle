@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c713430788bdf046b99e0ab0645afefe",
+    "content-hash": "fccc7457b365b5b83ffd5136c01353e4",
     "packages": [
         {
             "name": "andreiio/blade-remix-icon",
@@ -5749,16 +5749,16 @@
         },
         {
             "name": "league/html-to-markdown",
-            "version": "5.2.9",
+            "version": "5.2.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/html-to-markdown.git",
-                "reference": "fea348debd67abd17e4359d124b19f3abf14739c"
+                "reference": "3b35df28df0c9d2ba4e136e5097e1548589284bf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/fea348debd67abd17e4359d124b19f3abf14739c",
-                "reference": "fea348debd67abd17e4359d124b19f3abf14739c",
+                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/3b35df28df0c9d2ba4e136e5097e1548589284bf",
+                "reference": "3b35df28df0c9d2ba4e136e5097e1548589284bf",
                 "shasum": ""
             },
             "require": {
@@ -5815,7 +5815,7 @@
             ],
             "support": {
                 "issues": "https://github.com/thephpleague/html-to-markdown/issues",
-                "source": "https://github.com/thephpleague/html-to-markdown/tree/5.2.9"
+                "source": "https://github.com/thephpleague/html-to-markdown/tree/5.2.10"
             },
             "funding": [
                 {
@@ -5831,8 +5831,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-29T12:33:54+00:00",
-            "published-time": "2026-12-29T12:37:39+00:00"
+            "time": "2026-12-29T15:44:52+00:00",
+            "published-time": "2026-12-29T15:48:02+00:00"
         },
         {
             "name": "league/mime-type-detection",
@@ -7664,16 +7664,16 @@
         },
         {
             "name": "openspout/openspout",
-            "version": "v5.20.0",
+            "version": "v5.20.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/openspout/openspout.git",
-                "reference": "ad93eb91d68c354265bbf46aabe36ce7596cf101"
+                "reference": "7486ddcc183bd28f05c839c320c67009b4f8ef22"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/openspout/openspout/zipball/ad93eb91d68c354265bbf46aabe36ce7596cf101",
-                "reference": "ad93eb91d68c354265bbf46aabe36ce7596cf101",
+                "url": "https://api.github.com/repos/openspout/openspout/zipball/7486ddcc183bd28f05c839c320c67009b4f8ef22",
+                "reference": "7486ddcc183bd28f05c839c320c67009b4f8ef22",
                 "shasum": ""
             },
             "require": {
@@ -7695,7 +7695,7 @@
                 "phpstan/phpstan": "^2.4.1",
                 "phpstan/phpstan-phpunit": "^2.1.11",
                 "phpstan/phpstan-strict-rules": "^2.1.3",
-                "phpunit/phpunit": "^13.5.6"
+                "phpunit/phpunit": "^13.5.7"
             },
             "suggest": {
                 "ext-iconv": "To handle non UTF-8 CSV files (if \"php-mbstring\" is not already installed or is too limited)",
@@ -7744,7 +7744,7 @@
             ],
             "support": {
                 "issues": "https://github.com/openspout/openspout/issues",
-                "source": "https://github.com/openspout/openspout/tree/v5.20.0"
+                "source": "https://github.com/openspout/openspout/tree/v5.20.2"
             },
             "funding": [
                 {
@@ -7756,8 +7756,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-29T07:37:14+00:00",
-            "published-time": "2026-12-29T07:38:56+00:00"
+            "time": "2026-12-29T20:16:23+00:00",
+            "published-time": "2026-12-29T20:18:05+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",
@@ -24621,7 +24621,7 @@
     "aliases": [
         {
             "package": "openspout/openspout",
-            "version": "5.20.0.0",
+            "version": "5.20.2.0",
             "alias": "4.33.0",
             "alias_normalized": "4.33.0.0"
         },

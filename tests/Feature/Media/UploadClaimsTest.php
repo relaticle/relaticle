@@ -88,7 +88,7 @@ it('keeps the released file when the surrounding transaction rolls back', functi
     $note = Note::factory()->create(['workspace_id' => $this->workspace->getKey()]);
     $note->saveCustomAttributeValue($this->body, bodyEmbedding($first));
 
-    expect(fn (): mixed => DB::transaction(function () use ($note, $second): void {
+    expect(fn (): mixed => DB::transaction(function () use ($note, $second): never {
         $note->saveCustomAttributeValue($this->body, bodyEmbedding($second));
 
         throw new RuntimeException('boom');

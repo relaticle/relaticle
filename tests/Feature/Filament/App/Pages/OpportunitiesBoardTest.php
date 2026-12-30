@@ -37,6 +37,7 @@ use App\Queries\Views\BoardColumnFieldsQuery;
 use App\Support\Locales;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -609,7 +610,7 @@ it('does not show opportunities from other workspaces', function (): void {
 
     $board = getOpportunityBoard();
     $allRecordIds = collect($this->stageField->options)
-        ->flatMap(fn ($opt) => $board->getBoardRecords((string) $opt->getKey()))
+        ->flatMap(fn ($opt): Collection => $board->getBoardRecords((string) $opt->getKey()))
         ->pluck('id');
 
     expect($allRecordIds)->not->toContain($otherOpportunity->id);
@@ -1421,7 +1422,7 @@ it('writes nothing while the board mounts for the first time', function (bool $s
         rememberedBoard($this, CrmEntity::Opportunity, new BoardStateData(grouping: 'company'));
     }
 
-    $writes = boardPreferenceWrites(fn () => freshOpportunitiesBoard());
+    $writes = boardPreferenceWrites(fn (): Testable => freshOpportunitiesBoard());
 
     expect($writes)->toBe(0)
         ->and(TablePreference::query()->count())->toBe($stored ? 1 : 0);

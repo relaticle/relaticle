@@ -73,7 +73,7 @@ function createPreviewReadyStore(
         'status' => ImportStatus::Reviewing,
         'total_rows' => count($rows),
         'headers' => $headers,
-        'column_mappings' => collect($mappings)->map(fn (ColumnData $m) => $m->toArray())->all(),
+        'column_mappings' => collect($mappings)->map(fn (ColumnData $m): array => $m->toArray())->all(),
     ]);
 
     $store = ImportStore::create($import->id);
@@ -157,7 +157,7 @@ it('resolves all rows as Create when only name is mapped', function (): void {
 
     $rows = $this->store->query()->get();
     expect($rows)->toHaveCount(2)
-        ->and($rows->every(fn ($row) => $row->match_action === RowMatchAction::Create))->toBeTrue();
+        ->and($rows->every(fn ($row): bool => $row->match_action === RowMatchAction::Create))->toBeTrue();
 });
 
 it('resolves rows as Update when email matches existing record', function (): void {
@@ -396,7 +396,7 @@ it('startImport dispatches ExecuteImportJob and sets status to Importing', funct
     $component = mountPreviewStep($this);
     $component->call('startImport');
 
-    Bus::assertBatched(function ($batch) {
+    Bus::assertBatched(function ($batch): bool {
         return $batch->jobs->count() === 1
             && $batch->jobs->first() instanceof ExecuteImportJob
             && $batch->queue() === 'imports';
@@ -440,7 +440,7 @@ it('startImport proceeds even when rows have validation errors', function (): vo
     $component = mountPreviewStep($this);
     $component->call('startImport');
 
-    Bus::assertBatched(function ($batch) {
+    Bus::assertBatched(function ($batch): bool {
         return $batch->jobs->count() === 1
             && $batch->jobs->first() instanceof ExecuteImportJob;
     });

@@ -147,7 +147,7 @@ it('responds 419 and does not report an upload sent to a component without uploa
 
 it('still reports a listed livewire exception raised outside a livewire update', function (): void {
     Exceptions::fake();
-    Route::get('/tamper-probe', fn () => throw new PublicPropertyNotFoundException('probe', 'probe-component'));
+    Route::get('/tamper-probe', fn (): never => throw new PublicPropertyNotFoundException('probe', 'probe-component'));
 
     $this->get('/tamper-probe')->assertStatus(500);
 

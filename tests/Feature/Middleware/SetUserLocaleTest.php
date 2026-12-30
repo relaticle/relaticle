@@ -122,7 +122,7 @@ it('restores the locale when a synchronous job throws', function (): void {
     Locales::apply('fr');
 
     try {
-        dispatch(fn () => throw new RuntimeException('boom'));
+        dispatch(fn (): never => throw new RuntimeException('boom'));
     } catch (RuntimeException) {
     }
 
@@ -176,7 +176,7 @@ it('restores the previous locale when the callback throws', function (): void {
     Locales::apply('es');
 
     try {
-        Locales::within('de', fn () => throw new RuntimeException('boom'));
+        Locales::within('de', fn (): never => throw new RuntimeException('boom'));
     } catch (RuntimeException) {
     }
 
@@ -223,7 +223,7 @@ it('restores the outer job language after a nested synchronous job', function ()
     Context::addHidden('locale', 'de');
 
     dispatch(function (): void {
-        dispatch(fn () => null);
+        dispatch(fn (): null => null);
         Cache::put('after-inner', app()->getLocale());
     });
 

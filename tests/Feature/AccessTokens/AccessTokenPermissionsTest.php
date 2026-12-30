@@ -29,7 +29,7 @@ test('api token permissions can be updated', function (): void {
     $freshToken = $user->fresh()->tokens->first();
 
     expect($freshToken->abilities)->toBe(['delete', 'update']);
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 test('a viewer cannot widen a pinned token past read', function (): void {
     $owner = User::factory()->withWorkspace()->create();
@@ -53,7 +53,7 @@ test('a viewer cannot widen a pinned token past read', function (): void {
         ]);
 
     expect($token->fresh()->abilities)->toBe(['read']);
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 test('table shows workspace name column', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
@@ -67,7 +67,7 @@ test('table shows workspace name column', function (): void {
 
     livewire(ManageAccessTokens::class)
         ->assertCanRenderTableColumn('workspace.name');
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 test('table shows expiration column', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
@@ -81,7 +81,7 @@ test('table shows expiration column', function (): void {
 
     livewire(ManageAccessTokens::class)
         ->assertCanRenderTableColumn('expires_at');
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 function tokenAbilitiesAfterEdit(User $user, string $workspaceId, array $permissions): array
 {
@@ -110,7 +110,7 @@ test('a member can give a pinned token every email ability', function (): void {
 
     expect(tokenAbilitiesAfterEdit($member, $workspace->id, ['read', 'email:read', 'email:draft', 'email:send']))
         ->toBe(['read', 'email:read', 'email:draft', 'email:send']);
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 test('a viewer can give a token email read and draft but not send', function (): void {
     $owner = User::factory()->withWorkspace()->create();
@@ -135,7 +135,7 @@ test('a viewer can give a token email read and draft but not send', function ():
         ->assertHasTableActionErrors(['permissions.1']);
 
     expect($token->fresh()->abilities)->toBe(['read']);
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 test('no email ability can be given to a token while the email feature is off', function (): void {
     Feature::define(EmailIntegration::class, false);
@@ -154,7 +154,7 @@ test('no email ability can be given to a token while the email feature is off', 
         ->assertHasTableActionErrors(['permissions.1']);
 
     expect($token->fresh()->abilities)->toBe(['read']);
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 test('a token holding an email ability stays editable once the email feature is off', function (): void {
     Feature::define(EmailIntegration::class, false);
@@ -173,7 +173,7 @@ test('a token holding an email ability stays editable once the email feature is 
         ->assertHasNoTableActionErrors();
 
     expect($token->fresh()->abilities)->toBe(['read', 'delete']);
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 test('a token stays editable after its holder is demoted below an ability it holds', function (): void {
     $owner = User::factory()->withWorkspace()->create();
@@ -197,7 +197,7 @@ test('a token stays editable after its holder is demoted below an ability it hol
         ->assertHasNoTableActionErrors();
 
     expect($token->fresh()->abilities)->toBe(['read']);
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
 test('table shows the email ability label rather than its raw name', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
@@ -212,4 +212,4 @@ test('table shows the email ability label rather than its raw name', function ()
     livewire(ManageAccessTokens::class)
         ->assertSee('Send email')
         ->assertDontSee('Email:send');
-})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+})->skip(fn (): bool => ! Features::hasApiFeatures(), 'API support is not enabled.');

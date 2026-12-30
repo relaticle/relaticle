@@ -28,7 +28,7 @@ mutates(InitialEmailSyncJob::class);
 
 function handleInitialEmailSync(InitialEmailSyncJob $job, MailServiceFactoryInterface $factory): void
 {
-    app()->call([$job, 'handle'], ['mailFactory' => $factory]);
+    app()->call($job->handle(...), ['mailFactory' => $factory]);
 }
 
 function invokeInitialEmailSyncBatchFinallyCallbacks(int $failedJobs = 0): void

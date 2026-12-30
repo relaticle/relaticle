@@ -198,7 +198,7 @@ test('a rate limited or unreachable finder is not reported', function (Closure $
     Exceptions::assertNothingReported();
 })->with([
     'rate limited' => [fn () => Http::response('', 429)],
-    'timeout' => [fn () => throw new ConnectionException('cURL error 28: timeout')],
+    'timeout' => [fn (): never => throw new ConnectionException('cURL error 28: timeout')],
 ]);
 
 test('a finder that refuses the key is reported', function (): void {

@@ -309,7 +309,7 @@ it('resets storeId when store not found', function (): void {
 it('rejects path traversal storeId values', function (string $maliciousId): void {
     expect(ImportStore::forRead($maliciousId))->toBeNull()
         ->and(ImportStore::forExecution($maliciousId, 'execute:owner'))->toBeNull()
-        ->and(fn () => ImportStore::withWriteLock($maliciousId, fn (): null => null))->toThrow(ImportStoreException::class);
+        ->and(fn (): mixed => ImportStore::withWriteLock($maliciousId, fn (): null => null))->toThrow(ImportStoreException::class);
 })->with([
     '../../etc/passwd',
     '../../../secret',
@@ -376,7 +376,7 @@ describe('on a remote store disk', function (): void {
 
     it('rejects path traversal ids on the write paths', function (): void {
         expect(ImportStore::forExecution('../../etc/passwd', 'execute:owner'))->toBeNull()
-            ->and(fn () => ImportStore::withWriteLock('../../etc/passwd', fn (): null => null))->toThrow(ImportStoreException::class);
+            ->and(fn (): mixed => ImportStore::withWriteLock('../../etc/passwd', fn (): null => null))->toThrow(ImportStoreException::class);
     });
 
     it('drops the connection config of a read copy when it closes', function (): void {
