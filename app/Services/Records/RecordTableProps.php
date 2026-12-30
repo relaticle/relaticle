@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Records;
+
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Data\OpenedTable;
+use App\Data\TableColumn;
+use App\Data\TableStateData;
+use App\Enums\CrmEntity;
+use App\Enums\CustomAttributeType;
+use App\Enums\FilterCondition;
+use App\Enums\PeriodUnit;
+use App\Enums\WorkspaceCapability;
+use App\Features\EmailIntegration;
+use App\Models\Company;
+use App\Models\CustomAttribute;
+use App\Models\SavedView;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\FilterBar\FilterField;
+use App\Services\FilterBar\FilterFieldCatalog;
+use App\Services\FilterBar\FilterRuleDisplay;
+use App\Services\FilterBar\FilterRules;
+use App\Support\ColumnWidth;
+use App\Support\CustomAttributeDefinitionValidator;
+use App\Support\IconPath;
+use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
+use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\Data\ValueAction;
+use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\Enrichment\AutofillRuns;
+use RuntimeException;
+
+final readonly class RecordTableProps
+{
+    public function __construct(
+        private RecordTable $table,
+        private AutofillRuns $autofill,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function table(User $user, Workspace $workspace, OpenedTable $opened): array
+    {
+        $state = $opened->state;
+        $rules = $state->filters['conditions']['rules'];
+        $described = FilterRuleDisplay::describe($rules, $this->table->catalog($user, $workspace, $state->labels), $user);
+
+        return [
+            'columns' => array_map(fn (array $item): array => $this->column($item['column'], $item['shown'], $state->labels), $opened->columns),
+            'sort' => $state->sort,
+            'rules' => array_map(static fn (array $rule, array $described): array => [...$rule, ...$described], $rules, $described),
+            'deleted' => FilterRules::deletedMode($state->filters['trashed']['value']),
+            'perPage' => $state->perPage,
+            'widths' => (object) $state->widths,
+            'labels' => (object) $state->labels,
+            'pinned' => $state->pinned,
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function fields(User $user, Workspace $workspace, OpenedTable $opened): array
+    {
+        return array_values(array_map(fn (FilterField $field): array => [
+            'key' => $field->key,
+            'label' => $field->label,
+            'icon' => $this->iconPath($field->icon),
+            'kind' => $field->kind->value,
+            'options' => $field->offeredOptions($user),
+            'conditions' => array_map(static fn (FilterCondition $condition): array => [
+                'value' => $condition->value,
+                'label' => $condition->label(),
+                'takesValue' => $condition->takesValue(),
+                'shape' => $condition->valueShape($field->kind),
+            ], $field->conditions()),
+        ], $this->table->catalog($user, $workspace, $opened->state->labels)));
+    }
+
+    /**
+     * @return array{width: array{min: int, max: int}, label: int, perPage: list<int>, attributeName: int, attributeOptions: int}
+     */
+    public function limits(): array
+    {
+        return [
+            'width' => ['min' => ColumnWidth::MIN, 'max' => ColumnWidth::MAX],
+            'label' => TableStateData::LABEL_MAX_LENGTH,
+            'perPage' => RecordTable::PAGE_SIZES,
+            'attributeName' => CustomAttributeDefinitionValidator::NAME_MAX_LENGTH,
+            'attributeOptions' => CustomAttributeDefinitionValidator::maxOptions(),
+        ];
+    }
+
+    /**
+     * @return list<array{value: string, label: string, singular: string, thisPeriod: string, max: int}>
+     */
+    public function periodUnits(): array
+    {
+        return array_map(static fn (PeriodUnit $unit): array => [
+            'value' => $unit->value,
+            'label' => __("filament/panel.tables.filters.units.{$unit->value}"),
+            'singular' => __("filament/panel.tables.filters.this_unit.{$unit->value}"),
+            'thisPeriod' => __("filament/panel.tables.filters.this_period.{$unit->value}"),
+            'max' => $unit->maxAmount(),
+        ], PeriodUnit::cases());
+    }
+
+    /**
+     * @return list<array{name: string, label: string, question?: array{title: string, submit: string}}>
+     */
+    public function bulkActions(User $user, Workspace $workspace): array
+    {
+        $canAutofill = $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::RecordsUpdate)
+            && $this->autofill->attributes($workspace, CrmEntity::Company->value)->isNotEmpty();
+
+        return array_values(array_filter([
+            Feature::active(EmailIntegration::class) && ConnectedAccount::hasSendableFor($user, $workspace) ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
+            $canAutofill ? ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run')] : null,
+            $user->can('exportAny', Company::class) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => __('filament/resources/company.plural_label')])] : null,
+            $user->can('restoreAny', Company::class) ? $this->change('restore', 'restore') : null,
+            $user->can('deleteAny', Company::class) ? $this->change('delete', 'delete') : null,
+            $user->can('forceDeleteAny', Company::class) ? $this->change('force-delete', 'delete') : null,
+        ]));
+    }
+
+    /**
+     * @return array{name: string, label: string, question: array{title: string, submit: string}}
+     */
+    private function change(string $name, string $submit): array
+    {
+        return [
+            'name' => $name,
+            'label' => __("filament-actions::{$name}.multiple.label"),
+            'question' => [
+                'title' => __("filament-actions::{$name}.multiple.modal.heading", ['label' => __('filament/resources/company.navigation_label')]),
+                'submit' => __("filament-actions::{$name}.multiple.modal.actions.{$submit}.label"),
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array{type: string, label: string, icon: ?string, hasOptions: bool, isLink: bool}>
+     */
+    public function attributeTypes(User $user, Workspace $workspace): array
+    {
+        if (! $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::FieldsManage)) {
+            return [];
+        }
+
+        return array_map(fn (string $type): array => [
+            'type' => $type,
+            'label' => CustomAttributesType::getFieldType($type)->label,
+            'icon' => $this->iconPath(CustomAttributeType::from($type)->icon()),
+            'hasOptions' => in_array($type, CreateCustomAttribute::CHOICE_TYPES, true),
+            'isLink' => CustomAttributesType::getFieldType($type)->requiresRelationship,
+        ], CustomAttributeDefinitionValidator::creatableTypes());
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function interfaceStrings(): array
+    {
+        $records = __('filament/resources/company.plural_label');
+
+        return array_map(static fn (string $key): string => __($key, ['label' => __('filament/resources/company.label'), 'records' => Str::lower($records)]), [
+            'create' => 'filament-actions::create.single.label',
+            'select_page' => 'filament-tables::table.fields.bulk_select_page.label',
+            'select_record' => 'filament-tables::table.fields.bulk_select_record.label',
+            'select' => 'filament/panel.phone.select',
+            'preview' => 'filament/record-page.actions.open_preview',
+            'close' => 'filament::components/modal.actions.close.label',
+            'cancel' => 'filament-actions::modal.actions.cancel.label',
+            'save' => 'filament-actions::edit.single.modal.actions.save.label',
+            'delete' => 'filament-actions::delete.single.modal.actions.delete.label',
+            'are_you_sure' => 'filament-actions::modal.confirmation',
+            'pagination' => 'filament::components/pagination.label',
+            'per_page' => 'filament::components/pagination.fields.records_per_page.label',
+            'go_to_page' => 'filament::components/pagination.actions.go_to_page.label',
+            'previous' => 'filament::components/pagination.actions.previous.label',
+            'next' => 'filament::components/pagination.actions.next.label',
+            'empty' => 'filament-tables::table.empty.heading',
+            'delete_option' => 'filament-forms::components.repeater.actions.delete.label',
+            'move_option' => 'filament-forms::components.repeater.actions.reorder.label',
+            'copy' => 'custom-attributes::custom-attributes.values.copy',
+            'copied' => 'custom-attributes::custom-attributes.values.copied',
+            'more_hidden' => 'custom-attributes::custom-attributes.values.more_hidden',
+            'yes' => 'filament-infolists::components.entries.icon.true',
+            'no' => 'filament-infolists::components.entries.icon.false',
+            'ai_badge' => 'custom-attributes::custom-attributes.marker.ai_badge',
+            'all_records' => 'custom-attributes::custom-attributes.values.all_records',
+        ]);
+    }
+
+    /**
+     * @return array{active: ?string, entries: list<array{key: string, label: string, created: ?string}>}
+     */
+    public function views(OpenedTable $opened, string $zone): array
+    {
+        return [
+            'active' => $opened->activeView instanceof SavedView ? (string) $opened->activeView->getKey() : null,
+            'entries' => array_map(static function (string $key) use ($opened, $zone): array {
+                $view = $opened->views->find($key);
+
+                return [
+                    'key' => $key,
+                    'label' => $view instanceof SavedView ? $view->name : trans()->string('filament/panel.tables.views.standard', ['records' => __('filament/resources/company.plural_label')]),
+                    'created' => $view instanceof SavedView
+                        ? trans()->string('filament/panel.tables.views.created_on', ['date' => $view->created_at?->setTimezone($zone)->isoFormat('ll')])
+                        : null,
+                ];
+            }, $opened->viewOrder),
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $labels
+     * @return array<string, mixed>
+     */
+    private function column(TableColumn $column, bool $isShown, array $labels): array
+    {
+        $attribute = $column->attribute;
+        $action = $attribute instanceof CustomAttribute ? CustomAttributes::valueActionFor($attribute) : null;
+
+        return [
+            'name' => $column->name,
+            'label' => $labels[$column->name] ?? $column->label,
+            'original' => $column->label,
+            'icon' => $this->iconPath($column->icon),
+            'kind' => $column->kind->value,
+            'sortable' => $column->isSortable,
+            'hideable' => $column->isHideable,
+            'shown' => $isShown,
+            'width' => $column->width,
+            'attribute' => $attribute?->getKey(),
+            'enriched' => $attribute instanceof CustomAttribute ? CustomAttributes::sourceTooltip($attribute, WriteSource::Enrichment) : null,
+            'autofill' => $attribute instanceof CustomAttribute ? CustomAttributes::sourceTooltip($attribute, WriteSource::Ai) : null,
+            'settings' => $action instanceof ValueAction && ($action->configurable)() ? ($action->settingsLabel)() : null,
+            'run' => $action instanceof ValueAction && ($action->authorized)() ? ($action->hoverLabel)() : null,
+        ];
+    }
+
+    private function iconPath(string $icon): string
+    {
+        try {
+            return IconPath::for($icon);
+        } catch (RuntimeException) {
+            return IconPath::for(FilterFieldCatalog::columnIcon(RecordColumns::TITLE));
+        }
+    }
+}

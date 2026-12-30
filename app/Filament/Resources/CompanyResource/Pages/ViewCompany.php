@@ -8,7 +8,7 @@ use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
-use App\Services\Companies\CompanyDetails;
+use App\Services\Records\RecordPageDetails;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
@@ -26,7 +26,7 @@ final class ViewCompany extends ViewRecord
 
     public static function highlightNames(): array
     {
-        return CompanyDetails::HIGHLIGHTS;
+        return RecordPageDetails::HIGHLIGHTS;
     }
 
     public static function nativeDetailEntries(): array

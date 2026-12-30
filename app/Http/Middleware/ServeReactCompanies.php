@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Features\ReactCompanies;
-use App\Http\Controllers\CompaniesController;
+use App\Http\Controllers\RecordPageController;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Frame\PageFrame;
@@ -45,7 +45,7 @@ final readonly class ServeReactCompanies
 
         return $this->inertia->handle($request, $page === null ? $next : fn (Request $request): Response => Router::toResponse(
             $request,
-            app()->call(CompaniesController::class."@{$page}", $request->route()->parametersWithoutNulls()),
+            app()->call(RecordPageController::class."@{$page}", $request->route()->parametersWithoutNulls()),
         ));
     }
 }

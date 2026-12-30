@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\CompaniesController;
+use App\Http\Controllers\RecordPageController;
 use App\Models\TablePreference;
 
-mutates(CompaniesController::class);
+mutates(RecordPageController::class);
 
 beforeEach(function (): void {
     if (! companiesUiIsReact()) {

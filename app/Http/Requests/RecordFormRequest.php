@@ -9,9 +9,9 @@ use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\User;
 use App\Rules\ValidCustomAttributes;
-use App\Services\Companies\CompaniesTable;
 use App\Services\Records\RecordForm;
 use App\Services\Records\RecordFormInput;
+use App\Services\Records\RecordTable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -104,7 +104,7 @@ final class RecordFormRequest extends FormRequest
         /** @var User $viewer */
         $viewer = $this->user();
 
-        $this->merge(['custom_attributes' => resolve(RecordFormInput::class)->read($this->entity(), resolve(CompaniesTable::class)->workspace(), $viewer, $this->definitions(), $submitted)]);
+        $this->merge(['custom_attributes' => resolve(RecordFormInput::class)->read($this->entity(), resolve(RecordTable::class)->workspace(), $viewer, $this->definitions(), $submitted)]);
     }
 
     /**
@@ -123,12 +123,12 @@ final class RecordFormRequest extends FormRequest
      */
     private function definitions(): Collection
     {
-        return resolve(RecordForm::class)->shown(resolve(CompaniesTable::class)->workspace(), $this->entity())->keyBy('code');
+        return resolve(RecordForm::class)->shown(resolve(RecordTable::class)->workspace(), $this->entity())->keyBy('code');
     }
 
     private function workspaceId(): string
     {
-        return (string) resolve(CompaniesTable::class)->workspace()->getKey();
+        return (string) resolve(RecordTable::class)->workspace()->getKey();
     }
 
     /**
@@ -136,6 +136,6 @@ final class RecordFormRequest extends FormRequest
      */
     private function memberIds(): array
     {
-        return array_values(User::query()->memberOf(resolve(CompaniesTable::class)->workspace())->pluck('id')->map(strval(...))->all());
+        return array_values(User::query()->memberOf(resolve(RecordTable::class)->workspace())->pluck('id')->map(strval(...))->all());
     }
 }

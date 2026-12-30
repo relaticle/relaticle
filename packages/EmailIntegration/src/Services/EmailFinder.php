@@ -6,7 +6,7 @@ namespace Relaticle\EmailIntegration\Services;
 
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\Companies\CompaniesTable;
+use App\Services\Records\RecordTable;
 use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Gate;
 use Relaticle\EmailIntegration\Models\Email;
@@ -18,7 +18,7 @@ use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;
  */
 final readonly class EmailFinder
 {
-    public function __construct(private CompaniesTable $table, private RecordEmailsQuery $recordEmails, private CurrentWorkspace $current) {}
+    public function __construct(private RecordTable $table, private RecordEmailsQuery $recordEmails, private CurrentWorkspace $current) {}
 
     public function find(User $user, ?string $company, string $id): Email
     {
