@@ -116,7 +116,7 @@ final readonly class RecordPageDetails
      */
     private function shown(RecordPage $records, Workspace $workspace): Collection
     {
-        return collect($this->columns->for($records, $workspace))->filter(function (TableColumn $column) use ($records): bool {
+        return collect($this->columns->for($records->entity(), $workspace))->filter(function (TableColumn $column) use ($records): bool {
             if (! $column->attribute instanceof CustomAttribute) {
                 return in_array($column->name, $records->builtInDetails(), true);
             }

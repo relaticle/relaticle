@@ -19,7 +19,6 @@ use App\Support\CanonicalRecordUrl;
 use App\Support\CustomAttributes\PhoneValue;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\IconPath;
-use App\Support\RecentRecords;
 use App\Support\Words;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Enums\RecordTab;
@@ -44,7 +43,6 @@ final readonly class RecordPageProps
         private RecordActivity $activity,
         private AutofillRuns $autofill,
         private RelatedTables $relatedTables,
-        private RecentRecords $recent,
         private ComposeRecordRecipientResolver $recipients,
         private RecordTableProps $tableProps,
         private RecordTabs $tabs,
@@ -53,14 +51,6 @@ final readonly class RecordPageProps
         private EmailPresenter $emails,
         private RecordForm $form,
     ) {}
-
-    /**
-     * Search offers the record again.
-     */
-    public function arrive(Company $record): void
-    {
-        $this->recent->remember($record->workspace_id, $record->getMorphClass(), (string) $record->getKey());
-    }
 
     /**
      * What a new email on this page starts with.
@@ -240,7 +230,7 @@ final readonly class RecordPageProps
             'meeting' => Words::of('filament/resources/meeting'),
             'meetings' => Words::of('filament/relation-managers/meetings'),
             'form' => $this->form->interfaceStrings(),
-            'ui' => [...$this->tableProps->interfaceStrings($records), ...$this->interfaceStrings($records)],
+            'ui' => [...$this->tableProps->interfaceStrings($records->entity()), ...$this->interfaceStrings($records)],
         ];
     }
 
@@ -250,7 +240,7 @@ final readonly class RecordPageProps
     private function interfaceStrings(RecordPage $records): array
     {
         return [...array_map(trans()->string(...), [
-            'records' => "{$records->words()}.navigation_label",
+            'records' => "{$records->entity()->words()}.navigation_label",
             'name' => 'filament/panel.tables.views.name',
             'edit' => 'filament-actions::edit.single.label',
             'actions' => 'filament-actions::group.trigger.label',

@@ -7,11 +7,12 @@ namespace App\Domain\Records\Actions;
 use AnourValar\EloquentSerialize\Facades\EloquentSerializeFacade;
 use App\Domain\Records\Data\RecordTableRows;
 use App\Domain\Records\Queries\RecordTableQuery;
+use App\Enums\CrmEntity;
 use App\Models\Export;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Web\Records\Enums\RecordPage;
 use Filament\Actions\Exports\ExportDispatcher;
+use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Jobs\PrepareCsvExport;
 use Illuminate\Support\Facades\DB;
 
@@ -22,14 +23,15 @@ final readonly class ExportRecords
     public function __construct(private RecordTableQuery $query, private ExportDispatcher $dispatcher) {}
 
     /**
+     * @param  class-string<Exporter>  $exporter
      * @param  array<string, string>  $columnMap
      * @param  list<string>  $only
      */
-    public function execute(RecordPage $records, User $user, Workspace $workspace, RecordTableRows $rows, array $columnMap, array $only = []): Export
+    public function execute(CrmEntity $entity, string $exporter, User $user, Workspace $workspace, RecordTableRows $rows, array $columnMap, array $only = []): Export
     {
-        abort_unless($user->can('exportAny', $records->entity()->model()), 403);
+        abort_unless($user->can('exportAny', $entity->model()), 403);
 
-        $matching = $this->query->for($records, $user, $workspace, $rows)->with(['customAttributeValues.customAttribute.options']);
+        $matching = $this->query->for($entity, $user, $workspace, $rows)->with(['customAttributeValues.customAttribute.options']);
 
         if ($only !== []) {
             $matching->whereKey($only);
@@ -37,15 +39,15 @@ final readonly class ExportRecords
 
         $export = new Export;
         $export->user()->associate($user);
-        $export->exporter = $records->exporter();
+        $export->exporter = $exporter;
         $export->total_rows = $matching->toBase()->getCountForPagination();
 
-        $exporter = $export->getExporter($columnMap, options: []);
-        $export->file_disk = $exporter->getFileDiskName();
+        $file = $export->getExporter($columnMap, options: []);
+        $export->file_disk = $file->getFileDiskName();
 
-        DB::transaction(function () use ($export, $exporter): void {
+        DB::transaction(function () use ($export, $file): void {
             $export->save();
-            $export->file_name = $exporter->getFileName($export);
+            $export->file_name = $file->getFileName($export);
             $export->save();
         });
 
@@ -57,13 +59,13 @@ final readonly class ExportRecords
             serializedQuery: EloquentSerializeFacade::serialize($matching),
             columnMap: $columnMap,
             options: [],
-            formats: $exporter->getFormats(),
+            formats: $file->getFormats(),
             records: null,
             job: PrepareCsvExport::class,
             chunkSize: self::CHUNK_SIZE,
-            jobQueue: $exporter->getJobQueue(),
-            jobConnection: $exporter->getJobConnection(),
-            jobBatchName: $exporter->getJobBatchName(),
+            jobQueue: $file->getJobQueue(),
+            jobConnection: $file->getJobConnection(),
+            jobBatchName: $file->getJobBatchName(),
             authGuard: 'web',
         );
 

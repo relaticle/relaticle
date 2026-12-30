@@ -8,7 +8,7 @@ use App\Enums\CrmEntity;
 use App\Models\Workspace;
 use App\Rules\ValidCustomAttributes;
 use App\Web\Records\Presenters\RecordForm;
-use App\Web\Records\Requests\RecordFormInput;
+use App\Web\Records\Support\RecordFormInput;
 use Illuminate\Support\Facades\Validator;
 use Relaticle\Chat\Models\PendingAction;
 

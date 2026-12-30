@@ -6,13 +6,13 @@ namespace App\Domain\Records\Queries;
 
 use App\Domain\Records\Data\RecordTableRows;
 use App\Domain\Records\Data\TableColumn;
+use App\Enums\CrmEntity;
 use App\Models\CustomAttribute;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Filters\TreeFilter;
 use App\Queries\Sorts\CustomAttributeSort;
-use App\Web\Records\Enums\RecordPage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -23,10 +23,10 @@ final readonly class RecordTableQuery
     /**
      * @return LengthAwarePaginator<int, Model>
      */
-    public function paginate(RecordPage $records, User $user, Workspace $workspace, RecordTableRows $rows): LengthAwarePaginator
+    public function paginate(CrmEntity $entity, User $user, Workspace $workspace, RecordTableRows $rows): LengthAwarePaginator
     {
-        return $this->for($records, $user, $workspace, $rows)
-            ->with(['creator', ...$records->relations()])
+        return $this->for($entity, $user, $workspace, $rows)
+            ->with(['creator', ...RecordsQuery::relations($entity)])
             ->when(
                 array_any($rows->attributes, static fn (CustomAttribute $attribute): bool => $attribute->requiresRelationship()),
                 static fn (Builder $query): Builder => $query->with(['outgoingLinks', 'incomingLinks']),
@@ -37,12 +37,12 @@ final readonly class RecordTableQuery
     /**
      * @return Builder<Model>
      */
-    public function for(RecordPage $records, User $user, Workspace $workspace, RecordTableRows $rows): Builder
+    public function for(CrmEntity $entity, User $user, Workspace $workspace, RecordTableRows $rows): Builder
     {
-        abort_unless($user->can('viewAny', $records->entity()->model()), 403);
-        $table = $records->entity()->table();
+        abort_unless($user->can('viewAny', $entity->model()), 403);
+        $table = $entity->table();
 
-        $query = $records->entity()->model()::query()
+        $query = $entity->model()::query()
             ->withoutGlobalScope(WorkspaceScope::class)
             ->where("{$table}.workspace_id", $workspace->getKey());
 
@@ -52,7 +52,7 @@ final readonly class RecordTableQuery
             default => $query,
         };
 
-        new TreeFilter($records->entity(), $user, $rows->zone)($query, $rows->conditions, 'conditions');
+        new TreeFilter($entity, $user, $rows->zone)($query, $rows->conditions, 'conditions');
 
         foreach ($rows->sorts as $sort) {
             $this->sort($table, $query, $sort['column'], $sort['direction']);
@@ -64,10 +64,10 @@ final readonly class RecordTableQuery
     /**
      * @return array{position: int, previous: string|null, next: string|null, total: int}|null
      */
-    public function place(RecordPage $records, User $user, Workspace $workspace, RecordTableRows $rows, string $id, int $position): ?array
+    public function place(CrmEntity $entity, User $user, Workspace $workspace, RecordTableRows $rows, string $id, int $position): ?array
     {
-        $table = $records->entity()->table();
-        $query = $this->for($records, $user, $workspace, $rows)->toBase();
+        $table = $entity->table();
+        $query = $this->for($entity, $user, $workspace, $rows)->toBase();
         $ids = static fn (int $offset, int $limit): array => array_values($query->clone()->offset($offset)->limit($limit)->pluck("{$table}.id")->all());
 
         $around = static function (int $position) use ($ids, $id): ?array {

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domain\Records\Enums\RecordChange;
+use App\Domain\Records\Enums\RelatedRecordChange;
 use App\Enums\CrmEntity;
 use App\Web\Records\Controllers\RecordActivityController;
 use App\Web\Records\Controllers\RecordAttributeController;
@@ -53,7 +55,7 @@ Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('recor
     Route::put('views/{view}', [RecordTableViewController::class, 'update'])->name('views.update');
     Route::delete('views/{view}', [RecordTableViewController::class, 'destroy'])->name('views.destroy');
     Route::post('views/{view}/copy', [RecordTableViewCopyController::class, 'store'])->name('views.copy');
-    Route::post('records/{change}', [RecordChangeController::class, 'update'])->name('records.update')->whereIn('change', RecordChangeController::CHANGES);
+    Route::post('records/{change}', [RecordChangeController::class, 'update'])->name('records.update')->whereIn('change', RecordChange::cases());
     Route::post('attributes', [RecordAttributeController::class, 'store'])->name('attributes.store');
     Route::get('autofill', [RecordTableAutofillController::class, 'index'])->name('autofill.index');
     Route::post('autofill', [RecordTableAutofillController::class, 'store'])->name('autofill.store');
@@ -77,7 +79,7 @@ Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('recor
     Route::post('{record}/autofill', [RecordAutofillController::class, 'store'])->name('record.autofill.store');
     Route::get('{record}/activity', [RecordActivityController::class, 'index'])->name('activity');
     Route::get('{record}/related/{entity}', [RelatedRecordController::class, 'index'])->name('related.index')->whereIn('entity', RelatedTables::ENTITIES);
-    Route::post('{record}/related/{entity}/{change}', [RelatedRecordController::class, 'update'])->name('related.update')->whereIn('entity', RelatedTables::ENTITIES)->whereIn('change', RelatedRecordController::CHANGES);
+    Route::post('{record}/related/{entity}/{change}', [RelatedRecordController::class, 'update'])->name('related.update')->whereIn('entity', RelatedTables::ENTITIES)->whereIn('change', RelatedRecordChange::cases());
     Route::post('{record}/tasks/{task}/tick', [RecordTaskTickController::class, 'store'])->name('tasks.tick');
     Route::delete('{record}/tasks/{task}/tick', [RecordTaskTickController::class, 'destroy'])->name('tasks.untick');
     Route::get('{record}/emails', [RecordEmailController::class, 'index'])->name('emails.index');

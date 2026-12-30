@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Controllers;
 
-use App\Domain\Records\Support\RecordTable;
+use App\Attributes\ActiveWorkspace;
+use App\Domain\Records\Queries\RecordsQuery;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\PageLinks;
 use App\Web\Records\Enums\RecordPage;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -26,23 +28,23 @@ use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
 final readonly class RecordEmailController
 {
     public function __construct(
-        private RecordTable $table,
+        private RecordsQuery $query,
         private RecordEmailsQuery $emails,
         private EmailPresenter $presenter,
         private EmailVisibilityService $visibility,
     ) {}
 
-    public function index(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[CurrentUser] User $user): JsonResponse
+    public function index(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace): JsonResponse
     {
         $request->validate(['search' => ['nullable', 'string', 'max:1000']]);
 
-        $found = $this->table->record($records, $record);
+        $found = $this->query->find($workspace, $records->entity(), $record);
         Gate::authorize('view', $found);
         Gate::authorize('viewAny', Email::class);
 
         $emails = $this->emails->paginate($user, $found, $request->string('search')->toString(), max(1, $request->integer('page', 1)));
         $hidden = $this->visibility->recordMailboxHiddenCopy($found);
-        $isConnected = ConnectedAccount::hasConnectedFor($user, $this->table->workspace());
+        $isConnected = ConnectedAccount::hasConnectedFor($user, $workspace);
 
         return response()->json([
             ...PageLinks::of($emails),
@@ -50,7 +52,7 @@ final readonly class RecordEmailController
             'overview' => __('filament/pages/email-inbox.pagination.range', ['first' => $emails->firstItem() ?? 0, 'last' => $emails->lastItem() ?? 0, 'total' => $emails->total()]),
             'hidden' => $hidden,
             'canCompose' => $isConnected && $hidden === null,
-            'connect' => $isConnected || $hidden !== null || $this->emails->hasAny($user, $found) ? null : $this->mailboxLinks(),
+            'connect' => $isConnected || $hidden !== null || $this->emails->hasAny($user, $found) ? null : $this->mailboxLinks($workspace),
         ]);
     }
 
@@ -75,7 +77,7 @@ final readonly class RecordEmailController
     /**
      * @return list<array{provider: string, label: string, icon: string, url: string}>
      */
-    private function mailboxLinks(): array
+    private function mailboxLinks(Workspace $workspace): array
     {
         $providers = array_filter(EmailProvider::cases(), static fn (EmailProvider $provider): bool => $provider->isConfigured());
 
@@ -83,7 +85,7 @@ final readonly class RecordEmailController
             'provider' => $provider->value,
             'label' => __("filament/pages/email-accounts.actions.connect_{$provider->value}"),
             'icon' => svg($provider->getIcon())->toHtml(),
-            'url' => MailboxOAuthWorkspace::redirectUrl($provider->value, $this->table->workspace(), url()->previous()),
+            'url' => MailboxOAuthWorkspace::redirectUrl($provider->value, $workspace, url()->previous()),
         ], $providers));
     }
 }

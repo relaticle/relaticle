@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Web\Records\Enums;
 
 use App\Enums\CrmEntity;
+use App\Models\ActivityLog\Activity;
+use App\Models\People;
 
 /**
  * The tabs a record's page can hold. RecordPage::tabs() says which, in order.

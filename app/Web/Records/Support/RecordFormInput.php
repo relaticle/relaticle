@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Web\Records\Requests;
+namespace App\Web\Records\Support;
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;

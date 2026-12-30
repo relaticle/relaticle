@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Web\Records\Requests;
 
-use App\Domain\Records\Support\RecordTable;
+use App\Domain\Records\Data\RecordInput;
 use App\Enums\CrmEntity;
 use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Rules\ValidCustomAttributes;
+use App\Support\CurrentWorkspace;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordForm;
+use App\Web\Records\Support\RecordFormInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -70,12 +73,15 @@ final class RecordFormRequest extends FormRequest
         return is_string($record) ? $record : null;
     }
 
+    public function toInput(): RecordInput
+    {
+        return new RecordInput($this->entity(), $this->values(), $this->array('originals'));
+    }
+
     /**
-     * What the create and update actions take.
-     *
      * @return array<string, mixed>
      */
-    public function values(): array
+    private function values(): array
     {
         $values = Arr::except($this->validated(), ['owner', 'originals', RecordForm::RELATIONS, ValidCustomAttributes::RETIRED_KEY]);
 
@@ -120,7 +126,7 @@ final class RecordFormRequest extends FormRequest
         /** @var User $viewer */
         $viewer = $this->user();
 
-        $this->merge(['custom_attributes' => resolve(RecordFormInput::class)->read($this->entity(), resolve(RecordTable::class)->workspace(), $viewer, $this->definitions(), $submitted)]);
+        $this->merge(['custom_attributes' => resolve(RecordFormInput::class)->read($this->entity(), $this->workspace(), $viewer, $this->definitions(), $submitted)]);
     }
 
     /**
@@ -139,12 +145,20 @@ final class RecordFormRequest extends FormRequest
      */
     private function definitions(): Collection
     {
-        return resolve(RecordForm::class)->shown(resolve(RecordTable::class)->workspace(), $this->entity())->keyBy('code');
+        return resolve(RecordForm::class)->shown($this->workspace(), $this->entity())->keyBy('code');
     }
 
     private function workspaceId(): string
     {
-        return (string) resolve(RecordTable::class)->workspace()->getKey();
+        return (string) $this->workspace()->getKey();
+    }
+
+    private function workspace(): Workspace
+    {
+        $workspace = resolve(CurrentWorkspace::class)->get();
+        abort_unless($workspace instanceof Workspace, 404);
+
+        return $workspace;
     }
 
     /**
@@ -152,6 +166,6 @@ final class RecordFormRequest extends FormRequest
      */
     private function memberIds(): array
     {
-        return array_values(User::query()->memberOf(resolve(RecordTable::class)->workspace())->pluck('id')->map(strval(...))->all());
+        return array_values(User::query()->memberOf($this->workspace())->pluck('id')->map(strval(...))->all());
     }
 }

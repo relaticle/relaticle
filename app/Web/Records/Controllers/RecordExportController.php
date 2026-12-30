@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Web\Records\Controllers;
 
+use App\Attributes\ActiveWorkspace;
 use App\Domain\Records\Actions\ExportRecords;
+use App\Domain\Records\Actions\OpenRecordTable;
 use App\Domain\Records\Support\RecordTable;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Web\Records\Enums\RecordPage;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Notifications\NotificationMailbox;
@@ -21,6 +24,7 @@ final readonly class RecordExportController
 {
     public function __construct(
         private RecordTable $table,
+        private OpenRecordTable $open,
         private ExportRecords $export,
         private NotificationMailbox $mailbox,
     ) {}
@@ -34,7 +38,7 @@ final readonly class RecordExportController
         return response()->json(array_map(static fn (string $name, string $label): array => ['name' => $name, 'label' => $label], array_keys($columns), $columns));
     }
 
-    public function store(#[RouteParameter('records')] RecordPage $records, Request $request, #[CurrentUser] User $user): JsonResponse
+    public function store(#[RouteParameter('records')] RecordPage $records, Request $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace): JsonResponse
     {
         $columns = $this->columns($records);
         $request->validate([
@@ -45,15 +49,15 @@ final readonly class RecordExportController
             'ids.*' => ['string'],
         ]);
 
-        $workspace = $this->table->workspace();
-        $opened = $this->table->open($records, $user, $workspace, $request->query->all(), isBareArrival: false);
+        $opened = $this->open->execute($user, $workspace, $records->entity(), $request->query->all());
         /** @var array<string, string> $labels */
         $labels = array_column($request->array('columns'), 'label', 'name');
         $export = $this->export->execute(
-            $records,
+            $records->entity(),
+            $records->exporter(),
             $user,
             $workspace,
-            $this->table->rows($records, $user, $workspace, $opened),
+            $this->table->rows($records->entity(), $user, $workspace, $opened),
             array_replace(array_intersect_key($columns, $labels), $labels),
             array_values($request->array('ids')),
         );

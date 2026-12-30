@@ -6,11 +6,11 @@ namespace App\Domain\Records\Support;
 
 use App\Domain\Records\Data\TableColumn;
 use App\Domain\Records\Enums\CellKind;
+use App\Enums\CrmEntity;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
 use App\Services\FilterBar\FilterFieldCatalog;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
-use App\Web\Records\Enums\RecordPage;
 
 final readonly class RecordColumns
 {
@@ -21,11 +21,11 @@ final readonly class RecordColumns
     /**
      * @return array<string, TableColumn>
      */
-    public function for(RecordPage $records, Workspace $workspace): array
+    public function for(CrmEntity $entity, Workspace $workspace): array
     {
         $columns = [
-            ...$this->builtIn($records),
-            ...$this->attributes->forEntity($workspace, $records->entity()->value)
+            ...$this->builtIn($entity),
+            ...$this->attributes->forEntity($workspace, $entity->value)
                 ->filter(static fn (CustomAttribute $attribute): bool => $attribute->active && $attribute->typeData->tableColumn !== null)
                 ->map(TableColumn::forAttribute(...))
                 ->all(),
@@ -37,19 +37,19 @@ final readonly class RecordColumns
     /**
      * @return list<TableColumn>
      */
-    private function builtIn(RecordPage $records): array
+    private function builtIn(CrmEntity $entity): array
     {
         $column = static fn (string $name, string $label, CellKind $kind, bool $isHidden = false): TableColumn => new TableColumn(
             name: $name,
-            label: __("{$records->words()}.fields.{$label}.label"),
+            label: __("{$entity->words()}.fields.{$label}.label"),
             icon: FilterFieldCatalog::columnIcon($name),
             kind: $kind,
             isHideable: $name !== self::TITLE,
             isHidden: $isHidden,
         );
 
-        return match ($records) {
-            RecordPage::Companies => [
+        return match ($entity) {
+            CrmEntity::Company => [
                 $column(self::TITLE, 'name', CellKind::Title),
                 $column('accountOwner.name', 'account_owner', CellKind::Member),
                 $column('creator.name', 'created_by', CellKind::Text),
@@ -57,6 +57,7 @@ final readonly class RecordColumns
                 $column('created_at', 'created_at', CellKind::DateTime),
                 $column('updated_at', 'updated_at', CellKind::Ago),
             ],
+            default => abort(404),
         };
     }
 }

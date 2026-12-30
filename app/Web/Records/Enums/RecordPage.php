@@ -8,6 +8,8 @@ use App\Enums\CrmEntity;
 use App\Filament\Exports\BaseExporter;
 use App\Filament\Exports\CompanyExporter;
 use App\Web\Records\Presenters\RecordSummary;
+use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
+use Relaticle\ImportWizard\Filament\Pages\ImportPage;
 
 /**
  * The record types whose list and page React draws, each named as its address names it.
@@ -23,31 +25,11 @@ enum RecordPage: string
         };
     }
 
-    /** The language file of the record type. */
-    public function words(): string
-    {
-        return match ($this) {
-            self::Companies => 'filament/resources/company',
-        };
-    }
-
     /** The corners of a record's picture. */
     public function shape(): string
     {
         return match ($this) {
             self::Companies => 'rounded',
-        };
-    }
-
-    /**
-     * What a row and a page read besides the record itself.
-     *
-     * @return list<string>
-     */
-    public function relations(): array
-    {
-        return match ($this) {
-            self::Companies => ['accountOwner', 'media', 'domainValue', 'customAttributeValues.customAttribute.options'],
         };
     }
 
@@ -99,6 +81,16 @@ enum RecordPage: string
     {
         return match ($this) {
             self::Companies => CompanyExporter::class,
+        };
+    }
+
+    /**
+     * @return class-string<ImportPage>
+     */
+    public function importPage(): string
+    {
+        return match ($this) {
+            self::Companies => ImportCompanies::class,
         };
     }
 }

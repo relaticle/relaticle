@@ -8,13 +8,16 @@ use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
 use App\Domain\Records\Data\OpenedTable;
 use App\Domain\Records\Data\TableColumn;
+use App\Domain\Records\Queries\RecordTableQuery;
 use App\Domain\Records\Support\RecordColumns;
 use App\Domain\Records\Support\RecordTable;
+use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\PeriodUnit;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
+use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\SavedView;
 use App\Models\User;
@@ -26,7 +29,7 @@ use App\Services\FilterBar\FilterRules;
 use App\Support\ColumnWidth;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\IconPath;
-use App\Web\Records\Enums\RecordPage;
+use App\Support\PageLinks;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\CustomAttributes\CustomAttributes;
@@ -41,17 +44,19 @@ final readonly class RecordTableProps
 {
     public function __construct(
         private RecordTable $table,
+        private RecordTableQuery $query,
+        private RecordCells $cells,
         private AutofillRuns $autofill,
     ) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function table(RecordPage $records, User $user, Workspace $workspace, OpenedTable $opened): array
+    public function table(CrmEntity $entity, User $user, Workspace $workspace, OpenedTable $opened): array
     {
         $state = $opened->state;
         $rules = $state->filters['conditions']['rules'];
-        $described = FilterRuleDisplay::describe($rules, $this->table->catalog($records, $user, $workspace, $state->labels), $user);
+        $described = FilterRuleDisplay::describe($rules, $this->table->catalog($entity, $user, $workspace, $state->labels), $user);
 
         return [
             'columns' => array_map(fn (array $item): array => $this->column($item['column'], $item['shown'], $state->labels), $opened->columns),
@@ -66,9 +71,24 @@ final readonly class RecordTableProps
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function rows(CrmEntity $entity, User $user, Workspace $workspace, OpenedTable $opened, int $page): array
+    {
+        $shown = array_values($opened->shownColumns());
+        $found = $this->query->paginate($entity, $user, $workspace, $this->table->rows($entity, $user, $workspace, $opened, $page));
+
+        return [
+            'data' => $this->cells->rows($entity, $workspace, $found->getCollection()->whereInstanceOf(Company::class), $shown, $user->effectiveTimezone()),
+            'palettes' => (object) $this->cells->palettes($shown),
+            ...PageLinks::of($found),
+        ];
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
-    public function fields(RecordPage $records, User $user, Workspace $workspace, OpenedTable $opened): array
+    public function fields(CrmEntity $entity, User $user, Workspace $workspace, OpenedTable $opened): array
     {
         return array_values(array_map(fn (FilterField $field): array => [
             'key' => $field->key,
@@ -82,7 +102,7 @@ final readonly class RecordTableProps
                 'takesValue' => $condition->takesValue(),
                 'shape' => $condition->valueShape($field->kind),
             ], $field->conditions()),
-        ], $this->table->catalog($records, $user, $workspace, $opened->state->labels)));
+        ], $this->table->catalog($entity, $user, $workspace, $opened->state->labels)));
     }
 
     /**
@@ -116,31 +136,31 @@ final readonly class RecordTableProps
     /**
      * @return list<array{name: string, label: string, question?: array{title: string, submit: string}}>
      */
-    public function bulkActions(RecordPage $records, User $user, Workspace $workspace): array
+    public function bulkActions(CrmEntity $entity, User $user, Workspace $workspace): array
     {
         $canAutofill = $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::RecordsUpdate)
-            && $this->autofill->attributes($workspace, $records->entity()->value)->isNotEmpty();
+            && $this->autofill->attributes($workspace, $entity->value)->isNotEmpty();
 
         return array_values(array_filter([
             Feature::active(EmailIntegration::class) && ConnectedAccount::hasSendableFor($user, $workspace) ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
             $canAutofill ? ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run')] : null,
-            $user->can('exportAny', $records->entity()->model()) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => __("{$records->words()}.plural_label")])] : null,
-            $user->can('restoreAny', $records->entity()->model()) ? $this->change($records, 'restore', 'restore') : null,
-            $user->can('deleteAny', $records->entity()->model()) ? $this->change($records, 'delete', 'delete') : null,
-            $user->can('forceDeleteAny', $records->entity()->model()) ? $this->change($records, 'force-delete', 'delete') : null,
+            $user->can('exportAny', $entity->model()) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => __("{$entity->words()}.plural_label")])] : null,
+            $user->can('restoreAny', $entity->model()) ? $this->change($entity, 'restore', 'restore') : null,
+            $user->can('deleteAny', $entity->model()) ? $this->change($entity, 'delete', 'delete') : null,
+            $user->can('forceDeleteAny', $entity->model()) ? $this->change($entity, 'force-delete', 'delete') : null,
         ]));
     }
 
     /**
      * @return array{name: string, label: string, question: array{title: string, submit: string}}
      */
-    private function change(RecordPage $records, string $name, string $submit): array
+    private function change(CrmEntity $entity, string $name, string $submit): array
     {
         return [
             'name' => $name,
             'label' => __("filament-actions::{$name}.multiple.label"),
             'question' => [
-                'title' => __("filament-actions::{$name}.multiple.modal.heading", ['label' => __("{$records->words()}.navigation_label")]),
+                'title' => __("filament-actions::{$name}.multiple.modal.heading", ['label' => __("{$entity->words()}.navigation_label")]),
                 'submit' => __("filament-actions::{$name}.multiple.modal.actions.{$submit}.label"),
             ],
         ];
@@ -167,9 +187,9 @@ final readonly class RecordTableProps
     /**
      * @return array<string, string>
      */
-    public function interfaceStrings(RecordPage $records): array
+    public function interfaceStrings(CrmEntity $entity): array
     {
-        return array_map(static fn (string $key): string => __($key, ['label' => __("{$records->words()}.label"), 'records' => Str::lower(__("{$records->words()}.plural_label"))]), [
+        return array_map(static fn (string $key): string => __($key, ['label' => __("{$entity->words()}.label"), 'records' => Str::lower(__("{$entity->words()}.plural_label"))]), [
             'create' => 'filament-actions::create.single.label',
             'select_page' => 'filament-tables::table.fields.bulk_select_page.label',
             'select_record' => 'filament-tables::table.fields.bulk_select_record.label',
@@ -201,16 +221,16 @@ final readonly class RecordTableProps
     /**
      * @return array{active: ?string, entries: list<array{key: string, label: string, created: ?string}>}
      */
-    public function views(RecordPage $records, OpenedTable $opened, string $zone): array
+    public function views(CrmEntity $entity, OpenedTable $opened, string $zone): array
     {
         return [
             'active' => $opened->activeView instanceof SavedView ? (string) $opened->activeView->getKey() : null,
-            'entries' => array_map(static function (string $key) use ($opened, $records, $zone): array {
+            'entries' => array_map(static function (string $key) use ($opened, $entity, $zone): array {
                 $view = $opened->views->find($key);
 
                 return [
                     'key' => $key,
-                    'label' => $view instanceof SavedView ? $view->name : trans()->string('filament/panel.tables.views.standard', ['records' => __("{$records->words()}.plural_label")]),
+                    'label' => $view instanceof SavedView ? $view->name : trans()->string('filament/panel.tables.views.standard', ['records' => __("{$entity->words()}.plural_label")]),
                     'created' => $view instanceof SavedView
                         ? trans()->string('filament/panel.tables.views.created_on', ['date' => $view->created_at?->setTimezone($zone)->isoFormat('ll')])
                         : null,

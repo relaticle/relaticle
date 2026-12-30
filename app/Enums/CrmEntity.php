@@ -94,6 +94,15 @@ enum CrmEntity: string
         };
     }
 
+    /** The language file of the record type. */
+    public function words(): string
+    {
+        return match ($this) {
+            self::People => 'filament/resources/person',
+            self::Company, self::Opportunity, self::Task, self::Note => "filament/resources/{$this->value}",
+        };
+    }
+
     public function label(): string
     {
         return __('workspaces.activity.types.'.$this->value);
