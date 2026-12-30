@@ -838,6 +838,26 @@ it('moves an opportunity to another stage from its page and back again on undo',
     expect($stage())->toBe($from);
 });
 
+it('refuses a move and its undo from a page opened before a colleague deleted the opportunity', function (): void {
+    $stageField = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', 'stage')->sole();
+    [$from, $to] = stageIds($stageField);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity->saveCustomAttributeValue($stageField, $from);
+    $stage = fn (): string => (string) $opportunity->fresh(['customAttributeValues.customAttribute'])->getCustomAttributeValue($stageField);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->mountAction(quickAction('move'));
+    $opportunity->fresh()->delete();
+
+    $page->callMountedAction(['to' => $to]);
+    expect($stage())->toBe($from);
+    $page->assertNotified(__('filament/record-page.inline_edit.deleted'));
+
+    $page->dispatch('undo-card-move', card: (string) $opportunity->getKey(), column: $to);
+    expect($stage())->toBe($from);
+    $page->assertNotified(__('filament/record-page.inline_edit.deleted'));
+});
+
 it('completes only a task linked to the record on the page', function (): void {
     $status = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS)->sole();
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
