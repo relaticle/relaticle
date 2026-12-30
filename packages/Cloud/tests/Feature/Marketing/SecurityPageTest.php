@@ -58,7 +58,7 @@ it('names each service provider on a hosted install', function (string $provider
     withHostedBilling();
 
     $this->get('/security')->assertOk()->assertSee($provider);
-})->with(['Laravel Cloud', 'Mailcoach', 'Postmark', 'GetLeads via Treg', 'Descovo via Treg', 'Crawl4AI via Treg', 'HarvestAPI via Treg', 'Stripe', 'Sentry', 'Fathom Analytics', 'Anthropic, OpenAI', 'Cloudflare Workers', 'Brandfetch', 'Maxforms', 'Oh Dear']);
+})->with(['Laravel Cloud', 'Mailcoach', 'Postmark', 'GetLeads via Treg', 'Descovo via Treg', 'Crawl4AI via Treg', 'HarvestAPI via Treg', 'Stripe', 'Sentry', 'Fathom Analytics', 'Anthropic, OpenAI', 'OpenRouter', 'Cloudflare Workers', 'Brandfetch', 'Maxforms', 'Oh Dear']);
 
 it('says which country the hosted data lives in', function (): void {
     withHostedBilling();
@@ -100,7 +100,8 @@ it('names the AI providers of the models the product offers', function (): void 
 
     expect($text)->toContain('to an AI provider: Anthropic or Google.')
         ->and($text)->toContain('Anthropic, Google Run the AI models')
-        ->and($text)->not->toContain('OpenAI Run the AI models');
+        ->and($text)->not->toContain('OpenAI Run the AI models')
+        ->and($text)->not->toContain('OpenRouter');
 });
 
 it('lists Cloudflare only while the signup challenge is on', function (bool $enabled): void {

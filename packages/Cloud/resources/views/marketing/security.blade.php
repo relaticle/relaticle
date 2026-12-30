@@ -104,6 +104,7 @@
             : __('Error reports without your account identity. A report can include data from the request that failed.')],
         ['Fathom Analytics', __('Counts page views and intentional events on the website and in the app'), __('Normalized page paths, the referring site and events, without query strings, account identifiers or CRM content')],
         $aiProviders->isEmpty() ? null : [$aiProviders->join(', '), __('Run the AI models behind the assistant, voice input and email summaries'), __('The content of that request')],
+        $aiProviders->contains('OpenAI') ? ['OpenRouter', __('Passes a request on to OpenAI when our direct connection to OpenAI fails'), __('The content of that request')] : null,
         $signupChallenge ? ['Cloudflare', __('Checks that a new account is created by a person'), __('Signals from your browser on the create-account step')] : null,
         ['Cloudflare Workers', __('Look up a company logo'), __('The company domain')],
         ['Brandfetch', __('Serves company logos, which your browser loads from its CDN'), __('The company domains on screen, sent by your browser')],

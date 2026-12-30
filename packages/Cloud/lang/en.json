@@ -988,6 +988,7 @@
     "Page not found": "Page not found",
     "Pagination Navigation": "Pagination Navigation",
     "Participants only": "Participants only",
+    "Passes a request on to OpenAI when our direct connection to OpenAI fails": "Passes a request on to OpenAI when our direct connection to OpenAI fails",
     "Passkeys": "Passkeys",
     "Passkeys and two-factor": "Passkeys and two-factor",
     "Pay per workspace.": "Pay per workspace.",

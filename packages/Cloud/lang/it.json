@@ -988,6 +988,7 @@
     "Page not found": "Pagina non trovata",
     "Pagination Navigation": "Navigazione tra le pagine",
     "Participants only": "Solo partecipanti",
+    "Passes a request on to OpenAI when our direct connection to OpenAI fails": "Inoltra una richiesta a OpenAI quando la nostra connessione diretta a OpenAI non funziona",
     "Passkeys": "Passkey",
     "Passkeys and two-factor": "Passkey e autenticazione a due fattori",
     "Pay per workspace.": "Paghi per spazio di lavoro.",

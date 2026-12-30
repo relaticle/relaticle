@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Exceptions\FailoverableException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
@@ -69,6 +70,7 @@ use Relaticle\Chat\Support\AssistantText;
 use Relaticle\Chat\Support\ChatTelemetry;
 use Relaticle\Chat\Support\ConversationTitleGate;
 use Relaticle\Chat\Support\ModelDescriptor;
+use Relaticle\Chat\Support\OpenRouterFallback;
 use Relaticle\Chat\Support\ProviderConnectionTimeout;
 use Relaticle\Chat\Support\ProviderRateGate;
 use Relaticle\Chat\Support\ProviderStreamError;
@@ -295,7 +297,7 @@ final class ProcessChatMessage implements ShouldQueue
             $response = $agent->stream(
                 prompt: $this->origin->opener() ?? $this->message,
                 provider: $this->resolved['provider'],
-                model: $this->resolved['model'],
+                model: $this->requestedModel(),
             );
 
             $this->textAfterLastToolCall = '';
@@ -373,7 +375,7 @@ final class ProcessChatMessage implements ShouldQueue
             // release() does not count against MaxExceptions(1); attempts() increments
             // each retry. Bounded by this cap AND the job's retryUntil() (now+3min).
             // Anything else rethrows and fails fast, exactly as before.
-            if ($this->isTransient($e) && $this->attempts() < self::MAX_RATE_LIMIT_RETRIES) {
+            if ($this->isTransient($e) && ! $this->canSwitchRoute() && $this->attempts() < self::MAX_RATE_LIMIT_RETRIES) {
                 ChatTelemetry::breadcrumb('stream.transient_retry', ['attempt' => $this->attempts(), 'exception' => $e::class]);
                 // Honor the provider's Retry-After when present; jitter spreads
                 // the re-dispatch so concurrent 429ed jobs don't stampede back.
@@ -391,41 +393,12 @@ final class ProcessChatMessage implements ShouldQueue
 
             $this->recordProviderFailure($e);
 
-            // The user's model choice was 'auto' and nothing has streamed yet: fail
-            // over to the next plan-allowed chain entry instead of failing the turn.
-            // An explicit pick never lands here (source stays 'explicit'), so a user
-            // who chose a model deliberately always sees today's error, never a
-            // silent swap to a different (differently priced) model. Bounded to one
-            // hop by failoverDepth so a chain of bad providers still terminates.
-            // The credit reservation is untouched here, exactly like the transient
-            // retry above: it stays open under the same resolutionKey (keyed on
-            // turnId, which the re-dispatched job keeps), and whichever attempt
-            // finally finishes the turn settles it exactly once.
-            if ($this->resolved['source'] === 'auto'
-                && $this->failoverDepth === 0
-                && ! $this->streamedAnything) {
-                $next = resolve(AiModelResolver::class)->failoverNext($this->user, (string) ($this->resolved['id'] ?? ''));
+            $next = $this->failoverAfter($e);
 
-                if ($next !== null) {
-                    ChatTelemetry::breadcrumb('stream.failover', [
-                        'from' => $this->resolved['id'] ?? null,
-                        'to' => $next['id'],
-                        'exception' => $e::class,
-                    ]);
-                    // Same signal the transient path sends, for the same reason: the
-                    // turn is still alive but nothing will stream for a moment, and a
-                    // silent gap here lets the client's watchdog call the turn dead.
-                    // Which model takes over stays unsaid - the user never picked one.
-                    $this->broadcastSafely(new ChatStreamRetrying(
-                        conversationId: $this->conversationId,
-                        attempt: $this->attempts() + 1,
-                        maxAttempts: self::MAX_RATE_LIMIT_RETRIES,
-                        delaySeconds: 0,
-                    ));
-                    $this->dispatchFailover($next);
+            if ($next !== null) {
+                $this->dispatchFailover($next, $e);
 
-                    return;
-                }
+                return;
             }
 
             // Settle here rather than leaving it to failed(): the queue never calls
@@ -621,10 +594,67 @@ final class ProcessChatMessage implements ShouldQueue
     }
 
     /**
+     * Where the turn goes next, or null when it has to fail. Nothing may have streamed:
+     * a second answer would repeat or contradict what the user already saw.
+     *
+     * @return array{provider: string|null, model: string|null, id: string|null, source: string}|null
+     */
+    private function failoverAfter(Throwable $e): ?array
+    {
+        if ($this->streamedAnything) {
+            return null;
+        }
+
+        // The same model at the same price, so an explicit pick may take this route too.
+        if ($this->canSwitchRoute() && ($this->isProviderFailure($e) || $this->isTransient($e))) {
+            return [...$this->resolved, 'provider' => Lab::OpenRouter->value];
+        }
+
+        // An explicit pick never swaps to a differently priced model, and one swap is the
+        // limit, so a chain of bad providers still ends.
+        if ($this->resolved['source'] !== 'auto' || $this->failoverDepth > 0) {
+            return null;
+        }
+
+        return resolve(AiModelResolver::class)->failoverNext($this->user, (string) ($this->resolved['id'] ?? ''));
+    }
+
+    private function canSwitchRoute(): bool
+    {
+        return ! $this->streamedAnything && OpenRouterFallback::covers($this->resolved['provider']);
+    }
+
+    private function requestedModel(): ?string
+    {
+        $model = $this->resolved['model'];
+
+        return $model !== null && $this->resolved['provider'] === Lab::OpenRouter->value
+            ? OpenRouterFallback::modelTag($model)
+            : $model;
+    }
+
+    /**
+     * The credit reservation stays open under the turn's resolution key, and whichever
+     * attempt finishes the turn settles it once.
+     *
      * @param  array{provider: string|null, model: string|null, id: string|null, source: string}  $next
      */
-    private function dispatchFailover(array $next): void
+    private function dispatchFailover(array $next, Throwable $e): void
     {
+        ChatTelemetry::breadcrumb('stream.failover', [
+            'from' => "{$this->resolved['provider']}:{$this->resolved['id']}",
+            'to' => "{$next['provider']}:{$next['id']}",
+            'exception' => $e::class,
+        ]);
+
+        // Without this the client's watchdog reads the silent gap as a dead turn.
+        $this->broadcastSafely(new ChatStreamRetrying(
+            conversationId: $this->conversationId,
+            attempt: $this->attempts() + 1,
+            maxAttempts: self::MAX_RATE_LIMIT_RETRIES,
+            delaySeconds: 0,
+        ));
+
         dispatch(new self(
             user: $this->user,
             workspace: $this->workspace,
@@ -635,7 +665,7 @@ final class ProcessChatMessage implements ShouldQueue
             document: $this->document,
             pageContext: $this->pageContext,
             turnId: $this->turnId,
-            failoverDepth: $this->failoverDepth + 1,
+            failoverDepth: $next['id'] === $this->resolved['id'] ? $this->failoverDepth : $this->failoverDepth + 1,
             origin: $this->origin,
             resumesTurnId: $this->resumesTurnId,
             attachment: $this->attachment,
@@ -1368,7 +1398,10 @@ final class ProcessChatMessage implements ShouldQueue
 
     private function grantWebAccess(CrmAssistant $agent): void
     {
-        $model = resolve(ModelRegistry::class)->find((string) ($this->resolved['id'] ?? ''));
+        // OpenRouter runs web search through a company the Security page does not name.
+        $model = $this->resolved['provider'] === Lab::OpenRouter->value
+            ? null
+            : resolve(ModelRegistry::class)->find((string) ($this->resolved['id'] ?? ''));
         $searches = resolve(CreditService::class)->affordableWebSearches($this->workspace);
 
         $agent->withWebAccess(WebAccess::for($this->user, $this->workspace, $model, $this->resumesTurnId, $searches), $searches);
