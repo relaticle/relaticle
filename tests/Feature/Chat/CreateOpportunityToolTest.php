@@ -12,7 +12,6 @@ it('omits optional fields when not provided by the model', function (): void {
 
     $reflection = new ReflectionClass($tool);
     $extract = $reflection->getMethod('extractRecordData');
-    $extract->setAccessible(true);
 
     $data = $extract->invoke($tool, $record);
 
@@ -29,7 +28,6 @@ it('keeps optional fields when present', function (): void {
 
     $reflection = new ReflectionClass($tool);
     $extract = $reflection->getMethod('extractRecordData');
-    $extract->setAccessible(true);
 
     $data = $extract->invoke($tool, $record);
 

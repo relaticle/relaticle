@@ -27,6 +27,7 @@
 
 
 @source '../../../../app/Filament';
+@source '../../../../app/Providers/Filament';
 @source '../../../../resources/views';
 
 /* Chat */
@@ -1189,6 +1190,10 @@ a.fi-linked-records-chip {
 
     & .fi-icon {
         @apply size-3.5;
+    }
+
+    &.fi-loading {
+        @apply opacity-100;
     }
 }
 

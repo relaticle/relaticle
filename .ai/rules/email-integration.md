@@ -68,6 +68,16 @@ then the copy most open to them, counting their share on it.
 `tests/Feature/Mcp/EmailToolsTest.php` fails when a held copy or a share on another
 copy opens a teammate's email.
 
+## An agent draft quotes only to people who were on the original
+
+The assistant picks which email a draft answers, and it can pick a wrong one. So
+`ComposeAgentDraft` adds the original's text to a reply only when every To, CC and BCC
+address was on it. A BCC on the original does not count, because a teammate may not see it.
+The reply still threads. The chat send card and `PrepareAgentDraftSend` both read
+`ComposeAgentDraft`, and approving sends only the `version` the card was made from.
+`tests/Feature/Chat/EmailToolsTest.php` and `tests/Feature/Mcp/EmailToolsTest.php` fail when
+someone new gets the original's text, or when a changed draft is sent from an old card.
+
 ## Meeting attendee "self"
 
 `MeetingAttendee.is_self` is the mailbox that owns that meeting copy, not the

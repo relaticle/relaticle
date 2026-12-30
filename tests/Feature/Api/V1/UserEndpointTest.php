@@ -19,11 +19,11 @@ it('returns user resource with correct shape', function (): void {
 
     $this->getJson('/api/v1/user')
         ->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
-            ->has('data', fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
+            ->has('data', fn (AssertableJson $json): AssertableJson => $json
                 ->whereType('id', 'string')
                 ->where('type', 'users')
-                ->has('attributes', fn (AssertableJson $json) => $json
+                ->has('attributes', fn (AssertableJson $json): AssertableJson => $json
                     ->where('name', 'Jane Doe')
                     ->where('email', 'jane@example.com')
                     ->missing('password')

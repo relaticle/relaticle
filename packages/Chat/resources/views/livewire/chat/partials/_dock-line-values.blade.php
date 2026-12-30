@@ -65,7 +65,8 @@
 @endphp
 
 @if ($pairs !== [])
-    {{-- Each pair draws its separator before itself; the clip hides the one on a pair that starts a line. --}}
+    {{-- Each pair draws its separator before itself; the clip hides the one on a pair that starts a line.
+         The edit button lies over the pair's icon: one that takes room pushes the value away from the mouse. --}}
     <div class="overflow-hidden">
         <div class="-ms-4 flex flex-wrap items-baseline gap-y-1">
             @foreach ($pairs as $row)
@@ -91,7 +92,11 @@
                         <button
                             type="button"
                             wire:click="{{ $editCall($row) }}"
-                            class="chat-icon-button size-5 self-center pointer-coarse:size-8 pointer-fine:sm:-ms-1.5 pointer-fine:sm:w-0 pointer-fine:sm:overflow-hidden pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:ms-0 pointer-fine:sm:group-hover/pair:w-5 pointer-fine:sm:group-hover/pair:opacity-100 pointer-fine:sm:focus-visible:ms-0 pointer-fine:sm:focus-visible:w-5 pointer-fine:sm:focus-visible:opacity-100"
+                            @class([
+                                'chat-icon-button size-5 self-center pointer-coarse:size-8 pointer-fine:sm:absolute pointer-fine:sm:top-1/2 pointer-fine:sm:-translate-y-1/2 pointer-fine:sm:bg-(--surface-elevated-bg) pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:opacity-100 pointer-fine:sm:focus-visible:opacity-100',
+                                'pointer-fine:sm:start-[0.8125rem]' => $attributeIcon !== null,
+                                'pointer-fine:sm:end-0' => $attributeIcon === null,
+                            ])
                             aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
                         >
                             <x-lucide-square-pen class="h-3 w-3 shrink-0" aria-hidden="true" />

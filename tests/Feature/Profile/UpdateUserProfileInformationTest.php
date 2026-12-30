@@ -652,7 +652,7 @@ describe('photo url generation', function (): void {
     test('SameOriginUrl rewrites disk url to current request host', function (): void {
         config(['app.url' => 'https://relaticle.test']);
 
-        Route::get('/_test/rewrite-url', fn () => SameOriginUrl::rewrite('https://relaticle.test/storage/profile-photos/x.png'))
+        Route::get('/_test/rewrite-url', fn (): string => SameOriginUrl::rewrite('https://relaticle.test/storage/profile-photos/x.png'))
             ->middleware(['web', 'auth']);
 
         $response = $this->actingAs(User::factory()->create())
@@ -665,7 +665,7 @@ describe('photo url generation', function (): void {
     test('SameOriginUrl leaves external host URLs untouched', function (): void {
         config(['app.url' => 'https://relaticle.test']);
 
-        Route::get('/_test/external-url', fn () => SameOriginUrl::rewrite('https://my-bucket.s3.amazonaws.com/profile-photos/x.png?X-Amz-Signature=abc'))
+        Route::get('/_test/external-url', fn (): string => SameOriginUrl::rewrite('https://my-bucket.s3.amazonaws.com/profile-photos/x.png?X-Amz-Signature=abc'))
             ->middleware(['web', 'auth']);
 
         $response = $this->actingAs(User::factory()->create())

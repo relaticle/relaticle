@@ -28,7 +28,7 @@ test('two factor authentication can be enabled', function (): void {
 
     expect($user->two_factor_secret)->not->toBeNull();
     expect($user->recoveryCodes())->toHaveCount(8);
-})->skip(function () {
+})->skip(function (): bool {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
@@ -46,7 +46,7 @@ test('recovery codes can be regenerated', function (): void {
 
     expect($user->recoveryCodes())->toHaveCount(8);
     expect(array_diff($user->recoveryCodes(), $user->fresh()->recoveryCodes()))->toHaveCount(8);
-})->skip(function () {
+})->skip(function (): bool {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
@@ -62,7 +62,7 @@ test('two factor authentication can be disabled', function (): void {
     $component->call('disableTwoFactorAuthentication');
 
     expect($user->fresh()->two_factor_secret)->toBeNull();
-})->skip(function () {
+})->skip(function (): bool {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
@@ -83,7 +83,7 @@ test('confirming TOTP enrollment marks the session complete so the next request 
 
     $this->get(Dashboard::getUrl(['tenant' => $user->currentWorkspace]))->assertOk();
     $this->assertAuthenticatedAs($user);
-})->skip(function () {
+})->skip(function (): bool {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
@@ -115,7 +115,7 @@ test('disabling MFA through the direct Fortify route requires its own proven man
         ->assertOk();
 
     expect($user->fresh()->two_factor_secret)->toBeNull();
-})->skip(function () {
+})->skip(function (): bool {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
@@ -134,7 +134,7 @@ test('a generic identity confirmation cannot disclose the two-factor secret', fu
     $this->getJson(route('two-factor.secret-key'))
         ->assertUnprocessable()
         ->assertJson(['message' => __('auth.confirm.required')]);
-})->skip(function () {
+})->skip(function (): bool {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
@@ -157,7 +157,7 @@ test('a generic identity confirmation cannot rotate the recovery codes', functio
         ->assertUnprocessable();
 
     expect($user->fresh()->recoveryCodes())->toBe($before);
-})->skip(function () {
+})->skip(function (): bool {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
@@ -177,7 +177,7 @@ test('a proven manage_mfa grant still reaches the two-factor secret', function (
     $this->getJson(route('two-factor.secret-key'))
         ->assertOk()
         ->assertJson(['secretKey' => $secret]);
-})->skip(function () {
+})->skip(function (): bool {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 

@@ -39,6 +39,7 @@ beforeEach(function (): void {
     ]));
 });
 
+/** @param  array<string, mixed>  $overrides */
 function makeFetchedEmailData(array $overrides = []): FetchedEmailData
 {
     return new FetchedEmailData(

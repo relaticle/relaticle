@@ -494,9 +494,9 @@ it('completes the batch when a later step fails after the provider already accep
         }
     };
 
-    app()->bind(MailServiceFactoryInterface::class, fn (): MailServiceFactoryInterface => new class($mail) implements MailServiceFactoryInterface
+    app()->bind(MailServiceFactoryInterface::class, fn (): MailServiceFactoryInterface => new readonly class($mail) implements MailServiceFactoryInterface
     {
-        public function __construct(private readonly MailServiceInterface $service) {}
+        public function __construct(private MailServiceInterface $service) {}
 
         public function make(ConnectedAccount $account): MailServiceInterface
         {
@@ -639,9 +639,9 @@ it('retries linking after a post-send crash without double-counting the batch or
         }
     };
 
-    app()->bind(MailServiceFactoryInterface::class, fn (): MailServiceFactoryInterface => new class($mail) implements MailServiceFactoryInterface
+    app()->bind(MailServiceFactoryInterface::class, fn (): MailServiceFactoryInterface => new readonly class($mail) implements MailServiceFactoryInterface
     {
-        public function __construct(private readonly MailServiceInterface $service) {}
+        public function __construct(private MailServiceInterface $service) {}
 
         public function make(ConnectedAccount $account): MailServiceInterface
         {
@@ -822,9 +822,9 @@ it('does not deliver the same email twice when a second attempt overlaps the fir
         }
     };
 
-    app()->bind(MailServiceFactoryInterface::class, fn (): MailServiceFactoryInterface => new class($mail) implements MailServiceFactoryInterface
+    app()->bind(MailServiceFactoryInterface::class, fn (): MailServiceFactoryInterface => new readonly class($mail) implements MailServiceFactoryInterface
     {
-        public function __construct(private readonly MailServiceInterface $service) {}
+        public function __construct(private MailServiceInterface $service) {}
 
         public function make(ConnectedAccount $account): MailServiceInterface
         {

@@ -124,6 +124,10 @@ it('renders a page whose url carries garbage filters', function (string $page, s
     'creation source nested junk' => 'filters[creation_source][values]=x',
 ]);
 
+/**
+ * @param  list<array<string, mixed>>  $rules
+ * @return list<array<string, mixed>>
+ */
 function filterBarRules(array $rules, User $user, string $entity): array
 {
     return array_map(static function (array $rule) use ($user, $entity): array {

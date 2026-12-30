@@ -44,7 +44,6 @@ it('encodes empty tool_use input as JSON object, not array', function (): void {
     ];
 
     $reflection = new ReflectionMethod($gateway, 'mapMessages');
-    $reflection->setAccessible(true);
 
     /** @var array<int, array{role: string, content: array<int, array<string, mixed>>}> $mapped */
     $mapped = $reflection->invoke($gateway, $messages);
@@ -72,7 +71,6 @@ it('encodes empty tool_use input as JSON object when replaying stored replay blo
     ];
 
     $reflection = new ReflectionMethod($gateway, 'mapMessages');
-    $reflection->setAccessible(true);
 
     /** @var array<int, array{role: string, content: array<int, array<string, mixed>>}> $mapped */
     $mapped = $reflection->invoke($gateway, [$message]);
@@ -111,7 +109,6 @@ it('preserves non-empty tool_use input as a dictionary', function (): void {
     ];
 
     $reflection = new ReflectionMethod($gateway, 'mapMessages');
-    $reflection->setAccessible(true);
 
     /** @var array<int, array{role: string, content: array<int, array<string, mixed>>}> $mapped */
     $mapped = $reflection->invoke($gateway, $messages);
@@ -136,7 +133,6 @@ it('produces a request body Anthropic accepts as valid JSON dict for empty argum
     $gateway = new AnthropicGateway(new Dispatcher);
 
     $reflection = new ReflectionMethod($gateway, 'mapMessages');
-    $reflection->setAccessible(true);
 
     $mapped = $reflection->invoke($gateway, [
         new AssistantMessage('', collect([

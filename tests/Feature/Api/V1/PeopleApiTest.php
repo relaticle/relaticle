@@ -58,11 +58,11 @@ it('can create a person', function (): void {
     $this->postJson('/api/v1/people', ['name' => 'John Doe'])
         ->assertCreated()
         ->assertValid()
-        ->assertJson(fn (AssertableJson $json) => $json
-            ->has('data', fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
+            ->has('data', fn (AssertableJson $json): AssertableJson => $json
                 ->whereType('id', 'string')
                 ->where('type', 'people')
-                ->has('attributes', fn (AssertableJson $json) => $json
+                ->has('attributes', fn (AssertableJson $json): AssertableJson => $json
                     ->where('name', 'John Doe')
                     ->where('creation_source', CreationSource::API->value)
                     ->whereType('created_at', 'string')
@@ -126,11 +126,11 @@ it('can show a person', function (): void {
 
     $this->getJson("/api/v1/people/{$person->id}")
         ->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
-            ->has('data', fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
+            ->has('data', fn (AssertableJson $json): AssertableJson => $json
                 ->where('id', $person->id)
                 ->where('type', 'people')
-                ->has('attributes', fn (AssertableJson $json) => $json
+                ->has('attributes', fn (AssertableJson $json): AssertableJson => $json
                     ->where('name', 'Show Test')
                     ->whereType('creation_source', 'string')
                     ->whereType('custom_attributes', 'array')
@@ -162,11 +162,11 @@ it('can update a person', function (): void {
     $this->putJson("/api/v1/people/{$person->id}", ['name' => 'Updated Name'])
         ->assertOk()
         ->assertValid()
-        ->assertJson(fn (AssertableJson $json) => $json
-            ->has('data', fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
+            ->has('data', fn (AssertableJson $json): AssertableJson => $json
                 ->where('id', $person->id)
                 ->where('type', 'people')
-                ->has('attributes', fn (AssertableJson $json) => $json
+                ->has('attributes', fn (AssertableJson $json): AssertableJson => $json
                     ->where('name', 'Updated Name')
                     ->etc()
                 )
@@ -287,12 +287,12 @@ describe('includes', function (): void {
 
         $this->getJson("/api/v1/people/{$person->id}?include=creator")
             ->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
-                ->has('data.relationships.creator.data', fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
+                ->has('data.relationships.creator.data', fn (AssertableJson $json): AssertableJson => $json
                     ->whereType('id', 'string')
                     ->where('type', 'users')
                 )
-                ->has('included.0', fn (AssertableJson $json) => $json
+                ->has('included.0', fn (AssertableJson $json): AssertableJson => $json
                     ->whereType('id', 'string')
                     ->where('type', 'users')
                     ->has('attributes')
@@ -309,7 +309,7 @@ describe('includes', function (): void {
 
         $this->getJson('/api/v1/people?include=creator')
             ->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->has('data.0.relationships.creator')
                 ->has('included')
                 ->etc()
@@ -324,12 +324,12 @@ describe('includes', function (): void {
 
         $this->getJson("/api/v1/people/{$person->id}?include=company")
             ->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
-                ->has('data.relationships.company.data', fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
+                ->has('data.relationships.company.data', fn (AssertableJson $json): AssertableJson => $json
                     ->whereType('id', 'string')
                     ->where('type', 'companies')
                 )
-                ->has('included.0', fn (AssertableJson $json) => $json
+                ->has('included.0', fn (AssertableJson $json): AssertableJson => $json
                     ->whereType('id', 'string')
                     ->where('type', 'companies')
                     ->has('attributes')
@@ -347,7 +347,7 @@ describe('includes', function (): void {
 
         $this->getJson("/api/v1/people/{$person->id}?include=creator,company")
             ->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->has('data.relationships.creator')
                 ->has('data.relationships.company')
                 ->etc()
@@ -647,8 +647,8 @@ it('includes company_id in attributes', function (): void {
 
     $this->getJson("/api/v1/people/{$person->id}")
         ->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
-            ->has('data.attributes', fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
+            ->has('data.attributes', fn (AssertableJson $json): AssertableJson => $json
                 ->where('company_id', $company->id)
                 ->etc()
             )

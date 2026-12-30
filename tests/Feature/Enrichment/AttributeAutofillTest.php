@@ -654,7 +654,7 @@ it('refuses a Web agent run while the web is unavailable and charges nothing', f
     autofillOnPage($waiting);
     $off($this->workspace);
     autofillOnPage($person)->assertNotified(__('enrichment::enrichment.autofill.web_unavailable'));
-    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
+    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call($job->handle(...)));
 
     AutofillAgent::assertNeverPrompted();
     Queue::assertPushed(FillWithAi::class, 1);
@@ -895,8 +895,8 @@ it('gives the hold back once when a queued row disappears before its job runs', 
 
     $remove($person, $news);
     expect(autofillBalance($this->workspace))->toBe($released);
-    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
-    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
+    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call($job->handle(...)));
+    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call($job->handle(...)));
     $this->travel(2)->hours();
     $this->artisan('enrichment:run')->assertSuccessful();
     $this->artisan('chat:release-orphaned-reservations', ['--age' => 30])->assertSuccessful();
@@ -973,7 +973,7 @@ it('recalculates the chosen values from the value menu and reads AI is thinking 
         ->assertNotified(autofillRequested(2));
     $table->dispatch('value-action-started', attribute: (string) $summary->getKey(), records: $keys)->assertSeeHtml($thinking);
 
-    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
+    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call($job->handle(...)));
 
     $table->call('$refresh')->assertDontSeeHtml($thinking)->assertSee(['First summary', 'Second summary']);
 });
@@ -1127,7 +1127,7 @@ it('writes nothing after the setting is switched off or its attribute deleted', 
 
     autofillOnPage($person);
     $change($summary);
-    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
+    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call($job->handle(...)));
 
     AutofillAgent::assertNeverPrompted();
     expect(autofillWritten($person, $summary))->toBeFalse()
@@ -1337,6 +1337,7 @@ function autofillOnPage(People $person): Testable
     return livewire(ViewPeople::class, ['record' => $person->id])->callAction(autofillRecordAction());
 }
 
+/** @param  list<People>  $people */
 function autofillSelection(array $people, CustomAttribute $attribute): Testable
 {
     return livewire(ListPeople::class)

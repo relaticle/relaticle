@@ -16,19 +16,14 @@ use Relaticle\EmailIntegration\Enums\EmailPriority;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
-use Relaticle\EmailIntegration\Queries\PersonByEmailQuery;
-use Relaticle\EmailIntegration\Services\EmailTemplateRenderService;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
-use Relaticle\EmailIntegration\Services\PreferredEmailCopyService;
 
 final readonly class PrepareAgentDraftSend
 {
     public function __construct(
-        private EmailTemplateRenderService $renderer,
         private ForwardAttachmentCopyService $attachments,
-        private PersonByEmailQuery $people,
         private CheckAgentDraftSend $checkSend,
-        private PreferredEmailCopyService $preferredCopies,
+        private ComposeAgentDraft $compose,
         private RefuseLinkedMail $refuseLinked,
     ) {}
 
@@ -52,7 +47,7 @@ final readonly class PrepareAgentDraftSend
      *
      * @throws ValidationException
      */
-    public function execute(User $user, string $draftId, EmailCreationSource $source, ?string $scheduledFor = null): array
+    public function execute(User $user, string $draftId, EmailCreationSource $source, ?string $scheduledFor = null, ?string $approvedVersion = null): array
     {
         abort_unless(
             $user->currentWorkspace instanceof Workspace
@@ -67,6 +62,12 @@ final readonly class PrepareAgentDraftSend
 
         $this->checkSend->execute($user, $draft);
 
+        ['subject' => $subject, 'body_html' => $bodyHtml, 'reply_to' => $replyTo, 'version' => $version] = $this->compose->execute($user, $draft);
+
+        if ($approvedVersion !== null && $approvedVersion !== $version) {
+            throw ValidationException::withMessages(['draft_id' => 'This draft changed after its card was made, so nothing was sent. Ask the assistant to send it again and check the new card.']);
+        }
+
         [$paths, $names, $attributes, $unavailable] = $this->attachments->copyRecords($user, $draft->attachments);
 
         if ($unavailable !== []) {
@@ -75,18 +76,12 @@ final readonly class PrepareAgentDraftSend
             throw ValidationException::withMessages(['draft_id' => 'This draft holds an attachment that is not ready to send. The user can send it from Drafts in Relaticle.']);
         }
 
-        $original = $this->original($user, $draft);
-        $isForward = $draft->creation_source === EmailCreationSource::FORWARD;
-        $person = $this->people->first($recipients['to'][0]['email'], (string) $user->current_workspace_id);
-        $person?->loadMissing('company');
-        $bodyHtml = $this->renderer->renderForSending((string) $draft->body?->body_html, $person);
-
         return [
             'connected_account_id' => $draft->connected_account_id,
-            'subject' => $this->renderer->renderPlainText((string) $draft->subject, $person),
-            'body_html' => $original instanceof Email && $user->can('viewBody', $original) ? $original->quotedBelow($bodyHtml, $isForward) : $bodyHtml,
+            'subject' => $subject,
+            'body_html' => $bodyHtml,
             ...$recipients,
-            'in_reply_to_email_id' => $original instanceof Email && ! $isForward ? $original->getKey() : null,
+            'in_reply_to_email_id' => $replyTo?->getKey(),
             'creation_source' => $source,
             'batch_id' => null,
             'priority' => EmailPriority::PRIORITY,
@@ -122,25 +117,5 @@ final readonly class PrepareAgentDraftSend
             ->all());
 
         return ['to' => $of(EmailParticipantRole::TO), 'cc' => $of(EmailParticipantRole::CC), 'bcc' => $of(EmailParticipantRole::BCC)];
-    }
-
-    private function original(User $user, Email $draft): ?Email
-    {
-        if (blank($draft->in_reply_to)) {
-            return null;
-        }
-
-        $original = $this->preferredCopies
-            ->restrictToVisiblePreferredCopies(
-                Email::query()
-                    ->with('body')
-                    ->where('workspace_id', $user->current_workspace_id)
-                    ->where('rfc_message_id', $draft->in_reply_to)
-                    ->whereIn('status', [EmailStatus::SYNCED, EmailStatus::SENT]),
-                $user,
-            )
-            ->first();
-
-        return $original instanceof Email && $user->can('view', $original) ? $original : null;
     }
 }

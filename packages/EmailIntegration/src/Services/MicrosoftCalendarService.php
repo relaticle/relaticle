@@ -596,14 +596,9 @@ final readonly class MicrosoftCalendarService implements CalendarServiceInterfac
     {
         $isAllDay = (bool) ($event['isAllDay'] ?? false);
 
-        $startsAt = Date::parse(
-            (string) ($event['start']['dateTime'] ?? ''),
-            (string) ($event['start']['timeZone'] ?? 'UTC'),
-        );
-        $endsAt = Date::parse(
-            (string) ($event['end']['dateTime'] ?? ''),
-            (string) ($event['end']['timeZone'] ?? 'UTC'),
-        );
+        // Graph sends these times in UTC unless a request asks for another zone, and names the zone in ways PHP rejects.
+        $startsAt = Date::parse((string) ($event['start']['dateTime'] ?? ''), 'UTC');
+        $endsAt = Date::parse((string) ($event['end']['dateTime'] ?? ''), 'UTC');
 
         // Graph's all-day end is EXCLUSIVE (midnight of the day after the last day), same as
         // Google. Subtract a day so ListMeetingsForDay's inclusive ends_at range is correct.

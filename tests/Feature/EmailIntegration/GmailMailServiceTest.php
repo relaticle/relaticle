@@ -17,6 +17,7 @@ use Google\Service\Gmail\MessagePartHeader;
 use Google\Service\Gmail\Profile;
 use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
+use Relaticle\EmailIntegration\Data\MailDeltaResult;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Exceptions\MailHistoryExpired;
@@ -1006,7 +1007,7 @@ it('requires a full mailbox resync when Gmail history returns 404 for a stale cu
     $gmail = Mockery::mock(Gmail::class);
     $gmail->users_history = $history;
 
-    expect(fn () => new GmailService($account, $gmail)->fetchDelta('stale-history'))
+    expect(fn (): MailDeltaResult => new GmailService($account, $gmail)->fetchDelta('stale-history'))
         ->toThrow(MailHistoryExpired::class);
 });
 
@@ -1021,7 +1022,7 @@ it('does not treat other Gmail history HTTP errors as an expired cursor', functi
     $gmail = Mockery::mock(Gmail::class);
     $gmail->users_history = $history;
 
-    expect(fn () => new GmailService($account, $gmail)->fetchDelta('history-1'))
+    expect(fn (): MailDeltaResult => new GmailService($account, $gmail)->fetchDelta('history-1'))
         ->toThrow(GoogleServiceException::class);
 });
 

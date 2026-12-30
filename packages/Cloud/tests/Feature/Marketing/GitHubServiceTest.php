@@ -78,7 +78,7 @@ it('returns 0 when API call fails', function (): void {
 
 it('returns 0 when API throws exception', function (): void {
     // Mock HTTP exception
-    Http::fake(function (): void {
+    Http::fake(function (): never {
         throw new Exception('Network error');
     });
 

@@ -41,6 +41,7 @@ use Locale;
 use Relaticle\Chat\Enums\EmailReach;
 use Relaticle\Chat\Enums\MessageOrigin;
 use Relaticle\Chat\Enums\WebAccess;
+use Relaticle\Chat\Support\OpenRouterFallback;
 use Relaticle\Chat\Support\PromptText;
 use Relaticle\Chat\Support\ResolvedActionText;
 use Relaticle\Chat\Tools\Activity\ListActivityTool;
@@ -1024,6 +1025,10 @@ PROMPT;
             ],
             Lab::OpenAI->value => [
                 'parallel_tool_calls' => false,
+            ],
+            Lab::OpenRouter->value => [
+                'parallel_tool_calls' => false,
+                ...OpenRouterFallback::requestOptions($providerKey),
             ],
             // Gemini is absent on purpose: its API documents no switch that limits a step
             // to one tool call, so its write guard stays the prompt and the approval card.
