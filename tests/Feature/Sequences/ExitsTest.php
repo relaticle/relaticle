@@ -211,7 +211,7 @@ it('stops renewal but leaves expansion running', function (): void {
         ->and(DB::table('sequence_run_events')->where('reason', 'replied')->count())->toBe(1);
 
     try {
-        DB::transaction(function (): void {
+        DB::transaction(function (): never {
             ($this->reply)('thread-expansion');
 
             throw new RuntimeException('Rolled back after the reply was stored');
@@ -449,7 +449,7 @@ it('rolls a stage signal back with the change that caused it', function (): void
     ($this->enroll)($this->renewal);
 
     try {
-        DB::transaction(function (): void {
+        DB::transaction(function (): never {
             $this->renewal->update(['custom_attributes' => ['stage' => ($this->stage)('Closed Won')]]);
 
             throw new RuntimeException('Rolled back after the stage changed');

@@ -290,7 +290,7 @@ it('leaves no signal when the change rolls back', function (): void {
     ($this->turnOn)(($this->publish)(['entity' => 'opportunity', 'event' => 'created'], name: 'New opportunity'));
 
     try {
-        DB::transaction(function (): void {
+        DB::transaction(function (): never {
             $this->deal->update(['custom_attributes' => ['stage' => ($this->stage)('Proposal/Price Quote')]]);
             Opportunity::factory()->for($this->workspace)->create();
 

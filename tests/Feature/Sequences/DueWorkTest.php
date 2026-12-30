@@ -112,7 +112,7 @@ it('leaves the original wake and no assignment notice when the outer transaction
     Notification::fake();
     $job = new RunDueStepJob($this->workspace->id, $run->id, $this->first);
     expect(static function () use ($job): void {
-        DB::transaction(static function () use ($job): void {
+        DB::transaction(static function () use ($job): never {
             app()->call([$job, 'handle']);
             expect(Run::sole()->state)->toBe('open');
             Notification::assertNothingSent();
