@@ -5,7 +5,7 @@ import { Field, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useDragOrder } from '../../lib/drag-order';
 import { Refused, request } from '../../lib/http';
-import { ATTRIBUTE_REQUESTED } from '../../lib/new-attribute';
+import { ATTRIBUTE_REQUESTED, type AttributeRequest, type CreatedAttribute } from '../../lib/new-attribute';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
@@ -18,18 +18,18 @@ import type { RecordTable } from './useRecordTable';
 const DEFAULT_TYPE = 'text';
 
 export function NewAttribute({ table }: { table: RecordTable }) {
-    const [asked, setAsked] = useState<{ type?: string } | null>(null);
+    const [asked, setAsked] = useState<AttributeRequest | null>(null);
 
-    useWindowEvent<{ type?: string }>(ATTRIBUTE_REQUESTED, setAsked);
+    useWindowEvent<AttributeRequest>(ATTRIBUTE_REQUESTED, setAsked);
 
-    return asked && <NewAttributeDialog table={table} preset={asked.type ?? DEFAULT_TYPE} onClose={() => setAsked(null)} />;
+    return asked && <NewAttributeDialog table={table} asked={asked} onClose={() => setAsked(null)} />;
 }
 
-function NewAttributeDialog({ table, preset, onClose }: { table: RecordTable; preset: string; onClose: () => void }) {
+function NewAttributeDialog({ table, asked, onClose }: { table: RecordTable; asked: AttributeRequest; onClose: () => void }) {
     const t = useStrings();
     const { attributeTypes, attributeTargets, limits, urls } = table.page;
     const [name, setName] = useState('');
-    const [type, setType] = useState(preset);
+    const [type, setType] = useState(asked.type ?? DEFAULT_TYPE);
     const [options, setOptions] = useState<Option[]>([{ key: '0', name: '' }]);
     const [target, setTarget] = useState<string | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -40,13 +40,18 @@ function NewAttributeDialog({ table, preset, onClose }: { table: RecordTable; pr
         setBusy(true);
 
         try {
-            const toast = await request<Toast>(`${urls.list}/attributes`, {
+            const { code, fitsOnCards, ...toast } = await request<Toast & Omit<CreatedAttribute, 'name'>>(`${urls.list}/attributes`, {
                 method: 'POST',
                 body: { name, type, ...(chosen?.hasOptions && { options: options.map((option) => ({ name: option.name })) }), ...(chosen?.isLink && { lookup_type: target }) },
             });
 
-            showToast(toast);
-            table.read();
+            if (asked.onCreated) {
+                asked.onCreated({ code, name, fitsOnCards });
+            } else {
+                showToast(toast);
+                table.read();
+            }
+
             onClose();
         } catch (failure) {
             if (failure instanceof Refused) {

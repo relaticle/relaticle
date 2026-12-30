@@ -80,7 +80,7 @@ function AttributeTypes({ types, onBack, onDone }: { types: AttributeType[]; onB
                         aria-label={t('views.create_attribute_type', { type: label })}
                         onClick={() => {
                             onDone();
-                            openNewAttribute(type);
+                            openNewAttribute({ type });
                         }}
                     >
                         <PathIcon d={icon} />

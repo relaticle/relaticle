@@ -70,7 +70,8 @@ export type Palettes = Record<string, Record<string, string>>;
 export type Rows = { data: Row[]; groups: string[] | null; ticks: { done: string[]; late: string[] } | null; palettes: Palettes; total: number; overview: string; page: number; lastPage: number; pages: string[] };
 export type BulkAction = { name: 'massSend' | 'autofillSelected' | 'export' | Change; label: string; question?: { title: string; submit: string } };
 export type AttributeType = { type: string; label: string; icon: string; hasOptions: boolean; isLink: boolean };
-export type ViewEntry = { key: string; label: string; created: string | null };
+// `created` is null for the two views every member has.
+export type ViewEntry = { key: string; label: string; created: string | null; isBoard: boolean; url: string };
 
 export type Group = { key: string; label: string; icon: string };
 
@@ -81,7 +82,7 @@ export type RecordListPage = {
     table: TableState;
     fields: Field[];
     groups: Group[];
-    views: { active: string | null; entries: ViewEntry[] };
+    views: { active: string; hasBoard: boolean; entries: ViewEntry[] };
     rows?: Rows;
     limits: { width: { min: number; max: number }; label: number; perPage: number[]; attributeName: number; attributeOptions: number };
     periodUnits: PeriodUnit[];

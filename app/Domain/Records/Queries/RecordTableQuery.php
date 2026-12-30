@@ -41,6 +41,18 @@ final readonly class RecordTableQuery
      */
     public function for(CrmEntity $entity, User $user, Workspace $workspace, RecordTableRows $rows): Builder
     {
+        $table = $entity->table();
+
+        return $this->matching($entity, $user, $workspace, $rows)->latest("{$table}.created_at")->orderByDesc("{$table}.id");
+    }
+
+    /**
+     * The records that pass the filters, in no order but the one the rows ask for.
+     *
+     * @return Builder<Model>
+     */
+    public function matching(CrmEntity $entity, User $user, Workspace $workspace, RecordTableRows $rows): Builder
+    {
         abort_unless($user->can('viewAny', $entity->model()), 403);
         $table = $entity->table();
 
@@ -57,14 +69,14 @@ final readonly class RecordTableQuery
         new TreeFilter($entity, $user, $rows->zone)($query, $rows->conditions, 'conditions');
 
         if ($rows->group instanceof RowGroup) {
-            $this->sort($table, $query, $rows->group->column, $rows->group->direction);
+            $this->sortBy($table, $query, $rows->group->column, $rows->group->direction);
         }
 
         foreach ($rows->sorts as $sort) {
-            $this->sort($table, $query, $sort['column'], $sort['direction']);
+            $this->sortBy($table, $query, $sort['column'], $sort['direction']);
         }
 
-        return $query->latest("{$table}.created_at")->orderByDesc("{$table}.id");
+        return $query;
     }
 
     /**
@@ -94,7 +106,7 @@ final readonly class RecordTableQuery
      * @param  Builder<Model>  $query
      * @param  'asc'|'desc'  $direction
      */
-    private function sort(string $table, Builder $query, TableColumn $column, string $direction): void
+    private function sortBy(string $table, Builder $query, TableColumn $column, string $direction): void
     {
         if ($column->attribute instanceof CustomAttribute) {
             new CustomAttributeSort($column->attribute)($query, $direction === 'desc', $column->name);

@@ -5,7 +5,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Refused, request } from '../../lib/http';
-import { FORM_REQUESTED, type FormEntity, type FormRequest } from '../../lib/record-form';
+import { FORM_REQUESTED, type Card, type FormEntity, type FormRequest } from '../../lib/record-form';
 import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure } from '../../lib/toast';
@@ -15,6 +15,9 @@ import type { FormField, FormOption, FormValues, RecordFormData } from './types'
 
 const ATTRIBUTE = 'custom_attributes.';
 const footerButton = 'max-sm:h-12 max-sm:rounded-xl max-sm:text-base';
+
+// A record made on a board goes to the column whose plus was pressed, or else to the one the form names.
+const isAsked = (card: Card | undefined, field: FormField) => !(card?.isFixed && field.name === ATTRIBUTE + card.field);
 
 const isErrorOf = (field: FormField, name: string) => name === field.name || name.startsWith(`${field.name}.`);
 
@@ -139,8 +142,10 @@ type Creating = { asked: FormRequest | null; take: (record: FormOption) => void 
 
 function Fields({ data, asked, url, isNested, onEdit, onSaved }: FieldsProps) {
     const t = useStrings();
-    const { text, fields, originals, countries } = data;
-    const [values, setValues] = useState<FormValues>(() => Object.fromEntries(fields.map(({ name }) => [name, valueOf(data, name)])));
+    const { text, originals, countries } = data;
+    const { card } = asked;
+    const fields = data.fields.filter((field) => isAsked(card, field));
+    const [values, setValues] = useState<FormValues>(() => ({ ...Object.fromEntries(fields.map(({ name }) => [name, valueOf(data, name)])), ...(card && !card.isFixed && card.column && { [ATTRIBUTE + card.field]: card.column }) }));
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [confirmed, setConfirmed] = useState<string[]>([]);
     const [uploads, setUploads] = useState(0);
@@ -174,9 +179,9 @@ function Fields({ data, asked, url, isNested, onEdit, onSaved }: FieldsProps) {
         setIsSaving(true);
 
         try {
-            const record = await request<FormOption>(addressOf(url, asked), {
+            const record = await request<FormOption>(card ? `${url}/board/cards` : addressOf(url, asked), {
                 method: asked.record ? 'PUT' : 'POST',
-                body: { ...answers(fields, values, confirmed), ...(asked.record ? { originals } : { owner: asked.owner && { entity: asked.owner.entity, id: asked.owner.id } }) },
+                body: { ...answers(fields, values, confirmed), ...(card && { view: card.view, column: card.isFixed ? card.column : null }), ...(asked.record ? { originals } : { owner: asked.owner && { entity: asked.owner.entity, id: asked.owner.id } }) },
             });
             onSaved(record, startsAnother);
         } catch (failure) {

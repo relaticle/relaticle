@@ -58,6 +58,14 @@ final readonly class CanonicalRecordUrl
     }
 
     /**
+     * @param  array<string, mixed>  $query
+     */
+    public function boardPageUrl(CrmEntity $entity, Workspace $workspace, array $query = []): string
+    {
+        return $this->resource($entity)::getUrl('board', $query, panel: 'app', tenant: $workspace);
+    }
+
+    /**
      * The lists React draws, each with its record pages below it.
      *
      * @return list<string>

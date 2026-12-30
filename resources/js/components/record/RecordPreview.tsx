@@ -15,7 +15,8 @@ import { Overview, type OverviewPage } from './Overview';
 import { OVERVIEW, Tabs } from './Tabs';
 import type { RecordPage } from './types';
 
-export type Previewed = { id: string; position: number };
+// The position is null for a record opened from somewhere without an order, such as a board.
+export type Previewed = { id: string; position: number | null };
 
 type Page = OverviewPage & Pick<RecordPage, 'tabs' | 'lateBadges'>;
 type Place = { position: number; previous: string | null; next: string | null; label: string };
@@ -32,7 +33,9 @@ export function RecordPreview({ shown, listUrl, icon, onMove, onClose }: Props) 
     const url = useMemo(() => {
         const query = new URLSearchParams(window.location.search);
 
-        query.set('position', String(shown.position));
+        if (shown.position !== null) {
+            query.set('position', String(shown.position));
+        }
 
         return `${listUrl}/table/${shown.id}/preview?${query}`;
     }, [listUrl, shown]);

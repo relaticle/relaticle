@@ -2,32 +2,42 @@ import { router, usePage, usePoll } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AUTOFILL_STARTED } from '../../lib/autofill';
 import { RELATED_CHANGED } from '../../lib/related';
+import { tellFailure } from '../../lib/toast';
 import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 import { hideColumn, labelColumn, moveColumn, pinColumn, showColumn, unpinColumn } from './columns';
-import { formatSorts, parseSorts, type RecordListPage, type Sort, type TableState } from './types';
+import { formatSorts, parseSorts, type RecordListPage, type Sort, type TableState, type ViewEntry } from './types';
 
 const POLL_EVERY = 2000;
-const PROPS = ['table', 'fields', 'views', 'rows'];
 
-type Visit = { only: string[]; preserveState: boolean; preserveScroll: boolean; replace: boolean } & Record<'onStart' | 'onNetworkError' | 'onHttpException' | 'onFinish', () => void>;
+type Visit = { only: string[]; headers: Record<string, string>; preserveState: boolean; preserveScroll: boolean; replace: boolean } & Record<'onStart' | 'onError' | 'onNetworkError' | 'onHttpException' | 'onFinish', () => void>;
 type Write = (visit: Visit) => void;
+
+// Where a page saves what the member changes, and which part of its answer holds the records.
+type Kind = { saveTo: 'table' | 'board'; records: 'rows' | 'cards'; props: string[] };
+
+const LIST: Kind = { saveTo: 'table', records: 'rows', props: ['table', 'fields', 'views', 'rows'] };
+export const BOARD: Kind = { saveTo: 'board', records: 'cards', props: ['table', 'fields', 'views', 'board', 'cards'] };
+
+const savedViewOf = ({ views }: RecordListPage) => (views.entries.find((entry) => entry.key === views.active)?.created ? views.active : null);
 
 export type RecordTable = ReturnType<typeof useRecordTable>;
 
-export function useRecordTable() {
-    const page = usePage<RecordListPage>().props;
+// `headers` go with every request of the page.
+export function useRecordTable(kind = LIST, headers: () => Record<string, string> = () => ({})) {
+    const page = usePage<RecordListPage & { cards?: unknown }>().props;
     const [draft, setDraft] = useState<TableState | null>(null);
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
-    const live = useRef({ page, state: page.table, view: page.views.active, goTo: 1 });
+    const live = useRef({ page, headers, state: page.table, view: savedViewOf(page), goTo: 1 });
     const queue = useRef({ writes: [] as Write[], read: null as Record<string, number> | null, isRunning: false, isSaveWaiting: false });
 
     live.current.page = page;
+    live.current.headers = headers;
 
     if (!draft) {
         live.current.state = page.table;
-        live.current.view = page.views.active;
+        live.current.view = savedViewOf(page);
     }
 
     const payload = useCallback(() => {
@@ -58,7 +68,8 @@ export function useRecordTable() {
         }
 
         const visit: Visit = {
-            only: PROPS,
+            only: kind.props,
+            headers: live.current.headers(),
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -66,6 +77,7 @@ export function useRecordTable() {
                 setBusy(true);
                 setFailed(false);
             },
+            onError: () => void tellFailure(),
             onNetworkError: () => setFailed(true),
             onHttpException: () => setFailed(true),
             onFinish: () => {
@@ -126,18 +138,24 @@ export function useRecordTable() {
             queue.current.isSaveWaiting = true;
             write((visit) => {
                 queue.current.isSaveWaiting = false;
-                router.put(`${table.page.urls.list}/table`, { ...payload(), page: table.goTo }, visit);
+                router.put(`${table.page.urls.list}/${kind.saveTo}`, { ...payload(), page: table.goTo }, visit);
             });
         },
         [payload, write],
     );
 
     const openView = useCallback(
-        (key: string) => write((visit) => router.get(live.current.page.urls.list, { view: key === 'list' ? 'all' : key }, visit)),
+        ({ url, isBoard }: ViewEntry) => {
+            if (isBoard === (kind === BOARD)) {
+                write((visit) => router.get(url, {}, visit));
+            } else {
+                router.visit(url);
+            }
+        },
         [write],
     );
 
-    const hasRows = page.rows !== undefined;
+    const hasRecords = page[kind.records] !== undefined;
 
     useWindowEvent(RELATED_CHANGED, () => read());
     useWindowEvent(VALUE_WRITTEN, () => read());
@@ -158,7 +176,7 @@ export function useRecordTable() {
 
     useEffect(() => {
         const fail = () => {
-            if (!live.current.page.rows) {
+            if (live.current.page[kind.records] === undefined) {
                 setFailed(true);
 
                 return false;
@@ -175,13 +193,14 @@ export function useRecordTable() {
 
     return {
         page,
+        isBoard: kind === BOARD,
         state,
         shown,
         sorts,
         busy,
         isSaving: draft !== null,
         failed,
-        isLoading: !hasRows && !failed,
+        isLoading: !hasRecords && !failed,
         change,
         payload,
         read,

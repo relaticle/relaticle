@@ -25,7 +25,7 @@ final class RecordFormRequest extends FormRequest
 {
     public function entity(): CrmEntity
     {
-        return CrmEntity::from((string) $this->route('entity'));
+        return CrmEntity::tryFrom((string) $this->route('entity')) ?? $this->records()->entity();
     }
 
     /**
@@ -76,7 +76,9 @@ final class RecordFormRequest extends FormRequest
 
     private function records(): RecordPage
     {
-        return RecordPage::from((string) $this->route('records'));
+        $records = $this->route('records');
+
+        return $records instanceof RecordPage ? $records : RecordPage::from((string) $records);
     }
 
     public function recordId(): ?string

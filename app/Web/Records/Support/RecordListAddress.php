@@ -6,7 +6,9 @@ namespace App\Web\Records\Support;
 
 use App\Data\TableStateData;
 use App\Domain\Records\Actions\OpenRecordTable;
+use App\Domain\Records\Data\RecordViews;
 use App\Enums\CrmEntity;
+use App\Models\SavedView;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
@@ -20,7 +22,12 @@ final readonly class RecordListAddress
 
     public function of(User $user, Workspace $workspace, CrmEntity $entity, int $page = 1): string
     {
-        return $this->urls->listPageUrl($entity, $workspace, $this->query($this->open->execute($user, $workspace, $entity)->state, $page));
+        $opened = $this->open->execute($user, $workspace, $entity);
+        $query = $this->query($opened->state, $page);
+        // A bare address opens the member's first view, so the plain list says its name when another view is first.
+        $isNamed = $query === [] && ! $opened->activeView instanceof SavedView && $opened->views->order[0] !== RecordViews::LIST;
+
+        return $this->urls->listPageUrl($entity, $workspace, $isNamed ? ['view' => SavedView::BUILT_IN_LIST_LINK] : $query);
     }
 
     /**

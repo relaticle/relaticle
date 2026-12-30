@@ -56,8 +56,7 @@ it('lists only the opportunities of the workspace, each with its stage and amoun
     $figma = ($this->inStage)('Qualification', ['name' => 'Figma Enterprise Plan']);
     Opportunity::factory()->for(($this->foreign)())->create();
 
-    $this->get("{$this->url}?view=all")->assertRedirect($this->url);
-    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+    $this->get("{$this->url}?view=all")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->component('Records/Index')
         ->where('entity', 'opportunity')
         ->where('opensInForm', false)
@@ -167,7 +166,7 @@ it('offers no email to the ticked opportunities and answers none', function (): 
     ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]));
     $opportunity = Opportunity::factory()->for($this->workspace)->create();
 
-    expect(array_column($this->get($this->url)->inertiaProps('bulk'), 'name'))->toBe(['export', 'restore', 'delete', 'force-delete']);
+    expect(array_column($this->get("{$this->url}?page=1")->inertiaProps('bulk'), 'name'))->toBe(['export', 'restore', 'delete', 'force-delete']);
     $this->postJson("{$this->url}/mass-send", ['ids' => [$opportunity->id]])->assertNotFound();
 });
 

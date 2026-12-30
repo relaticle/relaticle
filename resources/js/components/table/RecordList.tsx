@@ -38,7 +38,7 @@ export function RecordList({ table, selection }: { table: RecordTable; selection
 
                 return (
                     <Fragment key={row.id}>
-                        {heading !== undefined && <li className="sticky top-13 z-2 flex min-h-10 items-center border-b bg-gray-50 px-4 text-sm font-medium dark:bg-gray-900">{heading}</li>}
+                        {heading !== undefined && <li className="phone-under-bar z-2 flex min-h-10 items-center border-b bg-gray-50 px-4 text-sm font-medium dark:bg-gray-900">{heading}</li>}
                         <RecordRow
                             row={row}
                             form={opensInForm ? entity : undefined}

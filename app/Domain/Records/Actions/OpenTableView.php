@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Records\Actions;
 
 use App\Data\TableStateData;
-use App\Domain\Records\Queries\TableViewsQuery;
+use App\Domain\Records\Queries\RecordViewsQuery;
 use App\Domain\Records\Support\RecordTable;
 use App\Domain\SavedViews\Actions\SaveTableState;
 use App\Enums\CrmEntity;
@@ -20,7 +20,7 @@ final readonly class OpenTableView
     public function __construct(
         private RecordTable $table,
         private StoredTablePreferenceQuery $preferences,
-        private TableViewsQuery $views,
+        private RecordViewsQuery $views,
         private SaveTableState $save,
     ) {}
 
@@ -39,7 +39,7 @@ final readonly class OpenTableView
             return true;
         }
 
-        $view = $this->views->get($user, $workspace, $entity)->find($viewId);
+        $view = $this->views->get($user, $workspace, $entity)->table($viewId);
 
         if (! $view instanceof SavedView) {
             return false;

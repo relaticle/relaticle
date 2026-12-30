@@ -26,7 +26,7 @@ final class RecordTableRequest extends FormRequest
             'state.rules.*' => ['array'],
             'state.deleted' => ['nullable', 'string'],
             'state.grouping' => ['nullable', 'string', 'max:255'],
-            'state.perPage' => ['integer'],
+            'state.perPage' => ['nullable', 'integer'],
             'state.widths' => ['array', 'max:500'],
             'state.labels' => ['array', 'max:500'],
             'state.pinned' => ['array', 'max:500'],

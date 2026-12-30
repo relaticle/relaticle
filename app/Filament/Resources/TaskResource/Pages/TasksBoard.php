@@ -63,6 +63,8 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
 
     protected static string $resource = TaskResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:tasks,board';
+
     /** @var WeakMap<Task, array{preview: string, progress: array{checked: int, total: int}|null}>|null */
     private ?WeakMap $cardSummaries = null;
 

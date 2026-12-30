@@ -18,7 +18,7 @@ type Props = { record: RecordPage['record']; can: RecordPage['can']; tabs: Recor
 const listLook = cn(
     'w-full justify-start gap-0.5 overflow-x-auto rounded-none border-b border-gray-200/60 px-4 py-0 group-data-horizontal/tabs:h-auto record-split:pt-2 dark:border-white/10',
     // On a phone the row runs past the edge, and stays under the top bar while a long tab scrolls by.
-    'max-sm:sticky max-sm:top-13 max-sm:z-20 max-sm:-mx-4 max-sm:w-auto max-sm:scroll-px-4 max-sm:gap-5 max-sm:bg-white max-sm:no-scrollbar max-sm:mask-[linear-gradient(to_left,transparent,#000_1.5rem)] max-sm:after:w-2 max-sm:after:shrink-0 max-sm:after:content-[""] max-sm:dark:bg-gray-900',
+    'phone-under-bar max-sm:z-20 max-sm:-mx-4 max-sm:w-auto max-sm:scroll-px-4 max-sm:gap-5 max-sm:bg-white max-sm:no-scrollbar max-sm:mask-[linear-gradient(to_left,transparent,#000_1.5rem)] max-sm:after:w-2 max-sm:after:shrink-0 max-sm:after:content-[""] max-sm:dark:bg-gray-900',
 );
 
 const tabLook = cn(

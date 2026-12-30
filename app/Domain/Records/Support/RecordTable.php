@@ -43,7 +43,7 @@ final readonly class RecordTable
         $sorts = array_intersect_key(SortList::parse($state->sort), $sortable);
 
         return new RecordTableRows(
-            conditions: (new FilterRuleCompiler)->compile($state->filters['conditions']['rules'], $this->catalog($entity, $user, $workspace, []), $user, $zone),
+            conditions: $this->conditions($entity, $user, $workspace, $state->filters),
             zone: ViewerZone::strict($zone),
             deleted: FilterRules::deletedMode($state->filters['trashed']['value']),
             sorts: array_map(static fn (string $name, string $direction): array => ['column' => $sortable[$name], 'direction' => $direction], array_keys($sorts), $sorts),
@@ -52,6 +52,26 @@ final readonly class RecordTable
             perPage: (int) $state->perPage,
             page: $page,
         );
+    }
+
+    /**
+     * The records that pass the filters, for a page that arranges them itself.
+     *
+     * @param  array<array-key, mixed>  $filters
+     * @param  list<array{column: TableColumn, direction: 'asc'|'desc'}>  $sorts
+     */
+    public function filtered(CrmEntity $entity, User $user, Workspace $workspace, array $filters, array $sorts): RecordTableRows
+    {
+        return new RecordTableRows($this->conditions($entity, $user, $workspace, $filters), ViewerZone::strict($user->effectiveTimezone()), sorts: $sorts);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $filters
+     * @return array<array-key, mixed>
+     */
+    private function conditions(CrmEntity $entity, User $user, Workspace $workspace, array $filters): array
+    {
+        return (new FilterRuleCompiler)->compile($filters['conditions']['rules'], $this->catalog($entity, $user, $workspace, []), $user, $user->effectiveTimezone());
     }
 
     /**

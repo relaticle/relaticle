@@ -64,6 +64,14 @@
     }
 }
 
+/* Stays right under the top bar, which is lower on a phone on its side and taller under a notch. */
+@utility phone-under-bar {
+    @variant max-sm {
+        position: sticky;
+        top: calc(var(--topbar-height) + env(safe-area-inset-top));
+    }
+}
+
 /* What floats beside its button on a wide screen is a bottom sheet on a phone. */
 @utility phone-sheet {
     @variant max-sm {

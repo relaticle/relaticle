@@ -21,7 +21,6 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
-use App\Models\SavedView;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -242,27 +241,6 @@ final readonly class RecordTableProps
             'task_completed' => 'filament/pages/dashboard.tasks.completed',
             'undo' => 'filament/pages/boards.view_settings.undo',
         ]);
-    }
-
-    /**
-     * @return array{active: ?string, entries: list<array{key: string, label: string, created: ?string}>}
-     */
-    public function views(CrmEntity $entity, OpenedTable $opened, string $zone): array
-    {
-        return [
-            'active' => $opened->activeView instanceof SavedView ? (string) $opened->activeView->getKey() : null,
-            'entries' => array_map(static function (string $key) use ($opened, $entity, $zone): array {
-                $view = $opened->views->find($key);
-
-                return [
-                    'key' => $key,
-                    'label' => $view instanceof SavedView ? $view->name : trans()->string('filament/panel.tables.views.standard', ['records' => __("{$entity->words()}.plural_label")]),
-                    'created' => $view instanceof SavedView
-                        ? trans()->string('filament/panel.tables.views.created_on', ['date' => $view->created_at?->setTimezone($zone)->isoFormat('ll')])
-                        : null,
-                ];
-            }, $opened->viewOrder),
-        ];
     }
 
     /**
