@@ -10,6 +10,7 @@ use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
+use App\Models\People;
 use App\Models\User;
 use App\Queries\Sorts\CustomAttributeSort;
 use App\Support\LikePattern;
@@ -30,7 +31,7 @@ final readonly class RelatedRecordsQuery
     /**
      * @return LengthAwarePaginator<int, Model>
      */
-    public function paginate(User $user, Company $owner, CrmEntity $entity, RelatedRows $rows): LengthAwarePaginator
+    public function paginate(User $user, Company|People $owner, CrmEntity $entity, RelatedRows $rows): LengthAwarePaginator
     {
         $query = $this->matching($user, $owner, $entity, $rows->search, $rows->searched)->with([
             'customAttributeValues.customAttribute.options',
@@ -54,7 +55,7 @@ final readonly class RelatedRecordsQuery
      * @param  list<CustomAttribute>  $searched
      * @return list<string>
      */
-    public function ids(User $user, Company $owner, CrmEntity $entity, string $search, array $searched): array
+    public function ids(User $user, Company|People $owner, CrmEntity $entity, string $search, array $searched): array
     {
         return array_values($this->matching($user, $owner, $entity, $search, $searched)->pluck("{$entity->table()}.id")->all());
     }
@@ -63,7 +64,7 @@ final readonly class RelatedRecordsQuery
      * @param  list<string>  $ids
      * @return Collection<int, Model>
      */
-    public function find(User $user, Company $owner, CrmEntity $entity, array $ids): Collection
+    public function find(User $user, Company|People $owner, CrmEntity $entity, array $ids): Collection
     {
         return $this->for($user, $owner, $entity)->findMany($ids);
     }
@@ -72,7 +73,7 @@ final readonly class RelatedRecordsQuery
      * @param  list<CustomAttribute>  $searched
      * @return Builder<Model>
      */
-    private function matching(User $user, Company $owner, CrmEntity $entity, string $search, array $searched): Builder
+    private function matching(User $user, Company|People $owner, CrmEntity $entity, string $search, array $searched): Builder
     {
         $query = $this->for($user, $owner, $entity);
 
@@ -86,15 +87,17 @@ final readonly class RelatedRecordsQuery
     /**
      * @return Builder<Model>
      */
-    private function for(User $user, Company $owner, CrmEntity $entity): Builder
+    private function for(User $user, Company|People $owner, CrmEntity $entity): Builder
     {
         abort_unless($user->can('view', $owner) && $user->can('viewAny', $entity->model()), 403);
 
         $query = $entity->model()::query();
 
-        return $entity === CrmEntity::People
-            ? $query->where('people.company_id', $owner->getKey())
-            : $query->whereHas(CrmEntity::from($owner->getMorphClass())->relationName(), static fn (Builder $owners): Builder => $owners->withoutGlobalScope(SoftDeletingScope::class)->whereKey($owner->getKey()));
+        return match (true) {
+            $entity !== CrmEntity::People => $query->whereHas(CrmEntity::from($owner->getMorphClass())->relationName(), static fn (Builder $owners): Builder => $owners->withoutGlobalScope(SoftDeletingScope::class)->whereKey($owner->getKey())),
+            $owner instanceof Company => $query->where('people.company_id', $owner->getKey()),
+            default => abort(404),
+        };
     }
 
     /**

@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\Media\RichContentAttachments;
+use App\Web\Records\Enums\RecordPage;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -52,17 +53,19 @@ final readonly class RecordForm
     /**
      * @return array{text: array<string, string>, fields: list<FormField>, values: array<string, mixed>, originals: array<string, string>, countries: list<array{code: string, label: string, calling: string}>}
      */
-    public function open(CrmEntity $entity, Workspace $workspace, User $user, ?Model $record, string $zone): array
+    public function open(RecordPage $records, CrmEntity $entity, Workspace $workspace, User $user, ?Model $record, string $zone): array
     {
+        $links = $records->linkedTypes();
         $attributes = $this->shown($workspace, $entity);
+        $builtIn = $this->builtInValues($entity, $links, $user, $record);
         $values = $attributes->mapWithKeys(fn (CustomAttribute $attribute): array => [$attribute->code => $this->value($attribute, $record, $workspace, $zone)])->all();
 
         return [
             'text' => $this->text($entity, $record),
-            'fields' => $this->fields($entity, $workspace, $user, $attributes, $record),
-            'values' => [...$this->builtInValues($entity, $user, $record), 'custom_attributes' => (object) $values],
+            'fields' => $this->fields($entity, $links, $workspace, $user, $attributes, $record),
+            'values' => [...$builtIn, 'custom_attributes' => (object) $values],
             'originals' => $record instanceof Company || $record instanceof People
-                ? $this->enriched->originals($record, ['name' => $record->name, 'custom_attributes' => $values])
+                ? $this->enriched->originals($record, [...$builtIn, 'custom_attributes' => $values])
                 : [],
             'countries' => $attributes->contains($this->takesPhones(...)) ? $this->countries() : [],
         ];
@@ -77,7 +80,7 @@ final readonly class RecordForm
     {
         $attributes = $this->shown($workspace, $entity);
         $attribute = $attributes->first(static fn (CustomAttribute $attribute): bool => $attribute->getFieldName() === $name);
-        $field = array_find($this->fields($entity, $workspace, $user, $attributes, null), static fn (array $field): bool => $field['name'] === $name);
+        $field = array_find($this->fields($entity, [], $workspace, $user, $attributes, null), static fn (array $field): bool => $field['name'] === $name);
 
         if ($field === null) {
             return null;
@@ -174,10 +177,11 @@ final readonly class RecordForm
     }
 
     /**
+     * @param  list<CrmEntity>  $links  the record types the form may link to
      * @param  Collection<int, CustomAttribute>  $attributes
      * @return list<FormField>
      */
-    private function fields(CrmEntity $entity, Workspace $workspace, User $user, Collection $attributes, ?Model $record): array
+    private function fields(CrmEntity $entity, array $links, Workspace $workspace, User $user, Collection $attributes, ?Model $record): array
     {
         $byCode = $attributes->toBase()->keyBy('code');
         $placed = match ($entity) {
@@ -186,19 +190,22 @@ final readonly class RecordForm
                 ...$this->attributeFields(collect([TaskField::STATUS, TaskField::PRIORITY, TaskField::DUE_DATE])->map(static fn (TaskField $field): ?CustomAttribute => $byCode->get($field->value))->filter(), $record, span: 2),
                 ['name' => 'assignee_ids', 'label' => __('filament/resources/task.fields.assignees.label'), 'type' => 'members', 'multiple' => true, 'span' => 2,
                     'placeholder' => __('filament/resources/task.fields.assignees.placeholder'), 'options' => $this->records->members($workspace, $user)],
-                [...$this->relations($record), 'span' => 4],
+                [...$this->relations($links, $record), 'span' => 4],
                 ...$this->attributeFields($byCode->only([TaskField::DESCRIPTION->value]), $record),
             ],
             CrmEntity::Note => [
                 $this->input('title', __('filament/resources/note.fields.title.label'), Note::TITLE_MAX_LENGTH),
-                $this->relations($record),
+                $this->relations($links, $record),
                 ...$this->attributeFields($byCode->only([NoteField::BODY->value]), $record),
             ],
             CrmEntity::Company => [
                 [...$this->input('name', __('filament/panel.tables.views.name'), 255), 'span' => 3],
                 ['name' => 'account_owner_id', 'label' => __('filament/resources/company.fields.account_owner_id.label'), 'type' => 'members', 'span' => 3, 'options' => $this->records->members($workspace, $user)],
             ],
-            CrmEntity::People, CrmEntity::Opportunity => [$this->input('name', __('filament/panel.tables.views.name'), 255)],
+            CrmEntity::People => in_array(CrmEntity::Company, $links, true)
+                ? [[...$this->input('name', __('filament/panel.tables.views.name'), 255), 'span' => 3], $this->company($user, $record)]
+                : [$this->input('name', __('filament/panel.tables.views.name'), 255)],
+            CrmEntity::Opportunity => [$this->input('name', __('filament/panel.tables.views.name'), 255)],
         };
 
         $rest = $byCode->except(array_map(static fn (array $field): string => str_replace('custom_attributes.', '', $field['name']), $placed));
@@ -217,10 +224,29 @@ final readonly class RecordForm
     /**
      * @return FormField
      */
-    private function relations(?Model $record): array
+    private function company(User $user, ?Model $record): array
     {
-        $types = [CrmEntity::People, CrmEntity::Opportunity];
+        $id = $record?->getAttribute('company_id');
 
+        return [
+            'name' => 'company_id',
+            'label' => __('filament/resources/person.fields.company_id.label'),
+            'type' => 'records',
+            'span' => 3,
+            'targets' => [CrmEntity::Company->value],
+            'options' => $this->records->found(CrmEntity::Company, $this->filled($id)),
+            'creates' => $user->can('create', Company::class)
+                ? ['entity' => CrmEntity::Company->value, 'label' => __('filament/resources/person.pages.list.actions.create_company.label')]
+                : null,
+        ];
+    }
+
+    /**
+     * @param  list<CrmEntity>  $types
+     * @return FormField
+     */
+    private function relations(array $types, ?Model $record): array
+    {
         return [
             'name' => self::RELATIONS,
             'label' => __('filament/components/linked-records.label'),
@@ -304,14 +330,16 @@ final readonly class RecordForm
     }
 
     /**
+     * @param  list<CrmEntity>  $links
      * @return array<string, mixed>
      */
-    private function builtInValues(CrmEntity $entity, User $user, ?Model $record): array
+    private function builtInValues(CrmEntity $entity, array $links, User $user, ?Model $record): array
     {
         return match (true) {
             $record instanceof Company => ['name' => $record->name, 'account_owner_id' => $record->account_owner_id],
-            $record instanceof Task => ['title' => $record->title, 'assignee_ids' => $record->assignees()->pluck('users.id')->all(), self::RELATIONS => array_column($this->relations($record)['options'], 'id')],
-            $record instanceof Note => ['title' => $record->title, self::RELATIONS => array_column($this->relations($record)['options'], 'id')],
+            $record instanceof Task => ['title' => $record->title, 'assignee_ids' => $record->assignees()->pluck('users.id')->all(), self::RELATIONS => array_column($this->records->linked($record, $links), 'id')],
+            $record instanceof Note => ['title' => $record->title, self::RELATIONS => array_column($this->records->linked($record, $links), 'id')],
+            $entity === CrmEntity::People && in_array(CrmEntity::Company, $links, true) => ['name' => $record?->getAttribute('name') ?? '', 'company_id' => $record?->getAttribute('company_id')],
             $record instanceof Model => ['name' => $record->getAttribute('name')],
             $entity === CrmEntity::Company => ['name' => '', 'account_owner_id' => $user->getKey()],
             $entity === CrmEntity::Task => ['title' => '', 'assignee_ids' => [], self::RELATIONS => []],

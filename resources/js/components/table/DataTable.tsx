@@ -1,10 +1,10 @@
-import { Building2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { openAutofill } from '../../lib/autofill';
 import { focusSoon, useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { AutofillSettings } from '../autofill/AutofillSettings';
+import { PathIcon } from '../PathIcon';
 import { LoadFailed, Message } from '../record/Message';
 import { RecordPreview, type Previewed } from '../record/RecordPreview';
 import { BulkBar } from './BulkBar';
@@ -146,7 +146,7 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
 function NoRecords({ table }: { table: RecordTable }) {
     const t = useStrings();
     const records = t('resource.plural_label');
-    const icon = <Building2 className="size-5" />;
+    const icon = <PathIcon d={table.page.icon} className="size-5" />;
 
     if (table.state.rules.length === 0 && table.state.deleted === null) {
         return <Message className={messageLook} icon={icon} heading={t('ui.empty', { model: records })} text={t('resource.empty_state.description')} />;

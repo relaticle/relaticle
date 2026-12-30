@@ -11,7 +11,8 @@ import { DateControl } from './DateControl';
 import { PhoneListControl, TagsControl, TextListControl } from './ListControl';
 import { controlSize } from './Picker';
 import { RecordPicker } from './RecordPicker';
-import type { ControlProps, Country, FormField } from './types';
+import type { FormEntity } from '../../lib/record-form';
+import type { ControlProps, Country, FormField, FormOption } from './types';
 
 const RichText = lazy(() => import('./RichText'));
 
@@ -23,6 +24,7 @@ export type FormContext = {
     record?: string;
     countries: Country[];
     onConfirm: (id: string) => void;
+    onCreate?: (entity: FormEntity, take: (record: FormOption) => void) => void;
     onUploading: (change: 1 | -1) => void;
 };
 
@@ -64,6 +66,7 @@ function draw(props: ControlProps<any>, context: FormContext) {
         case 'members':
             return field.multiple ? <MultiSelectControl {...props} /> : <SelectControl {...props} />;
         case 'records':
+            return field.multiple ? <RecordPicker {...props} {...context} /> : <RecordPicker {...props} {...context} value={value ? [value] : []} onChange={([record]) => onChange(record ?? null)} />;
         case 'record':
         case 'relationship':
             return <RecordPicker {...props} {...context} />;

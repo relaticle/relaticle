@@ -11,7 +11,7 @@ use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\PeopleResource;
 use App\Models\People;
-use App\Web\Records\Presenters\RecordSummary;
+use App\Web\Records\Enums\RecordPage;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
@@ -27,16 +27,11 @@ final class ViewPeople extends ViewRecord
 
     protected static string $resource = PeopleResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:people,show';
+
     public static function highlightNames(): array
     {
-        return [
-            'company.name',
-            'custom_attributes.emails',
-            'custom_attributes.phone_number',
-            'custom_attributes.job_title',
-            RecordSummary::NEXT_TASK,
-            RecordSummary::LAST_INTERACTION,
-        ];
+        return RecordPage::People->highlights();
     }
 
     public static function nativeDetailEntries(): array

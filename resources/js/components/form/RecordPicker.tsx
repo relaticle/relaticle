@@ -1,16 +1,24 @@
+import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import { request } from '../../lib/http';
+import type { FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { Picker } from './Picker';
 import type { ControlProps, FormOption } from './types';
 
 const TYPING_DELAY = 250;
 
-type Props = ControlProps<string[]> & { urls: { options: string; conflicts: string }; record?: string; onConfirm: (id: string) => void };
+type Props = ControlProps<string[]> & {
+    urls: { options: string; conflicts: string };
+    record?: string;
+    onConfirm: (id: string) => void;
+    onCreate?: (entity: FormEntity, take: (record: FormOption) => void) => void;
+};
 type Question = { text: string; chosen: FormOption[]; id: string };
 
-export function RecordPicker({ id, field, value, error, urls, record, onChange, onConfirm }: Props) {
+export function RecordPicker({ id, field, value, error, urls, record, onChange, onConfirm, onCreate }: Props) {
     const t = useStrings();
     const [found, setFound] = useState<FormOption[]>([]);
     const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -65,24 +73,34 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
     const isListed = (option: FormOption) => chosen.some((other) => other.id === option.id);
     const options = query === '' ? [...chosen, ...found.filter((option) => !isListed(option))] : found;
 
+    const { creates } = field;
+
     return (
         <>
-            <Picker
-                id={id}
-                label={field.label}
-                options={options}
-                chosen={chosen}
-                isMultiple={field.multiple}
-                placeholder={field.placeholder ?? t('form.choose_record')}
-                searchLabel={t('form.search_records')}
-                empty={t({ loading: 'form.loading', failed: 'form.failed', ready: 'form.no_results' }[status])}
-                disabled={field.readOnly}
-                invalid={error !== undefined}
-                describedBy={error && `${id}-error`}
-                onChange={(next) => void pick(next)}
-                onOpen={() => search('', 0)}
-                onSearch={search}
-            />
+            <div className="flex items-start gap-2">
+                <Picker
+                    id={id}
+                    label={field.label}
+                    options={options}
+                    chosen={chosen}
+                    isMultiple={field.multiple}
+                    placeholder={field.placeholder ?? t('form.choose_record')}
+                    searchLabel={t('form.search_records')}
+                    empty={t({ loading: 'form.loading', failed: 'form.failed', ready: 'form.no_results' }[status])}
+                    disabled={field.readOnly}
+                    invalid={error !== undefined}
+                    describedBy={error && `${id}-error`}
+                    className="min-w-0 flex-1"
+                    onChange={(next) => void pick(next)}
+                    onOpen={() => search('', 0)}
+                    onSearch={search}
+                />
+                {creates && onCreate && (
+                    <Button variant="outline" size="icon" aria-label={creates.label} title={creates.label} className="size-9 shrink-0 text-muted-foreground max-sm:size-12" onClick={() => onCreate(creates.entity, (record) => choose([record]))}>
+                        <Plus />
+                    </Button>
+                )}
+            </div>
             <AlertDialog open={question !== null} onOpenChange={(open) => !open && setQuestion(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>

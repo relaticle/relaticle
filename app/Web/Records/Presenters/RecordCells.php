@@ -110,7 +110,7 @@ final readonly class RecordCells
         $attribute = $column->attribute;
 
         if (! $attribute instanceof CustomAttribute) {
-            return ['kind' => $column->kind, 'cell' => $this->filled($this->builtIn($record, $column->name, $zone))];
+            return ['kind' => $column->kind, 'cell' => $this->filled($this->builtIn($record, $column, $zone))];
         }
 
         $isPlainChoice = $column->kind === CellKind::Badges
@@ -161,7 +161,7 @@ final readonly class RecordCells
         return $this->filled([
             ...$attribute instanceof CustomAttribute
                 ? $this->attribute($record, $column, $attribute, $zone) + ($records[$column->name][$record->getKey()] ?? [])
-                : $this->builtIn($record, $column->name, $zone),
+                : $this->builtIn($record, $column, $zone),
             'phone' => in_array($column->kind, [CellKind::Date, CellKind::DateTime, CellKind::Ago], true)
                 ? PhoneValue::date($record, $column->name, $attribute, $zone)
                 : null,
@@ -184,18 +184,38 @@ final readonly class RecordCells
     /**
      * @return array<string, mixed>
      */
-    private function builtIn(Model&HasCustomAttributes $record, string $name, string $zone): array
+    private function builtIn(Model&HasCustomAttributes $record, TableColumn $column, string $zone): array
     {
-        return match ($name) {
-            'name', 'title' => ['text' => $record->getAttribute($name), 'image' => $record instanceof Company || $record instanceof People ? $record->getFilamentAvatarUrl() : null],
+        return match ($column->name) {
+            'name', 'title' => ['text' => $record->getAttribute($column->name), 'image' => $record instanceof Company || $record instanceof People ? $record->getFilamentAvatarUrl() : null],
             'accountOwner.name' => $record instanceof Company && $record->accountOwner instanceof User
                 ? ['text' => $record->accountOwner->name, 'image' => $record->accountOwner->getFilamentAvatarUrl()]
                 : [],
             'assignees.name' => ['records' => $record instanceof Task ? $this->members($record->assignees) : []],
             'creator.name' => ['text' => $record->getAttribute('created_by')],
-            'updated_at' => ['text' => $record->getAttribute($name)?->diffForHumans(), 'title' => $this->dateTime($record->getAttribute($name), $zone)],
-            default => ['text' => $this->dateTime($record->getAttribute($name), $zone)],
+            'company.name' => ['records' => $record instanceof People && $record->company instanceof Company ? $this->company($record->company) : []],
+            default => $this->moment($record->getAttribute($column->name), $column->kind, $zone),
         };
+    }
+
+    /**
+     * @return array<string, ?string>
+     */
+    private function moment(?CarbonInterface $at, CellKind $kind, string $zone): array
+    {
+        return $kind === CellKind::Ago
+            ? ['text' => $at?->diffForHumans(), 'title' => $this->dateTime($at, $zone)]
+            : ['text' => $this->dateTime($at, $zone)];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function company(Company $company): array
+    {
+        $entity = Entities::getEntity(CrmEntity::Company->value);
+
+        return $entity instanceof EntityConfigurationData ? $this->withIconPaths($this->chips->chips($entity, [$company], [$company->getKey()])) : [];
     }
 
     /**

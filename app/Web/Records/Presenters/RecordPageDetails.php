@@ -11,6 +11,7 @@ use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeRelationship;
+use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\IconPath;
@@ -25,8 +26,6 @@ use Relaticle\EmailIntegration\Services\EmailVisibilityService;
  */
 final readonly class RecordPageDetails
 {
-    private const string OWNER = 'accountOwner.name';
-
     public function __construct(
         private RecordColumns $columns,
         private RecordCells $cells,
@@ -37,15 +36,15 @@ final readonly class RecordPageDetails
     /**
      * @return array{fields: list<Detail>, palettes: object}
      */
-    public function all(RecordPage $records, Company $record, Workspace $workspace, string $zone): array
+    public function all(RecordPage $records, Company|People $record, Workspace $workspace, string $zone): array
     {
         $columns = $this->shown($records, $workspace);
 
         return [
-            'fields' => array_values($columns->map(function (TableColumn $column) use ($record, $zone): array {
+            'fields' => array_values($columns->map(function (TableColumn $column) use ($records, $record, $zone): array {
                 ['kind' => $kind, 'cell' => $cell] = $this->cells->detail($record, $column, $zone);
 
-                return $this->line($column->name, $column->label, $column->name === self::OWNER ? 'lucide-circle-user' : $column->icon, $kind, $cell);
+                return $this->line($column->name, $column->label, $records->builtInDetails()[$column->name] ?? $column->icon, $kind, $cell);
             })->all()),
             'palettes' => (object) $this->cells->palettes(array_values($columns->all())),
         ];
@@ -54,7 +53,7 @@ final readonly class RecordPageDetails
     /**
      * @return list<string|Detail>
      */
-    public function highlights(RecordPage $records, Company $record, User $viewer, string $zone): array
+    public function highlights(RecordPage $records, Company|People $record, User $viewer, string $zone): array
     {
         $lastInteraction = $this->visibility->lastInteractionAt($record, $viewer);
 
@@ -71,7 +70,7 @@ final readonly class RecordPageDetails
     /**
      * @return list<Detail>
      */
-    public function recordInfo(Company $record, string $zone): array
+    public function recordInfo(Company|People $record, string $zone): array
     {
         $creator = $record->isSystemCreated() ? null : $record->creator;
 
@@ -87,7 +86,7 @@ final readonly class RecordPageDetails
     /**
      * @return list<Detail>
      */
-    public function communicationIntelligence(Company $record, User $viewer, string $zone): array
+    public function communicationIntelligence(Company|People $record, User $viewer, string $zone): array
     {
         $metrics = $this->visibility->visibleCommunicationIntelligence($record, $viewer);
 
@@ -118,7 +117,7 @@ final readonly class RecordPageDetails
     {
         return collect($this->columns->for($records->entity(), $workspace))->filter(function (TableColumn $column) use ($records): bool {
             if (! $column->attribute instanceof CustomAttribute) {
-                return in_array($column->name, $records->builtInDetails(), true);
+                return isset($records->builtInDetails()[$column->name]);
             }
 
             if ($column->kind !== CellKind::Records || $column->attribute->relationshipDefinition() instanceof CustomAttributeRelationship) {

@@ -7,6 +7,7 @@ namespace App\Domain\Records\Queries;
 use App\Domain\Records\Data\RecordTableRows;
 use App\Domain\Records\Data\TableColumn;
 use App\Enums\CrmEntity;
+use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
@@ -98,6 +99,10 @@ final readonly class RecordTableQuery
 
         match ($column->name) {
             'accountOwner.name' => $query->orderBy($this->memberName("{$table}.account_owner_id"), $direction),
+            'company.name' => $query->orderBy(
+                Company::query()->withoutGlobalScope(WorkspaceScope::class)->select('name')->whereColumn('companies.id', "{$table}.company_id")->limit(1),
+                $direction,
+            ),
             'creator.name' => $query->orderBy($this->memberName("{$table}.creator_id"), $direction),
             default => $query->orderBy("{$table}.{$column->name}", $direction),
         };

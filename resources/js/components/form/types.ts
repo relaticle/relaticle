@@ -1,4 +1,7 @@
+import type { FormEntity } from '../../lib/record-form';
+
 export type FormOption = { id: string; label: string; color?: string | null; image?: string | null; icon?: string | null; circular?: boolean; group?: string };
+export type Creates = { entity: FormEntity; label: string };
 export type Country = { code: string; label: string; calling: string };
 export type PhoneNumber = { country: string; number: string };
 
@@ -18,6 +21,8 @@ export type FormField = {
     options?: FormOption[];
     targets?: string[];
     asksBeforeMoving?: string | null;
+    // The record type the picker can make on the spot.
+    creates?: Creates | null;
     checklists?: boolean;
     document?: boolean;
 };

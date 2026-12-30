@@ -22,6 +22,7 @@ use App\Models\Workspace;
 use App\Services\FilterBar\SortList;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\PageLinks;
+use App\Web\Records\Enums\RecordPage;
 use Carbon\CarbonInterface;
 use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\Collection;
@@ -44,9 +45,9 @@ final readonly class RelatedTables
      *
      * @return array<string, mixed>
      */
-    public function describe(User $user, Workspace $workspace, Company $owner, CrmEntity $entity): array
+    public function describe(RecordPage $records, User $user, Workspace $workspace, Company|People $owner, CrmEntity $entity): array
     {
-        $isLinked = $entity !== CrmEntity::People;
+        $linksExisting = $entity !== CrmEntity::People && $records->linksExisting();
         $words = $entity === CrmEntity::People ? 'person' : $entity->value;
         $labels = ['label' => __("filament/resources/{$words}.label"), 'model' => __("filament/resources/{$words}.plural_label")];
 
@@ -60,8 +61,9 @@ final readonly class RelatedTables
             ], $this->columns($workspace, $entity)),
             'can' => [
                 'create' => $user->can('create', $entity->model()),
-                'attach' => $isLinked && $user->can('update', $owner),
-                'detachSelected' => $entity === CrmEntity::Note && $user->can('update', $owner),
+                'attach' => $linksExisting && $user->can('update', $owner),
+                'detach' => $linksExisting,
+                'detachSelected' => $linksExisting && $entity === CrmEntity::Note && $user->can('update', $owner),
                 'deleteSelected' => $user->can('deleteAny', $entity->model()),
             ],
             'words' => [
@@ -78,7 +80,7 @@ final readonly class RelatedTables
     /**
      * @return array<string, mixed>
      */
-    public function rows(User $user, Workspace $workspace, Company $owner, CrmEntity $entity, string $search, ?string $sort, int $perPage, int $page): array
+    public function rows(User $user, Workspace $workspace, Company|People $owner, CrmEntity $entity, string $search, ?string $sort, int $perPage, int $page): array
     {
         $columns = $this->columns($workspace, $entity);
         $sorts = SortList::parse($sort);
@@ -112,7 +114,7 @@ final readonly class RelatedTables
      *
      * @return list<string>
      */
-    public function ids(User $user, Workspace $workspace, Company $owner, CrmEntity $entity, string $search): array
+    public function ids(User $user, Workspace $workspace, Company|People $owner, CrmEntity $entity, string $search): array
     {
         return $this->records->ids($user, $owner, $entity, $search, $this->searched($this->columns($workspace, $entity), $entity));
     }

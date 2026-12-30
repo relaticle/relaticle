@@ -37,6 +37,7 @@ final readonly class RelatedRecordController
 
     public function update(Request $request, #[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[RouteParameter('entity')] CrmEntity $entity, #[RouteParameter('change')] RelatedRecordChange $change, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, ChangeRelatedRecords $changeRelated): JsonResponse
     {
+        abort_unless($change === RelatedRecordChange::Delete || $records->linksExisting(), 404);
         $request->validate(['ids' => ['required', 'array', 'max:'.RecordTable::MAX_SELECTED], 'ids.*' => ['string']]);
 
         $changeRelated->execute($user, $workspace, $this->query->find($workspace, $records->entity(), $record), $entity, $change, array_values($request->array('ids')));
