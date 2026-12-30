@@ -286,10 +286,11 @@ it('shows the instruction and no text in a preview', function (): void {
     expect($this->asked)->toBe([]);
 });
 
-it('finds no provider without a key', function (): void {
+it('finds no provider without a key and never asks OpenRouter', function (): void {
     config(['ai.providers' => [
         'openai' => ['driver' => 'openai', 'key' => '', 'models' => ['text' => ['cheapest' => 'small']]],
         'anthropic' => ['driver' => 'anthropic', 'key' => 'test-key'],
+        'openrouter' => ['driver' => 'openrouter', 'key' => 'test-key', 'models' => ['text' => ['cheapest' => 'openai/small']]],
     ]]);
     expect(StepTextAgent::providers())->toBe([]);
     config(['ai.providers.openai.key' => 'test-key']);

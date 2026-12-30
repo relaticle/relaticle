@@ -6,11 +6,13 @@ namespace Relaticle\Sequences\Agents;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Arr;
 use Laravel\Ai\Attributes\MaxTokens;
 use Laravel\Ai\Attributes\Timeout;
 use Laravel\Ai\Attributes\UseCheapestModel;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasStructuredOutput;
+use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 
 #[UseCheapestModel]
@@ -23,11 +25,12 @@ final class StepTextAgent implements Agent, HasStructuredOutput
     public function __construct(public readonly string $length) {}
 
     // The AI package asks the next one when a provider is down, too busy or out of credit.
+    // OpenRouter stays out: the Security page allows it only for requests pinned to OpenAI.
     /** @return list<string> */
     public static function providers(): array
     {
         return array_keys(array_filter(
-            config()->array('ai.providers'),
+            Arr::except(config()->array('ai.providers'), Lab::OpenRouter->value),
             static fn (array $provider): bool => (filled($provider['key'] ?? null) || $provider['driver'] === 'ollama')
                 && filled($provider['models']['text']['cheapest'] ?? null),
         ));
