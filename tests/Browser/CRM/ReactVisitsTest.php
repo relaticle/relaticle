@@ -113,6 +113,7 @@ it('starts anew for a record of another workspace, so the chat speaks for the wo
     $user->workspaces()->attach($other, ['role' => WorkspaceRole::Admin->value]);
     config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey(), $other->getKey()]);
     $company = Company::factory()->recycle([$user, $other])->create(['name' => 'Halden Solar']);
+    app()->forgetScopedInstances();
 
     $page = visitAs($user, "/app/{$user->currentWorkspace->slug}/companies", 1280, 800)->assertSee('Companies');
     $page->script("document.querySelector('main').insertAdjacentHTML('beforeend', '<a id=\"cited\" href=\"/r/company/{$company->getKey()}\" style=\"position:fixed;inset:200px auto auto 400px;z-index:50\">Cited</a>')");
