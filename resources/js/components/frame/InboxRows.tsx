@@ -125,9 +125,8 @@ export function NotificationRow({ row, inbox, act, onLeave }: RowProps<InboxNoti
 
 const control = 'text-gray-500 max-lg:pointer-coarse:size-11 dark:text-gray-400';
 
-export function RequestRow({ row, inbox, act, onLeave }: RowProps<InboxRequest>) {
+export function RequestRow({ row, inbox, act, isExpanded, onToggle, onLeave }: RowProps<InboxRequest> & { isExpanded: boolean; onToggle: () => void }) {
     const t = useStrings();
-    const [isExpanded, setIsExpanded] = useState(false);
     const [busy, setBusy] = useState(false);
     const { outcome, reviewEvent } = row;
     const details = `request-${row.id}`;
@@ -171,7 +170,7 @@ export function RequestRow({ row, inbox, act, onLeave }: RowProps<InboxRequest>)
 
     return (
         <li data-inbox-key={`request-${row.id}`}>
-            <button type="button" data-inbox-main="" aria-controls={details} aria-expanded={isExpanded} className={cn(rowLook, pressable)} onClick={() => setIsExpanded(!isExpanded)}>
+            <button type="button" data-inbox-main="" aria-controls={details} aria-expanded={isExpanded} className={cn(rowLook, pressable)} onClick={onToggle}>
                 {content}
                 <ChevronDown className={cn('size-4 shrink-0 self-center text-gray-500 dark:text-gray-400', isExpanded && 'rotate-180')} />
             </button>

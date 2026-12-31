@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { cn } from 'cn';
 import { Copy, EllipsisVertical, Loader, Maximize2, MessageSquare, MessagesSquare, Plus, RotateCcwClock, Trash, X } from 'lucide-react';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -6,14 +7,14 @@ import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
 import type { ChatClient, ConversationStart } from '../../lib/chat';
 import { copyText } from '../../lib/copy';
-import { useFramePage, useIsHome, type Chat } from '../../lib/frame';
+import { useFramePage, useIsChat, useIsHome, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
 import { part } from '../../lib/part';
 import { whenAtRest } from '../../lib/rest';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
 import { goTo } from '../../lib/visits';
-import { useWindowEvent, useWindowKey } from '../../lib/window-event';
+import { isEscape, useWindowEvent, useWindowKey } from '../../lib/window-event';
 import { Boundary } from '../Boundary';
 import { Dialog } from '../Dialog';
 import { Panel, PanelItem, PanelNote, PanelSearch, whenChanged } from '../Panel';
@@ -34,9 +35,6 @@ const watchWide = (changed: () => void) => {
 
 const focusEditor = () => window.dispatchEvent(new CustomEvent('chat:focus-editor', { detail: { context: 'side-panel' } }));
 
-// The editor claims every Escape as its own, also when it has nothing to close.
-const isEditor = (target: EventTarget | null) => target instanceof Element && target.matches('[data-chat-side-panel] .ProseMirror');
-
 // The assistant beside the page. It stays drawn after it is closed, so a reply that still runs is there on the next open.
 export function ChatPanel() {
     const t = useStrings();
@@ -49,7 +47,10 @@ export function ChatPanel() {
     const isDocked = useSyncExternalStore(watchWide, () => wide.matches) && isOpen;
     const wanted = useRef(0);
     const reading = useRef<Promise<ChatClient> | null>(null);
+    const { url: page } = usePage();
     const isHome = useIsHome();
+    const isChat = useIsChat();
+    const hasOwnChat = isHome || isChat;
 
     const readClient = () =>
         (reading.current ??= request<ChatClient>(`${frame.url}/chat`).catch((failure: unknown) => {
@@ -99,7 +100,7 @@ export function ChatPanel() {
         if ((event.metaKey || event.ctrlKey) && event.key === 'j') {
             event.preventDefault();
             toggle();
-        } else if (event.key === 'Escape' && isOpen && (!event.defaultPrevented || isEditor(event.target))) {
+        } else if (isOpen && isEscape(event, '[data-chat-side-panel] .ProseMirror')) {
             event.preventDefault();
             close();
         }
@@ -111,12 +112,12 @@ export function ChatPanel() {
         }
     }, [isOpen]);
 
-    // Home has its own box to write to the assistant.
+    // Home and the page of a chat show the assistant themselves.
     useEffect(() => {
-        if (isHome) {
+        if (hasOwnChat) {
             close();
         }
-    }, [isHome]);
+    }, [hasOwnChat, page]);
 
     useLayoutEffect(() => {
         document.documentElement.classList.toggle('fi-chat-docked', isDocked);

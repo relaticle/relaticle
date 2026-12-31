@@ -13,7 +13,7 @@ import { RecordMenu, useFavorite } from '../../components/record/RecordMenu';
 import { OVERVIEW, Tabs } from '../../components/record/Tabs';
 import type { RecordPage, RecordTab } from '../../components/record/types';
 import { ResizeHandle } from '../../components/ResizeHandle';
-import { writeAddress } from '../../lib/address';
+import { correctAnswers, writeAddress } from '../../lib/address';
 import { openComposer } from '../../lib/composer';
 import { RELATED_CHANGED, tellRelatedChanged } from '../../lib/related';
 import { isPhone } from '../../lib/screen';
@@ -129,17 +129,7 @@ function useOpenTab(tabs: RecordTab[]) {
     const { url } = usePage();
     const [open, setOpen] = useState(() => new URL(url, window.location.origin).searchParams.get('relation') ?? OVERVIEW);
 
-    useEffect(
-        () =>
-            router.on('beforeUpdate', ({ detail }) => {
-                const { origin, pathname, search, hash } = window.location;
-
-                if (new URL(detail.page.url, origin).pathname === pathname) {
-                    detail.page.url = `${pathname}${search}${hash}`;
-                }
-            }),
-        [],
-    );
+    useEffect(() => correctAnswers(() => new URL(window.location.href)), []);
 
     const show = (key: string) => {
         setOpen(key);

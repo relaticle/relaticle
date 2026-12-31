@@ -77,7 +77,11 @@ function Option({ picker, option, onPick }: { picker: Picker; option: ModelOptio
             aria-disabled={!isAllowed}
             data-panel-item=""
             data-model-option=""
-            className={cn(itemLook, 'items-center text-sm outline-none hover:bg-muted', isAllowed ? 'text-gray-950 dark:text-white' : 'cursor-default text-gray-500 dark:text-gray-400')}
+            className={cn(
+                itemLook,
+                'items-center text-sm outline-none hover:bg-muted [&_svg:not([class*=text-])]:text-inherit dark:[&_svg:not([class*=text-])]:text-inherit',
+                isAllowed ? 'text-gray-950 dark:text-white' : 'cursor-default text-gray-500 dark:text-gray-400',
+            )}
             onClick={onPick}
         >
             <Markup
