@@ -35,11 +35,12 @@ it('leaves axe nothing to report on the React pages', function (int $width, int 
     WorkspaceEmailBlocklist::factory()->recycle($owned)->create(['type' => 'domain', 'value' => 'example.com']);
     EmailAccessRequest::factory()->create(['owner_id' => $user->getKey(), 'email_id' => $email]);
     createPasskey($user);
+    $workspace->workspaceInvitations()->create(['email' => 'dana@example.com', 'role' => 'member', 'expires_at' => now()->addDay()]);
     $user->createToken('Zapier', ['read'], null, $workspace->getKey());
 
     $page = visitAs($user, "/app/{$workspace->slug}", $width, $height);
 
-    foreach (['', 'companies', "companies/{$company->getKey()}", 'people', 'opportunities/board', 'tasks', 'tasks/board', 'notes', 'notes/list', 'email', 'chats', 'search', 'records', 'companies/import', 'import-history', 'settings/all', 'settings/profile', 'settings/security', 'settings/notifications', 'settings/assistant', 'settings/appearance', 'settings/access-tokens', 'workspace/email', "workspace/email/accounts/{$mailbox->getKey()}", 'workspace/email/privacy', 'workspace/email/privacy?tab=record_creation', 'workspace/email/signatures', 'workspace/email/access-requests'] as $path) {
+    foreach (['', 'companies', "companies/{$company->getKey()}", 'people', 'opportunities/board', 'tasks', 'tasks/board', 'notes', 'notes/list', 'email', 'chats', 'search', 'records', 'companies/import', 'import-history', 'settings/all', 'settings/profile', 'settings/security', 'settings/notifications', 'settings/assistant', 'settings/appearance', 'settings/access-tokens', 'workspace', 'workspace/members', 'workspace/activity', 'workspace/custom-attributes', 'workspace/email', "workspace/email/accounts/{$mailbox->getKey()}", 'workspace/email/privacy', 'workspace/email/privacy?tab=record_creation', 'workspace/email/signatures', 'workspace/email/access-requests'] as $path) {
         $page->navigate(rtrim("/app/{$workspace->slug}/{$path}", '/'))->assertNoAccessibilityIssues(3);
     }
 

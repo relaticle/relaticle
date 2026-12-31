@@ -7,7 +7,7 @@ namespace App\Web\Records\Controllers;
 use App\Attributes\ActiveWorkspace;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
-use App\Support\IconPath;
+use App\Web\Attributes\Presenters\AutofillChoices;
 use App\Web\Records\Enums\RecordPage;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
@@ -19,20 +19,15 @@ use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomAttributesPlugin;
 use Relaticle\Enrichment\AutofillRuns;
 use Relaticle\Enrichment\Data\AutofillSetting;
-use Relaticle\Enrichment\Enums\AutofillType;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
-use Relaticle\Enrichment\Queries\RecordFactsQuery;
 
-/**
- * @phpstan-type Variable array{path: string, label: string, icon: string}
- */
 final readonly class RecordAutofillSettingController
 {
     private const string PATH = 'settings.additional.'.AutofillSetting::KEY.'.';
 
     public function __construct(
         private AutofillRuns $runs,
-        private RecordFactsQuery $facts,
+        private AutofillChoices $choices,
         private FieldWriter $writer,
     ) {}
 
@@ -42,19 +37,7 @@ final readonly class RecordAutofillSettingController
 
         return response()->json([
             'setting' => AutofillSetting::of($attribute)->stored(),
-            'types' => array_map(static fn (AutofillType $type): array => [
-                'value' => $type->value,
-                'label' => $type->label(),
-                'description' => $type->description(),
-                'icon' => IconPath::for($type->icon()),
-                'placeholder' => $type->placeholder(),
-                'help' => $type->help(),
-            ], AttributesAutofill::typesFor($attribute)),
-            'variables' => array_map(fn (array $variable): array => [
-                ...$this->drawn($variable),
-                'children' => array_map($this->drawn(...), $variable['children'] ?? []),
-            ], $this->facts->tree($attribute)),
-            'limits' => ['prompt' => AutofillSetting::MAX_PROMPT, 'fallback' => AutofillSetting::MAX_FALLBACK],
+            ...$this->choices->of($attribute, AttributesAutofill::typesFor($attribute)),
         ]);
     }
 
@@ -80,14 +63,5 @@ final readonly class RecordAutofillSettingController
         abort_unless(CustomAttributesPlugin::get()->isAuthorized(), 403);
 
         return $this->runs->attributes($workspace, $records->entity()->value)->findOrFail($id);
-    }
-
-    /**
-     * @param  Variable  $variable
-     * @return Variable
-     */
-    private function drawn(array $variable): array
-    {
-        return ['path' => $variable['path'], 'label' => $variable['label'], 'icon' => IconPath::for($variable['icon'])];
     }
 }

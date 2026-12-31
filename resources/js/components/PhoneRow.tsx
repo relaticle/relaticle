@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { Checkbox } from '@/components/ui/checkbox';
 
 // `children` stand at the end of the line and `below` under it.
-type Props = Omit<ComponentProps<'li'>, 'title'> & { before?: ReactNode; title: ReactNode; lines: string[]; isTicked?: boolean; below?: ReactNode; children?: ReactNode };
+type Props = Omit<ComponentProps<'li'>, 'title'> & { before?: ReactNode; title: ReactNode; lines: ReactNode[]; isTicked?: boolean; below?: ReactNode; children?: ReactNode };
 
 // The part of a row that opens it reaches over the whole row. What has its own use there stands above it.
 export const rowTitleLook = 'block w-full truncate text-left text-base/6 font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset';

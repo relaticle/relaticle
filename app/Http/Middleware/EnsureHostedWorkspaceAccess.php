@@ -25,6 +25,34 @@ final readonly class EnsureHostedWorkspaceAccess
     ];
 
     /**
+     * What the React pages above send, and the way out of the pause.
+     *
+     * @var list<string>
+     */
+    private const array SELF_SERVICE_REQUESTS = [
+        'filament.app.checkout',
+        'filament.app.frame.account.destroy',
+        'filament.app.frame.account.apps.*',
+        'filament.app.frame.account.email.*',
+        'filament.app.frame.account.identity.*',
+        'filament.app.frame.account.passkeys.*',
+        'filament.app.frame.account.password.*',
+        'filament.app.frame.account.photo.*',
+        'filament.app.frame.account.profile.*',
+        'filament.app.frame.account.recovery-codes.*',
+        'filament.app.frame.account.sessions.*',
+        'filament.app.frame.account.sign-in-accounts.*',
+        'filament.app.frame.account.tokens.*',
+        'filament.app.frame.account.two-factor.*',
+        'filament.app.frame.deletion.*',
+        'filament.app.frame.workspace.update',
+        'filament.app.frame.workspace.assistant.*',
+        'filament.app.frame.workspace.logo.*',
+        'filament.app.frame.workspace.membership.*',
+        'filament.app.frame.workspace.slug.*',
+    ];
+
+    /**
      * `chat.*` otherwise matches every route in this group with an XHR/JSON
      * response, but these are full-page browser navigations (a transcript
      * citation link, an import handoff redirect), so a paused workspace must
@@ -50,7 +78,7 @@ final readonly class EnsureHostedWorkspaceAccess
             return $next($request);
         }
 
-        if ($request->routeIs(...self::SELF_SERVICE_ROUTES)) {
+        if ($request->routeIs(...self::SELF_SERVICE_ROUTES, ...self::SELF_SERVICE_REQUESTS)) {
             return $next($request);
         }
 

@@ -9,7 +9,6 @@ use App\ActivityLog\AppEventRenderer;
 use App\Enums\AccentColor;
 use App\Enums\OptionColor;
 use App\Enums\SupportFormType;
-use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Features\ReactPages;
 use App\Features\SupportMenu;
@@ -304,8 +303,7 @@ final class AppPanelProvider extends PanelProvider
             ->authorize(function (): bool {
                 $user = auth()->user();
 
-                return $user instanceof User
-                    && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
+                return $user instanceof User && Filament::getTenant() instanceof Workspace && $user->can('manageAttributes', Filament::getTenant());
             })
             ->managementPage(CustomAttributes::class)
             ->optionColors(OptionColor::options(...));

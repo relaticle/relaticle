@@ -62,6 +62,21 @@ it('keeps personal account controls available while paused', function (): void {
         ->assertOk();
 });
 
+it('saves on the React pages a paused workspace may open, and on no other', function (): void {
+    withHostedBilling();
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    $address = fn (string $name): string => route("filament.app.{$name}", ['tenant' => $this->workspace->slug]);
+
+    $this->putJson($address('frame.account.password.update'))->assertUnprocessable();
+    $this->postJson($address('frame.account.tokens.store'))->assertUnprocessable();
+    $this->putJson($address('frame.workspace.update'), ['name' => '', 'slug' => ''])->assertUnprocessable();
+    $this->deleteJson($address('frame.deletion.destroy'))->assertOk();
+
+    $this->getJson($address('frame.search'))->assertPaymentRequired();
+    $this->getJson($address('frame.chats'))->assertPaymentRequired();
+    $this->postJson(route('filament.app.frame.workspace.attributes.store', ['tenant' => $this->workspace->slug, 'entity' => 'company']))->assertPaymentRequired();
+});
+
 it('allows a workspace during its active Cloud Pro trial', function (): void {
     withHostedBilling();
 

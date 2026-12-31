@@ -10,6 +10,7 @@ use App\Enums\CrmEntity;
 use App\Enums\FilterCondition;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Web\Frame\Support\PageSize;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -19,8 +20,6 @@ use Illuminate\Support\Str;
 final readonly class RequestedNotes
 {
     public const array PAGE_SIZES = [24, 48, 96];
-
-    private const string PER_PAGE = 'notes.cards.per_page';
 
     private const int MOST_WORDS = 10;
 
@@ -35,7 +34,7 @@ final readonly class RequestedNotes
                 array_slice(array_values(array_filter(explode(' ', Str::squish($this->search($request))), filled(...))), 0, self::MOST_WORDS),
             )],
         ]));
-        $state->perPage = $this->perPage($request);
+        $state->perPage = PageSize::of($request, 'notes.cards', self::PAGE_SIZES);
 
         return $state;
     }
@@ -43,15 +42,5 @@ final readonly class RequestedNotes
     public function search(Request $request): string
     {
         return $request->string('search')->toString();
-    }
-
-    /** The size a member picked stays until they sign out. */
-    private function perPage(Request $request): int
-    {
-        if (in_array($request->integer('perPage'), self::PAGE_SIZES, true)) {
-            $request->session()->put(self::PER_PAGE, $request->integer('perPage'));
-        }
-
-        return (int) $request->session()->get(self::PER_PAGE, self::PAGE_SIZES[0]);
     }
 }

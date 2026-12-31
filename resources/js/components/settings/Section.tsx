@@ -2,13 +2,15 @@ import { cn } from 'cn';
 import { useId, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 
-const card = 'bg-white dark:bg-gray-900 sm:shadow-sm sm:ring-1 sm:ring-gray-950/5 dark:sm:ring-white/10';
+export const card = 'bg-white dark:bg-gray-900 sm:shadow-sm sm:ring-1 sm:ring-gray-950/5 dark:sm:ring-white/10';
 
-type SectionProps = { heading: string; description?: string; isAside?: boolean; isRoomy?: boolean; children: ReactNode };
+export const flush = 'overflow-hidden max-sm:-mx-4 sm:rounded-xl';
+
+type SectionProps = { heading: string; description?: string; isAside?: boolean; isRoomy?: boolean; isFlush?: boolean; children: ReactNode };
 
 // One group of settings. The account draws it as a card, and the workspace with its name beside the card (`isAside`).
-// A phone draws both as a heading over the fields.
-export function Section({ heading, description, isAside = false, isRoomy = false, children }: SectionProps) {
+// A phone draws both as a heading over the fields. A list reaches to the edges of its card (`isFlush`).
+export function Section({ heading, description, isAside = false, isRoomy = false, isFlush = false, children }: SectionProps) {
     const id = useId();
 
     return (
@@ -19,7 +21,7 @@ export function Section({ heading, description, isAside = false, isRoomy = false
                 </h2>
                 {description && <p className="text-sm/5 text-muted-foreground">{description}</p>}
             </header>
-            <div className={isAside ? cn('min-w-0 sm:rounded-lg sm:p-4 md:col-span-2', card) : cn('border-gray-200 sm:border-t dark:border-white/10', isRoomy ? 'sm:p-6' : 'sm:p-4')}>{children}</div>
+            <div className={isAside ? cn('min-w-0 md:col-span-2', isFlush ? flush : 'sm:rounded-lg sm:p-4', card) : cn('border-gray-200 sm:border-t dark:border-white/10', isRoomy ? 'sm:p-6' : 'sm:p-4')}>{children}</div>
         </section>
     );
 }

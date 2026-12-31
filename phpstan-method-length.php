@@ -41,7 +41,7 @@ return [
                 'Relaticle\Chat\Tools\SearchCrmTool::handle' => 64,
                 'Relaticle\CustomAttributes\Console\Commands\CleanupOrphanedValuesCommand::handle' => 103,
                 'Relaticle\CustomAttributes\Console\Upgrade\Steps\MigrateStringToJsonFormatStep::execute' => 62,
-                'Relaticle\CustomAttributes\FieldTypeSystem\Definitions\CurrencyFieldType::settingsSchema' => 77,
+                'Relaticle\CustomAttributes\FieldTypeSystem\Definitions\CurrencyFieldType::settingsSchema' => 76,
                 'Relaticle\CustomAttributes\Filament\Integration\Components\Forms\PhoneInput\PhoneInputComponent::setUp' => 70,
                 'Relaticle\EmailIntegration\Actions\CompleteMailboxHistoryImportAction::execute' => 73,
                 'Relaticle\EmailIntegration\Actions\ConnectAccountAction::execute' => 115,

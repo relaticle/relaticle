@@ -87,7 +87,7 @@ final class CurrencyFieldType extends BaseFieldType
 
                             $options = [];
 
-                            foreach ([0, 2, 3, 4] as $digits) {
+                            foreach (CurrencyProvider::decimalOptions() as $digits => $label) {
                                 $sample = number_format(1200.50, $digits);
 
                                 if (class_exists(NumberFormatter::class)) {
@@ -101,7 +101,6 @@ final class CurrencyFieldType extends BaseFieldType
                                     }
                                 }
 
-                                $label = $digits === 0 ? 'No decimals' : $digits.' decimals';
                                 $options[(string) $digits] = sprintf('%s (%s)', $label, $sample);
                             }
 

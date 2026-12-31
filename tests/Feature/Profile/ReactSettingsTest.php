@@ -84,6 +84,10 @@ it('offers each theme and accent in the language of the member', function (): vo
         ->where('strings.title', 'Erscheinungsbild'));
 });
 
+it('leads the short address of the settings to the profile in React', function (): void {
+    $this->followingRedirects()->get("{$this->home}/settings")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Account/Profile'));
+});
+
 it('visits the settings that are in React without a new document', function (): void {
     $this->get("{$this->home}/settings/all")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where(
         'frame.reactPages',

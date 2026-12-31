@@ -49,7 +49,7 @@ export function WorkspacePage({ title, trail, children }: Props & { trail?: Trai
             <nav
                 ref={showOpenTab}
                 aria-label={label}
-                className="relative hidden w-fit max-w-full gap-1 self-start overflow-x-auto rounded-xl bg-white p-2 shadow-sm ring-1 ring-gray-950/5 md:flex dark:bg-gray-900 dark:ring-white/10"
+                className="relative hidden gap-1 overflow-x-auto rounded-xl bg-white p-2 shadow-sm ring-1 ring-gray-950/5 md:flex dark:bg-gray-900 dark:ring-white/10"
             >
                 {menu.map(({ label: tab, icon, url, isActive }) => (
                     <a

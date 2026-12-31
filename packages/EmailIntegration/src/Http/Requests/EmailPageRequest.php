@@ -34,7 +34,7 @@ final class EmailPageRequest extends FormRequest
             $this->sort(),
             $this->asksForRetiredTab() ? OutboxTab::FAILED : (OutboxTab::tryFrom($this->text(self::STATUS)) ?? OutboxTab::QUEUED),
             $this->page(),
-            $this->perPage("emails.{$this->tab()->value}.per_page"),
+            $this->perPage("emails.{$this->tab()->value}"),
         );
     }
 

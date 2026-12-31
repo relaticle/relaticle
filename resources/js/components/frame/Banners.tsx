@@ -1,26 +1,16 @@
 import { Trash, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { keepWorkspace } from '../../lib/deletion';
 import type { MemberSession } from '../../lib/frame';
-import { csrfToken, request } from '../../lib/http';
+import { csrfToken } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
-import { showToast, type Toast } from '../../lib/toast';
 import { QuestionDialog } from '../Questions';
 
 // What a member has to know on every page: that support is signed in as them, and that the workspace is about to go.
 export function Banners({ url, deletion, impersonated, onKept }: Pick<MemberSession, 'deletion' | 'impersonated'> & { url: string | null; onKept: () => void }) {
     const t = useStrings();
     const [isAsking, setIsAsking] = useState(false);
-
-    const keepWorkspace = async () => {
-        const answer = await request<Toast>(`${url}/deletion`, { method: 'DELETE' });
-
-        showToast(answer);
-
-        if (answer.status === 'success') {
-            onKept();
-        }
-    };
 
     return (
         <>
@@ -52,7 +42,7 @@ export function Banners({ url, deletion, impersonated, onKept }: Pick<MemberSess
                     )}
                 </div>
             )}
-            {isAsking && <QuestionDialog question={{ title: t('deletion.heading'), body: t('deletion.notice'), submit: t('ui.confirm'), run: keepWorkspace }} onClose={() => setIsAsking(false)} />}
+            {isAsking && <QuestionDialog question={{ title: t('deletion.heading'), body: t('deletion.notice'), submit: t('ui.confirm'), run: () => keepWorkspace(url, onKept) }} onClose={() => setIsAsking(false)} />}
         </>
     );
 }

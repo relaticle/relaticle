@@ -192,7 +192,7 @@ trait CreatesTableAttribute
         $rowKeys = array_keys((array) data_get($schema->getRawState(), 'options', []));
         $errors = [];
 
-        foreach (NewAttributeErrors::from($exception, (string) ($data['name'] ?? '')) as $key => $messages) {
+        foreach (NewAttributeErrors::from($exception) as $key => $messages) {
             $segments = explode('.', $key);
 
             if ($segments[0] === 'options' && isset($segments[1])) {
