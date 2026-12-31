@@ -31,6 +31,7 @@ use Relaticle\EmailIntegration\Actions\UpdateWorkspaceContactCreationSettingsAct
 use Relaticle\EmailIntegration\Data\NewAddresses;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsTrail;
+use Relaticle\EmailIntegration\Http\Controllers\EmailPrivacyController;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
 final class EmailPrivacySettingsPage extends Page implements HasSchemas
@@ -64,6 +65,8 @@ final class EmailPrivacySettingsPage extends Page implements HasSchemas
     }
 
     protected string $view = 'email-integration::filament.pages.workspace-email-settings';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.EmailPrivacyController::class;
 
     protected static ?string $slug = 'workspace/email/privacy';
 

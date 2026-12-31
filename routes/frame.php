@@ -44,12 +44,17 @@ use Relaticle\EmailIntegration\Http\Controllers\ComposerSendController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerSignatureController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerTemplateController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerTemplateTextController;
+use Relaticle\EmailIntegration\Http\Controllers\DefaultMailboxController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailDraftController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailPrivacyController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailSharingController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailSummaryController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailVisibilityController;
 use Relaticle\EmailIntegration\Http\Controllers\InboxEmailController;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxBlocklistController;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\EmailIntegration\Http\Controllers\MailboxImportRetryController;
 use Relaticle\EmailIntegration\Http\Controllers\MeetingController;
 use Relaticle\EmailIntegration\Http\Controllers\MeetingDayController;
@@ -57,6 +62,7 @@ use Relaticle\EmailIntegration\Http\Controllers\MeetingLinkController;
 use Relaticle\EmailIntegration\Http\Controllers\MeetingResponseController;
 use Relaticle\EmailIntegration\Http\Controllers\OutboxController;
 use Relaticle\EmailIntegration\Http\Controllers\OutboxRetryController;
+use Relaticle\EmailIntegration\Http\Controllers\SignatureController;
 
 /** @var Panel $panel */
 Route::prefix('frame')->name('frame.')->middleware(array_filter([
@@ -118,6 +124,12 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::delete('outbox', [OutboxController::class, 'destroy'])->name('outbox.destroy');
         Route::put('outbox/{email}', [OutboxController::class, 'update'])->name('outbox.update');
         Route::post('outbox/{email}/retry', [OutboxRetryController::class, 'store'])->name('outbox.retry');
+        Route::put('mailboxes/{account}', [MailboxController::class, 'update'])->name('mailboxes.update');
+        Route::delete('mailboxes/{account}', [MailboxController::class, 'destroy'])->name('mailboxes.destroy');
+        Route::put('mailboxes/{account}/default', [DefaultMailboxController::class, 'update'])->name('mailboxes.default');
+        Route::post('mailboxes/{account}/blocklist', [MailboxBlocklistController::class, 'store'])->name('mailboxes.blocklist.store');
+        Route::put('mailboxes/{account}/blocklist/{entry}', [MailboxBlocklistController::class, 'update'])->name('mailboxes.blocklist.update');
+        Route::delete('mailboxes/{account}/blocklist/{entry}', [MailboxBlocklistController::class, 'destroy'])->name('mailboxes.blocklist.destroy');
         Route::post('mailboxes/{account}/retry', [MailboxImportRetryController::class, 'store'])->name('mailboxes.retry');
         Route::get('emails/{email}', [EmailController::class, 'show'])->name('emails.show');
         Route::get('emails/{email}/sharing', [EmailSharingController::class, 'edit'])->name('emails.sharing.edit');
@@ -125,6 +137,14 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::post('emails/{email}/summary', [EmailSummaryController::class, 'store'])->name('emails.summary');
         Route::post('emails/{email}/requests', [EmailAccessRequestController::class, 'store'])->name('emails.requests.store');
         Route::put('emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'update'])->name('emails.requests.update');
+        Route::delete('emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'destroy'])->name('emails.requests.destroy');
+        Route::post('signatures', [SignatureController::class, 'store'])->name('signatures.store');
+        Route::put('signatures/{signature}', [SignatureController::class, 'update'])->name('signatures.update');
+        Route::delete('signatures/{signature}', [SignatureController::class, 'destroy'])->name('signatures.destroy');
+        Route::put('record-creation', [EmailPrivacyController::class, 'update'])->name('record-creation.update');
+        Route::post('email-visibility', [EmailVisibilityController::class, 'store'])->name('email-visibility.store');
+        Route::put('email-visibility/{entry}', [EmailVisibilityController::class, 'update'])->name('email-visibility.update');
+        Route::delete('email-visibility/{entry}', [EmailVisibilityController::class, 'destroy'])->name('email-visibility.destroy');
         Route::get('meetings', [MeetingDayController::class, 'show'])->name('meetings.day');
         Route::get('meetings/{meeting}', [MeetingController::class, 'show'])->name('meetings.show');
         Route::put('meetings/{meeting}/answer', [MeetingResponseController::class, 'update'])->name('meetings.answer');

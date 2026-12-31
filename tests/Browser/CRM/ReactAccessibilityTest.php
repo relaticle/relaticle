@@ -11,6 +11,10 @@ use App\Models\Task;
 use App\Models\User;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailAccessRequest;
+use Relaticle\EmailIntegration\Models\EmailBlocklist;
+use Relaticle\EmailIntegration\Models\EmailSignature;
+use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 
 it('leaves axe nothing to report on the React pages', function (int $width, int $height): void {
     $this->withVite();
@@ -25,13 +29,17 @@ it('leaves axe nothing to report on the React pages', function (int $width, int 
     Task::factory()->recycle($owned)->hasAttached($user, relationship: 'assignees')->hasAttached($company, relationship: 'companies')
         ->create(['custom_attributes' => [TaskField::DUE_DATE->value => now()->toDateTimeString()]]);
     $mailbox = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->recycle($owned)->create());
-    Email::factory()->recycle([...$owned, $mailbox])->create();
+    $email = Email::factory()->recycle([...$owned, $mailbox])->create();
+    EmailSignature::factory()->recycle($mailbox)->create();
+    EmailBlocklist::factory()->recycle([...$owned, $mailbox])->domain('example.com')->create();
+    WorkspaceEmailBlocklist::factory()->recycle($owned)->create(['type' => 'domain', 'value' => 'example.com']);
+    EmailAccessRequest::factory()->create(['owner_id' => $user->getKey(), 'email_id' => $email]);
     createPasskey($user);
     $user->createToken('Zapier', ['read'], null, $workspace->getKey());
 
     $page = visitAs($user, "/app/{$workspace->slug}", $width, $height);
 
-    foreach (['', 'companies', "companies/{$company->getKey()}", 'people', 'opportunities/board', 'tasks', 'tasks/board', 'notes', 'notes/list', 'email', 'chats', 'search', 'records', 'companies/import', 'import-history', 'settings/all', 'settings/profile', 'settings/security', 'settings/notifications', 'settings/assistant', 'settings/appearance', 'settings/access-tokens'] as $path) {
+    foreach (['', 'companies', "companies/{$company->getKey()}", 'people', 'opportunities/board', 'tasks', 'tasks/board', 'notes', 'notes/list', 'email', 'chats', 'search', 'records', 'companies/import', 'import-history', 'settings/all', 'settings/profile', 'settings/security', 'settings/notifications', 'settings/assistant', 'settings/appearance', 'settings/access-tokens', 'workspace/email', "workspace/email/accounts/{$mailbox->getKey()}", 'workspace/email/privacy', 'workspace/email/privacy?tab=record_creation', 'workspace/email/signatures', 'workspace/email/access-requests'] as $path) {
         $page->navigate(rtrim("/app/{$workspace->slug}/{$path}", '/'))->assertNoAccessibilityIssues(3);
     }
 })->with(['a wide screen' => [1440, 900], 'a phone' => [393, 852]]);

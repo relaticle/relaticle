@@ -22,6 +22,7 @@ use Relaticle\EmailIntegration\Actions\DeleteSignatureAction;
 use Relaticle\EmailIntegration\Actions\UpdateSignatureAction;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsHeader;
+use Relaticle\EmailIntegration\Http\Controllers\SignatureController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 
@@ -35,6 +36,8 @@ final class EmailSignaturesPage extends Page
     use HasWorkspaceSettingsNavigation;
 
     protected string $view = 'email-integration::filament.pages.email-signatures';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.SignatureController::class;
 
     protected static ?string $slug = 'workspace/email/signatures';
 

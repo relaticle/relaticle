@@ -48,6 +48,7 @@ use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Filament\Concerns\HasConnectedAccountActions;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsTrail;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailBlocklist;
 use Relaticle\EmailIntegration\Models\EmailSignature;
@@ -68,6 +69,8 @@ final class EmailAccountSettingsPage extends Page implements HasSchemas
     use HasConnectedAccountActions, HasEmailFeatureFlag, HasEmailSettingsTrail, HasWorkspaceSettingsNavigation, InteractsWithSchemas;
 
     protected string $view = 'email-integration::filament.pages.email-account-settings';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.MailboxController::class.',edit';
 
     protected static ?string $slug = 'workspace/email/accounts/{account}';
 
