@@ -28,7 +28,6 @@ use Laravel\Pennant\Feature;
 use Relaticle\Chat\Data\MyTaskItem;
 use Relaticle\Chat\Http\Presenters\ChatClient;
 use Relaticle\Chat\Services\MyTasksService;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Services\MeetingDayPresenter;
 
 final readonly class HomeViewModel implements ProvidesInertiaProperties
@@ -59,7 +58,6 @@ final readonly class HomeViewModel implements ProvidesInertiaProperties
                 'chat' => PhoneTab::Rela->url(),
                 'tasks' => $this->urls->recordsUrl(CrmEntity::Task, $this->workspace),
                 'myTasks' => $this->myTasksUrl(),
-                'calendarSettings' => EmailAccountsPage::getUrl(),
             ],
             'strings' => $this->strings(...),
         ];

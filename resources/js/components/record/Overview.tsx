@@ -73,7 +73,7 @@ function ViewAll({ onClick }: { onClick: () => void }) {
     );
 }
 
-const DUE_TONES: Record<string, string> = { today: 'text-warning-600 dark:text-warning-400', overdue: 'text-danger-600 dark:text-danger-400' };
+const DUE_TONES: Record<string, string> = { today: 'text-warning-700 dark:text-warning-400', overdue: 'text-danger-600 dark:text-danger-400' };
 
 function DueDate({ due, children }: { due: Due; children?: ReactNode }) {
     return (
@@ -173,7 +173,7 @@ function NextTaskValue({ task }: { task: NextTask | null }) {
     const t = useStrings();
 
     if (!task) {
-        return <span className="font-normal text-gray-400 dark:text-gray-500">{t('record.overview.no_next_task')}</span>;
+        return <span className="font-normal text-gray-500 dark:text-gray-400">{t('record.overview.no_next_task')}</span>;
     }
 
     return (
@@ -243,7 +243,7 @@ function Related({ record, section, onTab }: { record: RecordPage['record']; sec
 const Avatar = ({ person }: { person: Person }) => person.image && <img src={person.image} alt={person.name} className="size-5 shrink-0 rounded-full object-cover" />;
 
 const itemLook =
-    'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-16';
+    'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-16 tablet:min-h-11';
 
 function Item({ item }: { item: RelatedItem }) {
     const { open } = item;

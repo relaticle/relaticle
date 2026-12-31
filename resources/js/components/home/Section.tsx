@@ -15,7 +15,7 @@ export function Section({ icon: Icon, heading, count, tools, className, children
                 <h2 className="flex items-center gap-2 text-xs font-medium tracking-wider text-gray-500 uppercase max-sm:text-sm max-sm:tracking-normal max-sm:normal-case dark:text-gray-400">
                     <Icon className="size-4 shrink-0 text-gray-400 max-sm:hidden dark:text-gray-500" />
                     <span id={id}>{heading}</span>
-                    {count !== undefined && <span className="text-gray-400 tabular-nums dark:text-gray-500">{count}</span>}
+                    {count !== undefined && <span className="text-gray-500 tabular-nums dark:text-gray-400">{count}</span>}
                 </h2>
                 {tools}
             </div>

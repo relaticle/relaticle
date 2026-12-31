@@ -42,11 +42,11 @@ export function Card({ card, board, entity, palettes, hidesAssignees, isDragged,
             )}
             onPointerDown={onGrab}
         >
-            <h4 className="pr-6 text-sm/5 font-[570] tracking-[-0.012em] text-pretty wrap-anywhere">
+            <h3 className="pr-6 text-sm/5 font-[570] tracking-[-0.012em] text-pretty wrap-anywhere">
                 <RowLink row={card} form={entity} data-card-title="" draggable={false} className="outline-none after:absolute after:inset-0 after:rounded-xl">
                     {card.title}
                 </RowLink>
-            </h4>
+            </h3>
             {!isCompact && <Attributes card={card} board={board} palettes={palettes} hidesAssignees={hidesAssignees} />}
             <div className="absolute top-1.5 right-2 z-1 flex items-center gap-1">
                 {onPreview && (
@@ -72,7 +72,7 @@ function Attributes({ card, board, palettes, hidesAssignees }: Pick<Props, 'card
     const t = useStrings();
     const attributes = board.attributes.filter(({ key }) => !(key === 'assignees' && hidesAssignees)).map((attribute) => ({ ...attribute, cell: card.cells[attribute.key] }));
     const value = (attribute: (typeof attributes)[number]) =>
-        attribute.cell && !isEmpty(attribute.cell) ? <CardValue cell={attribute.cell} look={attribute.look} palettes={palettes} /> : <span className="text-xs text-gray-400 dark:text-gray-500">{t('boards.card_attributes.empty')}</span>;
+        attribute.cell && !isEmpty(attribute.cell) ? <CardValue cell={attribute.cell} look={attribute.look} palettes={palettes} /> : <span className="text-xs text-gray-500 dark:text-gray-400">{t('boards.card_attributes.empty')}</span>;
 
     const row = (attribute: (typeof attributes)[number]) => (
         <div key={attribute.key} className={cn('basis-full', attribute.look === 'description' ? 'flex flex-col gap-0.5' : 'grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-2 *:min-w-0')}>

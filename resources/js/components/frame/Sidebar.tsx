@@ -30,7 +30,7 @@ const RAIL_WIDTH = 48;
 // covers its first row, so the X there is the picture of the button under it.
 export function Sidebar({ inbox }: { inbox: Inbox }) {
     const t = useStrings();
-    const root = useRef<HTMLDivElement>(null);
+    const root = useRef<HTMLElement>(null);
     const { isWide, isOpen } = useSidebar();
     const isRail = isWide && !isOpen;
     const keepFocus = useDrawer(root, !isWide && isOpen);
@@ -40,10 +40,11 @@ export function Sidebar({ inbox }: { inbox: Inbox }) {
     useChatKeys();
 
     return (
-        <div
+        <aside
             ref={root}
             id="sidebar"
             data-slot="sidebar"
+            aria-label={t('ui.sidebar')}
             inert={!isWide && !isOpen}
             className={cn(
                 'fixed inset-y-0 left-0 z-30 flex h-dvh w-[min(90vw,18rem)] flex-col border-r border-gray-200/60 bg-(--surface-sidebar-bg) in-[.fi-resizing]:transition-none max-lg:transition-transform max-lg:duration-200 lg:sticky lg:z-31 lg:h-full lg:shrink-0 lg:transition-[width] lg:duration-(--sidebar-motion-duration) lg:ease-(--sidebar-motion-easing) dark:border-white/10',
@@ -73,7 +74,7 @@ export function Sidebar({ inbox }: { inbox: Inbox }) {
             </div>
             <Navigation isRail={isRail} />
             <Footer isRail={isRail} />
-        </div>
+        </aside>
     );
 }
 
@@ -89,7 +90,7 @@ export const closeDrawer = () => {
 };
 
 // The page behind the drawer takes no focus, so Tab goes round inside it. Safari's own Tab skips links and plain buttons.
-function useDrawer(root: RefObject<HTMLDivElement | null>, isDrawer: boolean) {
+function useDrawer(root: RefObject<HTMLElement | null>, isDrawer: boolean) {
     const { url } = usePage();
     const path = url.split('?')[0];
 
@@ -109,7 +110,7 @@ function useDrawer(root: RefObject<HTMLDivElement | null>, isDrawer: boolean) {
         }
     });
 
-    return (event: KeyboardEvent<HTMLDivElement>) => {
+    return (event: KeyboardEvent<HTMLElement>) => {
         if (!isDrawer || event.key !== 'Tab' || !(event.target instanceof Node) || !event.currentTarget.contains(event.target)) {
             return;
         }

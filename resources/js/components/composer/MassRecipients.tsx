@@ -34,7 +34,7 @@ export function MassRecipients({ state: { addAddressee, change }, email: { draft
                 </div>
             </div>
             <ul className="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto dark:divide-white/5">
-                {recipients.length === 0 && <li className="px-3 py-6 text-center text-xs text-gray-400 dark:text-gray-500">{add}</li>}
+                {recipients.length === 0 && <li className="px-3 py-6 text-center text-xs text-gray-500 dark:text-gray-400">{add}</li>}
                 {recipients.map(({ personId, name, email }) => (
                     <li key={personId} className="flex items-center gap-3 px-3 py-2.5">
                         <Avatar of={{ avatarUrl: null, iconPath: client.personIcon, circular: true }} className="size-8" />

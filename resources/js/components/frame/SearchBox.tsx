@@ -54,6 +54,7 @@ export function SearchBox({ onLeave }: { onLeave: () => void }) {
         <div
             ref={root}
             role="search"
+            aria-label={t('search.field.label')}
             className="relative min-w-0 flex-1"
             onKeyDown={press}
             onFocus={() => setIsOpen(true)}

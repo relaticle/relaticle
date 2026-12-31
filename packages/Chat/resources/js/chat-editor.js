@@ -83,6 +83,7 @@ export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, mention
                 content: { type: 'doc', content: [{ type: 'paragraph' }] },
                 editorProps: {
                     attributes: {
+                        'aria-label': placeholder,
                         class: 'chat-editor prose prose-sm max-w-none dark:prose-invert focus:outline-none sm:min-h-[64px] max-h-[40vh] overflow-y-auto px-4 pt-3 pb-2 text-sm leading-6',
                     },
                     handleKeyDown: (view, event) => {

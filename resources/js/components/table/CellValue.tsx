@@ -15,6 +15,8 @@ type Props = { cell: Cell; column: Pick<Column, 'kind' | 'label'>; icon: string;
 
 export const holdsLinks = (column: Pick<Column, 'kind'>) => ['links', 'records', 'linked'].includes(column.kind);
 
+export const isBlank = (column: Pick<Column, 'kind'>, cell: Cell) => column.kind !== 'checkbox' && !cell.pending && !cell.text && !cell.color && !cell.badges?.length;
+
 // A rated value leaves room for its dot.
 const valueLook = 'min-h-10 px-3 py-2 tablet:min-h-11 tablet:py-2.5 text-sm/6 text-gray-950 data-confidence:pr-7 dark:text-white';
 
@@ -68,13 +70,17 @@ export function CellValue({ cell, column, icon, shape, linksUrl, palettes, onPre
             return (
                 <div {...marks} className={cn(valueLook, 'flex flex-wrap items-center gap-1')}>
                     {cell.badges?.map((badge) => <ValueBadge key={badge.label} label={badge.label} palette={badge.color ? palettes[badge.color] : undefined} />)}
-                    {cell.more && <span className="text-gray-400 dark:text-gray-500">+{cell.more}</span>}
+                    {cell.more && <span className="text-gray-500 dark:text-gray-400">+{cell.more}</span>}
                 </div>
             );
         case 'color':
             return (
                 <div {...marks} className={valueLook}>
-                    {cell.color && <div className="size-6 rounded-md ring-1 ring-gray-950/10 dark:ring-white/20" style={{ backgroundColor: cell.color }} />}
+                    {cell.color && (
+                        <div className="size-6 rounded-md ring-1 ring-gray-950/10 dark:ring-white/20" style={{ backgroundColor: cell.color }}>
+                            <span className="sr-only">{cell.color}</span>
+                        </div>
+                    )}
                 </div>
             );
         case 'links':
@@ -138,7 +144,7 @@ function MoreValues({ hidden, label, className, marks, first, onOpen, children }
         <Popover open={isOpen} onOpenChange={change}>
             <PopoverTrigger nativeButton={false} aria-haspopup="menu" render={<div {...marks} />} className={cn(valueLook, 'flex cursor-pointer items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset')}>
                 {first}
-                <span className="shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true">
+                <span className="shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true">
                     +{hidden}
                 </span>
                 <span className="sr-only">{t('ui.more_hidden', { count: hidden })}</span>

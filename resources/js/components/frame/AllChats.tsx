@@ -111,13 +111,17 @@ function List({ onLeave }: { onLeave: () => void }) {
             </div>
             <ul className="flex-1 overflow-y-auto p-1">
                 {state === 'failed' && (
-                    <li role="status" className="px-4 py-3 text-xs text-destructive">
-                        {t('chats.failed')}
+                    <li>
+                        <p role="status" className="px-4 py-3 text-xs text-destructive">
+                            {t('chats.failed')}
+                        </p>
                     </li>
                 )}
                 {state === 'read' && chats?.length === 0 && (
-                    <li role="status" className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
-                        {t(search.trim() ? 'chats.no_matches' : 'chats.empty')}
+                    <li>
+                        <p role="status" className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
+                            {t(search.trim() ? 'chats.no_matches' : 'chats.empty')}
+                        </p>
                     </li>
                 )}
                 {chats?.map((chat) => (

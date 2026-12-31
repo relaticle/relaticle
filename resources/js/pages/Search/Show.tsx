@@ -62,6 +62,7 @@ export default function Show() {
             </TopbarSlot>
             <div
                 role="search"
+                aria-label={title}
                 className="mb-2 flex h-12 items-center gap-2 rounded-xl bg-white pl-3 ring-1 ring-gray-950/10 focus-within:ring-2 focus-within:ring-primary-500 dark:bg-white/5 dark:ring-white/15"
             >
                 <Search aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />

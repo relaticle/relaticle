@@ -104,7 +104,7 @@ export function EmailText({ label, value, round = 0, variables = {}, signatures 
         <div className={cn('email-composer-body flex flex-col', className)}>
             <TextTools editor={editor} isPlain={isPlain} hasLink={hasLink} variables={variables} onImage={imagesUrl === undefined ? undefined : () => picker.current?.click()} />
             {isUploading && (
-                <p role="status" className="pt-2 text-xs text-gray-400">
+                <p role="status" className="pt-2 text-xs text-gray-500 dark:text-gray-400">
                     {t('form.uploading')}
                 </p>
             )}

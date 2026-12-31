@@ -151,19 +151,21 @@ function ColumnHeading({ state, column, isMenuOpen, onMenu, onGrab }: HeadingPro
 
     return (
         <header ref={heading} className={cn('flex h-9 shrink-0 items-center gap-2 px-3 tablet:h-11', onGrab && 'cursor-grab')} onPointerDown={onGrab}>
-            <button
-                type="button"
-                data-column-handle=""
-                aria-haspopup="dialog"
-                aria-expanded={isMenuOpen}
-                title={column.name}
-                aria-label={t('boards.view_settings.stage_actions', { stage: column.name })}
-                className="-mx-1.5 flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-sm tablet:min-h-11 font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => heading.current && onMenu(heading.current)}
-            >
-                <Dot color={column.color} />
-                <span className="truncate">{column.name}</span>
-            </button>
+            <h2 className="flex min-w-0">
+                <button
+                    type="button"
+                    data-column-handle=""
+                    aria-haspopup="dialog"
+                    aria-expanded={isMenuOpen}
+                    title={column.name}
+                    aria-label={t('boards.view_settings.stage_actions', { stage: column.name })}
+                    className="-mx-1.5 flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-sm tablet:min-h-11 font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => heading.current && onMenu(heading.current)}
+                >
+                    <Dot color={column.color} />
+                    <span className="truncate">{column.name}</span>
+                </button>
+            </h2>
             <Count state={state} column={column} />
             {cards && table.page.can.create && (
                 <Button
@@ -181,7 +183,7 @@ function ColumnHeading({ state, column, isMenuOpen, onMenu, onGrab }: HeadingPro
     );
 }
 
-const Count = ({ state: { cards }, column }: { state: BoardState; column: BoardColumn }) => cards && <span className="shrink-0 text-sm text-gray-500 tabular-nums dark:text-gray-400">{(cards.counts[column.id] ?? 0).toLocaleString()}</span>;
+const Count = ({ state: { cards }, column }: { state: BoardState; column: BoardColumn }) => cards && <span className="shrink-0 text-sm text-gray-600 tabular-nums dark:text-gray-400">{(cards.counts[column.id] ?? 0).toLocaleString()}</span>;
 
 export const createIn = ({ table, board }: BoardState, column: BoardColumn) =>
     openForm({ entity: table.page.entity, card: { view: table.payload().view, field: board.field, column: column.id, isFixed: true } });
@@ -307,7 +309,7 @@ function AddCard({ state, column }: { state: BoardState; column: BoardColumn }) 
     return (
         <button
             type="button"
-            className="flex shrink-0 items-center justify-center gap-2 rounded-lg border border-dashed border-gray-200 bg-gray-100/70 px-3 py-1.5 tablet:min-h-11 text-sm text-gray-500 outline-none hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:bg-white/5 dark:text-gray-400 dark:hover:bg-white/10"
+            className="flex shrink-0 items-center justify-center gap-2 rounded-lg border border-dashed border-gray-200 bg-gray-100/70 px-3 py-1.5 tablet:min-h-11 text-sm text-gray-600 outline-none hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:bg-white/5 dark:text-gray-400 dark:hover:bg-white/10"
             onClick={() => createIn(state, column)}
         >
             <Plus className="size-4" />
@@ -323,14 +325,14 @@ function LaneRow({ lane, emptyName, children }: { lane: Lane; emptyName: string;
 
     return (
         <section aria-label={lane.name || emptyName}>
-            <h3 className="sticky left-0 w-fit pt-3 pl-6 lg:pl-8">
+            <h2 className="sticky left-0 w-fit pt-3 pl-6 lg:pl-8">
                 <button type="button" aria-expanded={isOpen} className="flex h-9 items-center gap-2 rounded-md pr-2 tablet:h-11 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => setIsOpen(!isOpen)}>
                     <Chevron className="mx-1 size-4 text-muted-foreground" />
                     {lane.isPerson && lane.image && <Face src={lane.image} className="size-5" />}
                     <span className="max-w-80 truncate">{lane.name || emptyName}</span>
                     <span className="font-normal text-gray-500 tabular-nums dark:text-gray-400">{count.toLocaleString()}</span>
                 </button>
-            </h3>
+            </h2>
             {isOpen && <div className="flex gap-3 px-4 lg:px-6">{children}</div>}
         </section>
     );

@@ -117,7 +117,7 @@ function BlockCell({ block, row, column }: { block: RecordsTableBlock; row: Row;
 
     return (
         <span className="flex min-w-0 gap-1">
-            <span title={cell ? String(cell) : undefined} className={cell ? 'min-w-0 truncate' : 'min-w-0 truncate text-gray-400/75 dark:text-gray-500'}>
+            <span title={cell ? String(cell) : undefined} className={cell ? 'min-w-0 truncate' : 'min-w-0 truncate text-gray-500 dark:text-gray-400'}>
                 {cell || '—'}
             </span>
             {more && (

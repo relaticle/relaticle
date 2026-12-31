@@ -26,6 +26,7 @@ return [
     ],
 
     'sidebar' => [
+        'label' => 'Sidebar',
         'resize' => 'Resize sidebar',
     ],
 

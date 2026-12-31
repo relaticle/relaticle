@@ -48,7 +48,7 @@ export function Highlight({ label, icon, className, children }: EntryProps) {
 
 export function DetailValue({ detail: { kind, cell }, palettes = {}, placeholder }: { detail: Detail; palettes?: Palettes; placeholder?: string }) {
     const t = useStrings();
-    const empty = <span className="text-sm font-normal text-gray-400 dark:text-gray-500">{cell.placeholder ?? placeholder ?? t('record.empty')}</span>;
+    const empty = <span className="text-sm font-normal text-gray-500 dark:text-gray-400">{cell.placeholder ?? placeholder ?? t('record.empty')}</span>;
 
     if (kind === 'checkbox') {
         return (

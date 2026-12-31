@@ -1,7 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { RotateCcwClock, SquarePen } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import { ButtonLink } from '../../components/ButtonLink';
 import { Conversation } from '../../components/chat/Conversation';
 import { barButton, TopbarSlot } from '../../components/PageHeading';
 import { hasHandedOver, type ChatClient, type ConversationStart } from '../../lib/chat';
@@ -80,9 +81,9 @@ export default function Show() {
                         <RotateCcwClock />
                     </Button>
                     {conversation && (
-                        <a href={urls.new} aria-label={t('chat.new')} className={buttonVariants({ variant: 'ghost', className: barButton })}>
+                        <ButtonLink variant="ghost" href={urls.new} aria-label={t('chat.new')} className={barButton}>
                             <SquarePen />
-                        </a>
+                        </ButtonLink>
                     )}
                 </div>
             </TopbarSlot>
