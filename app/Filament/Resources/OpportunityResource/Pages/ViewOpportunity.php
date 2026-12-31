@@ -19,6 +19,7 @@ use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
+use App\Web\Records\Controllers\RecordPageController;
 use App\Web\Records\Presenters\RecordSummary;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -38,7 +39,7 @@ final class ViewOpportunity extends ViewRecord
 
     protected static string $resource = OpportunityResource::class;
 
-    protected static string|array $routeMiddleware = 'react.pages:opportunities,show';
+    protected static string|array $routeMiddleware = 'react.pages:'.RecordPageController::class.',show,opportunities';
 
     public static function highlightNames(): array
     {

@@ -11,6 +11,7 @@ use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\PeopleResource;
 use App\Models\People;
+use App\Web\Records\Controllers\RecordPageController;
 use App\Web\Records\Enums\RecordPage;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
@@ -27,7 +28,7 @@ final class ViewPeople extends ViewRecord
 
     protected static string $resource = PeopleResource::class;
 
-    protected static string|array $routeMiddleware = 'react.pages:people,show';
+    protected static string|array $routeMiddleware = 'react.pages:'.RecordPageController::class.',show,people';
 
     public static function highlightNames(): array
     {

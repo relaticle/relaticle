@@ -8,6 +8,7 @@ use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
+use App\Web\Records\Controllers\RecordPageController;
 use App\Web\Records\Enums\RecordPage;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
@@ -22,7 +23,7 @@ final class ViewCompany extends ViewRecord
 
     protected static string $resource = CompanyResource::class;
 
-    protected static string|array $routeMiddleware = 'react.pages:companies,show';
+    protected static string|array $routeMiddleware = 'react.pages:'.RecordPageController::class.',show,companies';
 
     public static function highlightNames(): array
     {

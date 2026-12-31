@@ -4,26 +4,34 @@ declare(strict_types=1);
 
 namespace App\Web\Frame\Support;
 
-use App\Enums\PhoneTab;
 use App\Models\Workspace;
-use App\Support\CanonicalRecordUrl;
-use App\Web\Records\Enums\RecordPage;
+use Illuminate\Routing\Route;
+use Illuminate\Routing\Router;
 
 /**
- * The pages React draws. A link to one of them is a visit, and a link to any other page loads its own document.
+ * The pages React draws: the routes that name a controller for `react.pages`. A link to one of them is a visit, and a link to
+ * any other page loads its own document.
  */
 final readonly class ReactAddresses
 {
-    public function __construct(private CanonicalRecordUrl $urls) {}
+    public function __construct(private Router $router) {}
 
     /**
-     * @return array{pages: list<string>, sections: list<string>} a section takes the pages below it along
+     * @return list<string> patterns a script matches a path with
      */
     public function of(Workspace $workspace): array
     {
-        return [
-            'pages' => [PhoneTab::Home->url()],
-            'sections' => array_map(fn (RecordPage $records): string => $this->urls->recordsUrl($records->entity(), $workspace), RecordPage::cases()),
-        ];
+        return array_values(collect($this->router->getRoutes()->getRoutesByName())
+            ->filter(static fn (Route $route): bool => array_any($route->middleware(), static fn (string $middleware): bool => str_starts_with($middleware, 'react.pages:')))
+            ->map(fn (Route $route): string => $this->pattern($route, $workspace))
+            ->all());
+    }
+
+    private function pattern(Route $route, Workspace $workspace): string
+    {
+        $path = (string) parse_url(url(str_replace('{tenant}', $workspace->slug, $route->uri())), PHP_URL_PATH);
+
+        // The import of a section is not in React yet.
+        return '^'.preg_replace(['~/\{\w+\?\}~', '~\{\w+\}~'], ['(?:/[^/]+)?', '(?!import$)[^/]+'], $path).'$';
     }
 }

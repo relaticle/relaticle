@@ -26,6 +26,7 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Workspace;
+use App\Web\Boards\Controllers\BoardPageController;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\TextInput;
@@ -58,7 +59,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
 
     protected static string $resource = OpportunityResource::class;
 
-    protected static string|array $routeMiddleware = 'react.pages:opportunities,board';
+    protected static string|array $routeMiddleware = 'react.pages:'.BoardPageController::class.',index,opportunities';
 
     public function getTitle(): string
     {

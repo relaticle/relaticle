@@ -60,7 +60,7 @@ export function useChatKeys() {
 
         if (page && !isTaken && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && !document.querySelector('[data-chat-side-panel]')?.checkVisibility() && !document.querySelector('.fi-modal-open')) {
             event.preventDefault();
-            goTo(page, frame.reactUrls);
+            goTo(page, frame.reactPages);
         }
     });
 }

@@ -7,6 +7,7 @@ namespace App\Filament\Resources\OpportunityResource\Pages;
 use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\OpportunityResource;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Resources\Pages\ListRecords;
 use Livewire\Attributes\On;
 use Override;
@@ -19,7 +20,7 @@ final class ListOpportunities extends ListRecords implements TracksPendingValues
 
     protected static string $resource = OpportunityResource::class;
 
-    protected static string|array $routeMiddleware = 'react.pages:opportunities,index';
+    protected static string|array $routeMiddleware = 'react.pages:'.RecordPageController::class.',index,opportunities';
 
     #[Override]
     protected function getHeaderActions(): array

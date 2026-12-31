@@ -10,6 +10,7 @@ use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Exports\PeopleExporter;
 use App\Filament\Resources\PeopleResource;
 use App\Models\People;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\ExportAction;
@@ -28,7 +29,7 @@ final class ListPeople extends ListRecords implements TracksPendingValues
 
     protected static string $resource = PeopleResource::class;
 
-    protected static string|array $routeMiddleware = 'react.pages:people,index';
+    protected static string|array $routeMiddleware = 'react.pages:'.RecordPageController::class.',index,people';
 
     public function autofillColumnAction(): Action
     {

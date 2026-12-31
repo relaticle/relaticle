@@ -13,6 +13,7 @@ use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Forms\TaskForm;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Home\Controllers\HomeController;
 use App\Web\Home\Presenters\Greeting;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -49,7 +50,7 @@ final class Dashboard extends Page
         return __('filament/navigation.items.dashboard');
     }
 
-    protected static string|array $routeMiddleware = 'react.pages:home,index';
+    protected static string|array $routeMiddleware = 'react.pages:'.HomeController::class;
 
     protected static ?int $navigationSort = -2;
 

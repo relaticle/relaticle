@@ -404,7 +404,7 @@ final class AppPanelProvider extends PanelProvider
                     $workspace = Filament::getTenant();
 
                     return $workspace instanceof Workspace && Feature::for($workspace)->active(ReactPages::class)
-                        ? view('filament.app.react-pages', ['urls' => resolve(ReactAddresses::class)->of($workspace)])
+                        ? view('filament.app.react-pages', ['pages' => resolve(ReactAddresses::class)->of($workspace)])
                         : '';
                 },
             )

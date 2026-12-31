@@ -52,7 +52,7 @@ final readonly class PageFrame
             'navigation' => $this->navigation(),
             'tabs' => $this->tabs($request->fullUrl()),
             'url' => rtrim((string) Filament::getUrl($workspace), '/').'/frame',
-            'reactUrls' => $this->addresses->of($workspace),
+            'reactPages' => $this->addresses->of($workspace),
             'canInvite' => $user->can('manageMembers', $workspace),
             'billing' => $this->billing->sidebarNotice($user, $workspace),
             'upgrade' => $this->billing->upgradeOffer($user, $workspace),

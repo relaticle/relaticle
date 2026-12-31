@@ -8,12 +8,8 @@ use App\Features\ReactPages;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
-use App\Web\Boards\Controllers\BoardPageController;
 use App\Web\Frame\Presenters\WaitingNotices;
 use App\Web\Frame\ViewModels\FrameViewModel;
-use App\Web\Home\Controllers\HomeController;
-use App\Web\Notes\Controllers\NoteCardsController;
-use App\Web\Records\Controllers\RecordPageController;
 use App\Web\Records\Enums\RecordPage;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,22 +19,23 @@ use Inertia\Middleware as InertiaMiddleware;
 use Laravel\Pennant\Feature;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * `react.pages` guards the routes only React calls. `react.pages:<controller>,<method>,<records>` on a page of the old panel
+ * answers with that controller instead.
+ */
 final readonly class ServeReactPages
 {
-    /** The page without records of its own. */
-    private const string HOME = 'home';
-
     public function __construct(private InertiaMiddleware $inertia, private CurrentWorkspace $current, private WaitingNotices $notices) {}
 
-    public function handle(Request $request, Closure $next, ?string $records = null, ?string $page = null): Response
+    public function handle(Request $request, Closure $next, ?string $controller = null, string $method = 'index', ?string $records = null): Response
     {
         if (! Feature::for($this->current->get())->active(ReactPages::class)) {
-            abort_if($page === null, 404);
+            abort_if($controller === null, 404);
 
             return $next($request);
         }
 
-        if ($page !== null && $request->user() instanceof User && $this->current->get() instanceof Workspace) {
+        if ($controller !== null && $request->user() instanceof User && $this->current->get() instanceof Workspace) {
             Inertia::share(resolve(FrameViewModel::class));
 
             // A visit from inside the page, or a link fetched ahead of a click, leaves them for the next document.
@@ -47,14 +44,9 @@ final readonly class ServeReactPages
             }
         }
 
-        return $this->inertia->handle($request, $page === null ? $next : fn (Request $request): Response => Router::toResponse(
+        return $this->inertia->handle($request, $controller === null ? $next : fn (Request $request): Response => Router::toResponse(
             $request,
-            app()->call(match (true) {
-                $records === self::HOME => HomeController::class,
-                $page === 'board' => BoardPageController::class,
-                $page === 'cards' => NoteCardsController::class,
-                default => RecordPageController::class,
-            }.($page === 'show' ? '@show' : '@index'), [...$request->route()->parametersWithoutNulls(), ...($records === self::HOME ? [] : ['records' => RecordPage::from((string) $records)])]),
+            app()->call("{$controller}@{$method}", [...$request->route()->parametersWithoutNulls(), ...($records === null ? [] : ['records' => RecordPage::from($records)])]),
         ));
     }
 }
