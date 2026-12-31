@@ -528,6 +528,15 @@ it('reads workspace IDs with spaces around them', function (): void {
     expect((require config_path('relaticle.php'))['features']['react_pages'])->toBe(['first', 'second']);
 })->after(fn (): bool => putenv('RELATICLE_FEATURE_REACT_PAGES'));
 
+it('serves every workspace and the pages outside one with a star', function (): void {
+    config()->set('relaticle.features.react_pages', ['*']);
+
+    auth()->logout();
+
+    $this->get(Filament::getPanel('app')->getLoginUrl())->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Auth/SignIn'));
+    $this->actingAs($this->user)->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Records/Index'));
+});
+
 it('keeps the Filament pages for a workspace that is not on the list', function (): void {
     config()->set('relaticle.features.react_pages', [User::factory()->withWorkspace()->create()->currentWorkspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();
