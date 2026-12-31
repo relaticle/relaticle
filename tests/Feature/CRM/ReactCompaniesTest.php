@@ -75,11 +75,9 @@ it('shows a workspace on the list the React page with only its own companies', f
 
     $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->component('Records/Index')
-        ->missing('rows')
-        ->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('rows.total', 1)
-            ->where('rows.data.0.id', $company->id)
-            ->where('rows.data.0.cells.name.text', $company->name)));
+        ->where('rows.total', 1)
+        ->where('rows.data.0.id', $company->id)
+        ->where('rows.data.0.cells.name.text', $company->name));
 });
 
 it('serves the workspace of the address to a member who last used another one', function (): void {
@@ -91,9 +89,8 @@ it('serves the workspace of the address to a member who last used another one', 
     $url = CompanyResource::getUrl(tenant: $address);
 
     $this->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-        ->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('rows.total', 1)
-            ->where('rows.data.0.id', $company->id)));
+        ->where('rows.total', 1)
+        ->where('rows.data.0.id', $company->id));
 
     $this->put("{$url}/table", ['view' => null, 'state' => ['columns' => [], 'sort' => null, 'rules' => [], 'deleted' => null, 'perPage' => 25, 'widths' => [], 'labels' => [], 'pinned' => []]])
         ->assertRedirect($url);
@@ -128,10 +125,9 @@ it('saves a change of the table and shows it on the next visit', function (): vo
         ->has('table.rules', 1)
         ->where('table.perPage', 50)
         ->where('table.widths.name', 1000)
-        ->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('rows.data.0.id', $globex->id)
-            ->where('rows.data.1.id', $acme->id)
-            ->where('rows.total', 2)));
+        ->where('rows.data.0.id', $globex->id)
+        ->where('rows.data.1.id', $acme->id)
+        ->where('rows.total', 2));
 });
 
 it('shows a company of the workspace and hides one of another workspace', function (): void {

@@ -10,6 +10,7 @@ use Illuminate\Session\DatabaseSessionHandler;
 use Illuminate\Session\Middleware\StartSession as BaseStartSession;
 use Illuminate\Session\Store;
 use Illuminate\Support\Facades\DB;
+use SessionHandlerInterface;
 
 /**
  * The framework writes the whole session after every request. A request that ran beside another one then puts its old copy
@@ -71,7 +72,14 @@ final class StartSession extends BaseStartSession
                 ->where('last_activity', '>=', $now - $lifetime)
                 ->update(['last_activity' => $now]) === 1,
             $handler instanceof CacheBasedSessionHandler => $handler->getCache()->touch($session->getId(), $lifetime),
-            default => false,
+            default => $this->rewrite($handler, $session->getId()),
         };
+    }
+
+    private function rewrite(SessionHandlerInterface $handler, string $id): bool
+    {
+        $stored = $handler->read($id);
+
+        return is_string($stored) && $stored !== '' && $handler->write($id, $stored);
     }
 }

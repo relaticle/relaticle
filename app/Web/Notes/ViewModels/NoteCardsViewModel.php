@@ -11,7 +11,6 @@ use App\Enums\CrmEntity;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Words;
-use App\Web\Frame\Support\SlowProp;
 use App\Web\Notes\Presenters\NoteCards;
 use App\Web\Notes\Support\RequestedNotes;
 use App\Web\Records\Enums\RecordPage;
@@ -57,7 +56,7 @@ final readonly class NoteCardsViewModel implements ProvidesInertiaProperties
             'sizes' => RequestedNotes::PAGE_SIZES,
             // Without its own filters an export would take the ones the member left on the list.
             'exportQuery' => Arr::query(['filters' => $filters, 'sort' => 'created_at:desc']),
-            'cards' => SlowProp::of($context, fn (): array => $this->cards->of($this->user, $this->workspace, $this->opened, $this->page)),
+            'cards' => fn (): array => $this->cards->of($this->user, $this->workspace, $this->opened, $this->page),
             'strings' => $this->strings(...),
         ];
     }

@@ -8,7 +8,6 @@ import type { Card, Spot } from '../../components/board/types';
 import { useBoard } from '../../components/board/useBoard';
 import { WideBoard } from '../../components/board/WideBoard';
 import { MoveTo } from '../../components/MoveTo';
-import { LoadFailed } from '../../components/record/Message';
 import { RecordPreview, type Previewed } from '../../components/record/RecordPreview';
 import { FilterBar } from '../../components/table/FilterBar';
 import { usePanels } from '../../components/table/open-panel';
@@ -26,7 +25,7 @@ export default function Index() {
     const folds = useFolds();
     const [previewed, setPreviewed] = useState<Previewed | null>(null);
     const [moving, setMoving] = useState<{ card: Card; from: Spot } | null>(null);
-    const { board, cards, table } = state;
+    const { board, table } = state;
     const { entity, icon, urls } = table.page;
     const isCompact = board.cardSize === 'compact';
     const first = board.columns.find(({ shown, isNoValue }) => shown && !isNoValue);
@@ -71,7 +70,6 @@ export default function Index() {
                 ) : (
                     <WideBoard state={state} previewed={previewed?.id ?? null} onPreview={entity === 'opportunity' ? setPreviewed : undefined} onMove={(card, from) => setMoving({ card, from })} />
                 )}
-                {table.failed && !cards && <LoadFailed className="min-h-0 flex-1 justify-center" onRetry={() => table.read()} />}
             </div>
             {previewed && <RecordPreview shown={previewed} listUrl={urls.list} icon={icon} onMove={setPreviewed} onClose={closePreview} />}
             {moving && (

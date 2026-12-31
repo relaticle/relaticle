@@ -61,13 +61,12 @@ it('lists only the opportunities of the workspace, each with its stage and amoun
         ->where('entity', 'opportunity')
         ->where('opensInForm', false)
         ->where('groups', [])
-        ->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('rows.total', 1)
-            ->where('rows.data.0.id', $figma->id)
-            ->where('rows.ticks', null)
-            ->where('rows.data.0.cells', fn (Collection $cells): bool => $cells['name']['text'] === 'Figma Enterprise Plan'
+        ->where('rows.total', 1)
+        ->where('rows.data.0.id', $figma->id)
+        ->where('rows.ticks', null)
+        ->where('rows.data.0.cells', fn (Collection $cells): bool => $cells['name']['text'] === 'Figma Enterprise Plan'
                 && $cells['custom_attributes.stage']['badges'][0]['label'] === 'Qualification'
-                && $cells['custom_attributes.amount']['text'] === '$56,000.00')));
+                && $cells['custom_attributes.amount']['text'] === '$56,000.00'));
 });
 
 it('shows an opportunity with its place among the stages, its company and its contact', function (): void {
