@@ -28,6 +28,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\ChecklistHtml;
 use App\Support\PlainText;
+use App\Web\Boards\Controllers\BoardPageController;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Infolists\Components\Entry;
@@ -63,7 +64,7 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
 
     protected static string $resource = TaskResource::class;
 
-    protected static string|array $routeMiddleware = 'react.pages:tasks,board';
+    protected static string|array $routeMiddleware = 'react.pages:'.BoardPageController::class.',index,tasks';
 
     /** @var WeakMap<Task, array{preview: string, progress: array{checked: int, total: int}|null}>|null */
     private ?WeakMap $cardSummaries = null;

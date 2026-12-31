@@ -219,11 +219,20 @@ it('leaves the meetings out while email is switched off', function (): void {
     expect($this->getJson($this->meetings)->status())->toBeGreaterThanOrEqual(400);
 });
 
-it('visits Home and the lists without a new document, and no page of the old panel', function (): void {
-    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-        ->where('frame.reactUrls.pages', [$this->url])
-        ->where('frame.reactUrls.sections', fn (Collection $sections): bool => $sections->contains("{$this->url}/companies") && ! $sections->contains("{$this->url}/chats")));
-});
+it('visits the pages React draws without a new document, and loads every other page', function (string $page, bool $isVisit): void {
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $inertia): AssertableInertia => $inertia->where(
+        'frame.reactPages',
+        fn (Collection $patterns): bool => $patterns->contains(fn (string $pattern): bool => preg_match("~{$pattern}~", parse_url($this->url, PHP_URL_PATH).$page) === 1) === $isVisit,
+    ));
+})->with([
+    'Home' => ['', true],
+    'a list' => ['/companies', true],
+    'a record' => ['/companies/01mb3vqxwndj5dg1d171bwxp3f', true],
+    'a board' => ['/tasks/board', true],
+    'an import' => ['/companies/import', false],
+    'a page below a record' => ['/companies/01mb3vqxwndj5dg1d171bwxp3f/activity', false],
+    'the settings' => ['/settings', false],
+]);
 
 it('keeps the old Home for a workspace that is not on React', function (): void {
     config()->set('relaticle.features.react_pages', []);

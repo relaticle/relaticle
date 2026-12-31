@@ -10,6 +10,7 @@ use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Exports\CompanyExporter;
 use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\ExportAction;
@@ -29,7 +30,7 @@ final class ListCompanies extends ListRecords implements TracksPendingValues
     /** @var class-string<CompanyResource> */
     protected static string $resource = CompanyResource::class;
 
-    protected static string|array $routeMiddleware = 'react.pages:companies,index';
+    protected static string|array $routeMiddleware = 'react.pages:'.RecordPageController::class.',index,companies';
 
     /**
      * Get the actions available on the resource index header.

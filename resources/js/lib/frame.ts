@@ -18,7 +18,7 @@ export type Frame = {
     navigation: { label: string | null; items: { label: string; icon: string; url: string; isActive: boolean }[] }[];
     tabs: { name: string; label: string; icon: string; url: string; isActive: boolean }[];
     url: string;
-    reactUrls: { pages: string[]; sections: string[] };
+    reactPages: string[];
     canInvite: boolean;
     hasEmail: boolean;
     billing: { label: string; action: string; isUrgent: boolean; url: string | null; modal: string | null } | null;
@@ -54,15 +54,15 @@ const pathOf = (url: string) => new URL(url, window.location.href).pathname;
 
 export const isCurrent = (url: string | null) => url !== null && pathOf(url) === window.location.pathname;
 
-// The import of a section is not in React yet. Every page that is not in React loads its own document.
-export const isReactPage = (url: string, { pages, sections }: Frame['reactUrls']) => {
-    const path = pathOf(url);
+// Every page that is not in React loads its own document.
+export const isReactPage = (url: string, patterns: Frame['reactPages']) => {
+    const { origin, pathname } = new URL(url, window.location.href);
 
-    return pages.map(pathOf).includes(path) || sections.map(pathOf).some((section) => path === section || (path.startsWith(`${section}/`) && path !== `${section}/import`));
+    return origin === window.location.origin && patterns.some((pattern) => new RegExp(pattern).test(pathname));
 };
 
-export const goTo = (url: string, reactUrls: Frame['reactUrls']) => {
-    if (isReactPage(url, reactUrls)) {
+export const goTo = (url: string, patterns: Frame['reactPages']) => {
+    if (isReactPage(url, patterns)) {
         router.visit(url);
     } else {
         window.location.assign(url);

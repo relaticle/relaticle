@@ -10,6 +10,7 @@ use App\Filament\Concerns\KeepsOpenTaskInUrl;
 use App\Filament\Concerns\TicksTasks;
 use App\Filament\Resources\TaskResource;
 use App\Models\Task;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
@@ -28,7 +29,7 @@ final class ManageTasks extends ManageRecords implements TracksPendingValues
 
     protected static string $resource = TaskResource::class;
 
-    protected static string|array $routeMiddleware = 'react.pages:tasks,index';
+    protected static string|array $routeMiddleware = 'react.pages:'.RecordPageController::class.',index,tasks';
 
     #[Override]
     public function mount(): void
