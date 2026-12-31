@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Company;
+use App\Models\People;
+use App\Models\User;
+
+pest()->group('webkit');
+
+it('opens every link to a React page without a new document, and comes back to the same place', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
+    $home = "/app/{$workspace->slug}";
+    Company::factory()->count(20)->recycle([$user, $workspace])->create();
+    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Halden Solar', 'created_at' => now()->subYear()]);
+    $person = People::factory()->recycle([$user, $workspace])->create(['name' => 'Ada Quist', 'company_id' => $company->getKey()]);
+    $crumb = '[data-slot="frame-main"] a[href$="/companies"]';
+    $readAhead = "performance.getEntriesByType('resource').filter(({ name }) => name.endsWith('/companies')).length";
+
+    $page = visitAs($user, "{$home}/companies", 1280, 480)->assertSee('Halden Solar')->assertNoJavaScriptErrors();
+    $page->script("window.isSameDocument = true; document.querySelector('[data-table-box]').scrollTo(0, 9999)");
+    $scrolled = $page->script("document.querySelector('[data-table-box]').scrollTop");
+
+    $page->click('main td a:has-text("Halden Solar")')
+        ->assertPathIs("{$home}/companies/{$company->getKey()}")
+        ->click('[role=tab]:has-text("People")')
+        ->click('main a:has-text("Ada Quist")')
+        ->assertPathIs("{$home}/people/{$person->getKey()}")
+        ->back()
+        ->back()
+        ->assertPathIs("{$home}/companies")
+        ->assertSee('Halden Solar')
+        ->assertScript("Math.round(document.querySelector('[data-table-box]').scrollTop)", (int) round($scrolled));
+
+    // A link in a text the server wrote, by the address a chat cites a record with.
+    $page->script("performance.clearResourceTimings(); document.querySelector('main').insertAdjacentHTML('beforeend', '<a id=\"cited\" href=\"/r/company/{$company->getKey()}\" style=\"position:fixed;inset:200px auto auto 400px;z-index:50\">Cited</a>')");
+    $page->click('#cited')
+        ->assertPathIs("{$home}/companies/{$company->getKey()}")
+        ->assertScript($readAhead, 0)
+        ->hover($crumb)
+        ->assertScript($readAhead, 1)
+        ->click($crumb)
+        ->assertPathIs("{$home}/companies")
+        ->assertSee('Halden Solar')
+        ->assertScript($readAhead, 1)
+        ->assertScript('window.isSameDocument', true)
+        ->assertNoJavaScriptErrors();
+});

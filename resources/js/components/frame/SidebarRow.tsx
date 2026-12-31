@@ -3,7 +3,6 @@ import { Ellipsis } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/tooltip';
-import { FrameLink } from './FrameLink';
 
 const look = {
     row: 'flex h-8 w-full items-center gap-3 overflow-hidden rounded-lg px-2 text-start text-sm font-medium whitespace-nowrap text-gray-700 outline-none transition-colors duration-75 group-hover/row:bg-(--surface-sidebar-hover-bg) group-hover/row:text-gray-950 focus-visible:bg-(--surface-sidebar-hover-bg) focus-visible:text-gray-950 group-has-[[aria-haspopup][aria-expanded=true]]/row:bg-(--surface-sidebar-hover-bg) aria-[current=page]:bg-(--surface-sidebar-active-bg)! aria-[current=page]:text-gray-950 max-lg:pointer-coarse:h-11 in-data-inline:h-13 in-data-inline:pl-0 in-data-inline:text-base in-data-inline:font-normal in-data-inline:text-gray-950 dark:text-gray-300 dark:in-data-inline:text-white dark:group-hover/row:text-white dark:focus-visible:text-white dark:aria-[current=page]:text-white',
@@ -47,9 +46,9 @@ export function SidebarRow({ icon, label, name = label, href, isActive = false, 
                         {content}
                     </button>
                 ) : (
-                    <FrameLink href={href} draggable={false} aria-current={isActive ? 'page' : undefined} {...shared}>
+                    <a href={href} draggable={false} aria-current={isActive ? 'page' : undefined} {...shared}>
                         {content}
-                    </FrameLink>
+                    </a>
                 )}
             </Hint>
             {!isRail && menu}

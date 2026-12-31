@@ -1,7 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useStrings } from '../lib/strings';
-import { FrameLink } from './frame/FrameLink';
 import { RecordChip } from './table/RecordChip';
 
 export type RecordRow = { name: string; image: string | null; icon: string; isRound: boolean; end: string | null; url: string };
@@ -17,7 +16,7 @@ export const PageList = ({ children }: { children: ReactNode }) => <ul className
 
 export function PageRow({ href, icon, end, hasMore = false, children }: { href: string; icon?: ReactNode; end?: string | null; hasMore?: boolean; children: ReactNode }) {
     return (
-        <FrameLink
+        <a
             href={href}
             className="flex min-h-13 w-full items-center gap-3 px-4 py-2 text-base text-foreground outline-none active:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset dark:active:bg-white/5 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground"
         >
@@ -25,7 +24,7 @@ export function PageRow({ href, icon, end, hasMore = false, children }: { href: 
             <span className="min-w-0 flex-1 truncate">{children}</span>
             {end && <span className="max-w-[40%] shrink-0 truncate text-sm text-muted-foreground tabular-nums">{end}</span>}
             {hasMore && <ChevronRight className="-mr-1 size-4! text-gray-400! dark:text-gray-500!" />}
-        </FrameLink>
+        </a>
     );
 }
 

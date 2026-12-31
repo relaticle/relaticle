@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { chatEditor } from '../../../../packages/Chat/resources/js/chat-editor';
 import { modelPickerModule } from '../../../../packages/Chat/resources/js/chat/model-picker';
 import { handOver, type Attachment, type ChatClient } from '../../lib/chat';
-import { goTo, useFrame } from '../../lib/frame';
+import { useFrame } from '../../lib/frame';
 import { useScript } from '../../lib/script';
 import { OwnStrings, useStrings } from '../../lib/strings';
+import { goTo } from '../../lib/visits';
 import { MessageBar } from '../chat/MessageBar';
 import { MESSAGE_LENGTH } from '../chat/TextLength';
 

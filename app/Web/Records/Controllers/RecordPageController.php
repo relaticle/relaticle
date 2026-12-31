@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Inertia\Support\Header;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 final readonly class RecordPageController
 {
@@ -68,16 +69,22 @@ final readonly class RecordPageController
             }
         }
 
-        $opened = $open->execute($user, $workspace, $records->entity(), $request->query->all(), $isBareArrival);
+        $opened = $open->execute($user, $workspace, $records->entity(), $request->query->all(), $isBareArrival, remembers: ! $request->prefetch());
+
+        // Read ahead of the click, a list that would change what the member kept has to wait for it.
+        abort_unless($opened->isRemembered, response()->noContent(HttpResponse::HTTP_TOO_EARLY));
 
         return Inertia::render('Records/Index', new RecordListViewModel($records, $user, $workspace, $opened, max(1, $request->integer('page', 1)), $table, $collection, $entries));
     }
 
-    public function show(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RecordsQuery $query, RecentRecords $recent, RecordPageProps $page, RecordPageDetails $details, CanonicalRecordUrl $urls): Response
+    public function show(Request $request, #[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RecordsQuery $query, RecentRecords $recent, RecordPageProps $page, RecordPageDetails $details, CanonicalRecordUrl $urls): Response
     {
         $found = $query->findWithValues($workspace, $records->entity(), $record);
         Gate::authorize('view', $found);
-        $recent->remember($found->workspace_id, $found->getMorphClass(), (string) $found->getKey());
+
+        if (! $request->prefetch()) {
+            $recent->remember($found->workspace_id, $found->getMorphClass(), (string) $found->getKey());
+        }
 
         return Inertia::render('Records/Show', new RecordPageViewModel($records, $found, $user, $workspace, $page, $details, $urls));
     }

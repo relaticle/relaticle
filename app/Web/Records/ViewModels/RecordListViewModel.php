@@ -9,11 +9,11 @@ use App\Domain\Records\Data\RecordViews;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Words;
+use App\Web\Frame\Support\SlowProp;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordCollectionProps;
 use App\Web\Records\Presenters\RecordTableProps;
 use App\Web\Records\Presenters\RecordViewEntries;
-use Inertia\Inertia;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 
@@ -44,7 +44,7 @@ final readonly class RecordListViewModel implements ProvidesInertiaProperties
             'fields' => fn (): array => $this->table->fields($entity, $this->user, $this->workspace, $this->opened),
             'groups' => fn (): array => $this->table->groups($entity, $this->workspace),
             'views' => fn (): array => $this->views->of($entity, $this->workspace, $this->opened->views, $active, $this->user->effectiveTimezone()),
-            'rows' => Inertia::defer(fn (): array => $this->table->rows($entity, $this->user, $this->workspace, $this->opened, $this->page)),
+            'rows' => SlowProp::of($context, fn (): array => $this->table->rows($entity, $this->user, $this->workspace, $this->opened, $this->page)),
             'bulk' => fn (): array => $this->table->bulkActions($this->records, $this->user, $this->workspace),
             'strings' => $this->strings(...),
         ];

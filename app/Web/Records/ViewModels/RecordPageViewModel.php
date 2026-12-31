@@ -11,6 +11,7 @@ use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
+use App\Web\Frame\Support\SlowProp;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordPageDetails;
 use App\Web\Records\Presenters\RecordPageProps;
@@ -50,9 +51,10 @@ final readonly class RecordPageViewModel implements ProvidesInertiaProperties
             'recordInfo' => fn (): array => $this->details->recordInfo($this->record, $zone),
             'nextTask' => fn (): ?array => $this->page->nextTask($this->record, $zone),
             'tabs' => fn (): array => $this->page->tabs($this->records, $this->user, $this->workspace, $this->record),
+            // Never read ahead: with it the server learns that the record was opened.
             'lateBadges' => Inertia::defer(fn (): array => $this->page->lateBadges($this->records, $this->user, $this->record), 'badges'),
-            'activity' => Inertia::defer(fn (): array => $this->page->latestActivity($this->record), 'activity'),
-            'related' => Inertia::defer(fn (): array => $this->page->related($this->records, $this->user, $this->record, $zone), 'related'),
+            'activity' => SlowProp::of($context, fn (): array => $this->page->latestActivity($this->record), 'activity'),
+            'related' => SlowProp::of($context, fn (): array => $this->page->related($this->records, $this->user, $this->record, $zone), 'related'),
             'communication' => Inertia::optional(fn (): array => $this->details->communicationIntelligence($this->record, $this->user, $zone)),
             'hasEmail' => $hasEmail,
             'assistant' => config()->string('chat.assistant_name'),

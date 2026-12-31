@@ -12,11 +12,11 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Boards\Presenters\BoardCards;
 use App\Web\Boards\Presenters\BoardProps;
+use App\Web\Frame\Support\SlowProp;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordCollectionProps;
 use App\Web\Records\Presenters\RecordTableProps;
 use App\Web\Records\Presenters\RecordViewEntries;
-use Inertia\Inertia;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 
@@ -52,7 +52,7 @@ final readonly class BoardViewModel implements ProvidesInertiaProperties
             'bulk' => [],
             'views' => fn (): array => $this->views->of($entity, $this->workspace, $this->table->views, $active, $this->user->effectiveTimezone()),
             'board' => fn (): array => $this->props->board($this->board, $this->user, $this->workspace),
-            'cards' => Inertia::defer(fn (): array => $this->cards->of($this->board, $this->user, $this->workspace, $this->reach)),
+            'cards' => SlowProp::of($context, fn (): array => $this->cards->of($this->board, $this->user, $this->workspace, $this->reach)),
             'strings' => fn (): array => [...$this->collection->strings($this->records), ...$this->props->strings()],
         ];
     }

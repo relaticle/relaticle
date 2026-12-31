@@ -1,3 +1,5 @@
+import { router } from '@inertiajs/react';
+
 export class Refused extends Error {
     constructor(readonly errors: Record<string, string>) {
         super('The server refused the values.');
@@ -8,6 +10,9 @@ type Options = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: object; sign
 
 export const csrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
+// A page read ahead of its click may show what was true before a change.
+export const forgetPagesAhead = () => router.flushAll();
+
 export async function request<Answer>(url: string, { method = 'GET', body, signal }: Options = {}): Promise<Answer> {
     const isUpload = body instanceof FormData;
     const response = await fetch(url, {
@@ -16,6 +21,10 @@ export async function request<Answer>(url: string, { method = 'GET', body, signa
         headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken(), ...(body && !isUpload ? { 'Content-Type': 'application/json' } : {}) },
         body: isUpload ? body : body && JSON.stringify(body),
     });
+
+    if (method !== 'GET') {
+        forgetPagesAhead();
+    }
 
     if (response.status === 401 || response.status === 419) {
         window.location.reload();

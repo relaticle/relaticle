@@ -37,6 +37,7 @@ it('moves between chats without a new document, and finds an old message', funct
 
     $page->keys(REACT_CHAT_EDITOR, 'Control+o')
         ->type(byRole('combobox', 'Search conversations'), 'review')
+        ->assertSeeIn(byRole('dialog', 'Switch conversation'), 'Pipeline review')
         ->assertDontSeeIn(byRole('dialog', 'Switch conversation'), 'Renewal plan')
         ->keys(byRole('combobox', 'Search conversations'), 'Enter')
         ->assertPathIs("{$this->chats}/{$review}")

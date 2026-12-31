@@ -122,7 +122,11 @@ function MoreValues({ hidden, label, className, marks, first, onOpen, children }
         );
     }
 
-    const change = (opens: boolean) => {
+    const change = (opens: boolean, { event }: { event: Event }) => {
+        if (event.target instanceof Element && event.target.closest('a')) {
+            return;
+        }
+
         setIsOpen(opens);
 
         if (opens) {
@@ -203,7 +207,7 @@ function RecordLink({ record, className }: { record: RecordValue; className: str
     const chip = <RecordChip name={record.name} image={record.avatarUrl} icon={record.icon} shape={record.avatarShape} />;
 
     return record.url ? (
-        <a href={record.url} title={record.provenance ?? undefined} className={className} onClick={(event) => event.stopPropagation()}>
+        <a href={record.url} title={record.provenance ?? undefined} className={className}>
             {chip}
         </a>
     ) : (

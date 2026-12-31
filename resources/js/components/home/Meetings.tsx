@@ -9,7 +9,6 @@ import { useStrings } from '../../lib/strings';
 import { ButtonLink } from '../ButtonLink';
 import { DayCalendar } from '../DayCalendar';
 import { ConnectButtons } from '../emails/ConnectButtons';
-import { FrameLink } from '../frame/FrameLink';
 import { MeetingDialog } from '../meetings/MeetingDialog';
 import { SheetBar } from '../SheetBar';
 import { ToneBadge, type Tone } from '../ToneBadge';
@@ -102,7 +101,7 @@ function MoreMenu({ settingsUrl, onToday }: { settingsUrl: string; onToday: () =
                     <CalendarDays />
                     {t('home.meetings.go_to_today')}
                 </DropdownMenuItem>
-                <DropdownMenuItem render={<FrameLink href={settingsUrl} />}>
+                <DropdownMenuItem render={<a href={settingsUrl} />}>
                     <Settings />
                     {t('home.meetings.calendar_settings')}
                 </DropdownMenuItem>

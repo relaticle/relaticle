@@ -43,7 +43,7 @@ export function NoteCards({ notes }: { notes: Notes }) {
     }
 
     return (
-        <div ref={scroller} className={cn('min-h-0 flex-1 transition-opacity duration-150 sm:overflow-y-auto', table.busy && 'opacity-50 delay-100')}>
+        <div ref={scroller} scroll-region="" className={cn('min-h-0 flex-1 transition-opacity duration-150 sm:overflow-y-auto', table.busy && 'opacity-50 delay-100')}>
             {byPeriod(cards.data).map(({ period, group }) => {
                 const label = t(`resource.created_periods.${period}`);
 

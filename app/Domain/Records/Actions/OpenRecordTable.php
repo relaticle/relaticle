@@ -33,7 +33,7 @@ final readonly class OpenRecordTable
     /**
      * @param  array<array-key, mixed>  $query  the filters, sorts and grouping the address asks for
      */
-    public function execute(User $user, Workspace $workspace, CrmEntity $entity, array $query = [], bool $isBareArrival = false): OpenedTable
+    public function execute(User $user, Workspace $workspace, CrmEntity $entity, array $query = [], bool $isBareArrival = false, bool $remembers = true): OpenedTable
     {
         abort_unless($user->can('viewAny', $entity->model()), 403);
 
@@ -48,14 +48,16 @@ final readonly class OpenRecordTable
         $state = $view instanceof SavedView && ($opensFirst || $isUntouched) ? $this->table->viewState($view, $preference) : $stored->state ?? new TableStateData;
         $state = $this->table->normalized($entity, $user, $workspace, $this->withQuery($state, $query));
 
-        if ($opensFirst && $stored instanceof TablePreference && (! $isUntouched || $stored->active_view_id !== $first->getKey())) {
+        $isNew = $opensFirst && $stored instanceof TablePreference && (! $isUntouched || $stored->active_view_id !== $first->getKey());
+
+        if ($isNew && $remembers) {
             $this->save->execute($user, $workspace, $entity, $state, $first, $state->withoutWidths()->hash());
         }
 
         $columns = $this->columns->for($entity, $workspace);
         $items = array_map(static fn (array $item): array => ['column' => $columns[$item['name'] ?? $entity->titleColumn()], 'shown' => $item['isToggled'] ?? true], $state->columns);
 
-        return new OpenedTable($state, $items, $view, $views);
+        return new OpenedTable($state, $items, $view, $views, isRemembered: ! $isNew || $remembers);
     }
 
     /**

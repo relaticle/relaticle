@@ -5,6 +5,7 @@ import { request } from '../../lib/http';
 import { useInbox } from '../../lib/inbox';
 import { useSidebar } from '../../lib/sidebar';
 import { OwnStrings } from '../../lib/strings';
+import { useVisits } from '../../lib/visits';
 import { ComposerWindow } from '../composer/ComposerWindow';
 import { InboxEmails } from '../emails/InboxEmails';
 import { AccountTopbar } from './AccountTopbar';
@@ -28,6 +29,7 @@ export function Frame({ isAccount, children }: { isAccount: boolean; children: R
     const inbox = useInbox();
     const { isWide, isOpen } = useSidebar();
     const [heading, setHeading] = useState<HTMLElement | null>(null);
+    const links = useVisits();
     const isCovered = !isAccount && !isWide && isOpen;
 
     // Only somebody who never chose a time zone has the address.
@@ -40,7 +42,7 @@ export function Frame({ isAccount, children }: { isAccount: boolean; children: R
     return (
         <OwnStrings value={strings}>
             <TooltipProvider>
-                <div data-slot="frame" className="flex h-full flex-col overflow-hidden">
+                <div data-slot="frame" className="flex h-full flex-col overflow-hidden" {...links}>
                     <Banners />
                     <div className="flex min-h-0 flex-1">
                         {!isAccount && <Sidebar inbox={inbox} />}

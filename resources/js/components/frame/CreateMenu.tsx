@@ -6,7 +6,6 @@ import { useStrings } from '../../lib/strings';
 import { barButton } from '../PageHeading';
 import { PathIcon } from '../PathIcon';
 import { SheetBar } from '../SheetBar';
-import { FrameLink } from './FrameLink';
 
 export type Creatable = { label: string; icon: string; url: string };
 
@@ -26,7 +25,7 @@ export function CreateMenu({ items }: { items: Creatable[] }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" aria-label={label} heading={<SheetBar title={label} onClose={() => setIsOpen(false)} />}>
                 {items.map(({ label: entity, icon, url }) => (
-                    <DropdownMenuItem key={url} render={<FrameLink href={url} />}>
+                    <DropdownMenuItem key={url} render={<a href={url} />}>
                         <PathIcon d={icon} />
                         {entity}
                     </DropdownMenuItem>

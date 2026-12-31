@@ -3,8 +3,9 @@ import { RefreshCw } from 'lucide-react';
 import { useEffect } from 'react';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
 import { useChat } from '../../lib/chat';
-import { goTo, useFrame } from '../../lib/frame';
+import { useFrame } from '../../lib/frame';
 import { useStrings } from '../../lib/strings';
+import { goTo } from '../../lib/visits';
 import { useWindowEvent, useWindowKey } from '../../lib/window-event';
 import { Finder } from './Finder';
 

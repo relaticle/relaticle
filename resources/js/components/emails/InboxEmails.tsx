@@ -65,6 +65,8 @@ export function InboxEmails() {
             void open('request', request);
         } else if (email) {
             void open('email', email);
+        } else {
+            setOpened(null);
         }
     }, [address]);
 

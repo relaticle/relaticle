@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import type { PageRecord } from '../components/chat/Conversation';
 import type { Strings } from './strings';
 import type { UpgradeOffer } from './upgrade';
@@ -60,14 +60,6 @@ export const isReactPage = (url: string, patterns: Frame['reactPages']) => {
     const { origin, pathname } = new URL(url, window.location.href);
 
     return origin === window.location.origin && patterns.some((pattern) => new RegExp(pattern).test(pathname));
-};
-
-export const goTo = (url: string, patterns: Frame['reactPages']) => {
-    if (isReactPage(url, patterns)) {
-        router.visit(url);
-    } else {
-        window.location.assign(url);
-    }
 };
 
 export const useIsHome = () => usePage().component === 'Home/Index';
