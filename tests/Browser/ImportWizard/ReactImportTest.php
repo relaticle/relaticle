@@ -67,7 +67,15 @@ it('takes a file from the upload to the records on a phone and on a wide screen,
         ->click('[data-slot=import-review-column]:has-text("Full Name")')
         ->assertScript($names, ['Ada', 'Bob', 'Cyd'])
         ->resize(320, 640)
-        ->assertScript($fitsAPhone)
+        ->assertScript($fitsAPhone);
+    $page->script('(() => { const real = window.fetch; window.fetch = async (...sent) => { if (sent[1]?.method === "PUT") { window.fetch = real; await new Promise((resolve) => setTimeout(resolve, 700)); return new Response("{}", { status: 500 }); } return real(...sent); }; })()');
+
+    // A value that could not be saved holds the page back once.
+    $page->fill(byRole('textbox', 'Bob'), 'Lost')
+        ->click(REACT_IMPORT_NEXT)
+        ->assertEnabled(REACT_IMPORT_NEXT)
+        ->assertScript($names, ['Ada', 'Bob', 'Cyd'])
+        ->assertPresent('[data-step=review]')
         ->fill(byRole('textbox', 'Bob'), 'Robert')
         ->click(REACT_IMPORT_NEXT)
         ->assertSeeIn('[data-step=preview]', 'Robert')

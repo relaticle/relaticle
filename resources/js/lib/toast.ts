@@ -1,6 +1,7 @@
 import { toast, type ToastLink } from '@/components/ui/toast';
 import { errorOf, Refused, Told } from './http';
 import { isSessionOver } from './session';
+import { isOutdated, tellOutdated } from './version';
 
 export type Toast = { status: 'success' | 'warning' | 'danger' | 'info'; title: string; body?: string | null; action?: { label: string; run: () => void }; links?: ToastLink[]; time?: number };
 
@@ -34,6 +35,12 @@ export function showToast({ status, title, body, action, links, time }: Toast) {
 // Answers false once the reader has been told, so Inertia leaves the failure to us.
 export function tellFailure() {
     if (isSessionOver()) {
+        return false;
+    }
+
+    if (isOutdated()) {
+        tellOutdated();
+
         return false;
     }
 

@@ -1,4 +1,4 @@
-import { Passkeys } from '@laravel/passkeys';
+import { Passkeys, ServerError } from '@laravel/passkeys';
 import { useEffect, useState } from 'react';
 import { rememberLogin } from './last-login';
 import { canUsePasskeys, isCancelled, type PasskeyRoutes } from './passkeys';
@@ -27,6 +27,13 @@ export function usePasskeySignIn({ routes, challenge, home }: PasskeySettings, u
 
             window.location.assign(answer.redirect ?? home);
         } catch (failure) {
+            // The page waited longer than its session lives. A fresh one offers the passkey again.
+            if (failure instanceof ServerError && failure.status === 419) {
+                window.location.reload();
+
+                return;
+            }
+
             if (way === 'verify') {
                 setIsWaiting(false);
             }

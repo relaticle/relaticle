@@ -10,7 +10,7 @@ export function useWorkspaceNames(url: string, start: Pictures, name: string, us
     const [handle, setHandle] = useState('');
     const address = useRef({ handle: '', derived: '' });
     const known = useRef({ name, userName });
-    const running = useRef<AbortController>(null);
+    const turn = useRef(0);
     const timer = useRef(0);
 
     const write = (next: string, isDerived = false) => {
@@ -25,14 +25,18 @@ export function useWorkspaceNames(url: string, start: Pictures, name: string, us
         window.clearTimeout(timer.current);
 
         if (known.current.name !== name || known.current.userName !== userName) {
-            running.current?.abort();
-            running.current = new AbortController();
+            const mine = ++turn.current;
+            const { handle: next, ...drawn } = await request<Pictures & { handle: string }>(`${url}?${new URLSearchParams({ name, user_name: userName })}`);
+            const isNew = known.current.name !== name && isFollowing();
 
-            const { handle: next, ...drawn } = await request<Pictures & { handle: string }>(`${url}?${new URLSearchParams({ name, user_name: userName })}`, { signal: running.current.signal });
+            // Somebody typed on while the form went out with these names.
+            if (mine !== turn.current) {
+                return { handle: isNew ? next : address.current.handle, isDerived: isFollowing() };
+            }
 
             setPictures(drawn);
 
-            if (known.current.name !== name && isFollowing()) {
+            if (isNew) {
                 write(next, true);
             }
 
