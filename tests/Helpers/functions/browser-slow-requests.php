@@ -25,3 +25,22 @@ function slowRequest(string $method, string $path, int $sendAfter = 0, int $answ
         })()
         JS;
 }
+
+/** The parts an open page reads by itself answer after 2 seconds, and the pages at this address after 4. */
+function slowParts(string $pages): string
+{
+    return <<<JS
+        (() => {
+            const { send, setRequestHeader } = XMLHttpRequest.prototype;
+            XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+                this.isPart ||= name.toLowerCase() === 'x-inertia-partial-data';
+                return setRequestHeader.call(this, name, value);
+            };
+            XMLHttpRequest.prototype.send = function (body) {
+                const { onload } = this;
+                this.onload = () => setTimeout(() => onload.call(this), this.isPart ? 2000 : this.responseURL.includes('{$pages}') ? 4000 : 0);
+                return send.call(this, body);
+            };
+        })()
+        JS;
+}
