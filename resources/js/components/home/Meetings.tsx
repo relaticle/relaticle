@@ -8,6 +8,7 @@ import { useFrame } from '../../lib/frame';
 import { useStrings } from '../../lib/strings';
 import { ButtonLink } from '../ButtonLink';
 import { DayCalendar } from '../DayCalendar';
+import { ConnectButtons } from '../emails/ConnectButtons';
 import { FrameLink } from '../frame/FrameLink';
 import { MeetingDialog } from '../meetings/MeetingDialog';
 import { SheetBar } from '../SheetBar';
@@ -122,13 +123,8 @@ function Content({ shown, onOpen, onShow }: { shown: Day; onOpen: (id: string) =
     if (connect) {
         return (
             <Placeholder title={t('home.meetings.disconnected.title')} text={t('home.meetings.disconnected.description')}>
-                <div className="mt-4 flex flex-wrap justify-center gap-3">
-                    {connect.map(({ name, label, icon, url }) => (
-                        <ButtonLink key={name} variant="outline" href={url} className="h-8.5 max-sm:h-11 max-sm:w-full">
-                            <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} />
-                            {label}
-                        </ButtonLink>
-                    ))}
+                <div className="mt-4">
+                    <ConnectButtons providers={connect} className="h-8.5 max-sm:w-full max-sm:text-sm" />
                 </div>
             </Placeholder>
         );

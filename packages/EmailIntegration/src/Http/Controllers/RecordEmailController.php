@@ -19,10 +19,11 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;
 use Relaticle\EmailIntegration\Services\EmailPresenter;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
+use Relaticle\EmailIntegration\Services\MailboxLinks;
 
 final readonly class RecordEmailController
 {
-    public function index(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RecordsQuery $query, RecordEmailsQuery $emails, EmailPresenter $presenter, EmailVisibilityService $visibility): JsonResponse
+    public function index(#[RouteParameter('records')] RecordPage $records, Request $request, #[RouteParameter('record')] string $record, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RecordsQuery $query, RecordEmailsQuery $emails, EmailPresenter $presenter, EmailVisibilityService $visibility, MailboxLinks $links): JsonResponse
     {
         $request->validate(['search' => ['nullable', 'string', 'max:1000']]);
 
@@ -32,6 +33,6 @@ final readonly class RecordEmailController
 
         $page = $emails->paginate($user, $found, $request->string('search')->toString(), max(1, $request->integer('page', 1)));
 
-        return response()->json(new RecordEmailsViewModel($user, $workspace, $found, $page, $emails, $presenter, $visibility));
+        return response()->json(new RecordEmailsViewModel($user, $workspace, $found, $page, $emails, $presenter, $visibility, $links));
     }
 }

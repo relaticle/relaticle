@@ -1,20 +1,16 @@
-import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { cn } from 'cn';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { SheetClose, SheetFooter } from '@/components/ui/sheet';
 import { Refused, request } from '../../lib/http';
 import { FORM_REQUESTED, type Card, type FormEntity, type FormRequest } from '../../lib/record-form';
-import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { FormControl } from './Control';
+import { fieldsLook, footerButton, footerLook, FormSheet } from './FormSheet';
 import type { FormField, FormOption, FormValues, RecordFormData } from './types';
 
 const ATTRIBUTE = 'custom_attributes.';
-const footerButton = 'max-sm:h-12 max-sm:rounded-xl max-sm:text-base';
 
 // A record made on a board goes to the column whose plus was pressed, or else to the one the form names.
 const isAsked = (card: Card | undefined, field: FormField) => !(card?.isFixed && field.name === ATTRIBUTE + card.field);
@@ -32,7 +28,7 @@ export function RecordForm({ url, onSaved, onClose }: { url: string; onSaved: ()
         onClose?.();
     };
 
-    return <FormSheet asked={asked} url={url} onSaved={onSaved} onClose={close} />;
+    return <RecordSheet asked={asked} url={url} onSaved={onSaved} onClose={close} />;
 }
 
 type SheetProps = {
@@ -44,10 +40,8 @@ type SheetProps = {
     onClose: () => void;
 };
 
-function FormSheet({ asked, url, isNested = false, onSaved, onClose }: SheetProps) {
-    const t = useStrings();
+function RecordSheet({ asked, url, isNested = false, onSaved, onClose }: SheetProps) {
     const [loaded, setLoaded] = useState<{ asked: FormRequest; data: RecordFormData } | null>(null);
-    const [isLeaving, setIsLeaving] = useState(false);
     const [round, setRound] = useState(0);
     const isEdited = useRef(false);
     // The form stays drawn while its sheet slides away.
@@ -73,12 +67,6 @@ function FormSheet({ asked, url, isNested = false, onSaved, onClose }: SheetProp
         return () => load.abort();
     }, [asked]);
 
-    const close = () => {
-        setIsLeaving(false);
-        onClose();
-    };
-    const leave = () => (isPhone() && isEdited.current ? setIsLeaving(true) : close());
-
     const saved = (record: FormOption, startsAnother: boolean) => {
         isEdited.current = false;
         showToast({ status: 'success', title: opened?.data.text.saved ?? '' });
@@ -87,51 +75,14 @@ function FormSheet({ asked, url, isNested = false, onSaved, onClose }: SheetProp
         if (startsAnother) {
             setRound((count) => count + 1);
         } else {
-            close();
+            onClose();
         }
     };
 
     return (
-        <Sheet open={asked !== null} onOpenChange={(open) => !open && leave()}>
-            <SheetContent
-                showCloseButton={false}
-                aria-busy={opened === null}
-                className={cn('gap-0 data-[side=right]:max-sm:border-l-0 max-sm:top-(--visible-top,0px)! max-sm:bottom-(--keyboard-height,0px)! max-sm:h-auto! data-[side=right]:w-full', isNested ? 'data-[side=right]:sm:max-w-lg' : 'data-[side=right]:sm:max-w-4xl')}
-            >
-                <SheetHeader className="h-12 flex-row items-center justify-between border-b py-0 pr-2 sm:px-6 sm:pr-4">
-                    <SheetTitle className="truncate text-sm font-semibold max-sm:text-base">{opened?.data.text.heading}</SheetTitle>
-                    <SheetClose render={<Button variant="ghost" size="icon" tabIndex={-1} aria-label={t('ui.close')} className="text-muted-foreground max-sm:size-11" />}>
-                        <X className="size-5" />
-                    </SheetClose>
-                </SheetHeader>
-                {opened ? (
-                    <Fields key={round} data={opened.data} asked={opened.asked} url={url} isNested={isNested} onEdit={() => (isEdited.current = true)} onSaved={saved} />
-                ) : (
-                    <div aria-hidden="true" className="flex flex-col gap-6 px-4 py-5 sm:px-6">
-                        {[0, 1, 2, 3].map((row) => (
-                            <div key={row} className="flex animate-pulse flex-col gap-2">
-                                <div className="h-4 w-24 rounded bg-muted" />
-                                <div className="h-9 rounded-lg bg-muted max-sm:h-12" />
-                            </div>
-                        ))}
-                    </div>
-                )}
-                <AlertDialog open={isLeaving} onOpenChange={setIsLeaving}>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>{t('form.discard_title')}</AlertDialogTitle>
-                            <AlertDialogDescription>{t('form.discard_body')}</AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel className={footerButton}>{t('form.discard_keep')}</AlertDialogCancel>
-                            <AlertDialogAction variant="destructive" className={footerButton} onClick={close}>
-                                {t('form.discard')}
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-            </SheetContent>
-        </Sheet>
+        <FormSheet isOpen={asked !== null} heading={opened?.data.text.heading} isEdited={isEdited} className={isNested ? 'data-[side=right]:sm:max-w-lg' : undefined} onClose={onClose}>
+            {opened && <Fields key={round} data={opened.data} asked={opened.asked} url={url} isNested={isNested} onEdit={() => (isEdited.current = true)} onSaved={saved} />}
+        </FormSheet>
     );
 }
 
@@ -229,11 +180,11 @@ function Fields({ data, asked, url, isNested, onEdit, onSaved }: FieldsProps) {
 
     return (
         <form ref={form} className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
-            <div className="flex min-h-0 flex-1 scroll-py-6 flex-col gap-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+            <div className={fieldsLook}>
                 <div className="grid gap-x-6 gap-y-5 sm:grid-cols-6">{fields.filter((field) => field !== writing).map(control)}</div>
                 {writing && control(writing)}
             </div>
-            <SheetFooter className="mt-0 flex-row justify-end border-t py-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+            <SheetFooter className={footerLook}>
                 <SheetClose render={<Button variant="outline" className={text.submit ? 'max-sm:hidden' : `${footerButton} max-sm:flex-1`} />}>{t(text.submit ? 'ui.cancel' : 'ui.close')}</SheetClose>
                 {text.submitAnother && !isNested && (
                     <Button variant="outline" disabled={isBusy} focusableWhenDisabled className={footerButton} onClick={() => form.current?.reportValidity() && void save(true)}>
@@ -246,7 +197,7 @@ function Fields({ data, asked, url, isNested, onEdit, onSaved }: FieldsProps) {
                     </Button>
                 )}
             </SheetFooter>
-            {creating && <FormSheet asked={creating.asked} url={url} isNested onSaved={creating.take} onClose={() => setCreating({ ...creating, asked: null })} />}
+            {creating && <RecordSheet asked={creating.asked} url={url} isNested onSaved={creating.take} onClose={() => setCreating({ ...creating, asked: null })} />}
         </form>
     );
 }

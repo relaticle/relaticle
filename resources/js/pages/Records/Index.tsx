@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Dialog, TextField } from '../../components/Dialog';
-import { TopbarSlot } from '../../components/PageHeading';
 import { DataTable } from '../../components/table/DataTable';
 import { FilterBar } from '../../components/table/FilterBar';
 import { usePanels } from '../../components/table/open-panel';
 import { RecordsFrame } from '../../components/table/RecordsFrame';
+import { SelectingBar } from '../../components/table/SelectingBar';
 import type { Column } from '../../components/table/types';
 import { useRecordTable, type RecordTable } from '../../components/table/useRecordTable';
-import { useSelection, type Selection } from '../../components/table/useSelection';
+import { useSelection } from '../../components/table/useSelection';
 import { ViewSettings } from '../../components/table/ViewSettings';
 import { openForm } from '../../lib/record-form';
 import { focusSoon, useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 
 export default function Index() {
+    const t = useStrings();
     const isPhone = useIsPhone();
     const table = useRecordTable();
     const panels = usePanels();
@@ -27,7 +27,7 @@ export default function Index() {
         <RecordsFrame
             table={table}
             panels={panels}
-            bar={isPhone && selection.isSelecting ? <SelectingBar selection={selection} /> : undefined}
+            bar={isPhone && selection.isSelecting ? <SelectingBar selection={selection} title={t('ui.select')} /> : undefined}
             settings={
                 <ViewSettings
                     table={table}
@@ -76,24 +76,5 @@ function LabelDialog({ table, column, onClose }: { table: RecordTable; column: C
         >
             <TextField label={t('column_menu.label')} hint={t('column_menu.label_hint')} value={label} onChange={setLabel} maxLength={table.page.limits.label} />
         </Dialog>
-    );
-}
-
-function SelectingBar({ selection }: { selection: Selection }) {
-    const t = useStrings();
-    const look = 'h-11 px-2 text-base text-primary-600 hover:bg-transparent hover:text-primary-600 dark:text-primary-400';
-
-    return (
-        <TopbarSlot>
-            <div className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-2">
-                <Button variant="ghost" className={look} onClick={selection.stopOnPhone}>
-                    {t('phone.cancel')}
-                </Button>
-                <span aria-live="polite">{t('ui.select')}</span>
-                <Button variant="ghost" className={look} onClick={selection.togglePage}>
-                    {t('phone.select_page')}
-                </Button>
-            </div>
-        </TopbarSlot>
     );
 }

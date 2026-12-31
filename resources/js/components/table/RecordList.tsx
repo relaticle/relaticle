@@ -1,9 +1,8 @@
 import { Fragment } from 'react';
 import { cn } from 'cn';
-import { Checkbox } from '@/components/ui/checkbox';
 import type { FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
-import { PhoneRow, rowTitleLook } from '../PhoneRow';
+import { PhoneRow, PhoneTick, rowTitleLook } from '../PhoneRow';
 import { LoadingList } from '../record/listing';
 import { TaskTick, tickedTitleLook, useTaskTick } from '../TaskTick';
 import { headingOf } from './groups';
@@ -86,10 +85,10 @@ function RecordRow({ row, form, name, image, icon, shape, lines, end, tickUrl, i
     return (
         <PhoneRow
             lines={lines}
-            className={isTicked ? 'bg-gray-50 inset-shadow-[2px_0_0_0_var(--color-primary-600)] dark:bg-white/5' : undefined}
+            isTicked={isTicked}
             before={
                 selection.isSelecting ? (
-                    <Checkbox checked={isTicked} aria-label={t('ui.select_record', { key: name })} className="z-1 mr-4.5 ml-1 size-5.5 self-center" onCheckedChange={tick} />
+                    <PhoneTick label={t('ui.select_record', { key: name })} isTicked={isTicked} onTick={tick} />
                 ) : tickUrl ? (
                     <TaskTick title={name} isTicked={task.isTicked} onToggle={task.toggle} />
                 ) : (

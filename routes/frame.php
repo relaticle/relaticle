@@ -30,6 +30,7 @@ use Relaticle\EmailIntegration\Http\Controllers\ComposerTemplateController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerTemplateTextController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailDraftController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailSharingController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailSummaryController;
 use Relaticle\EmailIntegration\Http\Controllers\InboxEmailController;
@@ -38,6 +39,8 @@ use Relaticle\EmailIntegration\Http\Controllers\MeetingController;
 use Relaticle\EmailIntegration\Http\Controllers\MeetingDayController;
 use Relaticle\EmailIntegration\Http\Controllers\MeetingLinkController;
 use Relaticle\EmailIntegration\Http\Controllers\MeetingResponseController;
+use Relaticle\EmailIntegration\Http\Controllers\OutboxController;
+use Relaticle\EmailIntegration\Http\Controllers\OutboxRetryController;
 
 /** @var Panel $panel */
 Route::prefix('frame')->name('frame.')->middleware(array_filter([
@@ -68,6 +71,10 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
 
     Route::middleware(EnsureFeaturesAreActive::using(EmailIntegration::class))->group(function (): void {
         Route::get('inbox-emails/{about}/{id}', [InboxEmailController::class, 'show'])->name('inbox-emails.show')->whereIn('about', ['email', 'request', 'access']);
+        Route::delete('email-drafts', [EmailDraftController::class, 'destroy'])->name('email-drafts.destroy');
+        Route::delete('outbox', [OutboxController::class, 'destroy'])->name('outbox.destroy');
+        Route::put('outbox/{email}', [OutboxController::class, 'update'])->name('outbox.update');
+        Route::post('outbox/{email}/retry', [OutboxRetryController::class, 'store'])->name('outbox.retry');
         Route::post('mailboxes/{account}/retry', [MailboxImportRetryController::class, 'store'])->name('mailboxes.retry');
         Route::get('emails/{email}', [EmailController::class, 'show'])->name('emails.show');
         Route::get('emails/{email}/sharing', [EmailSharingController::class, 'edit'])->name('emails.sharing.edit');
@@ -95,6 +102,9 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::delete('emails/{email}', [ComposerSendController::class, 'destroy'])->name('emails.destroy');
         Route::post('images', [ComposerImageController::class, 'store'])->name('images.store');
         Route::post('templates', [ComposerTemplateController::class, 'store'])->name('templates.store');
+        Route::delete('templates', [ComposerTemplateController::class, 'destroy'])->name('templates.destroy');
+        Route::get('templates/{template}', [ComposerTemplateController::class, 'edit'])->name('templates.edit');
+        Route::put('templates/{template}', [ComposerTemplateController::class, 'update'])->name('templates.update');
         Route::post('templates/{template}/text', ComposerTemplateTextController::class)->name('templates.text');
         Route::post('signatures', [ComposerSignatureController::class, 'store'])->name('signatures.store');
     });

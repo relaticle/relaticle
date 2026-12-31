@@ -154,7 +154,7 @@ it('asks a member without a mailbox of their own to connect one', function (): v
     config()->set(['services.gmail.client_id' => 'id', 'services.gmail.client_secret' => 'secret', 'services.azure.client_id' => null, 'services.azure.client_secret' => null]);
 
     $this->getJson($this->meetings)
-        ->assertJsonPath('connect.*.name', ['gmail'])
+        ->assertJsonPath('connect.*.provider', ['gmail'])
         ->assertJsonPath('items', null)
         ->assertJsonPath('next', null);
 });

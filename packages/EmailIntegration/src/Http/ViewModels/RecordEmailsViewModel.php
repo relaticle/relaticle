@@ -14,14 +14,13 @@ use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
-use Relaticle\EmailIntegration\Enums\EmailProvider;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;
 use Relaticle\EmailIntegration\Services\EmailPresenter;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
-use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
+use Relaticle\EmailIntegration\Services\MailboxLinks;
 
 /**
  * @implements Arrayable<string, mixed>
@@ -39,6 +38,7 @@ final readonly class RecordEmailsViewModel implements Arrayable
         private RecordEmailsQuery $query,
         private EmailPresenter $presenter,
         private EmailVisibilityService $visibility,
+        private MailboxLinks $links,
     ) {}
 
     /**
@@ -55,7 +55,7 @@ final readonly class RecordEmailsViewModel implements Arrayable
             'overview' => __('filament/pages/email-inbox.pagination.range', ['first' => $this->emails->firstItem() ?? 0, 'last' => $this->emails->lastItem() ?? 0, 'total' => $this->emails->total()]),
             'hidden' => $hidden,
             'canCompose' => $isConnected && $hidden === null,
-            'connect' => $isConnected || $hidden !== null || $this->query->hasAny($this->user, $this->record) ? null : $this->mailboxLinks(),
+            'connect' => $isConnected || $hidden !== null || $this->query->hasAny($this->user, $this->record) ? null : $this->links->of($this->workspace, url()->previous()),
         ];
     }
 
@@ -75,20 +75,5 @@ final readonly class RecordEmailsViewModel implements Arrayable
                 'request' => $request instanceof EmailAccessRequest ? ['id' => $request->id, 'level' => $request->accessLabel(), 'question' => $request->withdrawalQuestion($this->user)] : null,
             ] : null,
         ];
-    }
-
-    /**
-     * @return list<array{provider: string, label: string, icon: string, url: string}>
-     */
-    private function mailboxLinks(): array
-    {
-        $providers = array_filter(EmailProvider::cases(), static fn (EmailProvider $provider): bool => $provider->isConfigured());
-
-        return array_values(array_map(fn (EmailProvider $provider): array => [
-            'provider' => $provider->value,
-            'label' => __("filament/pages/email-accounts.actions.connect_{$provider->value}"),
-            'icon' => svg($provider->getIcon())->toHtml(),
-            'url' => MailboxOAuthWorkspace::redirectUrl($provider->value, $this->workspace, url()->previous()),
-        ], $providers));
     }
 }

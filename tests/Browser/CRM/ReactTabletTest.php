@@ -8,6 +8,10 @@ use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
 use App\Web\Records\ViewModels\RecordListViewModel;
+use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailTemplate;
 
 mutates(RecordListViewModel::class);
 
@@ -41,12 +45,15 @@ it('gives every control of the React pages 44px under a finger on a tablet', fun
     Opportunity::factory()->recycle($owned)->create();
     Task::factory()->recycle($owned)->hasAttached($user, relationship: 'assignees')->create();
     Note::factory()->recycle($owned)->create();
+    $mailbox = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->recycle($owned)->create());
+    Email::factory()->recycle([...$owned, $mailbox])->count(2)->sequence(['status' => EmailStatus::DRAFT], ['status' => EmailStatus::QUEUED])->create();
+    EmailTemplate::factory()->recycle($workspace)->create(['created_by' => $user->getKey()]);
 
     $this->actingAs($user);
     $page = $this->visit("/app/{$workspace->slug}", ['viewport' => ['width' => 820, 'height' => 1180], 'hasTouch' => true, 'isMobile' => true]);
     $faults = [];
 
-    foreach (['', 'companies', 'opportunities/board', 'tasks', 'notes', 'chats', "companies/{$company->getKey()}", 'settings/appearance'] as $path) {
+    foreach (['', 'companies', 'opportunities/board', 'tasks', 'notes', 'email', 'email?tab=outbox', 'email?tab=templates', 'chats', "companies/{$company->getKey()}", 'settings/appearance'] as $path) {
         $page->navigate(rtrim("/app/{$workspace->slug}/{$path}", '/'))->wait(0.4);
         $faults[$path === '' ? 'home' : $path] = $page->script(TABLET_SCREEN_FAULTS);
     }

@@ -50,16 +50,26 @@ final readonly class ComposerClient
                 'downloadUrl' => route('email-attachments.download', ['attachment' => ':id']),
             ],
             'outboxUrl' => EmailInboxPage::getUrl(['tab' => 'outbox']),
-            'form' => [
-                'link_url' => __('filament-forms::components.rich_editor.actions.link.modal.form.url.label'),
-                'link_new_tab' => __('filament-forms::components.rich_editor.actions.link.modal.form.should_open_in_new_tab.label'),
-                'uploading' => __('filament-forms::components.rich_editor.uploading_file_message'),
-                'tools' => trans('filament-forms::components.rich_editor.tools'),
-                'discard_title' => __('filament/panel.phone.discard_title'),
-                'discard_body' => __('filament/panel.phone.discard_body'),
-                'discard' => __('filament/panel.phone.discard'),
-                'discard_keep' => __('filament/panel.phone.discard_keep'),
-            ],
+            'form' => $this->textWords(),
+        ];
+    }
+
+    /**
+     * What the box an email or a template is written in says.
+     *
+     * @return array<string, mixed>
+     */
+    public function textWords(): array
+    {
+        return [
+            'link_url' => __('filament-forms::components.rich_editor.actions.link.modal.form.url.label'),
+            'link_new_tab' => __('filament-forms::components.rich_editor.actions.link.modal.form.should_open_in_new_tab.label'),
+            'uploading' => __('filament-forms::components.rich_editor.uploading_file_message'),
+            'tools' => trans('filament-forms::components.rich_editor.tools'),
+            'discard_title' => __('filament/panel.phone.discard_title'),
+            'discard_body' => __('filament/panel.phone.discard_body'),
+            'discard' => __('filament/panel.phone.discard'),
+            'discard_keep' => __('filament/panel.phone.discard_keep'),
         ];
     }
 

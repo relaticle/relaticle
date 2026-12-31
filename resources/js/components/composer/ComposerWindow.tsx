@@ -36,11 +36,14 @@ export function ComposerWindow() {
 
     useEffect(minimize, [page]);
 
-    // A second click must not wipe what is being written. A mass email is a new one, and the old one is kept as a draft.
+    // A second click must not wipe what is being written. A mass email and another draft are not that email, so it is kept
+    // as a draft.
     const open = async (start: Start | null) => {
+        const isOther = start?.massSend || (start?.draftId !== undefined && start.draftId !== email?.draft.draftId);
+
         setIsMinimized(false);
 
-        if (isOpening || (email && !start?.massSend) || !(await state.save())) {
+        if (isOpening || (email && !isOther) || !(await state.save())) {
             return;
         }
 
