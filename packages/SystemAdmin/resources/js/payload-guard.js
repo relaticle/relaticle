@@ -9,10 +9,10 @@ document.addEventListener('livewire:init', () => {
 
             preventDefault()
 
-            let message = window.filamentData?.payloadTooLarge ?? ''
+            let message = 'That change is too large to save. Shorten the content and try again.'
 
             try {
-                message = JSON.parse(content).message || message
+                message = JSON.parse(content).message ?? message
             } catch (error) {
                 //
             }

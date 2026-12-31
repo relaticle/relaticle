@@ -50,7 +50,7 @@ document.addEventListener(
             }
 
             drag.active = true
-            drag.sheet.classList.add('fi-sheet-dragging')
+            drag.sheet.classList.add('sheet-dragging')
         }
 
         event.preventDefault()
@@ -71,7 +71,7 @@ const release = (event) => {
     const closes = event.type === 'touchend' && (by > sheet.offsetHeight / 3 || (by > 24 && by / (event.timeStamp - at) > FLICK_SPEED))
 
     drag = null
-    sheet.classList.remove('fi-sheet-dragging')
+    sheet.classList.remove('sheet-dragging')
 
     if (!closes) {
         sheet.style.translate = ''

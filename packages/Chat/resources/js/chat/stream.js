@@ -1,8 +1,6 @@
 // Reverb event routing, invocation-bound bubble logic, the inactivity
-// watchdog, and DB reconcile. Spread into the `chatInterface` Alpine
-// component alongside transcriptModule() and sendModule(): see
-// chat-interface.blade.php for the composition and the `pendingLabel`
-// accessor that stays inline there because a `get` property cannot survive
+// watchdog, and DB reconcile. `conversation()` spreads it beside transcriptModule()
+// and sendModule(), and holds `pendingLabel`, because a `get` property cannot survive
 // an object spread.
 
 // Matches WebSources::LIMIT, which caps the persisted list the stream end reconciles to.
@@ -34,12 +32,12 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     // at the user. Ship a label with every new tool.
     toolLabels,
     toolTraceLabels,
-    // Set as the FIRST line of destroy() in chat-interface.blade.php. unsubscribe()
+    // Set as the FIRST line of destroy() in conversation.js. unsubscribe()
     // (window.Echo.leave) stops NEW events from being delivered but cannot cancel a
     // handler already mid-execution. handleStreamEnd/handleStreamFailed/the watchdog
     // in this file, and flushQueuedSend() in send.js, all reach localEditor() after
     // an await or a deferred $nextTick, and localEditor() resolves by context name,
-    // not by instance, so a continuation surviving a wire:navigate switch would
+    // not by instance, so a continuation surviving a visit to another chat would
     // otherwise write into the NEW live instance mounted under the same context.
     // Checked after every await, and as the first line of every deferred callback
     // scheduled after one, before touching the editor or persisted state.
@@ -94,7 +92,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
         this.ensureClientKey(stub);
         this.messages.push(stub);
         // Re-read from the reactive array rather than returning the pre-push
-        // object literal directly: Alpine (like Vue3 reactivity) only tracks
+        // object literal directly: the script's proxy only tracks
         // dependents through property access on the wrapped proxy handed back
         // from an array read. Callers such as targetBubbleFor()'s resume
         // fallback hand this return value straight to handleTextDelta, which
@@ -277,7 +275,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     // via approveItem()/rejectItem() for one item of a batch, via the
     // `.pending_action.resolved` broadcast (see PendingActionService::
     // broadcastResolution). Routed through the same applyProposalResolution()
-    // bridge the resolving tab's own Livewire dispatch uses, so both channels
+    // bridge the resolving tab's own `proposal:resolved` event uses, so both channels
     // converge on identical reconcile logic and its idempotency guards (see
     // the comment on applyProposalResolution in transcript.js).
     handlePendingActionResolved(event) {
@@ -414,7 +412,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
      *
      * switchConversation() repaints the transcript from cache and swaps
      * conversationId without touching the Echo channel, so between the click and
-     * the wire:navigate remount this instance is showing B while still listening
+     * the next page's mount this instance is showing B while still listening
      * to A. A turn that finishes for A in that window would write A's tokens into
      * B's transcript. Resuming after an approval is exactly the case that starts
      * a stream this tab never sent, so the window is reachable rather than
@@ -630,7 +628,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
             }
         }
         await this.reconcileLatestAssistant(assistantMsg);
-        // This instance was torn down (wire:navigate to another conversation)
+        // This instance was torn down (a visit to another conversation)
         // while the await above was pending. unsubscribe() already stopped new
         // events, but this continuation was already in flight, so bail before
         // touching localEditor() (flushQueuedSend) or stealing focus, either of
@@ -731,8 +729,8 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     },
 
     // The conversation was auto-titled mid-turn. Reuse the exact path a manual
-    // rename takes: the window event updates the H1 + browser tab, the Livewire
-    // event refreshes the sidebar and the all-chats panel.
+    // rename takes: one event updates the browser tab, the other refreshes the sidebar
+    // and the all-chats panel.
     handleConversationTitle(event) {
         const title = event?.title;
         if (!event?.conversationId || !title) return;

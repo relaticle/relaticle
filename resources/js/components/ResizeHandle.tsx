@@ -87,14 +87,14 @@ export function ResizeHandle({ storageKey, label, className, edge = 'end', room,
 
         grip.setPointerCapture(event.pointerId);
         setIsResizing(true);
-        document.documentElement.classList.add('fi-resizing');
+        document.documentElement.classList.add('resizing');
         grip.addEventListener('pointermove', move);
         grip.addEventListener(
             'lostpointercapture',
             () => {
                 grip.removeEventListener('pointermove', move);
                 setIsResizing(false);
-                document.documentElement.classList.remove('fi-resizing');
+                document.documentElement.classList.remove('resizing');
 
                 if (dragged !== null) {
                     window.resizableWidthStore.write(storageKey, dragged);

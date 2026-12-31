@@ -121,7 +121,7 @@ final class CloudServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/hq.php', 'hq');
 
         // The app's own theme, plus the classes only the billing pages use.
-        config(['relaticle.theme' => 'packages/Cloud/resources/css/filament/app/theme.css']);
+        config(['relaticle.theme' => 'packages/Cloud/resources/css/react/theme.css']);
 
         $this->configureBlog();
 

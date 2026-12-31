@@ -3,13 +3,12 @@
 // partial. It uploads first and hands the sender an id; nothing is sent here.
 import { pageRequest } from '@/lib/page-request';
 
-export function chatAttachment({ findConversation = null, uploadUrl, deleteUrlTemplate, context, maxBytes, texts }) {
+export function chatAttachment({ findConversation, uploadUrl, deleteUrlTemplate, context, maxBytes, texts }) {
     return {
         attachment: null,
         uploading: false,
         attachError: null,
         dragging: false,
-        _root: null,
         _composer: null,
         _onConsumed: null,
         _onDragOver: null,
@@ -17,8 +16,7 @@ export function chatAttachment({ findConversation = null, uploadUrl, deleteUrlTe
         _onDrop: null,
 
         init() {
-            this._root = this.$el;
-            this._composer = this._root.closest('[data-chat-composer]');
+            this._composer = this.$el.closest('[data-chat-composer]');
 
             this._onConsumed = (event) => {
                 if (event.detail?.context === context) this.attachment = null;
@@ -77,7 +75,7 @@ export function chatAttachment({ findConversation = null, uploadUrl, deleteUrlTe
 
             const body = new FormData();
             body.append('file', file);
-            const conversationId = this.conversationScope()?.conversationId;
+            const conversationId = findConversation()?.conversationId;
             if (conversationId) body.append('conversation_id', conversationId);
 
             this.uploading = true;
@@ -118,13 +116,5 @@ export function chatAttachment({ findConversation = null, uploadUrl, deleteUrlTe
             }));
         },
 
-        // The full-page chat and the side panel expose their conversation id on
-        // the chatInterface root; the dashboard has none, so the upload opens
-        // the conversation and the first send joins it.
-        conversationScope() {
-            if (findConversation) return findConversation();
-            const host = this._root?.closest('[x-data^="chatInterface"]');
-            return host && window.Alpine ? window.Alpine.$data(host) : null;
-        },
     };
 }

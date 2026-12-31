@@ -46,7 +46,7 @@ export function Sidebar({ inbox }: { inbox: Inbox }) {
             aria-label={t('ui.sidebar')}
             inert={!isWide && !isOpen}
             className={cn(
-                'fixed inset-y-0 left-0 z-30 flex h-dvh w-[min(90vw,18rem)] flex-col border-r border-gray-200/60 bg-(--surface-sidebar-bg) in-[.fi-resizing]:transition-none max-lg:transition-transform max-lg:duration-200 lg:sticky lg:z-31 lg:h-full lg:shrink-0 lg:transition-[width] lg:duration-(--sidebar-motion-duration) lg:ease-(--sidebar-motion-easing) dark:border-white/10',
+                'fixed inset-y-0 left-0 z-30 flex h-dvh w-[min(90vw,18rem)] flex-col border-r border-gray-200/60 bg-(--surface-sidebar-bg) in-[.resizing]:transition-none max-lg:transition-transform max-lg:duration-200 lg:sticky lg:z-31 lg:h-full lg:shrink-0 lg:transition-[width] lg:duration-(--sidebar-motion-duration) lg:ease-(--sidebar-motion-easing) dark:border-white/10',
                 isOpen ? 'max-lg:shadow-xl max-lg:ring-1 max-lg:ring-gray-950/5 lg:w-(--sidebar-width) dark:max-lg:ring-white/10' : 'max-lg:-translate-x-full lg:w-(--sidebar-collapsed-width)',
             )}
             onKeyDown={keepFocus}
@@ -57,7 +57,7 @@ export function Sidebar({ inbox }: { inbox: Inbox }) {
                     <X />
                 </Button>
             </div>
-            <div className={cn('mt-2 flex shrink-0 transition-[margin-left] duration-(--sidebar-motion-duration) ease-(--sidebar-motion-easing) in-[.fi-resizing]:transition-none', isRail ? 'mx-1' : 'mx-4 lg:mr-14')}>
+            <div className={cn('mt-2 flex shrink-0 transition-[margin-left] duration-(--sidebar-motion-duration) ease-(--sidebar-motion-easing) in-[.resizing]:transition-none', isRail ? 'mx-1' : 'mx-4 lg:mr-14')}>
                 <WorkspaceMenu isRail={isRail} />
             </div>
             {isWide && isOpen && <SidebarToggle opens={false} />}

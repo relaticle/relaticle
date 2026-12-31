@@ -1,8 +1,8 @@
 import { createInertiaApp, http, router } from '@inertiajs/react';
 import type { ComponentType, ReactNode } from 'react';
-import '../filament/phone-screen';
-import '../filament/phone-typing';
-import '../filament/sheet-drag';
+import './phone-screen';
+import './phone-typing';
+import './sheet-drag';
 import type { Frame } from './frame';
 import { csrfToken, meta, renewToken } from './page-request';
 import { nameOpeningPage, watchPageErrors } from './page-errors';

@@ -1,7 +1,7 @@
 const MODE = 'filament:theme:mode';
 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
 
-export const chosenTheme = () => localStorage.getItem(MODE) ?? getComputedStyle(document.documentElement).getPropertyValue('--default-theme-mode').trim();
+export const chosenTheme = () => localStorage.getItem(MODE) ?? 'system';
 
 const draw = () => {
     const theme = chosenTheme();

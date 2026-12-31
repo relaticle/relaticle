@@ -33,7 +33,7 @@ const change = (next: Partial<State>) => {
 
 wide.addEventListener('change', () => change({ isWide: wide.matches, isOpen: opened() }));
 
-// The Livewire pages keep the same choice, under the same names.
+// The names members' browsers already hold their choice under.
 export const setSidebarOpen = (isOpen: boolean) => {
     change({ isOpen });
     write(OPEN, isOpen);

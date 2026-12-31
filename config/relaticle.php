@@ -6,7 +6,7 @@ return [
 
     'cloud' => filter_var(env('RELATICLE_CLOUD', false), FILTER_VALIDATE_BOOLEAN),
 
-    'theme' => 'resources/css/filament/app/theme.css',
+    'theme' => 'resources/css/react/theme.css',
 
     'contact' => [
         'email' => env('CONTACT_EMAIL', 'hello@relaticle.com'),

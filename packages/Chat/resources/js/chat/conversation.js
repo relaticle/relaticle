@@ -1,5 +1,5 @@
-// One conversation on screen: what the full-page chat, the side panel and the React chat share. It holds no
-// markup. Alpine and React each give it `$refs`, `$root`, `$nextTick` and `$watch`, and draw what it holds.
+// One conversation on screen, in the full-page chat or the side panel. It holds no markup. `lib/script.ts` gives it
+// `$refs`, `$root`, `$nextTick` and `$watch`, and React draws what it holds.
 
 import { announce, hear } from './events';
 import { recordChipIcon } from './icons';
@@ -8,7 +8,7 @@ import { sendModule } from './send';
 import { streamModule } from './stream';
 import { transcriptModule } from './transcript';
 
-export const conversation = ({ settings, models, start, findEditor = null, visit = null, tellFailure = null }) => ({
+export const conversation = ({ settings, models, start, findEditor, visit, tellFailure }) => ({
     ...transcriptModule(settings.transcript),
     ...sendModule(settings.send),
     ...streamModule(settings.stream),
@@ -65,19 +65,13 @@ export const conversation = ({ settings, models, start, findEditor = null, visit
             || recordChipIcon('company');
     },
 
-    // By context name, never through the root: Livewire's morphdom can detach children for a moment,
-    // which is exactly when sendMessage() needs the editor.
     localEditor() {
-        if (findEditor) return findEditor();
-        const wrapper = document.querySelector(`[data-chat-context="${this.context}"][x-data*="chatEditor"]`);
-
-        return wrapper && window.Alpine ? window.Alpine.$data(wrapper) : null;
+        return findEditor();
     },
 
     init() {
         // React's Strict Mode starts a script again after it was destroyed.
         this.destroyed = false;
-        this.installConversationSwitchWatch();
         this.installProposalExpiryWatch();
         this.initDaySeparatorObserver();
 
@@ -232,12 +226,6 @@ export const conversation = ({ settings, models, start, findEditor = null, visit
             if (this.context !== 'conversation' || !detail.conversationId || detail.conversationId !== this.conversationId) return;
 
             document.title = `${detail.title || settings.texts.untitled} - ${settings.appName}`;
-
-            const heading = document.querySelector('[data-page-heading]');
-            if (heading && detail.title) {
-                heading.querySelector('.fi-topbar-page-title').textContent = detail.title;
-                heading.setAttribute('title', detail.title);
-            }
         };
         window.addEventListener('chat:renamed', this.renamedHandler);
 
@@ -281,7 +269,6 @@ export const conversation = ({ settings, models, start, findEditor = null, visit
         this.destroyed = true;
         this.keepUnsent();
         this.stashConversationCache();
-        this.uninstallConversationSwitchWatch();
         this.uninstallProposalExpiryWatch();
         this.teardownDaySeparatorObserver();
         this.teardownLoadEarlierObserver();

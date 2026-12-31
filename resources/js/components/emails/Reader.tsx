@@ -100,7 +100,7 @@ export function Reader({ url, id, request: reviewed, onClose }: { url: string; i
                         initialFocus={panel}
                         data-slot="email-reader"
                         aria-busy={status === 'loading'}
-                        className="fi-email-reader-panel relative flex h-[85vh] w-full max-w-5xl flex-col overflow-clip rounded-xl bg-white text-sm text-foreground shadow-2xl ring-1 ring-foreground/10 outline-none dark:bg-gray-900"
+                        className="email-reader relative flex h-[85vh] w-full max-w-5xl flex-col overflow-clip rounded-xl bg-white text-sm text-foreground shadow-2xl ring-1 ring-foreground/10 outline-none dark:bg-gray-900"
                     >
                         <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b pr-2 pl-4">
                             <DialogTitle className="flex items-center gap-2 text-sm">

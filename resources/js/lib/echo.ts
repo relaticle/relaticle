@@ -8,7 +8,7 @@ declare global {
     }
 }
 
-// The chat scripts read the connection from the window, as they do on the Livewire pages.
+// The chat scripts read the connection from the window.
 if (window.echoSettings) {
     window.Echo = new Echo({ ...window.echoSettings, Pusher });
 }

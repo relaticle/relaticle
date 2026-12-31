@@ -20,7 +20,7 @@ const update = () => {
     page.style.setProperty('--visible-top', `${top}px`)
     page.style.setProperty('--keyboard-height', `${isTyping ? height - visible - top : 0}px`)
 
-    if (isStarting && document.activeElement.closest('.fi-modal, .ei-reader, [data-composer-window]')) {
+    if (isStarting && document.activeElement.closest('[role=dialog], .ei-reader, [data-composer-window]')) {
         const { focusNode } = getSelection()
         const line = document.activeElement.isContentEditable ? (focusNode.parentElement ?? focusNode) : document.activeElement
 

@@ -1,10 +1,5 @@
-// sendMessage, retry/resume, rate-limit handling, and the optimistic user
-// bubble. Spread into the `chatInterface` Alpine component alongside
-// transcriptModule() and streamModule(): see chat-interface.blade.php for
-// the composition. `sendUrl` and `createConversationUrl` replace what were
-// `@js(...)` Blade calls inline in these method bodies before the move; they
-// carry the exact same route values. Conversation-scoped endpoints build on
-// `this.conversationsUrl`, set on the composed component by the same blade.
+// sendMessage, retry/resume, rate-limit handling, and the optimistic user bubble.
+// `conversation()` spreads it beside transcriptModule() and streamModule().
 import { pageRequest } from '@/lib/page-request';
 import { announce } from './events';
 
@@ -30,7 +25,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     rateLimit: null,
     rateLimitResendTimer: null,
 
-    // Documents stashed in Alpine state come back as reactive Proxies, and
+    // Documents stashed in the script's state come back as Proxies, and
     // TipTap's setDocument structuredClones its input, Proxies cannot be
     // structuredCloned, so the call throws and silently kills whatever line
     // was next (this lost queued messages AND broke rate-limit auto-send
@@ -138,8 +133,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
             // document can easily outlive a TipTap/mention schema change
             // across a deploy. setDocument() -> editor.commands.setContent()
             // throws on a schema-invalid document, and an uncaught throw
-            // inside $nextTick can drop other callbacks queued in the same
-            // Alpine flush (see plainDocument()'s own comment above). Discard
+            // inside $nextTick drops the callbacks queued beside it. Discard
             // the bad draft on failure so it does not throw on every future
             // mount of this conversation.
             try {
@@ -226,9 +220,8 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         // turn with nothing to replace it (issue #499). Bailing here instead
         // leaves the still-failed bubble and its auto-resend countdown
         // untouched. This is the guard that actually prevents the data loss;
-        // the Regenerate button's own `:disabled` (_transcript.blade.php) is
-        // UX only, unlike isStreaming, which hides the button via x-show and
-        // makes it unreachable by click in the first place.
+        // the Regenerate button's own `disabled` is
+        // UX only, unlike isStreaming, which hides the button.
         if (this.rateLimit) return;
 
         const userIndex = this.messages.slice(0, index).findLastIndex((m) => m.role === 'user');
@@ -369,7 +362,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         }
 
         // Re-read from the reactive array rather than mutating the object
-        // literal above directly: Alpine (like Vue3 reactivity) only tracks
+        // literal above directly: the script's proxy only tracks
         // dependents through property access on the wrapped proxy it hands
         // back from an array read. Mutating the pre-push object bypasses
         // that proxy: later reads still see the new value, but the DOM
@@ -416,7 +409,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     async failSend(res, userMsg) {
         const body = await res.json().catch(() => ({}));
 
-        // A wire:navigate landing while the request was in flight tears this instance
+        // A visit landing while the request was in flight tears this instance
         // down. localEditor() resolves by data-chat-context, not by instance, so a dead
         // component would steal focus into (and write error text against) the newly
         // mounted one's composer.
@@ -753,9 +746,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
             const target = this.rateLimit.userMsg;
             this.clearRateLimit();
             if (!target) return;
-            // setTimeout, NOT $nextTick: an exception in any effect sharing
-            // Alpine's flush queue (e.g. the banner tearing down) would drop a
-            // queued nextTick callback, observed live. A macrotask is isolated.
+            // setTimeout, not $nextTick: an exception in the same flush would drop a queued callback.
             this.rateLimitResendTimer = setTimeout(() => this.resendMessage(target), 50);
         }, 1000);
     },
@@ -784,7 +775,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         // Guarded INSIDE the callback, not before scheduling it: handleStreamEnd's own
         // `destroyed` check (stream.js) runs BEFORE this method is called, guarding the
         // await gap it just came out of, but this $nextTick opens a SEPARATE, later gap
-        // of its own: a wire:navigate teardown can still land between this tick being
+        // of its own: a visit can still tear this down land between this tick being
         // scheduled and it firing, same hazard and same fix shape as handleStreamFailed.
         this.$nextTick(() => {
             if (this.destroyed) return;

@@ -22,7 +22,7 @@
     }
 
     /* A field that cannot be left out keeps its pencil in the pencils' column. */
-    .chat-block-elevated .chat-field-main + button:last-child:not([wire\:click^='toggleField']) {
+    .chat-block-elevated .chat-field-main + button:last-child {
         @apply me-11;
     }
 

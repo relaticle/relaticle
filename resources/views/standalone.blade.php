@@ -15,7 +15,7 @@
 @endphp
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('filament-panels::layout.direction') }}" class="fi">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('filament-panels::layout.direction') }}">
     <head>
         {{-- A step may carry a secret in its address, and its session keeps what analytics counts for the page that follows. --}}
         @include('document.head', ['isMeasured' => ! $isStep])
@@ -30,7 +30,7 @@
         @vite(['resources/js/standalone.tsx', \App\Web\Frame\Support\PageScript::of($component)])
         @inertiaHead
     </head>
-    <body class="fi-body fi-panel-app {{ $paper }} dark:bg-gray-950">
+    <body class="{{ $paper }} dark:bg-gray-950">
         @inertia
 
         {{-- The logo stands here before the script runs, and React draws it from here. --}}

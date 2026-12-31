@@ -131,9 +131,9 @@ export function ChatPanel() {
     }, [hasOwnChat, page]);
 
     useLayoutEffect(() => {
-        document.documentElement.classList.toggle('fi-chat-docked', isDocked);
+        document.documentElement.classList.toggle('chat-docked', isDocked);
 
-        return () => document.documentElement.classList.remove('fi-chat-docked');
+        return () => document.documentElement.classList.remove('chat-docked');
     }, [isDocked]);
 
     const remove = async () => {

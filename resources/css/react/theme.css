@@ -1,0 +1,170 @@
+@import 'tailwindcss' source(none);
+@import '../fonts.css';
+@import '../theme.css';
+@import '../shadcn.css';
+@import './palette.css';
+@import './rich-text.css';
+@import './chat.css';
+@import './tablet.css';
+@import '../../../packages/EmailIntegration/resources/css/email-integration.css';
+@import '../../../packages/EmailIntegration/resources/css/phone-email.css';
+
+@plugin "@tailwindcss/typography";
+
+@source '../../views/app.blade.php';
+@source '../../views/standalone.blade.php';
+@source '../../views/components/brand';
+@source '../../js/components';
+@source '../../js/lib';
+@source '../../js/pages';
+@source '../../../app/Web';
+@source '../../../packages/Chat/resources/js';
+@source '../../../packages/Chat/src';
+@source '../../../packages/EmailIntegration/src';
+@source '../../../packages/ImportWizard/src';
+
+@layer base {
+    html {
+        @apply min-h-dvh;
+    }
+
+    :root.dark {
+        color-scheme: dark;
+    }
+
+    body {
+        @apply min-h-dvh bg-gray-50 font-normal text-gray-950 antialiased dark:bg-gray-950 dark:text-white;
+    }
+
+    :is(button, [role='button']):not(:disabled) {
+        cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+:root {
+    --sidebar-motion-duration: 220ms;
+    --sidebar-motion-easing: cubic-bezier(0.32, 0.72, 0, 1);
+
+    /* The top bar is as tall as the sidebar's workspace row. The phone tab bar sits below the content. A tablet, a phone
+       on its side and an open keyboard set their own on the body. */
+    --topbar-height: 3rem;
+    --bottom-nav-height: 0rem;
+
+    @apply max-sm:[--bottom-nav-height:3.75rem] max-sm:[--topbar-height:3.25rem];
+}
+
+@property --record-pane-min-width {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+/* A record page splits only while its main area fits both columns. Records/Show.tsx sets the class when it does not. */
+@custom-variant record-split {
+    @media (width >= 80rem) {
+        &:where(html:not(.record-stacked) *) {
+            @slot;
+        }
+    }
+}
+
+body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+        env(safe-area-inset-left);
+}
+
+/* A page inside the frame scrolls its own main area. Sign-in and setup have no such scroller, so there the document
+   scrolls. */
+html:has([data-slot='frame']),
+body:has([data-slot='frame']) {
+    height: 100dvh;
+    overflow: hidden;
+}
+
+/* The content area has the surface color on every page, and the chat drops its wash so it sits on that surface too. */
+body:has([data-slot='frame']) {
+    @apply bg-(--surface-page-bg);
+
+    --surface-canvas-bg: transparent;
+}
+
+html.resizing {
+    @apply cursor-col-resize select-none;
+
+    iframe {
+        @apply pointer-events-none;
+    }
+}
+
+[data-chat-side-panel] [data-chat-messages] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-gray-400) transparent;
+}
+
+/* A long press opens the value menu, so the phone's own text callout stays away. */
+[data-value-menu] {
+    -webkit-touch-callout: none;
+}
+
+/* The cell or entry the value menu and its edit history belong to. */
+[data-value-menu-active] {
+    @apply rounded-sm outline-2 -outline-offset-2 outline-primary-500 dark:outline-primary-400;
+}
+
+/* iOS zooms into a field set under 16px when it is tapped, and the page stays zoomed after. */
+@media (pointer: coarse) {
+    body :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), textarea, select, [contenteditable='true']) {
+        font-size: 16px;
+    }
+}
+
+/* Phones scroll the document. iOS clips a fixed sheet or dialog to a scrolling box it sits in, and only the document
+   gets tap-to-top and Safari's collapsing toolbar. */
+@media (width < 40rem) {
+    html:has([data-slot='frame']),
+    body:has([data-slot='frame']),
+    [data-slot='frame'] {
+        height: auto;
+        overflow: visible;
+    }
+
+    html:has([data-slot='frame']) {
+        overflow-x: clip;
+    }
+
+    body:has([data-slot='frame']) {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    [data-slot='frame'] {
+        min-height: 100dvh;
+    }
+}
+
+html[data-typing] body {
+    @apply max-sm:[--bottom-nav-height:0rem];
+}
+
+/* On its side a phone is short, so a tab puts its icon and name on one line. */
+@media (orientation: landscape) and (width < 64rem) and (height < 30rem) {
+    body {
+        --bottom-nav-height: 2.75rem;
+        --topbar-height: 2.75rem;
+    }
+}
+
+.sheet-dragging {
+    transition: none !important;
+}

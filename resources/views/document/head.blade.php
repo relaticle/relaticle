@@ -5,19 +5,8 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="page-errors" content="{{ route('app.page-errors.store') }}">
 
-@filamentStyles
 @vite(config('relaticle.theme'))
-@foreach (\App\Web\Frame\Support\PageFont::preloads() as $font)
-    <link rel="preload" href="{{ $font }}" as="font" type="font/woff2" crossorigin>
-@endforeach
-<style>
-    :root {
-        --font-family: 'Inter Variable';
-        --font-family-mono: 'ui-monospace';
-        --font-family-serif: 'ui-serif';
-        --default-theme-mode: system;
-    }
-</style>
+<link rel="preload" href="{{ Vite::asset('resources/fonts/inter/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
 @include('document.accent-palettes', ['accents' => \App\Enums\AccentColor::cases()])
 
 {{-- Before the first paint, so a dark page never flashes white. lib/theme.ts takes over from here. --}}

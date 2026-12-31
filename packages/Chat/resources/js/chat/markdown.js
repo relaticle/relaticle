@@ -58,7 +58,6 @@ const recordChipHtml = (type, href, label) =>
 // Runs AFTER DOMPurify, so the icon markup injected here is ours and never the
 // model's. The anchor is rebuilt rather than mutated: setting attributes on the
 // parsed one would serialize `href` first and diverge from the server's order.
-// No wire:navigate: `/r/` is a server redirect, not a Livewire page.
 const applyRecordChips = (html) => {
     if (!html.includes('/r/')) return html
 

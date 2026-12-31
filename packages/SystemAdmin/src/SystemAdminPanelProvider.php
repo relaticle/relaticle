@@ -14,6 +14,7 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Schemas\Schema;
+use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
@@ -277,6 +278,8 @@ final class SystemAdminPanelProvider extends PanelProvider
                     ])
                     : '',
             )
+            // The browser loads the published copy: run `php artisan filament:assets` after editing it.
+            ->assets([Js::make('payload-guard', __DIR__.'/../resources/js/payload-guard.js')], 'relaticle/system-admin')
             ->viteTheme('resources/css/filament/admin/theme.css');
     }
 

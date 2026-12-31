@@ -161,13 +161,13 @@ function useStacking(root: React.RefObject<HTMLDivElement | null>) {
     useEffect(() => {
         const page = document.documentElement;
         const needed = window.resizableWidths['record-rail-width']!.min + parseFloat(getComputedStyle(page).getPropertyValue('--record-pane-min-width'));
-        const observer = new ResizeObserver(([entry]) => page.classList.toggle('fi-record-stacked', entry !== undefined && entry.contentRect.width < needed));
+        const observer = new ResizeObserver(([entry]) => page.classList.toggle('record-stacked', entry !== undefined && entry.contentRect.width < needed));
 
         observer.observe(root.current!.closest('main')!);
 
         return () => {
             observer.disconnect();
-            page.classList.remove('fi-record-stacked');
+            page.classList.remove('record-stacked');
         };
     }, [root]);
 }
