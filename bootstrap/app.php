@@ -329,13 +329,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 return redirect()->intended(Fortify::redirects('password-confirmation'));
             }
 
-            $form = match (true) {
-                $request->routeIs('two-factor.login.store') => route('two-factor.login'),
-                $request->routeIs('identity.confirm.mfa.store') => route('identity.confirm.mfa'),
-                default => null,
+            [$form, $field] = match (true) {
+                $request->routeIs('two-factor.login.store') => ['two-factor.login', 'code'],
+                $request->routeIs('identity.confirm.mfa.store') => ['identity.confirm.mfa', 'code'],
+                $request->routeIs('password.confirm.store') => ['password.confirm', 'password'],
+                default => [null, null],
             };
 
-            return $form === null ? null : redirect()->to($form)->withErrors(['code' => $wait]);
+            return $form === null ? null : to_route($form)->withErrors([$field => $wait]);
         });
 
         // Stale tabs and deploy boundaries produce checksum failures that

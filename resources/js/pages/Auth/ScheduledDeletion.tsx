@@ -32,7 +32,9 @@ export default function ScheduledDeletion({ countdown: { days, text }, date, wor
                     </div>
                     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
                         <div className="flex flex-col items-center gap-4 px-8 pt-8 text-center">
-                            <IconDisc icon={Trash} tone="danger" />
+                            <IconDisc tone="danger">
+                                <Trash />
+                            </IconDisc>
                             <h1 className="text-lg font-semibold text-gray-950 dark:text-white">{t('heading')}</h1>
                         </div>
                         <div className="mx-8 mt-6 flex items-baseline justify-center gap-2 rounded-xl bg-danger-50 px-6 py-5 text-center text-sm text-danger-700 dark:bg-danger-500/10 dark:text-danger-300">
