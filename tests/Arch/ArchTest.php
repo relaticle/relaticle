@@ -202,6 +202,8 @@ arch('avoid mutation')
         'App\Support\Impersonation\ImpersonationSessionHandler',
         // Rebound over the framework's CSRF middleware to drop the readable XSRF-TOKEN cookie; PHP forbids a readonly class extending a non-readonly one.
         'App\Http\Middleware\PreventRequestForgery',
+        // Same for the session middleware, whose saveSession() is the framework's only hook for what a request writes back.
+        'App\Http\Middleware\StartSession',
         'App\View',
         'App\Providers\Filament',
         'App\Scribe',
@@ -259,6 +261,8 @@ arch('avoid inheritance')
         'App\Support\Impersonation\ImpersonationSessionHandler',
         // $addHttpCookie is the framework's only switch for the XSRF-TOKEN cookie.
         'App\Http\Middleware\PreventRequestForgery',
+        // saveSession() is the framework's only hook for what a request writes back to its session.
+        'App\Http\Middleware\StartSession',
     ]);
 
 // Packages are kept final by pint (final_class, repo-wide) and strict-typed by
