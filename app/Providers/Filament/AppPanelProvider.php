@@ -46,13 +46,11 @@ use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SuperviseImpersonation;
 use App\Livewire\App\AppDatabaseNotifications;
 use App\Livewire\App\AppSidebar;
-use App\Livewire\App\Profile\ScheduledDeletionInterstitial;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\BrandColors;
 use App\Support\Impersonation\Impersonator;
 use App\Support\SupportForms;
-use App\Web\Auth\Controllers\AccountDeletionController;
 use App\Web\Frame\Support\ReactAddresses;
 use Exception;
 use Filament\Actions\Action;
@@ -635,9 +633,6 @@ final class AppPanelProvider extends PanelProvider
             ->routes(function () use ($panel): void {
                 Route::get('/register', fn (): RedirectResponse => redirect()->to(Filament::getLoginUrl()))
                     ->name('auth.register');
-                Route::get('/scheduled-deletion', ScheduledDeletionInterstitial::class)
-                    ->middleware([...$panel->getAuthMiddleware(), 'react.pages:'.AccountDeletionController::class.',show'])
-                    ->name('scheduled-deletion');
                 require base_path('routes/standalone.php');
                 Route::post('/timezone', SyncUserTimezoneController::class)
                     ->middleware($panel->getAuthMiddleware())

@@ -22,9 +22,9 @@
 
         {{-- The logo stands here before the script runs, and React draws it from here. --}}
         <div data-frame-placeholder aria-hidden="true" @class([
-            'flex justify-center px-6',
-            'pt-10' => $isAccountPage,
-            'py-6 max-sm:justify-start max-sm:py-4' => ! $isAccountPage,
+            'flex justify-center',
+            'px-6 pt-10' => $isAccountPage,
+            'pt-22 pb-6 max-sm:justify-start max-sm:p-4' => ! $isAccountPage,
             'invisible' => ! $isLogoOnTop,
         ])>
             <x-brand.logo-lockup id="logo" :size="$isAccountPage ? 'lg' : 'md'" class="text-black dark:text-white" />

@@ -8,8 +8,8 @@ import { useStrings } from '../../lib/strings';
 import { Required } from '../form/Required';
 
 const height = 'h-9 max-sm:h-12';
-const paper = 'border-gray-950/10 bg-white shadow-xs dark:border-white/20 dark:bg-white/5';
-const text = 'text-base text-gray-950 sm:text-sm md:text-sm disabled:bg-gray-50 disabled:text-gray-500 disabled:opacity-100 dark:text-white dark:disabled:bg-transparent dark:disabled:text-gray-400';
+const paper = 'border-gray-950/10 bg-white shadow-sm dark:border-white/20 dark:bg-white/5';
+const text = 'text-base text-gray-950 placeholder:text-gray-400 dark:placeholder:text-gray-500 sm:text-sm md:text-sm disabled:bg-gray-50 disabled:text-gray-500 disabled:opacity-100 dark:text-white dark:disabled:border-white/10 dark:disabled:bg-transparent dark:disabled:text-gray-400';
 
 type Props = ComponentProps<'input'> & { label: string; isLabelHidden?: boolean; isMarked?: boolean; above?: ReactNode; below?: string; error?: string; before?: string };
 
@@ -30,11 +30,11 @@ export function FormField({ label, isLabelHidden = false, isMarked = false, abov
             {isPassword || before ? (
                 <InputGroup className={cn(height, paper)}>
                     {before && <InputGroupAddon className="max-w-1/2 shrink cursor-default self-stretch border-r border-gray-200 pr-3 pl-3 font-normal dark:border-white/10"><span className="truncate">{before}</span></InputGroupAddon>}
-                    <InputGroupInput {...control} type={isPassword && isShown ? 'text' : type} className={cn('h-full px-3', text, className)} />
+                    <InputGroupInput {...control} type={isPassword && isShown ? 'text' : type} className={cn('h-full px-3 pl-3!', text, className)} />
                     {isPassword && (
                         <InputGroupAddon align="inline-end" className="self-stretch border-l border-gray-200 py-0 pr-1.5 pl-1.5 dark:border-white/10">
-                            <InputGroupButton size="icon-sm" aria-label={t(isShown ? 'ui.hide_password' : 'ui.show_password')} className="mr-0! text-gray-400 max-sm:size-11 dark:text-gray-500" onClick={() => setIsShown(!isShown)}>
-                                {isShown ? <EyeOff className="size-4.5!" /> : <Eye className="size-4.5!" />}
+                            <InputGroupButton size="icon-sm" aria-label={t(isShown ? 'ui.hide_password' : 'ui.show_password')} className="mr-0! text-gray-500 max-sm:size-11" onClick={() => setIsShown(!isShown)}>
+                                {isShown ? <EyeOff className="size-5!" /> : <Eye className="size-5!" />}
                             </InputGroupButton>
                         </InputGroupAddon>
                     )}
@@ -44,7 +44,7 @@ export function FormField({ label, isLabelHidden = false, isMarked = false, abov
             )}
             {(below || error) && (
                 <div id={`${id}-note`} className="flex flex-col gap-2">
-                    {below && <FieldDescription>{below}</FieldDescription>}
+                    {below && <FieldDescription className="text-gray-600 dark:text-gray-400">{below}</FieldDescription>}
                     {error && <FieldError>{error}</FieldError>}
                 </div>
             )}

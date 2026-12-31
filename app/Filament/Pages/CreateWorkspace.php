@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
-use App\Actions\Jetstream\CreateWorkspace as CreateWorkspaceAction;
-use App\Actions\User\UpdateUserName;
+use App\Domain\Onboarding\Actions\StartWorkspace;
+use App\Domain\Onboarding\Data\NewWorkspace;
 use App\Enums\OnboardingReferralSource;
 use App\Filament\Components\Forms\WorkspaceLogoUpload;
 use App\Filament\Pages\Concerns\BuildsOnboardingPreview;
@@ -14,7 +14,7 @@ use App\Models\Workspace;
 use App\Rules\ValidWorkspaceSlug;
 use App\Rules\WithoutWebLink;
 use App\Support\WorkspaceUrlPrefix;
-use BackedEnum;
+use App\Web\Onboarding\Controllers\WorkspaceController;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
@@ -33,7 +33,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Filament\Support\Exceptions\Halt;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
@@ -47,6 +46,8 @@ use Override;
 final class CreateWorkspace extends RegisterTenant
 {
     use BuildsOnboardingPreview;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.WorkspaceController::class.',create';
 
     protected string $view = 'filament.pages.create-workspace';
 
@@ -376,7 +377,7 @@ final class CreateWorkspace extends RegisterTenant
         /** @var User $user */
         $user = auth('web')->user();
 
-        // Flagged here, not inside CreateWorkspaceAction: the redirect below sends the user to
+        // Flagged here, not inside StartWorkspace: the redirect below sends the user to
         // the setup page next, so this one event marks the workspace as created AND the
         // user as landed.
         //
@@ -409,12 +410,14 @@ final class CreateWorkspace extends RegisterTenant
         /** @var User $user */
         $user = auth('web')->user();
 
-        if (($this->data['slug_derived'] ?? null) === $data['slug'] && Workspace::query()->where('slug', $data['slug'])->exists()) {
-            $data['slug'] = null;
-        }
-
         try {
-            $workspace = resolve(CreateWorkspaceAction::class)->create($user, $data, onlyIfFirst: $this->isFirstRun);
+            $workspace = resolve(StartWorkspace::class)->execute($user, new NewWorkspace(
+                attributes: $data,
+                handle: $data['slug'],
+                isHandleDerived: ($this->data['slug_derived'] ?? null) === $data['slug'],
+                isFirstRun: $this->isFirstRun,
+                userName: $data['user_name'] ?? null,
+            ));
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(Arr::prependKeysWith($exception->errors(), 'data.'));
         }
@@ -427,23 +430,7 @@ final class CreateWorkspace extends RegisterTenant
             throw new Halt;
         }
 
-        $this->updateUserNameIfChanged($user, $data);
-
         return $workspace;
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function updateUserNameIfChanged(User $user, array $data): void
-    {
-        $name = $data['user_name'] ?? null;
-
-        if (! is_string($name) || $name === $user->name) {
-            return;
-        }
-
-        resolve(UpdateUserName::class)->execute($user, $name);
     }
 
     /**
@@ -472,7 +459,7 @@ final class CreateWorkspace extends RegisterTenant
      *     workspaceAvatarUrl: string,
      *     userAvatarUrl: string,
      *     greeting: string,
-     *     navigationIcons: array<string, string|BackedEnum|Htmlable|null>,
+     *     navigationIcons: array<string, string>,
      *     stages: list<array{name: string, color: string}>
      * }
      */

@@ -3,6 +3,7 @@ import { AccountPage } from '../../components/auth/AccountPage';
 import { FormField } from '../../components/standalone/FormField';
 import { WideButton } from '../../components/standalone/WideButton';
 import { Refused, request } from '../../lib/http';
+import { useRefusedField } from '../../lib/refused-field';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 
@@ -10,6 +11,7 @@ export default function ResetPassword({ email, url }: { email: string; url: stri
     const t = useStrings();
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isBusy, setIsBusy] = useState(false);
+    const form = useRefusedField(errors);
 
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -49,10 +51,10 @@ export default function ResetPassword({ email, url }: { email: string; url: stri
 
     return (
         <AccountPage title={t('title')} heading={t('heading')}>
-            <form method="post" className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
+            <form ref={form} method="post" className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
                 {/* Read by password managers, so it is no plain text. */}
                 <FormField name="email" type="email" label={t('form.email.label')} autoComplete="username" value={email} readOnly disabled />
-                <FormField name="password" type="password" label={t('form.password.label')} below={t('helper')} autoComplete="new-password" autoFocus required error={errors.password} />
+                <FormField name="password" type="password" label={t('form.password.label')} below={t('helper')} autoComplete="new-password" required error={errors.password} />
                 <FormField name="password_confirmation" type="password" label={t('form.password_confirmation.label')} autoComplete="new-password" required error={errors.password_confirmation} />
                 <WideButton type="submit" busy={isBusy}>
                     {t('form.actions.reset.label')}

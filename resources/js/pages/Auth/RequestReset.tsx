@@ -6,6 +6,7 @@ import { TextLink } from '../../components/auth/TextLink';
 import { FormField } from '../../components/standalone/FormField';
 import { WideButton } from '../../components/standalone/WideButton';
 import { Refused, request } from '../../lib/http';
+import { useRefusedField } from '../../lib/refused-field';
 import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
@@ -15,9 +16,10 @@ type Props = { email: string; urls: { signIn: string; send: string } };
 export default function RequestReset({ email: knownEmail, urls }: Props) {
     const t = useStrings();
     const [email, setEmail] = useState(knownEmail);
-    const [error, setError] = useState<string>();
+    const [errors, setErrors] = useState<Record<string, string>>({});
     const [sent, setSent] = useState<string | null>(null);
     const [isBusy, setIsBusy] = useState(false);
+    const form = useRefusedField(errors);
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -31,7 +33,7 @@ export default function RequestReset({ email: knownEmail, urls }: Props) {
         try {
             const { notice, sent: text } = await request<{ notice: Toast; sent?: string }>(urls.send, { method: 'POST', body: { email } });
 
-            setError(undefined);
+            setErrors({});
 
             if (text) {
                 setSent(text);
@@ -44,7 +46,7 @@ export default function RequestReset({ email: knownEmail, urls }: Props) {
             }
         } catch (failure) {
             if (failure instanceof Refused) {
-                setError(failure.errors.email);
+                setErrors(failure.errors);
             } else {
                 tellFailure();
             }
@@ -72,7 +74,7 @@ export default function RequestReset({ email: knownEmail, urls }: Props) {
                     <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t('spam_hint')}</p>
                 </div>
             )}
-            <form method="post" className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
+            <form ref={form} method="post" className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
                 <FormField
                     name="email"
                     type="email"
@@ -84,7 +86,7 @@ export default function RequestReset({ email: knownEmail, urls }: Props) {
                     required
                     maxLength={255}
                     value={email}
-                    error={error}
+                    error={errors.email}
                     onChange={(event) => setEmail(event.target.value)}
                 />
                 <WideButton type="submit" busy={isBusy}>
