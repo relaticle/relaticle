@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { cn } from 'cn';
 import type { Signature } from '../../lib/composer';
 import { useStrings } from '../../lib/strings';
@@ -38,19 +38,17 @@ export function EmailText({ label, value, round = 0, variables = {}, signatures 
 
     known.current = signatures;
 
-    const extensions = useMemo(
-        () =>
-            emailTextExtensions({
-                t,
-                variables,
-                find: (id) => known.current.find((signature) => signature.id === id),
-                show: (state) => {
-                    setMenu(state);
-                    setActive(0);
-                },
-                onKey: (event) => keys.current(event),
-            }),
-        [],
+    const [extensions] = useState(() =>
+        emailTextExtensions({
+            t,
+            variables,
+            find: (id) => known.current.find((signature) => signature.id === id),
+            show: (state) => {
+                setMenu(state);
+                setActive(0);
+            },
+            onKey: (event) => keys.current(event),
+        }),
     );
 
     const editor: Editor = useEditor({
@@ -76,7 +74,9 @@ export function EmailText({ label, value, round = 0, variables = {}, signatures 
         }
     }, [editor, round, value]);
 
-    useEffect(() => onUploading?.(isUploading), [isUploading]);
+    const tellUploading = useEffectEvent((isUploading: boolean) => onUploading?.(isUploading));
+
+    useEffect(() => tellUploading(isUploading), [isUploading]);
 
     const needle = menu?.query.trim().toLowerCase() ?? '';
     const found = Object.entries(variables).filter(([name, title]) => `${name} ${title}`.toLowerCase().includes(needle));

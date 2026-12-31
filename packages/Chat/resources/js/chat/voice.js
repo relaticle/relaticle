@@ -52,6 +52,7 @@ export function voiceRecorder({ findEditor = null, transcribeUrl, unsupportedTex
         _destroyed: false,
 
         init() {
+            this._destroyed = false;
             this._root = this.$el;
 
             this.$watch(() => this.recording || this.transcribing, (busy) => {

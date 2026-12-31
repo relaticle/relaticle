@@ -378,6 +378,10 @@ jobs:
         if: matrix.shard == 'react'
         run: pnpm exec tsc -p .
 
+      - name: Check the React hooks
+        if: matrix.shard == 'react'
+        run: pnpm exec oxlint
+
       - name: Build assets
         run: pnpm run build
 

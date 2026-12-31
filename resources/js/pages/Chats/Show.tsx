@@ -34,7 +34,7 @@ export default function Show() {
         if (belongsHome) {
             router.visit(urls.home, { replace: true });
         }
-    }, []);
+    }, [belongsHome, urls.home]);
 
     // The browser went back to the chat as it was then.
     useEffect(

@@ -32,6 +32,7 @@ export function Guide({ guide, isInPage = false }: { guide: GuideState; isInPage
     const [isToggled, setIsToggled] = useState(false);
     const [isAsking, setIsAsking] = useState(false);
     const { steps, sync, hasSampleData, canRemoveSampleData } = guide;
+    const isSyncing = sync !== null;
     const completed = steps.filter(({ isDone }) => isDone).length;
 
     const open = (next: boolean) => {
@@ -50,14 +51,14 @@ export function Guide({ guide, isInPage = false }: { guide: GuideState; isInPage
     });
 
     useEffect(() => {
-        if (!sync) {
+        if (!isSyncing) {
             return;
         }
 
         const timer = setInterval(() => !document.hidden && router.reload({ only: ['guide'] }), SYNC_READ_EVERY);
 
         return () => clearInterval(timer);
-    }, [sync !== null]);
+    }, [isSyncing]);
 
     const removeSampleData = () =>
         new Promise<void>((resolve) => {

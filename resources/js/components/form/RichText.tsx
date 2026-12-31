@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from 'cn';
 import { useStrings } from '../../lib/strings';
 import { CaretPanel } from './CaretPanel';
@@ -23,7 +23,7 @@ export default function RichText({ id, field, value, error, imagesUrl, onChange,
     const keys = useRef<(event: KeyboardEvent) => boolean>(() => false);
     const label = (name: string) => t(`form.writing.slash_menu.items.${name}.label`);
 
-    const extensions = useMemo(() => {
+    const [extensions] = useState(() => {
         const blocks = BLOCKS.filter((block) => field.checklists || block.name !== 'taskList').map((block) => (block.name === IMAGE_BLOCK ? { ...block, run: () => picker.current?.click() } : block));
 
         return [
@@ -37,7 +37,7 @@ export default function RichText({ id, field, value, error, imagesUrl, onChange,
                 onKey: (event) => keys.current(event),
             }),
         ];
-    }, []);
+    });
 
     const editor = useEditor({
         extensions,

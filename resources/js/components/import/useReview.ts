@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { request } from '../../lib/http';
 import { catchUp, keepProp } from './catch-up';
 import type { Review, ReviewAsked, ValueChange } from './types';
@@ -99,6 +99,8 @@ export function useReview(url: string, review: Review) {
 
     const read = (changed?: Partial<ReviewAsked>, isQuiet = false) => send({ path: 'review', method: 'GET', isQuiet }, changed);
 
+    const check = useEffectEvent(() => void read({}, true).then(() => setChecks((count) => count + 1)));
+
     // The checks run in the queue. A small file is done at once, so the first questions come soon.
     useEffect(() => {
         if (!review.isRunning) {
@@ -107,7 +109,7 @@ export function useReview(url: string, review: Review) {
             return;
         }
 
-        const timer = setTimeout(() => void read({}, true).then(() => setChecks((count) => count + 1)), Math.min(FIRST_CHECK * 2 ** checks, CHECK_EVERY));
+        const timer = setTimeout(() => check(), Math.min(FIRST_CHECK * 2 ** checks, CHECK_EVERY));
 
         return () => clearTimeout(timer);
     }, [review.isRunning, checks]);

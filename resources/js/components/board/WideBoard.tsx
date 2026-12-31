@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatNumber } from '../../lib/number';
 import { openForm } from '../../lib/record-form';
@@ -284,13 +284,14 @@ function CardStack({ state, lane, column, drag, previewed, onGrab, onPreview, on
 // Asks for more once the reader comes close to it.
 function NearEnd({ label, onReach }: { label: string; onReach: () => void }) {
     const mark = useRef<HTMLParagraphElement>(null);
+    const reach = useEffectEvent(onReach);
 
     useEffect(() => {
         const observer = new IntersectionObserver(
             ([entry]) => {
                 if (entry?.isIntersecting) {
                     observer.disconnect();
-                    onReach();
+                    reach();
                 }
             },
             { root: mark.current?.closest('[data-drag-scroll]'), rootMargin: '400px' },

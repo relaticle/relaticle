@@ -1,7 +1,7 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { cn } from 'cn';
 import { MessageSquare, Plus, RefreshCw, SquarePen, Trash, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useFrame, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
 import { avoidsSearchFocus } from '../../lib/screen';
@@ -74,11 +74,12 @@ function List({ onLeave }: { onLeave: () => void }) {
         }
     };
 
+    const readSoon = useEffectEvent(() => setTimeout(() => void read(), chats === null ? 0 : TYPING_PAUSE));
+
     useEffect(() => {
-        const timer = setTimeout(() => void read(), chats === null ? 0 : TYPING_PAUSE);
+        const timer = readSoon();
 
         return () => clearTimeout(timer);
-        // Read again for each search. A chat that changes elsewhere asks for it below.
     }, [search]);
 
     useEffect(() => () => asked.current?.abort(), []);

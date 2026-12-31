@@ -1,5 +1,5 @@
 import { RotateCw, TriangleAlert } from 'lucide-react';
-import { Component, useEffect, type ReactNode } from 'react';
+import { Component, useEffect, useEffectEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useStrings } from '../lib/strings';
 import { showToast } from '../lib/toast';
@@ -57,7 +57,9 @@ function Failed() {
 function WindowFailed() {
     const t = useStrings();
 
-    useEffect(() => showToast({ status: 'danger', title: t('failed.heading'), body: t('failed.description'), action: { label: t('failed.reload'), run: reload } }), []);
+    const onFailed = useEffectEvent(() => showToast({ status: 'danger', title: t('failed.heading'), body: t('failed.description'), action: { label: t('failed.reload'), run: reload } }));
+
+    useEffect(() => onFailed(), []);
 
     return null;
 }

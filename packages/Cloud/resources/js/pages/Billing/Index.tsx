@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { cn } from 'cn';
 import { CircleAlert, Clock, CreditCard, ExternalLink, Info, LoaderCircle, Plus, Zap } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { ButtonLink } from '@/components/ButtonLink';
 import { Questions } from '@/components/Questions';
 import { WorkspacePage } from '@/components/settings/SettingsPage';
@@ -86,13 +86,16 @@ function useKeep() {
 
     const question = () => ending && ask({ title: ending.heading, body: ending.terms, submit: ending.keepLabel, keep: t('keep_dismiss'), run: () => send('delete', `${url}/billing/cancellation`) });
 
+    const onAsked = useEffectEvent(question);
+    const isAsked = ending?.isAsked;
+
     useEffect(() => {
-        if (ending?.isAsked) {
-            question();
+        if (isAsked) {
+            onAsked();
             // A reload asks nothing. Inertia writes the address of a new page first.
             whenAtRest(() => writeAddress({ action: null }));
         }
-    }, [ending?.isAsked]);
+    }, [isAsked]);
 
     return ending && { label: ending.keepLabel, ask: question };
 }

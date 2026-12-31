@@ -94,6 +94,7 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
     let isOpen = false;
 
     void createInertiaApp({
+        strictMode: true,
         title: (title) => `${title} - Relaticle`,
         defaults: {
             visitOptions: (_href, options) => ({

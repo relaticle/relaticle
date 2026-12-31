@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { cn } from 'cn';
 
 const STEP = 16;
@@ -42,13 +42,15 @@ export function ResizeHandle({ storageKey, label, className, edge = 'end', room,
         setSize({ width: clamp(window.resizableWidthStore.read(storageKey) ?? panel().offsetWidth, max), max });
     };
 
-    useLayoutEffect(measure, []);
+    const onSize = useEffectEvent(measure);
 
-    useEffect(() => {
-        window.addEventListener('resize', measure);
+    useLayoutEffect(() => {
+        const listen = () => onSize();
 
-        return () => window.removeEventListener('resize', measure);
-        // The handle reads the page each time, so one listener serves its whole life.
+        listen();
+        window.addEventListener('resize', listen);
+
+        return () => window.removeEventListener('resize', listen);
     }, []);
 
     const apply = (wanted: number, max = widest()) => {
