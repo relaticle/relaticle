@@ -240,8 +240,8 @@ importers:
         specifier: ^2.6.5
         version: 2.6.5(pusher-js@8.6.0)
       marked:
-        specifier: ^18.4.4
-        version: 18.4.4
+        specifier: ^18.4.5
+        version: 18.4.5
       motion:
         specifier: ^15.0.3
         version: 15.0.3
@@ -842,11 +842,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/virtual-core@3.22.2':
-    resolution: {integrity: sha512-z/4l0ofpCPSTQPOlKp7BEzCr0ojvKwjJ1RYadtgILUqhTM15hsRPJ5nCKCWRiphZzqT9tBJjBD+Ol81FgK+PCg==}
+  '@tanstack/virtual-core@3.22.3':
+    resolution: {integrity: sha512-Xi9ArHnCkaOvHJPKZ88Lh+l2qxRVx9ehFQzIR81qx9+apyUDT/4HnxMqf1Q0w5bgSzvqpTVppJ6A6ey2+sODgQ==}
 
-  '@tanstack/vue-virtual@3.14.4':
-    resolution: {integrity: sha512-uXU2S/MEGXRSFmfybCgeRRFNDV77LaPqEcsIRadm2UyQ93efdn1aL4g5fVTj/dbim64l7cV51IBwRycP2eTPjA==}
+  '@tanstack/vue-virtual@3.14.5':
+    resolution: {integrity: sha512-mZ/ToR0/s5LhpSl6gzugGHO+7JY0Fenx65U6Jf7h3wC4wuDMvTSTI7hS7X7ZKv6ih4U2cMGpBVq18gDzXeKgaQ==}
     peerDependencies:
       vue: ^2.7.0 || ^3.0.0
 
@@ -1142,8 +1142,8 @@ packages:
   dompurify@3.5.2:
     resolution: {integrity: sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==}
 
-  electron-to-chromium@1.5.515:
-    resolution: {integrity: sha512-WF3ablRiaduQgpJUG2CaaZE/mE9KoJJoe7vbcZ8SgxD1eo3iSEANlgo7UOl34qFxhsFjxq+/9AISR3ySEnrdqw==}
+  electron-to-chromium@1.5.516:
+    resolution: {integrity: sha512-qcVQGedSRCTGwKH73iaJeqt8zolKv69/exvw/V3bQrXvsMdlHtN39bQyXd9VbiqnItnpdrpB4Bod6+YSJHIRXg==}
 
   enhanced-resolve@5.27.3:
     resolution: {integrity: sha512-2NjfiEb9rnQdwYRribMsOKy+XV7pCs4tMw3Irqmdfw6re4dHxGdTkrbdXH54kdkOy2SOPN191ORPDpWN4K9zQQ==}
@@ -1410,14 +1410,14 @@ packages:
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
-  magic-string@1.5.3:
-    resolution: {integrity: sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==}
+  magic-string@1.5.4:
+    resolution: {integrity: sha512-h3hh94s2g376Fvz58EmyQopu6y+lwzlFt16iMSfhm8WY9NMCxbBszS/n6vrFU8HwZZOc+INayL+kqTi6wcOtPw==}
 
   markdown-table@3.1.0:
     resolution: {integrity: sha512-xpeSCdM+B+6P3ncfgaB7FoDbtJ30xAe6Z18TGT7AgXJsHqCElCICZovQqdRMm7kHgpTyYv36EupqewoFFSB8vw==}
 
-  marked@18.4.4:
-    resolution: {integrity: sha512-ckL5Z3LCJOwBqkBvc8CyXeLTQEuudO3UPs7aqAt//ffRQX8vsX/T5aIHmyl4ppMXUwQbZCRzGCQVtlYRgPbGkA==}
+  marked@18.4.5:
+    resolution: {integrity: sha512-iabnNqolmUQPpe52I8bWvcPRrqf7Ytl5pxF1Yq3X0A1/+qiCQG0Oj4Pj63WwLuryY0E/Uc6hr852m0VfmKfjlA==}
     engines: {node: '>= 20'}
     hasBin: true
 
@@ -2214,7 +2214,7 @@ snapshots:
 
   '@headlessui/vue@1.7.23(vue@3.5.48)':
     dependencies:
-      '@tanstack/vue-virtual': 3.14.4(vue@3.5.48)
+      '@tanstack/vue-virtual': 3.14.5(vue@3.5.48)
       vue: 3.5.48
 
   '@internationalized/date@3.12.4':
@@ -2776,7 +2776,7 @@ snapshots:
       enhanced-resolve: 5.27.3
       jiti: 2.7.0
       lightningcss: 1.33.0
-      magic-string: 1.5.3
+      magic-string: 1.5.4
       source-map-js: 1.3.0
       tailwindcss: 4.3.5
 
@@ -2843,11 +2843,11 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.6(jiti@2.7.0)(yaml@2.9.1)
 
-  '@tanstack/virtual-core@3.22.2': {}
+  '@tanstack/virtual-core@3.22.3': {}
 
-  '@tanstack/vue-virtual@3.14.4(vue@3.5.48)':
+  '@tanstack/vue-virtual@3.14.5(vue@3.5.48)':
     dependencies:
-      '@tanstack/virtual-core': 3.22.2
+      '@tanstack/virtual-core': 3.22.3
       vue: 3.5.48
 
   '@tiptap/core@3.35.3(@tiptap/pm@3.35.3)':
@@ -2939,7 +2939,7 @@ snapshots:
 
   '@unhead/bundler@3.5.5(@oxc-project/types@0.164.0)(lightningcss@1.33.0)(rolldown@1.6.0)(unhead@3.5.5(rolldown@1.6.0)(vite@8.4.6(jiti@2.7.0)(yaml@2.9.1)))(vite@8.4.6(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
-      magic-string: 1.5.3
+      magic-string: 1.5.4
       oxc-walker: 1.1.1(@oxc-project/types@0.164.0)(rolldown@1.6.0)
       unhead: 3.5.5(rolldown@1.6.0)(vite@8.4.6(jiti@2.7.0)(yaml@2.9.1))
       unplugin: 3.8.0(rolldown@1.6.0)(vite@8.4.6(jiti@2.7.0)(yaml@2.9.1))
@@ -3101,7 +3101,7 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001835
-      electron-to-chromium: 1.5.515
+      electron-to-chromium: 1.5.516
       node-releases: 2.0.71
       update-browserslist-db: 1.4.1(browserslist@4.30.0)
 
@@ -3155,7 +3155,7 @@ snapshots:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
-  electron-to-chromium@1.5.515: {}
+  electron-to-chromium@1.5.516: {}
 
   enhanced-resolve@5.27.3:
     dependencies:
@@ -3431,13 +3431,13 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  magic-string@1.5.3:
+  magic-string@1.5.4:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   markdown-table@3.1.0: {}
 
-  marked@18.4.4: {}
+  marked@18.4.5: {}
 
   mdast-util-find-and-replace@3.0.5:
     dependencies:
@@ -3925,7 +3925,7 @@ snapshots:
       '@floating-ui/vue': 1.1.11(vue@3.5.48)
       '@internationalized/date': 3.12.4
       '@internationalized/number': 3.6.10
-      '@tanstack/vue-virtual': 3.14.4(vue@3.5.48)
+      '@tanstack/vue-virtual': 3.14.5(vue@3.5.48)
       '@vueuse/core': 10.11.1(vue@3.5.48)
       '@vueuse/shared': 10.11.1(vue@3.5.48)
       aria-hidden: 1.2.6
