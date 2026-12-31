@@ -2,13 +2,13 @@ import { cn } from 'cn';
 import { Calendar, CalendarDays, ChevronLeft, ChevronRight, Clock, EllipsisVertical, Settings } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useFrame } from '../../lib/frame';
 import { useStrings } from '../../lib/strings';
-import { ButtonLink } from '../ButtonLink';
 import { DayCalendar } from '../DayCalendar';
 import { ConnectButtons } from '../emails/ConnectButtons';
+import { IconMenu } from '../IconMenu';
 import { MeetingDialog } from '../meetings/MeetingDialog';
 import { SheetBar } from '../SheetBar';
 import { ToneBadge, type Tone } from '../ToneBadge';
@@ -89,25 +89,27 @@ function DateButton({ shown: { day, prefix, date }, today, onPick }: { shown: Da
 
 function MoreMenu({ settingsUrl, onToday }: { settingsUrl: string; onToday: () => void }) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
-    const label = t('home.meetings.more_actions');
 
     return (
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Tool aria-label={label} title={label} className="[&_svg]:size-5!" />}>
-                <EllipsisVertical />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={label} heading={<SheetBar title={t('home.meetings.heading')} onClose={() => setIsOpen(false)} />}>
-                <DropdownMenuItem onClick={onToday}>
-                    <CalendarDays />
-                    {t('home.meetings.go_to_today')}
-                </DropdownMenuItem>
-                <DropdownMenuItem render={<a href={settingsUrl} />}>
-                    <Settings />
-                    {t('home.meetings.calendar_settings')}
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <IconMenu
+            label={t('home.meetings.more_actions')}
+            heading={t('home.meetings.heading')}
+            align="end"
+            trigger={
+                <Tool className="[&_svg]:size-5!">
+                    <EllipsisVertical />
+                </Tool>
+            }
+        >
+            <DropdownMenuItem onClick={onToday}>
+                <CalendarDays />
+                {t('home.meetings.go_to_today')}
+            </DropdownMenuItem>
+            <DropdownMenuItem render={<a href={settingsUrl} />}>
+                <Settings />
+                {t('home.meetings.calendar_settings')}
+            </DropdownMenuItem>
+        </IconMenu>
     );
 }
 

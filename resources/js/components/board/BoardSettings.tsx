@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowUp, Ban, ChevronDown, ChevronRight, Columns3, EllipsisVertical, Eye, EyeOff, GripVertical, Plus, RotateCcw, Rows3, SlidersHorizontal, Tag, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, Ban, ChevronDown, ChevronRight, Columns3, Eye, EyeOff, GripVertical, Plus, RotateCcw, Rows3, SlidersHorizontal, Tag, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
 import { useDragOrder } from '../../lib/drag-order';
@@ -10,9 +10,8 @@ import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast } from '../../lib/toast';
 import { Dot } from '../MoveTo';
-import { actionText, itemLook, Panel, PanelItem, PanelNote, PanelRule, PanelSearch, stepOverMenu, whenChanged } from '../Panel';
+import { actionText, itemLook, Panel, PanelItem, PanelNote, PanelRule, PanelSearch, RowOptions, whenChanged } from '../Panel';
 import { PathIcon } from '../PathIcon';
-import { SheetBar } from '../SheetBar';
 import { BackButton, panelFooter } from '../table/HiddenColumns';
 import { NO_VALUE, type CardAttribute } from './types';
 import type { BoardState } from './useBoard';
@@ -182,7 +181,7 @@ function VisibleAttributes({ state }: { state: BoardState }) {
             <div className="flex h-7 shrink-0 items-center justify-between pr-1 pl-2 text-xs font-medium text-muted-foreground">
                 {t('boards.view_settings.visible_attributes')}
                 {board.hasOwnAttributes && (
-                    <RowOptions label={t('boards.view_settings.card_actions')}>
+                    <RowOptions align="end" label={t('boards.view_settings.card_actions')}>
                         <DropdownMenuItem onClick={restore}>
                             <RotateCcw />
                             {t('boards.view_settings.reset_cards')}
@@ -198,7 +197,7 @@ function VisibleAttributes({ state }: { state: BoardState }) {
                         </button>
                         <PathIcon d={attribute.icon} className="size-menu-icon shrink-0 text-gray-400 dark:text-gray-500" />
                         <span className="ml-1 min-w-0 flex-1 truncate">{attribute.label}</span>
-                        <RowOptions label={t('boards.view_settings.attribute_actions', { attribute: attribute.label })}>
+                        <RowOptions align="end" label={t('boards.view_settings.attribute_actions', { attribute: attribute.label })}>
                             <AttributeActions attribute={attribute} index={index} keys={keys} onChange={setAttributes} />
                         </RowOptions>
                     </div>
@@ -228,21 +227,6 @@ function AttributeActions({ attribute, index, keys, onChange }: { attribute: Car
                 {t('boards.view_settings.remove_attribute')}
             </DropdownMenuItem>
         </>
-    );
-}
-
-function RowOptions({ label, children }: { label: string; children: ReactNode }) {
-    const [isOpen, setIsOpen] = useState(false);
-
-    return (
-        <DropdownMenu modal={false} open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger data-panel-item="" data-row-menu="" onKeyDown={stepOverMenu} aria-label={label} title={label} render={<Button variant="ghost" size="icon-xs" className="text-gray-400 group-hover/column:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/column:text-gray-200" />}>
-                <EllipsisVertical className="size-menu-icon" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={label} heading={<SheetBar title={label} onClose={() => setIsOpen(false)} />}>
-                {children}
-            </DropdownMenuContent>
-        </DropdownMenu>
     );
 }
 

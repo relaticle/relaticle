@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import { ArrowDown, ArrowUp, ChevronDown, Copy, EllipsisVertical, LayoutGrid, Pencil, Plus, SquareKanban, Table2, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useDragOrder } from '../../lib/drag-order';
@@ -11,8 +11,8 @@ import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { fieldErrors } from '../../lib/toast';
 import { Dialog, TextField } from '../Dialog';
+import { IconMenu } from '../IconMenu';
 import { actionText, Panel, PanelItem, PanelNote, PanelSearch, whenChanged } from '../Panel';
-import { SheetBar } from '../SheetBar';
 import { panelFooter } from './HiddenColumns';
 import type { Layout, ViewEntry } from './types';
 import type { RecordTable } from './useRecordTable';
@@ -152,51 +152,56 @@ type ActionsProps = { view: ViewEntry; canMoveUp: boolean; canMoveDown: boolean;
 
 function ViewActions({ view, canMoveUp, canMoveDown, onMove, onCopy, onStep }: ActionsProps) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
-    const label = t('views.actions', { name: view.label });
 
     return (
-        <DropdownMenu modal={false} open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger
-                role="menuitem"
-                data-view-actions=""
-                aria-label={label}
-                title={label}
-                render={<Button variant="ghost" size="icon-xs" className="text-gray-400 group-hover/view:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/view:text-gray-200 dark:focus-visible:text-gray-200" />}
-            >
-                <EllipsisVertical className="size-menu-icon" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent aria-label={label} side="inline-end" sideOffset={16} className="max-w-56" heading={<SheetBar title={view.label} onClose={() => setIsOpen(false)} />}>
-                <DropdownMenuItem disabled={!canMoveUp} onClick={() => onMove(-1)}>
-                    <ArrowUp />
-                    {t('views.move_up')}
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled={!canMoveDown} onClick={() => onMove(1)}>
-                    <ArrowDown />
-                    {t('views.move_down')}
-                </DropdownMenuItem>
-                {view.created !== null && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => onStep('rename')}>
-                            <Pencil />
-                            {t('views.rename')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={onCopy}>
-                            <Copy />
-                            {t('views.duplicate')}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => onStep('delete')}>
-                            <Trash2 />
-                            {t('views.delete')}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <div className="px-2 py-1.5 text-xs text-muted-foreground">{view.created}</div>
-                    </>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <IconMenu
+            label={t('views.actions', { name: view.label })}
+            heading={view.label}
+            modal={false}
+            side="inline-end"
+            sideOffset={16}
+            className="max-w-56"
+            trigger={
+                <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    role="menuitem"
+                    data-view-actions=""
+                    className="text-gray-400 group-hover/view:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/view:text-gray-200 dark:focus-visible:text-gray-200"
+                >
+                    <EllipsisVertical className="size-menu-icon" />
+                </Button>
+            }
+        >
+            <DropdownMenuItem disabled={!canMoveUp} onClick={() => onMove(-1)}>
+                <ArrowUp />
+                {t('views.move_up')}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={!canMoveDown} onClick={() => onMove(1)}>
+                <ArrowDown />
+                {t('views.move_down')}
+            </DropdownMenuItem>
+            {view.created !== null && (
+                <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => onStep('rename')}>
+                        <Pencil />
+                        {t('views.rename')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={onCopy}>
+                        <Copy />
+                        {t('views.duplicate')}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={() => onStep('delete')}>
+                        <Trash2 />
+                        {t('views.delete')}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <div className="px-2 py-1.5 text-xs text-muted-foreground">{view.created}</div>
+                </>
+            )}
+        </IconMenu>
     );
 }
 

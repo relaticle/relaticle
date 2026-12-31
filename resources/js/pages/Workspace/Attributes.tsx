@@ -7,6 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import type { AttributeFormData } from '../../components/attributes/types';
+import { IconMenu } from '../../components/IconMenu';
 import { PathIcon } from '../../components/PathIcon';
 import { Questions } from '../../components/Questions';
 import { Message } from '../../components/record/Message';
@@ -358,7 +359,6 @@ type MenuProps = { attribute: Attribute; base: string; onEdit: (id: string) => v
 
 function RowMenu({ attribute: { id, code, name, isActive, isSystem, isLocked }, base, onEdit, onMoveUp, onMoveDown }: MenuProps) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
     const activation = (method: 'post' | 'delete') => () => void send(method, `${base}/${id}/activation`).catch(tellProblem);
 
     const remove = async () => {
@@ -383,20 +383,24 @@ function RowMenu({ attribute: { id, code, name, isActive, isSystem, isLocked }, 
     ];
 
     return (
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label={`${t('ui.actions')} ${name}`} title={t('ui.actions')} className="text-muted-foreground max-lg:pointer-coarse:size-11 max-sm:size-11" />}>
-                <EllipsisVertical />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={t('ui.actions')} heading={<SheetBar title={name} onClose={() => setIsOpen(false)} />}>
-                {items
-                    .filter(({ can }) => can)
-                    .map(({ Icon, label, isDanger, className, run }) => (
-                        <DropdownMenuItem key={label} variant={isDanger ? 'destructive' : 'default'} className={className} onClick={run}>
-                            <Icon />
-                            {label}
-                        </DropdownMenuItem>
-                    ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <IconMenu
+            label={`${t('ui.actions')} ${name}`}
+            heading={name}
+            align="end"
+            trigger={
+                <Button variant="ghost" size="icon-lg" className="text-muted-foreground max-lg:pointer-coarse:size-11 max-sm:size-11">
+                    <EllipsisVertical />
+                </Button>
+            }
+        >
+            {items
+                .filter(({ can }) => can)
+                .map(({ Icon, label, isDanger, className, run }) => (
+                    <DropdownMenuItem key={label} variant={isDanger ? 'destructive' : 'default'} className={className} onClick={run}>
+                        <Icon />
+                        {label}
+                    </DropdownMenuItem>
+                ))}
+        </IconMenu>
     );
 }

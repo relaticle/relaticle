@@ -1,5 +1,4 @@
 import { Box, Mail } from 'lucide-react';
-import type { Mailbox } from '../../lib/composer';
 import { useStrings } from '../../lib/strings';
 import { ButtonLink } from '../ButtonLink';
 

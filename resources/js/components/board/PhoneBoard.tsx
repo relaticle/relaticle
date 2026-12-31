@@ -2,13 +2,13 @@ import { cn } from 'cn';
 import { Check, ChevronDown, Ellipsis, EllipsisVertical, Plus, SquarePen, Trash } from 'lucide-react';
 import { useEffect, useEffectEvent, useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuGroup, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuGroup, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { formatNumber } from '../../lib/number';
 import { openForm, type FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
+import { IconMenu } from '../IconMenu';
 import { Face } from '../meetings/Faces';
 import { Dot } from '../MoveTo';
-import { SheetBar } from '../SheetBar';
 import { RowLink } from '../table/RowLink';
 import { useDeleteCard } from './CardMenu';
 import { ColumnMenu } from './ColumnMenu';
@@ -274,42 +274,43 @@ function CardRow({ row: { card, column }, entity, listUrl, isCompact, namesColum
 
 function RowSheet({ card, column, entity, listUrl, columns, onMove }: { card: Card; column: BoardColumn } & Pick<RowProps, 'entity' | 'listUrl' | 'columns' | 'onMove'>) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
     const deleteCard = useDeleteCard(listUrl);
-    const label = t('boards.phone.row_actions', { name: card.title });
 
     return (
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" aria-label={label} className={moreLook} />}>
-                <EllipsisVertical className="size-5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent aria-label={label} heading={<SheetBar title={card.title} onClose={() => setIsOpen(false)} />}>
-                {card.canUpdate && (
-                    <>
-                        <DropdownMenuGroup>
-                            <DropdownMenuLabel className="px-3 text-sm font-normal">{t('move_to.label')}</DropdownMenuLabel>
-                            {columns.map((place) => (
-                                <DropdownMenuItem key={place.id} disabled={place.id === column.id} className="data-disabled:opacity-100" onClick={() => onMove(place)}>
-                                    <Dot color={place.color} isHollow={place.isNoValue} className="mr-1" />
-                                    <span className="min-w-0 truncate">{place.name}</span>
-                                    {place.id === column.id && <Check className="ml-auto text-primary-600! dark:text-primary-400!" />}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuGroup>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => openForm({ entity, record: card.id })}>
-                            <SquarePen />
-                            {t('card.edit')}
-                        </DropdownMenuItem>
-                    </>
-                )}
-                {card.canDelete && (
-                    <DropdownMenuItem variant="destructive" onClick={() => deleteCard(card)}>
-                        <Trash />
-                        {t('ui.delete')}
+        <IconMenu
+            label={t('boards.phone.row_actions', { name: card.title })}
+            heading={card.title}
+            trigger={
+                <Button variant="ghost" className={moreLook}>
+                    <EllipsisVertical className="size-5" />
+                </Button>
+            }
+        >
+            {card.canUpdate && (
+                <>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel className="px-3 text-sm font-normal">{t('move_to.label')}</DropdownMenuLabel>
+                        {columns.map((place) => (
+                            <DropdownMenuItem key={place.id} disabled={place.id === column.id} className="data-disabled:opacity-100" onClick={() => onMove(place)}>
+                                <Dot color={place.color} isHollow={place.isNoValue} className="mr-1" />
+                                <span className="min-w-0 truncate">{place.name}</span>
+                                {place.id === column.id && <Check className="ml-auto text-primary-600! dark:text-primary-400!" />}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => openForm({ entity, record: card.id })}>
+                        <SquarePen />
+                        {t('card.edit')}
                     </DropdownMenuItem>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
+                </>
+            )}
+            {card.canDelete && (
+                <DropdownMenuItem variant="destructive" onClick={() => deleteCard(card)}>
+                    <Trash />
+                    {t('ui.delete')}
+                </DropdownMenuItem>
+            )}
+        </IconMenu>
     );
 }

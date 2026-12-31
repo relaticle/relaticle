@@ -1,10 +1,11 @@
 import type { BaseUIEvent } from '@base-ui/react/types';
-import { Check, Search } from 'lucide-react';
+import { Check, EllipsisVertical, Search } from 'lucide-react';
 import { useEffect, useRef, type AriaRole, type ComponentProps, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
 import { avoidsSearchFocus, isDrawn } from '../lib/screen';
+import { IconMenu } from './IconMenu';
 import { SheetBar, SheetInMenu } from './SheetBar';
 
 const FIELD = 'input:not([type=hidden]), select';
@@ -93,8 +94,30 @@ const moveWithArrows = (event: KeyboardEvent<HTMLElement>) => {
     stops[(next + stops.length) % stops.length]?.focus();
 };
 
+// The menu at the end of a row.
+export function RowOptions(props: Omit<ComponentProps<typeof IconMenu>, 'trigger' | 'modal'>) {
+    return (
+        <IconMenu
+            {...props}
+            modal={false}
+            trigger={
+                <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    data-panel-item=""
+                    data-row-menu=""
+                    className="text-gray-400 group-hover/column:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/column:text-gray-200 dark:focus-visible:text-gray-200"
+                    onKeyDown={stepOverMenu}
+                >
+                    <EllipsisVertical className="size-menu-icon" />
+                </Button>
+            }
+        />
+    );
+}
+
 // A menu button opens its menu on an arrow key. Inside a panel the arrows step through the rows.
-export const stepOverMenu = (event: BaseUIEvent<KeyboardEvent<HTMLElement>>) => {
+const stepOverMenu = (event: BaseUIEvent<KeyboardEvent<HTMLElement>>) => {
     if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
         event.preventBaseUIHandler();
     }

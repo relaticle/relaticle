@@ -1,7 +1,7 @@
 import { Calendar, EllipsisVertical, Eye, Funnel, Link, ShieldCheck, Unlink } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ask } from '../../lib/ask';
 import { request } from '../../lib/http';
@@ -9,7 +9,7 @@ import { optionsUrl, tellRelatedChanged } from '../../lib/related';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, type Toast } from '../../lib/toast';
-import { SheetBar } from '../SheetBar';
+import { IconMenu } from '../IconMenu';
 import { headLook, LoadingList, LoadingRows, PAGE_SIZES, SortableHead, TabBar, useListing } from '../record/listing';
 import { LoadFailed, Message } from '../record/Message';
 import type { RecordPage, RecordTab } from '../record/types';
@@ -101,55 +101,59 @@ export function Meetings({ record, tab, can }: Props) {
 
 function WhenFilter({ when, onChange }: { when: string; onChange: (when: string) => void }) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
 
     return (
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" tabIndex={0} aria-label={t('ui.filter')} title={t('ui.filter')} className="relative text-muted-foreground max-sm:size-11" />}>
-                <Funnel />
-                {when && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={t('ui.filter')} heading={<SheetBar title={t('ui.filter')} onClose={() => setIsOpen(false)} />}>
-                <DropdownMenuRadioGroup value={when} onValueChange={onChange}>
-                    <DropdownMenuRadioItem closeOnClick value="">{t('ui.all')}</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem closeOnClick value="upcoming">{t('meetings.filters.upcoming.label')}</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem closeOnClick value="past">{t('meetings.filters.past.label')}</DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <IconMenu
+            label={t('ui.filter')}
+            align="end"
+            trigger={
+                <Button variant="ghost" size="icon-lg" tabIndex={0} className="relative text-muted-foreground max-sm:size-11">
+                    <Funnel />
+                    {when && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />}
+                </Button>
+            }
+        >
+            <DropdownMenuRadioGroup value={when} onValueChange={onChange}>
+                <DropdownMenuRadioItem closeOnClick value="">{t('ui.all')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem closeOnClick value="upcoming">{t('meetings.filters.upcoming.label')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem closeOnClick value="past">{t('meetings.filters.past.label')}</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+        </IconMenu>
     );
 }
 
 function RowMenu({ onView, onLink, onUnlink }: { onView: () => void; onLink?: () => void; onUnlink?: () => void }) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
 
     return (
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" tabIndex={0} aria-label={t('ui.actions')} title={t('ui.actions')} className="text-muted-foreground max-sm:size-11" />}>
-                <EllipsisVertical />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={t('ui.actions')} heading={<SheetBar title={t('ui.actions')} onClose={() => setIsOpen(false)} />}>
-                <DropdownMenuGroup>
-                    <DropdownMenuItem onClick={onView}>
-                        <Eye />
-                        {t('ui.view')}
+        <IconMenu
+            label={t('ui.actions')}
+            align="end"
+            trigger={
+                <Button variant="ghost" size="icon-lg" tabIndex={0} className="text-muted-foreground max-sm:size-11">
+                    <EllipsisVertical />
+                </Button>
+            }
+        >
+            <DropdownMenuGroup>
+                <DropdownMenuItem onClick={onView}>
+                    <Eye />
+                    {t('ui.view')}
+                </DropdownMenuItem>
+                {onLink && (
+                    <DropdownMenuItem onClick={onLink}>
+                        <Link />
+                        {t('meetings.actions.link_to_record.label')}
                     </DropdownMenuItem>
-                    {onLink && (
-                        <DropdownMenuItem onClick={onLink}>
-                            <Link />
-                            {t('meetings.actions.link_to_record.label')}
-                        </DropdownMenuItem>
-                    )}
-                    {onUnlink && (
-                        <DropdownMenuItem variant="destructive" onClick={onUnlink}>
-                            <Unlink />
-                            {t('meetings.actions.unlink_from_record.label')}
-                        </DropdownMenuItem>
-                    )}
-                </DropdownMenuGroup>
-            </DropdownMenuContent>
-        </DropdownMenu>
+                )}
+                {onUnlink && (
+                    <DropdownMenuItem variant="destructive" onClick={onUnlink}>
+                        <Unlink />
+                        {t('meetings.actions.unlink_from_record.label')}
+                    </DropdownMenuItem>
+                )}
+            </DropdownMenuGroup>
+        </IconMenu>
     );
 }
 
