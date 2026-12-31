@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domain\Account\Queries\BrowserSessionsQuery;
 use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SuperviseImpersonation;
-use App\Livewire\App\Profile\LogoutOtherBrowserSessions;
 use App\Livewire\App\Profile\ScheduledDeletionInterstitial;
 use App\Models\ActivityLog\Activity;
 use App\Models\ActivityLog\Scopes\WorkspaceScope;
@@ -189,7 +189,7 @@ it('keeps the support session out of the customers browser sessions', function (
         ->assertSuccessful();
 
     expect(DB::table('sessions')->pluck('user_id')->all())->toBe([null])
-        ->and(Livewire::test(LogoutOtherBrowserSessions::class)->instance()->browserSessions())->toBeEmpty();
+        ->and(resolve(BrowserSessionsQuery::class)->of($this->customer, session()->getId()))->toBeEmpty();
 });
 
 it('lists the session again for the account the administrator returns to', function (): void {
