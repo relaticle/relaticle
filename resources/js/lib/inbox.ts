@@ -123,7 +123,10 @@ export function useInbox() {
         requests,
         count: (panel?.unread ?? 0) + (panel?.pending ?? 0),
         isOpen,
-        open: () => setIsOpen(true),
+        open: () => {
+            setIsOpen(true);
+            void read();
+        },
         close,
         markAllRead: () => change('', 'PUT'),
         mark: (id: string, isRead: boolean) => change(`/${id}`, 'PUT', { read: isRead }),
