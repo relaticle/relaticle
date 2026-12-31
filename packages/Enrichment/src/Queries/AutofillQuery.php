@@ -71,7 +71,9 @@ final readonly class AutofillQuery
         $open = [];
         foreach (array_chunk($recordIds, self::CHUNK) as $chunk) {
             $records = $model::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $attribute->tenant_id)
-                ->whereKey($chunk)->with('customAttributeValues.customAttribute')->get();
+                ->whereKey($chunk)
+                ->with(['customAttributeValues' => static fn (Relation $values): Relation => $values->where('custom_attribute_id', $attribute->getKey()), 'customAttributeValues.customAttribute'])
+                ->get();
             $rows = $this->rowsByRecord($attribute, array_values(array_map(strval(...), $records->modelKeys())));
             foreach ($records as $record) {
                 $row = $rows->get($record->getKey());

@@ -46,10 +46,9 @@ final readonly class RecordTableAutofillController
         $this->authorize($user, $workspace);
         $attribute = $this->attribute($records, $request, $workspace);
 
-        return response()->json([
-            'refusal' => AttributesAutofill::runnable($workspace, $attribute) ? null : $this->runs->webUnavailable(),
-            ...$this->runs->recordsCost($user, $workspace, $attribute, $this->recordIds($request, $attribute)),
-        ]);
+        return response()->json(AttributesAutofill::runnable($workspace, $attribute)
+            ? ['refusal' => null, ...$this->runs->recordsCost($user, $workspace, $attribute, $this->recordIds($request, $attribute))]
+            : ['refusal' => $this->runs->webUnavailable()]);
     }
 
     public function store(#[RouteParameter('records')] RecordPage $records, Request $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace): JsonResponse
