@@ -5,8 +5,12 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
+use App\Filament\Pages\AccessTokens;
 use App\Filament\Pages\AllSettings;
 use App\Filament\Pages\Appearance;
+use App\Filament\Pages\EditProfile;
+use App\Filament\Pages\NotificationPreferences;
+use App\Filament\Pages\Security;
 use App\Models\User;
 use App\Web\Account\Controllers\AppearanceController;
 use App\Web\Account\ViewModels\AppearanceViewModel;
@@ -16,8 +20,10 @@ use App\Web\Settings\Presenters\SettingsMenu;
 use App\Web\Settings\ViewModels\AllSettingsViewModel;
 use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
+use Relaticle\Chat\Filament\Pages\AssistantSettings;
 
 mutates(AllSettingsController::class, AllSettingsViewModel::class, AppearanceController::class, AppearanceViewModel::class, MenuLink::class, SettingsMenu::class);
 
@@ -81,7 +87,7 @@ it('offers each theme and accent in the language of the member', function (): vo
 it('visits the settings that are in React without a new document', function (): void {
     $this->get("{$this->home}/settings/all")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where(
         'frame.reactPages',
-        fn (Collection $patterns): bool => collect(['/settings/all', '/settings/appearance'])->every(fn (string $path): bool => $patterns->contains(fn (string $pattern): bool => preg_match("~{$pattern}~", $this->home.$path) === 1)),
+        fn (Collection $patterns): bool => collect(['/settings/all', '/settings/appearance', '/settings/profile', '/settings/security', '/settings/notifications', '/settings/assistant', '/settings/access-tokens'])->every(fn (string $path): bool => $patterns->contains(fn (string $pattern): bool => preg_match("~{$pattern}~", $this->home.$path) === 1)),
     ));
 });
 
@@ -92,6 +98,11 @@ it('keeps the old settings for a workspace that is not on React', function (stri
 })->with([
     ['/settings/all', AllSettings::class],
     ['/settings/appearance', Appearance::class],
+    ['/settings/profile', EditProfile::class],
+    ['/settings/security', Security::class],
+    ['/settings/notifications', NotificationPreferences::class],
+    ['/settings/assistant', AssistantSettings::class],
+    ['/settings/access-tokens', AccessTokens::class],
 ]);
 
 it('keeps the settings of a workspace from a stranger and a guest', function (string $path): void {
@@ -99,4 +110,18 @@ it('keeps the settings of a workspace from a stranger and a guest', function (st
 
     auth()->logout();
     $this->get($this->home.$path)->assertRedirect(Filament::getLoginUrl());
-})->with(['/settings/all', '/settings/appearance']);
+})->with(['/settings/all', '/settings/appearance', '/settings/profile', '/settings/security', '/settings/notifications', '/settings/assistant', '/settings/access-tokens']);
+
+it('takes no change of an account from a guest, a stranger or an open page of the old app', function (): void {
+    $save = fn (): TestResponse => $this->putJson("{$this->home}/frame/account/notifications", ['type' => 'task_assigned', 'channel' => 'email', 'isOn' => true]);
+
+    config()->set('relaticle.features.react_pages', []);
+    $save()->assertNotFound();
+
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    $this->actingAs(User::factory()->withWorkspace()->create());
+    $save()->assertNotFound();
+
+    auth()->logout();
+    $save()->assertUnauthorized();
+});

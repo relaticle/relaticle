@@ -296,6 +296,19 @@ return Application::configure(basePath: dirname(__DIR__))
             return to_route('filament.app.auth.email-verification.prompt');
         });
 
+        // The React app shows the wait as a message, beside the values the member typed.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($rendersJson): JsonResponse|RedirectResponse|null {
+            if (! $request->routeIs('filament.app.frame.*')) {
+                return null;
+            }
+
+            $wait = __('notifications.throttled.body', ['seconds' => $e->getHeaders()['Retry-After'] ?? 60]);
+
+            return $rendersJson($request)
+                ? response()->json(['message' => $wait, 'errors' => ['throttled' => [$wait]]], 429, $e->getHeaders())
+                : back(303)->withErrors(['throttled' => $wait]);
+        });
+
         // Sign-in and provider steps are retried, so a throttled one goes back with the wait instead of a bare 429 page.
         $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($rendersJson): ?RedirectResponse {
             if ($rendersJson($request)) {

@@ -18,7 +18,7 @@ export default function Appearance() {
 
     return (
         <AccountPage title={t('title')}>
-            <Section heading={t('theme.heading')} description={t('theme.description')}>
+            <Section isRoomy heading={t('theme.heading')} description={t('theme.description')}>
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
                     {themes.map((mode) => {
                         const Icon = THEMES[mode];
@@ -44,7 +44,7 @@ export default function Appearance() {
                     })}
                 </div>
             </Section>
-            <Section heading={t('accent.heading')} description={t('accent.description')}>
+            <Section isRoomy heading={t('accent.heading')} description={t('accent.description')}>
                 <div className="flex flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-5 max-sm:justify-items-center max-sm:gap-y-4">
                     {accents.map(({ name, label, color }) => (
                         <button

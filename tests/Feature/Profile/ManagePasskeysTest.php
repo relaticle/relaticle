@@ -32,16 +32,6 @@ beforeEach(function (): void {
     session()->forget('auth.password_confirmed_at');
 });
 
-function createPasskey(User $user, string $name = 'Key'): Passkey
-{
-    return Passkey::create([
-        'user_id' => $user->id,
-        'name' => $name,
-        'credential_id' => 'cred-'.uniqid(),
-        'credential' => [],
-    ]);
-}
-
 it('shows empty state when user has no passkeys', function (): void {
     livewire(ManagePasskeys::class)
         ->assertSee('No passkeys yet. Add one to sign in without a password.');

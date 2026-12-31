@@ -1,10 +1,10 @@
 import { Head, usePage } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useFrame } from '../../lib/frame';
-import { translator } from '../../lib/strings';
+import { OwnStrings, translator, type Strings } from '../../lib/strings';
 import { AppLayout } from '../AppLayout';
 import { FrameLink } from '../frame/FrameLink';
 import { SidebarRow } from '../frame/SidebarRow';
@@ -82,7 +82,17 @@ const showOpenTab = (strip: HTMLElement | null) => {
     });
 };
 
-const Sections = ({ children }: { children: ReactNode }) => <div className="flex min-w-0 flex-col gap-6 max-sm:gap-9">{children}</div>;
+// The dialogs and pickers inside also need the words of the frame, such as Cancel.
+function Sections({ children }: { children: ReactNode }) {
+    const { ui } = useFrame().strings;
+    const { strings } = usePage<{ strings: Strings }>().props;
+
+    return (
+        <OwnStrings value={useMemo(() => ({ ...strings, ...(ui && { ui }) }), [strings, ui])}>
+            <div className="flex min-w-0 flex-col gap-6 max-sm:gap-9">{children}</div>
+        </OwnStrings>
+    );
+}
 
 // On a phone every settings page leads back to the list of them all.
 function SettingsHeading({ children }: { children: string }) {

@@ -4,6 +4,9 @@ export class Refused extends Error {
     }
 }
 
+// Inertia has told the member already.
+export class Told extends Error {}
+
 type Options = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: object; signal?: AbortSignal };
 
 export const csrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
@@ -21,7 +24,7 @@ export async function request<Answer>(url: string, { method = 'GET', body, signa
         window.location.reload();
     }
 
-    if (response.status === 422) {
+    if (response.status === 422 || response.status === 429) {
         const { errors = {} } = (await response.json()) as { errors?: Record<string, string[]> };
 
         throw new Refused(Object.fromEntries(Object.entries(errors).map(([field, messages]) => [field, messages[0] ?? ''])));

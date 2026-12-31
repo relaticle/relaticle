@@ -13,7 +13,6 @@ use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Features\ReactPages;
 use App\Features\SupportMenu;
-use App\Filament\Clusters\Settings;
 use App\Filament\Pages\AccessTokens;
 use App\Filament\Pages\AllSettings;
 use App\Filament\Pages\Auth\EmailVerificationPrompt;
@@ -22,6 +21,7 @@ use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Pages\CreateWorkspace;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\EditProfile;
 use App\Filament\Pages\EditWorkspace;
 use App\Filament\Pages\Workspace\ActivityLog;
 use App\Filament\Pages\Workspace\CustomAttributes;
@@ -829,7 +829,7 @@ final class AppPanelProvider extends PanelProvider
                 ->icon('lucide-settings')
                 ->extraAttributes(['class' => 'max-sm:hidden!'])
                 ->visible(fn (): bool => $this->shouldRegisterMenuItem())
-                ->url(fn (): string => url(Settings::getUrl())),
+                ->url(fn (): string => EditProfile::getUrl()),
             Action::make('phone_settings')
                 ->label(fn (): string => __('filament/panel.user_menu.settings'))
                 ->icon('lucide-settings')

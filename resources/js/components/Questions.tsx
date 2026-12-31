@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { QUESTION_ASKED, type Question } from '../lib/ask';
 import { useStrings } from '../lib/strings';
-import { tellFailure } from '../lib/toast';
+import { tellProblem } from '../lib/toast';
 import { useWindowEvent } from '../lib/window-event';
 import { Dialog } from './Dialog';
 
@@ -24,8 +24,8 @@ export function QuestionDialog({ question, onClose }: { question: Question; onCl
 
         try {
             await question.run();
-        } catch {
-            tellFailure();
+        } catch (failure) {
+            tellProblem(failure);
         }
 
         setBusy(false);

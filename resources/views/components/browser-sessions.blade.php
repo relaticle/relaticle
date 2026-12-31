@@ -12,7 +12,7 @@
             @foreach ($sessions as $session)
                 <div class="flex items-center">
                     <div>
-                        @if ($session->agent->isDesktop())
+                        @if ($session->isDesktop)
                             <x-filament::icon icon="lucide-monitor" class="w-8 h-8 "/>
                         @else
                             <x-filament::icon icon="lucide-smartphone" class="w-8 h-8 "/>
@@ -21,19 +21,19 @@
 
                     <div class="ms-3">
                         <div class="text-sm">
-                            {{ $session->agent->platform() ?: __('profile.sections.browser_sessions.labels.unknown_device') }}
-                            - {{ $session->agent->browser() ?: __('profile.sections.browser_sessions.labels.unknown_device') }}
+                            {{ $session->platform ?? __('profile.sections.browser_sessions.labels.unknown_device') }}
+                            - {{ $session->browser ?? __('profile.sections.browser_sessions.labels.unknown_device') }}
                         </div>
 
                         <div>
                             <div class="text-xs text-gray-500">
-                                {{ $session->ip_address }},
+                                {{ $session->ipAddress }},
 
-                                @if ($session->is_current_device)
+                                @if ($session->isCurrent)
                                     <span
                                         class="font-semibold">{{ __('profile.sections.browser_sessions.labels.current_device') }}</span>
                                 @else
-                                    {{ __('profile.sections.browser_sessions.labels.last_active') }} {{ $session->last_active }}
+                                    {{ __('profile.sections.browser_sessions.labels.last_active') }} {{ $session->lastActiveAt->diffForHumans() }}
                                 @endif
                             </div>
                         </div>
