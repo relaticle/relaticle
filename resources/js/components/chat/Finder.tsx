@@ -25,12 +25,13 @@ type Props = {
 export function Finder({ name, isOpen, title, label, placeholder, results, input, query, onQuery, note, items, active, onActive, onClose }: Props) {
     const chat = useChat();
     const optionId = (index: number) => `${name}-option-${index}`;
+    const activeId = optionId(active);
 
     useEffect(() => {
         if (isOpen) {
-            document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' });
+            document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
         }
-    }, [isOpen, active]);
+    }, [isOpen, activeId]);
 
     return (
         <DialogPrimitive.Root open={isOpen} onOpenChange={(next) => !next && onClose()}>

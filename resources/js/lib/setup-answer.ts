@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Refused, request } from './http';
-import { tellFailure } from './toast';
+import { request } from './http';
+import { fieldErrors } from './toast';
 
 const STEP = ['step', 'question'];
 
@@ -9,7 +9,7 @@ const STEP = ['step', 'question'];
 export const pollStep = () => router.reload({ only: STEP, onNetworkError: () => false, onHttpException: () => false });
 
 // Sends the answer of one step. The server says where the setup goes on: at another address, or on this page.
-export function useSetupAnswer() {
+export function useSetupAnswer(fields: string[] = []) {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isBusy, setIsBusy] = useState(false);
 
@@ -31,11 +31,7 @@ export function useSetupAnswer() {
 
             return true;
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
-            } else {
-                tellFailure();
-            }
+            setErrors(fieldErrors(failure, fields));
 
             setIsBusy(false);
 

@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { Check, ChevronDown, Ellipsis, EllipsisVertical, Plus, SquarePen, Trash } from 'lucide-react';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuGroup, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatNumber } from '../../lib/number';
@@ -81,10 +81,10 @@ export function PhoneBoard({ state, folds }: Props) {
     const opened = board.columns.find(({ id }) => id === menu?.id);
     const load = (columns: string[]) => columns.forEach(state.unfold);
 
+    const loadOpened = useEffectEvent(() => load(parts.filter(({ key, startsFolded, column }) => column && folds.isOpen(key, startsFolded)).flatMap(({ unloaded }) => unloaded)));
+
     // A stage this phone keeps open can arrive without its cards.
-    useEffect(() => {
-        load(parts.filter(({ key, startsFolded, column }) => column && folds.isOpen(key, startsFolded)).flatMap(({ unloaded }) => unloaded));
-    }, []);
+    useEffect(() => loadOpened(), []);
 
     const move = ({ card, spot }: Row, column: BoardColumn) => {
         folds.set([column.id], true);

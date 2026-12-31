@@ -7,6 +7,7 @@ use App\Domain\Inbox\Actions\MarkAllNotificationsRead;
 use App\Domain\Inbox\Actions\MarkNotificationRead;
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
+use App\Exceptions\ReactPageException;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
 use App\Filament\Pages\Dashboard;
@@ -21,6 +22,7 @@ use App\Models\WorkspaceInvitation;
 use App\Web\Chats\Presenters\SidebarChats;
 use App\Web\Favorites\Controllers\FavoriteController;
 use App\Web\Favorites\Controllers\FavoriteFolderController;
+use App\Web\Frame\Controllers\PageErrorController;
 use App\Web\Frame\Presenters\PageFrame;
 use App\Web\Frame\Presenters\SidebarFavorites;
 use App\Web\Frame\Presenters\WaitingNotices;
@@ -40,13 +42,14 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification as FilamentNotification;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 
-mutates(GuideController::class, InvitationCard::class, PendingInvitationController::class, SampleDataController::class, SidebarGuide::class, WaitingNotices::class, WorkspaceDeletionController::class, WorkspaceInvitationController::class, DecideInboxRequest::class, MarkAllNotificationsRead::class, MarkNotificationRead::class, FavoriteController::class, FavoriteFolderController::class, InboxController::class, InboxNotificationController::class, InboxRequestController::class, SearchController::class, InboxPanel::class, PageFrame::class, SidebarChats::class, SidebarFavorites::class);
+mutates(GuideController::class, InvitationCard::class, PendingInvitationController::class, SampleDataController::class, SidebarGuide::class, WaitingNotices::class, WorkspaceDeletionController::class, WorkspaceInvitationController::class, DecideInboxRequest::class, MarkAllNotificationsRead::class, MarkNotificationRead::class, FavoriteController::class, FavoriteFolderController::class, InboxController::class, InboxNotificationController::class, InboxRequestController::class, PageErrorController::class, SearchController::class, InboxPanel::class, PageFrame::class, SidebarChats::class, SidebarFavorites::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -409,6 +412,26 @@ it('asks the browser for its time zone only while the member has none', function
 
     $this->user->forceFill(['timezone' => 'Asia/Yerevan'])->save();
     expect($asked())->toBeNull();
+});
+
+it('reports an error from the script of a page, also before sign-in, and stops a page that repeats it', function (): void {
+    Exceptions::fake();
+    auth()->logout();
+    $error = ['message' => 'TypeError: x is undefined', 'page' => 'Records/Show', 'stack' => 'TypeError: x is undefined at open (Show.js:1:2)'];
+    $tell = fn (array $changes = []): TestResponse => $this->postJson(route('filament.app.page-errors.store'), [...$error, ...$changes]);
+
+    $tell()->assertNoContent();
+    $tell(['stack' => str_repeat('a', 5001)])->assertJsonValidationErrors('stack');
+    $tell(['message' => ''])->assertJsonValidationErrors('message');
+
+    Exceptions::assertReportedCount(1);
+    Exceptions::assertReported(fn (ReactPageException $reported): bool => $reported->getMessage() === $error['message'] && $reported->context() === ['page' => $error['page'], 'stack' => $error['stack']]);
+
+    foreach (range(1, 17) as $ignored) {
+        $tell()->assertNoContent();
+    }
+
+    $tell()->assertTooManyRequests();
 });
 
 it('hides the frame routes from a workspace that is not on the list and from a stranger', function (): void {

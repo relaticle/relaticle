@@ -13,13 +13,15 @@ use Relaticle\EmailIntegration\Models\EmailShare;
 final readonly class EmailSharingService
 {
     /**
-     * The teammates an email is shared with, one row for each level.
+     * The current members an email is shared with, one row for each level.
      *
      * @return list<array{tier: string, shared_with: list<string>}>
      */
     public function rows(Email $email): array
     {
-        return array_values($email->shares()->get()
+        return array_values($email->shares()
+            ->whereIn('shared_with', User::query()->inWorkspace($email->workspace_id)->select('id'))
+            ->get()
             ->groupBy('tier')
             ->map(static fn (Collection $shares, string $tier): array => ['tier' => $tier, 'shared_with' => array_values($shares->pluck('shared_with')->all())])
             ->all());

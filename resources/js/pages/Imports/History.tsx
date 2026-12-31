@@ -97,7 +97,7 @@ function useHistory() {
     const { start, stop } = usePoll(POLL_EVERY, { only: ['imports'], onNetworkError: () => false, onHttpException: () => false });
 
     // An answer to the address of before would put its rows under the filters of now.
-    useEffect(() => (history.busy ? stop() : start()), [history.busy]);
+    useEffect(() => (history.busy ? stop() : start()), [history.busy, start, stop]);
 
     return history;
 }

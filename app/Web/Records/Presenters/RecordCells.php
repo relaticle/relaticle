@@ -38,6 +38,7 @@ use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupMultiValueResolver;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupSingleValueResolver;
+use WeakMap;
 
 final readonly class RecordCells
 {
@@ -49,12 +50,16 @@ final readonly class RecordCells
 
     private const string LINE_SEPARATOR = ' · ';
 
+    /**
+     * @param  WeakMap<Model, list<array<string, mixed>>>  $drawn  the chip of each linked record, which many rows can share
+     */
     public function __construct(
         private RecordChips $chips,
         private CountryPhoneService $phones,
         private LookupSingleValueResolver $choice,
         private LookupMultiValueResolver $choices,
         private CanonicalRecordUrl $urls,
+        private WeakMap $drawn,
     ) {}
 
     /**
@@ -260,7 +265,9 @@ final readonly class RecordCells
         $entity = Entities::getEntity($type->value);
         $records = array_values(array_filter($related instanceof Collection ? $related->all() : [$related], static fn (mixed $record): bool => $record instanceof Model));
 
-        return $entity instanceof EntityConfigurationData ? $this->withIconPaths($this->chips->chips($entity, $records, array_map(static fn (Model $record): string => (string) $record->getKey(), $records))) : [];
+        return $entity instanceof EntityConfigurationData
+            ? array_merge(...array_map(fn (Model $record): array => $this->drawn[$record] ??= $this->withIconPaths($this->chips->chips($entity, [$record], [])), $records))
+            : [];
     }
 
     /**

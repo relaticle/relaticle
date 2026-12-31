@@ -5,11 +5,11 @@ import { IconDisc } from '../../components/auth/IconDisc';
 import { TextLink } from '../../components/auth/TextLink';
 import { FormField } from '../../components/standalone/FormField';
 import { WideButton } from '../../components/standalone/WideButton';
-import { Refused, request } from '../../lib/http';
+import { request } from '../../lib/http';
 import { useRefusedField } from '../../lib/refused-field';
 import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { fieldErrors, showToast, type Toast } from '../../lib/toast';
 
 type Props = { email: string; urls: { signIn: string; send: string } };
 
@@ -45,11 +45,7 @@ export default function RequestReset({ email: knownEmail, urls }: Props) {
                 showToast(notice);
             }
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
-            } else {
-                tellFailure();
-            }
+            setErrors(fieldErrors(failure, ['email']));
         }
 
         setIsBusy(false);

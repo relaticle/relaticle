@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Pictures } from '../components/onboarding/CrmPreview';
 import { request } from './http';
 
@@ -46,8 +46,10 @@ export function useWorkspaceNames(url: string, start: Pictures, name: string, us
         return { handle: address.current.handle, isDerived: isFollowing() };
     };
 
+    const onPause = useEffectEvent(() => void settle().catch(() => {}));
+
     useEffect(() => {
-        timer.current = window.setTimeout(() => void settle().catch(() => {}), TYPING_PAUSE);
+        timer.current = window.setTimeout(() => onPause(), TYPING_PAUSE);
 
         return () => window.clearTimeout(timer.current);
     }, [name, userName]);

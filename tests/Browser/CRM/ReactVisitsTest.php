@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceRole;
+use App\Exceptions\ReactPageException;
 use App\Models\Company;
 use App\Models\People;
+use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Support\Facades\Exceptions;
 
 pest()->group('webkit');
 
@@ -30,6 +35,8 @@ it('opens every link to a React page without a new document, and comes back to t
         ->click('main a:has-text("Ada Quist")')
         ->assertPathIs("{$home}/people/{$person->getKey()}")
         ->back()
+        ->assertPathIs("{$home}/companies/{$company->getKey()}")
+        ->assertVisible('[role=tab][aria-selected=true]:has-text("People")')
         ->back()
         ->assertPathIs("{$home}/companies")
         ->assertSee('Halden Solar')
@@ -50,8 +57,77 @@ it('opens every link to a React page without a new document, and comes back to t
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps the app around a page that breaks, and draws the next one', function (): void {
+it('comes back to the open tab, also when the page before got its last numbers after the click', function (): void {
     $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
+    $home = "/app/{$workspace->slug}";
+    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Halden Solar']);
+    $person = People::factory()->recycle([$user, $workspace])->create(['name' => 'Ada Quist', 'company_id' => $company->getKey()]);
+
+    $page = visitAs($user, "{$home}/companies", 1280, 800)->assertSee('Halden Solar');
+    $page->script(slowParts(pages: '/people/'));
+
+    $page->click('main td a:has-text("Halden Solar")')
+        ->click('[role=tab]:has-text("People")')
+        ->click('main a:has-text("Ada Quist")')
+        ->assertPathIs("{$home}/people/{$person->getKey()}")
+        ->back()
+        ->assertPathIs("{$home}/companies/{$company->getKey()}")
+        ->assertVisible('[role=tab][aria-selected=true]:has-text("People")')
+        ->back()
+        ->assertPathIs("{$home}/companies")
+        ->assertNoJavaScriptErrors();
+});
+
+it('comes back to the page without the form that was saved, also when its answer came after the next click', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
+    $home = "/app/{$user->currentWorkspace->slug}";
+    $task = Task::factory()->recycle([$user, $user->currentWorkspace])->create(['title' => 'Call Ada']);
+    $task->assignees()->attach($user);
+
+    $page = visitAs($user, $home, 1280, 800)->assertSee('Call Ada');
+    $page->script(slowParts(pages: '/companies'));
+
+    $page->click('Call Ada')
+        ->assertScript('location.search', "?task={$task->id}")
+        ->click('Save changes')
+        ->assertScript('location.search', '')
+        ->click('aside a[href$="/companies"]')
+        ->assertPathIs("{$home}/companies")
+        ->back()
+        ->assertPathIs($home)
+        ->assertScript('location.search', '')
+        ->assertSee('Call Ada')
+        ->assertDontSee('Edit Call Ada')
+        ->assertNoJavaScriptErrors();
+});
+
+it('starts anew for a record of another workspace, so the chat speaks for the workspace on screen', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $other = Workspace::factory()->create(['user_id' => $user->getKey()]);
+    $user->workspaces()->attach($other, ['role' => WorkspaceRole::Admin->value]);
+    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey(), $other->getKey()]);
+    $company = Company::factory()->recycle([$user, $other])->create(['name' => 'Halden Solar']);
+    app()->forgetScopedInstances();
+
+    $page = visitAs($user, "/app/{$user->currentWorkspace->slug}/companies", 1280, 800)->assertSee('Companies');
+    $page->script("document.querySelector('main').insertAdjacentHTML('beforeend', '<a id=\"cited\" href=\"/r/company/{$company->getKey()}\" style=\"position:fixed;inset:200px auto auto 400px;z-index:50\">Cited</a>')");
+
+    $page->click('#cited')
+        ->assertPathIs("/app/{$other->slug}/companies/{$company->getKey()}")
+        ->assertSee('Halden Solar')
+        ->assertScript("document.querySelector('meta[name=workspace]').content", (string) $other->getKey())
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the app around a page that breaks, tells the server once, and draws the next one', function (): void {
+    $this->withVite();
+    Exceptions::fake();
     $user = User::factory()->withWorkspace()->create();
     config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
     $home = "/app/{$user->currentWorkspace->slug}";
@@ -71,6 +147,37 @@ it('keeps the app around a page that breaks, and draws the next one', function (
         ->click('aside a[href$="/opportunities"]')
         ->assertPathBeginsWith("{$home}/opportunities")
         ->assertDontSee('Something went wrong');
+
+    Exceptions::assertReportedCount(1);
+    Exceptions::assertReported(fn (ReactPageException $error): bool => $error->getMessage() === 'Error: Broken' && $error->page === 'Boards/Index');
+});
+
+it('shows nothing of a member who signed out, neither after Back nor to the next one in the same tab', function (): void {
+    $this->withVite();
+    $first = User::factory()->withWorkspace()->create(['name' => 'Ada Quist']);
+    $next = User::factory()->create(['name' => 'Theo Lang']);
+    $workspace = $first->currentWorkspace;
+    $workspace->users()->attach($next, ['role' => WorkspaceRole::Member->value]);
+    config()->set('relaticle.features.react_pages', ['guests', $workspace->getKey()]);
+    $home = "/app/{$workspace->slug}";
+
+    $page = visitAs($first, $home, 1280, 800)
+        ->assertVisible('h1:has-text("Ada")')
+        ->click(byRole('button', 'User menu'))
+        ->click('Sign out')
+        ->assertPathIs('/app/login')
+        ->back()
+        ->assertPathIs('/app/login')
+        ->assertDontSee('Ada');
+
+    $this->actingAs($first);
+    $page->navigate($home)->assertVisible('h1:has-text("Ada")');
+    $this->actingAs($next);
+    $page->navigate("{$home}/companies")
+        ->assertVisible(byRole('heading', 'Companies'))
+        ->back()
+        ->assertPathIs($home)
+        ->assertVisible('h1:has-text("Theo")');
 });
 
 it('leads to the sign-in page when the session has ended before a click', function (): void {

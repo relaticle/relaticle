@@ -204,6 +204,10 @@ it('sends an email with its files, fills in the variables and lets the member ta
         ->and($email->body->body_html)->toContain('Hi Ada Lovelace')->not->toContain('script')
         ->and($email->attachments->pluck('filename')->all())->toBe(['invoice.pdf']);
 
+    $file = $this->getJson(Str::beforeLast($this->url, '/composer')."/emails/{$email->getKey()}")->assertOk()->json('files.0');
+    expect($file['name'])->toBe('invoice.pdf')->and($file['size'])->not->toBeNull();
+    $this->get($file['url'])->assertOk()->assertDownload('invoice.pdf');
+
     $this->deleteJson("{$this->url}/emails/{$email->getKey()}")->assertOk()->assertJsonPath('status', 'success')->assertJsonPath('title', 'Send cancelled');
     expect($email->refresh()->status)->toBe(EmailStatus::CANCELLED);
 });

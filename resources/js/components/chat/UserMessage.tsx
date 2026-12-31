@@ -112,9 +112,10 @@ function EditBox({ message, index }: { message: Message; index: number }) {
     const [text, setText] = useState(message.editText ?? '');
 
     useLayoutEffect(() => {
+        const { value } = box.current!;
+
         box.current!.focus();
-        box.current!.setSelectionRange(text.length, text.length);
-        // Only the first draw takes the focus.
+        box.current!.setSelectionRange(value.length, value.length);
     }, []);
 
     useLayoutEffect(() => chat.autosize(box.current!), [chat, text]);

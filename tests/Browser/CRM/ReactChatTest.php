@@ -2,10 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Models\Company;
 use App\Models\User;
 use App\Web\Chats\Controllers\ChatPageController;
+use Illuminate\Support\Facades\Queue;
+use Laravel\Ai\Responses\Data\ToolCall;
 use Relaticle\Chat\Agents\ConversationTitler;
 use Relaticle\Chat\Agents\CrmAssistant;
+use Relaticle\Chat\Jobs\ProcessChatMessage;
+use Relaticle\Chat\Support\TurnPresence;
 use Tests\Helpers\ChatBrowser;
 
 mutates(ChatPageController::class);
@@ -18,7 +23,7 @@ beforeEach(function (): void {
     $this->withVite();
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    config()->set(['relaticle.features.react_pages' => [$this->workspace->getKey()], 'broadcasting.default' => 'log', 'filament.broadcasting.echo' => null]);
     $this->chats = "/app/{$this->workspace->slug}/chats";
     $this->chat = function (string $title, int $messages, string $prefix): string {
         $id = ChatBrowser::seedConversation($this->user, $this->workspace->getKey(), $title);
@@ -85,5 +90,78 @@ it('has the assistant ready before it is opened', function (): void {
 
     $page->keys(byRole('button', 'New company'), 'Control+j')
         ->assertScript("document.activeElement.matches('".REACT_CHAT_PANEL_EDITOR."')", true)
+        ->assertNoJavaScriptErrors();
+});
+
+it('writes nothing until the member approves the proposal, then says what it made', function (): void {
+    Queue::fake();
+    $answer = function (): void {
+        app()->call([Queue::pushed(ProcessChatMessage::class)->last(), 'handle']);
+        $this->actingAs($this->user);
+    };
+    CrmAssistant::fake([
+        new ToolCall('call_1', 'CreateCompanyTool', ['records' => [['name' => 'Halden Solar']]]),
+        'Please check it below.',
+        'Halden Solar is in your CRM.',
+    ]);
+    $chat = ($this->chat)('New customer', 1, 'customer');
+
+    $page = visitAs($this->user, "{$this->chats}/{$chat}", 1440, 900)->assertSee('Seeded message 0001');
+    $page->type(REACT_CHAT_EDITOR, 'Add Halden Solar')
+        ->click(byRole('button', 'Send message'))
+        ->assertVisible(byRole('button', 'Stop generation'))
+        ->assertScript("performance.getEntriesByType('resource').some(({ name }) => name.endsWith('/chat/{$chat}'))", true);
+    $answer();
+    $page->assertSeeIn('[data-proposal-dock]', 'Halden Solar');
+
+    expect(Company::query()->withoutGlobalScopes()->where('name', 'Halden Solar')->exists())->toBeFalse();
+
+    $page->click('[data-proposal-dock] .chat-button-primary')
+        ->assertMissing('[data-proposal-dock]');
+    $answer();
+    $page->assertSee('Halden Solar is in your CRM.')
+        ->assertVisible(REACT_CHAT_EDITOR)
+        ->assertNoJavaScriptErrors();
+
+    expect(Company::query()->withoutGlobalScopes()->where('name', 'Halden Solar')->sole()->workspace_id)->toBe($this->workspace->getKey());
+});
+
+it('draws a reply as its words arrive, and Stop ends it here and on the server', function (): void {
+    Queue::fake();
+    $chat = ($this->chat)('Open deals', 1, 'deals');
+
+    $page = visitAs($this->user, "{$this->chats}/{$chat}", 1440, 900)->assertSee('Seeded message 0001');
+    $page->script(<<<'JS'
+        window.heard = {};
+        const channel = { listen: (event, told) => ((window.heard[event] = told), channel) };
+
+        window.Echo = { private: () => channel, leave: () => {} };
+        window.arrives = (event, data) => void window.heard[event]({ invocation_id: 'reply', ...data });
+        null
+    JS);
+
+    $page->type(REACT_CHAT_EDITOR, 'Which deals are open?')
+        ->click(byRole('button', 'Send message'))
+        ->assertScript("'.text_delta' in window.heard", true);
+
+    $page->script("window.arrives('.stream_start'); window.arrives('.text_delta', { delta: 'Three' })");
+    $page->assertSee('Three');
+    $page->script("window.arrives('.text_delta', { delta: ' deals are **open**' })");
+    $page->assertSee('Three deals are open')
+        ->click(byRole('button', 'Stop generation'))
+        ->assertMissing(byRole('button', 'Stop generation'))
+        ->assertSee('Three deals are open')
+        ->assertNoJavaScriptErrors();
+
+    expect(TurnPresence::pullStop(TurnPresence::current($chat)['turn_id']))->toBeTrue();
+});
+
+it('opens the saved chats on a phone without the keyboard', function (): void {
+    ($this->chat)('Renewal plan', 1, 'renewal');
+
+    visitAs($this->user, $this->chats, 393, 852)
+        ->click(byRole('button', 'Chat history'))
+        ->assertSeeIn('[data-chat-all-chats-panel]', 'Renewal plan')
+        ->assertScript("document.activeElement.matches('[data-chat-all-chats-panel]')", true)
         ->assertNoJavaScriptErrors();
 });

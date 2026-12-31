@@ -2,9 +2,9 @@ import { ChevronLeft, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTitle } from '@/components/ui/popover';
-import { Refused, request } from '../../lib/http';
+import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { fieldErrors, showToast, tellFailure, type Toast } from '../../lib/toast';
 import { AutofillFields, NEW_SETTING, settingBody } from './AutofillFields';
 import type { Setting, Settings } from './types';
 
@@ -76,11 +76,7 @@ function Fields({ url, settings: { setting, ...choices }, onSaved, onClose }: { 
             onSaved();
             onClose();
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
-            } else {
-                tellFailure();
-            }
+            setErrors(fieldErrors(failure, ['type', 'prompt']));
 
             setBusy(false);
         }

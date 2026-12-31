@@ -158,7 +158,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
 
         current.read = null;
         router.reload({ ...visit, data: read ?? {}, onFinish: () => finish(false) });
-    }, []);
+    }, [kind]);
 
     const read = useCallback(
         (data: Record<string, number> = {}) => {
@@ -201,7 +201,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
                 send('put', `${table.page.urls.list}/${kind.saveTo}`, { ...payload(), page: table.goTo });
             });
         },
-        [payload, write],
+        [kind, payload, write],
     );
 
     const openView = useCallback(
@@ -212,7 +212,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
                 router.visit(url);
             }
         },
-        [write],
+        [kind, write],
     );
 
     useWindowEvent(RELATED_CHANGED, () => read());

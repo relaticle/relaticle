@@ -18,7 +18,7 @@ type Props = Pick<MailboxPage, 'mailbox' | 'settings' | 'levels' | 'confirmation
 export function MailboxGeneral({ mailbox, settings, levels, confirmation }: Props) {
     const t = useStrings();
     const [values, setValues] = useState(settings);
-    const { busy, errors, setErrors, submit } = useSave(['settings', 'mailbox']);
+    const { busy, errors, setErrors, submit } = useSave(['settings', 'mailbox'], ['sharing_tier', 'hourly_send_limit', 'daily_send_limit', 'is_confirmed', 'phrase']);
     const change = (changed: Partial<MailboxSettings>) => setValues((current) => ({ ...current, ...changed }));
     const save = (answer: { is_confirmed?: true; phrase?: string } = {}) => void submit(`mailboxes/${mailbox.id}`, { method: 'PUT', body: { ...values, ...answer } });
 

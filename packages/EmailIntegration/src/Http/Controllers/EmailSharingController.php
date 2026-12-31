@@ -48,6 +48,7 @@ final readonly class EmailSharingController
         ], attributes: [
             'shares.*.tier' => Str::lcfirst(__('filament/pages/record-emails.fields.tier.label')),
             'shares.*.shared_with' => Str::lcfirst(__('filament/pages/record-emails.fields.shared_with.label')),
+            'shares.*.shared_with.*' => Str::lcfirst(__('filament/pages/record-emails.fields.shared_with.label')),
         ]);
 
         $share->execute($found, $user, EmailPrivacyTier::from($values['tier']), $values['shares'] ?? []);

@@ -1,5 +1,5 @@
 import { Check, Clipboard, Clock, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,17 +18,17 @@ export function SummaryDialog({ url, onClose }: { url: string; onClose: () => vo
     const [isCopied, setIsCopied] = useState(false);
     const words = 'record_emails.actions.summarize_thread';
 
+    const onFailed = useEffectEvent(() => {
+        tellFailure();
+        onClose();
+    });
+
     useEffect(() => {
         const load = new AbortController();
 
         request<Summary>(`${url}/summary`, { method: 'POST', signal: load.signal })
             .then(setSummary)
-            .catch(() => {
-                if (!load.signal.aborted) {
-                    tellFailure();
-                    onClose();
-                }
-            });
+            .catch(() => load.signal.aborted || onFailed());
 
         return () => load.abort();
     }, [url]);

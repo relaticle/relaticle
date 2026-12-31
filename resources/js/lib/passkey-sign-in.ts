@@ -1,5 +1,5 @@
 import { Passkeys, ServerError } from '@laravel/passkeys';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { rememberLogin } from './last-login';
 import { canUsePasskeys, isCancelled, type PasskeyRoutes } from './passkeys';
 
@@ -44,9 +44,11 @@ export function usePasskeySignIn({ routes, challenge, home }: PasskeySettings, u
         }
     };
 
+    const offer = useEffectEvent(() => leaveWith('autofill'));
+
     useEffect(() => {
         if (canUsePasskeys()) {
-            void leaveWith('autofill');
+            void offer();
         }
 
         return () => Passkeys.cancel();

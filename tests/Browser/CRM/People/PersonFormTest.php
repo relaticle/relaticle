@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Company;
 use App\Models\People;
 use App\Web\Records\Controllers\RecordFormController;
+use Illuminate\Support\Facades\DB;
 
 mutates(RecordFormController::class);
 
@@ -41,4 +42,24 @@ it('makes a company from the form of a person and saves neither before its own b
         ->assertNoJavaScriptErrors();
 
     expect($person->refresh()->company()->withoutGlobalScopes()->value('name'))->toBe('Meridian Labs');
+});
+
+it('takes a tag at its comma when the keyboard names no key, as on an Android phone', function (): void {
+    $owner = companiesOwner();
+    $workspace = $owner->currentWorkspace;
+    $segments = companyAttribute($owner, 'segments', 'Segments', 'tags-input');
+    $company = seedCompanies($owner, ['Globex'])['Globex'];
+
+    $this->withVite();
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
+
+    visitAs($owner, "/app/{$workspace->slug}/companies/{$company->getKey()}", 1440, 900)
+        ->click(byRole('button', 'Edit'))
+        ->fill(inRole('dialog', 'Edit Globex', 'input[list]'), 'Retail,')
+        ->assertScript('document.querySelector("[role=dialog] input[list]").value', '')
+        ->click(inRole('dialog', 'Edit Globex', byRole('button', 'Save changes')))
+        ->assertMissing(byRole('heading', 'Edit Globex'))
+        ->assertNoJavaScriptErrors();
+
+    expect(json_decode((string) DB::table('custom_attribute_values')->where('entity_id', $company->getKey())->where('custom_attribute_id', $segments->getKey())->value('json_value')))->toBe(['Retail']);
 });

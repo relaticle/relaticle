@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { toDay } from '../../../lib/days';
-import { Refused } from '../../../lib/http';
 import { useStrings } from '../../../lib/strings';
-import { tellFailure } from '../../../lib/toast';
+import { fieldErrors } from '../../../lib/toast';
 import { Dialog } from '../../Dialog';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { DateControl } from '../../form/DateControl';
@@ -27,11 +26,7 @@ export default function RescheduleDialog({ row: { id, scheduled }, lists, onClos
             await lists.change([], `outbox/${id}`, { method: 'PUT', body: { [NAME]: at } });
             onClose();
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setError(failure.errors[NAME]);
-            } else {
-                tellFailure();
-            }
+            setError(fieldErrors(failure, [NAME])[NAME]);
 
             setBusy(false);
         }

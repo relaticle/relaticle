@@ -1,10 +1,10 @@
 import { Globe, Plus, Trash2, Users } from 'lucide-react';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Refused, request } from '../../lib/http';
+import { errorOf, request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { fieldErrors, showToast, tellFailure, type Toast } from '../../lib/toast';
 import { Dialog } from '../Dialog';
 import { Choice } from '../form/Choice';
 import { Required } from '../form/Required';
@@ -20,17 +20,17 @@ export function SharingDialog({ url, onClose }: { url: string; onClose: () => vo
     const [isBusy, setIsBusy] = useState(false);
     const whoSees = t('record_emails.fields.privacy_tier.label');
 
+    const onFailed = useEffectEvent(() => {
+        tellFailure();
+        onClose();
+    });
+
     useEffect(() => {
         const load = new AbortController();
 
         request<Sharing>(`${url}/sharing`, { signal: load.signal })
             .then(setSharing)
-            .catch(() => {
-                if (!load.signal.aborted) {
-                    tellFailure();
-                    onClose();
-                }
-            });
+            .catch(() => load.signal.aborted || onFailed());
 
         return () => load.abort();
     }, [url]);
@@ -51,11 +51,7 @@ export function SharingDialog({ url, onClose }: { url: string; onClose: () => vo
             showToast(await request<Toast>(`${url}/sharing`, { method: 'PUT', body: { tier: sharing.tier, shares: sharing.shares } }));
             onClose();
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
-            } else {
-                tellFailure();
-            }
+            setErrors(fieldErrors(failure, ['tier', 'shares']));
         } finally {
             setIsBusy(false);
         }
@@ -83,7 +79,7 @@ export function SharingDialog({ url, onClose }: { url: string; onClose: () => vo
                                 share={share}
                                 others={sharing.shares.filter((other) => other !== share)}
                                 sharing={sharing}
-                                errors={{ tier: errors[`shares.${index}.tier`], people: errors[`shares.${index}.shared_with`] }}
+                                errors={{ tier: errors[`shares.${index}.tier`], people: errorOf(errors, `shares.${index}.shared_with`) }}
                                 onChange={(changed) => changeShares((shares) => shares.map((other) => (other === share ? changed : other)))}
                                 onRemove={() => changeShares((shares) => shares.filter((other) => other !== share))}
                             />

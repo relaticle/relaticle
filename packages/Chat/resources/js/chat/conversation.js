@@ -75,6 +75,8 @@ export const conversation = ({ settings, models, start, findEditor = null, visit
     },
 
     init() {
+        // React's Strict Mode starts a script again after it was destroyed.
+        this.destroyed = false;
         this.installConversationSwitchWatch();
         this.installProposalExpiryWatch();
         this.initDaySeparatorObserver();

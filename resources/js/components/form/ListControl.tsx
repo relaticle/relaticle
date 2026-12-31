@@ -144,7 +144,7 @@ export function TagsControl({ id, field, value, error, onChange }: ControlProps<
     };
 
     const typed = (event: KeyboardEvent) => {
-        if (event.key === 'Enter' || event.key === ',') {
+        if (event.key === 'Enter') {
             event.preventDefault();
             add(draft);
         } else if (event.key === 'Backspace' && draft === '' && value.length > 0) {
@@ -162,7 +162,8 @@ export function TagsControl({ id, field, value, error, onChange }: ControlProps<
                 disabled={field.readOnly}
                 aria-invalid={error ? true : undefined}
                 className={controlSize}
-                onChange={(event) => setDraft(event.target.value)}
+                // The comma is read from the text, because the keyboard of an Android phone does not name its keys.
+                onChange={({ target: { value: text } }) => (text.endsWith(',') ? add(text.slice(0, -1)) : setDraft(text))}
                 onKeyDown={typed}
                 onBlur={() => add(draft)}
             />

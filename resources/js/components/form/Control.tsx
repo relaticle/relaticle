@@ -11,6 +11,7 @@ import { DateControl } from './DateControl';
 import { PhoneListControl, TagsControl, TextListControl } from './ListControl';
 import { controlSize } from './Picker';
 import { RecordPicker } from './RecordPicker';
+import { errorOf } from '../../lib/http';
 import { part } from '../../lib/part';
 import type { FormEntity } from '../../lib/record-form';
 import type { ControlProps, Country, FormField, FormOption } from './types';
@@ -31,10 +32,8 @@ export type FormContext = {
 
 type Props = { id: string; field: FormField; value: unknown; errors: Record<string, string>; context: FormContext; isLabelHidden?: boolean; onChange: (value: unknown) => void };
 
-export const errorOf = (field: FormField, errors: Record<string, string>) => errors[field.name] ?? Object.entries(errors).find(([name]) => name.startsWith(`${field.name}.`))?.[1];
-
 export function FormControl({ id, field, value, errors, context, isLabelHidden = false, onChange }: Props) {
-    const error = errorOf(field, errors);
+    const error = errorOf(errors, field.name);
     const isSwitch = SWITCHES.includes(field.type);
 
     return (

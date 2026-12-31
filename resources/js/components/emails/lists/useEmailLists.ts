@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { EMAILS_CHANGED } from '../../../lib/composer';
 import { useFrame } from '../../../lib/frame';
 import { request } from '../../../lib/http';
@@ -49,9 +49,11 @@ export function useEmailLists() {
     // Ticking is for what the member may do to many at once: deleting drafts and templates, and cancelling what still waits.
     const canSelect = list.data.some((row) => !('can' in row) || ('cancel' in row.can ? row.can.cancel : row.can.delete));
 
+    const stopSelecting = useEffectEvent(selection.stopOnPhone);
+
     useEffect(() => {
         if (!canSelect) {
-            selection.stopOnPhone();
+            stopSelecting();
         }
     }, [canSelect]);
 

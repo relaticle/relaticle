@@ -256,8 +256,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // next_steps. Anything older is stale by definition: its turn has already
     // been followed by another one.
     nextStepsFromTranscript() {
-        const last = this.messages.findLast((m) => m.role === 'assistant');
-        return Array.isArray(last?.next_steps) ? last.next_steps : [];
+        const last = this.messages.findLast((m) => m.role !== 'system');
+        return last?.role === 'assistant' && Array.isArray(last.next_steps) ? last.next_steps : [];
     },
 
     // Sends in one go. The prompt is what the model

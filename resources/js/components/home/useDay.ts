@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { dayAfter } from '../../lib/days';
 import { useFrame } from '../../lib/frame';
 import { request } from '../../lib/http';
@@ -41,8 +41,10 @@ export function useDay(today: Day) {
 
     useWindowEvent(RELATED_CHANGED, () => void show(asked.current));
 
+    const readAgain = useEffectEvent(() => void show(asked.current));
+
     useEffect(() => {
-        const timer = isImporting ? setInterval(() => !document.hidden && void show(asked.current), IMPORT_READ_EVERY) : undefined;
+        const timer = isImporting ? setInterval(() => !document.hidden && readAgain(), IMPORT_READ_EVERY) : undefined;
 
         return () => clearInterval(timer);
     }, [isImporting]);

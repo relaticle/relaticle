@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { cn } from 'cn';
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronDown, ChevronUp, Copy, EllipsisVertical, Layers, Lock, Plus, Search, Settings, SlidersHorizontal, SquarePen, SquarePlus, Tag, Trash, type LucideIcon } from 'lucide-react';
-import { Suspense, useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, useEffect, useEffectEvent, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -79,11 +79,13 @@ export default function Attributes() {
         </Button>
     );
 
+    // A reload shows the list again.
+    const editAsked = useEffectEvent((id: string) => edit(id).then(() => writeAddress({ action: null, actionComponent: null, 'actionArguments[fieldId]': null })));
+
     // The menu of a table column leads here with the attribute to edit.
     useEffect(() => {
         if (asked) {
-            // A reload shows the list again.
-            void edit(asked).then(() => writeAddress({ action: null, actionComponent: null, 'actionArguments[fieldId]': null }));
+            void editAsked(asked);
         }
     }, [asked]);
 

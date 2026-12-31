@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { cn } from 'cn';
 import { Copy, EllipsisVertical, Loader, Maximize2, MessageSquare, MessagesSquare, Plus, RotateCcwClock, Trash, X } from 'lucide-react';
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
@@ -61,8 +61,10 @@ export function ChatPanel() {
             throw failure;
         }));
 
+    const readAhead = useEffectEvent(() => void readClient().catch(() => {}));
+
     // Read before the first open, so the words typed right after it have an editor to land in.
-    useEffect(() => whenAtRest(() => void readClient().catch(() => {})), []);
+    useEffect(() => whenAtRest(() => readAhead()), []);
 
     const show = async (id: string | null) => {
         const key = ++wanted.current;

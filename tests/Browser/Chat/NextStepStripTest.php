@@ -18,11 +18,12 @@ mutates(ChatInterface::class);
  *
  * @param  list<array{label: string, prompt: string}>  $nextSteps
  */
-function seedNextStepTurn(string $conversationId, User $user, string $reply, array $nextSteps): void
+function seedNextStepTurn(string $conversationId, User $user, string $reply, array $nextSteps, ?string $unanswered = null): void
 {
     $rows = [
         ['role' => 'user', 'content' => 'What can you help me with?', 'meta' => '{}'],
         ['role' => 'assistant', 'content' => $reply, 'meta' => json_encode(['next_steps' => $nextSteps], JSON_THROW_ON_ERROR)],
+        ...($unanswered === null ? [] : [['role' => 'user', 'content' => $unanswered, 'meta' => '{}']]),
     ];
 
     foreach ($rows as $index => $row) {
@@ -164,6 +165,21 @@ it('sends the step prompt, not its label, and clears the strip', function (): vo
 
     expect($sent['sent'])->toBe('Help me import my companies from a file')
         ->and($sent['remaining'])->toBe(0);
+});
+
+it('leaves the strip out once a newer question follows the answer', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $conversationId = (string) Str::uuid7();
+    ChatBrowser::seedConversation($user, $workspace->getKey(), 'next steps', $conversationId);
+
+    seedNextStepTurn($conversationId, $user, 'Your workspace is empty.', [
+        ['label' => 'Import your companies', 'prompt' => 'Help me import my companies from a file'],
+    ], unanswered: 'How many people do I have?');
+
+    ChatBrowser::logIn($user, $workspace->slug, $conversationId)
+        ->assertSee('How many people do I have?')
+        ->assertMissing('[data-next-step]');
 });
 
 it('hides the strip while a turn is streaming', function (): void {

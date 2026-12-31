@@ -22,16 +22,16 @@ test('unverified user hitting the Fortify verification-notice route is sent to t
         ->assertRedirect(Filament::getPanel('app')->getEmailVerificationPromptUrl());
 });
 
-test('verified user hitting the Fortify verification-notice route is redirected away from the prompt', function (): void {
+test('a verified user on the Fortify verification routes lands in the app', function (string $method, string $path): void {
     $user = User::factory()->create();
 
-    $response = $this->actingAs($user)->get('/email/verify');
+    $landing = $this->actingAs($user)->call($method, $path)->assertRedirect()->headers->get('Location');
 
-    $response->assertRedirect();
-
-    expect($response->headers->get('Location'))
-        ->not->toBe(Filament::getPanel('app')->getEmailVerificationPromptUrl());
-});
+    $this->get($landing)->assertRedirect(url()->getAppUrl());
+})->with([
+    'the notice' => ['GET', '/email/verify'],
+    'a new link' => ['POST', '/email/verification-notification'],
+]);
 
 test('the prompt names the address the verification link was sent to', function (): void {
     $user = User::factory()->unverified()->create(['email' => 'pending@example.test']);

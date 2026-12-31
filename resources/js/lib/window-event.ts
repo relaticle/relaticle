@@ -1,12 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 export function useWindowEvent<Detail>(name: string, heard: (detail: Detail) => void) {
-    const latest = useRef(heard);
-
-    latest.current = heard;
+    const onEvent = useEffectEvent(heard);
 
     useEffect(() => {
-        const listen = (event: Event) => latest.current((event as CustomEvent<Detail>).detail);
+        const listen = (event: Event) => onEvent((event as CustomEvent<Detail>).detail);
 
         window.addEventListener(name, listen);
 
@@ -15,12 +13,10 @@ export function useWindowEvent<Detail>(name: string, heard: (detail: Detail) => 
 }
 
 export function useWindowKey(pressed: (event: KeyboardEvent) => void) {
-    const latest = useRef(pressed);
-
-    latest.current = pressed;
+    const onKey = useEffectEvent(pressed);
 
     useEffect(() => {
-        const press = (event: KeyboardEvent) => latest.current(event);
+        const press = (event: KeyboardEvent) => onKey(event);
 
         window.addEventListener('keydown', press);
 

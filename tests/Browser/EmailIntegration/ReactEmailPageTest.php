@@ -46,6 +46,8 @@ it('finds, writes and deletes drafts, cancels an email and saves a template', fu
         ->assertSee('1 draft deleted')
         ->assertScript($names, ['Globex renewal'])
         ->click('Globex renewal')
+        ->fill('input[aria-label=To]', 'maya@globex.test,')
+        ->assertScript('document.querySelector(".ei-recipient-chip").title', 'maya@globex.test')
         ->fill('#email-composer-subject', 'Globex renewal for 2027')
         ->click(byRole('button', 'Close'))
         ->assertScript($names, ['Globex renewal for 2027'])

@@ -37,7 +37,7 @@ final readonly class PageFrame
         $home = rtrim((string) Filament::getUrl($workspace), '/');
 
         return [
-            'workspace' => $this->workspace($workspace),
+            'workspace' => ['id' => $workspace->getKey(), ...$this->workspace($workspace)],
             'workspaces' => $this->otherWorkspaces($user, $workspace),
             'workspaceMenu' => $this->menu->workspace(),
             ...$this->menu->member($user),

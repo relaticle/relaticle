@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { writeAddress } from '../../lib/address';
 import { NOTIFICATIONS_CHANGED, tellRequestsChanged } from '../../lib/emails';
 import { useFrame } from '../../lib/frame';
@@ -56,6 +56,8 @@ export function InboxEmails() {
         }
     };
 
+    const openAsked = useEffectEvent((about: 'email' | 'request', id: string) => void open(about, id));
+
     // The mail about a request links here.
     useEffect(() => {
         const { searchParams } = new URL(address, window.location.origin);
@@ -63,9 +65,9 @@ export function InboxEmails() {
         const email = searchParams.get(EMAIL);
 
         if (request) {
-            void open('request', request);
+            openAsked('request', request);
         } else if (email) {
-            void open('email', email);
+            openAsked('email', email);
         } else {
             setOpened(null);
         }

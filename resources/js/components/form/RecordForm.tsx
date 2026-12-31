@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { SheetClose, SheetFooter } from '@/components/ui/sheet';
 import { Refused, request } from '../../lib/http';
@@ -48,6 +48,11 @@ function RecordSheet({ asked, url, isNested = false, onSaved, onClose }: SheetPr
     // The form stays drawn while its sheet slides away.
     const opened = asked === null || loaded?.asked === asked ? loaded : null;
 
+    const onFailed = useEffectEvent(() => {
+        onClose();
+        tellFailure();
+    });
+
     useEffect(() => {
         if (asked === null) {
             return;
@@ -58,15 +63,10 @@ function RecordSheet({ asked, url, isNested = false, onSaved, onClose }: SheetPr
         isEdited.current = false;
         request<RecordFormData>(addressOf(url, asked), { signal: load.signal })
             .then((data) => setLoaded({ asked, data }))
-            .catch(() => {
-                if (!load.signal.aborted) {
-                    onClose();
-                    tellFailure();
-                }
-            });
+            .catch(() => load.signal.aborted || onFailed());
 
         return () => load.abort();
-    }, [asked]);
+    }, [asked, url]);
 
     latest.current = asked;
 

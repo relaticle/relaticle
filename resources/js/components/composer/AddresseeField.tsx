@@ -60,14 +60,23 @@ export function AddresseeField({ label, placeholder, addressees, isTaken, classN
         onPick(addressee);
     };
 
-    const take = () => {
-        const isTaken = query.trim() !== '' && onType?.(query.trim()) === true;
+    const take = (text: string) => {
+        const isTaken = text.trim() !== '' && onType?.(text.trim()) === true;
 
         if (isTaken) {
             ask('');
         }
 
         return isTaken;
+    };
+
+    // The comma is read from the text, because the keyboard of an Android phone does not name its keys.
+    const type = (text: string) => {
+        const typed = onType ? text.replace(/,$/, '') : text;
+
+        if (typed === text || !take(typed)) {
+            ask(typed);
+        }
     };
 
     const press = (event: KeyboardEvent) => {
@@ -92,12 +101,9 @@ export function AddresseeField({ label, placeholder, addressees, isTaken, classN
             if (found[active]) {
                 pick(found[active]);
             } else {
-                take();
+                take(query);
             }
-        } else if (key === ',' && onType) {
-            event.preventDefault();
-            take();
-        } else if (key === 'Tab' && take()) {
+        } else if (key === 'Tab' && take(query)) {
             event.preventDefault();
         } else if (key === 'Backspace' && query === '') {
             onErase?.();
@@ -142,9 +148,11 @@ export function AddresseeField({ label, placeholder, addressees, isTaken, classN
                 placeholder={placeholder}
                 value={query}
                 className={cn('min-w-0 border-0 bg-transparent p-0 text-sm text-foreground shadow-none outline-none placeholder:text-gray-400 focus:ring-0', className)}
-                onChange={(event) => ask(event.target.value)}
+                inputMode={onType && 'email'}
+                autoCapitalize={onType && 'none'}
+                onChange={(event) => type(event.target.value)}
                 onKeyDown={press}
-                onBlur={take}
+                onBlur={() => take(query)}
             />
             {found.length > 0 && field.current && (
                 <CaretPanel id={list} near={field.current} anchor={() => (hasBox ? field.current?.parentElement : field.current)?.getBoundingClientRect() ?? null} label={label} active={active} className={hasBox ? 'w-66 max-sm:w-[calc(100vw-2rem)]' : 'w-[min(20rem,calc(100vw-1.5rem))]'}>
