@@ -8,20 +8,18 @@ use App\Models\User;
 use App\Models\Workspace;
 use Filament\Pages\Page;
 use Filament\Support\Components\Attributes\Unexposed;
-use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Relaticle\EmailIntegration\Enums\EmailPageTab;
-use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Enums\SendFailureRemedy;
 use Relaticle\EmailIntegration\Filament\Actions\ConnectMailboxAction;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
+use Relaticle\EmailIntegration\Http\Controllers\EmailPageController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
-use Relaticle\EmailIntegration\Models\Email;
-use Relaticle\EmailIntegration\Models\EmailTemplate;
+use Relaticle\EmailIntegration\Queries\ComposedEmailsQuery;
+use Relaticle\EmailIntegration\Queries\EmailTemplatesQuery;
 
 /**
  * @property-read EmailPageTab $activeTab
@@ -41,6 +39,8 @@ final class EmailInboxPage extends Page
     protected static string|\BackedEnum|null $navigationIcon = 'lucide-mail';
 
     protected static ?int $navigationSort = 6;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.EmailPageController::class;
 
     public static function getNavigationLabel(): string
     {
@@ -71,9 +71,7 @@ final class EmailInboxPage extends Page
             return null;
         }
 
-        $records = $this->activeTab === EmailPageTab::TEMPLATES ? $this->activeTab->getLabel() : $this->getTitle();
-
-        return __('filament/panel.phone.select', ['records' => Str::lower($records)]);
+        return $this->activeTab->selectLabel();
     }
 
     /**
@@ -154,25 +152,12 @@ final class EmailInboxPage extends Page
     public function tabCounts(): array
     {
         $user = $this->authUser();
-        $workspaceId = $user->current_workspace_id;
+        $emails = resolve(ComposedEmailsQuery::class);
 
         return [
-            EmailPageTab::DRAFTS->value => Email::query()
-                ->forWorkspace($workspaceId)
-                ->where('user_id', $user->getKey())
-                ->where('status', EmailStatus::DRAFT)
-                ->count(),
-            EmailPageTab::OUTBOX->value => Email::query()
-                ->forWorkspace($workspaceId)
-                ->where('user_id', $user->getKey())
-                ->where('status', EmailStatus::QUEUED)
-                ->count(),
-            EmailPageTab::TEMPLATES->value => EmailTemplate::query()
-                ->where('workspace_id', $workspaceId)
-                ->where(fn (Builder $q): Builder => $q
-                    ->where('is_shared', true)
-                    ->orWhere('created_by', $user->getKey()))
-                ->count(),
+            EmailPageTab::DRAFTS->value => $emails->countDrafts($user),
+            EmailPageTab::OUTBOX->value => $emails->countWaiting($user),
+            EmailPageTab::TEMPLATES->value => resolve(EmailTemplatesQuery::class)->count($user),
         ];
     }
 

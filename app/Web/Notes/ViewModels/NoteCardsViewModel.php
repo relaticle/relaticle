@@ -69,10 +69,10 @@ final readonly class NoteCardsViewModel implements ProvidesInertiaProperties
     {
         return [
             ...$this->collection->strings(RecordPage::Notes),
-            'cards' => [
+            'filtering' => [
                 'search' => Words::of('filament-tables::table.fields.search'),
                 'filters' => Words::of('filament-tables::table.filters'),
-                'open_filters' => __('filament-tables::table.actions.filter.label'),
+                'open' => __('filament-tables::table.actions.filter.label'),
             ],
         ];
     }

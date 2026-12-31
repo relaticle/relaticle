@@ -9,10 +9,10 @@ import { tellRelatedChanged } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { showToast, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
-import { ButtonLink } from '../ButtonLink';
 import { LoadingList, SearchBox, useListing } from '../record/listing';
 import { LoadFailed, Message } from '../record/Message';
 import type { RecordPage, RecordTab } from '../record/types';
+import { ConnectButtons, type MailProvider } from './ConnectButtons';
 import { EmailItem } from './EmailItem';
 import { Reader } from './Reader';
 import { RequestDialog } from './RequestDialog';
@@ -121,19 +121,12 @@ export function Emails({ record, tab }: { record: RecordPage['record']; tab: Rec
     );
 }
 
-function Connect({ providers }: { providers: NonNullable<EmailRows['connect']> }) {
+function Connect({ providers }: { providers: MailProvider[] }) {
     const t = useStrings();
 
     return (
         <Message icon={<Mail className="size-5" />} heading={t('mailbox.heading')} text={t('mailbox.description')}>
-            <div className="flex flex-wrap justify-center gap-3">
-                {providers.map(({ provider, label, icon, url }) => (
-                    <ButtonLink key={provider} variant="outline" className="max-sm:h-11 max-sm:text-base" href={url}>
-                        <span aria-hidden="true" className="size-4 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: icon }} />
-                        {label}
-                    </ButtonLink>
-                ))}
-            </div>
+            <ConnectButtons providers={providers} />
         </Message>
     );
 }

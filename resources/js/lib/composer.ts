@@ -7,6 +7,10 @@ import { showToast, tellFailure, tellProblem, type Toast } from './toast';
 
 export const COMPOSER_OPENED = 'composer:open';
 export const EMAIL_SENT = 'composer:sent';
+// A draft, an email in the outbox or a template was made, changed or removed here.
+export const EMAILS_CHANGED = 'composer:changed';
+
+const tellEmailsChanged = () => window.dispatchEvent(new CustomEvent(EMAILS_CHANGED));
 
 // Without a start the email begins with what the open page knows.
 export const openComposer = (start: Start | null = null) => window.dispatchEvent(new CustomEvent(COMPOSER_OPENED, { detail: start }));
@@ -63,7 +67,7 @@ export type ComposerClient = {
     form: Strings;
 };
 
-export type Start = { to?: string[]; massSend?: boolean; recipients?: Recipient[]; linkRecordType?: string | null; linkRecordId?: string | null };
+export type Start = { draftId?: string; to?: string[]; massSend?: boolean; recipients?: Recipient[]; linkRecordType?: string | null; linkRecordId?: string | null };
 type Opened = { draft: Draft | null; notices: Toast[]; choices: Choices };
 type Sent = { isSent: boolean; notice: Toast; emailId?: string; undoSeconds?: number | null };
 
@@ -163,10 +167,10 @@ export function useEmail() {
         }
     };
 
-    const compose = ({ to = [], massSend = false, recipients = [], linkRecordType = null, linkRecordId = null }: Start) => {
+    const compose = ({ draftId, to = [], massSend = false, recipients = [], linkRecordType = null, linkRecordId = null }: Start) => {
         const body = new FormData();
 
-        body.append('draft', JSON.stringify({ to, isMassSend: massSend, massRecipients: recipients, linkRecordType, linkRecordId }));
+        body.append('draft', JSON.stringify({ draftId, to, isMassSend: massSend, massRecipients: recipients, linkRecordType, linkRecordId }));
 
         return open(() => request<Opened>(url, { method: 'POST', body }));
     };
@@ -189,6 +193,7 @@ export function useEmail() {
             const { notices } = await request<{ notices: Toast[] }>(`${url}/drafts`, { method: 'POST', body: formOf(closing) });
 
             notices.forEach(showToast);
+            tellEmailsChanged();
 
             return true;
         } catch (failure) {
@@ -205,11 +210,14 @@ export function useEmail() {
         put(null);
 
         if (draftId) {
-            request(`${url}/drafts/${draftId}`, { method: 'DELETE' }).catch(tellFailure);
+            request(`${url}/drafts/${draftId}`, { method: 'DELETE' }).then(tellEmailsChanged).catch(tellFailure);
         }
     };
 
-    const undo = async (id: string) => showToast(await request<Toast>(`${url}/emails/${id}`, { method: 'DELETE' }));
+    const undo = async (id: string) => {
+        showToast(await request<Toast>(`${url}/emails/${id}`, { method: 'DELETE' }));
+        tellEmailsChanged();
+    };
 
     const send = async () => {
         if (!latest.current || busy) {
@@ -232,6 +240,7 @@ export function useEmail() {
             if (isSent) {
                 put(null);
                 window.dispatchEvent(new CustomEvent(EMAIL_SENT, { detail: { emailId } }));
+                tellEmailsChanged();
             }
         } catch (failure) {
             if (failure instanceof Refused) {
@@ -345,6 +354,7 @@ export function useEmail() {
 
         patch({ choices });
         showToast(notice);
+        tellEmailsChanged();
 
         if (id) {
             sign(id);

@@ -22,12 +22,12 @@ export function TextBox({ label, error, ...text }: Omit<ComponentProps<typeof Em
     );
 }
 
-export function SwitchField({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void }) {
+export function SwitchField({ label, hint, checked, disabled, onChange }: { label: string; hint?: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
     const id = useId();
 
     return (
         <Field orientation="horizontal" className="max-sm:min-h-12">
-            <Switch id={id} checked={checked} aria-describedby={hint && `${id}-hint`} onCheckedChange={onChange} />
+            <Switch id={id} checked={checked} disabled={disabled} aria-describedby={hint && `${id}-hint`} onCheckedChange={onChange} />
             <FieldContent>
                 <FieldLabel htmlFor={id}>{label}</FieldLabel>
                 {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}

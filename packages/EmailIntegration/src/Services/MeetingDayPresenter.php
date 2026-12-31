@@ -10,10 +10,8 @@ use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
-use Relaticle\EmailIntegration\Enums\EmailProvider;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
-use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
 
 /**
  * The meetings of one day on Home, or what stands in their place while no mailbox is there or its first import runs.
@@ -26,6 +24,7 @@ final readonly class MeetingDayPresenter
         private ListMeetingsForDay $meetings,
         private MeetingTemporalState $temporalState,
         private MeetingRespondentResolver $respondents,
+        private MailboxLinks $links,
     ) {}
 
     /**
@@ -46,7 +45,7 @@ final readonly class MeetingDayPresenter
             'day' => $shown->toDateString(),
             'prefix' => $this->prefix($shown, $today),
             'date' => $shown->isoFormat(__('formats.iso.date_without_year')),
-            'connect' => $isConnected ? null : $this->providers($workspace),
+            'connect' => $isConnected ? null : $this->links->of($workspace, PhoneTab::Home->url()),
             'import' => $importing->isEmpty() ? null : $this->import($importing),
             'items' => $items?->map(fn (Meeting $meeting): array => $this->row($viewer, $meeting, $zone))->values()->all(),
             'next' => $items?->isEmpty() ? $this->meetings->nextDayWithMeetings($viewer, $shown)?->toDateString() : null,
@@ -85,19 +84,6 @@ final readonly class MeetingDayPresenter
             'isNow' => $this->temporalState->isHappeningNow($meeting, $zone),
             'isPast' => $this->temporalState->isPast($meeting, $zone),
         ];
-    }
-
-    /**
-     * @return list<array{name: string, label: string, icon: string, url: string}>
-     */
-    private function providers(Workspace $workspace): array
-    {
-        return array_values(array_map(static fn (EmailProvider $provider): array => [
-            'name' => $provider->value,
-            'label' => __("filament/pages/email-accounts.actions.connect_{$provider->value}"),
-            'icon' => svg($provider->getIcon(), 'size-4')->toHtml(),
-            'url' => MailboxOAuthWorkspace::redirectUrl($provider->value, $workspace, PhoneTab::Home->url()),
-        ], array_filter(EmailProvider::cases(), static fn (EmailProvider $provider): bool => $provider->isConfigured())));
     }
 
     /**
