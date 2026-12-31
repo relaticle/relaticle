@@ -17,9 +17,11 @@ use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 
 it('leaves axe nothing to report on the React pages', function (int $width, int $height, string $menu): void {
+    withHostedBilling();
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
+    $workspace->forceFill(['hosted_free_grandfathered_at' => now()->subYear()])->save();
     config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $owned = [$user, $workspace];
     $company = Company::factory()->recycle($owned)->create();
@@ -40,7 +42,7 @@ it('leaves axe nothing to report on the React pages', function (int $width, int 
 
     $page = visitAs($user, "/app/{$workspace->slug}", $width, $height);
 
-    foreach (['', 'companies', "companies/{$company->getKey()}", 'people', 'opportunities/board', 'tasks', 'tasks/board', 'notes', 'notes/list', 'email', 'chats', 'search', 'records', 'companies/import', 'import-history', 'settings/all', 'settings/profile', 'settings/security', 'settings/notifications', 'settings/assistant', 'settings/appearance', 'settings/access-tokens', 'workspace', 'workspace/members', 'workspace/activity', 'workspace/custom-attributes', 'workspace/email', "workspace/email/accounts/{$mailbox->getKey()}", 'workspace/email/privacy', 'workspace/email/privacy?tab=record_creation', 'workspace/email/signatures', 'workspace/email/access-requests'] as $path) {
+    foreach (['', 'companies', "companies/{$company->getKey()}", 'people', 'opportunities/board', 'tasks', 'tasks/board', 'notes', 'notes/list', 'email', 'chats', 'search', 'records', 'companies/import', 'import-history', 'settings/all', 'settings/profile', 'settings/security', 'settings/notifications', 'settings/assistant', 'settings/appearance', 'settings/access-tokens', 'workspace', 'workspace/members', 'workspace/activity', 'workspace/custom-attributes', 'billing', 'workspace/email', "workspace/email/accounts/{$mailbox->getKey()}", 'workspace/email/privacy', 'workspace/email/privacy?tab=record_creation', 'workspace/email/signatures', 'workspace/email/access-requests'] as $path) {
         $page->navigate(rtrim("/app/{$workspace->slug}/{$path}", '/'))->assertNoAccessibilityIssues(3);
     }
 

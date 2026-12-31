@@ -12,5 +12,5 @@
         "noEmit": true,
         "paths": { "@/*": ["./resources/js/*"] }
     },
-    "include": ["resources/js/inertia.tsx", "resources/js/standalone.tsx", "resources/js/components", "resources/js/pages"]
+    "include": ["resources/js/inertia.tsx", "resources/js/standalone.tsx", "resources/js/components", "resources/js/pages", "packages/Cloud/resources/js/pages"]
 }
