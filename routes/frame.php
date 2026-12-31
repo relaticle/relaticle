@@ -192,12 +192,12 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::get('replies/{email}', [ComposerReplyController::class, 'show'])->name('replies.show');
         Route::post('replies/{email}', [ComposerReplyController::class, 'store'])->name('replies.store');
         Route::post('recipients', ComposerRecipientController::class)->name('recipients');
-        Route::post('drafts', [ComposerDraftController::class, 'store'])->name('drafts.store');
+        Route::post('drafts', [ComposerDraftController::class, 'store'])->middleware('throttle:60,1,composer-drafts')->name('drafts.store');
         Route::delete('drafts/{draft}', [ComposerDraftController::class, 'destroy'])->name('drafts.destroy');
         Route::delete('drafts/{draft}/files/{file}', [ComposerDraftController::class, 'destroyFile'])->name('drafts.files.destroy');
         Route::post('emails', [ComposerSendController::class, 'store'])->name('emails.store');
         Route::delete('emails/{email}', [ComposerSendController::class, 'destroy'])->name('emails.destroy');
-        Route::post('images', [ComposerImageController::class, 'store'])->name('images.store');
+        Route::post('images', [ComposerImageController::class, 'store'])->middleware('throttle:60,1,composer-images')->name('images.store');
         Route::post('templates', [ComposerTemplateController::class, 'store'])->name('templates.store');
         Route::delete('templates', [ComposerTemplateController::class, 'destroy'])->name('templates.destroy');
         Route::get('templates/{template}', [ComposerTemplateController::class, 'edit'])->name('templates.edit');

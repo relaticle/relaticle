@@ -209,10 +209,10 @@ it('sums up the thread of an email and says when the provider failed', function 
     $this->postJson("{$this->url}/{$alone->getKey()}/summary")->assertOk()->assertJsonPath('text', null)->assertJsonPath('isFailed', false);
 });
 
-it('asks a member without a mailbox to connect one, and brings them back to the page', function (): void {
+it('asks a member without a mailbox to connect one, and brings them back to the emails', function (): void {
     config()->set('services.gmail.client_id', 'gmail-client');
     $this->actingAs($this->teammate);
-    $list = fn (): TestResponse => $this->withHeader('referer', "{$this->page}?relation=4")->getJson($this->url)->assertOk()->assertJsonPath('canCompose', false);
+    $list = fn (): TestResponse => $this->getJson($this->url)->assertOk()->assertJsonPath('canCompose', false);
 
     parse_str((string) parse_url((string) collect($list()->json('connect'))->firstWhere('provider', 'gmail')['url'], PHP_URL_QUERY), $query);
     expect($query['return'])->toBe("{$this->page}?relation=4");
