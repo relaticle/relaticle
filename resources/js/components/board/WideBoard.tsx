@@ -78,7 +78,7 @@ export function WideBoard({ state, previewed, onPreview, onMove }: Props) {
                         ))}
                         {board.canEditColumns && <NewColumn state={state} isShort />}
                     </div>
-                    {cards?.lanes.map((lane) => (
+                    {cards.lanes.map((lane) => (
                         <LaneRow key={lane.id} lane={lane} emptyName={board.groupings.find(({ key }) => key === board.grouping)?.empty ?? ''}>
                             {columns.map((column) => {
                                 const { style, className } = placeOf(column);
@@ -97,12 +97,11 @@ export function WideBoard({ state, previewed, onPreview, onMove }: Props) {
                             })}
                         </LaneRow>
                     ))}
-                    {cards && cards.lanes.length < cards.laneTotal && (
+                    {cards.lanes.length < cards.laneTotal && (
                         <Button variant="outline" className="sticky left-4 mt-4 ml-4 lg:left-6 lg:ml-6" onClick={() => state.seeMoreLanes(cards.lanes.length)}>
                             {t('flowforge.show_more_lanes')}
                         </Button>
                     )}
-                    {!cards && !table.failed && <LoadingLanes columns={columns} />}
                 </div>
             ) : (
                 <div className="flex h-full min-w-max gap-3 px-4 pt-2 pb-4 lg:px-6">
@@ -123,8 +122,8 @@ export function WideBoard({ state, previewed, onPreview, onMove }: Props) {
                                             onPointerDown={grab(column)}
                                             onDoubleClick={(event) => event.target === event.currentTarget && state.collapse(column.id, true)}
                                         >
-                                            {cards?.lanes[0] ? stack(cards.lanes[0], column) : !table.failed && <LoadingCards />}
-                                            {cards && can.create && <AddCard state={state} column={column} />}
+                                            {cards.lanes[0] && stack(cards.lanes[0], column)}
+                                            {can.create && <AddCard state={state} column={column} />}
                                         </div>
                                     </>
                                 )}
@@ -167,7 +166,7 @@ function ColumnHeading({ state, column, isMenuOpen, onMenu, onGrab }: HeadingPro
                 </button>
             </h2>
             <Count state={state} column={column} />
-            {cards && table.page.can.create && (
+            {table.page.can.create && (
                 <Button
                     variant="ghost"
                     size="icon-sm"
@@ -183,7 +182,7 @@ function ColumnHeading({ state, column, isMenuOpen, onMenu, onGrab }: HeadingPro
     );
 }
 
-const Count = ({ state: { cards }, column }: { state: BoardState; column: BoardColumn }) => cards && <span className="shrink-0 text-sm text-gray-600 tabular-nums dark:text-gray-400">{(cards.counts[column.id] ?? 0).toLocaleString()}</span>;
+const Count = ({ state: { cards }, column }: { state: BoardState; column: BoardColumn }) => <span className="shrink-0 text-sm text-gray-600 tabular-nums dark:text-gray-400">{(cards.counts[column.id] ?? 0).toLocaleString()}</span>;
 
 export const createIn = ({ table, board }: BoardState, column: BoardColumn) =>
     openForm({ entity: table.page.entity, card: { view: table.payload().view, field: board.field, column: column.id, isFixed: true } });
@@ -238,7 +237,7 @@ function CardStack({ state, lane, column, drag, previewed, onGrab, onPreview, on
         <>
             {landing?.after === null && place}
             {ids.map((id, index) => {
-                const card = cards?.cards[id];
+                const card = cards.cards[id];
 
                 return (
                     card && (
@@ -345,12 +344,4 @@ const LoadingCards = () => (
         <div className={block} />
         <div className={block} />
     </>
-);
-
-const LoadingLanes = ({ columns }: { columns: BoardColumn[] }) => (
-    <div className="flex gap-3 px-4 pt-14 lg:px-6">
-        {columns.map(({ id }) => (
-            <div key={id} className={cn(block, 'w-75')} />
-        ))}
-    </div>
 );

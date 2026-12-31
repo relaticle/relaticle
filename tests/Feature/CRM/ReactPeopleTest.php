@@ -55,11 +55,10 @@ it('lists only the people of the workspace, each with the company it works at', 
         ->where('entity', 'people')
         ->where('table.columns.0.name', 'name')
         ->where('table.columns.1.name', 'company.name')
-        ->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('rows.total', 1)
-            ->where('rows.data.0.id', $ada->id)
-            ->where('rows.data.0.cells.name.text', 'Ada Lovelace')
-            ->where('rows.data.0.cells', fn (Collection $cells): bool => $cells['company.name']['records'][0]['id'] === $acme->id && $cells['company.name']['records'][0]['name'] === 'Acme')));
+        ->where('rows.total', 1)
+        ->where('rows.data.0.id', $ada->id)
+        ->where('rows.data.0.cells.name.text', 'Ada Lovelace')
+        ->where('rows.data.0.cells', fn (Collection $cells): bool => $cells['company.name']['records'][0]['id'] === $acme->id && $cells['company.name']['records'][0]['name'] === 'Acme'));
 });
 
 it('sorts people by the name of their company', function (): void {

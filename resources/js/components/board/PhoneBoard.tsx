@@ -7,7 +7,6 @@ import { openForm, type FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { Face } from '../meetings/Faces';
 import { Dot } from '../MoveTo';
-import { LoadingList } from '../record/listing';
 import { SheetBar } from '../SheetBar';
 import { RowLink } from '../table/RowLink';
 import { useDeleteCard } from './CardMenu';
@@ -28,10 +27,6 @@ const count = (values: Record<string, number>) => Object.values(values).reduce((
 
 // The parts of the list: one for every column, or one for every lane when the board has lanes.
 export const partsOf = ({ board, cards }: BoardState): Part[] => {
-    if (!cards) {
-        return [];
-    }
-
     const columns = board.columns.filter(({ shown }) => shown);
     const unloaded = (lane: Lane) => columns.filter(({ id }) => (lane.counts[id] ?? 0) > 0 && lane.cards[id] === undefined).map(({ id }) => id);
     const rows = (lane: Lane, column: BoardColumn): Row[] => (lane.cards[column.id] ?? []).flatMap((id) => (cards.cards[id] ? [{ card: cards.cards[id], column, spot: { lane: lane.id, column: column.id } }] : []));
@@ -84,16 +79,11 @@ export function PhoneBoard({ state, folds }: Props) {
     const parts = partsOf(state);
     const opened = board.columns.find(({ id }) => id === menu?.id);
     const load = (columns: string[]) => columns.forEach(state.unfold);
-    const isLoaded = cards !== undefined;
 
     // A stage this phone keeps open can arrive without its cards.
     useEffect(() => {
         load(parts.filter(({ key, startsFolded, column }) => column && folds.isOpen(key, startsFolded)).flatMap(({ unloaded }) => unloaded));
-    }, [isLoaded]);
-
-    if (!cards) {
-        return table.failed ? null : <LoadingList rows={12} />;
-    }
+    }, []);
 
     const move = ({ card, spot }: Row, column: BoardColumn) => {
         folds.set([column.id], true);

@@ -3,12 +3,11 @@ import { cn } from 'cn';
 import type { FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { PhoneRow, PhoneTick, rowTitleLook } from '../PhoneRow';
-import { LoadingList } from '../record/listing';
 import { TaskTick, tickedTitleLook, useTaskTick } from '../TaskTick';
 import { headingOf } from './groups';
 import { RecordTile } from './RecordChip';
 import { RowLink } from './RowLink';
-import { textOf, type Column, type Row } from './types';
+import { textOf, type Column, type Row, type Rows } from './types';
 import type { RecordTable } from './useRecordTable';
 import type { Selection } from './useSelection';
 
@@ -18,17 +17,13 @@ const WIDE_SCREENS_ONLY = ['creator.name', 'created_at'];
 const DUE_DATE = 'custom_attributes.due_date';
 
 // The table on a phone: the name over the first two fields the member chose, with the first date or amount at the end.
-export function RecordList({ table, selection }: { table: RecordTable; selection: Selection }) {
+export function RecordList({ table, rows, selection }: { table: RecordTable; rows: Rows; selection: Selection }) {
     const t = useStrings();
-    const { rows, entity, opensInForm, icon, shape, can, urls } = table.page;
+    const { entity, opensInForm, icon, shape, can, urls } = table.page;
     const fitting = table.shown.filter((column) => !WIDE_SCREENS_ONLY.includes(column.name));
     const title = table.shown.find((column) => column.kind === 'title')?.name ?? '';
     const end = fitting.find((column) => AT_THE_END.includes(column.kind));
     const lines = fitting.filter((column) => !AT_THE_END.includes(column.kind) && !SAYS_LITTLE.includes(column.kind)).slice(0, 2);
-
-    if (!rows) {
-        return table.isLoading ? <LoadingList rows={12} /> : null;
-    }
 
     return (
         <ul aria-label={t('resource.plural_label')} className={`flex flex-col transition-opacity duration-150 ${table.busy ? 'opacity-50 delay-100' : ''}`}>

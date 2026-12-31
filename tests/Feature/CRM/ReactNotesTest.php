@@ -43,7 +43,7 @@ beforeEach(function (): void {
     $this->note = fn (string $title, array $attributes = []): Note => Note::factory()->for($this->workspace)->create(['title' => $title, ...$attributes]);
     $this->loaded = function (string $url, string $prop): array {
         $this->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page->where($prop, fn (Collection $found): bool => ($this->found = $found->all()) !== [])));
+            ->where($prop, fn (Collection $found): bool => ($this->found = $found->all()) !== []));
 
         return $this->found;
     };

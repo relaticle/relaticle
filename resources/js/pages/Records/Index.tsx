@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Dialog, TextField } from '../../components/Dialog';
 import { DataTable } from '../../components/table/DataTable';
@@ -5,7 +6,7 @@ import { FilterBar } from '../../components/table/FilterBar';
 import { usePanels } from '../../components/table/open-panel';
 import { RecordsFrame } from '../../components/table/RecordsFrame';
 import { SelectingBar } from '../../components/table/SelectingBar';
-import type { Column } from '../../components/table/types';
+import type { Column, Rows } from '../../components/table/types';
 import { useRecordTable, type RecordTable } from '../../components/table/useRecordTable';
 import { useSelection } from '../../components/table/useSelection';
 import { ViewSettings } from '../../components/table/ViewSettings';
@@ -16,11 +17,12 @@ import { useStrings } from '../../lib/strings';
 export default function Index() {
     const t = useStrings();
     const isPhone = useIsPhone();
+    const { rows } = usePage<{ rows: Rows }>().props;
     const table = useRecordTable();
     const panels = usePanels();
     const [labelling, setLabelling] = useState<{ column: Column; returnTo: string } | null>(null);
     const { rules, deleted } = table.state;
-    const selection = useSelection(table.page.rows?.data.map((row) => row.id) ?? [], JSON.stringify([rules.map(({ field, condition, value }) => [field, condition, value]), deleted]));
+    const selection = useSelection(rows.data.map((row) => row.id), JSON.stringify([rules.map(({ field, condition, value }) => [field, condition, value]), deleted]));
     const onLabel = (column: Column, returnTo: string) => setLabelling({ column, returnTo });
 
     return (
@@ -42,6 +44,7 @@ export default function Index() {
         >
             <DataTable
                 table={table}
+                rows={rows}
                 selection={selection}
                 toolbar={<FilterBar table={table} panels={panels} onSelect={table.page.bulk.length > 0 ? selection.startOnPhone : undefined} />}
                 onLabel={onLabel}

@@ -56,7 +56,7 @@ export type Board = {
     hasOwnAttributes: boolean;
 };
 
-export type BoardPage = RecordListPage & { board: Board; cards?: BoardCards };
+export type BoardPage = RecordListPage & { board: Board; cards: BoardCards };
 
 // Where a card stands. The lane is null on a board without lanes.
 export type Spot = { lane: string | null; column: string };

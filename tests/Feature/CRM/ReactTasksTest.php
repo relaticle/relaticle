@@ -43,7 +43,7 @@ beforeEach(function (): void {
     ]);
     $this->rows = function (string $query = ''): array {
         $this->get("{$this->url}{$query}")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page->where('rows', fn (Collection $rows): bool => ($this->loaded = $rows->all()) !== [])));
+            ->where('rows', fn (Collection $rows): bool => ($this->loaded = $rows->all()) !== []));
 
         return $this->loaded;
     };

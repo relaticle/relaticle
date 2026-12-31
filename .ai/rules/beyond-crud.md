@@ -73,8 +73,11 @@ import page. A difference between two entities is a method on that enum or on `C
 - A plain `<a>` to a React page is enough. `useVisits()` on the frame opens it inside the open document and reads
   it ahead while the mouse rests on it. `tests/Browser/CRM/ReactVisitsTest.php` fails when such a link loads a new
   document.
-- A slow part of a page is a `SlowProp`. It follows the page on a click and comes along when the page is read ahead,
-  which `Inertia::defer` never does. No test reads for this, so a reviewer does.
+- What a page is about comes with the page: the rows of a list, the cards of a board. A second read costs another
+  round trip and starts the application again, about 200 ms, where the rows themselves cost 75 ms. The `Records/Index`,
+  `Boards/Index` and `Notes/Index` tests fail when they no longer come along.
+- A slow part beside that, such as the activity of a record, is a `SlowProp`. It follows the page on a click and comes
+  along when the page is read ahead, which `Inertia::defer` never does. No test reads for this, so a reviewer does.
 - A page that is read ahead changes nothing: check `$request->prefetch()` before a GET keeps a choice or uses
   something up.
 - A part with a script of its own is `part(() => import('./RichText'))` from `resources/js/lib/part.tsx`, never

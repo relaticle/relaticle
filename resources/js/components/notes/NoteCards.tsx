@@ -1,11 +1,9 @@
 import { cn } from 'cn';
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
-import { LoadingList } from '../record/listing';
 import { LoadFailed, Message } from '../record/Message';
 import { Pagination } from '../table/Pagination';
 import { RecordChip } from '../table/RecordChip';
@@ -20,7 +18,7 @@ export function NoteCards({ notes }: { notes: Notes }) {
     const t = useStrings();
     const scroller = useRef<HTMLDivElement>(null);
     const { table, cards, sizes, ask } = notes;
-    const page = cards?.page;
+    const { page } = cards;
 
     useEffect(() => {
         scroller.current?.scrollTo({ top: 0 });
@@ -32,10 +30,6 @@ export function NoteCards({ notes }: { notes: Notes }) {
 
     if (table.failed) {
         return <LoadFailed onRetry={() => ask({ page: notes.asked.page })} />;
-    }
-
-    if (!cards) {
-        return <LoadingCards />;
     }
 
     if (cards.data.length === 0) {
@@ -134,42 +128,6 @@ function NoNotes({ notes }: { notes: Notes }) {
                 </Button>
             )}
         </Message>
-    );
-}
-
-const SHAPES = [
-    { title: 60, lines: [95, 85, 50] },
-    { title: 45, lines: [90, 70] },
-    { title: 70, lines: [100, 95, 65] },
-];
-
-function LoadingCards() {
-    return (
-        <div aria-hidden="true" className="min-h-0 flex-1 overflow-hidden">
-            <div className="sm:hidden">
-                <LoadingList rows={12} />
-            </div>
-            <div className="max-sm:hidden">
-                <Skeleton className="mx-5 mt-5 h-3 w-36 lg:mx-7" />
-                <ul className={gridLook}>
-                    {[...SHAPES, ...SHAPES].map(({ title, lines }, index) => (
-                        <li key={index} className={cardLook}>
-                            <Skeleton className="mb-3 h-5 w-24" />
-                            <Skeleton className="my-1.5 h-3" style={{ width: `${title}%` }} />
-                            <div className="mt-1 flex-1">
-                                {lines.map((width) => (
-                                    <Skeleton key={width} className="my-3 h-3" style={{ width: `${width}%` }} />
-                                ))}
-                            </div>
-                            <div className="mt-3 flex justify-between border-t py-4">
-                                <Skeleton className="h-3 w-24" />
-                                <Skeleton className="h-3 w-20" />
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            </div>
-        </div>
     );
 }
 

@@ -13,13 +13,13 @@ const POLL_EVERY = 2000;
 type Visit = { only: string[]; headers: Record<string, string>; preserveState: boolean; preserveScroll: boolean; replace: boolean } & Record<'onStart' | 'onError' | 'onNetworkError' | 'onHttpException' | 'onFinish', () => void>;
 type Write = (visit: Visit) => void;
 
-// Where a page saves what the member changes, and which part of its answer holds the records.
+// Where a page saves what the member changes, and what it reads again after that.
 // Cards save nothing: their address says what they show.
-type Kind = { layout: Layout; saveTo?: 'table' | 'board'; records: 'rows' | 'cards'; props: string[] };
+type Kind = { layout: Layout; saveTo?: 'table' | 'board'; props: string[] };
 
-const LIST: Kind = { layout: 'list', saveTo: 'table', records: 'rows', props: ['table', 'fields', 'views', 'rows'] };
-export const BOARD: Kind = { layout: 'board', saveTo: 'board', records: 'cards', props: ['table', 'fields', 'views', 'board', 'cards'] };
-export const CARDS: Kind = { layout: 'cards', records: 'cards', props: ['table', 'views', 'exportQuery', 'cards'] };
+const LIST: Kind = { layout: 'list', saveTo: 'table', props: ['table', 'fields', 'views', 'rows'] };
+export const BOARD: Kind = { layout: 'board', saveTo: 'board', props: ['table', 'fields', 'views', 'board', 'cards'] };
+export const CARDS: Kind = { layout: 'cards', props: ['table', 'views', 'exportQuery', 'cards'] };
 
 const savedViewOf = ({ views }: RecordListPage) => (views.entries.find((entry) => entry.key === views.active)?.created ? views.active : null);
 
@@ -27,7 +27,7 @@ export type RecordTable = ReturnType<typeof useRecordTable>;
 
 // `headers` go with every request of the page.
 export function useRecordTable(kind = LIST, headers: () => Record<string, string> = () => ({})) {
-    const page = usePage<RecordListPage & { cards?: unknown }>().props;
+    const page = usePage<RecordListPage>().props;
     const [draft, setDraft] = useState<TableState | null>(null);
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -157,8 +157,6 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
         [write],
     );
 
-    const hasRecords = page[kind.records] !== undefined;
-
     useWindowEvent(RELATED_CHANGED, () => read());
     useWindowEvent(VALUE_WRITTEN, () => read());
     useWindowEvent(AUTOFILL_STARTED, () => read());
@@ -176,19 +174,6 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
         return stop;
     }, [isPolling, start, stop]);
 
-    useEffect(() => {
-        const fail = () => {
-            if (live.current.page[kind.records] === undefined) {
-                setFailed(true);
-
-                return false;
-            }
-        };
-        const stops = [router.on('networkError', fail), router.on('httpException', fail)];
-
-        return () => stops.forEach((stop) => stop());
-    }, []);
-
     const state = draft ?? page.table;
     const shown = state.columns.filter((column) => column.shown);
     const sorts = parseSorts(state.sort).filter((sort) => shown.some((column) => column.name === sort.column && column.sortable));
@@ -202,7 +187,6 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
         busy,
         isSaving: draft !== null,
         failed,
-        isLoading: !hasRecords && !failed,
         change,
         payload,
         read,

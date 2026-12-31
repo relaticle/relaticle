@@ -1,14 +1,13 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useStrings } from '../../lib/strings';
 import type { Previewed } from '../record/RecordPreview';
 import { AddColumn } from './AddColumn';
 import { BodyRow, cellLook, selectionCellLook } from './BodyRow';
 import { headingOf, rowsOf } from './groups';
 import { HeaderCell, headLook, pinnedLook } from './HeaderCell';
-import type { Column } from './types';
+import type { Column, Rows } from './types';
 import type { RecordTable } from './useRecordTable';
 import type { Selection } from './useSelection';
 
@@ -16,11 +15,10 @@ const ADD_COLUMN_WIDTH = 224;
 const EMPTY_COLUMN_WIDTH = 64;
 const DEFAULT_WIDTH = 180;
 const SELECTION_WIDTH = 52;
-const SKELETON_ROWS = 12;
-const BAR_WIDTHS = [70, 45, 60, 35, 55];
 
 type Props = {
     table: RecordTable;
+    rows: Rows;
     selection: Selection;
     openMenu: string | null;
     onMenu: (name: string, header: HTMLElement) => void;
@@ -31,14 +29,14 @@ type Props = {
     pagination: ReactNode;
 };
 
-export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, previewed, onPreview, pagination }: Props) {
+export function Grid({ table, rows, selection, openMenu, onMenu, onMenuClose, onStep, previewed, onPreview, pagination }: Props) {
     const t = useStrings();
     const box = useRef<HTMLDivElement>(null);
     const [boxWidth, setBoxWidth] = useState(0);
     const [isScrolled, setIsScrolled] = useState(false);
     const [resizing, setResizing] = useState<{ name: string; width: number } | null>(null);
     const { state, shown, sorts, columns } = table;
-    const { rows, entity, opensInForm, icon, shape, urls, bulk, limits, attributeTypes } = table.page;
+    const { entity, opensInForm, icon, shape, urls, bulk, limits, attributeTypes } = table.page;
     const isSelectable = bulk.length > 0;
     const selectionWidth = isSelectable ? SELECTION_WIDTH : 0;
 
@@ -81,7 +79,7 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
         return () => observer.disconnect();
     }, []);
 
-    const page = rows?.page;
+    const { page } = rows;
 
     useEffect(() => {
         box.current?.scrollTo({ top: 0 });
@@ -92,7 +90,7 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
             ref={box}
             data-table-box=""
             scroll-region=""
-            className={cn('relative min-h-0 overflow-auto overscroll-contain transition-opacity duration-150 motion-reduce:transition-none', table.busy && 'opacity-50 delay-100', rows?.data.length !== 0 && 'flex-1')}
+            className={cn('relative min-h-0 overflow-auto overscroll-contain transition-opacity duration-150 motion-reduce:transition-none', table.busy && 'opacity-50 delay-100', rows.data.length !== 0 && 'flex-1')}
             onScroll={(event) => setIsScrolled(event.currentTarget.scrollLeft > 0)}
         >
             <div style={{ minWidth: columnsWidth }}>
@@ -101,7 +99,7 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
                         <tr>
                             {isSelectable && (
                                 <th scope="col" className={cn(headLook, selectionCellLook, sticks && [pinnedLook, 'left-0 z-12'])} style={{ width: SELECTION_WIDTH }}>
-                                    <Checkbox data-page-checkbox="" checked={selection.isPageTicked} indeterminate={selection.isPagePartlyTicked} disabled={!rows?.data.length} aria-label={t('ui.select_page')} onCheckedChange={selection.togglePage} />
+                                    <Checkbox data-page-checkbox="" checked={selection.isPageTicked} indeterminate={selection.isPagePartlyTicked} disabled={!rows.data.length} aria-label={t('ui.select_page')} onCheckedChange={selection.togglePage} />
                                 </th>
                             )}
                             {shown.map((column) => (
@@ -132,7 +130,7 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
                         </tr>
                     </thead>
                     <tbody>
-                        {rows?.data.map((row, index) => {
+                        {rows.data.map((row, index) => {
                             const heading = headingOf(rows, index);
 
                             return (
@@ -157,22 +155,6 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
                                 </Fragment>
                             );
                         })}
-                        {table.isLoading &&
-                            Array.from({ length: SKELETON_ROWS }, (_, row) => (
-                                <tr key={row}>
-                                    {isSelectable && (
-                                        <td className={cn(cellLook, selectionCellLook)}>
-                                            <Skeleton className="size-4 rounded-[4px]" />
-                                        </td>
-                                    )}
-                                    {shown.map((column, index) => (
-                                        <td key={column.name} className={cn(cellLook, 'h-10.25 border-r px-3 dark:border-r-gray-800')} style={styles[column.name]}>
-                                            <Skeleton className="h-3.5" style={{ width: `${BAR_WIDTHS[(row + index) % BAR_WIDTHS.length]}%` }} />
-                                        </td>
-                                    ))}
-                                    <td className={cellLook} />
-                                </tr>
-                            ))}
                     </tbody>
                 </table>
                 {pagination && (
