@@ -5,6 +5,7 @@ paths:
   - 'packages/Chat/src/Http/**'
   - 'packages/EmailIntegration/src/Http/**'
   - 'packages/ImportWizard/src/Http/**'
+  - 'packages/Cloud/src/Billing/Http/**'
   - 'resources/js/pages/**'
   - 'resources/js/components/**'
   - 'resources/js/lib/**'
@@ -12,7 +13,7 @@ paths:
 
 # Domain and web code: Laravel Beyond CRUD
 
-The React app splits code the way Brent Roose's Laravel Beyond CRUD does. `app/Domain` says what the
+The app splits code the way Brent Roose's Laravel Beyond CRUD does. `app/Domain` says what the
 business does. `app/Web` says what a React page asks for and shows. `tests/Arch/BeyondCrudTest.php`
 holds every rule below, unless the rule says that a reviewer reads for it.
 
@@ -26,7 +27,7 @@ holds every rule below, unless the rule says that a reviewer reads for it.
 An area is a business word (`Records`, `Inbox`, `Workspaces`), never a technical one. A new class for a
 React screen goes here, and so does a class of the old layout that a React change rewrites.
 
-`app/Models`, `app/Enums`, `app/Actions` and `app/Queries` keep the code that the panel, the REST API,
+`app/Models`, `app/Enums`, `app/Actions` and `app/Queries` keep the code that the app, the REST API,
 MCP and chat share today. Do not move a class only to change its folder: `App\Models` is imported in
 about 1,900 files. A package is a domain of its own, so its `Actions`, `Data` and `Queries` stay in the
 package, and its `Http` folder is its web layer.
@@ -35,8 +36,8 @@ package, and its `Http` folder is its web layer.
 
 - It takes the acting user, the workspace and a data object as arguments. It never reads a request, a
   session, `auth()` or `CurrentWorkspace`, and never returns a response.
-- It never uses Filament. `ExportRecords` is the one listed exception, and it leaves with the Filament
-  exporters.
+- It never uses Filament. `ExportRecords` is the one listed exception, because the CSV exporters are
+  Filament's.
 - An action has one public method, `execute()`, and checks the permission itself. Only
   `app/Domain/<Area>/Actions` may write to the database: `EloquentWriteOutsideActionRule` (PHPStan) fails
   a write anywhere else in the two layers.
@@ -55,17 +56,24 @@ package, and its `Http` folder is its web layer.
 - A presenter shapes one part that several pages share (`RecordCells`). A view model shapes one whole
   answer and composes presenters.
 
-## Leaving the old panel
+## Who uses the web layer
 
-`app/Web` may use a Filament page class only from the `$waitsForItsPage` list in the test, and that list
-only shrinks: the test fails when a listed class no longer needs the panel. `App\Web` is used by the web
-layers, the providers and the panel screens that still draw the same data. A service, an action or a
-query that needs it is in the wrong layer.
+`App\Web` is used by itself, by the `Http` folders of the packages and by the providers. A service, an
+action or a query that needs it is in the wrong layer.
+
+## A route of the app
+
+- A page is a `GET` in `routes/app.php` inside `AppRoutes::inWorkspace()`. `AppRoutes` puts it on the app's
+  domain or path, names it `app.*`, and `OpenWorkspace` binds the workspace the address names. Cloud adds its
+  own in `packages/Cloud/routes/app.php`
+- `route('app.companies.index')` needs no workspace inside a request that opened one. A mail, a job or a
+  command passes it: `route('app.companies.index', $workspace)`
+- A read or a change behind a page is a route in `routes/frame.php` or `routes/records.php`
+- A page or address of a switched-off feature answers 404
 
 ## Adding an entity to the shared record pages
 
-Add a case to `App\Web\Records\Enums\RecordPage`. It owns the shape, tabs, highlights, exporter and
-import page. A difference between two entities is a method on that enum or on `CrmEntity`, never an
+Add a case to `App\Web\Records\Enums\RecordPage`. It owns the shape, tabs, highlights and exporter. A difference between two entities is a method on that enum or on `CrmEntity`, never an
 `if` on the model class inside a presenter. No test reads for this, so a reviewer does.
 
 ## A page opens at once
@@ -103,6 +111,7 @@ for a new window without one, so a reviewer does.
 `App\Web\Frame\Support\ErrorPages` draws `Steps/Notice` for a 401, 403, 404, 410, 419 and 429 when a person opens a page of
 the app or a link we sent. A form, a poll or a picture that fails leaves the open page where it is. A 500 and a 503 stay
 plain, because a page that says the app is broken must not need the app. `tests/Feature/CRM/ReactNoticesTest.php` holds each
-of them. A route outside the panel counts as the app by its middleware (`auth`, `guest`, `signed`, `filament.actions`).
+of them. A route outside the path or domain of the app counts as the app by its middleware (`auth`, `guest`, `signed`,
+`filament.actions`, which the export download carries).
 
-Every page of the app panel names a React controller. `tests/Smoke/ReactPagesTest.php` fails one that does not.
+Every page of the app draws React. `tests/Smoke/ReactPagesTest.php` fails one that does not.

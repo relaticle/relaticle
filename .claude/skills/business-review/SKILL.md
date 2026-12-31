@@ -104,7 +104,7 @@ Stage 0 copies `$SKILL_DIR/relaticle-profile.json` → `$REVIEW_DIR/project-prof
 **after refreshing every `volatile_fields` entry from the running app**
 (`references/environment.md`). All later stages read `$REVIEW_DIR/project-profile.json`,
 never the static file, never a hardcoded URL. Personas drive the app via the
-**`agent-browser-relaticle`** skill (login flows, Filament/Livewire patterns, panel URL
+**`agent-browser-relaticle`** skill (login flows, recipes for the React app and the Filament sysadmin panel, URL
 derivation) and re-invoke **`screenshot-with-callout`** before every screenshot.
 
 Per persona: `AB_SESSION=<run>-<persona>`, data prefix `br-rel-<run>-<persona>-`

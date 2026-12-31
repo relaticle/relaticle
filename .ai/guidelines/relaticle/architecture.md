@@ -8,17 +8,17 @@ no composer.json of their own. Service providers are registered in
 
 | Location | Owns |
 |---|---|
-| `app/` | CRM domain: models, actions, Filament app panel, API, MCP server |
+| `app/` | CRM domain: models, actions, the routes of the app (`routes/app.php`), API, MCP server |
 | `app/Domain/<Area>` | What the business does for the React app: actions, data objects, queries. It knows no page, request or session |
 | `app/Web/<Area>` | What the React pages ask for and show: controllers, form requests, presenters, view models |
 | `packages/Chat` | AI assistant (agents, chat tools, credit system, streaming) |
-| `packages/SystemAdmin` | Internal admin panel (separate Filament panel) |
+| `packages/SystemAdmin` | Internal admin panel, the only Filament panel |
 | `packages/ImportWizard` | CSV import flows |
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
 | `packages/Enrichment` | Automatic lookups that fill people and companies from outside providers, the fixed set of enriched attributes, AI autofill, usage limits and opt-outs. `Entitlements::enrichmentAllowance()` gates it, and it never uses Chat or Cloud |
-| `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
+| `packages/CustomAttributes` | The custom attribute engine: field types, definitions, stored values and the record types that carry them (`entities` in `config/custom-attributes.php`). It draws nothing and never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
 
 Create a new package only for a genuinely separable subsystem with its own panel,
@@ -32,15 +32,14 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   only reach back into `App\Models`, `App\Enums`, `App\Rules`
 - `packages/EmailIntegration` owns its controllers, jobs, policies, views, config and
   timeline entries. `App\Http`, `App\Jobs`, `App\Policies`, `App\ActivityLog` and
-  `App\Console` must not use it. The app reaches it only from CRM resources, models,
-  onboarding, panel wiring and the MCP email tools in `app/Mcp/Tools/Email`, and
+  `App\Console` must not use it. The app reaches it only from `app/Web`, models,
+  onboarding, the service providers and the MCP email tools in `app/Mcp/Tools/Email`, and
   anything it exposes to them checks the feature flag
 - `Relaticle\CustomAttributes` never uses `App`, and `tests/Arch/ArchTest.php` fails it when it does. The app
   extends it: subclass models, register field types, configure it in `config/custom-attributes.php`
 - Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomAttribute*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
-- PHPStan analyses `packages/CustomAttributes`, and `EloquentWriteOutsideActionRule` covers its
-  Livewire and Filament namespaces. The findings it carried in from the old package sit in
+- PHPStan analyses `packages/CustomAttributes`. The findings it carried in from the old package sit in
   `phpstan-baseline.neon`, and that file only shrinks: fix a finding and regenerate it, never add
   one. Its translations live in its own `resources/lang`, under the `custom-attributes::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
@@ -50,7 +49,7 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   like spatie/laravel-query-builder's own `src/`. A class that implements Spatie's `Filter`
   lives in `app/Queries/Filters`, and a `Sort` in `app/Queries/Sorts`. Shared traits go in
   `app/Queries/Concerns`, and registries sit at the root. `app/Queries` never uses a
-  transport: `App\Mcp`, `App\Http`, `App\Filament`, `App\Livewire`, `App\Scribe` or
+  transport: `App\Mcp`, `App\Http`, `App\Web`, `App\Filament`, `App\Scribe` or
   `Relaticle\Chat`. Enums stay in `app/Enums`, because the Pest Laravel preset fails one
   anywhere else. `.ai/rules/queries.md` holds the rules for extending it
 
@@ -87,14 +86,16 @@ repository without it.
 - Cloud reaches SystemAdmin through `CloudAdminPlugin`, which a `Panel::configureUsing` adds to the
   `sysadmin` panel. The plugin adds pages, resources, widgets and the admin theme. Its `register(Panel)`
   calls `Relaticle\SystemAdmin\Support\Extensions` for Workspace actions and relation managers, and
-  `tests/Feature/SystemAdmin/WorkspaceResourceTest.php` pins those. A second `Panel::configureUsing`
-  extends the app panel with the Billing page, render hooks and the theme
+  `tests/Feature/SystemAdmin/WorkspaceResourceTest.php` pins those
+- Cloud reaches the app through `packages/Cloud/routes/app.php`, which `CloudServiceProvider` loads with
+  `App\Support\AppRoutes` for the Billing page, and through `config('relaticle.theme')`, which names the
+  stylesheet with the classes of that page
 - Register actions and relation managers from a provider's or plugin's `register()`, never `boot()`,
   because the panel turns relation managers into Livewire components when it registers. No test reads
   for that
 - A command Cloud owns is scheduled from `CloudServiceProvider`, never `bootstrap/app.php`. The
   self-hosted build has no such class to schedule
-- Cloud is analysed by PHPStan, unlike SystemAdmin, and its Filament, Livewire and Http namespaces
+- Cloud is analysed by PHPStan, unlike SystemAdmin, and its Filament and Http namespaces
   sit under `EloquentWriteOutsideActionRule`. A literal that PHPStan's i18n rules guard goes in a
   `__('cloud::...')` key
 - relaticle.com answers the daily update check of every self-hosted install at
@@ -141,7 +142,7 @@ every workspace. `tests/Feature/Models/Scopes/WorkspaceScopeTest.php` fails when
 
 `CustomAttribute`, `CustomAttributeOption` and `CustomAttributeValue` carry the package's `TenantScope`, which
 fails closed the same way. It reads a tenant set with `TenantContextService::setTenantId()` first,
-then the bound `CurrentWorkspace`, then the Filament tenant. Their relations (`options`,
+then the bound `CurrentWorkspace`. Their relations (`options`,
 `customAttribute`, `values`, `customAttributeValues`) drop the scope, because the foreign key already pins
 the workspace, and a record saves against its own workspace's definitions
 (`CustomAttributes::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
@@ -149,7 +150,8 @@ resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest o
 
 | The code runs | The workspace comes from |
 |---|---|
-| in a web or panel request | `BindCurrentWorkspaceListener`: the signed-in user's workspace, then the Filament tenant |
+| in a page of the app (`routes/app.php`) | `OpenWorkspace`: the workspace the address names, or 404 for a workspace of others |
+| in any other signed-in web request | `BindCurrentWorkspaceListener`: the signed-in user's workspace |
 | in an API or MCP request | `SetApiWorkspaceContext`, from the token |
 | in a job dispatched while a workspace is bound | Laravel `Context`, which carries the id into the job |
 | in a job, command or webhook that starts unbound | `CurrentWorkspace::within($workspace, fn () => ...)`, which also sets the custom-attributes tenant |
@@ -172,16 +174,21 @@ resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest o
   carried, and every job dispatched from there inherits it. A job that must act in its record's
   workspace declares `App\Support\Workspaces\BindWorkspace` as middleware with the record's own
   `workspace_id`, as `App\Jobs\CompleteExport` does.
-  `tests/Feature/Filament/App/Exports/ExportDownloadTest.php` fails when the export notice lands
+  `tests/Feature/Exports/ExportDownloadTest.php` fails when the export notice lands
   in the other workspace
 
 ## The React app (Laravel Beyond CRUD)
 
-The customer app moves from Filament to React and Inertia. Every class of a React screen goes in
+The customer app is React and Inertia. Its pages are plain Laravel routes in `routes/app.php`, named
+`app.*`, and nothing in it is Filament, Livewire or Blade. Every class of a screen goes in
 `app/Domain/<Area>` or `app/Web/<Area>`, split the way Laravel Beyond CRUD splits domain and
 application code. `.ai/rules/beyond-crud.md` holds the rules, and `tests/Arch/BeyondCrudTest.php` fails
 when one is broken. Models, enums and the actions the other surfaces share keep their place until a
-React change rewrites them.
+change rewrites them.
+
+Three things of Filament stay outside the sysadmin panel: the contracts our enums implement
+(`HasLabel`, `HasColor`, `HasIcon`), the CSV exporters in `app/Filament/Exports`, and its notification
+class as the format of a bell row.
 
 ## Actions (business operations)
 
@@ -189,7 +196,7 @@ An action is one business operation: a class that takes input, does something, a
 output. Most are writes. Write operations (create, update, delete) that reach the domain from
 a transport surface go through action classes in `app/Actions/<Domain>/`, or in
 `app/Domain/<Area>/Actions/` for the React app. Never inline business logic in controllers,
-MCP tools, Livewire components, or Filament resources.
+MCP tools, or Filament resources.
 Actions are the single source of truth for business logic and side effects
 (notifications, syncs, etc.).
 
@@ -224,11 +231,11 @@ final readonly class CreateOpportunity
 ```
 
 - Enforced by `EloquentWriteOutsideActionRule` (PHPStan): Eloquent writes in
-  controllers, MCP tools, Livewire components, Filament classes, or chat tools
+  controllers, MCP tools, Filament classes, or chat tools
   fail analysis. Pre-existing violations are grandfathered per-file in
   `phpstan.neon`. When you refactor one, remove its ignore entry
-- Filament CRUD may use native `CreateAction`/`EditAction` when the operation is a
-  plain `Model::create()`/`->update()` with no extra logic. Side effects
+- The sysadmin panel may use Filament's native `CreateAction`/`EditAction` when the operation
+  is a plain `Model::create()`/`->update()` with no extra logic. Side effects
   (e.g., notifications) must still be triggered via `->after()` hooks calling the
   appropriate action
 - An action exists to keep business logic out of transport surfaces and to share one
@@ -237,7 +244,7 @@ final readonly class CreateOpportunity
   action when a second caller shares the write, otherwise the logic lives in `handle()`
 - When reviewing or refactoring code, extract inline business logic into action classes
 - A structured payload is a class in a `Data` folder. Use spatie/laravel-data when untyped
-  data becomes an object: a request, a stored JSON value, Livewire state
+  data becomes an object: a request, or a stored JSON value
   (`Relaticle\ImportWizard\Data\ColumnData`). Use a plain `final readonly` class when code
   builds the object with `new` (`App\Data\ListQuery`). No test tells the two apart, so a
   reviewer reads for a data object that only ever meets `new`

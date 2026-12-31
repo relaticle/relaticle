@@ -90,41 +90,28 @@ Prompt and UI follow from this: the assistant must never ask the user to say "co
 or "next", and a decided proposal collapses to its receipt lines (pending shows every
 value it will write, you may not approve what you were not shown).
 
-## The sidebar chat list cannot repaint itself
-`ChatSidebarNav` is mounted through a Filament render hook, so it is a Livewire
-component nested inside `Filament\Livewire\Sidebar`. A nested component's own
-re-render never reaches the DOM here: the server renders it and Livewire drops
-the html, leaving whatever the page loaded with. Only the parent's render paints
-it, which Filament exposes as the `refresh-sidebar` event. Everything that
-changes the list therefore dispatches that: `send.js` on conversation creation,
-`stream.js applyTitle()` when a generated title arrives, the row's rename, and
-`ChatSidebarNav::deleteConversation`. The component itself listens to nothing;
-`$listeners => '$refresh'` there is worse than dead, because a self-refresh
-batched with the parent's refresh takes the parent's paint down with it.
-Dispatch `refresh-sidebar` in its own tick when another Livewire event fires
-alongside it (`setTimeout(..., 0)`).
-Two traps behind this one. A row's title cannot be patched by hand: it lives in
-an `x-if` template Alpine tears down while renaming, so the write lands on a
-detached node and the stale title returns with the template. And the all-chats
-panel is nested the same way and has the same defect, still unfixed: it shows
-the list as of its last full page load.
+## The chat lists read themselves again when a chat changes
+The sidebar list (`frame/Chats.tsx`) comes with the frame of the page and reads its `chats` prop again on the
+`refresh-sidebar` window event. The all-chats panel (`frame/AllChats.tsx`) reads its own list on
+`chat:conversation-created`. A script or a part that changes a chat announces the event with `announce()` from
+`packages/Chat/resources/js/chat/events.js`: `send.js` on conversation creation and `stream.js` when a generated
+title arrives.
 
-## One chat, drawn twice: Livewire on the old pages, React on the React pages
-A React page draws the React chat (`resources/js/components/chat`) and an old page the Livewire chat, until the old
-pages are deleted. That holds for the side panel, the all-chats panel and the chat page itself, which React draws in
-`resources/js/pages/Chats/Show.tsx`. Behaviour has one home, so a change is made once and both drawings get it.
-- The scripts in `packages/Chat/resources/js/chat` hold sending, streaming, the transcript, voice and files. The
-  Livewire chat hands them to Alpine, the React chat runs the same objects through `useScript()`.
+## One chat: PHP says what it holds, plain scripts run it, React draws it
+React draws the chat (`resources/js/components/chat`) on the chat page (`resources/js/pages/Chats/Show.tsx`), in the
+side panel and on Home. Each of the three layers has one job.
+- The scripts in `packages/Chat/resources/js/chat` hold sending, streaming, the transcript, voice and files. They are
+  plain objects. `useScript()` runs one for a component and draws again when it changes. In development React's Strict
+  Mode ends each one and starts it again, so a script survives a second `init()` after `destroy()`.
 - `Transcript` reads a conversation and `ChatClient` holds every address, word and icon a chat starts from. A word
-  the React chat shows is a literal `__('...')` in `ChatClient`, because `lang:extract` finds nothing else.
+  the chat shows is a literal `__('...')` in `ChatClient`, because `lang:extract` finds nothing else.
 - `ProposalDock` holds the approval card, `ProposalDockView` what it shows, `ProposalDockDecisions` what its buttons
-  do. `ProposalCard` (Livewire) and `POST /chat/proposals` (React) only call them. A button rule or a warning
-  written in Blade or in React is missing from the other card.
+  do. `POST /chat/proposals` only calls them, and `Proposal.tsx` draws the answer. A button rule or a warning belongs
+  in PHP, never in the component.
 - `/chat/proposals` keeps nothing between two clicks: `ProposalDockState` goes to the browser and comes back, so
   every id in it is read through the member's own proposals. `tests/Feature/Chat/ProposalDockTest.php` sends a
   stranger's id in every place of the state and fails when one gets through.
-- The Livewire side panel and the all-chats panel do not mount on a React page, because its document runs no panel
-  render hook. Two mounted chats answer the same shortcut and the same events.
+- Two mounted chats answer the same shortcut and the same events, so a page that is a chat shows no side panel.
 
 ## The dock lists every write; the footer decides exactly what is listed
 Since 2026-11 (user-directed redesign, spec `docs/superpowers/specs/2026-11-06-rela-approvals-redesign-design.md`)
@@ -162,7 +149,7 @@ who clicked Discard to dismiss the card rejected a record the card reported as c
   card never showed is refused once, writing nothing, so the next render shows it.
   `tests/Feature/Chat/ProposalCardLifecycleTest.php` ("an edit made after the proposal").
 - While a proposal is pending the message box is hidden and the dock sits where the input was
-  (`_composer.blade.php`). The user decides before typing again. `tests/Browser/Chat/ProposalDockLockTest.php`.
+  (`Composer.tsx`). The user decides before typing again. `tests/Browser/Chat/ProposalDockLockTest.php`.
 
 ## The x leaves a field out at approval time, never from action_data
 Each excludable field row of a single-record card carries a leave-out x
@@ -189,7 +176,7 @@ lie the real rule blocks later. Two load-bearing pieces:
   `CurrentWorkspace::within()`, which binds the CRM workspace and the
   custom-attributes tenant and restores both. Without it the unique rules silently
   no-op in the queued job. That is the exact bug that let chat create
-  duplicate emails while the panel form rejected them. Any new chat entry point that
+  duplicate emails while the form of the app rejected them. Any new chat entry point that
   validates or writes custom attributes needs the same binding.
 - `BaseWriteCreateTool` SKIPS a record that fails validation instead of
   aborting the call: the valid records still become one proposal, and
@@ -411,8 +398,8 @@ either changes. A job that fails persists its own failure note
 Retry button. Next steps arrive by broadcast only, so without a websocket they show after a reload.
 The marker lives in the cache, so web and workers must share one store. The Docker image defaults
 `CACHE_STORE` to redis for that reason. `tests/Browser/Chat/StreamWithoutWebsocketTest.php` is the gate.
-The Echo client is Filament's own: `config/filament.php` `broadcasting.echo` is rendered per request,
-so nothing about the websocket address is baked into the built bundle. Never read `import.meta.env`
+`app.blade.php` writes the connection from `config/filament.php` `broadcasting.echo` into `window.echoSettings` on every
+request, and `resources/js/lib/echo.ts` opens it, so nothing about the websocket address is baked into the built bundle. Never read `import.meta.env`
 for it: the published image is built once and runs on every host.
 
 ## Receipts carry no colour; ProposalOutcome owns their words and icons

@@ -1,37 +1,35 @@
 ---
 paths:
-  - 'resources/views/filament/**'
-  - 'app/Filament/**'
-  - 'packages/*/src/Filament/**'
-  - 'packages/*/resources/views/**'
-  - 'packages/Cloud/src/**/Filament/**'
+  - 'app/Web/**'
+  - 'packages/*/src/Http/**'
+  - 'packages/Cloud/src/Billing/**'
+  - 'packages/SystemAdmin/**'
+  - 'packages/Cloud/src/Admin/**'
+  - 'packages/Cloud/resources/views/filament/**'
 ---
 
-# Linking out of a Filament panel
+# Linking from the app or the sysadmin panel to the website
 
-A panel link to a public marketing or docs route must be built against the
-primary host, not with a bare `route()`:
+A link to a public marketing or docs route must be built against the primary host, not with a bare
+`route()`:
 
-```blade
-<x-filament::button tag="a" :href="url()->getPublicUrl(route('contact', absolute: false))">
+```php
+url()->getPublicUrl(route('contact', absolute: false))
 ```
 
-`route()` resolves against the *request* host. Public routes carry no domain
-constraint, so from the app-panel host (`APP_PANEL_DOMAIN`) it yields
-`https://app.<domain>/contact`. `AppPanelProvider` calls `->spa()`, Filament's
-`is_app_url()` sees a matching host and adds `wire:navigate`, then
-`RedirectToPrimaryHost` 301s the fetch to `APP_URL`. That crossing is
-cross-origin, the marketing host sends no `Access-Control-Allow-Origin`, and
-Livewire's `performFetch` swallows the CORS error in a bare `.catch(() => {})`.
-The button goes dead with nothing in the console. This shipped in PR #654 and
-reached production.
+In a Cloud controller or view model, `PublicPage` does this and picks the reader's language.
 
-`getPublicUrl` puts the primary host in the href, `is_app_url()` returns false,
-Filament omits `wire:navigate`, and the browser navigates natively.
+`route()` resolves against the *request* host. Public routes carry no domain constraint, so from the app
+host (`APP_PANEL_DOMAIN`) it yields `https://app.<domain>/contact`, which `RedirectToPrimaryHost` sends on
+to `APP_URL`. In the app that costs a redirect.
 
-Plain `<a>` tags and `target="_blank"` links are unaffected: they never get
-`wire:navigate` and follow the 301 normally.
+In the sysadmin panel it breaks the link. `SystemAdminPanelProvider` calls `->spa()`, Filament's
+`is_app_url()` sees a matching host and adds `wire:navigate`, and the fetch then follows the redirect to
+another origin. The website sends no `Access-Control-Allow-Origin`, and Livewire's `performFetch` swallows
+the CORS error in a bare `.catch(() => {})`. The button goes dead with nothing in the console. This shipped
+in PR #654 and reached production. `getPublicUrl` puts the primary host in the href, so Filament omits
+`wire:navigate` and the browser navigates natively.
 
-A test only catches this when the two hosts differ. Set
-`config()->set('app.url', 'https://marketing.test')` before rendering and
-assert the absolute href, as `packages/Cloud/tests/Feature/Billing/BillingPageTest.php` does.
+A test only catches this when the two hosts differ. Set `config()->set('app.url', 'https://marketing.test')`
+before the request and assert the absolute address, as
+`packages/Cloud/tests/Feature/Billing/BillingPageTest.php` does.

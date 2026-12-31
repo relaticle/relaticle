@@ -8,17 +8,17 @@ declare(strict_types=1);
  |
  | CHOOSE THE RIGHT KIND OF TEST FIRST:
  |
- |   - Filament/Livewire validation, action, or component-level bug
- |     → Pest Livewire feature test using livewire(...) helper
- |     → Lives at tests/Feature/Filament/... or tests/Feature/Livewire/...
- |     → Use the LIVEWIRE template below.
+ |   - Validation, access or action bug of a page
+ |     → Pest feature test that calls the page's route
+ |     → Lives at tests/Feature/<Area>/...
+ |     → Use the ROUTE template below.
  |
  |   - Bug only reproducible through real browser (JS, CSS, multi-page flow)
  |     → Pest browser test using $this->browse(...)
  |     → Lives at tests/Browser/...
  |     → Use the BROWSER template below.
  |
- | Default to LIVEWIRE, because most Filament bugs reproduce there. Use BROWSER only
+ | Default to ROUTE, because most page bugs reproduce there. Use BROWSER only
  | when the bug genuinely requires a real browser (visual layout, JS execution,
  | drag-and-drop, multi-tab sync).
  |
@@ -32,26 +32,21 @@ declare(strict_types=1);
  |---------------------------------------------------------------------------
 */
 
-// === LIVEWIRE TEMPLATE (default) ===
-//
-// use function Pest\Livewire\livewire;
-// use App\Filament\Resources\{{ResourceName}};
+// === ROUTE TEMPLATE (default) ===
 //
 // mutates({{SourceClass}}::class);
 //
 // it('regresses {{bug-slug}}: {{one-line summary}}', function () {
 //     // Externalize: {{Real-user impact paragraph from the original finding.}}
 //
-//     $user = App\Models\User::factory()->create();
-//     $this->actingAs($user);
+//     $user = App\Models\User::factory()->withWorkspace()->create();
 //
-//     livewire({{ResourceName}}\Pages\Create{{Resource}}::class)
-//         ->fillForm([
+//     $this->actingAs($user)
+//         ->post("/app/{$user->currentWorkspace->slug}/{{path}}", [
 //             // {{minimum form data to trigger the bug}}
 //         ])
-//         ->call('create')
 //         // Oracle ({{FEW HICCUPPS letter}}): {{what the original bug violated}}
-//         ->assertHasFormErrors(['{{field}}' => '{{rule}}']);
+//         ->assertInvalid(['{{field}}']);
 // });
 
 // === BROWSER TEMPLATE (use only when JS/CSS/multi-page is essential) ===
