@@ -57,6 +57,7 @@ final class SuggestNextSteps implements ShouldQueue
         private readonly ?string $provider = null,
         private readonly array $toolNames = [],
         private readonly ?string $model = null,
+        private readonly bool $canEmail = false,
     ) {
         $this->afterCommit = true;
     }
@@ -82,7 +83,7 @@ final class SuggestNextSteps implements ShouldQueue
     private function generate(): array
     {
         try {
-            $response = (new NextStepSuggester)->prompt(
+            $response = (new NextStepSuggester($this->canEmail))->prompt(
                 $this->buildPrompt(),
                 provider: $this->provider,
                 model: $this->model,
