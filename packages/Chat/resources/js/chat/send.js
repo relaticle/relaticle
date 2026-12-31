@@ -8,6 +8,8 @@
 import { pageRequest } from '@/lib/page-request';
 import { announce } from './events';
 
+const MESSAGE_LENGTH = 5000;
+
 export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     input: '',
     delivery: null,
@@ -108,7 +110,8 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     // Nothing sends a message that waits behind a turn once this chat is left, so it stays as the draft.
     keepUnsent() {
         this.storeDraft();
-        if (!this.queuedSend) return;
+        this.leftFrom = this.conversationId;
+        if (!this.queuedSend?.text) return;
 
         this.writeDraft(this.conversationId, this.joinDocuments(this.queuedSend.document, this.readDraft(this.conversationId)));
         this.queuedSend = null;
@@ -156,8 +159,8 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     // The sent words leave the store. Anything typed since then is a draft of its own.
     forgetSentDraft(conversationId) {
         if (this.destroyed) {
-            // keepUnsent() may have left the next message there.
-            if (conversationId !== this.conversationId) this.clearDraft(conversationId);
+            // What keepUnsent() left there was written after the sent words.
+            if (conversationId !== this.leftFrom) this.clearDraft(conversationId);
             return;
         }
 
@@ -182,7 +185,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     takeBackQueuedSend() {
         const queued = this.queuedSend;
         this.queuedSend = null;
-        if (queued) this.returnToEditor(queued.document);
+        if (queued?.text) this.returnToEditor(queued.document);
     },
 
     // A conversation can be deleted from several independent client entry
@@ -277,16 +280,17 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
 
     // `instead` holds words that do not come from the composer: an earlier
     // message sent again, a next step, a message that waited behind a turn.
-    // What the member typed there stays, and so does the file beside it.
+    // What the member typed there stays. The file beside it goes along only
+    // `withFile`, when it was there as the member sent the waiting message.
     async sendMessage(instead = null) {
         if (this.hasPendingProposal) return;
         if (this.rateLimit) return;
 
         const editor = this.localEditor();
         const text = (instead?.text ?? editor?.getText() ?? this.input).trim();
-        const attachmentForSend = instead ? null : this.pendingAttachment;
+        const attachmentForSend = instead && !instead.withFile ? null : this.pendingAttachment;
         if (!text && !attachmentForSend) return;
-        if (text.length > 5000) return;
+        if (text.length > MESSAGE_LENGTH) return;
         const nextStepForSend = instead?.nextStep ?? null;
         const payload = instead ? this.plainDocument(instead.document) ?? this.documentFromInput(text) : editor?.getDocument() ?? this.documentFromInput(text);
 
@@ -300,11 +304,13 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         // (or cancel / failure) will flush this queue.
         if (this.isStreaming) {
             const waiting = this.queuedSend;
+            const parts = [waiting, { document: payload, text }].filter((part) => part?.text);
 
             this.queuedSend = {
-                document: waiting ? this.joinDocuments(waiting.document, payload) : payload,
-                text: waiting ? `${waiting.text}\n\n${text}` : text,
+                document: parts.map((part) => part.document).reduce((first, second) => this.joinDocuments(first, second), null),
+                text: parts.map((part) => part.text).join('\n\n'),
                 model: this.selectedModel,
+                withFile: Boolean(waiting?.withFile || attachmentForSend),
             };
             if (!instead) {
                 editor?.clear();
@@ -356,6 +362,8 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         if (!instead) {
             editor?.clear();
             this.input = '';
+        }
+        if (attachmentForSend) {
             this.pendingAttachment = null;
             window.dispatchEvent(new CustomEvent('chat:attachment-consumed', { detail: { context: this.context } }));
         }
@@ -780,8 +788,12 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         // scheduled and it firing, same hazard and same fix shape as handleStreamFailed.
         this.$nextTick(() => {
             if (this.destroyed) return;
-            // A proposal waits for its answer first, and the composer is closed until then.
-            if (this.hasPendingProposal || this.rateLimit) return this.returnToEditor(queued.document);
+            // A proposal waits for its answer first, and the composer is closed until then. Messages that waited
+            // together may be too long for one.
+            if (this.hasPendingProposal || this.rateLimit || queued.text.length > MESSAGE_LENGTH) {
+                if (queued.text) this.returnToEditor(queued.document);
+                return;
+            }
             this.sendMessage(queued);
         });
     },

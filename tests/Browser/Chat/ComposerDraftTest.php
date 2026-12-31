@@ -272,6 +272,37 @@ it('clears the new-conversation draft bucket once the first message creates the 
     expect($leftoverNewDraft)->toBeNull();
 });
 
+it('keeps a message that waits in a new chat when its page is left before the server has made the chat', function (): void {
+    Queue::fake();
+
+    $user = User::factory()->withWorkspace()->create();
+    $resolveInterface = ChatBrowser::resolveInterface();
+    $page = ChatBrowser::logIn($user, $user->currentWorkspace->slug)->assertSourceHas('placeholder="Ask anything..."');
+
+    $page->script(<<<JS
+        (() => {
+            {$resolveInterface}
+            window.Echo = null;
+            const real = window.fetch;
+            window.fetch = async (...request) => {
+                await new Promise((resolve) => { window.answer = resolve; });
+                window.fetch = real;
+                return real(...request);
+            };
+            window.left = data;
+            data.localEditor().setText('sent at once');
+            data.sendMessage();
+            data.localEditor().setText('waits for its turn');
+            data.sendMessage();
+            data.destroy();
+            window.answer();
+        })();
+    JS);
+
+    $page->assertScript('window.left.messages.find((message) => message.role === "user").sendState', 'sent')
+        ->assertScript('JSON.parse(localStorage.getItem("chat.draft.new")).document.content.map((part) => part.content[0].text)', ['waits for its turn']);
+});
+
 it('clears stored drafts on sign out and keeps other preferences', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();

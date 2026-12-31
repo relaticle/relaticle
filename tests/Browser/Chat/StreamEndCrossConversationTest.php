@@ -170,6 +170,56 @@ it('still sends a queued message when the instance was not torn down', function 
     expect($userMessageCount)->toBe(1);
 });
 
+it('sends the file along that was there when the waiting message was sent', function (string $text): void {
+    $user = User::factory()->withWorkspace()->create();
+    $conversationId = ChatBrowser::seedConversation($user, $user->currentWorkspace->getKey(), 'conv file');
+    $resolveInterface = ChatBrowser::resolveInterface();
+    $page = ChatBrowser::logIn($user, $user->currentWorkspace->slug, $conversationId)->assertSourceHas('placeholder="Ask anything..."');
+
+    $page->script(<<<JS
+        (() => {
+            {$resolveInterface}
+            window.Echo = null;
+            window.chat = data;
+            data.isStreaming = true;
+            data.pendingAttachment = { id: 'file', name: 'leads.csv', kind: 'csv', row_count: 3 };
+            data.localEditor().setText('{$text}');
+            data.sendMessage();
+            data.localEditor().setText('typed since');
+            data.isStreaming = false;
+            data.flushQueuedSend();
+        })();
+    JS);
+
+    $page->assertScript('window.chat.messages.filter((message) => message.role === "user").map((message) => [message.content, message.attachment?.name])', [[$text, 'leads.csv']])
+        ->assertScript('window.chat.pendingAttachment', null)
+        ->assertScript('window.chat.localEditor().getText()', 'typed since');
+})->with(['with words' => 'Import these', 'on its own' => '']);
+
+it('gives waiting messages back that are too long to go out as one', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $conversationId = ChatBrowser::seedConversation($user, $user->currentWorkspace->getKey(), 'conv long');
+    $resolveInterface = ChatBrowser::resolveInterface();
+    $page = ChatBrowser::logIn($user, $user->currentWorkspace->slug, $conversationId)->assertSourceHas('placeholder="Ask anything..."');
+
+    $page->script(<<<JS
+        (() => {
+            {$resolveInterface}
+            window.chat = data;
+            data.isStreaming = true;
+            for (const letter of ['a', 'b']) {
+                data.localEditor().setText(letter.repeat(3000));
+                data.sendMessage();
+            }
+            data.isStreaming = false;
+            data.flushQueuedSend();
+        })();
+    JS);
+
+    $page->assertScript('window.chat.localEditor().getDocument().content.map((part) => part.content[0].text.length)', [3000, 3000])
+        ->assertScript('window.chat.messages.length', 0);
+});
+
 /**
  * Issue #509, the narrower gap left after the first fix above: handleStreamEnd()'s
  * own `destroyed` check (stream.js:377) guards the await gap it sits behind, but
