@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
@@ -7,7 +7,8 @@ import { Hint } from '@/components/ui/tooltip';
 import { useFrame } from '../../lib/frame';
 import { useStrings } from '../../lib/strings';
 import { ButtonLink } from '../ButtonLink';
-import { actionText, itemLook, Panel, PanelRule, PanelSearch } from '../Panel';
+import { actionText, itemLook, Panel, PanelItem, PanelRule, PanelSearch } from '../Panel';
+import { openInvite } from './InviteMembers';
 import { MenuLinks, WorkspaceImage } from './MenuLinks';
 
 const SEARCHED_FROM = 10;
@@ -15,7 +16,7 @@ const SEARCHED_FROM = 10;
 // In the top bar of a phone it stands on Home, where a finger needs more room.
 export function WorkspaceMenu({ isRail = false, isInBar = false }: { isRail?: boolean; isInBar?: boolean }) {
     const t = useStrings();
-    const { workspace, workspaces, workspaceMenu } = useFrame();
+    const { workspace, workspaces, workspaceMenu, canInvite } = useFrame();
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState('');
     const found = workspaces.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -53,6 +54,21 @@ export function WorkspaceMenu({ isRail = false, isInBar = false }: { isRail?: bo
                 ))}
                 {found.length > 0 && workspaceMenu.after.length > 0 && <PanelRule className="mx-0" />}
                 <MenuLinks rows={workspaceMenu.after} onChosen={() => change(false)} />
+                {isInBar && canInvite && (
+                    <>
+                        <PanelRule className="mx-0" />
+                        <PanelItem
+                            className={actionText}
+                            onClick={() => {
+                                change(false);
+                                openInvite();
+                            }}
+                        >
+                            <UserPlus />
+                            {t('ui.invite')}
+                        </PanelItem>
+                    </>
+                )}
             </Panel>
         </Popover>
     );

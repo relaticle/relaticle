@@ -41,3 +41,26 @@ it('keeps the search, the filter and the open note in the address of the cards',
         ->assertScript($titles, ['Globex renewal'])
         ->assertNoJavaScriptErrors();
 });
+
+it('opens a favorite note from another page and from its own, and marks no favorite as the open page', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
+    $note = Note::factory()->for($workspace)->create(['title' => 'Acme renewal']);
+    favoriteFor($user, $workspace, $note, 1);
+
+    visitAs($user, "/app/{$workspace->slug}/companies", 1440, 900)
+        ->click('aside [data-favorite] a')
+        ->assertVisible(byRole('dialog', 'Edit Acme renewal'))
+        ->wait(1)
+        ->assertScript('location.search', "?note={$note->id}")
+        ->keys(byRole('dialog', 'Edit Acme renewal'), 'Escape')
+        ->assertMissing(byRole('dialog', 'Edit Acme renewal'))
+        ->assertScript("[...document.querySelectorAll('aside a[aria-current=page]')].map((link) => link.textContent.trim())", ['Notes'])
+        ->click('aside [data-favorite] a')
+        ->assertVisible(byRole('dialog', 'Edit Acme renewal'))
+        ->wait(1)
+        ->assertScript('location.search', "?note={$note->id}")
+        ->assertNoJavaScriptErrors();
+});

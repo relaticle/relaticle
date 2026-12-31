@@ -8,15 +8,15 @@ use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Relaticle\Chat\Enums\ProposalDockAct as Act;
+use Relaticle\Chat\Http\Presenters\ProposalAnswer;
 use Relaticle\Chat\Http\Presenters\ProposalFieldForm;
 use Relaticle\Chat\Http\Requests\ProposalDockRequest;
 use Relaticle\Chat\Services\ProposalDock;
 use Relaticle\Chat\Services\ProposalDockDecisions;
-use Relaticle\Chat\Services\ProposalDockView;
 
 final readonly class ProposalDockController
 {
-    public function __construct(private ProposalFieldForm $form) {}
+    public function __construct(private ProposalFieldForm $form, private ProposalAnswer $answer) {}
 
     public function __invoke(ProposalDockRequest $request, #[CurrentUser] User $user): JsonResponse
     {
@@ -24,17 +24,7 @@ final readonly class ProposalDockController
 
         $this->act($dock, $request);
 
-        // A decision changed the plan, so the card is read again and not from what the decision had loaded.
-        $shown = new ProposalDock($user, $dock->state);
-        $card = new ProposalDockView($shown)->forClient();
-
-        return new JsonResponse([
-            'state' => $shown->state,
-            'card' => $card,
-            'openField' => $card === null ? null : $this->form->open($shown),
-            'events' => $dock->memory->events,
-            'errors' => (object) $dock->memory->errors,
-        ]);
+        return new JsonResponse($this->answer->of($dock));
     }
 
     private function act(ProposalDock $dock, ProposalDockRequest $request): void

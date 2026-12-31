@@ -1,6 +1,6 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { Bell, ChevronRight, Inbox as InboxIcon, Send, Settings, X, type LucideIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -42,6 +42,7 @@ export function InboxPanel({ inbox }: { inbox: InboxState }) {
     const isRail = !useSidebar().isOpen;
     const popup = useRef<HTMLDivElement>(null);
     const [tab, setTab] = useState('notifications');
+    const [expanded, setExpanded] = useState<string | null>(null);
     const keepsFocus = useRef(false);
     const { panel, requests } = inbox;
     const openTab = () => popup.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]') ?? null;
@@ -53,6 +54,22 @@ export function InboxPanel({ inbox }: { inbox: InboxState }) {
     };
 
     useWindowEvent('inbox:close', leave);
+
+    useEffect(() => {
+        if (inbox.isOpen) {
+            keepsFocus.current = false;
+            setExpanded(null);
+        }
+    }, [inbox.isOpen]);
+
+    // Also a link to the page that is open already. One for a new tab leaves the panel standing.
+    const followLink = ({ target, metaKey, ctrlKey, shiftKey, altKey }: MouseEvent) => {
+        const link = target instanceof Element && target.closest<HTMLAnchorElement>('a[href]');
+
+        if (link && !link.target && !metaKey && !ctrlKey && !shiftKey && !altKey) {
+            leave();
+        }
+    };
 
     // The row may be gone after the change, so the focus goes on to the next one.
     const act: Act = async (run, element, selector) => {
@@ -104,7 +121,7 @@ export function InboxPanel({ inbox }: { inbox: InboxState }) {
                             'fixed inset-0 z-50 flex flex-col overflow-hidden bg-(--surface-page-bg) text-sm text-foreground outline-none data-open:animate-in data-open:duration-150 data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-100 data-closed:fade-out-0 lg:inset-auto lg:top-2 lg:max-h-[calc(100dvh-1rem)] lg:w-96 lg:rounded-xl lg:popover-surface',
                             isRail ? 'lg:left-[calc(var(--sidebar-collapsed-width)+0.5rem)]' : 'lg:left-[calc(var(--sidebar-width)+0.5rem)]',
                         )}
-                        onClick={() => (keepsFocus.current = false)}
+                        onClick={followLink}
                     >
                         <Tabs value={tab} onValueChange={(next) => setTab(String(next))} className="min-h-0 gap-0">
                             <header className="shrink-0 border-b border-gray-200/60 bg-inherit dark:border-white/10">
@@ -171,7 +188,7 @@ export function InboxPanel({ inbox }: { inbox: InboxState }) {
                                         ))}
                                         <ul>
                                             {requests.map((row) => (
-                                                <RequestRow key={row.id} row={row} inbox={inbox} act={act} onLeave={leave} />
+                                                <RequestRow key={row.id} row={row} inbox={inbox} act={act} isExpanded={row.id === expanded} onToggle={() => setExpanded(row.id === expanded ? null : row.id)} onLeave={leave} />
                                             ))}
                                         </ul>
                                         {requests.length === 0 && <Empty icon={InboxIcon} name="requests" settingsUrl={panel.settingsUrl} />}

@@ -126,9 +126,29 @@ function useDrawer(root: RefObject<HTMLElement | null>, isDrawer: boolean) {
 function Navigation({ isRail }: { isRail: boolean }) {
     const t = useStrings();
     const { navigation } = useFrame();
+    const { url } = usePage();
+    const root = useRef<HTMLElement>(null);
+
+    // The row of the open page may lie far below the fold.
+    useEffect(() => {
+        const nav = root.current;
+        const row = nav?.querySelector('[aria-current=page]');
+
+        if (!nav || !row) {
+            return;
+        }
+
+        const place = nav.getBoundingClientRect();
+        const { top, bottom, height } = row.getBoundingClientRect();
+
+        if (top < place.top || bottom > place.bottom) {
+            nav.scrollTop += top - place.top - (place.height - height) / 2;
+        }
+    }, [url]);
 
     return (
         <nav
+            ref={root}
             aria-label={t('ui.navigation')}
             className={cn(
                 'flex min-h-0 grow flex-col gap-5 overflow-x-hidden overflow-y-auto pt-2.5 pb-8 transition-[padding] duration-(--sidebar-motion-duration) ease-(--sidebar-motion-easing)',

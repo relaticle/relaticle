@@ -57,9 +57,16 @@ export type FramePage = {
 export const useFramePage = () => usePage<FramePage>().props;
 export const useFrame = () => useFramePage().frame;
 
-const pathOf = (url: string) => new URL(url, window.location.href).pathname;
+// A note or a task has no page of its own. Its address is a form on the page of its list.
+export const isCurrent = (url: string | null) => {
+    if (url === null) {
+        return false;
+    }
 
-export const isCurrent = (url: string | null) => url !== null && pathOf(url) === window.location.pathname;
+    const { pathname, search } = new URL(url, window.location.href);
+
+    return search === '' && pathname === window.location.pathname;
+};
 
 // Every page that is not in React loads its own document.
 export const isReactPage = (url: string, patterns: Frame['reactPages']) => {

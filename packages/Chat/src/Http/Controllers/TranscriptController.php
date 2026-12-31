@@ -8,15 +8,16 @@ use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Relaticle\Chat\Http\Presenters\OpenedChat;
 use Relaticle\Chat\Services\Transcript;
 
 final readonly class TranscriptController
 {
     public function __construct(private Transcript $transcript) {}
 
-    public function show(#[CurrentUser] User $user, string $conversationId): JsonResponse
+    public function show(#[CurrentUser] User $user, OpenedChat $chat, string $conversationId): JsonResponse
     {
-        return new JsonResponse($this->transcript->open($user, $conversationId));
+        return new JsonResponse($chat->of($user, $conversationId));
     }
 
     public function earlier(#[CurrentUser] User $user, Request $request, string $conversationId): JsonResponse

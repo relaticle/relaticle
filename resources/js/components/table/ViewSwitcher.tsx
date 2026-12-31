@@ -35,12 +35,12 @@ export function ViewSwitcher({ table, isOpen, onOpen, onClose }: Props) {
     return (
         <>
             <Popover open={isOpen} onOpenChange={whenChanged({ onOpen, onClose })}>
-                <PopoverTrigger aria-haspopup="menu" aria-label={t('views.switch', { name: current?.label ?? '' })} title={current?.label} render={<Button variant="outline" className="gap-1 max-sm:hidden" />}>
+                <PopoverTrigger aria-label={t('views.switch', { name: current?.label ?? '' })} title={current?.label} render={<Button variant="outline" className="gap-1 max-sm:hidden" />}>
                     <Tile layout={table.layout} />
                     <span className="max-w-56 truncate">{current?.label}</span>
                     <ChevronDown className="-mr-0.5" />
                 </PopoverTrigger>
-                <Panel title={t('phone.views')} role="menu" className="w-80 overflow-hidden has-[[data-view-actions][aria-expanded=true]]:max-sm:invisible" onClose={onClose}>
+                <Panel title={t('phone.views')} className="w-80 overflow-hidden has-[[data-view-actions][aria-expanded=true]]:max-sm:invisible" onClose={onClose}>
                     <Views table={table} current={current} onClose={onClose} onStep={begin} />
                 </Panel>
             </Popover>
@@ -114,45 +114,47 @@ function Views({ table, current, onClose, onStep }: ViewsProps) {
     return (
         <>
             <PanelSearch label={t('views.search')} value={query} onSearch={setQuery} />
-            <div className="min-h-0 flex-1 overflow-y-auto">
-                {matching.map((view) => (
-                    <div key={view.key} data-drag-key={view.key} className="group/view flex items-center rounded-menu-item pr-1 hover:bg-muted has-focus-visible:bg-muted has-aria-expanded:bg-muted">
-                        <PanelItem
-                            role="menuitem"
-                            aria-current={view === current || undefined}
-                            isChosen={view === current}
-                            className={cn('min-w-0 flex-1 bg-transparent!', actionText, !isSearching && 'cursor-grab')}
-                            onPointerDown={isSearching ? undefined : start(view.key)}
-                            onClick={() => {
-                                onClose();
-                                table.openView(view);
-                            }}
-                        >
-                            <Tile layout={view.layout} />
-                            <span className="min-w-0 truncate" title={view.label}>
-                                {view.label}
-                            </span>
-                        </PanelItem>
-                        <ViewActions
-                            view={view}
-                            canMoveUp={!isSearching && keys[0] !== view.key}
-                            canMoveDown={!isSearching && keys.at(-1) !== view.key}
-                            onMove={(by) => move(view.key, by)}
-                            onCopy={() => copy(view)}
-                            onStep={(kind) => onStep({ kind, view })}
-                        />
-                    </div>
-                ))}
-                {isSearching && matching.length === 0 && <PanelNote>{t('views.no_match')}</PanelNote>}
-            </div>
-            {table.layout !== 'cards' && (
-                <div className={panelFooter}>
-                    <PanelItem role="menuitem" className={actionText} onClick={() => onStep({ kind: 'create' })}>
-                        <Plus />
-                        {t('views.save_current')}
-                    </PanelItem>
+            {isSearching && matching.length === 0 && <PanelNote>{t('views.no_match')}</PanelNote>}
+            <div role="menu" aria-label={t('phone.views')} className="flex min-h-0 flex-1 flex-col">
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                    {matching.map((view) => (
+                        <div key={view.key} data-drag-key={view.key} className="group/view flex items-center rounded-menu-item pr-1 hover:bg-muted has-focus-visible:bg-muted has-aria-expanded:bg-muted">
+                            <PanelItem
+                                role="menuitem"
+                                aria-current={view === current || undefined}
+                                isChosen={view === current}
+                                className={cn('min-w-0 flex-1 bg-transparent!', actionText, !isSearching && 'cursor-grab')}
+                                onPointerDown={isSearching ? undefined : start(view.key)}
+                                onClick={() => {
+                                    onClose();
+                                    table.openView(view);
+                                }}
+                            >
+                                <Tile layout={view.layout} />
+                                <span className="min-w-0 truncate" title={view.label}>
+                                    {view.label}
+                                </span>
+                            </PanelItem>
+                            <ViewActions
+                                view={view}
+                                canMoveUp={!isSearching && keys[0] !== view.key}
+                                canMoveDown={!isSearching && keys.at(-1) !== view.key}
+                                onMove={(by) => move(view.key, by)}
+                                onCopy={() => copy(view)}
+                                onStep={(kind) => onStep({ kind, view })}
+                            />
+                        </div>
+                    ))}
                 </div>
-            )}
+                {table.layout !== 'cards' && (
+                    <div className={panelFooter}>
+                        <PanelItem role="menuitem" className={actionText} onClick={() => onStep({ kind: 'create' })}>
+                            <Plus />
+                            {t('views.save_current')}
+                        </PanelItem>
+                    </div>
+                )}
+            </div>
         </>
     );
 }
@@ -167,6 +169,7 @@ function ViewActions({ view, canMoveUp, canMoveDown, onMove, onCopy, onStep }: A
     return (
         <DropdownMenu modal={false} open={isOpen} onOpenChange={setIsOpen}>
             <DropdownMenuTrigger
+                role="menuitem"
                 data-view-actions=""
                 aria-label={label}
                 title={label}
@@ -200,7 +203,7 @@ function ViewActions({ view, canMoveUp, canMoveDown, onMove, onCopy, onStep }: A
                             {t('views.delete')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <p className="px-2 py-1.5 text-xs text-muted-foreground">{view.created}</p>
+                        <div className="px-2 py-1.5 text-xs text-muted-foreground">{view.created}</div>
                     </>
                 )}
             </DropdownMenuContent>

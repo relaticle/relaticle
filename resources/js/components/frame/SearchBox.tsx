@@ -94,6 +94,7 @@ export function SearchBox({ onLeave }: { onLeave: () => void }) {
                                             href={result.url}
                                             className="flex items-center gap-2 px-4 py-4 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:bg-muted"
                                             onClick={() => {
+                                                setQuery('');
                                                 setIsOpen(false);
                                                 onLeave();
                                             }}

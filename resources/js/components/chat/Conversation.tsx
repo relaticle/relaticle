@@ -32,7 +32,7 @@ export function Conversation({ client, start, record, page }: Props) {
                 findEditor: () => editor.current,
                 visit: (url) => goTo(url, reactPages),
             }),
-            { client },
+            { client, proposal: start.proposal },
         ),
     );
 

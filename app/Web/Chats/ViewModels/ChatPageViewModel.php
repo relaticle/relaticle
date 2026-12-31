@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 use Relaticle\Chat\Http\Presenters\ChatClient;
-use Relaticle\Chat\Services\Transcript;
+use Relaticle\Chat\Http\Presenters\OpenedChat;
 use Relaticle\Chat\Support\TitleSanitizer;
 use stdClass;
 
@@ -29,7 +29,7 @@ final readonly class ChatPageViewModel implements ProvidesInertiaProperties
         private string $prompt,
         private string $model,
         private ChatClient $client,
-        private Transcript $transcript,
+        private OpenedChat $chat,
     ) {}
 
     /**
@@ -55,8 +55,8 @@ final readonly class ChatPageViewModel implements ProvidesInertiaProperties
     private function start(): array
     {
         $opened = $this->conversation instanceof stdClass
-            ? $this->transcript->open($this->user, (string) $this->conversation->id)
-            : ['messages' => [], 'hasMore' => false, 'isTurnRunning' => false, 'isSetup' => false];
+            ? $this->chat->of($this->user, (string) $this->conversation->id)
+            : ['messages' => [], 'hasMore' => false, 'isTurnRunning' => false, 'isSetup' => false, 'proposal' => null];
 
         return [
             ...$opened,

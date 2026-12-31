@@ -63,6 +63,24 @@ final readonly class Transcript
     }
 
     /**
+     * The card a chat opens with: the earliest one that still waits, in the order of the messages.
+     *
+     * @param  array<int, Message>  $messages
+     */
+    public static function firstPendingCardId(array $messages): ?string
+    {
+        foreach ($messages as $message) {
+            foreach ($message['pending_actions'] ?? [] as $action) {
+                if (is_array($action) && ($action['status'] ?? null) === 'pending' && isset($action['pending_action_id'])) {
+                    return (string) $action['pending_action_id'];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return array{messages: array<int, Message>, hasMore: bool}
      */
     public function earlier(User $user, string $conversationId, string $beforeMessageId): array
