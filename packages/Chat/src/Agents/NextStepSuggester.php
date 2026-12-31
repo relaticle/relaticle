@@ -40,9 +40,14 @@ final class NextStepSuggester implements Agent, HasProviderOptions, HasStructure
 {
     use Promptable;
 
+    public function __construct(private readonly bool $canEmail = false) {}
+
     public function instructions(): string
     {
         $language = Locale::getDisplayLanguage(app()->getLocale(), 'en');
+        $email = $this->canEmail
+            ? "This user's mailbox is connected, so the assistant can also find and read their email, and draft an email or propose sending one from the user's mailbox. Suggest an email only when the exchange gives a reason to write to someone, and to one named person at a time, never to a list."
+            : 'Never suggest emailing anyone, drafting an email, or reading email: this assistant cannot do it for this user.';
 
         return <<<PROMPT
         You write the next steps a user of a CRM assistant might want after the exchange you are shown. They render as clickable one-line prompts above the message box, so each one is sent to the assistant verbatim when clicked.
@@ -66,7 +71,8 @@ final class NextStepSuggester implements Agent, HasProviderOptions, HasStructure
         - Never invent a name, value, date or amount that the exchange does not contain.
         - Be specific to what was just discussed. Name the records, people, companies, or deals the turn was actually about, spelled exactly as they appear. "Add a note to Acme Corp" beats "Add a note".
         - Call record types what the app calls them: companies, people, opportunities, tasks, notes. Write "person", not "contact", and "custom attribute", not "custom field", unless the <message> used that word.
-        - Stay inside what this assistant can do: read, create, update and delete companies, people, opportunities, tasks and notes; create custom attributes; invite teammates; import records from a file; search the workspace; and answer questions about the data. Never suggest exporting, reporting, dashboards, automations, workflows, integrations, or emailing, none of which it can do.
+        - Stay inside what this assistant can do: read, create, update and delete companies, people, opportunities, tasks and notes; create and change custom attributes; create and update saved views; show what changed on a record in the last 30 days; invite teammates; import records from a file; search the workspace; and answer questions about the data and about how Relaticle works. Never suggest exporting, reporting, dashboards, automations, workflows, or integrations, none of which it can do.
+        - {$email}
         - When the reply says the workspace is empty or holds only sample data, the suggestions are about getting real data in: importing a file, or creating the first records.
         - Make the three different from each other. Three rewordings of one idea is one suggestion.
         - Write in the same language as the user's message. When there is no <message>, write in the language of the <reply>, or in {$language} when the <reply> has no text of its own.
