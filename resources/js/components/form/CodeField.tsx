@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { cn } from 'cn';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Required } from './Choice';
+import { Required } from './Required';
 
 const LENGTH = 6;
 

@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { useStrings } from '../../lib/strings';
-import { Required } from './Choice';
+import { Required } from './Required';
 
 type Props = { label: string; value: string; error?: string; autoComplete: 'new-password' | 'current-password'; onChange: (value: string) => void };
 

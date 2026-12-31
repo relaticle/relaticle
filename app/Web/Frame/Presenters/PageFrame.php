@@ -6,35 +6,27 @@ namespace App\Web\Frame\Presenters;
 
 use App\Contracts\Billing;
 use App\Enums\PhoneTab;
-use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\IconPath;
-use App\Support\Impersonation\Impersonator;
 use App\Support\PlainText;
 use App\Support\Words;
 use App\Web\Frame\Support\ReactAddresses;
-use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationGroup;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Services\ComposerClient;
 
-/**
- * The menus come from the panel while Livewire pages still draw them too, so both frames list the same pages.
- *
- * @phpstan-type MenuRow array{name: string, label: string, icon: string, url: string, isNewTab: bool, isPost: bool}
- */
 final readonly class PageFrame
 {
     public function __construct(
         private Billing $billing,
         private ComposerClient $composer,
-        private Impersonator $impersonator,
+        private MemberSession $session,
         private ReactAddresses $addresses,
+        private PanelMenu $menu,
     ) {}
 
     /**
@@ -47,34 +39,20 @@ final readonly class PageFrame
         return [
             'workspace' => $this->workspace($workspace),
             'workspaces' => $this->otherWorkspaces($user, $workspace),
-            'workspaceMenu' => $this->workspaceMenu(),
-            'user' => ['id' => $user->getKey(), 'name' => $user->name, 'image' => Filament::getUserAvatarUrl($user)],
-            'userMenu' => $this->userMenu(),
+            'workspaceMenu' => $this->menu->workspace(),
+            ...$this->menu->member($user),
             'navigation' => $this->navigation(),
             'tabs' => $this->tabs($request->fullUrl()),
             'url' => "{$home}/frame",
             'settingsUrl' => "{$home}/settings/all",
-            'reactPages' => $this->addresses->of($workspace),
+            'reactPages' => $this->addresses->visitedFrom($workspace),
             'canInvite' => $user->can('manageMembers', $workspace),
             'billing' => $this->billing->sidebarNotice($user, $workspace),
             'upgrade' => $this->billing->upgradeOffer($user, $workspace),
-            'deletion' => $this->deletion($user, $workspace),
-            'impersonated' => $this->impersonator->active($request) ? ['text' => __('filament/panel.impersonation.banner', ['name' => $user->name, 'email' => $user->email]), 'stopUrl' => route('impersonation.stop')] : null,
-            'timezoneUrl' => $user->timezone === null ? route('filament.app.timezone.sync') : null,
+            ...$this->session->props($request, $user, $workspace),
             'hasEmail' => Feature::active(EmailIntegration::class),
             'strings' => $this->words(),
         ];
-    }
-
-    /**
-     * @return array{text: string, canCancel: bool}|null
-     */
-    private function deletion(User $user, Workspace $workspace): ?array
-    {
-        return $workspace->isScheduledForDeletion() ? [
-            'text' => __('workspaces.deletion_banner.message', ['date' => $workspace->scheduled_deletion_at?->isoFormat('LL')]),
-            'canCancel' => $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::WorkspaceManage),
-        ] : null;
     }
 
     /**
@@ -95,57 +73,6 @@ final readonly class PageFrame
             ->reject(static fn (Workspace $workspace): bool => $workspace->is($current))
             ->map(fn (Workspace $workspace): array => [...$this->workspace($workspace), 'url' => Filament::getUrl($workspace)])
             ->all());
-    }
-
-    /**
-     * @return array{before: list<MenuRow>, after: list<MenuRow>}
-     */
-    private function workspaceMenu(): array
-    {
-        [$before, $after] = $this->visible(Filament::getCurrentOrDefaultPanel()->getTenantMenuItemGroups())
-            ->partition(static fn (Action $action): bool => $action->getSort() < 0);
-
-        return ['before' => $this->rows($before), 'after' => $this->rows($after)];
-    }
-
-    /**
-     * @return list<list<MenuRow>>
-     */
-    private function userMenu(): array
-    {
-        return array_values(collect(Filament::getCurrentOrDefaultPanel()->getUserMenuItemGroups())
-            ->map(fn (array $group): array => $this->rows($this->visible([$group])))
-            ->reject(static fn (array $rows): bool => $rows === [])
-            ->all());
-    }
-
-    /**
-     * @param  array<int, array<string|int, Action>>  $groups
-     * @return Collection<int, Action>
-     */
-    private function visible(array $groups): Collection
-    {
-        return collect($groups)
-            ->collapse()
-            ->filter(static fn (Action $action): bool => $action->isVisible() && filled($action->getUrl()) && $action->getName() !== 'phone_settings')
-            ->sortBy(static fn (Action $action): int => $action->getSort())
-            ->values();
-    }
-
-    /**
-     * @param  Collection<int, Action>  $actions
-     * @return list<MenuRow>
-     */
-    private function rows(Collection $actions): array
-    {
-        return array_values($actions->map(static fn (Action $action): array => [
-            'name' => (string) $action->getName(),
-            'label' => PlainText::of($action->getLabel()),
-            'icon' => MenuLink::icon($action->getIcon()),
-            'url' => (string) $action->getUrl(),
-            'isNewTab' => $action->shouldOpenUrlInNewTab(),
-            'isPost' => $action->shouldPostToUrl(),
-        ])->all());
     }
 
     /**
@@ -180,7 +107,10 @@ final readonly class PageFrame
      */
     private function words(): array
     {
+        $session = $this->session->words();
+
         return [
+            ...$session,
             'favorites' => Words::of('favorites'),
             'phone' => Words::of('filament/panel.phone'),
             'inbox' => Words::of('notifications.panel'),
@@ -189,10 +119,7 @@ final readonly class PageFrame
             'assistant' => config()->string('chat.assistant_name'),
             'ask' => __('Ask :name', ['name' => config()->string('chat.assistant_name')]),
             'ui' => array_map(trans()->string(...), [
-                'close' => 'Close',
-                'cancel' => 'filament-actions::modal.actions.cancel.label',
                 'submit' => 'filament-actions::modal.actions.submit.label',
-                'confirm' => 'filament-actions::modal.actions.confirm.label',
                 'create' => 'filament-actions::create.single.modal.actions.create.label',
                 'are_you_sure' => 'filament-actions::modal.confirmation',
                 'expand' => 'filament-panels::layout.actions.sidebar.expand.label',
@@ -203,22 +130,14 @@ final readonly class PageFrame
                 'sidebar' => 'filament/panel.sidebar.label',
                 'resize' => 'filament/panel.sidebar.resize',
                 'actions' => 'filament-actions::group.trigger.label',
-                'user_menu' => 'filament-panels::layout.actions.open_user_menu.label',
                 'settings' => 'filament/panel.user_menu.settings',
                 'back_to_app' => 'filament/panel.settings_layout.back_to_app',
                 'invite' => 'filament/pages/dashboard.activation.invite_members',
                 'find_workspace' => 'filament-panels::layout.tenant_menu.search_field.placeholder',
-                'theme' => 'filament-panels::layout.actions.theme_switcher.label',
-                'light' => 'filament-panels::layout.actions.theme_switcher.light.label',
-                'dark' => 'filament-panels::layout.actions.theme_switcher.dark.label',
-                'system' => 'filament-panels::layout.actions.theme_switcher.system.label',
-            ]),
+            ]) + $session['ui'] + $this->menu->memberStrings(),
             'chats' => $this->chatWords(),
             'composer' => $this->composer->words(),
             'guide' => Words::of('filament/pages/dashboard.activation'),
-            'invitation' => ['joining_as' => __('workspaces.invitation.joining_as'), 'decline' => __('workspaces.pending_for_user.decline')],
-            'deletion' => ['cancel' => __('workspaces.actions.cancel_deletion'), ...Words::of('workspaces.modals.cancel_deletion')],
-            'impersonation' => Words::of('filament/panel.impersonation'),
         ];
     }
 

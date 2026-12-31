@@ -3,7 +3,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldTitle } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
 import { useStrings } from '../../lib/strings';
-import { Required } from '../form/Choice';
+import { Required } from '../form/Required';
 
 export type Permission = { value: string; label: string };
 

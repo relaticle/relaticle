@@ -1,0 +1,60 @@
+import { Passkeys } from '@laravel/passkeys';
+import { useEffect, useState } from 'react';
+import { rememberLogin } from './last-login';
+import { canUsePasskeys, isCancelled, type PasskeyRoutes } from './passkeys';
+
+export type PasskeySettings = { routes: PasskeyRoutes; challenge: string; home: string };
+
+// Signs in with a passkey. The browser offers one in the email field from the start, and `verify` asks for it.
+export function usePasskeySignIn({ routes, challenge, home }: PasskeySettings, unsupported: string) {
+    const [error, setError] = useState<string | null>(null);
+    const [isWaiting, setIsWaiting] = useState(false);
+
+    const leaveWith = async (way: 'autofill' | 'verify') => {
+        setError(null);
+
+        try {
+            const answer = await Passkeys[way]({ routes });
+
+            if (!answer) {
+                return;
+            }
+
+            // Two-factor comes in between, and the sign-in may still fail there.
+            if (answer.redirect !== challenge) {
+                rememberLogin('passkey');
+            }
+
+            window.location.assign(answer.redirect ?? home);
+        } catch (failure) {
+            if (way === 'verify') {
+                setIsWaiting(false);
+            }
+
+            if (!isCancelled(failure)) {
+                setError((failure as Error).message);
+            }
+        }
+    };
+
+    useEffect(() => {
+        if (canUsePasskeys()) {
+            void leaveWith('autofill');
+        }
+
+        return () => Passkeys.cancel();
+    }, []);
+
+    return {
+        error,
+        isWaiting,
+        verify: () => {
+            if (canUsePasskeys()) {
+                setIsWaiting(true);
+                void leaveWith('verify');
+            } else {
+                setError(unsupported);
+            }
+        },
+    };
+}

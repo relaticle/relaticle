@@ -70,6 +70,22 @@ final readonly class CreateWorkspace implements CreatesTeams
         });
     }
 
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255', new WithoutWebLink],
+            // Null hands the handle to Workspace's HasSlug pass, which settles it inside
+            // the insert instead of between a check and a write.
+            'slug' => ['nullable', 'string', 'max:255', new ValidWorkspaceSlug, 'unique:workspaces,slug'],
+            'onboarding_referral_source' => ['nullable', 'string', Rule::enum(OnboardingReferralSource::class)],
+            'onboarding_referral_detail' => ['nullable', 'string'],
+            'onboarding_referral_prompt' => ['nullable', 'string', 'max:200'],
+        ];
+    }
+
     private function insert(User $user, Workspace $workspace): void
     {
         // The savepoint turns a handle taken since validation into a field error instead of a failed transaction.
@@ -89,15 +105,7 @@ final readonly class CreateWorkspace implements CreatesTeams
      */
     private function validate(array $input): void
     {
-        Validator::make($input, [
-            'name' => ['required', 'string', 'max:255', new WithoutWebLink],
-            // Null hands the handle to Workspace's HasSlug pass, which settles it inside
-            // the insert instead of between a check and a write.
-            'slug' => ['nullable', 'string', 'max:255', new ValidWorkspaceSlug, 'unique:workspaces,slug'],
-            'onboarding_referral_source' => ['nullable', 'string', Rule::enum(OnboardingReferralSource::class)],
-            'onboarding_referral_detail' => ['nullable', 'string'],
-            'onboarding_referral_prompt' => ['nullable', 'string', 'max:200'],
-        ])
+        Validator::make($input, self::rules())
             ->after(function (ValidatorInstance $validator) use ($input): void {
                 $this->validateReferralDetail($validator, $input);
             })

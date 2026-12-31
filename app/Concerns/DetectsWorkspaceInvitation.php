@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Concerns;
 
+use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
@@ -21,15 +22,25 @@ trait DetectsWorkspaceInvitation
         return WorkspaceInvitation::findByRawToken($token);
     }
 
-    protected function getWorkspaceInvitationSubheading(): ?Htmlable
+    /**
+     * The workspace the visitor can still join, which a deleted one and an expired link are not.
+     */
+    protected function getInvitingWorkspace(): ?Workspace
     {
         $invitation = $this->getWorkspaceInvitationFromSession();
 
-        if ($invitation && ! $invitation->isExpired() && ! $invitation->workspace->isScheduledForDeletion()) {
-            return $this->renderInvitationBanner($invitation->workspace->name);
+        if (! $invitation instanceof WorkspaceInvitation || $invitation->isExpired() || $invitation->workspace->isScheduledForDeletion()) {
+            return null;
         }
 
-        return null;
+        return $invitation->workspace;
+    }
+
+    protected function getWorkspaceInvitationSubheading(): ?Htmlable
+    {
+        $workspace = $this->getInvitingWorkspace();
+
+        return $workspace instanceof Workspace ? $this->renderInvitationBanner($workspace->name) : null;
     }
 
     protected function getInvitationContentHtml(): string

@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { Field, FieldDescription, FieldTitle } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Required } from '../../components/form/Choice';
+import { Required } from '../../components/form/Required';
 import { Section } from '../../components/settings/Section';
 import { accountLayout, AccountPage } from '../../components/settings/SettingsPage';
 import { useFrame } from '../../lib/frame';

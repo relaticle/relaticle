@@ -3,28 +3,21 @@ import { ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { useFramePage } from '../../lib/frame';
+import type { Invitation } from '../../lib/frame';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 
 // Someone asks the member to join their workspace. Only an answer closes it, and then the next one comes.
-export function PendingInvitation() {
+export function PendingInvitation({ invitation: { id, url: answers, image, heading, text, email, members, role, accept } }: { invitation: Invitation }) {
     const t = useStrings();
-    const { frame, invitation } = useFramePage();
     const [isBusy, setIsBusy] = useState(false);
-
-    if (!invitation) {
-        return null;
-    }
-
-    const { id, image, heading, text, email, members, role, accept } = invitation;
 
     const answer = async (method: 'PUT' | 'DELETE') => {
         setIsBusy(true);
 
         try {
-            const { url, notice } = await request<{ url?: string; notice?: Toast }>(`${frame.url}/pending-invitations/${id}`, { method });
+            const { url, notice } = await request<{ url?: string; notice?: Toast }>(answers, { method });
 
             if (url) {
                 window.location.assign(url);

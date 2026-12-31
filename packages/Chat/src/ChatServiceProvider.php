@@ -10,6 +10,7 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use App\Providers\Filament\AppPanelProvider;
 use Closure;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
@@ -216,9 +217,9 @@ final class ChatServiceProvider extends ServiceProvider
             Cookie::queue(self::CLEAR_DRAFTS_COOKIE, '1', self::CLEAR_DRAFTS_COOKIE_MINUTES);
         });
 
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-            $this->inAppPanel(function (): View|Factory|string {
+        // The sign-in page of the old panel, and the document of the React one.
+        foreach ([PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, AppPanelProvider::SIGN_IN_DOCUMENT] as $signIn) {
+            FilamentView::registerRenderHook($signIn, $this->inAppPanel(function (): View|Factory|string {
                 if (request()->cookie(self::CLEAR_DRAFTS_COOKIE) === null) {
                     return '';
                 }
@@ -226,8 +227,8 @@ final class ChatServiceProvider extends ServiceProvider
                 Cookie::queue(Cookie::forget(self::CLEAR_DRAFTS_COOKIE));
 
                 return view('chat::filament.app.clear-drafts-hook');
-            }),
-        );
+            }));
+        }
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::SIDEBAR_NAV_END,

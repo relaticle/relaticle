@@ -3,7 +3,7 @@ import { Monitor, Moon, Sun, UserCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
-import { useFrame } from '../../lib/frame';
+import type { Frame } from '../../lib/frame';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { chooseTheme, chosenTheme } from '../../lib/theme';
@@ -12,9 +12,8 @@ import { MenuLinks } from './MenuLinks';
 
 export const THEMES = { light: Sun, dark: Moon, system: Monitor };
 
-export function UserMenu() {
+export function UserMenu({ user, userMenu, settingsUrl }: Pick<Frame, 'user' | 'userMenu'> & { settingsUrl?: string }) {
     const t = useStrings();
-    const { user, userMenu, settingsUrl } = useFrame();
     const isPhone = useIsPhone();
     const [isOpen, setIsOpen] = useState(false);
     const close = () => setIsOpen(false);
@@ -34,7 +33,7 @@ export function UserMenu() {
                 {userMenu.map((rows) => (
                     <div key={rows[0]?.name} className="contents">
                         <PanelRule className="mx-0" />
-                        <MenuLinks rows={isPhone ? rows.map((row) => (row.name === 'settings' ? { ...row, url: settingsUrl } : row)) : rows} onChosen={close} />
+                        <MenuLinks rows={isPhone && settingsUrl ? rows.map((row) => (row.name === 'settings' ? { ...row, url: settingsUrl } : row)) : rows} onChosen={close} />
                     </div>
                 ))}
             </Panel>

@@ -11,7 +11,8 @@ import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { Dialog, TextField } from '../Dialog';
-import { Choice, Required } from '../form/Choice';
+import { Choice } from '../form/Choice';
+import { Required } from '../form/Required';
 import { controlSize } from '../form/Picker';
 import type { RecordTable } from './useRecordTable';
 

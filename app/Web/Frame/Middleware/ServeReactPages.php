@@ -9,13 +9,16 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use App\Web\Frame\Presenters\WaitingNotices;
+use App\Web\Frame\Support\StandalonePage;
 use App\Web\Frame\ViewModels\FrameViewModel;
+use App\Web\Frame\ViewModels\StandaloneViewModel;
 use App\Web\Records\Enums\RecordPage;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Inertia\Inertia;
 use Inertia\Middleware as InertiaMiddleware;
+use Inertia\Response as Page;
 use Laravel\Pennant\Feature;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -35,18 +38,31 @@ final readonly class ServeReactPages
             return $next($request);
         }
 
-        if ($controller !== null && $request->user() instanceof User && $this->current->get() instanceof Workspace) {
-            Inertia::share(resolve(FrameViewModel::class));
-
-            // A visit from inside the page, or a link fetched ahead of a click, leaves them for the next document.
-            if ($request->headers->get('Sec-Fetch-Dest') === 'document' && ($waiting = $this->notices->pull()) !== []) {
-                Inertia::flash('waiting', $waiting);
-            }
+        if ($controller === null) {
+            return $this->inertia->handle($request, $next);
         }
 
-        return $this->inertia->handle($request, $controller === null ? $next : fn (Request $request): Response => Router::toResponse(
-            $request,
-            app()->call("{$controller}@{$method}", [...$request->route()->parametersWithoutNulls(), ...($records === null ? [] : ['records' => RecordPage::from($records)])]),
-        ));
+        $isStandalone = is_subclass_of($controller, StandalonePage::class);
+
+        if ($isStandalone) {
+            Inertia::share(resolve(StandaloneViewModel::class));
+        } elseif ($request->user() instanceof User && $this->current->get() instanceof Workspace) {
+            Inertia::share(resolve(FrameViewModel::class));
+        }
+
+        return $this->inertia->handle($request, function (Request $request) use ($controller, $method, $records, $isStandalone): Response {
+            if ($isStandalone) {
+                Inertia::setRootView('standalone');
+            }
+
+            $page = app()->call("{$controller}@{$method}", [...$request->route()->parametersWithoutNulls(), ...($records === null ? [] : ['records' => RecordPage::from($records)])]);
+
+            // A visit from inside the page, a link fetched ahead of a click and a redirect leave them for the next document.
+            if ($page instanceof Page && $request->headers->get('Sec-Fetch-Dest') === 'document' && ($waiting = $this->notices->pull()) !== []) {
+                Inertia::flash('waiting', $waiting);
+            }
+
+            return Router::toResponse($request, $page);
+        });
     }
 }

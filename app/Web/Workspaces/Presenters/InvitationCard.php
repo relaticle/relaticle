@@ -7,6 +7,7 @@ namespace App\Web\Workspaces\Presenters;
 use App\Domain\Workspaces\Queries\PendingInvitationsQuery;
 use App\Enums\WorkspaceRole;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 
 final readonly class InvitationCard
@@ -16,9 +17,10 @@ final readonly class InvitationCard
     /**
      * The first invitation that waits for an answer.
      *
-     * @return array{id: string, image: ?string, heading: string, text: string, email: string, members: string, role: ?string, accept: string}|null
+     * @param  ?Workspace  $from  the workspace the member is in, which a new member has not
+     * @return array{id: string, url: string, image: ?string, heading: string, text: string, email: string, members: string, role: ?string, accept: string}|null
      */
-    public function for(User $user): ?array
+    public function for(User $user, ?Workspace $from): ?array
     {
         $invitation = $this->invitations->for($user)->first();
 
@@ -32,6 +34,9 @@ final readonly class InvitationCard
 
         return [
             'id' => $invitation->id,
+            'url' => $from instanceof Workspace
+                ? route('filament.app.frame.pending-invitations.update', ['tenant' => $from, 'invitation' => $invitation->id])
+                : route('filament.app.pending-invitations.update', $invitation->id),
             'image' => $workspace->getFilamentAvatarUrl(),
             'heading' => __('workspaces.accept.ready.heading', ['workspace' => $workspace->name]),
             'text' => __($inviter === null ? 'workspaces.accept.ready.body' : 'workspaces.accept.ready.body_with_inviter', [

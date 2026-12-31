@@ -1,5 +1,7 @@
 import { usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 import type { PageRecord } from '../components/chat/Conversation';
+import { request } from './http';
 import type { Strings } from './strings';
 import type { UpgradeOffer } from './upgrade';
 
@@ -8,6 +10,13 @@ export type Workspace = { name: string; image: string | null };
 export type Favorite = { id: string; name: string; kind: string; icon: string; image: string | null; isRound: boolean; url: string | null };
 export type Folder = { id: string; name: string; items: Favorite[] };
 export type Chat = { id: string; title: string; url: string; renameUrl: string; deleteUrl: string };
+
+// What a member has to know on every page, with a frame around it or without.
+export type MemberSession = {
+    impersonated: { text: string; stopUrl: string } | null;
+    deletion: { text: string; canCancel: boolean } | null;
+    timezoneUrl: string | null;
+};
 
 export type Frame = {
     workspace: Workspace;
@@ -24,11 +33,8 @@ export type Frame = {
     hasEmail: boolean;
     billing: { label: string; action: string; isUrgent: boolean; url: string | null; modal: string | null } | null;
     upgrade: UpgradeOffer | null;
-    deletion: { text: string; canCancel: boolean } | null;
-    impersonated: { text: string; stopUrl: string } | null;
-    timezoneUrl: string | null;
     strings: Strings;
-};
+} & MemberSession;
 
 export type Guide = {
     steps: { key: string; label: string; icon: string; url: string; isDone: boolean }[];
@@ -37,7 +43,7 @@ export type Guide = {
     canRemoveSampleData: boolean;
 };
 
-export type Invitation = { id: string; image: string | null; heading: string; text: string; email: string; members: string; role: string | null; accept: string };
+export type Invitation = { id: string; url: string; image: string | null; heading: string; text: string; email: string; members: string; role: string | null; accept: string };
 
 export type FramePage = {
     frame: Frame;
@@ -61,6 +67,14 @@ export const isReactPage = (url: string, patterns: Frame['reactPages']) => {
 
     return origin === window.location.origin && patterns.some((pattern) => new RegExp(pattern).test(pathname));
 };
+
+// Only somebody who never chose a time zone has the address.
+export const useTimezone = (url: string | null) =>
+    useEffect(() => {
+        if (url) {
+            void request(url, { method: 'POST', body: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => {});
+        }
+    }, [url]);
 
 export const useIsHome = () => usePage().component === 'Home/Index';
 export const useIsChat = () => usePage().component === 'Chats/Show';

@@ -46,7 +46,6 @@ use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SuperviseImpersonation;
 use App\Livewire\App\AppDatabaseNotifications;
 use App\Livewire\App\AppSidebar;
-use App\Livewire\App\Profile\ScheduledDeletionInterstitial;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\BrandColors;
@@ -115,6 +114,8 @@ use Throwable;
 final class AppPanelProvider extends PanelProvider
 {
     public const string SIDEBAR_FOOTER_ACTIONS = 'app::sidebar.footer.actions';
+
+    public const string SIGN_IN_DOCUMENT = 'app::sign-in.document';
 
     private const int DEFAULT_PAGINATION_PAGE_OPTION = 25;
 
@@ -632,9 +633,7 @@ final class AppPanelProvider extends PanelProvider
             ->routes(function () use ($panel): void {
                 Route::get('/register', fn (): RedirectResponse => redirect()->to(Filament::getLoginUrl()))
                     ->name('auth.register');
-                Route::get('/scheduled-deletion', ScheduledDeletionInterstitial::class)
-                    ->middleware($panel->getAuthMiddleware())
-                    ->name('scheduled-deletion');
+                require base_path('routes/standalone.php');
                 Route::post('/timezone', SyncUserTimezoneController::class)
                     ->middleware($panel->getAuthMiddleware())
                     ->name('timezone.sync');

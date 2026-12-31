@@ -43,7 +43,7 @@ final readonly class FrameViewModel implements ProvidesInertiaProperties
             'favorites' => fn (): array => $this->favorites->tree($this->user, $this->workspace),
             'chats' => fn (): array => $this->chats->recent($this->user),
             'guide' => fn (): ?array => $this->guide->for($this->user, $this->workspace),
-            'invitation' => fn (): ?array => $this->invitation->for($this->user),
+            'invitation' => fn (): ?array => $this->invitation->for($this->user, $this->workspace),
             'chatRecord' => fn (): array => $this->chatRecord($context->request->fullUrl()),
         ];
     }

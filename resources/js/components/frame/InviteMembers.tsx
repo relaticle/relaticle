@@ -11,7 +11,8 @@ import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { ButtonLink } from '../ButtonLink';
 import { CornerClose, Dialog } from '../Dialog';
-import { Choice, Required } from '../form/Choice';
+import { Choice } from '../form/Choice';
+import { Required } from '../form/Required';
 
 const INVITE_ASKED = 'open-invite-workspace-members';
 

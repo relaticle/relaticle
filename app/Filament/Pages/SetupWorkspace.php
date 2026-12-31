@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Domain\Onboarding\Actions\SettleMailboxStep;
 use App\Enums\OnboardingUseCase;
 use App\Enums\WorkspaceSetupStep;
 use App\Filament\Pages\Concerns\BuildsOnboardingPreview;
@@ -12,6 +13,7 @@ use App\Filament\Pages\Concerns\RunsMailboxSteps;
 use App\Filament\Pages\Concerns\RunsUseCaseStep;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Web\Onboarding\Controllers\WorkspaceSetupController;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
@@ -33,6 +35,8 @@ final class SetupWorkspace extends Page
     protected static string $layout = 'filament-panels::components.layout.simple';
 
     protected static ?string $slug = 'setup';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.WorkspaceSetupController::class.',show';
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -61,7 +65,7 @@ final class SetupWorkspace extends Page
             return;
         }
 
-        $this->leaveMailboxStepWhenSettled($workspace);
+        resolve(SettleMailboxStep::class)->execute($this->authUser(), $workspace);
 
         $this->form->fill();
 
@@ -162,14 +166,5 @@ final class SetupWorkspace extends Page
     private function redirectTo(string $url): void
     {
         $this->redirect($url, navigate: FilamentView::hasSpaMode($url));
-    }
-
-    private function landingUrl(Workspace $workspace): string
-    {
-        $conversationId = $workspace->setupConversation()->value('id');
-
-        return is_string($conversationId)
-            ? ChatConversation::getUrl(['conversationId' => $conversationId, 'tenant' => $workspace])
-            : Dashboard::getUrl(['tenant' => $workspace]);
     }
 }

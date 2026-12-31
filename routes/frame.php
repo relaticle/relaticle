@@ -152,3 +152,5 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::post('signatures', [ComposerSignatureController::class, 'store'])->name('signatures.store');
     });
 });
+
+require base_path('routes/setup.php');

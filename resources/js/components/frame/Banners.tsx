@@ -1,17 +1,15 @@
-import { router } from '@inertiajs/react';
 import { Trash, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { useFrame } from '../../lib/frame';
+import type { MemberSession } from '../../lib/frame';
 import { csrfToken, request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { showToast, type Toast } from '../../lib/toast';
 import { QuestionDialog } from '../Questions';
 
 // What a member has to know on every page: that support is signed in as them, and that the workspace is about to go.
-export function Banners() {
+export function Banners({ url, deletion, impersonated, onKept }: Pick<MemberSession, 'deletion' | 'impersonated'> & { url: string | null; onKept: () => void }) {
     const t = useStrings();
-    const { url, deletion, impersonated } = useFrame();
     const [isAsking, setIsAsking] = useState(false);
 
     const keepWorkspace = async () => {
@@ -20,7 +18,7 @@ export function Banners() {
         showToast(answer);
 
         if (answer.status === 'success') {
-            router.replaceProp('frame.deletion', null);
+            onKept();
         }
     };
 
