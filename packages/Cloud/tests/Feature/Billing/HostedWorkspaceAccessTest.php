@@ -73,6 +73,7 @@ it('saves on the React pages a paused workspace may open, and on no other', func
     $this->deleteJson($address('frame.deletion.destroy'))->assertOk();
     $this->getJson($address('frame.inbox.show'))->assertOk();
     $this->getJson($address('frame.chat'))->assertOk();
+    $this->putJson(route('filament.app.frame.pending-invitations.update', ['tenant' => $this->workspace->slug, 'invitation' => 'x']))->assertOk();
 
     $this->getJson($address('frame.search'))->assertPaymentRequired();
     $this->getJson($address('frame.chats'))->assertPaymentRequired();

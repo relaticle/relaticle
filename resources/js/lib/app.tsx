@@ -1,10 +1,12 @@
-import { createInertiaApp, router } from '@inertiajs/react';
+import { createInertiaApp, http, router } from '@inertiajs/react';
 import type { ComponentType, ReactNode } from 'react';
 import '../filament/phone-screen';
 import '../filament/phone-typing';
 import '../filament/sheet-drag';
-import { csrfToken } from './http';
+import { csrfToken, renewToken } from './page-request';
+import { tellSessionOver } from './session';
 import { showToast, tellFailure, type Toast } from './toast';
+import { tellOutdated, tellOutdatedUnlessLeaving } from './version';
 import { isUnasked } from './visits';
 
 declare global {
@@ -41,15 +43,40 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
 
     router.on('networkError', ({ detail: { error } }) => (isUnasked(error) ? false : tellFailure()));
     router.on('httpException', ({ detail: { response } }) => {
-        const hasLeftReact = response.status === 419 || response.status < 400;
-
-        if (hasLeftReact) {
+        if (response.status < 400) {
             window.location.reload();
 
             return false;
         }
 
+        if (response.status === 419 || response.status === 410) {
+            (response.status === 419 ? tellSessionOver : tellOutdated)();
+
+            return false;
+        }
+
         return tellFailure();
+    });
+    router.on('location', ({ detail: { versionChange } }) => void (versionChange && tellOutdatedUnlessLeaving()));
+    // Without a network a script is missing for another reason, and the next request says so.
+    window.addEventListener('vite:preloadError', () => navigator.onLine && tellOutdatedUnlessLeaving());
+
+    const client = http.getClient();
+
+    http.setClient({
+        request: async (config) => {
+            try {
+                return await client.request(config);
+            } catch (failure) {
+                const refusal = (failure as { response?: { status: number; data: string } }).response;
+
+                if (refusal?.status === 419 && renewToken(refusal.data, config.headers?.['X-CSRF-TOKEN'] as string | undefined)) {
+                    return client.request({ ...config, headers: { ...config.headers, 'X-CSRF-TOKEN': csrfToken() } });
+                }
+
+                throw failure;
+            }
+        },
     });
 
     // A redirect may lead to a page of the other document, such as the sign-in once the session has ended.

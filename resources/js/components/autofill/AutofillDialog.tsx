@@ -2,6 +2,7 @@ import { ExternalLink, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AUTOFILL_REQUESTED, startAutofill, type AutofillRequest } from '../../lib/autofill';
 import { request } from '../../lib/http';
+import { hostOf } from '../../lib/host';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
@@ -160,8 +161,6 @@ const CostLines = ({ cost }: { cost?: Cost }) => (
         )}
     </>
 );
-
-const hostOf = (address: string) => (URL.canParse(address) ? new URL(address).hostname : address);
 
 function FilledValues({ items }: Pick<RecordQuote, 'items'>) {
     const t = useStrings();

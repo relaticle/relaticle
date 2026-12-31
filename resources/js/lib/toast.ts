@@ -1,6 +1,7 @@
 import { toast, type ToastLink } from '@/components/ui/toast';
-import { Refused, Told } from './http';
+import { errorOf, Refused, Told } from './http';
 import { isSessionOver } from './session';
+import { isOutdated, tellOutdated } from './version';
 
 export type Toast = { status: 'success' | 'warning' | 'danger' | 'info'; title: string; body?: string | null; action?: { label: string; run: () => void }; links?: ToastLink[]; time?: number };
 
@@ -37,6 +38,12 @@ export function tellFailure() {
         return false;
     }
 
+    if (isOutdated()) {
+        tellOutdated();
+
+        return false;
+    }
+
     const failure = window.filamentErrorNotifications?.[''];
 
     if (failure) {
@@ -59,7 +66,7 @@ export const tellProblem = (failure: unknown) => {
 export function fieldErrors(failure: unknown, fields: string[]) {
     const errors = failure instanceof Refused ? failure.errors : {};
 
-    if (!fields.some((field) => errors[field])) {
+    if (!fields.some((field) => errorOf(errors, field))) {
         tellProblem(failure);
     }
 

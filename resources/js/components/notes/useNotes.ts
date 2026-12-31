@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormOption } from '../form/types';
 import type { DeletedMode } from '../table/types';
@@ -46,7 +46,7 @@ export function useNotes() {
 
         latest.current = next;
         setAsked(next);
-        table.write((visit) => router.get(list, { ...queryOf(next), ...(perPage !== undefined && { perPage }) }, visit));
+        table.write((send) => send('get', list, { ...queryOf(next), ...(perPage !== undefined && { perPage }) }));
     };
 
     return {

@@ -192,7 +192,7 @@ function AttributeList({ base, search, add, onEdit }: ListProps) {
         setMoved(ids);
         send('put', `${base}/${current}/order`, { ids })
             .catch(tellProblem)
-            .finally(() => setMoved(null));
+            .finally(() => setMoved((current) => (current === ids ? null : current)));
     };
 
     const { order, start } = useDragOrder(moved ?? active.map(({ id }) => id), reorder);

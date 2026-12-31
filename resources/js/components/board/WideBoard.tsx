@@ -2,6 +2,7 @@ import { cn } from 'cn';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { formatNumber } from '../../lib/number';
 import { openForm } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { Face } from '../meetings/Faces';
@@ -189,7 +190,7 @@ function ColumnHeading({ state, column, isMenuOpen, onMenu, onGrab }: HeadingPro
     );
 }
 
-const Count = ({ state: { cards }, column }: { state: BoardState; column: BoardColumn }) => <span className="shrink-0 text-sm text-gray-600 tabular-nums dark:text-gray-400">{(cards.counts[column.id] ?? 0).toLocaleString()}</span>;
+const Count = ({ state: { cards }, column }: { state: BoardState; column: BoardColumn }) => <span className="shrink-0 text-sm text-gray-600 tabular-nums dark:text-gray-400">{formatNumber(cards.counts[column.id] ?? 0)}</span>;
 
 export const createIn = ({ table, board }: BoardState, column: BoardColumn) =>
     openForm({ entity: table.page.entity, card: { view: table.payload().view, field: board.field, column: column.id, isFixed: true } });
@@ -336,7 +337,7 @@ function LaneRow({ lane, emptyName, children }: { lane: Lane; emptyName: string;
                     <Chevron className="mx-1 size-4 text-muted-foreground" />
                     {lane.isPerson && lane.image && <Face src={lane.image} className="size-5" />}
                     <span className="max-w-80 truncate">{lane.name || emptyName}</span>
-                    <span className="font-normal text-gray-500 tabular-nums dark:text-gray-400">{count.toLocaleString()}</span>
+                    <span className="font-normal text-gray-500 tabular-nums dark:text-gray-400">{formatNumber(count)}</span>
                 </button>
             </h2>
             {isOpen && <div className="flex gap-3 px-4 lg:px-6">{children}</div>}

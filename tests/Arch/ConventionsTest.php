@@ -665,7 +665,7 @@ it('keeps the cloud package out of core code, config, routes, views and lang', f
         $root.'/packages/Cloud/',
     ];
 
-    $extensions = ['php', 'js', 'ts', 'css', 'json', 'md', 'yml', 'yaml', 'xml', 'txt', 'html'];
+    $extensions = ['php', 'js', 'ts', 'tsx', 'css', 'json', 'md', 'yml', 'yaml', 'xml', 'txt', 'html'];
 
     $offenders = [];
 

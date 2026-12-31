@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { keepWorkspace } from '../../lib/deletion';
 import type { MemberSession } from '../../lib/frame';
-import { csrfToken } from '../../lib/http';
+import { csrfToken } from '../../lib/page-request';
 import { useStrings } from '../../lib/strings';
 import { QuestionDialog } from '../Questions';
 

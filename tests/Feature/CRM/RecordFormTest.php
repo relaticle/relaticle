@@ -260,6 +260,7 @@ it('opens the form of a task to a viewer to read only', function (): void {
 
     $form = $this->actingAs($viewer)->getJson(TaskResource::getUrl(tenant: $this->workspace)."/forms/task/{$task->id}")->assertOk()->assertJsonMissingPath('text.submit');
     expect(array_unique(array_column($form->json('fields'), 'readOnly')))->toBe([true]);
+    $this->postJson("{$this->url}/images")->assertForbidden();
 });
 
 it('answers a new company with the option a picker shows', function (): void {

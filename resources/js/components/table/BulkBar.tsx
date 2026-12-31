@@ -6,6 +6,7 @@ import { ask, changeRecords, type Change } from '../../lib/ask';
 import { openAutofill } from '../../lib/autofill';
 import { openExport } from '../../lib/export';
 import { openMassSend } from '../../lib/mass-send';
+import { formatNumber } from '../../lib/number';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { SheetBar } from '../SheetBar';
@@ -77,7 +78,7 @@ export function BulkBar({ actions, selection, deleted, url, onChanged }: Props) 
                     focusSoon('[data-page-checkbox]');
                 }}
             >
-                <span className="rounded-md bg-primary-600 px-1.5 text-xs/5 font-semibold text-white tabular-nums dark:bg-primary-500">{new Intl.NumberFormat(document.documentElement.lang || undefined).format(ids.length)}</span>
+                <span className="rounded-md bg-primary-600 px-1.5 text-xs/5 font-semibold text-white tabular-nums dark:bg-primary-500">{formatNumber(ids.length)}</span>
                 {t('bulk_bar.selected')}
                 <X className="text-gray-400 dark:text-gray-500" />
             </Button>

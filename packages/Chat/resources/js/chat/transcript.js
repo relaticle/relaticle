@@ -5,6 +5,7 @@
 // (`hasPendingProposal`, `pendingLabel`) that stay inline there because a
 // `get` property cannot survive an object spread.
 
+import { pageRequest } from '@/lib/page-request';
 import { isKnownBlock } from './blocks';
 import { htmlToText } from './copy';
 import { announce } from './events';
@@ -46,6 +47,8 @@ const fieldKey = (field) => field.code ?? field.label;
 
 // Alpine reads a batch's shared rows once per row it draws, so they are worked out once per display and decision.
 const sharedFieldsCache = new WeakMap();
+
+const settledReplies = new Map();
 
 // Send anchor: an anchored row stops this far below the transcript's top edge. The
 // previous turn's action row and spacing take 56px, leaving three 24px lines of its text.
@@ -257,20 +260,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return Array.isArray(last?.next_steps) ? last.next_steps : [];
     },
 
-    // Fills the composer and sends in one go. The prompt is what the model
+    // Sends in one go. The prompt is what the model
     // wrote for this step, never the label: the label is shorthand for the
     // reader, the prompt is the sentence the assistant needs.
     sendNextStep(step) {
         if (!step?.prompt || this.isStreaming || this.rateLimit) return;
-        this.input = step.prompt;
-        this.localEditor()?.setText(step.prompt);
-        this.$nextTick(() => {
-            // sendMessage() reads the id before its first await, so clearing it
-            // right after the call keeps a send it refused from tagging the next one.
-            this.pendingNextStepId = step.id ?? null;
-            this.sendMessage();
-            this.pendingNextStepId = null;
-        });
+        this.sendMessage({ text: step.prompt, nextStep: step.id ?? null });
     },
 
     // Setup options carry an id, their own icon and sit under the reply.
@@ -421,7 +416,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // marker and appends the unplaced blocks below the reply in order.
     messageSegments(msg) {
         const blocks = this.displayBlocks(msg);
-        const html = msg.prerendered ? (msg.content || '') : renderMarkdown(msg.content || '');
+        const html = msg.prerendered ? (msg.content || '') : this.settledHtml(msg.content || '');
         const stripStray = (chunk) => chunk.replace(/\{\{block:\d+\}\}/g, '');
 
         // Marker N follows tool-call order. A blockless earlier tool can make
@@ -457,6 +452,13 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         });
 
         return segments;
+    },
+
+    // A finished reply is drawn again with every key press, and turning Markdown into HTML is the slow part of it.
+    settledHtml(text) {
+        if (!settledReplies.has(text)) settledReplies.set(text, renderMarkdown(text));
+
+        return settledReplies.get(text);
     },
 
     // Render streaming Markdown without exposing raw syntax.
@@ -774,12 +776,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         // (already-overwritten) content instead of A's real last state.
         this.stashConversationCache();
 
-        // A pending draft-save debounce reads this.conversationId at fire
-        // time (see send.js saveDraft()/destroy()'s own comment on this
-        // exact bug): cancel it now that conversationId is about to change
-        // out from under it, rather than let it fire later against the
-        // wrong bucket.
-        clearTimeout(this.draftDebounceTimer);
+        // The store reads this.conversationId, which is about to change.
+        this.keepUnsent();
 
         this.messages = snapshotMessages(cached) ?? cached;
         this.conversationId = targetConversationId;
@@ -969,7 +967,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     },
 
     async readConversation(part) {
-        const res = await fetch(`${this.conversationsUrl}/${this.conversationId}/${part}`, { headers: { Accept: 'application/json' } });
+        const res = await pageRequest(`${this.conversationsUrl}/${this.conversationId}/${part}`);
         if (!res.ok) throw new Error(`The chat answered ${res.status}.`);
 
         return res.json();
@@ -1374,14 +1372,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     async postFeedback(msg, payload, previous = null) {
         try {
             const url = messagesUrl + '/' + msg.id + '/feedback';
-            const headers = {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-            };
-            const res = payload === null
-                ? await fetch(url, { method: 'DELETE', headers })
-                : await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
+            const res = await pageRequest(url, payload === null ? { method: 'DELETE' } : { method: 'POST', body: payload });
             if (!res.ok) throw new Error('failed');
         } catch (_) {
             msg.feedback = previous;
@@ -1483,10 +1474,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (!(await this.supersedeServerTurns(msg))) return;
 
         this.messages.splice(index);
-
-        this.input = newText;
-        this.localEditor()?.setText(newText);
-        this.$nextTick(() => this.sendMessage());
+        this.sendMessage({ text: newText });
     },
 
     // Optimistic local supersede when the user sends a new message. The server
@@ -2441,7 +2429,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         this.switcherLoading = true;
         this.switcherError = false;
         try {
-            const res = await fetch(this.conversationsUrl, { headers: { Accept: 'application/json' } });
+            const res = await pageRequest(this.conversationsUrl);
             if (!res.ok) throw new Error('failed');
             this.switcherItems = (await res.json()).data ?? [];
         } catch (_) {
@@ -2559,7 +2547,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         try {
             const url = this.messageSearchUrlTemplate.replace(CONVERSATION_ID_PLACEHOLDER, encodeURIComponent(this.conversationId))
                 + '?q=' + encodeURIComponent(query);
-            const res = await fetch(url, { headers: { Accept: 'application/json' } });
+            const res = await pageRequest(url);
             if (!res.ok) throw new Error('failed');
             const payload = await res.json();
             if (this.destroyed || token !== this._searchRequestToken) return;

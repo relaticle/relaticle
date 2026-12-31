@@ -79,7 +79,7 @@ Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('recor
     Route::post('mass-send', [RecordMassSendController::class, 'store'])->name('mass-send.store');
     Route::get('export', [RecordExportController::class, 'create'])->name('export.create');
     Route::post('export', [RecordExportController::class, 'store'])->name('export.store');
-    Route::post('images', [RecordImageController::class, 'store'])->name('forms.images')->middleware('throttle:60,1');
+    Route::post('images', [RecordImageController::class, 'store'])->name('forms.images')->middleware('throttle:60,1,record-images');
     Route::get('options', [RecordOptionController::class, 'index'])->name('forms.options');
     Route::get('conflicts/{attribute}', [RecordLinkConflictController::class, 'show'])->name('forms.conflicts');
     Route::get('forms/{entity}', [RecordFormController::class, 'create'])->name('forms.create')->whereIn('entity', CrmEntity::cases());

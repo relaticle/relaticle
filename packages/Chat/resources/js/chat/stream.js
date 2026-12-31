@@ -6,6 +6,7 @@
 // an object spread.
 
 // Matches WebSources::LIMIT, which caps the persisted list the stream end reconciles to.
+import { pageRequest } from '@/lib/page-request';
 import { announce } from './events';
 
 const SOURCES_LIMIT = 10;
@@ -351,9 +352,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     // null when the server could not answer: unknown is never read as ended.
     async turnStillRunning() {
         try {
-            const res = await fetch(`${this.conversationsUrl}/${this.conversationId}/turn`, {
-                headers: { Accept: 'application/json' },
-            });
+            const res = await pageRequest(`${this.conversationsUrl}/${this.conversationId}/turn`);
 
             return res.ok ? (await res.json()).in_flight === true : null;
         } catch {
@@ -397,7 +396,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
         this.clearStreamTimeout();
         this.scrollToBottom();
         this.restoreInputFocus();
-        if (failed) return;
+        if (failed) return this.takeBackQueuedSend();
         this.flushQueuedSend();
         this.maybeSyncTitle();
     },
@@ -690,18 +689,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
             b.prerendered = false;
         }
         this.isStreaming = false;
-        const queued = this.queuedSend;
-        this.queuedSend = null;
-        if (queued) {
-            // Guarded INSIDE the callback, not before scheduling it: destroy()
-            // can still run during the tick this is deferred to (same
-            // torn-down-instance hazard as handleStreamEnd, but this handler has
-            // no internal await of its own, so the $nextTick is the only gap).
-            this.$nextTick(() => {
-                if (this.destroyed) return;
-                this.localEditor()?.setDocument?.(this.plainDocument(queued.document));
-            });
-        }
+        this.takeBackQueuedSend();
         this.clearStreamTimeout();
         this.restoreInputFocus();
     },

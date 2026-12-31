@@ -5,13 +5,10 @@
 // `@js(...)` Blade calls inline in these method bodies before the move; they
 // carry the exact same route values. Conversation-scoped endpoints build on
 // `this.conversationsUrl`, set on the composed component by the same blade.
+import { pageRequest } from '@/lib/page-request';
 import { announce } from './events';
 
-const jsonHeaders = () => ({
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-});
+const MESSAGE_LENGTH = 5000;
 
 export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     input: '',
@@ -48,6 +45,8 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     },
 
     draftDebounceTimer: null,
+    // What the editor held at its last change, until it is stored.
+    unsavedDraft: null,
 
     // A conversation that hasn't been created yet (composer works before the
     // first message creates one) buckets its draft under the literal 'new'
@@ -66,27 +65,60 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     // empty document: this also makes the explicit clearDraft() call in
     // deliverMessage's success path idempotent with whatever this debounce
     // independently does, regardless of which one lands first.
-    saveDraft() {
+    //
+    // The document comes along with the change and is never read from the
+    // editor later: localEditor() resolves by context name, so after a switch
+    // to another chat it would hand this one the other chat's words.
+    saveDraft({ document, text }) {
         clearTimeout(this.draftDebounceTimer);
-        this.draftDebounceTimer = setTimeout(() => {
-            this.draftDebounceTimer = null;
+        this.unsavedDraft = { document, isEmpty: text.trim() === '' };
+        this.draftDebounceTimer = setTimeout(() => this.storeDraft(), 400);
+    },
 
-            const editor = this.localEditor();
-            if (!editor) return;
+    storeDraft() {
+        clearTimeout(this.draftDebounceTimer);
+        this.draftDebounceTimer = null;
 
-            const key = this.draftKey(this.conversationId);
-            if (editor.isEmpty()) {
-                try { localStorage.removeItem(key); } catch (_) { /* ignore */ }
-                return;
-            }
+        const draft = this.unsavedDraft;
+        this.unsavedDraft = null;
+        if (!draft) return;
 
-            const document = this.plainDocument(editor.getDocument());
-            if (!document) return;
+        if (draft.isEmpty) {
+            this.clearDraft(this.conversationId);
+        } else {
+            this.writeDraft(this.conversationId, draft.document);
+        }
+    },
 
-            try {
-                localStorage.setItem(key, JSON.stringify({ document, savedAt: Date.now() }));
-            } catch (_) { /* quota exceeded or private mode: draft safety is best-effort */ }
-        }, 400);
+    writeDraft(conversationId, draft) {
+        const document = this.plainDocument(draft);
+        if (!document) return;
+
+        try {
+            localStorage.setItem(this.draftKey(conversationId), JSON.stringify({ document, savedAt: Date.now() }));
+        } catch (_) { /* quota exceeded or private mode: draft safety is best-effort */ }
+    },
+
+    readDraft(conversationId) {
+        try {
+            return this.plainDocument(JSON.parse(localStorage.getItem(this.draftKey(conversationId)))?.document);
+        } catch (_) {
+            return null;
+        }
+    },
+
+    // Nothing sends a message that waits behind a turn once this chat is left, so it stays as the draft.
+    keepUnsent() {
+        this.storeDraft();
+        this.leftFrom = this.conversationId;
+        if (!this.queuedSend?.text) return;
+
+        this.writeDraft(this.conversationId, this.joinDocuments(this.queuedSend.document, this.readDraft(this.conversationId)));
+        this.queuedSend = null;
+    },
+
+    joinDocuments(first, second) {
+        return { type: 'doc', content: [...(first?.content ?? []), ...(second?.content ?? [])] };
     },
 
     // Restores a persisted draft into the editor on mount / conversation
@@ -96,22 +128,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     // than relying on that implicitly: this restore path must never be the
     // one that regresses to handing TipTap a live Proxy.
     restoreDraft(conversationId) {
-        let raw = null;
-        try {
-            raw = localStorage.getItem(this.draftKey(conversationId));
-        } catch (_) {
-            return;
-        }
-        if (!raw) return;
-
-        let parsed = null;
-        try {
-            parsed = JSON.parse(raw);
-        } catch (_) {
-            return;
-        }
-
-        const document = this.plainDocument(parsed?.document);
+        const document = this.readDraft(conversationId);
         if (!document) return;
 
         this.$nextTick(() => {
@@ -137,6 +154,38 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         try {
             localStorage.removeItem(this.draftKey(conversationId));
         } catch (_) { /* ignore */ }
+    },
+
+    // The sent words leave the store. Anything typed since then is a draft of its own.
+    forgetSentDraft(conversationId) {
+        if (this.destroyed) {
+            // What keepUnsent() left there was written after the sent words.
+            if (conversationId !== this.leftFrom) this.clearDraft(conversationId);
+            return;
+        }
+
+        this.clearDraft(conversationId);
+        const editor = this.localEditor();
+        if (editor && !editor.isEmpty()) this.saveDraft({ document: editor.getDocument(), text: editor.getText() });
+    },
+
+    // Puts a message nothing will send back in the composer, above anything typed there since.
+    returnToEditor(document) {
+        // Guarded INSIDE the callback, not before scheduling it: destroy() can
+        // still run during the tick this is deferred to, and localEditor()
+        // would then find the next chat's composer.
+        this.$nextTick(() => {
+            const editor = this.destroyed ? null : this.localEditor();
+            if (!editor) return;
+
+            editor.setDocument?.(this.plainDocument(editor.isEmpty() ? document : this.joinDocuments(document, editor.getDocument())));
+        });
+    },
+
+    takeBackQueuedSend() {
+        const queued = this.queuedSend;
+        this.queuedSend = null;
+        if (queued?.text) this.returnToEditor(queued.document);
     },
 
     // A conversation can be deleted from several independent client entry
@@ -188,12 +237,8 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         const userMsg = this.messages[userIndex];
         if (!(await this.supersedeServerTurns(userMsg))) return;
 
-        const userText = userMsg.content;
         this.messages.splice(userIndex);
-
-        this.input = userText;
-        this.localEditor()?.setText(userText);
-        this.$nextTick(() => this.sendMessage());
+        this.sendMessage({ text: userMsg.content });
     },
 
     // Tell the server the turns from this user message onward are replaced.
@@ -204,18 +249,19 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     async supersedeServerTurns(userMsg) {
         if (!this.conversationId) return true;
         try {
-            const res = await fetch(this.conversationsUrl + '/' + this.conversationId + '/messages/supersede', {
+            const res = await pageRequest(this.conversationsUrl + '/' + this.conversationId + '/messages/supersede', {
                 method: 'POST',
-                headers: jsonHeaders(),
-                body: JSON.stringify({
+                body: {
                     anchor_id: userMsg.id ?? null,
                     anchor_content: userMsg.id ? null : (userMsg.content || null),
-                }),
+                },
             });
-            return res.ok;
-        } catch {
-            return false;
-        }
+            if (res.ok) return true;
+        } catch { /* told below */ }
+
+        if (!this.destroyed) this.tellFailure?.();
+
+        return false;
     },
 
     documentFromInput(text) {
@@ -232,15 +278,21 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         };
     },
 
-    async sendMessage() {
+    // `instead` holds words that do not come from the composer: an earlier
+    // message sent again, a next step, a message that waited behind a turn.
+    // What the member typed there stays. The file beside it goes along only
+    // `withFile`, when it was there as the member sent the waiting message.
+    async sendMessage(instead = null) {
         if (this.hasPendingProposal) return;
         if (this.rateLimit) return;
 
         const editor = this.localEditor();
-        const text = (editor?.getText() ?? this.input).trim();
-        if (!text && !this.pendingAttachment) return;
-        if (text.length > 5000) return;
-        const nextStepForSend = this.pendingNextStepId ?? null;
+        const text = (instead?.text ?? editor?.getText() ?? this.input).trim();
+        const attachmentForSend = instead && !instead.withFile ? null : this.pendingAttachment;
+        if (!text && !attachmentForSend) return;
+        if (text.length > MESSAGE_LENGTH) return;
+        const nextStepForSend = instead?.nextStep ?? null;
+        const payload = instead ? this.plainDocument(instead.document) ?? this.documentFromInput(text) : editor?.getDocument() ?? this.documentFromInput(text);
 
         // The strip described what to do after the PREVIOUS answer. The moment
         // the user says something, whatever they said is the next step, and
@@ -251,12 +303,19 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         // the editor so the user sees their intent was accepted. handleStreamEnd
         // (or cancel / failure) will flush this queue.
         if (this.isStreaming) {
+            const waiting = this.queuedSend;
+            const parts = [waiting, { document: payload, text }].filter((part) => part?.text);
+
             this.queuedSend = {
-                document: this.localEditor()?.getDocument() ?? this.documentFromInput(text),
+                document: parts.map((part) => part.document).reduce((first, second) => this.joinDocuments(first, second), null),
+                text: parts.map((part) => part.text).join('\n\n'),
                 model: this.selectedModel,
+                withFile: Boolean(waiting?.withFile || attachmentForSend),
             };
-            this.localEditor()?.clear();
-            this.input = '';
+            if (!instead) {
+                editor?.clear();
+                this.input = '';
+            }
             return;
         }
 
@@ -280,13 +339,11 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         // approve/reject buttons disappear immediately.
         this.markPendingActionsSuperseded();
 
-        const payload = this.localEditor()?.getDocument() ?? this.documentFromInput(text);
         // Captured once per send: the pill attaches to THIS message only. Both the
         // optimistic bubble below and the request payload further down must read
         // the SAME snapshot, re-reading activePageContext() after the consumed
         // flag flips would silently drop it from the outgoing request.
         const contextForSend = this.activePageContext();
-        const attachmentForSend = this.pendingAttachment;
         const nowIso = new Date().toISOString();
 
         this.messages.push(this.ensureClientKey({
@@ -302,10 +359,14 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
             sendState: 'sending',
         }));
         this.pageContextConsumed = true;
-        this.localEditor()?.clear();
-        this.input = '';
-        this.pendingAttachment = null;
-        window.dispatchEvent(new CustomEvent('chat:attachment-consumed', { detail: { context: this.context } }));
+        if (!instead) {
+            editor?.clear();
+            this.input = '';
+        }
+        if (attachmentForSend) {
+            this.pendingAttachment = null;
+            window.dispatchEvent(new CustomEvent('chat:attachment-consumed', { detail: { context: this.context } }));
+        }
 
         // Re-read from the reactive array rather than mutating the object
         // literal above directly: Alpine (like Vue3 reactivity) only tracks
@@ -394,6 +455,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         assistantMsg.rendered = true;
         userMsg.sendState = 'failed';
         this.isStreaming = false;
+        this.takeBackQueuedSend();
         this.clearStreamTimeout();
         this.restoreInputFocus();
     },
@@ -421,14 +483,13 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 // immediately without dispatching the AI job. Channel auth
                 // requires this row to exist, so we must complete this before
                 // attempting to subscribe.
-                const createRes = await fetch(createConversationUrl, {
+                const createRes = await pageRequest(createConversationUrl, {
                     method: 'POST',
-                    headers: jsonHeaders(),
-                    body: JSON.stringify({
+                    body: {
                         document: payload,
                         model: this.selectedModel !== 'auto' ? this.selectedModel : undefined,
                         attachment_id: attachment?.id ?? null,
-                    }),
+                    },
                 });
 
                 if (!createRes.ok) {
@@ -444,15 +505,18 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 // row exists at this point so channel auth will succeed.
                 await this.subscribeToConversation(newId);
 
-                // Step 3: update the URL so a reload keeps the conversation.
-                const url = new URL(window.location.href);
-                url.pathname = url.pathname.replace(/\/chats\/?$/, `/chats/${newId}`);
-                url.search = '';
-                url.hash = '';
-                history.replaceState(null, '', url.toString());
+                // Step 3: update the URL so a reload keeps the conversation. The side panel sits beside a page
+                // that keeps its own address.
+                if (this.context === 'conversation') {
+                    const url = new URL(window.location.href);
+                    url.pathname = url.pathname.replace(/\/chats\/?$/, `/chats/${newId}`);
+                    url.search = '';
+                    url.hash = '';
+                    history.replaceState(null, '', url.toString());
+                }
 
                 // The side panel and the all-chats list hear the first, the sidebar's own list the second.
-                announce('chat:conversation-created', { id: newId });
+                announce('chat:conversation-created', { id: newId, context: this.context });
                 announce('refresh-sidebar');
 
                 // Step 4: trigger the AI by hitting the existing send endpoint.
@@ -460,17 +524,16 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 // job's broadcasts arrive on our already-subscribed channel.
                 this.startStreamTimeout();
 
-                const sendRes = await fetch(sendUrl.replace(/\/$/, '') + '/' + newId, {
+                const sendRes = await pageRequest(sendUrl.replace(/\/$/, '') + '/' + newId, {
                     method: 'POST',
-                    headers: jsonHeaders(),
-                    body: JSON.stringify({
+                    body: {
                         document: payload,
                         conversation_id: newId,
                         model: this.selectedModel,
                         page_context: contextForSend ? { type: contextForSend.type, id: contextForSend.id } : null,
                         attachment_id: attachment?.id ?? null,
                         next_step: nextStep,
-                    }),
+                    },
                 });
 
                 if (!sendRes.ok) {
@@ -482,12 +545,12 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 if (sendBody.status === 'stored') {
                     this.finishStoredTurn(sendBody, userMsg);
                     userMsg.sendState = 'sent';
-                    this.clearDraft(draftConversationId);
+                    this.forgetSentDraft(draftConversationId);
                     return;
                 }
 
                 userMsg.sendState = 'sent';
-                this.clearDraft(draftConversationId);
+                this.forgetSentDraft(draftConversationId);
                 this.watchTurn();
             } catch (error) {
                 const assistantMsg = this.messages[this.messages.length - 1];
@@ -495,6 +558,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 assistantMsg.rendered = true;
                 userMsg.sendState = 'failed';
                 this.isStreaming = false;
+                this.takeBackQueuedSend();
                 this.clearStreamTimeout();
                 this.restoreInputFocus();
             }
@@ -526,17 +590,16 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
             this.mintAssistantStub();
             this.startStreamTimeout();
 
-            const response = await fetch(url, {
+            const response = await pageRequest(url, {
                 method: 'POST',
-                headers: jsonHeaders(),
-                body: JSON.stringify({
+                body: {
                     document: payload,
                     conversation_id: this.conversationId,
                     model: this.selectedModel,
                     page_context: contextForSend ? { type: contextForSend.type, id: contextForSend.id } : null,
                     attachment_id: attachment?.id ?? null,
                     next_step: nextStep,
-                }),
+                },
             });
 
             if (!response.ok) {
@@ -549,7 +612,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
             if (body.status === 'stored') {
                 this.finishStoredTurn(body, userMsg);
                 userMsg.sendState = 'sent';
-                this.clearDraft(draftConversationId);
+                this.forgetSentDraft(draftConversationId);
                 return;
             }
 
@@ -558,7 +621,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 this.subscribeToConversation(body.conversation_id);
             }
             userMsg.sendState = 'sent';
-            this.clearDraft(draftConversationId);
+            this.forgetSentDraft(draftConversationId);
             this.watchTurn();
         } catch (error) {
             // No assistant stub exists yet when the throw comes from the
@@ -573,6 +636,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
             }
             userMsg.sendState = 'failed';
             this.isStreaming = false;
+            this.takeBackQueuedSend();
             this.clearStreamTimeout();
             this.restoreInputFocus();
         }
@@ -612,12 +676,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
 
         if (this.conversationId) {
             try {
-                await fetch(this.conversationsUrl + '/' + this.conversationId + '/cancel', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                    },
-                });
+                await pageRequest(this.conversationsUrl + '/' + this.conversationId + '/cancel', { method: 'POST' });
             } catch (_) { /* best-effort */ }
         }
 
@@ -635,7 +694,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
 
         this.currentToolStatus = null;
         this.isStreaming = false;
-        this.queuedSend = null;
+        this.takeBackQueuedSend();
         this.restoreInputFocus();
     },
 
@@ -660,9 +719,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         // bubble (msg) when it sits directly after, no further messages removed.
         const removeCount = (this.messages[userIndex + 1] === msg) ? 2 : 1;
         this.messages.splice(userIndex, removeCount);
-        this.input = userText;
-        this.localEditor()?.setText(userText);
-        this.$nextTick(() => this.sendMessage());
+        this.sendMessage({ text: userText });
     },
 
     // The send hit the per-plan throttle. Drop the empty assistant filler
@@ -731,8 +788,13 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         // scheduled and it firing, same hazard and same fix shape as handleStreamFailed.
         this.$nextTick(() => {
             if (this.destroyed) return;
-            this.localEditor()?.setDocument?.(this.plainDocument(queued.document));
-            this.sendMessage();
+            // A proposal waits for its answer first, and the composer is closed until then. Messages that waited
+            // together may be too long for one.
+            if (this.hasPendingProposal || this.rateLimit || queued.text.length > MESSAGE_LENGTH) {
+                if (queued.text) this.returnToEditor(queued.document);
+                return;
+            }
+            this.sendMessage(queued);
         });
     },
 });

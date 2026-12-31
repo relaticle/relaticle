@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Actions\UndoQueuedSend;
+use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
@@ -274,6 +275,12 @@ it('keeps an image by its place on the disk and shows it with a fresh address', 
     expect($this->getJson($replies)->json('draft.bodyHtml'))->toContain(e($image['url']))->not->toContain('elsewhere.test');
 });
 
+it('takes an image only from a member with a mailbox', function (): void {
+    $this->mailbox->update(['status' => EmailAccountStatus::DISCONNECTED]);
+
+    $this->post("{$this->url}/images", ['image' => UploadedFile::fake()->image('logo.png')], ['Accept' => 'application/json'])->assertForbidden();
+});
+
 it('saves nothing when nothing was written, and deletes a draft with its files', function (): void {
     $start = postComposer($this->url, ['to' => ['ada@example.com']])->json('draft');
     postComposer("{$this->url}/drafts", $start)->assertOk()->assertExactJson(['notices' => []]);
@@ -318,5 +325,5 @@ it('answers nobody while email is off or the workspace has no React pages', func
 
     config()->set('relaticle.features.react_pages', []);
     Feature::flushCache();
-    $this->getJson($this->url)->assertNotFound();
+    $this->getJson($this->url)->assertGone();
 });

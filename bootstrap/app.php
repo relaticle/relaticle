@@ -44,6 +44,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,7 @@ use Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException;
 use Livewire\Features\SupportLifecycleHooks\DirectlyCallingLifecycleHooksNotAllowedException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
+use Relaticle\Chat\Http\Middleware\OpenWorkspaceOfPage;
 use Relaticle\Documentation\Support\ClosestPages;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\SystemAdmin\Http\Middleware\EnsureAuthenticationContext;
@@ -169,11 +171,10 @@ return Application::configure(basePath: dirname(__DIR__))
             return laravel_cloud() ? [...$patterns, '^\[[0-9a-f:]+\]$'] : $patterns;
         }, subdomains: false);
 
-        // The API and MCP limiters read the plan from the token's workspace, so it must be bound first.
-        $middleware->prependToPriorityList(
-            before: ThrottleRequests::class,
-            prepend: SetApiWorkspaceContext::class,
-        );
+        // The API, MCP and chat limiters read the plan from the workspace of the request, so it must be bound first.
+        foreach ([SetApiWorkspaceContext::class, OpenWorkspaceOfPage::class] as $bindsWorkspace) {
+            $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: $bindsWorkspace);
+        }
 
         // Textual order in a route's middleware array does not decide execution
         // order: SortedMiddleware resorts by this priority list. Critically,
@@ -298,9 +299,14 @@ return Application::configure(basePath: dirname(__DIR__))
             return to_route('filament.app.auth.email-verification.prompt');
         });
 
+        // The React app takes the new token and sends the request once more. No other site can read this answer.
+        $exceptions->render(fn (HttpException $e, Request $request): ?JsonResponse => $e->getPrevious() instanceof TokenMismatchException && ($request->expectsJson() || $request->inertia()) && $request->routeIs('filament.app.*', 'chat.*')
+            ? response()->json(['message' => $e->getMessage(), 'token' => csrf_token()], $e->getStatusCode())
+            : null);
+
         // The React app shows the wait as a message, beside the values the member typed.
         $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($rendersJson): JsonResponse|RedirectResponse|null {
-            if (! $request->routeIs('filament.app.frame.*')) {
+            if (! $request->routeIs('filament.app.frame.*', 'filament.app.records.*')) {
                 return null;
             }
 

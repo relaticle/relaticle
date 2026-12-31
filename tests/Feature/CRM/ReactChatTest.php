@@ -11,6 +11,7 @@ use App\Web\Chats\ViewModels\ChatPageViewModel;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
@@ -69,6 +70,19 @@ it('opens a chat with the card of the first proposal that waits', function (): v
     $waiting->update(['status' => PendingActionStatus::Rejected]);
 
     $this->get("{$this->url}/{$chat}")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('start.proposal', null));
+});
+
+it('leaves the greeting of an empty setup chat for the click', function (): void {
+    Queue::fake();
+    $chat = ChatBrowser::seedConversation($this->user, $this->workspace->getKey(), 'Set up your workspace');
+    AgentConversation::query()->whereKey($chat)->update(['purpose' => AgentConversation::PURPOSE_SETUP]);
+    $readAhead = fn (): TestResponse => $this->get("{$this->url}/{$chat}", ['Purpose' => 'prefetch']);
+
+    $readAhead()->assertStatus(425);
+    Queue::assertNothingPushed();
+
+    ChatBrowser::seedSequencedMessages($chat, $this->user, 1, now());
+    $readAhead()->assertOk();
 });
 
 it('starts a new chat instead of one the member cannot read', function (Closure $chat): void {

@@ -1,10 +1,9 @@
 import { PopoverTitle } from '@/components/ui/popover';
+import { hostOf } from '../../lib/host';
 import { useStrings } from '../../lib/strings';
 import type { Marks } from '../../lib/values';
 
 const dots: Record<string, string> = { high: 'bg-success-500', medium: 'bg-warning-400', low: 'bg-danger-500' };
-
-const host = (url: string) => (URL.canParse(url) ? new URL(url).host : url);
 
 function citationsOf(marks: Marks): string[] {
     try {
@@ -38,7 +37,7 @@ export function Confidence({ marks, isTitled = false }: { marks: Marks; isTitled
                     {citations.map((url) => (
                         <li key={url} className="min-w-0">
                             <a href={url} target="_blank" rel="noreferrer noopener" className="block truncate text-primary-600 hover:underline dark:text-primary-400">
-                                {host(url)}
+                                {hostOf(url)}
                             </a>
                         </li>
                     ))}

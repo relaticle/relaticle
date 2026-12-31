@@ -106,7 +106,7 @@ describe('a new workspace', function (): void {
         config()->set('relaticle.features.react_pages', []);
         Feature::flushCache();
         $this->actingAs($this->user)->get('/app/new')->assertSeeLivewire(CreateWorkspace::class);
-        ($this->store)()->assertNotFound();
+        ($this->store)()->assertGone();
         expect(Workspace::query()->exists())->toBeFalse();
     });
 

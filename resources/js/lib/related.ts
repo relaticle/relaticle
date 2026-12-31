@@ -26,7 +26,7 @@ export const completeTask = async (url: string, t: Translate) => {
     const { previous } = await request<{ previous: string }>(url, { method: 'POST' });
 
     tellRelatedChanged();
-    showToast({ status: 'success', title: t('ui.task_completed'), action: { label: t('ui.undo'), run: () => void reopenTask(url, previous) } });
+    showToast({ status: 'success', title: t('ui.task_completed'), action: { label: t('ui.undo'), run: () => void reopenTask(url, previous).catch(tellFailure) } });
 };
 
 // Reads what a tab shows, and reads it again after a change. The old answer stays until the new one is here.

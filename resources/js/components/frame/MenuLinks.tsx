@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { csrfToken } from '../../lib/http';
+import { csrfToken } from '../../lib/page-request';
 import type { MenuRow, Workspace } from '../../lib/frame';
 import { ButtonLink } from '../ButtonLink';
 import { actionText, itemLook, PanelItem } from '../Panel';

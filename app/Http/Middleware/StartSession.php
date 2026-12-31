@@ -49,8 +49,8 @@ final class StartSession extends BaseStartSession
 
     private function isUnchanged(Request $request, Store $session): bool
     {
-        // A page read ahead leaves the waiting messages for the visit itself.
-        if ($request->prefetch()) {
+        // A page React reads ahead leaves the waiting messages for the visit itself.
+        if ($request->prefetch() && $request->inertia()) {
             return true;
         }
 

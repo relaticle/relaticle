@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { useStrings } from '../../lib/strings';
 import { showToast } from '../../lib/toast';
@@ -41,17 +41,11 @@ export function useBoard() {
             setPending((changes) => [...changes, { id, change }]);
         }
 
-        table.write((visit) =>
-            router.visit(`${page.urls.list}/board/${path}`, {
-                ...visit,
-                method,
-                data: { ...table.payload(), ...body },
+        table.write((request) =>
+            request(method, `${page.urls.list}/board/${path}`, { ...table.payload(), ...body }, {
                 onSuccess: onDone,
                 onError: (errors) => onRefused(Object.values(errors)[0] ?? ''),
-                onFinish: () => {
-                    setPending((changes) => changes.filter((other) => other.id !== id));
-                    visit.onFinish();
-                },
+                onFinish: () => setPending((changes) => changes.filter((other) => other.id !== id)),
             }),
         );
     };

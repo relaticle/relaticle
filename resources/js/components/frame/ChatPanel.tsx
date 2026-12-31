@@ -17,6 +17,7 @@ import { goTo } from '../../lib/visits';
 import { isEscape, useWindowEvent, useWindowKey } from '../../lib/window-event';
 import { Boundary } from '../Boundary';
 import { Dialog } from '../Dialog';
+import { LoadFailed } from '../record/Message';
 import { Panel, PanelItem, PanelNote, PanelSearch, whenChanged } from '../Panel';
 import { ResizeHandle } from '../ResizeHandle';
 
@@ -43,6 +44,7 @@ export function ChatPanel() {
     const [client, setClient] = useState<ChatClient | null>(null);
     const [shown, setShown] = useState<Shown | null>(null);
     const [current, setCurrent] = useState<string | null>(null);
+    const [failed, setFailed] = useState<{ id: string | null } | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const isDocked = useSyncExternalStore(watchWide, () => wide.matches) && isOpen;
     const wanted = useRef(0);
@@ -65,6 +67,8 @@ export function ChatPanel() {
     const show = async (id: string | null) => {
         const key = ++wanted.current;
 
+        setFailed(null);
+
         try {
             const chat = await readClient();
             const saved = id === null ? { messages: [], hasMore: false, isTurnRunning: false, isSetup: false, proposal: null } : await request<Pick<ConversationStart, 'messages' | 'hasMore' | 'isTurnRunning' | 'isSetup' | 'proposal'>>(`${chat.settings.conversationsUrl}/${id}`);
@@ -75,6 +79,10 @@ export function ChatPanel() {
                 setShown({ key, start: { ...saved, context: 'side-panel', conversationId: id, userId: frame.user.id, model: chat.model } });
             }
         } catch {
+            if (key === wanted.current) {
+                setFailed({ id });
+            }
+
             tellFailure();
         }
     };
@@ -94,7 +102,8 @@ export function ChatPanel() {
     useWindowEvent('chat:toggle-panel', toggle);
     useWindowEvent('chat:close-panel', close);
     useWindowEvent('chat:close-side-panel', close);
-    useWindowEvent<{ id?: string } | null>('chat:conversation-created', (detail) => detail?.id && setCurrent(detail.id));
+    // The page of a chat and Home tell of their own chats too.
+    useWindowEvent<{ id?: string; context?: string } | null>('chat:conversation-created', (begun) => begun?.id && begun.context === 'side-panel' && setCurrent(begun.id));
 
     useWindowKey((event) => {
         if ((event.metaKey || event.ctrlKey) && event.key === 'j') {
@@ -142,7 +151,7 @@ export function ChatPanel() {
 
     const fullPage = client && (current ? client.settings.conversationUrlTemplate.replace(CONVERSATION_ID, current) : client.newChatUrl);
 
-    const waiting = <Loader aria-label={t('chats.loading')} className="m-auto size-5 text-gray-400 motion-safe:animate-spin" />;
+    const waiting = failed ? <LoadFailed className="m-auto" onRetry={() => void show(failed.id)} /> : <Loader aria-label={t('chats.loading')} className="m-auto size-5 text-gray-400 motion-safe:animate-spin" />;
 
     return (
         <div

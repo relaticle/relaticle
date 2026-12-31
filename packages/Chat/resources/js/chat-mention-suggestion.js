@@ -1,3 +1,5 @@
+import { pageRequest } from '@/lib/page-request';
+
 const SUGGESTION_DEBOUNCE_MS = 150;
 const MIN_QUERY_LENGTH = 2;
 const PHONE_LIST_HEIGHT = 320;
@@ -73,11 +75,7 @@ export function createMentionSuggestion({ texts }) {
         const myToken = ++fetchToken;
 
         try {
-            const res = await fetch('/chat/mentions?q=' + encodeURIComponent(query), {
-                method: 'GET',
-                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin',
-            });
+            const res = await pageRequest('/chat/mentions?q=' + encodeURIComponent(query));
             if (myToken !== fetchToken) return null; // superseded by a newer query
             if (!res.ok) return { results: [], error: true };
             const body = await res.json();

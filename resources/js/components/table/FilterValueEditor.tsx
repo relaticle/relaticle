@@ -4,7 +4,9 @@ import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
+import { tellProblem } from '../../lib/toast';
 import { PanelItem, PanelNote, PanelSearch } from '../Panel';
 import { ME, isLookup, isListEditor, labelFor, optionColor, summary, valueIds, type Chip, type ChipContext } from './chips';
 import { FilterMark } from './FilterMark';
@@ -193,7 +195,7 @@ function ListEditor({ chip, context, label, optionsUrl, onChange, onDone }: Prop
             return;
         }
 
-        const request = new AbortController();
+        const load = new AbortController();
         const wait = isFirst.current ? 0 : TYPING_DELAY;
 
         isFirst.current = false;
@@ -201,20 +203,20 @@ function ListEditor({ chip, context, label, optionsUrl, onChange, onDone }: Prop
 
         const timer = setTimeout(async () => {
             try {
-                const response = await fetch(`${optionsUrl}?${new URLSearchParams({ field: field.key, search: find.trim() })}`, { headers: { Accept: 'application/json' }, signal: request.signal });
-
-                setFound(response.ok ? ((await response.json()) as Option[]) : []);
+                setFound(await request<Option[]>(`${optionsUrl}?${new URLSearchParams({ field: field.key, search: find.trim() })}`, { signal: load.signal }));
                 setSearching(false);
-            } catch {
-                if (!request.signal.aborted) {
+            } catch (failure) {
+                if (!load.signal.aborted) {
+                    setFound([]);
                     setSearching(false);
+                    tellProblem(failure);
                 }
             }
         }, wait);
 
         return () => {
             clearTimeout(timer);
-            request.abort();
+            load.abort();
         };
     }, [field.key, find, lookup, optionsUrl]);
 

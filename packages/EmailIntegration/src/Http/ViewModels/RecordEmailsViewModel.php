@@ -39,6 +39,7 @@ final readonly class RecordEmailsViewModel implements Arrayable
         private EmailPresenter $presenter,
         private EmailVisibilityService $visibility,
         private MailboxLinks $links,
+        private string $returnUrl,
     ) {}
 
     /**
@@ -55,7 +56,7 @@ final readonly class RecordEmailsViewModel implements Arrayable
             'overview' => __('filament/pages/email-inbox.pagination.range', ['first' => $this->emails->firstItem() ?? 0, 'last' => $this->emails->lastItem() ?? 0, 'total' => $this->emails->total()]),
             'hidden' => $hidden,
             'canCompose' => $isConnected && $hidden === null,
-            'connect' => $isConnected || $hidden !== null || $this->query->hasAny($this->user, $this->record) ? null : $this->links->of($this->workspace, url()->previous()),
+            'connect' => $isConnected || $hidden !== null || $this->query->hasAny($this->user, $this->record) ? null : $this->links->of($this->workspace, $this->returnUrl),
         ];
     }
 

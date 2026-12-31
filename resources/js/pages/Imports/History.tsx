@@ -1,17 +1,18 @@
-import { router, usePage, usePoll } from '@inertiajs/react';
+import { usePage, usePoll } from '@inertiajs/react';
 import { cn } from 'cn';
 import { Download, TriangleAlert, Upload } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ButtonLink } from '../../components/ButtonLink';
 import { PathIcon } from '../../components/PathIcon';
 import { Questions } from '../../components/Questions';
 import { headLook, SearchBox, SortableHead } from '../../components/record/listing';
-import { Message } from '../../components/record/Message';
+import { LoadFailed, Message } from '../../components/record/Message';
 import { WorkspacePage } from '../../components/settings/SettingsPage';
 import { ActiveFilters, FilterForm, FilterMenu, FilterSelect } from '../../components/table/FilterTools';
 import { Pagination } from '../../components/table/Pagination';
 import type { Direction, Rows } from '../../components/table/types';
+import { useAskedList } from '../../components/table/useAskedList';
 import { ToneBadge, type Tone } from '../../components/ToneBadge';
 import { Button } from '@/components/ui/button';
 import { ask } from '../../lib/ask';
@@ -46,12 +47,10 @@ export default function History() {
     const t = useStrings();
     const isPhone = useIsPhone();
     const { sizes, types, statuses, imports } = usePage<HistoryPage>().props;
-    const { asked, change, searchRound, clear, isLate } = useHistory();
-
-    usePoll(POLL_EVERY, { only: ['imports'], onNetworkError: () => false, onHttpException: () => false });
+    const { asked, ask: change, busy, failed, retry, clearSearch: clear, searchKey } = useHistory();
 
     const active = [
-        ...(asked.search ? [{ label: `${t('filtering.search.indicator')}: ${asked.search}`, remove: () => clear({}) }] : []),
+        ...(asked.search ? [{ label: `${t('filtering.search.indicator')}: ${asked.search}`, remove: () => clear() }] : []),
         ...types.filter(({ id }) => id === asked.type).map(({ label }) => ({ label: `${t('history.columns.type')}: ${label}`, remove: () => change({ type: null }) })),
         ...statuses.filter(({ id }) => id === asked.status).map(({ label }) => ({ label: `${t('history.status')}: ${label}`, remove: () => change({ status: null }) })),
     ];
@@ -60,12 +59,14 @@ export default function History() {
         <WorkspacePage title={t('history.title')}>
             <div data-slot="import-history" className="overflow-hidden bg-white max-sm:-mx-4 sm:rounded-xl sm:shadow-sm sm:ring-1 sm:ring-gray-950/5 dark:bg-gray-900 dark:sm:ring-white/10">
                 <div className="flex items-center justify-end gap-2.5 border-b px-4 py-3 max-sm:pt-0 sm:pr-8 lg:pl-6">
-                    <SearchBox key={searchRound} search={asked.search} placeholder={t('filtering.search.placeholder')} className="sm:h-9 sm:w-68" onSearch={(search) => change({ search })} />
+                    <SearchBox key={searchKey} search={asked.search} placeholder={t('filtering.search.placeholder')} className="sm:h-9 sm:w-68" onSearch={(search) => change({ search })} />
                     <FilterMenu count={active.length - (asked.search ? 1 : 0)}>{(close) => <FilterFields asked={asked} onChange={change} onClose={close} />}</FilterMenu>
                 </div>
                 <ActiveFilters filters={active} onClear={() => clear(NO_FILTERS)} />
-                <div aria-busy={isLate} className={isLate ? 'opacity-60 transition-opacity delay-150' : undefined}>
-                    {imports.data.length === 0 ? (
+                <div aria-busy={busy} className={busy ? 'opacity-60 transition-opacity delay-150' : undefined}>
+                    {failed ? (
+                        <LoadFailed onRetry={retry} />
+                    ) : imports.data.length === 0 ? (
                         <Message icon={<Upload className="size-5" />} heading={t('history.empty')} />
                     ) : isPhone ? (
                         <PhoneList imports={imports.data} />
@@ -81,36 +82,24 @@ export default function History() {
 }
 
 // The address holds what is asked for, so a link or a reload shows the same imports.
+const queryOf = ({ page, ...asked }: Selection) => ({ ...Object.fromEntries(Object.entries(asked).filter(([, value]) => value !== null && value !== '')), ...(page > 1 && { page }) });
+
 function useHistory() {
-    const { selection } = usePage<HistoryPage>().props;
-    const [asked, setAsked] = useState(selection);
-    const [searchRound, setSearchRound] = useState(0);
-    const [isLate, setIsLate] = useState(false);
-    // The search box waits while the member types, and must not send the filters of before.
-    const latest = useRef(asked);
+    const { selection, imports } = usePage<HistoryPage>().props;
+    const history = useAskedList<Selection>({
+        url: window.location.pathname,
+        only: ['imports', 'selection'],
+        shown: { ...selection, page: imports.page },
+        lastPage: imports.lastPage,
+        isEmpty: imports.data.length === 0,
+        queryOf,
+    });
+    const { start, stop } = usePoll(POLL_EVERY, { only: ['imports'], onNetworkError: () => false, onHttpException: () => false });
 
-    const change = (changed: Partial<Selection>) => {
-        const next = { ...latest.current, page: 1, ...changed };
-        const query = Object.fromEntries(Object.entries({ ...next, page: next.page > 1 ? next.page : null }).filter(([, value]) => value !== null && value !== ''));
+    // An answer to the address of before would put its rows under the filters of now.
+    useEffect(() => (history.busy ? stop() : start()), [history.busy]);
 
-        latest.current = next;
-        setAsked(next);
-        router.get(window.location.pathname, query, {
-            only: ['imports', 'selection'],
-            replace: true,
-            preserveState: true,
-            preserveScroll: true,
-            onStart: () => setIsLate(true),
-            onFinish: () => setIsLate(false),
-        });
-    };
-
-    const clear = (changed: Partial<Filters>) => {
-        setSearchRound((round) => round + 1);
-        change({ ...changed, search: '' });
-    };
-
-    return { asked, change, searchRound, clear, isLate };
+    return history;
 }
 
 function FilterFields({ asked, onChange, onClose }: { asked: Filters; onChange: (filters: Filters) => void; onClose: () => void }) {

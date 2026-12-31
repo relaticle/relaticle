@@ -43,9 +43,13 @@ export function PhotoField({ label, saved, photo, types, error, onPick }: Props)
         if (photo) {
             setEditing(photo);
         } else if (saved) {
-            const blob = await fetch(saved).then((response) => response.blob());
+            try {
+                const blob = await fetch(saved).then((response) => response.blob());
 
-            setEditing(await read(new File([blob], saved.split('/').pop() ?? '', { type: blob.type })));
+                setEditing(await read(new File([blob], saved.split('/').pop() ?? '', { type: blob.type })));
+            } catch {
+                tellFailure();
+            }
         }
     };
 

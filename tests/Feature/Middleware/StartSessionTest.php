@@ -30,7 +30,7 @@ beforeEach(function (): void {
     $this->inbox = "{$this->page}/frame/inbox";
 
     $this->openPage = function (): void {
-        $this->get($this->page)->assertOk();
+        $this->withHeader('X-Inertia-Version', $this->get($this->page)->assertOk()->inertiaPage()['version']);
         $this->withCookie(config('session.cookie'), session()->getId());
     };
     $this->stored = fn (): array => unserialize(session()->getHandler()->read(session()->getId()));
@@ -66,7 +66,7 @@ it('keeps the message another request leaves while this one runs', function (str
     $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->missingFlash('toast'));
 })->with('session stores')->with([
     'a read of the inbox' => ['inbox', ['Accept' => 'application/json']],
-    'a page read ahead' => ['page', ['Purpose' => 'prefetch']],
+    'a page read ahead' => ['page', ['Purpose' => 'prefetch', 'X-Inertia' => 'true']],
     'a visit' => ['page', []],
 ]);
 
@@ -82,7 +82,7 @@ it('leaves a waiting message for the visit', function (string $driver, ?string $
     $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->missingFlash('toast'));
 })->with('session stores')->with([
     'a read of the inbox' => ['inbox', ['Accept' => 'application/json']],
-    'a page read ahead' => ['page', ['Purpose' => 'prefetch']],
+    'a page read ahead' => ['page', ['Purpose' => 'prefetch', 'X-Inertia' => 'true']],
 ]);
 
 it('shows the errors of a refused form once', function (string $driver, ?string $store): void {
@@ -116,7 +116,7 @@ it('never brings an ended session back', function (string $driver, ?string $stor
 
     $this->travel(121)->minutes();
     Auth::forgetGuards();
-    $this->get($this->page, ['Purpose' => 'prefetch'])->assertRedirect();
+    $this->get($this->page, ['Purpose' => 'prefetch', 'X-Inertia' => 'true'])->assertRedirect();
 
     expect(($this->stored)()['_token'])->not->toBe($token);
 })->with('session stores');

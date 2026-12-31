@@ -28,11 +28,15 @@ export default function Notifications() {
             router.replace<Props>({
                 preserveScroll: true,
                 preserveState: true,
-                props: (page) => ({
-                    ...page,
-                    digest: type === page.digest.type ? { ...page.digest, isOn: shown } : page.digest,
-                    types: page.types.map((other) => (other.name === type ? { ...other, isOn: { ...other.isOn, [channel]: shown } } : other)),
-                }),
+                // The member can be on another page by the time the server refuses.
+                props: (page) =>
+                    'digest' in page
+                        ? {
+                              ...page,
+                              digest: type === page.digest.type ? { ...page.digest, isOn: shown } : page.digest,
+                              types: page.types.map((other) => (other.name === type ? { ...other, isOn: { ...other.isOn, [channel]: shown } } : other)),
+                          }
+                        : page,
             });
 
         show(isOn);

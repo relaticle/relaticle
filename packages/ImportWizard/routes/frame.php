@@ -17,7 +17,7 @@ use Relaticle\ImportWizard\Http\Controllers\ImportValidationController;
 use Relaticle\ImportWizard\Http\Controllers\ImportValueController;
 
 Route::prefix('imports')->name('imports.')->group(function (): void {
-    Route::post('{records}', [ImportFileController::class, 'store'])->name('store')->whereIn('records', RecordPage::cases());
+    Route::post('{records}', [ImportFileController::class, 'store'])->middleware('throttle:60,1,import-files')->name('store')->whereIn('records', RecordPage::cases());
     Route::delete('{import}', [ImportController::class, 'destroy'])->name('destroy');
     Route::put('{import}/step', [ImportStepController::class, 'update'])->name('step');
     Route::put('{import}/mapping', [ImportMappingController::class, 'update'])->name('mapping');

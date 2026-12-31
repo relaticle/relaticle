@@ -376,7 +376,7 @@ it('keeps the lists while a mailbox has a problem, and not once it is gone', fun
 it('answers nobody while email is off or the workspace has no React pages', function (): void {
     config()->set('relaticle.features.react_pages', []);
     $this->get($this->url)->assertOk()->assertSeeLivewire(EmailInboxPage::class);
-    $this->deleteJson("{$this->frame}/outbox", ['ids' => ['x']])->assertNotFound();
+    $this->deleteJson("{$this->frame}/outbox", ['ids' => ['x']])->assertGone();
 
     config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     Feature::define(EmailIntegration::class, false);

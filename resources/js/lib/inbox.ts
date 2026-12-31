@@ -63,16 +63,24 @@ export function useInbox() {
     const [decided, setDecided] = useState<Decided[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const newest = useRef<string | null>(null);
+    const round = useRef(0);
 
     const take = useCallback((next: Panel) => {
+        round.current++;
         newest.current = next.newest;
         setPanel(next);
     }, []);
 
-    // A read that fails is made good by the next one.
+    // A read that fails is made good by the next one. One that is slower than a later read or change says what was true before.
     const read = useCallback(async () => {
+        const asked = ++round.current;
+
         try {
-            take(await request<Panel>(`${url}/inbox${newest.current ? `?since=${encodeURIComponent(newest.current)}` : ''}`));
+            const found = await request<Panel>(`${url}/inbox${newest.current ? `?since=${encodeURIComponent(newest.current)}` : ''}`);
+
+            if (asked === round.current) {
+                take(found);
+            }
         } catch {}
     }, [url, take]);
 

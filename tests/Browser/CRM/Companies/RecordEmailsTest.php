@@ -10,20 +10,23 @@ use Relaticle\EmailIntegration\Models\EmailParticipant;
 
 mutates(EmailComposer::class);
 
-it('writes a reply under the open email and keeps it as a draft', function (): void {
-    $owner = companiesOwner();
-    $workspace = $owner->currentWorkspace;
-    $company = seedCompanies($owner, ['Northwind Traders'])['Northwind Traders'];
-    $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $owner->getKey()]));
-    $email = Email::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $owner->getKey(), 'connected_account_id' => $account->getKey(), 'subject' => 'Data processing terms']);
+beforeEach(function (): void {
+    $this->owner = companiesOwner();
+    $workspace = $this->owner->currentWorkspace;
+    $this->company = seedCompanies($this->owner, ['Northwind Traders'])['Northwind Traders'];
+    $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $this->owner->getKey()]));
+    $email = Email::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $this->owner->getKey(), 'connected_account_id' => $account->getKey(), 'subject' => 'Data processing terms']);
     EmailParticipant::factory()->from()->create(['email_id' => $email->getKey(), 'name' => 'Hannah Brooks', 'email_address' => 'hannah@figma.test']);
     EmailBody::factory()->create(['email_id' => $email->getKey()]);
-    $company->emails()->attach($email);
+    $this->company->emails()->attach($email);
+});
+
+it('writes a reply under the open email and keeps it as a draft', function (): void {
     $reader = '.fi-email-reader-panel';
     $editor = "{$reader} .ProseMirror >> nth=0";
     $template = 'internal:label="Template name"i';
 
-    openCompanyRecord($owner, $company)
+    openCompanyRecord($this->owner, $this->company)
         ->click(byRole('tab', 'Emails 1'))
         ->click(tabPanel('Emails', 'internal:text="Data processing terms" >> nth=0'))
         ->click("{$reader} >> ".byRole('button', 'Reply'))
@@ -46,4 +49,31 @@ it('writes a reply under the open email and keeps it as a draft', function (): v
         ->click("{$reader} >> ".byRole('button', 'Close'))
         ->assertMissing($reader)
         ->assertNoJavaScriptErrors();
+});
+
+it('keeps the email open while its reply cannot be saved', function (): void {
+    if (! companiesUiIsReact()) {
+        $this->markTestSkipped('The old reader saves through Livewire.');
+    }
+
+    $reader = '.fi-email-reader-panel';
+    $editor = "{$reader} .ProseMirror >> nth=0";
+
+    $page = openCompanyRecord($this->owner, $this->company)
+        ->click(byRole('tab', 'Emails 1'))
+        ->click(tabPanel('Emails', 'internal:text="Data processing terms" >> nth=0'))
+        ->click("{$reader} >> ".byRole('button', 'Reply'))
+        ->click($editor)
+        ->typeSlowly($editor, 'We agree');
+    $page->script('void (window.online = window.fetch, window.fetch = () => Promise.reject(new TypeError("Failed to fetch")))');
+
+    $page->click("{$reader} >> ".byRole('button', 'Close'))
+        ->assertCount('[data-slot=toast]', 1)
+        ->assertSeeIn($editor, 'We agree');
+    $page->script('void (window.fetch = window.online)');
+
+    $page->click("{$reader} >> ".byRole('button', 'Close'))
+        ->assertMissing($reader);
+
+    expect(EmailBody::query()->where('body_html', 'like', '%We agree%')->exists())->toBeTrue();
 });

@@ -1,8 +1,9 @@
 import { router, usePage, usePoll } from '@inertiajs/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AUTOFILL_STARTED } from '../../lib/autofill';
+import { request } from '../../lib/http';
 import { RELATED_CHANGED } from '../../lib/related';
-import { tellFailure } from '../../lib/toast';
+import { tellFailure, tellProblem } from '../../lib/toast';
 import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 import { hideColumn, labelColumn, moveColumn, pinColumn, showColumn, unpinColumn } from './columns';
@@ -10,8 +11,9 @@ import { formatSorts, parseSorts, type Layout, type RecordListPage, type Sort, t
 
 const POLL_EVERY = 2000;
 
-type Visit = { only: string[]; headers: Record<string, string>; preserveState: boolean; preserveScroll: boolean; replace: boolean } & Record<'onStart' | 'onError' | 'onNetworkError' | 'onHttpException' | 'onFinish', () => void>;
-type Write = (visit: Visit) => void;
+type Answered = { onSuccess?: () => void; onError?: (errors: Record<string, string>) => void; onFinish?: () => void };
+export type Send = (method: 'get' | 'post' | 'put' | 'delete', url: string, data: object, answered?: Answered) => void;
+type Write = (send: Send) => void;
 
 // Where a page saves what the member changes, and what it reads again after that.
 // Cards save nothing: their address says what they show.
@@ -32,7 +34,14 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
     const live = useRef({ page, headers, state: page.table, view: savedViewOf(page), goTo: 1 });
-    const queue = useRef({ writes: [] as Write[], read: null as Record<string, number> | null, isRunning: false, isSaveWaiting: false });
+    const queue = useRef({ writes: [] as Write[], read: null as Record<string, number> | null, undrawn: [] as (() => void)[], isRunning: false, isSaveWaiting: false });
+    const isOpen = useRef(false);
+
+    useLayoutEffect(() => {
+        isOpen.current = true;
+
+        return () => void (isOpen.current = false);
+    }, []);
 
     live.current.page = page;
     live.current.headers = headers;
@@ -61,15 +70,44 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
         };
     }, []);
 
-    // One request at a time: an answer that arrives late would show the table from before the last change.
-    const startNext = useCallback(() => {
-        const { writes, read, isRunning } = queue.current;
+    // One request at a time: an answer that arrives late would show the table from before the last change. A click on a link
+    // interrupts the one that runs. What still waits then goes out `aside`, where no answer can bring this page back over the
+    // one that opens.
+    const startNext = useCallback((aside = false) => {
+        const { current } = queue;
+        const { writes } = current;
 
-        if (isRunning || (writes.length === 0 && !read)) {
+        if (!isOpen.current) {
+            current.read = null;
+        }
+
+        if (current.isRunning || (writes.length === 0 && !current.read)) {
             return;
         }
 
-        const visit: Visit = {
+        const finish = (isAside: boolean, onFinish?: () => void) => {
+            current.isRunning = false;
+
+            if (onFinish) {
+                current.undrawn.push(onFinish);
+            }
+
+            // The page still shows what it did not read, in case the link does not open.
+            if (isAside && isOpen.current) {
+                current.read ??= {};
+            } else {
+                current.undrawn.splice(0).forEach((drawn) => drawn());
+
+                if (writes.length === 0) {
+                    setDraft(null);
+                    setBusy(false);
+                }
+            }
+
+            startNext(isAside);
+        };
+
+        const visit = {
             only: kind.props,
             headers: live.current.headers(),
             preserveState: true,
@@ -82,29 +120,44 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
             onError: () => void tellFailure(),
             onNetworkError: () => setFailed(true),
             onHttpException: () => setFailed(true),
-            onFinish: () => {
-                queue.current.isRunning = false;
-
-                if (writes.length === 0) {
-                    setDraft(null);
-                    setBusy(false);
-                }
-
-                startNext();
-            },
         };
-        const write = writes.shift();
 
-        queue.current.isRunning = true;
+        const sendAside: Send = async (method, url, data, { onSuccess, onFinish } = {}) => {
+            // A page that was asked for before the link is not wanted anymore.
+            if (method !== 'get') {
+                try {
+                    await request(url, { method: method === 'post' ? 'POST' : method === 'put' ? 'PUT' : 'DELETE', body: data, redirect: 'manual' });
+                    onSuccess?.();
+                } catch (failure) {
+                    tellProblem(failure);
+                }
+            }
+
+            finish(true, onFinish);
+        };
+
+        const send: Send = (method, url, data, answered) =>
+            router.visit(url, {
+                ...visit,
+                method,
+                data: data as Record<string, never>,
+                ...answered,
+                onFinish: ({ interrupted }) => finish(interrupted, answered?.onFinish),
+            });
+
+        const write = writes.shift();
+        const { read } = current;
+
+        current.isRunning = true;
 
         if (write) {
-            write(visit);
+            write(aside || !isOpen.current ? sendAside : send);
 
             return;
         }
 
-        queue.current.read = null;
-        router.reload({ ...visit, data: read ?? {} });
+        current.read = null;
+        router.reload({ ...visit, data: read ?? {}, onFinish: () => finish(false) });
     }, []);
 
     const read = useCallback(
@@ -117,9 +170,14 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
 
     // The answer to a write holds the whole table, so a read still on its way is dropped.
     const write = useCallback(
-        (send: Write) => {
-            queue.current.writes.push(send);
-            router.cancelAll({ sync: false });
+        (next: Write) => {
+            queue.current.writes.push(next);
+
+            // Undo in a message still works after its page closed.
+            if (isOpen.current) {
+                router.cancelAll({ sync: false });
+            }
+
             startNext();
         },
         [startNext],
@@ -138,9 +196,9 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
             }
 
             queue.current.isSaveWaiting = true;
-            write((visit) => {
+            write((send) => {
                 queue.current.isSaveWaiting = false;
-                router.put(`${table.page.urls.list}/${kind.saveTo}`, { ...payload(), page: table.goTo }, visit);
+                send('put', `${table.page.urls.list}/${kind.saveTo}`, { ...payload(), page: table.goTo });
             });
         },
         [payload, write],
@@ -149,7 +207,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
     const openView = useCallback(
         ({ url, layout }: ViewEntry) => {
             if (kind.saveTo && layout === kind.layout) {
-                write((visit) => router.get(url, {}, visit));
+                write((send) => send('get', url, {}));
             } else {
                 router.visit(url);
             }
@@ -175,7 +233,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
     }, [isPolling, start, stop]);
 
     const state = draft ?? page.table;
-    const shown = state.columns.filter((column) => column.shown);
+    const shown = useMemo(() => state.columns.filter((column) => column.shown), [state.columns]);
     const sorts = parseSorts(state.sort).filter((sort) => shown.some((column) => column.name === sort.column && column.sortable));
 
     return {

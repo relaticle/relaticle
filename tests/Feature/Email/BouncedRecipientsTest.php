@@ -28,10 +28,11 @@ use Relaticle\Cloud\Billing\Mail\ProEndedMail;
 use Relaticle\Cloud\Billing\Mail\ProTrialEndingSoonMail;
 use Spatie\MailcoachMailer\Exceptions\InvalidMailerConfig;
 use Spatie\MailcoachMailer\MailcoachApiTransport;
-use Symfony\Component\HttpClient\Exception\TransportException;
+use Symfony\Component\HttpClient\Exception\TransportException as HttpClientTransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Mailer\Exception\HttpTransportException;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 mutates(ParksInactiveRecipientsTransport::class, ParkInactiveRecipientsListener::class, DropBouncedRecipientsListener::class);
 
@@ -75,7 +76,7 @@ it('keeps the recipient on other provider errors', function (): void {
 
 it('keeps the recipient when the provider cannot be reached', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
-    $client = new MockHttpClient(fn (): never => throw new TransportException('SSL certificate problem: certificate has expired'));
+    $client = new MockHttpClient(fn (): never => throw new HttpClientTransportException('SSL certificate problem: certificate has expired'));
 
     queueDigestThrough($client, $user, TransportException::class);
 

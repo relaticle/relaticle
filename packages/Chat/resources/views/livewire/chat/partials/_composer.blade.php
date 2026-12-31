@@ -78,7 +78,7 @@
                      `input` (silently disabling its Cmd+Enter approval shortcut) and ran its
                      draft debounce against the wrong conversation key. --}}
                 x-on:chat:editor-submit.window="if ($event.detail?.context === @js($context ?? 'conversation')) sendMessage()"
-                x-on:chat:editor-change.window="if ($event.detail?.context === @js($context ?? 'conversation')) { input = $event.detail.text; saveDraft() }"
+                x-on:chat:editor-change.window="if ($event.detail?.context === @js($context ?? 'conversation')) { input = $event.detail.text; saveDraft($event.detail) }"
                 x-on:chat:attachment-changed.window="if ($event.detail?.context === @js($context ?? 'conversation')) pendingAttachment = $event.detail.attachment"
                 {{-- No global setter needed, chatInterface uses localEditor() to scope-resolve. --}}
                 data-chat-context="{{ $context ?? 'conversation' }}"

@@ -301,6 +301,11 @@ return [
         'description' => 'Ricarica la pagina e riprova.',
         'reload' => 'Ricarica la pagina',
     ],
+    'page_outdated' => [
+        'title' => 'Questa pagina non è aggiornata',
+        'body' => 'È disponibile una nuova versione di Relaticle. Salva quello che hai scritto, poi ricarica.',
+        'label' => 'Ricarica la pagina',
+    ],
     'payload_too_large' => 'La modifica è troppo grande per essere salvata. Accorcia il contenuto e riprova.',
     'selects' => [
         'member_self' => ':name (tu)',

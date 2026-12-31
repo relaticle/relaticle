@@ -1,7 +1,7 @@
 // One CSV, TXT or MD file per message. Mounted as its own island inside the shared
 // composer bar (like voiceRecorder), so every surface gets it from the one
 // partial. It uploads first and hands the sender an id; nothing is sent here.
-const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+import { pageRequest } from '@/lib/page-request';
 
 export function chatAttachment({ findConversation = null, uploadUrl, deleteUrlTemplate, context, maxBytes, texts }) {
     return {
@@ -82,11 +82,7 @@ export function chatAttachment({ findConversation = null, uploadUrl, deleteUrlTe
 
             this.uploading = true;
             try {
-                const res = await fetch(uploadUrl, {
-                    method: 'POST',
-                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf() },
-                    body,
-                });
+                const res = await pageRequest(uploadUrl, { method: 'POST', body });
                 const json = await res.json().catch(() => ({}));
                 if (! res.ok) {
                     this.attachError = json?.errors?.file?.[0] || json?.message || texts.failed;
@@ -110,10 +106,7 @@ export function chatAttachment({ findConversation = null, uploadUrl, deleteUrlTe
 
             if (! removed?.id) return;
             try {
-                await fetch(deleteUrlTemplate.replace('__ID__', removed.id), {
-                    method: 'DELETE',
-                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf() },
-                });
+                await pageRequest(deleteUrlTemplate.replace('__ID__', removed.id), { method: 'DELETE' });
             } catch {
                 // Left for chat:purge-unsent-attachments.
             }

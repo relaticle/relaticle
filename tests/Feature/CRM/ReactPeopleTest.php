@@ -178,5 +178,5 @@ it('keeps the Filament pages for a workspace that is not on the list', function 
 
     $this->get($this->url)->assertOk()->assertSeeLivewire(ListPeople::class);
     $this->get("{$this->url}/{$person->id}")->assertOk()->assertSeeLivewire(ViewPeople::class)->assertDontSee('data-page=', false);
-    $this->getJson("{$this->url}/table/{$person->id}/preview?position=0")->assertNotFound();
+    $this->getJson("{$this->url}/table/{$person->id}/preview?position=0")->assertGone();
 });

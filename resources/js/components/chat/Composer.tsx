@@ -16,9 +16,9 @@ export function Composer({ editorRef }: { editorRef: RefObject<ComposerEditor | 
             ...chat.client.messageEditor,
             onSubmit: () => void chat.sendMessage(),
             onArrowUp: () => chat.maybeEditLastUserMessage(),
-            onChange: ({ text }) => {
-                chat.input = text;
-                chat.saveDraft();
+            onChange: (change) => {
+                chat.input = change.text;
+                chat.saveDraft(change);
             },
         }),
     );

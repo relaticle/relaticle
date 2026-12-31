@@ -50,6 +50,8 @@ export default function SignIn({ error, canResetLinkedAccount, invitedTo, email:
     const step = method?.step;
     const isSignup = step === 'signup';
     const hasPasswordField = step === 'password' || isSignup;
+    // The browser offers a passkey in the email field too, and what goes wrong there has to be said.
+    const showsPasskey = step === 'passkey' || passkey.error !== null;
 
     const ask = async (url: string, fields: Record<string, unknown>) => {
         const { method: next, problem, refusal, notice, url: destination } = await request<Answer>(url, { method: 'POST', body: fields });
@@ -170,7 +172,7 @@ export default function SignIn({ error, canResetLinkedAccount, invitedTo, email:
                         </div>
                     </div>
                 )}
-                {(providers.length > 0 || step === 'passkey') && (
+                {(providers.length > 0 || showsPasskey) && (
                     <div className="flex flex-col">
                         {providers.length > 0 && (
                             <>
@@ -178,7 +180,7 @@ export default function SignIn({ error, canResetLinkedAccount, invitedTo, email:
                                 <OrDivider text={t('or')} className="mt-6 text-sm" />
                             </>
                         )}
-                        {step === 'passkey' && (
+                        {showsPasskey && (
                             <div aria-live="polite" className="mt-4 flex flex-col items-center gap-2 text-center text-sm">
                                 {passkey.isWaiting && <p className="text-gray-500 dark:text-gray-400">{t('login.passkey_waiting')}</p>}
                                 {passkey.error && <p className="text-danger-600 dark:text-danger-400">{passkey.error}</p>}

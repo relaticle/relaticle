@@ -120,10 +120,11 @@ it('takes no change of an account from a guest, a stranger or an open page of th
     $save = fn (): TestResponse => $this->putJson("{$this->home}/frame/account/notifications", ['type' => 'task_assigned', 'channel' => 'email', 'isOn' => true]);
 
     config()->set('relaticle.features.react_pages', []);
-    $save()->assertNotFound();
+    $save()->assertGone();
 
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
-    $this->actingAs(User::factory()->withWorkspace()->create());
+    $stranger = User::factory()->withWorkspace()->create();
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey(), $stranger->current_workspace_id]);
+    $this->actingAs($stranger);
     $save()->assertNotFound();
 
     auth()->logout();

@@ -70,7 +70,7 @@ export const toRule = (chip: Chip, context: ChipContext): Rule => {
         case 'period':
             return { ...rule, value: { amount: Number(period.amount), unit: period.unit } };
         default:
-            return { ...rule, value: context.fieldOf(chip)?.kind === 'number' && typeof chip.value === 'string' ? Number(chip.value) : chip.value };
+            return { ...rule, value: typeof chip.value === 'string' ? (context.fieldOf(chip)?.kind === 'number' ? Number(chip.value) : chip.value.trim()) : chip.value };
     }
 };
 

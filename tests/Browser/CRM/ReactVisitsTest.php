@@ -114,6 +114,29 @@ it('keeps what the member typed when the session ends, and saves it after a new 
     expect(Company::query()->withoutGlobalScopes()->where('workspace_id', $workspace->getKey())->pluck('name')->all())->toBe(['Halden Solar']);
 });
 
+it('shows a message whose font arrives after its text', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    config()->set('relaticle.features.react_pages', ['guests', $user->currentWorkspace->getKey()]);
+
+    $page = visitAs($user, "/app/{$user->currentWorkspace->slug}/companies", 1280, 800)->assertSee('Companies');
+    auth()->logout();
+
+    $page->script(<<<'JS'
+        new MutationObserver((_, watch) => {
+            if (document.querySelector('[data-slot=toast]')) {
+                watch.disconnect();
+                document.body.style.letterSpacing = '0.4em';
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+        window.dispatchEvent(new CustomEvent('databaseNotificationsSent'));
+    JS);
+
+    $page->assertSee('Your session expired')
+        ->assertScript('(({ clientHeight, scrollHeight }) => scrollHeight - clientHeight)(document.querySelector("[data-slot=toast-content]"))', 0)
+        ->assertNoJavaScriptErrors();
+});
+
 it('opens a notice for a record that is gone, and Back, Forward and the way home still work', function (): void {
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();

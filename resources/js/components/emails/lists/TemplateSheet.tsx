@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { SheetClose, SheetFooter } from '@/components/ui/sheet';
 import { useFrame } from '../../../lib/frame';
-import { Refused, request } from '../../../lib/http';
+import { request } from '../../../lib/http';
 import { useStrings } from '../../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../../lib/toast';
+import { fieldErrors, showToast, tellFailure, tellProblem, type Toast } from '../../../lib/toast';
 import { EmailStrings } from '../../composer/EmailStrings';
 import { templateBody, TemplateFields, type Template } from '../../composer/TemplateFields';
 import { fieldsLook, footerButton, footerLook, FormSheet } from '../../form/FormSheet';
@@ -22,6 +22,10 @@ export default function TemplateSheet({ id, isOpen, lists, onClose }: Props) {
     const [loaded, setLoaded] = useState(id === null ? EMPTY : null);
     const [round, setRound] = useState(0);
     const isEdited = useRef(false);
+    const opening = useRef(0);
+
+    // A slow save belongs to the opening it was started in.
+    useEffect(() => () => void opening.current++, [isOpen, id]);
 
     // Somebody else may have changed the template since it was opened here last.
     useEffect(() => {
@@ -54,15 +58,29 @@ export default function TemplateSheet({ id, isOpen, lists, onClose }: Props) {
 
     const save = async (template: Template, startsAnother: boolean) => {
         const body = templateBody(template);
+        const asked = opening.current;
 
-        if (id === null) {
-            showToast((await request<{ notice: Toast }>(url, { method: 'POST', body })).notice);
-        } else {
-            showToast(await request<Toast>(`${url}/${id}`, { method: 'PUT', body }));
+        try {
+            if (id === null) {
+                showToast((await request<{ notice: Toast }>(url, { method: 'POST', body })).notice);
+            } else {
+                showToast(await request<Toast>(`${url}/${id}`, { method: 'PUT', body }));
+            }
+
+            lists.refresh();
+        } catch (failure) {
+            if (asked === opening.current) {
+                throw failure;
+            }
+
+            tellProblem(failure);
+        }
+
+        if (asked !== opening.current) {
+            return;
         }
 
         isEdited.current = false;
-        lists.refresh();
 
         if (startsAnother) {
             setRound((count) => count + 1);
@@ -96,11 +114,7 @@ function TemplateForm({ saved, isNew, lists: { page }, onEdit, onSave }: FormPro
         try {
             await onSave(template, startsAnother);
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
-            } else {
-                tellFailure();
-            }
+            setErrors(fieldErrors(failure, ['name', 'subject', 'body_html']));
         }
 
         setBusy(false);

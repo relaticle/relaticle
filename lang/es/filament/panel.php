@@ -305,6 +305,11 @@ return [
         'description' => 'Recargue la página e inténtelo de nuevo.',
         'reload' => 'Recargar la página',
     ],
+    'page_outdated' => [
+        'title' => 'Esta página está desactualizada',
+        'body' => 'Hay una nueva versión de Relaticle. Guarde lo que escribió y luego recargue.',
+        'label' => 'Recargar la página',
+    ],
     'payload_too_large' => 'Ese cambio es demasiado grande para guardarse. Acorte el contenido e inténtelo de nuevo.',
 
     'selects' => [

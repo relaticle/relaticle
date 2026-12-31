@@ -111,6 +111,13 @@ it('ticks a task off in the list and gives it the old status back', function ():
     $this->postJson("{$this->url}/table/{$foreign->id}/tick")->assertNotFound();
 });
 
+it('shows a checklist with its marks in the description column', function (): void {
+    $item = fn (string $checked, string $text): string => "<li data-checked=\"{$checked}\" data-type=\"taskItem\"><label><input type=\"checkbox\"><span></span></label><div><p>{$text}</p></div></li>";
+    ($this->withStatus)('Prepare', null, ['description' => "<p>Before Friday</p><ul data-type=\"taskList\">{$item('true', 'Call Bob')}{$item('false', 'Send quote')}</ul>"]);
+
+    expect(collect(($this->rows)()['data'][0]['cells'])->pluck('text'))->toContain('Before Friday · [x] Call Bob · [ ] Send quote');
+});
+
 it('refuses a viewer every change of a task', function (): void {
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);

@@ -227,9 +227,9 @@ it('keeps the page from a stranger, a guest and a workspace that is not on React
 
     config()->set('relaticle.features.react_pages', []);
     $this->get($this->page)->assertOk()->assertSeeLivewire(Members::class);
-    $change()->assertNotFound();
+    $change()->assertGone();
 
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey(), $this->foreign->current_workspace_id]);
     $this->actingAs($this->foreign)->get($this->page)->assertNotFound();
     $change()->assertNotFound();
 

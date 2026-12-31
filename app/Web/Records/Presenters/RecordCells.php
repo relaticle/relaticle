@@ -18,6 +18,7 @@ use App\Support\CanonicalRecordUrl;
 use App\Support\CustomAttributes\PhoneValue;
 use App\Support\IconPath;
 use App\Support\Media\RichContentAttachments;
+use App\Support\PlainText;
 use Carbon\CarbonInterface;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Support\Colors\Color;
@@ -45,6 +46,8 @@ final readonly class RecordCells
     private const int SHOWN_TEXT = 100;
 
     private const int TOOLTIP_TEXT = 500;
+
+    private const string LINE_SEPARATOR = ' · ';
 
     public function __construct(
         private RecordChips $chips,
@@ -322,14 +325,9 @@ final readonly class RecordCells
      */
     private function richText(mixed $value): array
     {
-        if (blank($value) || ! is_string($value)) {
-            return [];
-        }
+        $plain = is_string($value) ? str_replace("\n", self::LINE_SEPARATOR, PlainText::linesFromHtml($value)) : '';
 
-        $plain = (string) preg_replace('/<\/(p|div|li|h[1-6]|br|tr)>/i', '</$1> ', $value);
-        $plain = Str::squish(html_entity_decode(strip_tags($plain), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-
-        return [
+        return $plain === '' ? [] : [
             'text' => Str::limit($plain, self::SHOWN_TEXT),
             'title' => mb_strlen($plain) > self::SHOWN_TEXT ? Str::limit($plain, self::TOOLTIP_TEXT) : null,
         ];

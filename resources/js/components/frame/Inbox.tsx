@@ -5,6 +5,7 @@ import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Inbox as InboxState } from '../../lib/inbox';
+import { formatNumber } from '../../lib/number';
 import { isDrawn } from '../../lib/screen';
 import { useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
@@ -31,7 +32,7 @@ export function InboxButton({ inbox, onOpen }: { inbox: InboxState; onOpen: () =
         >
             <InboxIcon className="size-4" />
             {inbox.count > 0 && (
-                <span className="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-[0.625rem]/4 font-semibold text-white">{inbox.count.toLocaleString()}</span>
+                <span className="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-primary-600 px-1 text-[0.625rem]/4 font-semibold text-white">{formatNumber(inbox.count)}</span>
             )}
         </button>
     );

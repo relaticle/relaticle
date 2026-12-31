@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { FingerprintPattern } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { useFrame } from '../../lib/frame';
@@ -59,11 +59,20 @@ export function IdentityDialog({ change, target, heading, description, submit, t
     const [proof, setProof] = useState({ password: '', code: '', recovery_code: '' });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isBusy, setIsBusy] = useState(false);
+    const isClosed = useRef(false);
     const asksPassword = !isProven && hasPassword && usesPassword;
     const asksPasskey = !isProven && passkey !== null && !usesPassword;
     const asksProvider = !isProven && providers.length > 0;
     const second = usesRecoveryCode ? 'recovery_code' : 'code';
     const enter = (field: keyof typeof proof) => (value: string) => setProof((current) => ({ ...current, [field]: value }));
+
+    useEffect(() => {
+        isClosed.current = false;
+
+        return () => {
+            isClosed.current = true;
+        };
+    }, []);
 
     const begin = (body: object) => request<{ isProven?: boolean; url?: string }>(`${url}/account/identity`, { method: 'POST', body: { change, target, ...body } });
 
@@ -91,6 +100,12 @@ export function IdentityDialog({ change, target, heading, description, submit, t
         try {
             if (!isProven) {
                 await prove();
+
+                // Cancel means no, also while the server checks the proof.
+                if (isClosed.current) {
+                    return;
+                }
+
                 setIsProven(true);
             }
 

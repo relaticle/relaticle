@@ -79,11 +79,22 @@ export function useReview(url: string, review: Review) {
                     catchUp(failure);
                 }
 
-                return false;
+                return isQuiet;
             }
         };
 
-        return (current.last = current.last.then(run));
+        const sent = current.last.then(run);
+        const all = Promise.all([current.last, sent]).then((answers) => answers.every(Boolean));
+
+        current.last = all;
+        // The member has been told what failed, so it holds back nothing that is pressed later.
+        void all.then(() => {
+            if (current.last === all) {
+                current.last = Promise.resolve(true);
+            }
+        });
+
+        return sent;
     };
 
     const read = (changed?: Partial<ReviewAsked>, isQuiet = false) => send({ path: 'review', method: 'GET', isQuiet }, changed);
@@ -110,7 +121,7 @@ export function useReview(url: string, review: Review) {
         change: (body: ValueChange) => send({ path: 'value', method: 'PUT', body }),
         setFormat: (format: string) => void send({ path: 'format', method: 'PUT', body: { format } }, { page: 1 }),
         retry: () => void send({ path: 'validation', method: 'POST' }),
-        // Answers once every change has arrived, with whether the last one did.
+        // Answers once every change on its way has arrived, with whether all of them did.
         settled: () => line.current.last,
     };
 }
