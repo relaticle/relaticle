@@ -6,6 +6,7 @@ use App\Enums\WorkspaceRole;
 use App\Exceptions\ReactPageException;
 use App\Models\Company;
 use App\Models\People;
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Exceptions;
@@ -66,20 +67,7 @@ it('comes back to the open tab, also when the page before got its last numbers a
     $person = People::factory()->recycle([$user, $workspace])->create(['name' => 'Ada Quist', 'company_id' => $company->getKey()]);
 
     $page = visitAs($user, "{$home}/companies", 1280, 800)->assertSee('Halden Solar');
-    $page->script(<<<'JS'
-        (() => {
-            const { send, setRequestHeader } = XMLHttpRequest.prototype;
-            XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
-                this.isPart ||= name.toLowerCase() === 'x-inertia-partial-data';
-                return setRequestHeader.call(this, name, value);
-            };
-            XMLHttpRequest.prototype.send = function (body) {
-                const { onload } = this;
-                this.onload = () => setTimeout(() => onload.call(this), this.isPart ? 2000 : this.responseURL.includes('/people/') ? 4000 : 0);
-                return send.call(this, body);
-            };
-        })()
-        JS);
+    $page->script(slowParts(pages: '/people/'));
 
     $page->click('main td a:has-text("Halden Solar")')
         ->click('[role=tab]:has-text("People")')
@@ -90,6 +78,31 @@ it('comes back to the open tab, also when the page before got its last numbers a
         ->assertVisible('[role=tab][aria-selected=true]:has-text("People")')
         ->back()
         ->assertPathIs("{$home}/companies")
+        ->assertNoJavaScriptErrors();
+});
+
+it('comes back to the page without the form that was saved, also when its answer came after the next click', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
+    $home = "/app/{$user->currentWorkspace->slug}";
+    $task = Task::factory()->recycle([$user, $user->currentWorkspace])->create(['title' => 'Call Ada']);
+    $task->assignees()->attach($user);
+
+    $page = visitAs($user, $home, 1280, 800)->assertSee('Call Ada');
+    $page->script(slowParts(pages: '/companies'));
+
+    $page->click('Call Ada')
+        ->assertScript('location.search', "?task={$task->id}")
+        ->click('Save changes')
+        ->assertScript('location.search', '')
+        ->click('aside a[href$="/companies"]')
+        ->assertPathIs("{$home}/companies")
+        ->back()
+        ->assertPathIs($home)
+        ->assertScript('location.search', '')
+        ->assertSee('Call Ada')
+        ->assertDontSee('Edit Call Ada')
         ->assertNoJavaScriptErrors();
 });
 
