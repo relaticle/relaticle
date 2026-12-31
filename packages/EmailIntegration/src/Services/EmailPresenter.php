@@ -271,7 +271,7 @@ final readonly class EmailPresenter
      */
     private function file(EmailAttachment $attachment): array
     {
-        $isReady = filled($attachment->provider_attachment_id);
+        $isReady = filled($attachment->provider_attachment_id) || filled($attachment->storage_path);
 
         return [
             'name' => $attachment->filename ?? __('filament/pages/email-inbox.reader.attachments.unnamed'),
