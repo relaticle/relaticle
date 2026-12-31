@@ -1,15 +1,11 @@
 import { usePage } from '@inertiajs/react';
-import { Inbox as InboxIcon, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Inbox as InboxIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { Inbox } from '../../lib/inbox';
 import { useStrings } from '../../lib/strings';
 import type { HomePage } from '../home/types';
 import { barButton } from '../PageHeading';
-import { PathIcon } from '../PathIcon';
-import { SheetBar } from '../SheetBar';
-import { FrameLink } from './FrameLink';
+import { CreateMenu } from './CreateMenu';
 
 const MOST_SHOWN = 99;
 
@@ -26,34 +22,7 @@ export function HomeActions({ inbox }: { inbox: Inbox }) {
                     </span>
                 )}
             </Button>
-            <CreateMenu />
+            <CreateMenu items={usePage<HomePage>().props.creatable} />
         </div>
-    );
-}
-
-function CreateMenu() {
-    const t = useStrings();
-    const { creatable } = usePage<HomePage>().props;
-    const [isOpen, setIsOpen] = useState(false);
-    const label = t('phone.create');
-
-    if (creatable.length === 0) {
-        return null;
-    }
-
-    return (
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" aria-label={label} className={barButton} />}>
-                <Plus />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={label} heading={<SheetBar title={label} onClose={() => setIsOpen(false)} />}>
-                {creatable.map(({ label: entity, icon, url }) => (
-                    <DropdownMenuItem key={url} render={<FrameLink href={url} />}>
-                        <PathIcon d={icon} />
-                        {entity}
-                    </DropdownMenuItem>
-                ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
     );
 }

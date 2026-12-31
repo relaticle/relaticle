@@ -13,7 +13,7 @@ export function UserMessage({ message, index, isGrouped }: { message: Message; i
     const { attachment, page_context: record } = message;
 
     return (
-        <div data-user-bubble="" data-grouped={isGrouped} data-send-state={message.sendState ?? 'sent'} className="flex justify-end">
+        <div data-user-bubble="" data-grouped={isGrouped ? '' : undefined} data-send-state={message.sendState ?? 'sent'} className="flex justify-end">
             <div className={cn('flex flex-col items-end gap-1', message.editing ? 'w-full max-w-full' : 'max-w-[85%]')}>
                 {message.editing ? (
                     <EditBox message={message} index={index} />

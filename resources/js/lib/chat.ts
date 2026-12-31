@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Conversation, ConversationSettings } from '../../../packages/Chat/resources/js/chat/conversation';
+import type { Attachment, Conversation, ConversationSettings } from '../../../packages/Chat/resources/js/chat/conversation';
 import type { Models } from '../../../packages/Chat/resources/js/chat/model-picker';
 import type { Host } from './script';
 import type { Strings } from './strings';
@@ -23,7 +23,20 @@ export type ChatClient = {
     strings: Strings;
 };
 
-export type Chat = Conversation & Pick<Host, '$ref'> & { client: ChatClient };
+export type Chat = Conversation & Pick<Host, '$ref' | '$refs'> & { client: ChatClient };
+
+const HANDED_OVER = 'chat:bootstrap';
+
+// A message written on Home waits here for the page of the chat, which sends it.
+export const handOver = (message: { document: unknown; model: string; attachment: Attachment | null }) => sessionStorage.setItem(HANDED_OVER, JSON.stringify(message));
+
+export const hasHandedOver = () => {
+    try {
+        return sessionStorage.getItem(HANDED_OVER) !== null;
+    } catch {
+        return false;
+    }
+};
 
 export const ChatContext = createContext<Chat | null>(null);
 

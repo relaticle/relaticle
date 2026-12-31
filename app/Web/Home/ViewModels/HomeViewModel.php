@@ -18,6 +18,7 @@ use App\Support\CanonicalRecordUrl;
 use App\Support\Words;
 use App\Web\Home\Presenters\Greeting;
 use App\Web\Records\Enums\RecordPage;
+use App\Web\Records\Presenters\CreateMenu;
 use App\Web\Records\Presenters\RecordPageProps;
 use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -40,6 +41,7 @@ final readonly class HomeViewModel implements ProvidesInertiaProperties
         private ChatClient $chat,
         private CanonicalRecordUrl $urls,
         private RecordPageProps $recordPage,
+        private CreateMenu $createMenu,
     ) {}
 
     /**
@@ -52,7 +54,7 @@ final readonly class HomeViewModel implements ProvidesInertiaProperties
             'chat' => fn (): array => $this->chat->forUser($this->user, $this->workspace),
             'meetings' => fn (): ?array => Feature::active(EmailIntegration::class) ? $this->meetings->present($this->user, $this->workspace) : null,
             'tasks' => $this->myTasks(...),
-            'creatable' => $this->creatable(...),
+            'creatable' => fn (): array => $this->createMenu->for($this->user, $this->workspace),
             'urls' => [
                 'chat' => PhoneTab::Rela->url(),
                 'tasks' => $this->urls->recordsUrl(CrmEntity::Task, $this->workspace),
@@ -85,26 +87,6 @@ final readonly class HomeViewModel implements ProvidesInertiaProperties
             'canUpdate' => $this->user->hasWorkspaceCapability($this->workspace->getKey(), WorkspaceCapability::RecordsUpdate),
             'canCreate' => $this->user->can('create', CrmEntity::Task->model()),
         ];
-    }
-
-    /**
-     * What the "+" of the phone makes. A record is made on its own list.
-     *
-     * @return list<array{label: string, icon: string, url: string}>
-     */
-    private function creatable(): array
-    {
-        return array_values(array_map(
-            fn (CrmEntity $entity): array => [
-                'label' => $entity->label(),
-                'icon' => $entity->iconPath(),
-                'url' => $this->urls->recordsUrl($entity, $this->workspace, ['action' => 'create']),
-            ],
-            array_filter(
-                [CrmEntity::People, CrmEntity::Company, CrmEntity::Opportunity, CrmEntity::Task, CrmEntity::Note],
-                fn (CrmEntity $entity): bool => $this->user->can('create', $entity->model()),
-            ),
-        ));
     }
 
     private function myTasksUrl(): string

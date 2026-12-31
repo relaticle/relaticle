@@ -71,3 +71,4 @@ export const goTo = (url: string, patterns: Frame['reactPages']) => {
 };
 
 export const useIsHome = () => usePage().component === 'Home/Index';
+export const useIsChat = () => usePage().component === 'Chats/Show';

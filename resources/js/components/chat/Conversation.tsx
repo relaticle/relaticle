@@ -1,18 +1,38 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ComponentProps } from 'react';
 import { ChatContext, conversation, type Chat, type ChatClient, type ComposerEditor, type ConversationStart } from '../../lib/chat';
+import { goTo, useFrame } from '../../lib/frame';
 import { useScript } from '../../lib/script';
 import { OwnStrings } from '../../lib/strings';
 import { useWindowEvent } from '../../lib/window-event';
 import { Composer } from './Composer';
+import { PageTools } from './PageTools';
 import { Transcript } from './Transcript';
 
 export type PageRecord = { type: string | null; id: string | null; label: string | null };
 
-export function Conversation({ client, start, record }: { client: ChatClient; start: ConversationStart; record: PageRecord }) {
+type Props = {
+    client: ChatClient;
+    start: ConversationStart;
+    record: PageRecord;
+    // Set where the chat has a page of its own.
+    page?: ComponentProps<typeof PageTools>;
+};
+
+export function Conversation({ client, start, record, page }: Props) {
+    const { reactPages } = useFrame();
     const editor = useRef<ComposerEditor | null>(null);
     const shownRecord = useRef(record.id);
     const chat: Chat & { $ref: Chat['$ref'] } = useScript(() =>
-        Object.assign(conversation({ settings: client.settings, models: client.models, start: { ...start, pageContext: record }, findEditor: () => editor.current }), { client }),
+        Object.assign(
+            conversation({
+                settings: client.settings,
+                models: client.models,
+                start: { ...start, pageContext: record },
+                findEditor: () => editor.current,
+                visit: (url) => goTo(url, reactPages),
+            }),
+            { client },
+        ),
     );
 
     useEffect(() => {
@@ -28,7 +48,12 @@ export function Conversation({ client, start, record }: { client: ChatClient; st
         chat.pageContextConsumed = false;
     }, [chat, record]);
 
-    useEffect(() => editor.current?.focus(), []);
+    // The page of a chat leaves it to the editor, which raises no keyboard on a touch screen.
+    useEffect(() => {
+        if (chat.context === 'side-panel') {
+            editor.current?.focus();
+        }
+    }, [chat]);
 
     useWindowEvent<{ context?: string } | null>('chat:focus-editor', (detail) => {
         if (detail?.context === chat.context) {
@@ -39,13 +64,19 @@ export function Conversation({ client, start, record }: { client: ChatClient; st
     return (
         <ChatContext value={chat}>
             <OwnStrings value={client.strings}>
-                <div ref={chat.$ref('root')} data-chat-context={chat.context} className="relative flex h-full flex-col bg-(--surface-canvas-bg)">
+                <div
+                    ref={chat.$ref('root')}
+                    data-chat-context={chat.context}
+                    className="relative flex h-full flex-col bg-(--surface-canvas-bg)"
+                    onKeyDown={(event) => event.currentTarget.contains(event.target as Node) && chat.onChatRootKeydown(event)}
+                >
                     <Transcript />
                     <div className="relative bg-(--surface-page-bg) px-4 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:h-5 before:bg-linear-to-t before:from-(--surface-page-bg) before:to-transparent">
                         <div className="mx-auto max-w-3xl pt-2">
                             <Composer editorRef={editor} />
                         </div>
                     </div>
+                    {page && <PageTools {...page} />}
                 </div>
             </OwnStrings>
         </ChatContext>

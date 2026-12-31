@@ -3,7 +3,7 @@ import { Menu, MessagesSquare, X } from 'lucide-react';
 import type { Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
-import { useIsHome } from '../../lib/frame';
+import { useIsChat, useIsHome } from '../../lib/frame';
 import type { Inbox } from '../../lib/inbox';
 import { setSidebarOpen, useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
@@ -18,6 +18,7 @@ export function Topbar({ heading, inbox }: { heading: Ref<HTMLDivElement>; inbox
     const { isWide, isOpen } = useSidebar();
     const isRail = isWide && !isOpen;
     const isHome = useIsHome();
+    const isChat = useIsChat();
 
     return (
         <nav
@@ -48,9 +49,8 @@ export function Topbar({ heading, inbox }: { heading: Ref<HTMLDivElement>; inbox
             )}
             <div ref={heading} className={cn('flex w-full min-w-0 items-center gap-3 text-base font-semibold text-gray-950 sm:mr-6 sm:max-w-[50vw] sm:text-sm dark:text-white', isHome && 'max-sm:hidden')} />
             <div className={cn('ml-auto flex shrink-0 items-center gap-4', isHome ? 'max-sm:-mr-2 max-sm:gap-0' : 'max-sm:hidden')}>
-                {isHome ? (
-                    <HomeActions inbox={inbox} />
-                ) : (
+                {isHome && <HomeActions inbox={inbox} />}
+                {!isHome && !isChat && (
                     <>
                         <Button
                             variant="outline"

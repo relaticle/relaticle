@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Queries\Crm\RecentRecordsQuery;
 use App\Support\CanonicalRecordUrl;
 use App\Support\RecentRecords;
+use App\Web\Search\Controllers\SearchPageController;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\GlobalSearch\GlobalSearchResult;
@@ -21,6 +22,8 @@ final class Search extends Page
     protected static string|null|BackedEnum $navigationIcon = 'lucide-search';
 
     protected static ?string $slug = 'search';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.SearchPageController::class.',show';
 
     protected static bool $shouldRegisterNavigation = false;
 

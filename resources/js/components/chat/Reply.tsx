@@ -25,7 +25,7 @@ export function Reply({ message, index, isGrouped }: Props & { isGrouped: boolea
     const isDrawn = message.content || !message.rendered || chat.displayBlocks(message).length > 0 || isWorking;
 
     return (
-        <div data-assistant-bubble="" data-grouped={isGrouped} className="flex flex-col items-start gap-chat-part">
+        <div data-assistant-bubble="" data-grouped={isGrouped ? '' : undefined} className="flex flex-col items-start gap-chat-part">
             {tools.length > 0 && (
                 <p data-tool-trace="" className="chat-caption">
                     <ListChecks aria-hidden="true" />

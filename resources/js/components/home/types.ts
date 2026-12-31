@@ -1,4 +1,5 @@
 import type { ChatClient } from '../../lib/chat';
+import type { Creatable } from '../frame/CreateMenu';
 import type { Tone } from '../ToneBadge';
 
 export type DayMeeting = { id: string; title: string; tone: Tone; at: string; time: string; isAllDay: boolean; isNow: boolean; isPast: boolean };
@@ -20,6 +21,6 @@ export type HomePage = {
     chat: ChatClient;
     meetings: Day | null;
     tasks: { items: MyTask[]; canTick: boolean; canUpdate: boolean; canCreate: boolean };
-    creatable: { label: string; icon: string; url: string }[];
+    creatable: Creatable[];
     urls: { chat: string; tasks: string; myTasks: string; calendarSettings: string };
 };
