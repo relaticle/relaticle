@@ -16,7 +16,7 @@ type Props = { cell: Cell; column: Pick<Column, 'kind' | 'label'>; icon: string;
 export const holdsLinks = (column: Pick<Column, 'kind'>) => ['links', 'records', 'linked'].includes(column.kind);
 
 // A rated value leaves room for its dot.
-const valueLook = 'min-h-10 px-3 py-2 text-sm/6 text-gray-950 data-confidence:pr-7 dark:text-white';
+const valueLook = 'min-h-10 px-3 py-2 tablet:min-h-11 tablet:py-2.5 text-sm/6 text-gray-950 data-confidence:pr-7 dark:text-white';
 
 export function CellValue({ cell, column, icon, shape, linksUrl, palettes, onPreview }: Props) {
     const t = useStrings();
@@ -257,7 +257,7 @@ function LinkedCell({ records, label }: { records: RecordValue[]; label: string 
                     <PopoverTrigger
                         aria-haspopup="menu"
                         aria-label={t('ui.show_all_records', { count: records.length })}
-                        className="shrink-0 rounded-md bg-gray-950/5 px-1.5 py-0.5 text-xs font-medium text-gray-600 tabular-nums outline-none hover:bg-gray-950/10 hover:text-gray-950 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-950/10 aria-expanded:text-gray-950 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20 dark:hover:text-white dark:aria-expanded:bg-white/20"
+                        className="touch-target relative shrink-0 rounded-md bg-gray-950/5 px-1.5 py-0.5 text-xs font-medium text-gray-600 tabular-nums outline-none hover:bg-gray-950/10 hover:text-gray-950 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-950/10 aria-expanded:text-gray-950 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20 dark:hover:text-white dark:aria-expanded:bg-white/20"
                     >
                         +{records.length - 1}
                     </PopoverTrigger>

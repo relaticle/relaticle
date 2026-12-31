@@ -78,7 +78,7 @@ export function SearchBox({ onSearch, search = '', placeholder, className }: { o
 
 type HeadProps = { name: string; label: string; sort: Sort | null; onSort: (sort: Sort | null) => void };
 
-export const headLook = 'h-9 px-3 text-gray-700 dark:text-gray-200';
+export const headLook = 'h-9 tablet:h-11 px-3 text-gray-700 dark:text-gray-200';
 
 export function SortableHead({ name, label, sort, onSort }: HeadProps) {
     const direction = sort?.column === name ? sort.direction : null;
@@ -87,7 +87,7 @@ export function SortableHead({ name, label, sort, onSort }: HeadProps) {
 
     return (
         <TableHead className={headLook} aria-sort={direction ? ({ asc: 'ascending', desc: 'descending' } as const)[direction] : 'none'}>
-            <button type="button" tabIndex={0} className="inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onSort(next && { column: name, direction: next })}>
+            <button type="button" tabIndex={0} className="touch-target relative inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onSort(next && { column: name, direction: next })}>
                 {label}
                 <Icon className={`size-4 ${direction ? '' : 'text-muted-foreground'}`} />
             </button>

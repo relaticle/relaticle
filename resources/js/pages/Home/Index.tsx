@@ -26,7 +26,7 @@ export default function Index() {
                 {recentChat && (
                     <FrameLink
                         href={recentChat.url}
-                        className="mt-2 inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md text-sm text-gray-500 outline-none transition hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-ring max-sm:mt-1 max-sm:min-h-11 max-sm:self-start dark:text-gray-400 dark:hover:text-white"
+                        className="touch-target relative mt-2 inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md text-sm text-gray-500 outline-none transition hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-ring max-sm:mt-1 max-sm:min-h-11 max-sm:self-start dark:text-gray-400 dark:hover:text-white"
                     >
                         <MessageSquare className="size-3.5 shrink-0" />
                         <span title={recentChat.title} className="truncate">

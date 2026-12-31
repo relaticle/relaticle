@@ -25,7 +25,7 @@ export function InboxButton({ inbox, onOpen }: { inbox: InboxState; onOpen: () =
             title={label}
             aria-haspopup="dialog"
             aria-expanded={inbox.isOpen}
-            className="relative flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-gray-500 shadow-xs ring-1 ring-gray-950/10 transition outline-none hover:bg-gray-50 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-50 aria-expanded:text-gray-700 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-gray-200"
+            className="relative flex size-8 shrink-0 tablet:size-11 items-center justify-center rounded-lg bg-white text-gray-500 shadow-xs ring-1 ring-gray-950/10 transition outline-none hover:bg-gray-50 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-50 aria-expanded:text-gray-700 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-gray-200"
             onClick={onOpen}
         >
             <InboxIcon className="size-4" />

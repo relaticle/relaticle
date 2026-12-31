@@ -149,7 +149,7 @@ function ColumnHeading({ state, column, isMenuOpen, onMenu, onGrab }: HeadingPro
     const heading = useRef<HTMLElement>(null);
 
     return (
-        <header ref={heading} className={cn('flex h-9 shrink-0 items-center gap-2 px-3', onGrab && 'cursor-grab')} onPointerDown={onGrab}>
+        <header ref={heading} className={cn('flex h-9 shrink-0 items-center gap-2 px-3 tablet:h-11', onGrab && 'cursor-grab')} onPointerDown={onGrab}>
             <button
                 type="button"
                 data-column-handle=""
@@ -157,7 +157,7 @@ function ColumnHeading({ state, column, isMenuOpen, onMenu, onGrab }: HeadingPro
                 aria-expanded={isMenuOpen}
                 title={column.name}
                 aria-label={t('boards.view_settings.stage_actions', { stage: column.name })}
-                className="-mx-1.5 flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                className="-mx-1.5 flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-sm tablet:min-h-11 font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => heading.current && onMenu(heading.current)}
             >
                 <Dot color={column.color} />
@@ -196,7 +196,7 @@ function Rail({ state, column, onGrab, isShort = false }: { state: BoardState; c
             data-column-handle=""
             title={label}
             aria-label={label}
-            className={cn(trayLook, 'flex w-full items-center gap-2 outline-none hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/5', isShort ? 'h-9 justify-center rounded-lg' : 'mt-2 min-h-0 flex-1 flex-col rounded-2xl py-3')}
+            className={cn(trayLook, 'flex w-full items-center gap-2 outline-none hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/5', isShort ? 'h-9 justify-center rounded-lg tablet:h-11' : 'mt-2 min-h-0 flex-1 flex-col rounded-2xl py-3')}
             onClick={() => state.collapse(column.id, false)}
             onPointerDown={onGrab}
         >
@@ -306,7 +306,7 @@ function AddCard({ state, column }: { state: BoardState; column: BoardColumn }) 
     return (
         <button
             type="button"
-            className="flex shrink-0 items-center justify-center gap-2 rounded-lg border border-dashed border-gray-200 bg-gray-100/70 px-3 py-1.5 text-sm text-gray-500 outline-none hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:bg-white/5 dark:text-gray-400 dark:hover:bg-white/10"
+            className="flex shrink-0 items-center justify-center gap-2 rounded-lg border border-dashed border-gray-200 bg-gray-100/70 px-3 py-1.5 tablet:min-h-11 text-sm text-gray-500 outline-none hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:bg-white/5 dark:text-gray-400 dark:hover:bg-white/10"
             onClick={() => createIn(state, column)}
         >
             <Plus className="size-4" />
@@ -323,7 +323,7 @@ function LaneRow({ lane, emptyName, children }: { lane: Lane; emptyName: string;
     return (
         <section aria-label={lane.name || emptyName}>
             <h3 className="sticky left-0 w-fit pt-3 pl-6 lg:pl-8">
-                <button type="button" aria-expanded={isOpen} className="flex h-9 items-center gap-2 rounded-md pr-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => setIsOpen(!isOpen)}>
+                <button type="button" aria-expanded={isOpen} className="flex h-9 items-center gap-2 rounded-md pr-2 tablet:h-11 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => setIsOpen(!isOpen)}>
                     <Chevron className="mx-1 size-4 text-muted-foreground" />
                     {lane.isPerson && lane.image && <Face src={lane.image} className="size-5" />}
                     <span className="max-w-80 truncate">{lane.name || emptyName}</span>

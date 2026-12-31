@@ -15,7 +15,7 @@ const rowLook = 'group/row transition-colors duration-75 hover:bg-gray-50 has-ar
 
 export const cellLook = 'border-b border-gray-200/60 p-0 dark:border-white/5';
 
-export const selectionCellLook = 'h-10.25 pr-3 pl-4 lg:pl-6';
+export const selectionCellLook = 'h-10.25 tablet:h-11 pr-3 pl-4 lg:pl-6';
 
 // Rows scroll under a pinned cell, so it draws the colors of its row without letting them through.
 export const pinnedCellLook =

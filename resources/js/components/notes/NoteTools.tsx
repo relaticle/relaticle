@@ -152,7 +152,7 @@ const deletedLabel = (mode: DeletedMode) => `cards.filters.trashed.${mode === nu
 const joined = (labels: string[]) => [labels.slice(0, -1).join(', '), labels.at(-1)].filter(Boolean).join(' & ');
 
 const countLook =
-    'absolute -top-1 left-full flex h-4 min-w-4 -translate-x-1/2 items-center justify-center rounded-md bg-primary-50 px-0.5 text-xs font-medium text-primary-600 ring-1 ring-primary-600/10 dark:bg-gray-900 dark:text-primary-400 dark:ring-primary-400/30';
+    'absolute -top-1 left-full flex tablet:top-0.5 tablet:left-9.5 h-4 min-w-4 -translate-x-1/2 items-center justify-center rounded-md bg-primary-50 px-0.5 text-xs font-medium text-primary-600 ring-1 ring-primary-600/10 dark:bg-gray-900 dark:text-primary-400 dark:ring-primary-400/30';
 
 const chipLook =
-    'relative inline-flex min-w-0 items-center gap-1 rounded-md bg-primary-50 px-2 text-xs/6 font-medium text-primary-700 ring-1 ring-primary-600/10 outline-none ring-inset hover:bg-primary-100 focus-visible:ring-2 focus-visible:ring-ring max-sm:after:absolute max-sm:after:-inset-y-2.5 max-sm:after:inset-x-0 dark:bg-primary-400/10 dark:text-primary-300 dark:ring-primary-400/30 dark:hover:bg-primary-400/20';
+    'touch-target relative inline-flex min-w-0 items-center gap-1 rounded-md bg-primary-50 px-2 text-xs/6 font-medium text-primary-700 ring-1 ring-primary-600/10 outline-none ring-inset hover:bg-primary-100 focus-visible:ring-2 focus-visible:ring-ring max-sm:after:absolute max-sm:after:-inset-y-2.5 max-sm:after:inset-x-0 dark:bg-primary-400/10 dark:text-primary-300 dark:ring-primary-400/30 dark:hover:bg-primary-400/20';

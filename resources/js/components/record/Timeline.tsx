@@ -98,7 +98,7 @@ function Change({ change }: { change: ActivityChange }) {
             )}
             {full && (
                 <dd className="col-span-full mt-1 grid cursor-auto gap-2" onClick={stop} onKeyDown={stop}>
-                    <button type="button" tabIndex={0} aria-expanded={isFull} className="justify-self-start font-medium text-primary hover:underline" onClick={() => setIsFull(!isFull)}>
+                    <button type="button" tabIndex={0} aria-expanded={isFull} className="touch-target relative justify-self-start font-medium text-primary hover:underline" onClick={() => setIsFull(!isFull)}>
                         {t(isFull ? 'ui.hide_full' : 'ui.show_full')}
                     </button>
                     {isFull &&

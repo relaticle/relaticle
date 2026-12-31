@@ -13,7 +13,7 @@ import { ToolbarMenu } from './ToolbarMenu';
 const NO_SIGNATURE = '';
 
 const look =
-    'ei-composer-tool rounded-lg p-2 text-gray-400 transition outline-none hover:bg-gray-100 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-100 aria-expanded:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-gray-200 [&>svg]:size-4';
+    'ei-composer-tool rounded-lg p-2 tablet:p-3.5 text-gray-400 transition outline-none hover:bg-gray-100 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-100 aria-expanded:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200 dark:aria-expanded:bg-white/10 dark:aria-expanded:text-gray-200 [&>svg]:size-4';
 
 export const ToolButton = ({ label, className, ...button }: ComponentProps<'button'> & { label: string }) => <button type="button" aria-label={label} title={label} className={cn(look, className)} {...button} />;
 

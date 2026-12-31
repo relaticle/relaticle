@@ -108,7 +108,7 @@ const besideTabs = (rail: HTMLElement) => rail.parentElement!.clientWidth - pars
 
 // On a phone the link is a back button, and its label stays for screen readers.
 const backLook =
-    '-ml-1.5 inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-normal text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:-mr-2 max-sm:-ml-3 max-sm:size-11 max-sm:justify-center max-sm:p-0';
+    'touch-target relative -ml-1.5 inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-normal text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:-mr-2 max-sm:-ml-3 max-sm:size-11 max-sm:justify-center max-sm:p-0';
 
 function PhoneActions({ page }: { page: RecordPage }) {
     const t = useStrings();

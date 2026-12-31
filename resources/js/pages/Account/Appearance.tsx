@@ -54,7 +54,7 @@ export default function Appearance() {
                             aria-pressed={name === accent}
                             title={label}
                             style={{ backgroundColor: color, '--tw-ring-color': color } as React.CSSProperties}
-                            className="size-7 rounded-full outline-offset-4 transition not-aria-pressed:hover:scale-110 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:ring-2 aria-pressed:ring-offset-2 aria-pressed:ring-offset-background max-sm:size-11"
+                            className="size-7 rounded-full outline-offset-4 transition not-aria-pressed:hover:scale-110 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:ring-2 aria-pressed:ring-offset-2 aria-pressed:ring-offset-background max-sm:size-11 tablet:size-11"
                             onClick={() => {
                                 chooseAccent(name);
                                 setAccent(name);

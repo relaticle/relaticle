@@ -53,7 +53,7 @@ export function Recipients({ label, value, addressees, onChange }: Props) {
                         <button
                             type="button"
                             aria-label={`${t('composer.actions.remove_recipient')}: ${address}`}
-                            className="shrink-0 rounded-full p-px text-gray-400 transition hover:bg-gray-950/5 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
+                            className="touch-target relative shrink-0 rounded-full p-px text-gray-400 transition hover:bg-gray-950/5 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
                             onClick={() => onChange(value.filter((other) => other !== address))}
                         >
                             <X className="size-2.5" />
