@@ -87,10 +87,10 @@ it('takes a file from the upload to the records on a phone and on a wide screen,
         ->refresh()
         ->assertSee('Import Complete')
         ->navigate("/app/{$this->workspace->slug}/import-history")
-        ->assertSeeIn('[data-slot=import-history]', basename($this->csv))
+        ->assertSeeIn('main [data-row]:first-child', basename($this->csv))
         ->assertSee('Showing 1 to 25 of 26 results')
         ->click(byRole('button', 'Next'))
-        ->assertCount('[data-slot=past-import]', 1)
+        ->assertCount('main [data-row]', 1)
         ->assertNoJavaScriptErrors();
 
     expect(People::query()->orderBy('name')->pluck('name')->all())->toBe(['Ada', 'Cyd', 'Robert']);
