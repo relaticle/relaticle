@@ -6,8 +6,8 @@ namespace App\Livewire\App\Profile;
 
 use App\Filament\Actions\ConfirmIdentityAction;
 use App\Livewire\BaseLivewireComponent;
+use App\Support\Auth\AuthenticationSession;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
@@ -97,9 +97,7 @@ final class UpdatePassword extends BaseLivewireComponent
 
         resolve(UpdatesUserPasswords::class)->update($this->authUser(), $data);
 
-        if (request()->hasSession() && filled($data['password'])) {
-            request()->session()->put(['password_hash_'.Filament::getAuthGuard() => $this->authUser()->getAuthPassword()]);
-        }
+        AuthenticationSession::keepAfterPasswordChange($this->authUser());
 
         $this->reset('data');
 

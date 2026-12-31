@@ -270,17 +270,6 @@ it('clears the in-flight guard on a failed request, so history loading is not pe
 
     $resolveInterface = ChatBrowser::resolveInterface();
 
-    // Livewire's $wire is a Proxy whose get/set traps resolve method names
-    // straight through to the live component on every access (confirmed by
-    // reading vendor/livewire/livewire/dist/livewire.js: generateWireObject's
-    // set() only ever writes into the reactive `state` bag, never `target`,
-    // and get() falls through to getFallback() for anything not in that bag).
-    // Assigning over `data.$wire.loadEarlierMessages` is a silent no-op,
-    // it would still call the real method. Breaking window.fetch (which
-    // Livewire's own request pipeline calls directly, see sendRequest() in
-    // the same file) is what actually makes the underlying request reject,
-    // so loadEarlier()'s .catch() is exercised against a real promise
-    // rejection, not a stub that never engages.
     $afterFailure = $page->script(<<<JS
         (() => {
             {$resolveInterface}
@@ -410,11 +399,11 @@ it('paints a cited record as the same chip on the streamed and the reloaded pipe
         ->and($chips['navigating'])->toBeFalse();
 });
 
-it('renders line breaks, strikethrough, bare links and checklists the same on the streamed and the reloaded pipeline', function (): void {
+it('renders line breaks, strikethrough, bare links, checklists and list numbers the same on the streamed and the reloaded pipeline', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
-    $markdown = "Ship to:\nAnn Lee\n12 Main Street\n\n- [x] Confirm budget\n- [ ] Draft quote\n\n~~Old quote~~ replaced, see https://example.com/pricing";
+    $markdown = "Ship to:\nAnn Lee\n12 Main Street\n\n- [x] Confirm budget\n- [ ] Draft quote\n\n~~Old quote~~ replaced, see https://example.com/pricing\n\n1204.\n\n9. Call Hannah\n10. Send the quote";
     $markdownJson = json_encode($markdown, JSON_THROW_ON_ERROR);
     $serverHtmlJson = json_encode((new MarkdownRenderer)->render($markdown), JSON_THROW_ON_ERROR);
 
@@ -457,6 +446,7 @@ it('renders line breaks, strikethrough, bare links and checklists the same on th
                 tasks: Array.from(bubble.querySelectorAll('.chat-md-task')).map((node) => node.getAttribute('aria-checked')),
                 taskItems: Array.from(bubble.querySelectorAll('li')).map((node) => node.innerHTML.trim()),
                 inputs: bubble.querySelectorAll('input').length,
+                firstNumbers: Array.from(bubble.querySelectorAll('ol')).map((node) => node.start),
             })));
         })();
     JS), true, 512, JSON_THROW_ON_ERROR);
@@ -467,6 +457,8 @@ it('renders line breaks, strikethrough, bare links and checklists the same on th
         ->and($bubbles[0]['links'])->toBe(['https://example.com/pricing'])
         ->and($bubbles[0]['tasks'])->toBe(['true', 'false'])
         ->and($bubbles[0]['inputs'])->toBe(0)
+        ->and($bubbles[0]['firstNumbers'])->toBe([9])
+        ->and($bubbles[0]['text'])->toContain('1204.')
         ->and($bubbles[0]['text'])->not->toContain('[x]');
 });
 
@@ -1122,8 +1114,8 @@ it('keeps a turn sent after paging back when the stream-end reconcile and title 
         (async () => {
             {$resolveInterface}
             data.mintAssistantStub({ content: 'SENT_AFTER_PAGING' });
-            await data.\$wire.latestAssistantMessage('{$conversationId}');
-            await data.\$wire.conversationTitle('{$conversationId}');
+            await data.fetchLatestAssistant();
+            await data.readConversation('title');
             await new Promise((resolve) => setTimeout(resolve, 300));
 
             const liveHosts = Array.from(document.querySelectorAll('[x-data^="chatInterface"]'));

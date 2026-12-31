@@ -186,13 +186,13 @@ it('seeds tasks and opportunities with board positions', function (): void {
     $tasks = Task::where('workspace_id', $workspace->id)->get();
     $taskPositions = $tasks->pluck('order_column');
     expect($tasks)->toHaveCount(4)
-        ->and($taskPositions->every(fn ($v) => $v !== null))->toBeTrue()
+        ->and($taskPositions->every(fn ($v): bool => $v !== null))->toBeTrue()
         ->and($taskPositions->unique())->toHaveCount(4);
 
     $opportunities = Opportunity::where('workspace_id', $workspace->id)->get();
     $opportunityPositions = $opportunities->pluck('order_column');
     expect($opportunities)->toHaveCount(4)
-        ->and($opportunityPositions->every(fn ($v) => $v !== null))->toBeTrue()
+        ->and($opportunityPositions->every(fn ($v): bool => $v !== null))->toBeTrue()
         ->and($opportunityPositions->unique())->toHaveCount(4);
 });
 

@@ -2,7 +2,7 @@
      The trailing slot is the control: a download link in the reader, a remove
      button in the composer. Both surfaces read as the same object.
 
-     `size` is bytes; pass null while a file is still being processed and the line
+     `size` is bytes, or a text that is ready to show; pass null while a file is still being processed and the line
      falls back to `placeholder`. --}}
 @props([
     'filename',
@@ -37,7 +37,7 @@
             {{ $filename }}
         </span>
         <span class="truncate text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
-            {{ $size === null ? $placeholder : \Illuminate\Support\Number::fileSize($size, precision: 0) }}
+            {{ is_int($size) ? \Illuminate\Support\Number::fileSize($size, precision: 0) : ($size ?? $placeholder) }}
         </span>
     </span>
 

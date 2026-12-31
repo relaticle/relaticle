@@ -30,7 +30,7 @@
         }
 
         & :is(.fi-icon-btn.fi-size-xs, .fi-ta-record-checkbox, .fi-ta-page-checkbox, .fi-ta-group-checkbox, .fi-ta-header-cell-sort-btn, .fi-record-breadcrumb-link, button[role='checkbox']) {
-            @apply after:absolute after:-inset-3 after:content-[''];
+            @apply after:absolute after:-inset-3.25 after:content-[''];
 
             &:not(.fi-board-card-preview-trigger) {
                 @apply relative;

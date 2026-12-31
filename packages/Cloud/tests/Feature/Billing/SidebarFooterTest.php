@@ -5,14 +5,18 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\Workspace\Members;
+use App\Filament\Resources\CompanyResource;
 use App\Models\User;
 use App\Policies\WorkspacePolicy;
 use Filament\Facades\Filament;
+use Inertia\Testing\AssertableInertia;
+use Laravel\Cashier\Subscription;
 use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Filament\BillingPanelHooks;
 use Relaticle\Cloud\Billing\SidebarBillingState;
+use Relaticle\Cloud\Billing\StripeBilling;
 
-mutates(WorkspacePolicy::class, SidebarBillingState::class, BillingPanelHooks::class);
+mutates(WorkspacePolicy::class, SidebarBillingState::class, BillingPanelHooks::class, StripeBilling::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withPersonalWorkspace()->create();
@@ -80,4 +84,28 @@ test('a member sees neither the invite row nor billing controls', function (): v
         ->not->toContain(Members::getUrl())
         ->not->toContain(Billing::getUrl())
         ->not->toContain("id: 'upgrade-plan'");
+});
+
+test('the React pages get the same offer for the owner and none for an admin', function (): void {
+    withHostedBilling();
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    $url = CompanyResource::getUrl(panel: 'app', tenant: $this->workspace);
+
+    $this->actingAs($this->owner)->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('frame.billing.action', __('cloud::billing.sidebar.keep_pro'))
+        ->where('frame.billing.isUrgent', false)
+        ->where('frame.billing.url', null)
+        ->where('frame.billing.modal', 'upgrade-plan'));
+
+    Subscription::factory()->pastDue()->create(['workspace_id' => $this->workspace->getKey()]);
+
+    $this->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('frame.billing.isUrgent', true)
+        ->where('frame.billing.url', Billing::getUrl(panel: 'app', tenant: $this->workspace))
+        ->where('frame.billing.modal', null));
+
+    $admin = User::factory()->create();
+    $this->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
+
+    $this->actingAs($admin)->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('frame.billing', null));
 });

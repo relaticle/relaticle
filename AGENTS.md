@@ -12,6 +12,8 @@ no composer.json of their own. Service providers are registered in
 | Location | Owns |
 |---|---|
 | `app/` | CRM domain: models, actions, Filament app panel, API, MCP server |
+| `app/Domain/<Area>` | What the business does for the React app: actions, data objects, queries. It knows no page, request or session |
+| `app/Web/<Area>` | What the React pages ask for and show: controllers, form requests, presenters, view models |
 | `packages/Chat` | AI assistant (agents, chat tools, credit system, streaming) |
 | `packages/SystemAdmin` | Internal admin panel (separate Filament panel) |
 | `packages/ImportWizard` | CSV import flows |
@@ -176,12 +178,21 @@ resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest o
   `tests/Feature/Filament/App/Exports/ExportDownloadTest.php` fails when the export notice lands
   in the other workspace
 
+## The React app (Laravel Beyond CRUD)
+
+The customer app moves from Filament to React and Inertia. Every class of a React screen goes in
+`app/Domain/<Area>` or `app/Web/<Area>`, split the way Laravel Beyond CRUD splits domain and
+application code. `.ai/rules/beyond-crud.md` holds the rules, and `tests/Arch/BeyondCrudTest.php` fails
+when one is broken. Models, enums and the actions the other surfaces share keep their place until a
+React change rewrites them.
+
 ## Actions (business operations)
 
 An action is one business operation: a class that takes input, does something, and gives
 output. Most are writes. Write operations (create, update, delete) that reach the domain from
-a transport surface go through action classes in `app/Actions/<Domain>/`. Never inline business
-logic in controllers, MCP tools, Livewire components, or Filament resources.
+a transport surface go through action classes in `app/Actions/<Domain>/`, or in
+`app/Domain/<Area>/Actions/` for the React app. Never inline business logic in controllers,
+MCP tools, Livewire components, or Filament resources.
 Actions are the single source of truth for business logic and side effects
 (notifications, syncs, etc.).
 
@@ -264,6 +275,7 @@ of the Actions folders").
 |---|---|
 | a predicate over one model's columns | a `#[Scope]` on the model |
 | one entity's list, or a read across models | `app/Queries/<Domain>/<Name>Query.php` |
+| a read only the React app needs | `app/Domain/<Area>/Queries/<Name>Query.php` |
 | a read over a package's own models | `packages/<Name>/src/Queries/<Name>Query.php` |
 | a read with one caller | inline in that caller |
 
@@ -453,9 +465,8 @@ production: message ordering, approval races, duplicate proposals.
 - A field reachable in the Filament form must be settable from chat; the
   assistant answering "that field isn't supported" is a bug, not a limitation
   to document.
-- Every tool registered on `CrmAssistant` needs a label in the `toolLabels` map
-  (`packages/Chat/resources/views/livewire/chat/chat-interface.blade.php`), or the
-  streaming shimmer falls back to "Running <tool name>…" and leaks the identifier.
+- Every tool registered on `CrmAssistant` needs a label in `ChatClient::readingLabels()` or
+  `proposingLabels()`, or the streaming shimmer falls back to "Running <tool name>…" and leaks the identifier.
   `tests/Browser/Chat/LoadingShimmerTest.php` is the gate. Run that one file after
   registering a tool: `php artisan test tests/Browser/Chat/LoadingShimmerTest.php`.
 - A tool whose action works on the workspace rather than on records (`RemoveSampleDataTool`
@@ -992,11 +1003,17 @@ finished in 150s.
   `getTipTapJsExtensions()` returns `Vite::asset()` for it. Filament's docs build one with esbuild from `bin/`. Do not
   follow them here.
 - The `filament-rich-editor-modules` plugin in `vite.config.js` resolves `@tiptap/core` and `@tiptap/pm/{state,model,view}`
-  to `window.FilamentRichEditor.tiptap`, for those plugin files and the packages listed in `richEditorPackages`. The chat
-  composer keeps its own TipTap. A second ProseMirror copy breaks the editor's `instanceof` checks.
+  to `window.FilamentRichEditor.tiptap`, for those plugin files and the packages they import from `richEditorPackages`. A
+  second ProseMirror copy inside one editor breaks its `instanceof` checks. The chat composer and the React pages each run
+  their own editor, so they bundle their own TipTap. A package both sides import is built twice, once for each.
 - A TipTap package a plugin imports goes in `richEditorPackages`, which also keeps it out of Vite's dev pre-bundling. The
-  build fails when a plugin imports an unlisted `@tiptap/` package or another ProseMirror module, when code outside the
-  plugins imports a listed package, and when a plugin's chunk loses the default export Filament imports.
+  build fails when a plugin imports an unlisted `@tiptap/` package or another ProseMirror module, and when a plugin's chunk
+  loses the default export Filament imports.
+
+- A React page has its own document, `resources/views/app.blade.php`. It loads no Livewire, Alpine or Filament script and
+  runs no panel render hook. What a hook puts on every panel page (a banner, a window, a head script) is also drawn in
+  `resources/js/components/frame/Frame.tsx` or included in that document, or the React pages miss it. No test reads for a
+  missing one. `tests/Feature/CRM/ReactFrameTest.php` fails when Livewire or Alpine comes back into the document.
 
 ## Icons (Lucide)
 
@@ -1280,6 +1297,29 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Test the changed behavior and its important failure modes, but do not add tests beyond them.
 - Read the `testing-best-practices` skill before writing tests.
 
+=== inertia-laravel/core rules ===
+
+# Inertia
+
+- Inertia creates fully client-side rendered SPAs without modern SPA complexity, leveraging existing server-side patterns.
+- Components live in `resources/js/pages` (unless specified in `vite.config.js`). Use `Inertia::render()` for server-side routing instead of Blade views.
+- ALWAYS use `search-docs` tool for version-specific Inertia documentation and updated code examples.
+- IMPORTANT: Activate `inertia-react-development` when working with Inertia client-side patterns.
+
+# Inertia v3
+
+- Use all Inertia features from v1, v2, and v3. Check the documentation before making changes to ensure the correct approach.
+- New v3 features: standalone HTTP requests (`useHttp` hook), optimistic updates with automatic rollback, layout props (`useLayoutProps` hook), instant visits, simplified SSR via `@inertiajs/vite` plugin, custom exception handling for error pages.
+- Carried over from v2: deferred props, infinite scroll, merging props, polling, prefetching, once props, flash data.
+- When using deferred props, add an empty state with a pulsing or animated skeleton.
+- Axios has been removed. Use the built-in XHR client with interceptors, or install Axios separately if needed.
+- `Inertia::lazy()` / `LazyProp` has been removed. Use `Inertia::optional()` instead.
+- Prop types (`Inertia::optional()`, `Inertia::defer()`, `Inertia::merge()`) work inside nested arrays with dot-notation paths.
+- SSR works automatically in Vite dev mode with `@inertiajs/vite` - no separate Node.js server needed during development.
+- Event renames: `invalid` is now `httpException`, `exception` is now `networkError`.
+- `router.cancel()` replaced by `router.cancelAll()`.
+- The `future` configuration namespace has been removed - all v2 future options are now always enabled.
+
 === laravel/core rules ===
 
 # Do Things the Laravel Way
@@ -1305,6 +1345,12 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - If you have modified any PHP files, you must run `vendor/bin/pint --dirty --format agent` before finalizing changes to ensure your code matches the project's expected style.
 - Do not run `vendor/bin/pint --test --format agent`, simply run `vendor/bin/pint --format agent` to fix any formatting issues.
+
+=== inertia-react/core rules ===
+
+# Inertia + React
+
+- IMPORTANT: Activate `inertia-react-development` when working with Inertia React client-side patterns.
 
 === spatie/laravel-activitylog/core rules ===
 

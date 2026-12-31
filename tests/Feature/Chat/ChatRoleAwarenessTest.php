@@ -113,12 +113,12 @@ test('offers the billing link only to a user who can manage billing', function (
     $this->actingAs($this->owner);
     Filament::setTenant($this->workspace);
 
-    $ownerUpgradeUrl = str_contains(Livewire::test(ChatInterface::class)->html(), 'upgradeUrl: null');
+    $ownerUpgradeUrl = Livewire::test(ChatInterface::class)->viewData('models')['upgradeUrl'];
 
     ($this->actAs)(WorkspaceRole::Member);
 
-    $memberUpgradeUrl = str_contains(Livewire::test(ChatInterface::class)->html(), 'upgradeUrl: null');
+    $memberUpgradeUrl = Livewire::test(ChatInterface::class)->viewData('models')['upgradeUrl'];
 
-    expect($ownerUpgradeUrl)->toBeFalse()
-        ->and($memberUpgradeUrl)->toBeTrue();
+    expect($ownerUpgradeUrl)->not->toBeNull()
+        ->and($memberUpgradeUrl)->toBeNull();
 });

@@ -7,6 +7,7 @@ namespace Relaticle\Chat\Tools\Email;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Number;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Tools\BaseWriteCreateTool;
@@ -15,6 +16,7 @@ use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
+use Relaticle\EmailIntegration\Support\EmailForAgent;
 
 abstract class BaseComposedEmailTool extends BaseWriteCreateTool
 {
@@ -122,7 +124,12 @@ abstract class BaseComposedEmailTool extends BaseWriteCreateTool
 
         if ($email instanceof Email) {
             $rows[] = ['label' => __('From'), 'value' => (string) $email->connectedAccount?->email_address];
-            $rows[] = ['label' => __('To'), 'value' => $this->recipients($email)];
+
+            foreach (['To' => EmailParticipantRole::TO, 'CC' => EmailParticipantRole::CC, 'BCC' => EmailParticipantRole::BCC] as $label => $role) {
+                $rows[] = ['label' => __($label), 'value' => $this->recipients($email, $role)];
+            }
+
+            $rows[] = ['label' => __('Attachments'), 'value' => $email->downloadAttachments()->pluck('filename')->implode(', ')];
         }
 
         if ($email?->status === EmailStatus::QUEUED && $email->scheduled_for !== null) {
@@ -133,11 +140,30 @@ abstract class BaseComposedEmailTool extends BaseWriteCreateTool
             $rows[] = ['label' => __('Send at'), 'value' => $this->sendTimeLabel($data['scheduled_for'], $this->user())];
         }
 
+        if ($email instanceof Email) {
+            array_push($rows, ...$this->contentRows($email));
+        }
+
         return [
             'title' => $entity->createTitle(),
             'summary' => $entity->action(PendingActionOperation::Create).": {$data['subject']}",
-            'fields' => $rows,
+            'fields' => array_values(array_filter($rows, fn (array $row): bool => $row['value'] !== '')),
         ];
+    }
+
+    /** @return list<array{label: string, value: string}> */
+    protected function contentRows(Email $email): array
+    {
+        return [['label' => __('Message'), 'value' => $this->shortened((string) $email->body?->body_text)]];
+    }
+
+    protected function shortened(string $text): string
+    {
+        $hidden = mb_strlen($text) - EmailForAgent::BODY_LIMIT;
+
+        return $hidden > 0
+            ? mb_substr($text, 0, EmailForAgent::BODY_LIMIT)."\n\n".__('(:count more characters)', ['count' => Number::format($hidden)])
+            : $text;
     }
 
     /** @param  array<string, mixed>  $record */
@@ -153,15 +179,15 @@ abstract class BaseComposedEmailTool extends BaseWriteCreateTool
         return filled($email?->subject) ? (string) $email->subject : '(no subject)';
     }
 
-    private function recipients(Email $email): string
+    private function recipients(Email $email, EmailParticipantRole $role): string
     {
         return $email->participants
-            ->filter(fn (EmailParticipant $participant): bool => $participant->role === EmailParticipantRole::TO)
+            ->filter(fn (EmailParticipant $participant): bool => $participant->role === $role)
             ->pluck('email_address')
             ->implode(', ');
     }
 
-    private function user(): User
+    protected function user(): User
     {
         /** @var User */
         return auth()->user();

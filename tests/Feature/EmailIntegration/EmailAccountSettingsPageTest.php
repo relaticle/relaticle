@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Models\Workspace;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Cloud\Billing\StripeBilling;
@@ -409,6 +410,17 @@ it('does not open the settings page for another user\'s account', function (): v
 
     livewire(EmailAccountSettingsPage::class, ['account' => $otherAccount->id])
         ->assertNotFound();
+});
+
+it('shows account actions for the mailbox of this page only', function (): void {
+    $otherMailbox = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'user_id' => $this->user->id,
+    ]));
+
+    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
+        ->assertActionVisible(TestAction::make('setDefault')->arguments(['account_id' => $this->account->id]))
+        ->assertActionHidden(TestAction::make('setDefault')->arguments(['account_id' => $otherMailbox->id]));
 });
 
 it('words the confirmation for this mailbox', function (): void {

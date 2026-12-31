@@ -6,6 +6,7 @@ use App\Actions\Onboarding\ApplyStagePreset;
 use App\Actions\Onboarding\MoveWorkspaceSetup;
 use App\Actions\Onboarding\SaveOnboardingSharing;
 use App\Actions\Onboarding\SaveOnboardingUseCase;
+use App\Domain\Onboarding\Actions\FinishWorkspaceSetup;
 use App\Enums\CreationSource;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\OnboardingUseCase;
@@ -22,7 +23,6 @@ use App\Filament\Pages\CreateWorkspace;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\SetupWorkspace;
 use App\Jobs\Email\SyncSubscriberJob;
-use App\Livewire\App\Workspaces\Concerns\SendsWorkspaceInvitations;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
@@ -53,7 +53,7 @@ use Relaticle\OnboardSeed\ModelSeeders\CompanySeeder;
 use Relaticle\OnboardSeed\ModelSeeders\PeopleSeeder;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(SetupWorkspace::class, RunsMailboxSteps::class, RunsUseCaseStep::class, RunsInviteStep::class, SendsWorkspaceInvitations::class, SaveOnboardingSharing::class, SaveOnboardingUseCase::class, ApplyStagePreset::class, MoveWorkspaceSetup::class);
+mutates(SetupWorkspace::class, RunsMailboxSteps::class, RunsUseCaseStep::class, RunsInviteStep::class, FinishWorkspaceSetup::class, SaveOnboardingSharing::class, SaveOnboardingUseCase::class, ApplyStagePreset::class, MoveWorkspaceSetup::class);
 
 beforeEach(function (): void {
     Feature::define(EmailIntegration::class, false);

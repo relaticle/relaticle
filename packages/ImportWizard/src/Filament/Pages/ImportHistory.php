@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Relaticle\ImportWizard\Filament\Pages;
 
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\User;
+use App\Support\CustomAttributes\PhoneValue;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -20,6 +21,7 @@ use Illuminate\Support\Number;
 use Relaticle\ImportWizard\Actions\MarkImportFailed;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
+use Relaticle\ImportWizard\Http\Controllers\ImportHistoryController;
 use Relaticle\ImportWizard\Models\Import;
 
 final class ImportHistory extends Page implements HasTable
@@ -28,6 +30,8 @@ final class ImportHistory extends Page implements HasTable
     use InteractsWithTable;
 
     protected string $view = 'import-wizard-new::filament.pages.import-history';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.ImportHistoryController::class;
 
     protected static string|null|BackedEnum $navigationIcon = 'lucide-clock';
 
@@ -106,7 +110,7 @@ final class ImportHistory extends Page implements HasTable
                 ->label(__('import-wizard-new::history.columns.date'))
                 ->extraCellAttributes(fn (Import $record): array => [
                     'data-column-trailing' => '1',
-                    'data-phone-date' => ResizableColumns::phoneDate($record, 'created_at', null),
+                    'data-phone-date' => PhoneValue::date($record, 'created_at', null, FilamentTimezone::get()),
                 ])
                 ->since()
                 ->dateTimeTooltip()
@@ -135,7 +139,7 @@ final class ImportHistory extends Page implements HasTable
             ->query(
                 Import::query()
                     ->forWorkspace((string) filament()->getTenant()?->getKey())
-                    ->whereIn('status', [ImportStatus::Completed, ImportStatus::Failed, ImportStatus::Importing])
+                    ->whereIn('status', ImportStatus::started())
                     ->latest()
             )
             ->columns($this->columns())

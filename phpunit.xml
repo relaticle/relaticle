@@ -60,6 +60,7 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="ANTHROPIC_API_KEY" value="fake-anthropic-key"/>
         <env name="OPENAI_API_KEY" value="fake-openai-key"/>
+        <server name="OPENROUTER_API_KEY" value=""/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="REDIS_MAX_RETRIES" value="0"/>
@@ -73,6 +74,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SESSION_EXPIRE_ON_CLOSE" value="true"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="PENNANT_STORE" value="array"/>
         <env name="HONEYPOT_ENABLED" value="false"/>

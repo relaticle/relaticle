@@ -115,7 +115,7 @@ it('does not write a queued document from conversation A into conversation B\'s 
     expect($conversationBRowCount)->toBe(0);
 });
 
-it('still flushes a queued send into the editor when the instance was not torn down', function (): void {
+it('still sends a queued message when the instance was not torn down', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -141,6 +141,7 @@ it('still flushes a queued send into the editor when the instance was not torn d
                     type: 'doc',
                     content: [{ type: 'paragraph', content: [{ type: 'text', text: 'QUEUED_HAPPY_PATH' }] }],
                 },
+                text: 'QUEUED_HAPPY_PATH',
                 model: null,
             };
             data.handleStreamEnd({ invocation_id: null });
@@ -167,6 +168,56 @@ it('still flushes a queued send into the editor when the instance was not torn d
     }
 
     expect($userMessageCount)->toBe(1);
+});
+
+it('sends the file along that was there when the waiting message was sent', function (string $text): void {
+    $user = User::factory()->withWorkspace()->create();
+    $conversationId = ChatBrowser::seedConversation($user, $user->currentWorkspace->getKey(), 'conv file');
+    $resolveInterface = ChatBrowser::resolveInterface();
+    $page = ChatBrowser::logIn($user, $user->currentWorkspace->slug, $conversationId)->assertSourceHas('placeholder="Ask anything..."');
+
+    $page->script(<<<JS
+        (() => {
+            {$resolveInterface}
+            window.Echo = null;
+            window.chat = data;
+            data.isStreaming = true;
+            data.pendingAttachment = { id: 'file', name: 'leads.csv', kind: 'csv', row_count: 3 };
+            data.localEditor().setText('{$text}');
+            data.sendMessage();
+            data.localEditor().setText('typed since');
+            data.isStreaming = false;
+            data.flushQueuedSend();
+        })();
+    JS);
+
+    $page->assertScript('window.chat.messages.filter((message) => message.role === "user").map((message) => [message.content, message.attachment?.name])', [[$text, 'leads.csv']])
+        ->assertScript('window.chat.pendingAttachment', null)
+        ->assertScript('window.chat.localEditor().getText()', 'typed since');
+})->with(['with words' => 'Import these', 'on its own' => '']);
+
+it('gives waiting messages back that are too long to go out as one', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $conversationId = ChatBrowser::seedConversation($user, $user->currentWorkspace->getKey(), 'conv long');
+    $resolveInterface = ChatBrowser::resolveInterface();
+    $page = ChatBrowser::logIn($user, $user->currentWorkspace->slug, $conversationId)->assertSourceHas('placeholder="Ask anything..."');
+
+    $page->script(<<<JS
+        (() => {
+            {$resolveInterface}
+            window.chat = data;
+            data.isStreaming = true;
+            for (const letter of ['a', 'b']) {
+                data.localEditor().setText(letter.repeat(3000));
+                data.sendMessage();
+            }
+            data.isStreaming = false;
+            data.flushQueuedSend();
+        })();
+    JS);
+
+    $page->assertScript('window.chat.localEditor().getDocument().content.map((part) => part.content[0].text.length)', [3000, 3000])
+        ->assertScript('window.chat.messages.length', 0);
 });
 
 /**

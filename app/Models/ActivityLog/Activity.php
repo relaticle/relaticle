@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace App\Models\ActivityLog;
 
 use App\Enums\CreationSource;
+use App\Enums\CrmEntity;
 use App\Models\ActivityLog\Scopes\WorkspaceScope;
 use App\Models\Workspace;
 use App\Support\ActivityLog\LabelledChangeLog;
 use App\Support\Impersonation\Impersonator;
+use App\Support\LikePattern;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
 
 /**
@@ -108,6 +112,86 @@ final class Activity extends SpatieActivity
         $query->where(fn (Builder $log): Builder => $log
             ->whereNull('activity_log.log_name')
             ->orWhere('activity_log.log_name', '!=', self::EMAIL_ACCESS_LOG));
+    }
+
+    /**
+     * One save writes the trait's own event plus one `custom_attribute_changes` row per custom attribute that moved, all with
+     * one `batch_uuid`. They fold into a single row that carries every payload: the native event when there is one, otherwise
+     * the first custom-attribute row. An import counts as its own row, and the records it wrote stay out.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function onePerSave(Builder $query): void
+    {
+        $query
+            ->select('activity_log.*')
+            ->addSelect(['batch_custom_attribute_properties' => self::sameSave(DB::table('activity_log', 'sibling'))
+                ->selectRaw('json_agg(sibling.properties order by sibling.id)')
+                ->where('sibling.event', LabelledChangeLog::EVENT),
+            ])
+            ->whereNot(static fn (Builder $query): Builder => $query
+                ->where('event', LabelledChangeLog::EVENT)
+                ->whereNotNull('batch_uuid')
+                ->whereExists(static fn (QueryBuilder $sibling): QueryBuilder => self::sameSave($sibling)
+                    ->whereRaw(
+                        '(case when sibling.event = ? then 1 else 0 end, sibling.id) < (1, activity_log.id)',
+                        [LabelledChangeLog::EVENT],
+                    )))
+            ->whereNull('activity_log.properties->import_id');
+    }
+
+    /**
+     * To a reader a custom attribute that moved is an update too.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function ofEvent(Builder $query, string $event): void
+    {
+        $query->whereIn('event', $event === 'updated' ? ['updated', LabelledChangeLog::EVENT] : [$event]);
+    }
+
+    /**
+     * A destroyed record survives only in its own payload, and a record whose name never moved was never written into one, so
+     * both are searched.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function aboutRecordNamed(Builder $query, Workspace $workspace, string $name): void
+    {
+        $term = '%'.LikePattern::escape($name).'%';
+
+        $query->where(function (Builder $rows) use ($workspace, $term): void {
+            foreach (["properties ->> 'import_file'", "attribute_changes #>> '{attributes,name}'", "attribute_changes #>> '{attributes,title}'", "attribute_changes #>> '{old,name}'", "attribute_changes #>> '{old,title}'"] as $written) {
+                $rows->orWhereRaw("activity_log.{$written} ilike ?", [$term]);
+            }
+
+            foreach (CrmEntity::cases() as $entity) {
+                $rows->orWhere(static fn (Builder $live): Builder => $live
+                    ->where('activity_log.subject_type', $entity->value)
+                    ->whereIn('activity_log.subject_id', static fn (QueryBuilder $records): QueryBuilder => $records
+                        ->select('id')
+                        ->from($entity->table())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where($entity->titleColumn(), 'ilike', $term)));
+            }
+        });
+    }
+
+    /**
+     * Rows written for one record inside one request. The batch is stamped per request, so the subject keeps the payload of one
+     * record off the row of another. Only custom-attribute rows fold: one request can really create and then delete a record.
+     */
+    private static function sameSave(QueryBuilder $sibling): QueryBuilder
+    {
+        return $sibling
+            ->from('activity_log', 'sibling')
+            ->whereColumn('sibling.batch_uuid', 'activity_log.batch_uuid')
+            ->whereColumn('sibling.workspace_id', 'activity_log.workspace_id')
+            ->whereColumn('sibling.subject_type', 'activity_log.subject_type')
+            ->whereColumn('sibling.subject_id', 'activity_log.subject_id');
     }
 
     protected static function booted(): void

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Crypt;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeOptionSettingsData;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\CustomAttributes\Models\Concerns\KeepsCachedCasts;
 use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
@@ -37,6 +38,8 @@ use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 ])]
 class CustomAttributeOption extends Model
 {
+    use KeepsCachedCasts;
+
     protected static function boot(): void
     {
         parent::boot();

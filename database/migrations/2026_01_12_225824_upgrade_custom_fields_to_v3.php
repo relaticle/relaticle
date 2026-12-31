@@ -11,7 +11,12 @@ return new class extends Migration
     {
         // Allow long-running migration
         set_time_limit(0);
-        ini_set('memory_limit', '2048M');
+
+        $memoryLimit = ini_parse_quantity(ini_get('memory_limit'));
+
+        if ($memoryLimit > 0 && $memoryLimit < 2048 * 1024 ** 2) {
+            ini_set('memory_limit', '2048M');
+        }
 
         // The tables still carry their custom_field names until a later migration renames them.
         $tableNames = config('custom-attributes.database.table_names');

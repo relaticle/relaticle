@@ -16,8 +16,6 @@ use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Messages\ToolResultMessage;
 use Laravel\Ai\Tools\Request;
-use Livewire\Livewire;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
 use Relaticle\Chat\Services\Tools\DisplayFieldSelector;
@@ -690,8 +688,7 @@ it('returns display_blocks on the latest assistant message for stream-end reconc
 
     $conversationId = seedBlockConversation($user, blockToolResults());
 
-    $latest = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->instance()->latestAssistantMessage();
+    $latest = $this->getJson(route('chat.conversations.reply', $conversationId))->assertOk()->json('reply');
 
     expect($latest['display_blocks'])->toHaveCount(1)
         ->and($latest['display_blocks'][0]['block'])->toBe('records_table');

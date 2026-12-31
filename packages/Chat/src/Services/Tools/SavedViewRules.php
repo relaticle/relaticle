@@ -8,13 +8,13 @@ use App\Enums\CrmEntity;
 use App\Enums\FilterCondition;
 use App\Enums\FilterFieldKind;
 use App\Enums\PeriodUnit;
-use App\Filament\Tables\FilterBar\FilterField;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
-use App\Filament\Tables\FilterBar\FilterRuleCompiler;
-use App\Filament\Tables\FilterBar\FilterRuleDisplay;
-use App\Filament\Tables\FilterBar\FilterRules;
-use App\Filament\Tables\FilterBar\FilterValueShape;
 use App\Models\User;
+use App\Services\FilterBar\FilterField;
+use App\Services\FilterBar\FilterFieldCatalog;
+use App\Services\FilterBar\FilterRuleCompiler;
+use App\Services\FilterBar\FilterRuleDisplay;
+use App\Services\FilterBar\FilterRules;
+use App\Services\FilterBar\FilterValueShape;
 
 // A view stores the filter bar's rules, not the list tools' filter tree, so "assigned to me"
 // or "in the past 14 days" stays relative for whoever opens it later.

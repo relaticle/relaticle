@@ -79,12 +79,12 @@
 
 /* The script pins the head with a scroll-driven animation. Keyed off the server-rendered
    header, because a morph strips the class the script adds. */
-.fi-ta-content-ctn:has(thead th[x-data^="resizableColumn"]) thead {
+.fi-ta-content-ctn:has(thead :is(th[x-data^="resizableColumn"], .fi-ta-resizable-header)) thead {
     @apply relative z-16;
 }
 
 /* Opaque in dark mode too, so rows scrolling under the pinned head do not show through. */
-.fi-ta-content-ctn:has(thead th[x-data^="resizableColumn"]) thead th {
+.fi-ta-content-ctn:has(thead :is(th[x-data^="resizableColumn"], .fi-ta-resizable-header)) thead th {
     @apply bg-(--surface-table-head-bg);
 }
 

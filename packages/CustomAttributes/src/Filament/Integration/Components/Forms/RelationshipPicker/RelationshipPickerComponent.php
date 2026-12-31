@@ -13,7 +13,6 @@ use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\SelectsRecords;
 use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
-use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\CardinalityGuard;
 
 /**
@@ -94,16 +93,8 @@ final class RelationshipPickerComponent extends Field implements HasNestedRecurs
     public function checksHolderConflicts(): bool
     {
         $customAttribute = $this->getCustomAttributeDefinition();
-        $definition = $customAttribute?->relationshipDefinition();
 
-        if (! $customAttribute instanceof CustomAttribute || ! $definition instanceof CustomAttributeRelationship) {
-            return false;
-        }
-
-        return resolve(CardinalityGuard::class)->endHoldsOne(
-            $definition,
-            $definition->writeEnd($customAttribute)->side->opposite(),
-        );
+        return $customAttribute instanceof CustomAttribute && resolve(CardinalityGuard::class)->canTakeFromHolder($customAttribute);
     }
 
     /**
@@ -115,19 +106,10 @@ final class RelationshipPickerComponent extends Field implements HasNestedRecurs
     public function holderConflictFor(string $recordId): ?string
     {
         $customAttribute = $this->getCustomAttributeDefinition();
-        $definition = $customAttribute?->relationshipDefinition();
+        $record = $this->getRecord();
 
-        if (! $customAttribute instanceof CustomAttribute || ! $definition instanceof CustomAttributeRelationship) {
-            return null;
-        }
-
-        $violations = resolve(CardinalityGuard::class)->violations(
-            $definition,
-            $definition->writeEnd($customAttribute),
-            ($record = $this->getRecord()) instanceof Model ? $record->getKey() : null,
-            [$recordId],
-        );
-
-        return $violations[0] ?? null;
+        return $customAttribute instanceof CustomAttribute
+            ? resolve(CardinalityGuard::class)->holderConflict($customAttribute, $record instanceof Model ? $record->getKey() : null, $recordId)
+            : null;
     }
 }

@@ -13,10 +13,8 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Support\PlanReference;
 use Relaticle\EmailIntegration\Actions\PrepareAgentEmail;
-use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
-use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Queries\VisibleEmailsQuery;
 use Relaticle\EmailIntegration\Support\EmailForAgent;
@@ -207,24 +205,7 @@ trait DescribesEmailProposals
         $user = auth()->user();
 
         $email = $emailId === '' ? null : resolve(VisibleEmailsQuery::class)->find($user, $emailId);
-        $summary = $email instanceof Email ? resolve(EmailForAgent::class)->summary($email, $user) : null;
 
-        if (! $email instanceof Email || $summary === null) {
-            return null;
-        }
-
-        $sender = $email->participants->first(fn (EmailParticipant $participant): bool => $participant->role === EmailParticipantRole::FROM);
-        $from = match (true) {
-            ! $sender instanceof EmailParticipant => null,
-            filled($sender->name) => "{$sender->name} <{$sender->email_address}>",
-            default => $sender->email_address,
-        };
-
-        return match (true) {
-            is_string($summary['subject']) && $from !== null => "\"{$summary['subject']}\" from {$from}",
-            is_string($summary['subject']) => "\"{$summary['subject']}\"",
-            $from !== null => "Email from {$from}",
-            default => null,
-        };
+        return $email instanceof Email ? resolve(EmailForAgent::class)->title($email, $user) : null;
     }
 }

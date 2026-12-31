@@ -10,11 +10,14 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Exceptions\RateLimitedException;
+use Laravel\Ai\Providers\Provider;
 use Laravel\Ai\Transcription;
 use Relaticle\Chat\Services\ModelRegistry;
+use Relaticle\Chat\Support\OpenRouterFallback;
 
 final class TranscribeController
 {
@@ -58,7 +61,7 @@ final class TranscribeController
         $audio = $request->file('audio');
 
         try {
-            $text = Transcription::fromUpload($audio)->generate()->text;
+            $text = $this->transcribe($audio);
         } catch (RequestException $exception) {
             return $this->failedResponse($exception);
         } catch (RateLimitedException|ProviderOverloadedException|ProviderConnectionException|ConnectionException) {
@@ -68,12 +71,26 @@ final class TranscribeController
         return response()->json(['text' => $text]);
     }
 
+    private function transcribe(UploadedFile $audio): string
+    {
+        $provider = (string) config('ai.default_for_transcription');
+
+        // OpenRouter reads the format off the type, and refuses the video/* the sniff gives.
+        return Transcription::fromBase64(
+            base64_encode($audio->getContent()),
+            str_replace('video/', 'audio/', (string) $audio->getMimeType()),
+        )
+            ->withProviderOptions(static fn (Provider $attempted): array => OpenRouterFallback::requestOptions($attempted->driver()))
+            ->generate(OpenRouterFallback::covers($provider) ? [$provider, Lab::OpenRouter] : $provider)
+            ->text;
+    }
+
     private function failedResponse(RequestException $exception): JsonResponse
     {
         $status = $exception->response->status();
 
         $unreadable = in_array($status, [413, 415], true)
-            || ($status === 400 && str_starts_with((string) $exception->response->json('error.message'), 'Audio file'));
+            || ($status === 400 && str_contains((string) $exception->response->json('error.message'), 'Audio file'));
 
         if ($unreadable) {
             $message = $this->unreadableMessage();

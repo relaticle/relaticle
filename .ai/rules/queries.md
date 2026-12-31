@@ -1,6 +1,7 @@
 ---
 paths:
   - 'app/Queries/**'
+  - 'app/Domain/*/Queries/**'
   - 'app/Data/ListQuery.php'
   - 'app/Mcp/Tools/BaseListTool.php'
   - 'packages/Chat/src/Tools/BaseReadListTool.php'

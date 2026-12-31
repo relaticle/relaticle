@@ -103,6 +103,10 @@ final readonly class SaveOnboardingUseCase
             'onboarding_context' => ['nullable', 'array'],
             'onboarding_context.*' => ['string'],
             'onboarding_other_use_case' => ['nullable', 'string', 'max:120'],
+        ], attributes: [
+            'onboarding_use_case' => __('filament/pages/workspaces.create_workspace.form.use_case_validation_attribute'),
+            'onboarding_context' => __('filament/pages/workspaces.create_workspace.form.use_case_context_validation_attribute'),
+            'onboarding_other_use_case' => __('filament/pages/workspaces.create_workspace.form.other_use_case_validation_attribute'),
         ])
             ->after(function (ValidatorInstance $validator) use ($input): void {
                 $this->validateContext($validator, $input);

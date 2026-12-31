@@ -39,6 +39,8 @@ use Spatie\LaravelData\DataCollection;
  *
  * @method static Builder<static> withErrors(string $column)
  * @method static Builder<static> withCorrections(string $column)
+ * @method static Builder<static> withOpenErrors()
+ * @method static Builder<static> linkedThrough(string $link)
  * @method static Builder<static> withSkipped(string $column)
  * @method static Builder<static> valid()
  * @method static Builder<static> toCreate()
@@ -90,6 +92,39 @@ final class ImportRow extends Model
     protected function withErrors(Builder $query, string $column): void
     {
         $query->whereRaw('json_extract(validation, ?) IS NOT NULL', ['$.'.$column]);
+    }
+
+    /**
+     * Rows with an error in a value that nobody skipped.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function withOpenErrors(Builder $query): void
+    {
+        $query
+            ->whereNotNull('validation')
+            ->where('validation', '!=', '{}')
+            ->whereRaw(
+                "EXISTS (
+                    SELECT 1
+                    FROM json_each(import_rows.validation) AS je
+                    WHERE NOT EXISTS (
+                        SELECT 1
+                        FROM json_each(COALESCE(import_rows.skipped, '{}')) AS se
+                        WHERE se.key = je.key
+                    )
+                )"
+            );
+    }
+
+    /**
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function linkedThrough(Builder $query, string $link): void
+    {
+        $query->whereRaw("EXISTS (SELECT 1 FROM json_each(relationships) WHERE json_extract(value, '$.relationship') = ?)", [$link]);
     }
 
     /**

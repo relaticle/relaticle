@@ -19,7 +19,6 @@ use App\Models\Workspace;
 use App\Queries\EntityFilters;
 use App\Queries\Onboarding\ArrivedRecordsQuery;
 use App\Services\WorkspaceActivationFacts;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\URL;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\Provider;
@@ -42,6 +41,7 @@ use Locale;
 use Relaticle\Chat\Enums\EmailReach;
 use Relaticle\Chat\Enums\MessageOrigin;
 use Relaticle\Chat\Enums\WebAccess;
+use Relaticle\Chat\Support\OpenRouterFallback;
 use Relaticle\Chat\Support\PromptText;
 use Relaticle\Chat\Support\ResolvedActionText;
 use Relaticle\Chat\Tools\Activity\ListActivityTool;
@@ -803,8 +803,7 @@ PROMPT;
             ->where('tenant_id', $workspace->getKey())
             ->forEntity(Opportunity::class)
             ->where('code', OpportunityField::STAGE->value)
-            // The relation eager-loads its own parent, which is the row already in hand.
-            ->with(['options' => fn (Relation $query): Relation => $query->without('customAttribute')])
+            ->with('options')
             ->first();
 
         return $this->stageNames = array_values(
@@ -993,6 +992,10 @@ PROMPT;
             ],
             Lab::OpenAI->value => [
                 'parallel_tool_calls' => false,
+            ],
+            Lab::OpenRouter->value => [
+                'parallel_tool_calls' => false,
+                ...OpenRouterFallback::requestOptions($providerKey),
             ],
             // Gemini is absent on purpose: its API documents no switch that limits a step
             // to one tool call, so its write guard stays the prompt and the approval card.

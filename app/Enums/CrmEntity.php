@@ -94,6 +94,15 @@ enum CrmEntity: string
         };
     }
 
+    /** The language file of the record type. */
+    public function words(): string
+    {
+        return match ($this) {
+            self::People => 'filament/resources/person',
+            self::Company, self::Opportunity, self::Task, self::Note => "filament/resources/{$this->value}",
+        };
+    }
+
     public function label(): string
     {
         return __('workspaces.activity.types.'.$this->value);
@@ -161,6 +170,19 @@ enum CrmEntity: string
             self::Opportunity => OpportunityField::class,
             self::Task => TaskField::class,
             self::Note => NoteField::class,
+        };
+    }
+
+    /**
+     * The custom attributes a list of the record type can be grouped by.
+     *
+     * @return list<string>
+     */
+    public function groupedBy(): array
+    {
+        return match ($this) {
+            self::Task => [TaskField::STATUS->value, TaskField::PRIORITY->value],
+            self::Company, self::People, self::Opportunity, self::Note => [],
         };
     }
 

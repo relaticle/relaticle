@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use NumberFormatter;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
@@ -23,6 +24,7 @@ use Relaticle\CustomAttributes\Exceptions\RelationshipDefinitionDoesNotExistExce
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Models\Concerns\Activable;
 use Relaticle\CustomAttributes\Models\Concerns\HasFieldType;
+use Relaticle\CustomAttributes\Models\Concerns\KeepsCachedCasts;
 use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\CustomAttributes\Observers\CustomAttributeObserver;
@@ -59,6 +61,7 @@ class CustomAttribute extends Model
 {
     use Activable;
     use HasFieldType;
+    use KeepsCachedCasts;
 
     /**
      * @param  array<string, mixed>  $attributes
@@ -104,7 +107,7 @@ class CustomAttribute extends Model
         /** @var HasMany<CustomAttributeOption, self> */
         return $this->hasMany(CustomAttributes::optionModel())
             ->withoutGlobalScope(TenantScope::class)
-            ->with('customAttribute')
+            ->chaperone('customAttribute')
             ->orderBy('sort_order');
     }
 
@@ -321,5 +324,24 @@ class CustomAttribute extends Model
     public function getCurrencyDisplayType(): string
     {
         return $this->getCurrencySettings()->displayType;
+    }
+
+    /**
+     * What stands before an amount in an input: "$", "€", or the code itself.
+     */
+    public function currencyPrefix(): string
+    {
+        $currencyCode = $this->getCurrencyCode();
+
+        if ($this->getCurrencyDisplayType() === 'code' || ! class_exists(NumberFormatter::class)) {
+            return $currencyCode;
+        }
+
+        $formatter = new NumberFormatter('en_US', NumberFormatter::CURRENCY);
+        $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, 0);
+
+        $symbol = str_replace(['0', ' ', "\xC2\xA0"], '', (string) $formatter->formatCurrency(0, $currencyCode));
+
+        return $symbol === '' ? $currencyCode : $symbol;
     }
 }

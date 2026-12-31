@@ -26,7 +26,6 @@ use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Actions\LinkMeetingToRecordAction;
 use Relaticle\EmailIntegration\Actions\UnlinkMeetingFromRecordAction;
 use Relaticle\EmailIntegration\Enums\MeetingLinkedRecordType;
@@ -36,9 +35,7 @@ use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingHeaderEntry;
 use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingLinkedRecordsEntry;
 use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingTimeEntry;
 use Relaticle\EmailIntegration\Models\Meeting;
-use Relaticle\EmailIntegration\Models\MeetingAttendee;
-use Relaticle\EmailIntegration\Services\MailboxDisplayNameDirectory;
-use Relaticle\EmailIntegration\Services\MeetingTemporalState;
+use Relaticle\EmailIntegration\Services\MeetingPresenter;
 
 final class MeetingDetailInfolist
 {
@@ -64,7 +61,7 @@ final class MeetingDetailInfolist
             return __('filament/resources/meeting.view.heading');
         }
 
-        if (! resolve(MeetingTemporalState::class)->isPast($meeting, self::authUser()->effectiveTimezone())) {
+        if (! resolve(MeetingPresenter::class)->isPast(self::authUser(), $meeting)) {
             return $meeting->title;
         }
 
@@ -78,23 +75,10 @@ final class MeetingDetailInfolist
             ->components(function (Schema $schema): array {
                 $record = $schema->getRecord();
 
-                if ($record instanceof Meeting) {
-                    $record->loadMissing(['attendees.contact', 'people', 'companies', 'opportunities', 'connectedAccount.user']);
-                    $record->setRelation('attendees', $record->attendees->sortByDesc('is_organizer')->values());
-                    $record->attendees->each(
-                        fn (MeetingAttendee $attendee) => $attendee->setRelation('meeting', $record),
-                    );
-
-                    $viewer = auth()->user();
-
-                    if ($viewer instanceof User) {
-                        resolve(MailboxDisplayNameDirectory::class)->primeFromMeetings($viewer, [$record]);
-                    }
-                }
-
                 $rsvpGroup = MeetingRsvpActions::group();
 
                 if ($record instanceof Meeting) {
+                    resolve(MeetingPresenter::class)->prepare(self::authUser(), $record);
                     $rsvpGroup->record($record);
                 }
 
@@ -178,26 +162,12 @@ final class MeetingDetailInfolist
             ->schema([
                 TextEntry::make('description')
                     ->hiddenLabel()
-                    ->formatStateUsing(fn (string $state): string => self::descriptionHtml($state))
+                    ->formatStateUsing(fn (string $state): string => resolve(MeetingPresenter::class)->descriptionHtml($state))
                     ->html()
                     ->prose(),
             ])
             ->columnSpanFull()
             ->visible(fn (Meeting $record): bool => filled($record->description));
-    }
-
-    private static function descriptionHtml(string $description): string
-    {
-        if ($description !== strip_tags($description)) {
-            return Str::sanitizeHtml($description);
-        }
-
-        $lines = array_filter(
-            preg_split('/\R/', $description) ?: [],
-            static fn (string $line): bool => preg_match('/^[\s_\-=*]{5,}$/', $line) !== 1,
-        );
-
-        return nl2br(e(trim(implode("\n", $lines))));
     }
 
     public static function linkRecordsAction(string $name): Action
@@ -262,9 +232,8 @@ final class MeetingDetailInfolist
             ->icon('lucide-video')
             ->button()
             ->size(Size::ExtraSmall)
-            ->url(fn (Meeting $record): ?string => $record->join_url, shouldOpenInNewTab: true)
-            ->visible(fn (Meeting $record): bool => str_starts_with((string) $record->join_url, 'https://')
-                && ! resolve(MeetingTemporalState::class)->isPast($record, self::authUser()->effectiveTimezone()));
+            ->url(fn (Meeting $record): ?string => resolve(MeetingPresenter::class)->joinUrl(self::authUser(), $record), shouldOpenInNewTab: true)
+            ->visible(fn (Meeting $record): bool => resolve(MeetingPresenter::class)->joinUrl(self::authUser(), $record) !== null);
     }
 
     /**

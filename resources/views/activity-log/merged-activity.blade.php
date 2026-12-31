@@ -1,23 +1,7 @@
 @php
-    use Relaticle\ActivityLog\Support\ActivityLogOperation;
-
     /** @var \Relaticle\ActivityLog\Timeline\TimelineEntry $entry */
-    /** @var \Relaticle\ActivityLog\Support\ActivityLogSummary $summary */
-    /** @var list<array{label: string, old: string, new: string, full: array{old: string, new: string}|null}> $rows */
-    /** @var string|null $outcome */
-    /** @var string|null $importFile */
-    /** @var string|null $viaSource */
-    /** @var string $actor */
-
-    $count = count($rows);
-    // Only updates (and custom-attribute-only saves, whose event isn't a known operation)
-    // read as "changed" with a diff. Created/deleted/restored keep their own verb and
-    // never dump the row's attribute set. On create that is every logged column,
-    // including internal system fields the user never touched.
-    $isChange = $summary->operation === ActivityLogOperation::Updated
-        || ($summary->operation === null && $count > 0);
-    $hasDiff = $isChange && $count > 0;
-    $icon = $summary->operation?->icon() ?? 'lucide-sliders-horizontal';
+    /** @var \App\Data\ActivityEntry $drawn */
+    $hasDiff = $drawn->changes !== [];
 @endphp
 
 <div
@@ -39,37 +23,27 @@
 >
     <div class="flex justify-center pt-0.5">
         <span class="flex h-6 w-6 items-center justify-center rounded-full bg-gray-100 text-gray-600 ring-1 ring-gray-200 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10">
-            <x-filament::icon :icon="$icon" class="h-3.5 w-3.5" />
+            <x-filament::icon :icon="$drawn->icon" class="h-3.5 w-3.5" />
         </span>
     </div>
 
     <div class="min-w-0">
         <p class="text-[13px] leading-5 text-gray-700 dark:text-gray-300">
-            <span class="font-medium text-gray-900 dark:text-gray-100">{{ $actor }}</span>
-            @if ($isChange)
-                <span>{{ __('activity-log::messages.entry.changed') }}</span>
-                @if ($count === 1)
-                    <span class="font-medium text-gray-900 underline decoration-dotted decoration-gray-400 underline-offset-[3px] dark:text-gray-100">{{ $rows[0]['label'] }}</span>
-                @else
-                    <span class="font-medium text-gray-900 underline decoration-dotted decoration-gray-400 underline-offset-[3px] dark:text-gray-100">{{ __('activity-log::messages.entry.attributes', ['count' => $count]) }}</span>
-                @endif
-            @else
-                {{ $outcome }}
+            <span class="font-medium text-gray-900 dark:text-gray-100">{{ $drawn->title }}</span>
+            {{ $drawn->text }}
+            @if ($drawn->changed !== null)
+                <span class="font-medium text-gray-900 underline decoration-dotted decoration-gray-400 underline-offset-[3px] dark:text-gray-100">{{ $drawn->changed }}</span>
             @endif
         </p>
 
-        @if (filled($importFile ?? null))
-            <p class="text-[12px] leading-5 text-gray-500 dark:text-gray-400">{{ __('workspaces.activity.via_import', ['file' => $importFile]) }}</p>
-        @endif
-
-        @if (filled($viaSource ?? null))
-            <p class="text-[12px] leading-5 text-gray-500 dark:text-gray-400">{{ $viaSource }}</p>
-        @endif
+        @foreach ($drawn->notes as $note)
+            <p class="text-[12px] leading-5 text-gray-500 dark:text-gray-400">{{ $note }}</p>
+        @endforeach
 
         @if ($hasDiff)
             <div x-show="open" x-cloak x-collapse class="mt-2">
                 <dl class="divide-y divide-gray-100 rounded-md border border-gray-200 bg-gray-50/50 text-[12px] dark:divide-white/5 dark:border-white/10 dark:bg-white/[0.02]">
-                    @foreach ($rows as $row)
+                    @foreach ($drawn->changes as $row)
                         <div
                             class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-start gap-x-3 px-3 py-2"
                             @if ($row['full'] !== null) x-data="{ full: false }" @endif

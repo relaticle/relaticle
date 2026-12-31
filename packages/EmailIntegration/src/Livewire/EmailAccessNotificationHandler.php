@@ -16,15 +16,13 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Relaticle\EmailIntegration\Actions\CancelQueuedEmailAction;
 use Relaticle\EmailIntegration\Actions\RetryMailboxHistoryImportFailuresAction;
+use Relaticle\EmailIntegration\Actions\UndoQueuedSend;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
-use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
-use RuntimeException;
 
 /**
  * Panel-wide handler for notification clicks: the Emails-tab reader overlay
@@ -195,31 +193,10 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
     #[On('undo-queued-send')]
     public function undoQueuedSend(string $emailId): void
     {
-        $user = $this->authUser();
+        $notice = resolve(UndoQueuedSend::class)->execute($this->authUser(), $emailId);
 
-        $email = Email::query()
-            ->whereKey($emailId)
-            ->where('user_id', $user->getKey())
-            ->first();
-
-        if (! $email instanceof Email) {
-            Notification::make()
-                ->title(__('filament/concerns/email-compose.notifications.not_found.title'))
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        try {
-            resolve(CancelQueuedEmailAction::class)->execute($email);
-            $this->dispatch('outbox:changed');
-            $this->notifyCancelled();
-        } catch (RuntimeException) {
-            $email->refresh()->status === EmailStatus::CANCELLED
-                ? $this->notifyCancelled()
-                : $this->notifyTooLate();
-        }
+        $this->dispatch('outbox:changed');
+        Notification::make()->title($notice->title)->status($notice->status)->send();
     }
 
     protected function afterOwnedReaderAccessRequestDecided(EmailAccessRequestStatus $decision): void
@@ -232,22 +209,6 @@ final class EmailAccessNotificationHandler extends Component implements HasActio
     private function closeNotificationsPanel(): void
     {
         $this->dispatch('inbox:close');
-    }
-
-    private function notifyCancelled(): void
-    {
-        Notification::make()
-            ->title(__('filament/concerns/email-compose.notifications.cancelled.title'))
-            ->success()
-            ->send();
-    }
-
-    private function notifyTooLate(): void
-    {
-        Notification::make()
-            ->title(__('filament/concerns/email-compose.notifications.too_late.title'))
-            ->danger()
-            ->send();
     }
 
     private function authUser(): User

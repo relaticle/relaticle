@@ -581,7 +581,7 @@ it('calls store() for MorphToMany entity links after record save', function (): 
     $task = Task::where('workspace_id', $this->workspace->id)->where('title', 'Follow up')->first();
     expect($task)->not->toBeNull();
 
-    $linkedCompanies = $task->companies()->pluck('companies.id')->map(fn ($id) => (string) $id)->all();
+    $linkedCompanies = $task->companies()->pluck('companies.id')->map(fn ($id): string => (string) $id)->all();
     expect($linkedCompanies)->toContain((string) $company->id);
 });
 
@@ -702,10 +702,10 @@ it('processes row with multiple entity links', function (): void {
     $task = Task::where('workspace_id', $this->workspace->id)->where('title', 'Multi-link task')->first();
     expect($task)->not->toBeNull();
 
-    expect($task->companies()->pluck('companies.id')->map(fn ($id) => (string) $id)->all())
+    expect($task->companies()->pluck('companies.id')->map(fn ($id): string => (string) $id)->all())
         ->toContain((string) $company->id);
 
-    expect($task->people()->pluck('people.id')->map(fn ($id) => (string) $id)->all())
+    expect($task->people()->pluck('people.id')->map(fn ($id): string => (string) $id)->all())
         ->toContain((string) $person->id);
 });
 

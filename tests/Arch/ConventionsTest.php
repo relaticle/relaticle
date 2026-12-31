@@ -80,30 +80,10 @@ function actionDirectories(): array
 
     return [
         $root.'/app/Actions',
+        ...glob($root.'/app/Domain/*/Actions', GLOB_ONLYDIR) ?: [],
         ...glob($root.'/packages/*/src/Actions', GLOB_ONLYDIR) ?: [],
         ...glob($root.'/packages/Cloud/src/*/Actions', GLOB_ONLYDIR) ?: [],
     ];
-}
-
-/**
- * @param  list<string>  $directories
- * @return list<string>
- */
-function phpFilesUnder(array $directories): array
-{
-    $root = dirname(__DIR__, 2).'/';
-    $files = [];
-
-    foreach ($directories as $directory) {
-        /** @var SplFileInfo $file */
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
-            if ($file->getExtension() === 'php') {
-                $files[] = str_replace($root, '', $file->getPathname());
-            }
-        }
-    }
-
-    return $files;
 }
 
 /**
@@ -538,12 +518,10 @@ it('names an action for what it does, with no Action suffix', function (): void 
         'SyncEmailBatchCountersAction',
         'SyncEmailThreadAction',
         'UnlinkMeetingFromRecordAction',
-        'UpdateConnectedAccountBlocklistAction',
         'UpdateConnectedAccountSettingsAction',
         'UpdateEmailSharingAction',
         'UpdateSignatureAction',
         'UpdateWorkspaceContactCreationSettingsAction',
-        'UpdateWorkspaceEmailVisibilityAction',
         'UpdateWorkspaceEmailVisibilityEntryAction',
         'UpdateWorkspaceEmailVisibilityEntrySubdomainsAction',
         'UpdateWorkspaceProtectedRecipientsAction',
@@ -687,7 +665,7 @@ it('keeps the cloud package out of core code, config, routes, views and lang', f
         $root.'/packages/Cloud/',
     ];
 
-    $extensions = ['php', 'js', 'ts', 'css', 'json', 'md', 'yml', 'yaml', 'xml', 'txt', 'html'];
+    $extensions = ['php', 'js', 'ts', 'tsx', 'css', 'json', 'md', 'yml', 'yaml', 'xml', 'txt', 'html'];
 
     $offenders = [];
 
@@ -1444,6 +1422,7 @@ it('names a class in a domain folder of Queries with the Query suffix', function
     $offenders = array_filter(
         phpFilesUnder([
             ...$domainFolders,
+            ...glob($root.'/app/Domain/*/Queries', GLOB_ONLYDIR) ?: [],
             ...glob($root.'/packages/*/src/Queries', GLOB_ONLYDIR) ?: [],
             ...glob($root.'/packages/*/src/*/Queries', GLOB_ONLYDIR) ?: [],
         ]),
@@ -1474,6 +1453,8 @@ it('guards every Queries folder against writes in phpstan.neon', function (): vo
 
     $namespaces = [
         'App\\Queries',
+        'App\\Domain',
+        'App\\Web',
         ...array_map(
             static fn (string $folder): string => 'Relaticle\\'.str_replace('/', '\\', str_replace('/src/', '/', substr($folder, strlen($root.'/packages/')))),
             [
@@ -1834,10 +1815,29 @@ it('draws every chat block and bubble from the chat classes', function (): void 
     );
 });
 
+it('reads the script of a part of a page through part()', function (): void {
+    $root = dirname(__DIR__, 2);
+    $offenders = [];
+
+    /** @var SplFileInfo $file */
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/resources/js", FilesystemIterator::SKIP_DOTS)) as $file) {
+        $path = str_replace($root.'/', '', $file->getPathname());
+
+        if ($path !== 'resources/js/lib/part.tsx' && preg_match('/\blazy\(/', (string) file_get_contents($file->getPathname())) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe(
+        [],
+        'A part with a script of its own uses part() from resources/js/lib/part.tsx (.ai/rules/beyond-crud.md): '.implode(', ', $offenders),
+    );
+});
+
 it('asks what a phone is with one query', function (): void {
     $root = dirname(__DIR__, 2);
     $phone = '(width < 40rem), (width < 64rem) and (height < 30rem)';
-    $owners = ['resources/js/filament/resizable-columns.js', 'packages/Chat/resources/views/filament/pages/chat-conversation.blade.php'];
+    $owners = ['resources/js/filament/phone-screen.js', 'packages/Chat/resources/views/filament/pages/chat-conversation.blade.php'];
 
     expect(file_get_contents($root.'/vite.config.js'))->toContain("const side = '((width < 64rem) and (height < 30rem))'");
 

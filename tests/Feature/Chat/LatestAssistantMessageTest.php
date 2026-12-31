@@ -8,11 +8,9 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Relaticle\Chat\Services\CreditService;
@@ -59,6 +57,12 @@ function latestAssistantSeedMessage(User $user, string $conversationId, array $o
     return $id;
 }
 
+/** @return array<string, mixed>|null */
+function latestReply(string $conversationId): ?array
+{
+    return test()->getJson(route('chat.conversations.reply', $conversationId))->assertOk()->json('reply');
+}
+
 it('returns the persisted latest assistant message for reconciliation', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
@@ -66,8 +70,7 @@ it('returns the persisted latest assistant message for reconciliation', function
     $conversationId = latestAssistantSeedConversation($user);
     latestAssistantSeedMessage($user, $conversationId, ['content' => 'Final answer']);
 
-    $component = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId]);
-    $result = $component->instance()->latestAssistantMessage();
+    $result = latestReply($conversationId);
 
     expect($result['content'])->toBe('Final answer');
 });
@@ -101,8 +104,7 @@ it('returns the acknowledgement that replaced a blank reply', function (): void 
 
     $this->actingAs($user);
 
-    $result = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->instance()->latestAssistantMessage();
+    $result = latestReply($conversationId);
 
     expect($result['content'])->toBe(__('This reply came back empty, so nothing was changed. Ask again, or carry on.'));
 });
@@ -126,8 +128,7 @@ it('returns still-pending proposal cards so a dropped tool_result can be reconci
         'expires_at' => now()->addMinutes(15),
     ]);
 
-    $result = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->instance()->latestAssistantMessage();
+    $result = latestReply($conversationId);
 
     expect($result['pending_actions'])->toHaveCount(1)
         ->and($result['pending_actions'][0]['pending_action_id'])->toBe((string) $pending->getKey())
@@ -162,8 +163,7 @@ it('does not return resolved or expired cards for reconciliation', function (): 
     PendingAction::query()->create([...$base, 'status' => PendingActionStatus::Approved, 'expires_at' => now()->addMinutes(15), 'resolved_at' => now()]);
     PendingAction::query()->create([...$base, 'status' => PendingActionStatus::Pending, 'expires_at' => now()->subMinute()]);
 
-    $result = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->instance()->latestAssistantMessage();
+    $result = latestReply($conversationId);
 
     expect($result['pending_actions'])->toBeEmpty();
 });
@@ -204,8 +204,7 @@ it('returns the most recent assistant message when several exist', function (): 
         'updated_at' => now(),
     ]);
 
-    $component = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId]);
-    $result = $component->instance()->latestAssistantMessage();
+    $result = latestReply($conversationId);
 
     expect($result)->toMatchArray(['id' => $latestId, 'content' => 'Latest answer']);
 });
@@ -232,18 +231,7 @@ it('returns null when the conversation has no assistant message', function (): v
         'updated_at' => now(),
     ]);
 
-    $component = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId]);
-
-    expect($component->instance()->latestAssistantMessage())->toBeNull();
-});
-
-it('returns null when there is no conversation', function (): void {
-    $user = User::factory()->withPersonalWorkspace()->create();
-    $this->actingAs($user);
-
-    $component = Livewire::test(ChatInterface::class);
-
-    expect($component->instance()->latestAssistantMessage())->toBeNull();
+    expect(latestReply($conversationId))->toBeNull();
 });
 
 it('does not leak another tenant assistant message (cross-tenant scoping)', function (): void {
@@ -278,19 +266,10 @@ it('does not leak another tenant assistant message (cross-tenant scoping)', func
     ]);
 
     $this->actingAs($attacker);
-    $component = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId]);
-
-    expect($component->instance()->latestAssistantMessage())->toBeNull();
+    expect(latestReply($conversationId))->toBeNull();
 });
 
-/**
- * The first turn of a new chat creates the conversation from the client's own
- * fetch, so the server component's $conversationId is still null when the
- * stream ends. Without the client-supplied id, reconcile got null back and the
- * turn's tables, which are never broadcast, so reconcile is their only path,
- * stayed missing until a full page reload.
- */
-it('returns display blocks from a client-supplied id when the server property is unset (first turn)', function (): void {
+it('returns the display blocks of the latest reply', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
 
@@ -321,8 +300,7 @@ it('returns display blocks from a client-supplied id when the server property is
         'updated_at' => now(),
     ]);
 
-    $component = Livewire::test(ChatInterface::class)->assertSet('conversationId', null);
-    $result = $component->instance()->latestAssistantMessage($conversationId);
+    $result = latestReply($conversationId);
 
     expect($result['content'])->toBe('Here are your companies and contacts.')
         ->and(array_column($result['display_blocks'], 'title'))->toBe(['Companies', 'People']);
@@ -351,13 +329,11 @@ it('lists the tools a turn ran, leaving out proposals and calls that failed', fu
         ['name' => 'SearchDocsTool', 'count' => null],
     ];
 
-    $component = Livewire::test(ChatInterface::class);
-
-    expect($component->instance()->latestAssistantMessage($conversationId)['tools'])->toBe($expected)
+    expect(latestReply($conversationId)['tools'])->toBe($expected)
         ->and(resolve(ConversationMessagesQuery::class)->get($user, $conversationId)[0]['tools'])->toBe($expected);
 });
 
-it('does not leak another tenant assistant message via a client-supplied id', function (): void {
+it('does not leak another tenant tables', function (): void {
     $owner = User::factory()->withPersonalWorkspace()->create();
     $attacker = User::factory()->withPersonalWorkspace()->create();
 
@@ -390,7 +366,7 @@ it('does not leak another tenant assistant message via a client-supplied id', fu
 
     $this->actingAs($attacker);
 
-    expect(Livewire::test(ChatInterface::class)->instance()->latestAssistantMessage($conversationId))->toBeNull();
+    expect(latestReply($conversationId))->toBeNull();
 });
 
 it('exposes the conversation title for header sync', function (): void {
@@ -399,21 +375,7 @@ it('exposes the conversation title for header sync', function (): void {
 
     $conversationId = latestAssistantSeedConversation($user, 'Create 3 random companies');
 
-    Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->call('conversationTitle')
-        ->assertReturned('Create 3 random companies');
-});
-
-it('resolves the title from a client-supplied id when the server property is unset (first turn)', function (): void {
-    $user = User::factory()->withPersonalWorkspace()->create();
-    $this->actingAs($user);
-
-    $conversationId = latestAssistantSeedConversation($user, 'What companies do I have?');
-
-    Livewire::test(ChatInterface::class)
-        ->assertSet('conversationId', null)
-        ->call('conversationTitle', $conversationId)
-        ->assertReturned('What companies do I have?');
+    $this->getJson(route('chat.conversations.title', $conversationId))->assertExactJson(['title' => 'Create 3 random companies']);
 });
 
 it('does not leak another tenant conversation title via a client-supplied id', function (): void {
@@ -433,7 +395,5 @@ it('does not leak another tenant conversation title via a client-supplied id', f
 
     $this->actingAs($attacker);
 
-    Livewire::test(ChatInterface::class)
-        ->call('conversationTitle', $conversationId)
-        ->assertReturned(null);
+    $this->getJson(route('chat.conversations.title', $conversationId))->assertExactJson(['title' => null]);
 });

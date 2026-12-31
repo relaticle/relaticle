@@ -107,7 +107,12 @@ return new class extends Migration
     {
         // Allow long-running migration
         set_time_limit(0);
-        ini_set('memory_limit', '2048M');
+
+        $memoryLimit = ini_parse_quantity(ini_get('memory_limit'));
+
+        if ($memoryLimit > 0 && $memoryLimit < 2048 * 1024 ** 2) {
+            ini_set('memory_limit', '2048M');
+        }
 
         // Disable query log to save memory on large datasets
         DB::disableQueryLog();
@@ -1216,7 +1221,7 @@ return new class extends Migration
                 $values = [(string) Str::ulid()];
                 $placeholders = ['?'];
                 foreach ($otherColumns as $col) {
-                    $values[] = $row->$col;
+                    $values[] = $row->{$col};
                     $placeholders[] = '?';
                 }
                 $placeholdersStr = implode(', ', $placeholders);

@@ -5,19 +5,16 @@ declare(strict_types=1);
 namespace App\Livewire\App\AccessTokens;
 
 use App\Actions\Mcp\RevokeOAuthConnector;
+use App\Domain\Account\Queries\ConnectedAppsQuery;
 use App\Livewire\BaseLivewireComponent;
-use App\Models\Workspace;
-use App\Queries\Tokens\LiveAgentCredentialsQuery;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Laravel\Passport\Client;
-use Laravel\Passport\Passport;
 
 /**
  * Lists the OAuth clients (Claude, ChatGPT, any MCP client) this user has authorized,
@@ -29,32 +26,14 @@ final class ManageOAuthConnectors extends BaseLivewireComponent implements HasTa
 
     public function table(Table $table): Table
     {
-        $userId = $this->authUser()->getKey();
-
         return $table
             ->heading(__('access-tokens.connectors.title'))
             ->description(__('access-tokens.connectors.description'))
-            ->query(fn (): Builder => Passport::client()->newQuery()
-                ->whereIn('id', resolve(LiveAgentCredentialsQuery::class)->oauthClientIds((string) $userId))
-                ->addSelect(['bound_workspace_id' => DB::table('oauth_access_tokens')
-                    ->select('workspace_id')
-                    ->whereColumn('client_id', 'oauth_clients.id')
-                    ->where('user_id', $userId)
-                    ->where('revoked', false)
-                    ->latest('created_at')
-                    ->limit(1),
-                ])
-                ->withCount([
-                    'tokens as active_tokens_count' => fn (Builder $query) => $query
-                        ->whereIn('id', resolve(LiveAgentCredentialsQuery::class)->accessTokenIds((string) $userId)),
-                ]))
+            ->query(fn (): Builder => resolve(ConnectedAppsQuery::class)->of($this->authUser()))
             ->columns([
                 TextColumn::make('name')->label(__('access-tokens.connectors.columns.name'))->extraCellAttributes(['data-column-title' => '1']),
-                TextColumn::make('bound_workspace_id')
+                TextColumn::make('bound_workspace')
                     ->label(__('access-tokens.connectors.columns.workspace'))
-                    ->formatStateUsing(fn (?string $state): ?string => $state === null
-                        ? null
-                        : Workspace::query()->whereKey($state)->value('name'))
                     ->placeholder(__('access-tokens.table.placeholders.no_workspace')),
                 TextColumn::make('active_tokens_count')
                     ->label(__('access-tokens.connectors.columns.active_tokens'))

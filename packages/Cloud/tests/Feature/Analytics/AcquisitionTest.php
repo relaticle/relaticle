@@ -97,6 +97,8 @@ it('attributes a visit to its network by referrer or by tag', function (string $
     'Instagram tag' => ['', '?utm_source=instagram', 'instagram'],
     'Threads link page' => ['https://l.threads.com/', '', 'threads'],
     'Threads tag' => ['', '?utm_source=threads', 'threads'],
+    'ChatGPT tag' => ['', '?utm_source=chatgpt.com', 'chatgpt'],
+    'unknown tag' => ['', '?utm_source=private.example', 'unknown'],
 ]);
 
 it('drops unvetted campaign values and never stores raw referrers or landing paths', function (): void {

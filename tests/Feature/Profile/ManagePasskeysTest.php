@@ -32,16 +32,6 @@ beforeEach(function (): void {
     session()->forget('auth.password_confirmed_at');
 });
 
-function createPasskey(User $user, string $name = 'Key'): Passkey
-{
-    return Passkey::create([
-        'user_id' => $user->id,
-        'name' => $name,
-        'credential_id' => 'cred-'.uniqid(),
-        'credential' => [],
-    ]);
-}
-
 it('shows empty state when user has no passkeys', function (): void {
     livewire(ManagePasskeys::class)
         ->assertSee('No passkeys yet. Add one to sign in without a password.');
@@ -64,7 +54,7 @@ it('does not show passkeys belonging to other users', function (): void {
 it('refreshes the list after loadPasskeys is called', function (): void {
     livewire(ManagePasskeys::class)
         ->assertDontSee('Freshly Added')
-        ->tap(fn () => createPasskey($this->user, 'Freshly Added'))
+        ->tap(fn (): Passkey => createPasskey($this->user, 'Freshly Added'))
         ->call('loadPasskeys')
         ->assertSee('Freshly Added');
 });

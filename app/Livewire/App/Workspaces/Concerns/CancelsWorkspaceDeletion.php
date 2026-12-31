@@ -6,7 +6,7 @@ namespace App\Livewire\App\Workspaces\Concerns;
 
 use App\Actions\Jetstream\CancelWorkspaceDeletion;
 use App\Contracts\Billing;
-use App\Data\SubscriptionEnding;
+use App\Data\Notice;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -27,7 +27,7 @@ trait CancelsWorkspaceDeletion
             return;
         }
 
-        $this->notifyDeletionCancelled(resolve(Billing::class)->subscriptionEnding($this->workspace->refresh()));
+        $this->notifyDeletionCancelled(Notice::deletionCancelled(resolve(Billing::class)->subscriptionEnding($this->workspace->refresh())));
         $this->reloadPage();
     }
 
@@ -44,16 +44,15 @@ trait CancelsWorkspaceDeletion
             ->action(fn () => $this->cancelWorkspaceDeletion());
     }
 
-    private function notifyDeletionCancelled(?SubscriptionEnding $ending): void
+    private function notifyDeletionCancelled(Notice $notice): void
     {
-        $notification = Notification::make()
-            ->title(__('workspaces.notifications.workspace_deletion_cancelled.success'))
-            ->success();
+        $notification = Notification::make()->title($notice->title)->success();
 
-        if ($ending instanceof SubscriptionEnding) {
-            $notification->body($ending->notice)->persistent()->actions([
-                Action::make('keepSubscription')->label($ending->keepLabel)->url($ending->keepUrl)->button(),
-            ]);
+        if ($notice->links !== []) {
+            $notification->body($notice->body)->persistent()->actions(array_map(
+                static fn (array $link): Action => Action::make('keepSubscription')->label($link['label'])->url($link['url'])->button(),
+                $notice->links,
+            ));
         }
 
         $notification->send();

@@ -65,20 +65,7 @@
         <form x-show="!hasPendingProposal" x-on:submit.prevent="sendMessage()">
             <div
                 x-data="chatEditor({
-                    placeholder: @js(__('Ask anything...')),
-                    mentionTexts: {
-                        listLabel: @js(__('Mention suggestions')),
-                        searching: @js(__('Searching…')),
-                        loadFailed: @js(__("Couldn't load suggestions.")),
-                        noMatches: @js(__('No matches for ":query".')),
-                        typeLabels: @js([
-                            'company' => __('Company'),
-                            'people' => __('Person'),
-                            'opportunity' => __('Opportunity'),
-                            'task' => __('Task'),
-                            'note' => __('Note'),
-                        ]),
-                    },
+                    ...@js(app(\Relaticle\Chat\Http\Presenters\ChatClient::class)->editor()),
                     onSubmit: () => $root.dispatchEvent(new CustomEvent('chat:editor-submit', { bubbles: true, detail: { context: @js($context ?? 'conversation') } })),
                     onChange: ({ document, text }) => {
                         $root.dispatchEvent(new CustomEvent('chat:editor-change', { bubbles: true, detail: { document, text, context: @js($context ?? 'conversation') } }));
@@ -91,7 +78,7 @@
                      `input` (silently disabling its Cmd+Enter approval shortcut) and ran its
                      draft debounce against the wrong conversation key. --}}
                 x-on:chat:editor-submit.window="if ($event.detail?.context === @js($context ?? 'conversation')) sendMessage()"
-                x-on:chat:editor-change.window="if ($event.detail?.context === @js($context ?? 'conversation')) { input = $event.detail.text; saveDraft() }"
+                x-on:chat:editor-change.window="if ($event.detail?.context === @js($context ?? 'conversation')) { input = $event.detail.text; saveDraft($event.detail) }"
                 x-on:chat:attachment-changed.window="if ($event.detail?.context === @js($context ?? 'conversation')) pendingAttachment = $event.detail.attachment"
                 {{-- No global setter needed, chatInterface uses localEditor() to scope-resolve. --}}
                 data-chat-context="{{ $context ?? 'conversation' }}"

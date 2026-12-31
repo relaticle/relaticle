@@ -8,6 +8,9 @@ use App\Enums\CrmEntity;
 use App\Models\User;
 use App\Queries\Filters\TreeFilter;
 use App\Queries\ViewerZone;
+use App\Services\FilterBar\FilterFieldCatalog;
+use App\Services\FilterBar\FilterRuleCompiler;
+use App\Services\FilterBar\FilterRules;
 use Closure;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Hidden;
@@ -18,14 +21,12 @@ use Illuminate\Database\Eloquent\Model;
 
 final readonly class ConditionsFilter
 {
-    public const string NAME = 'conditions';
-
     /**
      * @param  Closure(mixed): array{match: string, rules: list<array<string, mixed>>}  $heal
      */
     public static function make(Closure $heal): Filter
     {
-        return Filter::make(self::NAME)
+        return Filter::make(FilterRules::CONDITIONS)
             ->form([
                 Hidden::make('match')->default('all'),
                 Hidden::make('rules')->default([]),
@@ -54,7 +55,7 @@ final readonly class ConditionsFilter
         $zone = FilamentTimezone::get();
         $tree = (new FilterRuleCompiler)->compile($rules, FilterFieldCatalog::for($entity, $user), $user, $zone);
 
-        new TreeFilter($entity, $user, ViewerZone::strict($zone))($query, $tree, self::NAME);
+        new TreeFilter($entity, $user, ViewerZone::strict($zone))($query, $tree, FilterRules::CONDITIONS);
 
         return $query;
     }

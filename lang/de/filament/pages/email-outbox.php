@@ -8,6 +8,7 @@ return [
         'recipients' => 'Empfänger',
         'scheduled_for' => 'Geplant für',
         'type' => 'Typ',
+        'last_error' => 'Letzter Fehler',
     ],
     'priorities' => [
         'priority' => 'Einzelne E-Mail',
@@ -37,6 +38,7 @@ return [
         'reschedule' => 'Neu terminieren',
         'retry' => 'Wiederholen',
     ],
+    'reschedule_past' => 'Wählen Sie einen Zeitpunkt in der Zukunft.',
     'cancel_confirmation' => [
         'heading' => 'Diese E-Mail abbrechen?',
         'description' => 'Sie wird nicht gesendet.',
@@ -47,6 +49,7 @@ return [
         'cancelled' => 'Abgebrochen',
         'rescheduled' => 'Neu terminiert',
         'retry_queued' => 'Neuer Versuch eingeplant',
+        'status_changed' => 'Der Status dieser E-Mail hat sich bereits geändert',
         'bulk_cancelled' => '{1}1 E-Mail abgebrochen|[2,*]:count E-Mails abgebrochen',
         'bulk_cancelled_with_skipped' => ':cancelled abgebrochen, :skipped übersprungen, weil sie bereits gesendet werden',
     ],

@@ -12,6 +12,7 @@ use App\Filament\Concerns\HasNoteHeaderActions;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\NoteResource;
 use App\Models\Note;
+use App\Web\Notes\Controllers\NoteCardsController;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ManageRecords;
@@ -31,6 +32,8 @@ final class NotesCards extends ManageRecords
     use HasViewSwitcher;
 
     protected static string $resource = NoteResource::class;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.NoteCardsController::class;
 
     public function table(Table $table): Table
     {

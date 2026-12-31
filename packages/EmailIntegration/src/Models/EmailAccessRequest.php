@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Models;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\LikePattern;
 use Carbon\CarbonImmutable;
 use Database\Factories\EmailAccessRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
+use Relaticle\EmailIntegration\Services\EmailSearchService;
 
 /**
  * @property EmailAccessRequestStatus $status
@@ -113,6 +115,45 @@ final class EmailAccessRequest extends Model
             ->whereHas('email');
     }
 
+    /**
+     * The requests a member got or sent in the open workspace. One that ran out leaves the list until it is marked as expired.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    #[Scope]
+    protected function listedFor(Builder $query, User $user, bool $isSent): Builder
+    {
+        return $query
+            ->with(['requester', 'owner', 'email' => function (BelongsTo $email) use ($user): void {
+                $email->with(['shares', 'participants'])->withExists([
+                    'accessRequests as viewer_has_pending_access_request' => fn (Builder $requests): Builder => $requests->scopes(['openFrom' => [$user]]),
+                ]);
+            }])
+            ->where('workspace_id', $user->current_workspace_id)
+            ->whereHas('email', fn (Builder $email): Builder => $email->where('workspace_id', $user->current_workspace_id))
+            ->where(fn (Builder $listed): Builder => $listed
+                ->open()
+                ->orWhere('status', '!=', EmailAccessRequestStatus::PENDING))
+            ->where($isSent ? 'requester_id' : 'owner_id', $user->getKey());
+    }
+
+    /**
+     * Finds a subject only for a member who may read it.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    #[Scope]
+    protected function subjectContains(Builder $query, User $viewer, string $search): Builder
+    {
+        return $query->whereHas('email', function (Builder $email) use ($viewer, $search): void {
+            /** @var Builder<Email> $email */
+            $email->where('subject', 'ilike', '%'.LikePattern::escape($search).'%');
+            resolve(EmailSearchService::class)->whereSubjectVisibleTo($email, $viewer);
+        });
+    }
+
     public static function countPendingIncomingFor(User $owner, ?Workspace $workspace): int
     {
         if (! $workspace instanceof Workspace) {
@@ -153,6 +194,17 @@ final class EmailAccessRequest extends Model
         $email = $this->email;
 
         return $email instanceof Email && $viewer->can('view', $email) ? $email->accessContext($viewer) : null;
+    }
+
+    public function withdrawalQuestion(User $viewer): string
+    {
+        return collect([
+            __('filament/pages/email-access-requests.actions.cancel.modal_description', [
+                'name' => $this->owner->name ?? __('filament/pages/email-access-requests.actions.fallback_user'),
+            ]),
+            $this->visibleSubject($viewer),
+            $this->visibleContext($viewer),
+        ])->filter(filled(...))->implode("\n");
     }
 
     public function approvalLabel(): string

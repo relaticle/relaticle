@@ -1,0 +1,16 @@
+{
+    "compilerOptions": {
+        "target": "ES2023",
+        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "jsx": "react-jsx",
+        "types": ["vite/client"],
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "skipLibCheck": true,
+        "noEmit": true,
+        "paths": { "@/*": ["./resources/js/*"] }
+    },
+    "include": ["resources/js/inertia.tsx", "resources/js/standalone.tsx", "resources/js/components", "resources/js/pages", "packages/Cloud/resources/js/pages"]
+}

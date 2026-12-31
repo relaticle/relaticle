@@ -5,8 +5,13 @@
 // (`hasPendingProposal`, `pendingLabel`) that stay inline there because a
 // `get` property cannot survive an object spread.
 
-import { MENTION_CHIP_CLASS } from './mention-chip';
+import { pageRequest } from '@/lib/page-request';
+import { isKnownBlock } from './blocks';
 import { htmlToText } from './copy';
+import { announce } from './events';
+import { attributeIcon, recordChipIcon } from './icons';
+import { renderMarkdown } from './markdown';
+import { MENTION_CHIP_CLASS } from './mention-chip';
 
 const CONVERSATION_CACHE_MAX_MESSAGES = 200;
 const CONVERSATION_CACHE_LIMIT = 5;
@@ -42,6 +47,8 @@ const fieldKey = (field) => field.code ?? field.label;
 
 // Alpine reads a batch's shared rows once per row it draws, so they are worked out once per display and decision.
 const sharedFieldsCache = new WeakMap();
+
+const settledReplies = new Map();
 
 // Send anchor: an anchored row stops this far below the transcript's top edge. The
 // previous turn's action row and spacing take 56px, leaving three 24px lines of its text.
@@ -153,7 +160,6 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     messageSearchUrlTemplate,
     messageSearchUnreachableText,
     messageSearchStalledText,
-    prependScrollAnchor: null,
     // Guards loadEarlier() against re-entry: the top-sentinel observer
     // (see initLoadEarlierObserver) re-checks on every qualifying layout
     // change, so without this a single scroll-to-top would fire the Livewire
@@ -254,20 +260,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return Array.isArray(last?.next_steps) ? last.next_steps : [];
     },
 
-    // Fills the composer and sends in one go. The prompt is what the model
+    // Sends in one go. The prompt is what the model
     // wrote for this step, never the label: the label is shorthand for the
     // reader, the prompt is the sentence the assistant needs.
     sendNextStep(step) {
         if (!step?.prompt || this.isStreaming || this.rateLimit) return;
-        this.input = step.prompt;
-        this.localEditor()?.setText(step.prompt);
-        this.$nextTick(() => {
-            // sendMessage() reads the id before its first await, so clearing it
-            // right after the call keeps a send it refused from tagging the next one.
-            this.pendingNextStepId = step.id ?? null;
-            this.sendMessage();
-            this.pendingNextStepId = null;
-        });
+        this.sendMessage({ text: step.prompt, nextStep: step.id ?? null });
     },
 
     // Setup options carry an id, their own icon and sit under the reply.
@@ -405,7 +403,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // rather than in the template means an unregistered type leaves no empty
     // frame or stray margin behind.
     displayBlocks(msg) {
-        return (msg?.display_blocks || []).filter((block) => window.ChatModules.isKnownBlock(block?.block));
+        return (msg?.display_blocks || []).filter((block) => isKnownBlock(block?.block));
     },
 
     // Interleaved render plan for an assistant reply: html and block segments
@@ -418,7 +416,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // marker and appends the unplaced blocks below the reply in order.
     messageSegments(msg) {
         const blocks = this.displayBlocks(msg);
-        const html = msg.prerendered ? (msg.content || '') : window.renderMarkdown(msg.content || '');
+        const html = msg.prerendered ? (msg.content || '') : this.settledHtml(msg.content || '');
         const stripStray = (chunk) => chunk.replace(/\{\{block:\d+\}\}/g, '');
 
         // Marker N follows tool-call order. A blockless earlier tool can make
@@ -456,6 +454,13 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return segments;
     },
 
+    // A finished reply is drawn again with every key press, and turning Markdown into HTML is the slow part of it.
+    settledHtml(text) {
+        if (!settledReplies.has(text)) settledReplies.set(text, renderMarkdown(text));
+
+        return settledReplies.get(text);
+    },
+
     // Render streaming Markdown without exposing raw syntax.
     // Hide block markers until reconciliation.
     // Hide incomplete trailing markers and links until they close.
@@ -467,7 +472,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             .replace(/\[([^\]]*)\]\([^)]*$/, '$1')
             .replace(/\[[^\]]*$/, '');
 
-        return window.renderMarkdown(text);
+        return renderMarkdown(text);
     },
 
     blockTitle(block) {
@@ -634,7 +639,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // DOM on each one.
     initDaySeparatorObserver() {
         this.$nextTick(() => this.refreshDaySeparatorObserver());
-        this._unwatchDaySeparatorCount = this.$watch('messages.length', () => {
+        this._unwatchDaySeparatorCount = this.$watch(() => this.messages.length, () => {
             this.$nextTick(() => this.refreshDaySeparatorObserver());
         });
     },
@@ -771,37 +776,16 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         // (already-overwritten) content instead of A's real last state.
         this.stashConversationCache();
 
-        // A pending draft-save debounce reads this.conversationId at fire
-        // time (see send.js saveDraft()/destroy()'s own comment on this
-        // exact bug): cancel it now that conversationId is about to change
-        // out from under it, rather than let it fire later against the
-        // wrong bucket.
-        clearTimeout(this.draftDebounceTimer);
+        // The store reads this.conversationId, which is about to change.
+        this.keepUnsent();
 
         this.messages = snapshotMessages(cached) ?? cached;
         this.conversationId = targetConversationId;
 
-        // The cache stores messages only (see cacheConversationMessages()),
-        // not whether more history exists, so this cannot know the real
-        // answer for targetConversationId. Left stale (true, inherited from
-        // whichever conversation was open before), the top-sentinel observer
-        // could fire loadEarlierMessages() during this transitional window,
-        // before the real wire:navigate swap replaces this instance: that
-        // call would run against the Livewire component's STILL-OLD
-        // server-side conversationId and land its response in the array now
-        // painted for a different conversation. False is always safe here:
-        // the destroy()-then-remount that always follows repaints with the
-        // real value moments later. loadingEarlier and prependScrollAnchor
-        // reset alongside it for the same reason: left stale (inherited from
-        // whichever loadEarlier() call, if any, was in flight for the OLD
-        // conversation), a late response landing after this paint would
-        // apply its scroll-restore math against THIS conversation's now
-        // totally unrelated scrollHeight, and a stale loadingEarlier=true
-        // would wedge this freshly-painted conversation's own sentinel from
-        // ever loading its real history.
+        // The cache holds messages only, so whether more history exists is unknown. The page that always
+        // follows this paint brings the answer, and a page still loading for the old chat is dropped.
         this.hasMoreMessages = false;
         this.loadingEarlier = false;
-        this.prependScrollAnchor = null;
 
         // Hits and the highlight belong to the conversation being left: a
         // message id from it will never appear in the one being painted, so
@@ -830,20 +814,23 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return true;
     },
 
-    // Only the full-page chat reacts to sidebar navigation: the side panel is
-    // a different conversation entirely and must not have its transcript
-    // hijacked just because the user navigated the main page elsewhere.
+    // Shows the chat a page address leads to, when it was open before, while its page still loads.
     // Guarded against mid-stream state (isStreaming / an active rate-limit
     // countdown) because both hold live references into this.messages
     // (the streaming target bubble, the countdown's userMsg) that a swap out
     // from under them would silently misfile onto the new conversation.
+    leaveFor(url) {
+        if (this.isStreaming || this.rateLimit) return false;
+
+        return this.switchConversation(conversationIdFromNavigateUrl(url));
+    },
+
+    // Only the full-page chat reacts to sidebar navigation: the side panel is
+    // a different conversation entirely and must not have its transcript
+    // hijacked just because the user navigated the main page elsewhere.
     installConversationSwitchWatch() {
         if (this.context !== 'conversation') return;
-        this._conversationSwitchHandler = (event) => {
-            if (this.isStreaming || this.rateLimit) return;
-            const targetId = conversationIdFromNavigateUrl(event?.detail?.url);
-            if (targetId) this.switchConversation(targetId);
-        };
+        this._conversationSwitchHandler = (event) => this.leaveFor(event?.detail?.url);
         document.addEventListener('livewire:navigate', this._conversationSwitchHandler);
     },
 
@@ -948,25 +935,42 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             .replace(/'/g, '&#039;');
     },
 
-    // Shared by the manual "Load earlier messages" button and the top-sentinel
-    // observer. loadingEarlier is cleared in two places, deliberately NOT
-    // symmetrically: chat-interface.blade.php's chat:messages-prepended
-    // handler clears it only AFTER the scroll-restore has moved the sentinel
-    // out of view (confirmed empirically: clearing it any earlier, e.g. as
-    // soon as the $wire promise settles, races that restore: the sentinel
-    // is still geometrically visible for one more frame, the observer sees
-    // that and fires a second real request before the first one's restore
-    // has run). .catch() here only covers the request actually failing.
-    loadEarlier() {
-        if (this.loadingEarlier || !this.hasMoreMessages) return;
+    // Shared by the "Load earlier messages" button and the top sentinel's observer. loadingEarlier clears only
+    // after the scroll is restored: any earlier and the sentinel, still in view for one frame, asks for a page more.
+    async loadEarlier() {
+        const conversationId = this.conversationId;
+        const oldest = this.messages.find((m) => m.id)?.id;
+        if (this.loadingEarlier || !this.hasMoreMessages || !oldest) return;
         this.loadingEarlier = true;
 
-        const el = this.$refs.messages;
-        this.prependScrollAnchor = el ? el.scrollHeight : 0;
+        const height = this.$refs.messages?.scrollHeight ?? 0;
+        let page;
 
-        this.$wire.loadEarlierMessages().catch(() => {
+        try {
+            page = await this.readConversation(`earlier?before=${encodeURIComponent(oldest)}`);
+        } catch {
+            this.loadingEarlier = false;
+            return;
+        }
+
+        if (this.destroyed || this.conversationId !== conversationId) return;
+
+        page.messages.forEach((m) => this.hydrateServerMessage(m));
+        if (page.messages.length > 0) this.messages = [...page.messages, ...this.messages];
+        this.hasMoreMessages = page.hasMore;
+
+        this.$nextTick(() => {
+            const el = this.$refs.messages;
+            if (el) el.scrollTop = el.scrollHeight - height;
             this.loadingEarlier = false;
         });
+    },
+
+    async readConversation(part) {
+        const res = await pageRequest(`${this.conversationsUrl}/${this.conversationId}/${part}`);
+        if (!res.ok) throw new Error(`The chat answered ${res.status}.`);
+
+        return res.json();
     },
 
     visiblePendingActions() {
@@ -1063,9 +1067,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const id = pending.length > 0 ? pending[0].pending_action_id : null;
         this._lastActiveProposalId = id;
 
-        if (window.Livewire?.dispatch) {
-            window.Livewire.dispatch('proposal:set-active', { id, context: this.context, model: this.selectedModel ?? null });
-        }
+        announce('proposal:set-active', { id, context: this.context, model: this.selectedModel ?? null });
     },
 
     findPendingAction(id) {
@@ -1139,8 +1141,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
         if (!isNewResolution) return;
 
-        if (payload.decision === 'approved' && window.Livewire?.dispatch) {
-            window.Livewire.dispatch('ai-write-completed', {
+        if (payload.decision === 'approved') {
+            announce('ai-write-completed', {
                 entityType: action.entity_type ?? null,
                 operation: action.operation ?? null,
             });
@@ -1370,14 +1372,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     async postFeedback(msg, payload, previous = null) {
         try {
             const url = messagesUrl + '/' + msg.id + '/feedback';
-            const headers = {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-            };
-            const res = payload === null
-                ? await fetch(url, { method: 'DELETE', headers })
-                : await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
+            const res = await pageRequest(url, payload === null ? { method: 'DELETE' } : { method: 'POST', body: payload });
             if (!res.ok) throw new Error('failed');
         } catch (_) {
             msg.feedback = previous;
@@ -1479,10 +1474,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (!(await this.supersedeServerTurns(msg))) return;
 
         this.messages.splice(index);
-
-        this.input = newText;
-        this.localEditor()?.setText(newText);
-        this.$nextTick(() => this.sendMessage());
+        this.sendMessage({ text: newText });
     },
 
     // Optimistic local supersede when the user sends a new message. The server
@@ -1715,7 +1707,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const type = this.recordType(action);
         const deleted = action.operation === 'delete';
         const url = applied && !deleted ? action.record?.url : null;
-        const asChip = items.length === 0 && !!name && !!window.ChatModules.recordChipIcon(type) && (!applied || deleted || !!url);
+        const asChip = items.length === 0 && !!name && !!recordChipIcon(type) && (!applied || deleted || !!url);
         const summary = action.display?.summary ?? '';
         let label = '';
 
@@ -1902,7 +1894,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // shown beside it draws the same icon. A row the server marks keeps_label always keeps it.
     showsFieldLabel(field, action, item = null) {
         if (field.icon && action.operation !== 'update') return false;
-        if (action.operation === 'update' || field.keeps_label || !window.ATTRIBUTE_ICONS?.[field.attribute_icon]) return true;
+        if (action.operation === 'update' || field.keeps_label || !attributeIcon(field.attribute_icon)) return true;
 
         return this.labelArea(action, item).filter((f) => f.attribute_icon === field.attribute_icon).length > 1;
     },
@@ -2437,7 +2429,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         this.switcherLoading = true;
         this.switcherError = false;
         try {
-            const res = await fetch(this.conversationsUrl, { headers: { Accept: 'application/json' } });
+            const res = await pageRequest(this.conversationsUrl);
             if (!res.ok) throw new Error('failed');
             this.switcherItems = (await res.json()).data ?? [];
         } catch (_) {
@@ -2459,17 +2451,16 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (item) this.openSwitcherItem(item);
     },
 
-    // Navigates via Alpine's SPA transition (the same mechanism a real
-    // `wire:navigate` link click drives) rather than a hard `location.href`
-    // assignment, so the existing cache-first switchConversation() instant
-    // paint (installConversationSwitchWatch(), fired off the resulting
-    // `livewire:navigate` event) applies here for free.
+    // Navigates the way a link of the page does (`visit` in React, Alpine's SPA transition elsewhere) rather than
+    // through a hard `location.href` assignment, so the cache-first switchConversation() instant paint applies here too.
     openSwitcherItem(item) {
         this.closeSwitcher();
         if (!item?.id || !this.switcherConversationUrlTemplate) return;
         if (item.id === this.conversationId) return;
         const url = this.switcherConversationUrlTemplate.replace(CONVERSATION_ID_PLACEHOLDER, item.id);
-        if (window.Alpine?.navigate) {
+        if (this.visit) {
+            this.visit(url);
+        } else if (window.Alpine?.navigate) {
             window.Alpine.navigate(url);
         } else {
             window.location.href = url;
@@ -2556,7 +2547,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         try {
             const url = this.messageSearchUrlTemplate.replace(CONVERSATION_ID_PLACEHOLDER, encodeURIComponent(this.conversationId))
                 + '?q=' + encodeURIComponent(query);
-            const res = await fetch(url, { headers: { Accept: 'application/json' } });
+            const res = await pageRequest(url);
             if (!res.ok) throw new Error('failed');
             const payload = await res.json();
             if (this.destroyed || token !== this._searchRequestToken) return;

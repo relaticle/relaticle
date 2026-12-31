@@ -138,6 +138,9 @@ it('keeps the tab bar and the phone controls off wider screens', function (int $
     visitAs($user, "/app/{$workspace->slug}/companies", $width, 900)
         ->assertScript("[...document.querySelectorAll('.fi-bottom-nav, .fi-phone-back, .fi-phone-views-btn, [data-phone-tools]')].some((control) => control.checkVisibility())", false)
         ->assertVisible('.fi-view-switcher')
+        ->click('.fi-topbar .fi-user-menu-trigger')
+        ->assertVisible('.fi-user-menu .fi-dropdown-panel a[href$="/settings/profile"]')
+        ->assertMissing('.fi-user-menu .fi-dropdown-panel a[href$="/settings/all"]')
         ->assertNoJavaScriptErrors();
 })->with([640, 1440]);
 

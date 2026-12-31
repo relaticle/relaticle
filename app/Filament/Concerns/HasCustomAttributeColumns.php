@@ -15,9 +15,9 @@ use App\Filament\Tables\Concerns\HasResizableColumns;
 use App\Filament\Tables\Concerns\HasSavedViews;
 use App\Filament\Tables\Concerns\PersistsTableState;
 use App\Filament\Tables\FilterBar\ConditionsFilter;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
+use App\Services\FilterBar\FilterFieldCatalog;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -35,7 +35,7 @@ use Relaticle\CustomAttributes\CustomAttributes as CustomAttributeHooks;
 use Relaticle\CustomAttributes\CustomAttributesPlugin;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
+use Relaticle\CustomAttributes\Services\RecordValues;
 
 trait HasCustomAttributeColumns
 {
@@ -58,11 +58,11 @@ trait HasCustomAttributeColumns
     public function markValuesPending(string $attribute, array $records): void
     {
         $field = $this->entityAttribute($attribute);
-        $keys = array_slice(array_values(array_unique(array_filter($records, is_string(...)))), 0, ValueMenu::MAX_RECORDS);
+        $keys = array_slice(array_values(array_unique(array_filter($records, is_string(...)))), 0, RecordValues::MAX_RECORDS);
         $waiting = $field instanceof CustomAttribute ? CustomAttributeHooks::pendingValues($field, $keys) : [];
 
         if ($waiting !== []) {
-            $this->pendingValues[$attribute] = array_slice(array_values(array_unique([...$this->pendingValues[$attribute] ?? [], ...$waiting])), 0, ValueMenu::MAX_RECORDS);
+            $this->pendingValues[$attribute] = array_slice(array_values(array_unique([...$this->pendingValues[$attribute] ?? [], ...$waiting])), 0, RecordValues::MAX_RECORDS);
         }
     }
 

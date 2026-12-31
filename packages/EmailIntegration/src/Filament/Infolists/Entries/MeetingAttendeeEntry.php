@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Filament\Infolists\Entries;
 
-use App\Enums\CrmEntity;
 use App\Models\Workspace;
-use App\Support\CanonicalRecordUrl;
 use Filament\Infolists\Components\Entry;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
 use Relaticle\EmailIntegration\Models\MeetingAttendee;
-use Relaticle\EmailIntegration\Services\MeetingAttendeePresenter;
+use Relaticle\EmailIntegration\Services\MeetingPresenter;
 
 final class MeetingAttendeeEntry extends Entry
 {
@@ -22,8 +20,9 @@ final class MeetingAttendeeEntry extends Entry
     public function getState(): array
     {
         $record = $this->getRecord();
+        $workspace = filament()->getTenant();
 
-        if (! $record instanceof MeetingAttendee) {
+        if (! $record instanceof MeetingAttendee || ! $workspace instanceof Workspace) {
             return [
                 'name' => '',
                 'email' => '',
@@ -35,13 +34,6 @@ final class MeetingAttendeeEntry extends Entry
             ];
         }
 
-        $workspace = filament()->getTenant();
-
-        return [
-            ...resolve(MeetingAttendeePresenter::class)->present($record),
-            'url' => $record->contact_id !== null && $workspace instanceof Workspace
-                ? resolve(CanonicalRecordUrl::class)->build(CrmEntity::People, (string) $record->contact_id, $workspace)
-                : null,
-        ];
+        return resolve(MeetingPresenter::class)->attendee($workspace, $record);
     }
 }

@@ -91,10 +91,12 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
     private function findField(string|int $fieldId): ?CustomAttribute
     {
-        return CustomAttributes::newCustomAttributeModel()
-            ->newQuery()
-            ->withDeactivated()
-            ->find($fieldId);
+        return $this->activeFields->find($fieldId)
+            ?? $this->inactiveFields->find($fieldId)
+            ?? CustomAttributes::newCustomAttributeModel()
+                ->newQuery()
+                ->withDeactivated()
+                ->find($fieldId);
     }
 
     private function countRecordsHoldingAValue(string|int $fieldId): int
@@ -126,7 +128,8 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(Arr::mapWithKeys(
                 $exception->errors(),
-                fn (array $messages, string $key): array => ["{$schema->getStatePath()}.{$key}" => $messages],
+                // The form keys its options by row, so what is wrong with one stands under the list.
+                fn (array $messages, string $key): array => [$schema->getStatePath().'.'.(str_starts_with($key, 'options') ? 'options' : $key) => $messages],
             ));
         }
     }
@@ -160,11 +163,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
     public function updateFieldsOrder(array $order): void
     {
-        foreach ($order as $index => $id) {
-            CustomAttributes::newCustomAttributeModel()
-                ->where('id', $id)
-                ->update(['sort_order' => $index]);
-        }
+        $this->writer()->reorder($this->entityType, array_values(array_filter($order, is_string(...))));
 
         $this->resetFieldsCache();
     }
@@ -222,7 +221,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             })
             ->schema(FieldForm::schema())
             ->fillForm(function (CustomAttribute $record): array {
-                $options = $record->options->map(fn (CustomAttributeOption $option): array => [
+                $options = $record->loadMissing('options')->options->map(fn (CustomAttributeOption $option): array => [
                     'id' => (string) $option->getKey(),
                     'was' => $option->name,
                     'name' => $option->name,
@@ -269,9 +268,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->label(__("custom-attributes::custom-attributes.field.actions.{$label}"))
             ->icon('lucide-copy')
             ->actionJs(function (array $arguments) use ($value): string {
-                $field = $this->activeFields->firstWhere('id', $arguments['fieldId'])
-                    ?? $this->inactiveFields->firstWhere('id', $arguments['fieldId'])
-                    ?? $this->findField($arguments['fieldId']);
+                $field = $this->findField($arguments['fieldId']);
 
                 return sprintf(
                     'navigator.clipboard.writeText(%s).then(() => new FilamentNotification().title(%s).success().send()); close()',

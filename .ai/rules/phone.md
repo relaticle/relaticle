@@ -4,6 +4,7 @@ paths:
   - 'app/Livewire/**'
   - 'app/Enums/PhoneTab.php'
   - 'resources/css/filament/app/**'
+  - 'resources/js/components/**'
   - 'resources/js/filament/**'
   - 'resources/views/filament/**'
   - 'resources/views/livewire/**'
@@ -32,6 +33,10 @@ A new screen is finished when it works in that design too.
   writes the same query out, as `chat-conversation.blade.php` does. `tests/Arch/ConventionsTest.php`
   fails when one of the three copies differs, and when a panel script writes another phone query
 - A touch tablet gets its 44px targets from `tablet.css`. A new kind of control joins its list
+- A React control takes them from two names in `shadcn.css`: the `tablet:` variant makes it 44px, and
+  `touch-target` keeps it small and grows its tap area. `Button` and the other parts in
+  `resources/js/components/ui` have them already, so only a bare `<button>` writes one.
+  `tests/Browser/CRM/ReactTabletTest.php` fails a smaller control on the pages it opens
 
 ## Where each part lives
 
@@ -45,6 +50,8 @@ A new screen is finished when it works in that design too.
 | Boards as a list of stages | `HasPhoneBoard`, `phone-board.css` |
 | Record pages | `HasPhoneRecord`, `phone-record.css` |
 | Forms and field pickers | `phone-forms.css`, `sheet-backdrop.js`, `phone-dates.js` |
+| What a phone is, for scripts | `phone-screen.js` |
+| Dragging a sheet or a dialog closed | `sheet-drag.js` |
 | The on-screen keyboard | `phone-typing.js` |
 
 Extend the owner. A second row style, sheet or top bar for one screen is the drift this table prevents,
@@ -70,6 +77,9 @@ and no test reads for it, so a reviewer does.
 - A picker with its own panel carries `data-sheet="<the Alpine method that closes it>"`, and
   `data-sheet-search` and `data-sheet-list` on its search box and list. `sheet-backdrop.js` then adds the
   Back button, the drag and the tap outside
+- `sheet-drag.js` runs on Livewire and React pages. Each kind of page tells it what lies under the finger
+  with `window.sheetUnder`: `sheet-backdrop.js` for Livewire, `SheetBar.tsx` for React. A page without
+  that function throws on the first touch
 - What is fixed to the bottom of the screen reads `--keyboard-height` and `--visible-top`. A `100dvh` box
   does not shrink for the iOS keyboard, so without them the button hides behind it
 - A field focuses itself on load only where `window.avoidsSearchFocus()` is false. On a phone the keyboard

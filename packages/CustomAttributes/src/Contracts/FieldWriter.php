@@ -34,4 +34,9 @@ interface FieldWriter
      * @throws ValidationException
      */
     public function delete(CustomAttribute $field): void;
+
+    /**
+     * @param  list<string>  $ids
+     */
+    public function reorder(string $entityType, array $ids): void;
 }

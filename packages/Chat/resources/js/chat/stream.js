@@ -6,6 +6,9 @@
 // an object spread.
 
 // Matches WebSources::LIMIT, which caps the persisted list the stream end reconciles to.
+import { pageRequest } from '@/lib/page-request';
+import { announce } from './events';
+
 const SOURCES_LIMIT = 10;
 
 const toolKey = (toolName) => String(toolName)
@@ -349,9 +352,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     // null when the server could not answer: unknown is never read as ended.
     async turnStillRunning() {
         try {
-            const res = await fetch(`${this.conversationsUrl}/${this.conversationId}/turn`, {
-                headers: { Accept: 'application/json' },
-            });
+            const res = await pageRequest(`${this.conversationsUrl}/${this.conversationId}/turn`);
 
             return res.ok ? (await res.json()).in_flight === true : null;
         } catch {
@@ -395,7 +396,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
         this.clearStreamTimeout();
         this.scrollToBottom();
         this.restoreInputFocus();
-        if (failed) return;
+        if (failed) return this.takeBackQueuedSend();
         this.flushQueuedSend();
         this.maybeSyncTitle();
     },
@@ -537,10 +538,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
 
     async fetchLatestAssistant() {
         try {
-            // Pass our own id: on the first turn of a new chat the conversation
-            // was created by send.js's fetch, so the server component's
-            // $conversationId is still null and it would hand back nothing.
-            return await this.$wire.latestAssistantMessage(this.conversationId);
+            return (await this.readConversation('reply')).reply;
         } catch {
             // Non-fatal: keep the streamed content if reconciliation fails.
             return null;
@@ -668,7 +666,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
         if (!this.conversationId) return;
         if (!document.title.startsWith(this.streamTexts.newChat)) return;
         try {
-            const title = await this.$wire.conversationTitle(this.conversationId);
+            const { title } = await this.readConversation('title');
             if (title) {
                 this.applyTitle(this.conversationId, title);
             }
@@ -691,18 +689,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
             b.prerendered = false;
         }
         this.isStreaming = false;
-        const queued = this.queuedSend;
-        this.queuedSend = null;
-        if (queued) {
-            // Guarded INSIDE the callback, not before scheduling it: destroy()
-            // can still run during the tick this is deferred to (same
-            // torn-down-instance hazard as handleStreamEnd, but this handler has
-            // no internal await of its own, so the $nextTick is the only gap).
-            this.$nextTick(() => {
-                if (this.destroyed) return;
-                this.localEditor()?.setDocument?.(this.plainDocument(queued.document));
-            });
-        }
+        this.takeBackQueuedSend();
         this.clearStreamTimeout();
         this.restoreInputFocus();
     },
@@ -759,16 +746,8 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
             detail: { conversationId, title },
         }));
 
-        if (window.Livewire?.dispatch) {
-            window.Livewire.dispatch('chat:conversation-renamed', { conversationId, title });
-            // The sidebar's chat list is a Livewire component nested inside
-            // Filament's sidebar, and a nested component's own re-render is not
-            // painted -- the server renders it, the DOM keeps the old rows. Only
-            // the parent repaints it, so ask Filament for that through the hook
-            // it provides. Without this the sidebar row keeps the raw first
-            // message until the next page load, while the heading and tab title
-            // (plain DOM writes) already show the generated one.
-            window.Livewire.dispatch('refresh-sidebar');
-        }
+        announce('chat:conversation-renamed', { conversationId, title });
+        // The sidebar's chat list sits inside Filament's sidebar, and only the parent repaints it.
+        announce('refresh-sidebar');
     },
 });

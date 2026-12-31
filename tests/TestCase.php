@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Sleep;
 use Knuckles\Scribe\ScribeServiceProvider;
 use Laravel\Pennant\Feature;
+use Livewire\Features\SupportAutoInjectedAssets\SupportAutoInjectedAssets;
 use Livewire\Features\SupportDisablingBackButtonCache\SupportDisablingBackButtonCache;
 use Spatie\Activitylog\Actions\LogActivityAction;
 
@@ -52,6 +53,10 @@ abstract class TestCase extends BaseTestCase
         // Livewire sets this static at every component boot and only a finished response clears
         // it, so a test whose component throws stamps no-cache headers on the next test's response.
         SupportDisablingBackButtonCache::$disableBackButtonCache = false;
+
+        // A panel page opened in one test makes Livewire add its scripts to every later page.
+        SupportAutoInjectedAssets::$hasRenderedAComponentThisRequest = false;
+        SupportAutoInjectedAssets::$forceAssetInjection = false;
 
         return parent::createApplication();
     }

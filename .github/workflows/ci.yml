@@ -170,6 +170,8 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: json, dom, curl, libxml, mbstring, zip, intl
+          # The architecture tests hold 1.6 GB in the worker that runs them, and it goes on with other tests.
+          ini-values: memory_limit=4G
           tools: composer:v2
           coverage: none
 
@@ -295,9 +297,10 @@ jobs:
         browser: [chromium]
         # Tests tagged `pest()->group('webkit')` cover surfaces where WebKit broke while Chromium
         # passed. Queue candidates, main pushes and releases run them; pull requests do not.
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[]' || '[{"shard":"webkit","browser":"webkit"}]') }}
+        # The React job repeats the Companies tests, which the shards run on the Filament pages.
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"shard":"react","browser":"chromium"}]' || '[{"shard":"react","browser":"chromium"},{"shard":"webkit","browser":"webkit"}]') }}
 
-    name: Browser Tests (${{ matrix.browser == 'webkit' && 'WebKit' || format('Shard {0}/8', matrix.shard) }})
+    name: Browser Tests (${{ matrix.browser == 'webkit' && 'WebKit' || matrix.shard == 'react' && 'React' || format('Shard {0}/8', matrix.shard) }})
 
     # A browser test that waits on an element which never appears hangs rather
     # than fails, and without a ceiling the job runs until GitHub cancels it at
@@ -371,6 +374,10 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check TypeScript types
+        if: matrix.shard == 'react'
+        run: pnpm exec tsc -p .
+
       - name: Build assets
         run: pnpm run build
 
@@ -398,11 +405,13 @@ jobs:
           restore-keys: pest-timings-
 
       - name: Browser Tests
-        run: vendor/bin/pest tests/Browser/ --configuration phpunit.ci.xml ${{ matrix.browser == 'webkit' && '--group=webkit --browser safari' || format('--shard={0}/8 --parallel --processes=3', matrix.shard) }} --log-junit junit.xml
+        env:
+          COMPANIES_UI: ${{ contains(fromJSON('["react","webkit"]'), matrix.shard) && 'react' || 'filament' }}
+        run: vendor/bin/pest tests/Browser/${{ matrix.shard == 'react' && 'CRM/Companies' || '' }} --configuration phpunit.ci.xml ${{ matrix.browser == 'webkit' && '--group=webkit --browser safari' || matrix.shard == 'react' && '--parallel --processes=3' || format('--shard={0}/8 --parallel --processes=3', matrix.shard) }} --log-junit junit.xml
 
-      # The WebKit job reruns classes the Chromium shards already time, so it records nothing.
+      # The WebKit and React jobs rerun classes the Chromium shards already time, so they record nothing.
       - name: Upload timings
-        if: ${{ !cancelled() && matrix.browser != 'webkit' }}
+        if: ${{ !cancelled() && !contains(fromJSON('["react","webkit"]'), matrix.shard) }}
         uses: actions/upload-artifact@v7
         with:
           name: junit-browser-${{ matrix.shard }}

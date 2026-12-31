@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Concerns;
 
 use App\Enums\CrmEntity;
-use App\Filament\Components\PhoneValue;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Favorite;
@@ -13,6 +12,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CustomAttributes\PhoneValue;
 use App\Support\CustomAttributes\RestoreConflictMessage;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Filament\Actions\Action;

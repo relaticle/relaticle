@@ -1,30 +1,21 @@
 {{-- The value half of one display row, shared by the single-record field grid and the plan line pairs.
 
-     Expects: $row, $clampable (long text gets two lines and "more"), $refLinks (the plan steps this value links to, drawn as "new" chips),
-     and $muted for a value that sits under its record's name.
+     Expects: $row (from ProposalDockValues::row()), and optionally $clampable (long text gets two lines and "more") and $muted
+     for a value that sits under its record's name.
      The arrow and the new value wrap as one, so a change too wide for its row puts "-> new" under the old value. --}}
 @php
-    $clampable = $clampable ?? false;
-    $refLinks = $refLinks ?? [];
     $valueTone = ($muted ?? false) ? 'text-gray-600 dark:text-gray-300' : 'text-gray-900 dark:text-white';
-    $newValue = $row['new'] ?? $row['value'] ?? null;
-    $oldValue = $row['old'] ?? null;
-    $hasOld = ! in_array($oldValue, [null, ''], true);
-    $hasNew = ! in_array($newValue, [null, ''], true);
-    $values = is_array($row['values'] ?? null) ? $row['values'] : [];
     $type = $row['type'] ?? null;
-    $isPlainText = $values === [] && ! in_array($type, ['boolean', 'link', 'badges'], true);
-    $isLong = $clampable && $isPlainText && $hasNew && (mb_strlen((string) $newValue) > 48 || str_contains((string) $newValue, "\n"));
-    $oldIsChip = $type === 'badges';
+    ['before' => $before, 'text' => $text, 'values' => $values] = $row;
 @endphp
-@if ($hasOld || $hasNew || $values !== [])
+@if ($before !== null || $text !== null || $values !== [])
     <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-        @if ($hasOld)
-            <span @class(['chat-chip chat-chip-old' => $oldIsChip, 'chat-value-old' => ! $oldIsChip])>{{ $oldValue }}</span>
+        @if ($before !== null)
+            <span @class(['chat-chip chat-chip-old' => $type === 'badges', 'chat-value-old' => $type !== 'badges'])>{{ $before }}</span>
         @endif
 
         <span class="flex min-w-0 max-w-full items-center gap-x-1.5">
-            @if ($hasOld && ($hasNew || $values !== []))
+            @if ($before !== null && ($text !== null || $values !== []))
                 <x-lucide-arrow-right class="chat-value-arrow" aria-hidden="true" />
             @endif
 
@@ -34,7 +25,7 @@
                         <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                             @foreach ($values as $url)
                                 <a
-                                    href="{{ (str_starts_with((string) $url, 'http') ? '' : 'https://').$url }}"
+                                    href="{{ (str_starts_with($url, 'http') ? '' : 'https://').$url }}"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="min-w-0 truncate text-primary-600 hover:underline dark:text-primary-400"
@@ -48,16 +39,16 @@
                     @else
                         <span class="min-w-0 break-words text-sm {{ $valueTone }}">{{ implode(', ', $values) }}</span>
                     @endif
-                @elseif ($type === 'boolean' && $hasNew)
-                    <span class="chat-chip">{{ $newValue }}</span>
-                @elseif ($hasNew)
+                @elseif ($type === 'boolean' && $text !== null)
+                    <span class="chat-chip">{{ $text }}</span>
+                @elseif ($text !== null)
                     @if (is_string($row['icon'] ?? null) && $row['icon'] !== '')
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="{{ $row['icon'] }}"></path>
                         </svg>
                     @endif
 
-                    @if ($isLong)
+                    @if ($row['isLong'] && ($clampable ?? false))
                         <span
                             class="min-w-0"
                             x-data="{ open: false, overflows: false }"
@@ -67,7 +58,7 @@
                                 x-ref="text"
                                 class="line-clamp-2 whitespace-pre-wrap break-words text-sm {{ $valueTone }}"
                                 x-bind:class="open && '!line-clamp-none'"
-                            >{{ $newValue }}</span>
+                            >{{ $text }}</span>
                             <button
                                 type="button"
                                 x-show="overflows || open"
@@ -81,8 +72,7 @@
                             </button>
                         </span>
                     @else
-                        @php($parts = \Relaticle\Chat\Support\RecordNameResolver::chipParts((string) $newValue, $refLinks))
-                        @foreach ($parts as $part)
+                        @foreach ($row['parts'] as $part)
                             @if ($part['isNew'])
                                 <span class="chat-chip chat-chip-new" data-proposal-ref>
                                     <span class="truncate">{{ $part['text'] }}</span>

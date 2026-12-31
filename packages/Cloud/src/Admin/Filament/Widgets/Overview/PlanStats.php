@@ -40,23 +40,25 @@ final class PlanStats extends StatsOverviewWidget
     {
         $cache = new OverviewCache;
         $customers = (int) $cache->remember('plans.customers', fn (): int => $this->customers()->count());
+        $current = $cache->remember('plans.current', fn (): array => [
+            'all' => $this->countByPlan($this->customers()->withHostedAccess()),
+            'trialing' => $this->countByPlan($this->customers()->withHostedAccess()->withDisplayedBillingStatus(BillingStatus::Trialing)),
+        ]);
 
         return [
-            $this->plan($cache, Plan::Pro, $customers, 'Customer workspaces with Cloud Pro access, including trials and manual grants.'),
-            $this->plan($cache, Plan::Scale, $customers, 'Customer workspaces with Cloud Scale access, the plan with more credits, more mailboxes and '.Plan::Scale->throughputMultiplier().'x API throughput.'),
-            $this->plan($cache, Plan::Enterprise, $customers, 'Customer workspaces with Enterprise access, started by hand from the workspace list and invoiced outside self-serve checkout.'),
+            $this->plan($current, Plan::Pro, $customers, 'Customer workspaces with Cloud Pro access, including trials and manual grants.'),
+            $this->plan($current, Plan::Scale, $customers, 'Customer workspaces with Cloud Scale access, the plan with more credits, more mailboxes and '.Plan::Scale->throughputMultiplier().'x API throughput.'),
+            $this->plan($current, Plan::Enterprise, $customers, 'Customer workspaces with Enterprise access, started by hand from the workspace list and invoiced outside self-serve checkout.'),
             $this->packs($cache),
             ...(EmailIntegrationServiceProvider::enabled() ? [$this->mailboxCap($cache)] : []),
         ];
     }
 
-    private function plan(OverviewCache $cache, Plan $plan, int $customers, string $help): Stat
+    /** @param array{all: array<string, int>, trialing: array<string, int>} $current */
+    private function plan(array $current, Plan $plan, int $customers, string $help): Stat
     {
-        [$count, $trials] = $cache->remember("plans.current.{$plan->value}", function () use ($plan): array {
-            $workspaces = $this->customers()->withCurrentPlan($plan);
-
-            return [$workspaces->count(), $workspaces->withDisplayedBillingStatus(BillingStatus::Trialing)->count()];
-        });
+        $count = $current['all'][$plan->value] ?? 0;
+        $trials = $current['trialing'][$plan->value] ?? 0;
         $share = $customers === 0 ? 0 : (int) round($count / $customers * 100);
         $description = "{$share}% of {$customers} customer workspaces";
         if ($trials > 0) {
@@ -109,6 +111,19 @@ final class PlanStats extends StatsOverviewWidget
                 'internal' => ['value' => '0'],
                 'at_mailbox_cap' => ['isActive' => true],
             ]]));
+    }
+
+    /**
+     * @param  Builder<Workspace>  $workspaces
+     * @return array<string, int>
+     */
+    private function countByPlan(Builder $workspaces): array
+    {
+        return $workspaces->toBase()
+            ->selectRaw('plan, count(*) as total')
+            ->groupBy('plan')
+            ->pluck('total', 'plan')
+            ->all();
     }
 
     /**

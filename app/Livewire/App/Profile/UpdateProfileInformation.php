@@ -11,16 +11,16 @@ use App\Filament\Actions\ConfirmIdentityAction;
 use App\Filament\Pages\EditProfile;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\User;
-use App\Models\UserSocialAccount;
 use App\Rules\WithoutWebLink;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\EmailProbeLimiter;
 use App\Support\EmailAddress;
 use App\Support\Locales;
 use App\Support\SameOriginUrl;
+use App\Web\Account\Presenters\EmailChangeText;
+use App\Web\Account\Presenters\ProfileChoices;
 use Closure;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
-use DateTimeZone;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
@@ -33,11 +33,9 @@ use Filament\Schemas\Schema;
 use Illuminate\Contracts\View\View;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use League\Flysystem\UnableToCheckFileExistence;
-use Locale;
 use Throwable;
 
 final class UpdateProfileInformation extends BaseLivewireComponent
@@ -64,39 +62,6 @@ final class UpdateProfileInformation extends BaseLivewireComponent
             ...$user->only(['name', 'email', 'timezone']),
             'locale' => Locales::isListed($user->locale) ? $user->locale : null,
         ];
-    }
-
-    /**
-     * IANA identifiers labelled with their current UTC offset, so the list is
-     * scannable without knowing every region name by heart.
-     *
-     * @return array<string, string>
-     */
-    private function timezoneOptions(): array
-    {
-        $options = [];
-
-        foreach (DateTimeZone::listIdentifiers() as $identifier) {
-            $offset = Date::now($identifier)->format('P');
-
-            $options[$identifier] = "{$identifier} (UTC{$offset})";
-        }
-
-        return $options;
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function localeOptions(): array
-    {
-        $options = [];
-
-        foreach (config('app.available_locales') as $code) {
-            $options[$code] = mb_ucfirst(Locale::getDisplayLanguage($code, $code));
-        }
-
-        return $options;
     }
 
     public function form(Schema $schema): Schema
@@ -137,14 +102,14 @@ final class UpdateProfileInformation extends BaseLivewireComponent
                             ->label(__('profile.form.timezone.label'))
                             ->helperText(__('profile.form.timezone.helper_text'))
                             ->placeholder(__('profile.form.timezone.placeholder'))
-                            ->options($this->timezoneOptions())
+                            ->options(ProfileChoices::timezones())
                             ->searchable()
                             ->native(false),
                         Select::make('locale')
                             ->label(__('profile.form.locale.label'))
                             ->helperText(__('profile.form.locale.helper_text'))
                             ->placeholder(__('profile.form.locale.placeholder'))
-                            ->options($this->localeOptions())
+                            ->options(ProfileChoices::locales())
                             ->native(false),
                         Actions::make([
                             Action::make('save')
@@ -224,7 +189,7 @@ final class UpdateProfileInformation extends BaseLivewireComponent
     {
         return ConfirmIdentityAction::make('confirmEmailChange')
             ->modalHeading(__('auth.confirm.heading'))
-            ->modalDescription($this->emailChangeDescription(...))
+            ->modalDescription(fn (): string => EmailChangeText::for($this->authUser(), AuthenticationSession::pendingOperation()['target_id'] ?? ''))
             ->alwaysConfirm()
             ->operation('change_email', fn (): string => EmailAddress::canonicalize((string) ($this->data['email'] ?? '')))
             ->beforeFormFilled(function (Action $action): void {
@@ -238,21 +203,6 @@ final class UpdateProfileInformation extends BaseLivewireComponent
                 $this->inUserLocale(fn () => $this->sendEmailChangeVerification((string) $operationTarget));
                 $this->reloadWhenLanguageChanged();
             });
-    }
-
-    private function emailChangeDescription(): string
-    {
-        $description = __('auth.confirm.email_change_description', [
-            'email' => AuthenticationSession::pendingOperation()['target_id'] ?? '',
-        ]);
-
-        $accounts = $this->authUser()->socialAccounts()->available()->oldest()->get()
-            ->map(fn (UserSocialAccount $account): string => $account->label())
-            ->unique();
-
-        return $accounts->isEmpty()
-            ? $description
-            : $description.' '.__('auth.confirm.email_change_sign_in_accounts', ['accounts' => $accounts->join(', ', ' '.__('auth.confirm.and').' ')]);
     }
 
     private function probeLimitReached(): bool

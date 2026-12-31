@@ -6,6 +6,7 @@ namespace App\Filament\Tables\Concerns;
 
 use App\Filament\Tables\ResizableColumns;
 use App\Models\CustomAttribute;
+use App\Support\ColumnWidth;
 use Filament\Tables\Table;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
@@ -28,7 +29,7 @@ trait HasResizableColumns
             return;
         }
 
-        $this->tableColumnWidths[$columnName] = ResizableColumns::clamp($width);
+        $this->tableColumnWidths[$columnName] = ColumnWidth::clamp($width);
 
         $this->stampResizableColumns($this->getTable());
     }

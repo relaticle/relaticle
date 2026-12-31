@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Session;
 use Relaticle\EmailIntegration\Filament\Concerns\HasConnectedAccountActions;
 use Relaticle\EmailIntegration\Filament\Concerns\HasConnectMailboxActions;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
 final class EmailAccountsPage extends Page
@@ -26,6 +27,8 @@ final class EmailAccountsPage extends Page
     use HasWorkspaceSettingsNavigation;
 
     protected string $view = 'email-integration::filament.pages.email-accounts';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.MailboxController::class;
 
     protected static ?string $slug = 'workspace/email';
 
@@ -98,6 +101,12 @@ final class EmailAccountsPage extends Page
     {
         /** @var Workspace */
         return filament()->getTenant();
+    }
+
+    /** @param array<string, mixed> $arguments */
+    protected function findAccount(array $arguments): ?ConnectedAccount
+    {
+        return $this->connectedAccounts->whereNull('deleted_at')->find((string) $arguments['account_id']);
     }
 
     protected function afterAccountChanged(): void

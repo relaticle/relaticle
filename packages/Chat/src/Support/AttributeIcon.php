@@ -6,9 +6,9 @@ namespace Relaticle\Chat\Support;
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
+use App\Services\FilterBar\FilterFieldCatalog;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\IconPath;
 use Relaticle\Chat\Enums\ProposalEntity;
@@ -31,6 +31,8 @@ final readonly class AttributeIcon
         'Send at' => 'lucide-clock',
         'Scheduled for' => 'lucide-clock',
         'In reply to' => 'lucide-reply',
+        'Quoted email' => 'lucide-quote',
+        'Attachments' => 'lucide-paperclip',
         'Role' => 'lucide-shield',
         'Record type' => 'lucide-shapes',
         'Type' => 'lucide-blocks',

@@ -8,6 +8,7 @@ use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
 use App\Livewire\App\Workspaces\InviteWorkspaceMembers;
 use App\Livewire\App\Workspaces\WorkspaceMembers;
 use App\Models\Workspace;
+use App\Web\Workspaces\Controllers\MemberController;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -25,6 +26,8 @@ final class Members extends Page
     protected static string|BackedEnum|null $navigationIcon = 'lucide-users';
 
     protected static ?string $slug = 'workspace/members';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.MemberController::class;
 
     protected string $view = 'filament.pages.workspace.members';
 

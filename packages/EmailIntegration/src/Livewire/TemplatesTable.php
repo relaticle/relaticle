@@ -34,8 +34,7 @@ final class TemplatesTable extends Component implements HasActions, HasSchemas, 
         $createTemplate = $this->createTemplateAction();
 
         return EmailTemplateResource::table($table)
-            ->query(fn () => EmailTemplateResource::getEloquentQuery()
-                ->where('workspace_id', filament()->getTenant()?->getKey()))
+            ->query(EmailTemplateResource::getEloquentQuery(...))
             ->headerActions([$createTemplate])
             ->emptyStateHeading(__('filament/resources/email-template.empty.heading'))
             ->emptyStateDescription(__('filament/resources/email-template.empty.description'))

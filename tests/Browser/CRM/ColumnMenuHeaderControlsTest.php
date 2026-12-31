@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
 use App\Filament\Tables\Concerns\HasColumnMenu;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\TablePreference;
 use App\Models\User;
+use App\Support\ColumnWidth;
 use Pest\Browser\Api\AwaitableWebpage;
 
 mutates(HasColumnMenu::class);
@@ -54,7 +54,7 @@ it('shows the move cursor on a movable header and keeps the pointer on its contr
 it('keeps the menu of the first column inside the table, clear of the sidebar', function (): void {
     TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
         'entity' => CrmEntity::Company,
-        'state' => new TableStateData(widths: ['name' => ResizableColumns::MIN_WIDTH]),
+        'state' => new TableStateData(widths: ['name' => ColumnWidth::MIN]),
     ]);
     $page = companiesTable($this->user, $this->workspace->slug);
 
@@ -74,7 +74,7 @@ it('lines up the select-all checkbox with the row checkboxes', function (): void
 it('keeps the column menu on screen when its column sits near the left edge', function (): void {
     TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
         'entity' => CrmEntity::Company,
-        'state' => new TableStateData(widths: ['name' => ResizableColumns::MIN_WIDTH, 'accountOwner.name' => ResizableColumns::MIN_WIDTH]),
+        'state' => new TableStateData(widths: ['name' => ColumnWidth::MIN, 'accountOwner.name' => ColumnWidth::MIN]),
     ]);
     $page = companiesTable($this->user, $this->workspace->slug)->resize(800, 900)->wait(0.5);
 
@@ -213,7 +213,7 @@ it('closes the menu when another header starts a drag', function (): void {
 it('does not open the menu after a resize that ends on the header at the minimum width', function (): void {
     TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
         'entity' => CrmEntity::Company,
-        'state' => new TableStateData(widths: ['created_at' => ResizableColumns::MIN_WIDTH]),
+        'state' => new TableStateData(widths: ['created_at' => ColumnWidth::MIN]),
     ]);
     $page = companiesTable($this->user, $this->workspace->slug);
 

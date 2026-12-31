@@ -29,6 +29,22 @@ use Relaticle\EmailIntegration\Filament\RelationManagers\BaseMeetingsRelationMan
 use Spatie\QueryBuilder\Filters\Filter;
 use Spatie\QueryBuilder\Sorts\Sort;
 
+$domainQueryLayers = [];
+$webRequestLayers = [];
+$domainExceptionLayers = [];
+
+foreach (glob(dirname(__DIR__, 2).'/app/Domain/*/Queries', GLOB_ONLYDIR) ?: [] as $queryFolder) {
+    $domainQueryLayers[] = 'App\Domain\\'.basename(dirname($queryFolder)).'\Queries';
+}
+
+foreach (glob(dirname(__DIR__, 2).'/app/Web/*/Requests', GLOB_ONLYDIR) ?: [] as $requestFolder) {
+    $webRequestLayers[] = 'App\Web\\'.basename(dirname($requestFolder)).'\Requests';
+}
+
+foreach (glob(dirname(__DIR__, 2).'/app/Domain/*/Exceptions', GLOB_ONLYDIR) ?: [] as $exceptionFolder) {
+    $domainExceptionLayers[] = 'App\Domain\\'.basename(dirname($exceptionFolder)).'\Exceptions';
+}
+
 arch()->preset()->php();
 
 // The strict preset is deliberately NOT enabled (evaluated 2026-06-12): its
@@ -54,6 +70,9 @@ arch()->preset()
         'App\ActivityLog',
         'App\Models\ActivityLog\Scopes\WorkspaceScope',
         'App\Notifications\Channels\\',
+        // One folder per business area. BeyondCrudTest holds their own rules.
+        'App\Domain',
+        'App\Web',
         // Chat tools intentionally reuse App\Http\Resources (consistent
         // LLM-facing payloads); the preset forbids resources outside Http.
         'Relaticle\Chat',
@@ -124,11 +143,13 @@ arch('avoid mutation')
         'App\Actions\Passkeys\VerifyPasskey',
         'App\Console\Commands',
         'App\Exceptions',
+        ...$domainExceptionLayers,
         'App\Filament',
         'App\Health',
         'App\Http\Controllers\Chat',
         'App\Http\Controllers\Mcp',
         'App\Http\Requests',
+        ...$webRequestLayers,
         'App\Http\Resources',
         'App\Jobs',
         'App\Listeners',
@@ -181,6 +202,8 @@ arch('avoid mutation')
         'App\Support\Impersonation\ImpersonationSessionHandler',
         // Rebound over the framework's CSRF middleware to drop the readable XSRF-TOKEN cookie; PHP forbids a readonly class extending a non-readonly one.
         'App\Http\Middleware\PreventRequestForgery',
+        // Same for the session middleware, whose saveSession() is the framework's only hook for what a request writes back.
+        'App\Http\Middleware\StartSession',
         'App\View',
         'App\Providers\Filament',
         'App\Scribe',
@@ -198,9 +221,11 @@ arch('avoid inheritance')
         'App\Actions\Passkeys\VerifyPasskey',
         'App\Console\Commands',
         'App\Exceptions',
+        ...$domainExceptionLayers,
         'App\Filament',
         'App\Http\Controllers\Mcp',
         'App\Http\Requests',
+        ...$webRequestLayers,
         'App\Http\Resources',
         'App\Jobs',
         'App\Data',
@@ -236,6 +261,8 @@ arch('avoid inheritance')
         'App\Support\Impersonation\ImpersonationSessionHandler',
         // $addHttpCookie is the framework's only switch for the XSRF-TOKEN cookie.
         'App\Http\Middleware\PreventRequestForgery',
+        // saveSession() is the framework's only hook for what a request writes back to its session.
+        'App\Http\Middleware\StartSession',
     ]);
 
 // Packages are kept final by pint (final_class, repo-wide) and strict-typed by
@@ -432,7 +459,7 @@ foreach ($packageQueryLayers as $packageQueryLayer) {
         ->toUse(["{$transportRoot}\Http", "{$transportRoot}\Livewire", "{$transportRoot}\Filament", "{$transportRoot}\Tools", "{$transportRoot}\Jobs"]);
 }
 
-foreach (['App\Queries', ...$packageQueryLayers] as $queryRoot) {
+foreach (['App\Queries', ...$domainQueryLayers, ...$packageQueryLayers] as $queryRoot) {
     arch("{$queryRoot} takes the acting user and reads no ambient user, request or workspace")
         ->expect($queryRoot)
         ->not
@@ -452,7 +479,7 @@ foreach (['App', ...$packageRoots] as $codeRoot) {
         ->expect($codeRoot)
         ->not
         ->toUse('Spatie\QueryBuilder\QueryBuilder')
-        ->ignoring(['App\Queries', ...$packageQueryLayers]);
+        ->ignoring(['App\Queries', ...$domainQueryLayers, ...$packageQueryLayers]);
 }
 
 arch('CRM API write requests share the custom attribute contract')
@@ -504,14 +531,9 @@ foreach (['App\Filament', 'App\Livewire', 'Relaticle\Chat\Livewire', 'Relaticle\
             // Grandfathered (2026-06-12). Move these writes into actions, then unlist:
             'App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard',
             'App\Filament\Resources\TaskResource\Pages\TasksBoard',
-            'App\Livewire\App\AccessTokens\CreateAccessToken',
-            // Session-table infrastructure (no Eloquent model), a legitimate DB facade use:
-            'App\Livewire\App\Profile\LogoutOtherBrowserSessions',
             // Slipped past while one check spanned all four layers and could not fail
             // (found 2026-10-04). Review each, then unlist:
             'App\Filament\Pages\Workspace\ActivityLog',
-            'App\Livewire\App\AccessTokens\ManageOAuthConnectors',
-            'App\Livewire\App\Profile\ManageMfa',
             'App\Livewire\App\Workspaces\WorkspaceMembers',
             // One recursive CTE walks the link ledger; no Eloquent relation expresses it.
             'Relaticle\Chat\Tools\GetRelatedRecordsTool',

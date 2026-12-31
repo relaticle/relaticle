@@ -21,9 +21,12 @@ final readonly class UpdatePeople
     {
         abort_unless($user->can('update', $people), 403);
 
-        TenantFkValidator::assertOwned($user, $data, [
-            'company_id' => Company::class,
-        ]);
+        // A deleted company stays on the person, so only a new one is checked.
+        if (($data['company_id'] ?? null) !== $people->company_id) {
+            TenantFkValidator::assertOwned($user, $data, [
+                'company_id' => Company::class,
+            ]);
+        }
 
         $attributes = Arr::only($data, ['name', 'company_id', 'custom_attributes']);
 

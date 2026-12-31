@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Domain\Workspaces\Data\RosterEntry;
 use App\Enums\WorkspaceCapability;
+use App\Enums\WorkspaceRole;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Auth\Access\HandlesAuthorization;
@@ -50,6 +52,16 @@ final readonly class WorkspacePolicy
         return $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::MembersManage);
     }
 
+    public function manageAttributes(User $user, Workspace $workspace): bool
+    {
+        return $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::FieldsManage);
+    }
+
+    public function viewActivity(User $user, Workspace $workspace): bool
+    {
+        return $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::ActivityView);
+    }
+
     /**
      * Granting or revoking Admin is the owner's alone, so an Admin cannot
      * escalate a peer or themselves.
@@ -81,6 +93,26 @@ final readonly class WorkspacePolicy
     public function removeWorkspaceMember(User $user, Workspace $workspace): bool
     {
         return $this->manageMembers($user, $workspace);
+    }
+
+    /**
+     * What the roster offers on one row. The actions refuse the same on their own.
+     */
+    public function changeRoleOf(User $user, Workspace $workspace, RosterEntry $entry): bool
+    {
+        return $this->updateWorkspaceMember($user, $workspace) && $this->mayTouch($user, $workspace, $entry);
+    }
+
+    public function removeFromRoster(User $user, Workspace $workspace, RosterEntry $entry): bool
+    {
+        return $this->removeWorkspaceMember($user, $workspace) && $this->mayTouch($user, $workspace, $entry) && ! $user->is($entry->member);
+    }
+
+    private function mayTouch(User $user, Workspace $workspace, RosterEntry $entry): bool
+    {
+        return $entry->member instanceof User
+            && ! $entry->isOwner
+            && (! WorkspaceRole::keyIsAdmin($entry->role) || $this->promoteToAdmin($user, $workspace));
     }
 
     /**

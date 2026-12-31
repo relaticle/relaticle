@@ -308,22 +308,7 @@ final class ConfirmIdentityAction extends Action
             return AuthenticationSession::beginAttempt();
         }
 
-        $user = $this->confirmingUser();
-        $target = $this->resolveTarget();
-        $pending = AuthenticationSession::pendingOperation();
-
-        // A provider-only account proves itself out of band, so a fresh attempt
-        // here would discard the grant the OAuth round trip just proved.
-        if ($pending !== [] && ! $user->hasPassword() && ! $user->hasPasskey()) {
-            try {
-                AuthenticationSession::requireOperation($user, $this->operation, $target);
-
-                return $pending['id'];
-            } catch (ValidationException) {
-            }
-        }
-
-        return AuthenticationSession::startOperation($user, $this->operation, $target);
+        return AuthenticationSession::startOrKeepOperation($this->confirmingUser(), $this->operation, $this->resolveTarget());
     }
 
     private function resolveTarget(): ?string

@@ -16,4 +16,6 @@ return [
     'invalid_date_format' => 'Ungültiges Datumsformat',
     'too_many_values' => '{1} Dieses Attribut nimmt 1 Wert auf.|[2,*] Dieses Attribut nimmt höchstens :max Werte auf.',
     'csv_only' => 'Nur .csv-Dateien werden unterstützt. Exportieren Sie Ihre Tabelle als CSV und laden Sie sie erneut hoch.',
+    'too_large' => 'Diese Datei ist größer als :size. Teilen Sie sie in kleinere Dateien auf und laden Sie diese nacheinander hoch.',
+    'upload_failed' => 'Die Datei ist nicht angekommen. Prüfen Sie Ihre Verbindung und laden Sie sie noch einmal hoch.',
 ];

@@ -9,10 +9,9 @@ use App\ActivityLog\AppEventRenderer;
 use App\Enums\AccentColor;
 use App\Enums\OptionColor;
 use App\Enums\SupportFormType;
-use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
+use App\Features\ReactPages;
 use App\Features\SupportMenu;
-use App\Filament\Clusters\Settings;
 use App\Filament\Pages\AccessTokens;
 use App\Filament\Pages\AllSettings;
 use App\Filament\Pages\Auth\EmailVerificationPrompt;
@@ -21,6 +20,7 @@ use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Pages\CreateWorkspace;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\EditProfile;
 use App\Filament\Pages\EditWorkspace;
 use App\Filament\Pages\Workspace\ActivityLog;
 use App\Filament\Pages\Workspace\CustomAttributes;
@@ -45,12 +45,12 @@ use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SuperviseImpersonation;
 use App\Livewire\App\AppDatabaseNotifications;
 use App\Livewire\App\AppSidebar;
-use App\Livewire\App\Profile\ScheduledDeletionInterstitial;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\BrandColors;
 use App\Support\Impersonation\Impersonator;
 use App\Support\SupportForms;
+use App\Web\Frame\Support\ReactAddresses;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\Contracts\HasActions;
@@ -113,6 +113,8 @@ use Throwable;
 final class AppPanelProvider extends PanelProvider
 {
     public const string SIDEBAR_FOOTER_ACTIONS = 'app::sidebar.footer.actions';
+
+    public const string SIGN_IN_DOCUMENT = 'app::sign-in.document';
 
     private const int DEFAULT_PAGINATION_PAGE_OPTION = 25;
 
@@ -301,8 +303,7 @@ final class AppPanelProvider extends PanelProvider
             ->authorize(function (): bool {
                 $user = auth()->user();
 
-                return $user instanceof User
-                    && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
+                return $user instanceof User && Filament::getTenant() instanceof Workspace && $user->can('manageAttributes', Filament::getTenant());
             })
             ->managementPage(CustomAttributes::class)
             ->optionColors(OptionColor::options(...));
@@ -395,6 +396,16 @@ final class AppPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): View|Factory => view('filament.app.web-app-meta')
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                static function (): View|Factory|string {
+                    $workspace = Filament::getTenant();
+
+                    return $workspace instanceof Workspace && Feature::for($workspace)->active(ReactPages::class)
+                        ? view('filament.app.react-pages', ['pages' => resolve(ReactAddresses::class)->of($workspace)])
+                        : '';
+                },
             )
             // Filament loads the reveal script on demand, and the password field binds only then,
             // overwriting anything typed or autofilled before it arrived.
@@ -620,9 +631,7 @@ final class AppPanelProvider extends PanelProvider
             ->routes(function () use ($panel): void {
                 Route::get('/register', fn (): RedirectResponse => redirect()->to(Filament::getLoginUrl()))
                     ->name('auth.register');
-                Route::get('/scheduled-deletion', ScheduledDeletionInterstitial::class)
-                    ->middleware($panel->getAuthMiddleware())
-                    ->name('scheduled-deletion');
+                require base_path('routes/standalone.php');
                 Route::post('/timezone', SyncUserTimezoneController::class)
                     ->middleware($panel->getAuthMiddleware())
                     ->name('timezone.sync');
@@ -784,6 +793,10 @@ final class AppPanelProvider extends PanelProvider
     {
         $panel
             ->tenant(Workspace::class, slugAttribute: 'slug', ownershipRelationship: 'workspace')
+            ->authenticatedTenantRoutes(function (Panel $panel): void {
+                require base_path('routes/frame.php');
+                require base_path('routes/records.php');
+            })
             ->tenantRegistration(CreateWorkspace::class)
             ->tenantProfile(EditWorkspace::class)
             // A negative sort is what puts an item in the group above the
@@ -813,7 +826,7 @@ final class AppPanelProvider extends PanelProvider
                 ->icon('lucide-settings')
                 ->extraAttributes(['class' => 'max-sm:hidden!'])
                 ->visible(fn (): bool => $this->shouldRegisterMenuItem())
-                ->url(fn (): string => url(Settings::getUrl())),
+                ->url(fn (): string => EditProfile::getUrl()),
             Action::make('phone_settings')
                 ->label(fn (): string => __('filament/panel.user_menu.settings'))
                 ->icon('lucide-settings')

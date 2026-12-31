@@ -87,7 +87,18 @@ final readonly class LongTextForModel
             return $value;
         }
 
-        return self::markdownHoldsAllOf($value) ? self::markdown($value) : $value;
+        if (! self::markdownHoldsAllOf($value)) {
+            return $value;
+        }
+
+        $converted = self::convert($value);
+        $markdown = trim(resolve(DecodeHtmlEntitiesPostprocessor::class)($converted));
+
+        // Where Markdown could be misread, the converter writes a tag or a numeric entity.
+        // An edit would save the tag as text, and decoding the entity breaks a link.
+        $isLossy = preg_match('/&#\d+;/', $converted) === 1 || preg_match('/<(?:br|code|pre)\b/', $markdown) === 1;
+
+        return $isLossy ? $value : $markdown;
     }
 
     // A tag or attribute missing here comes back as stored HTML, so an edit through
@@ -115,13 +126,13 @@ final readonly class LongTextForModel
         return true;
     }
 
-    private static function markdown(string $html): string
+    private static function convert(string $html): string
     {
         $converter = new HtmlConverter(['strip_tags' => true, 'hard_break' => false, 'header_style' => 'atx']);
         $converter->getEnvironment()->addConverter(new TableConverter);
         $converter->getEnvironment()->addConverter(new TaskListConverter);
 
-        return trim(resolve(DecodeHtmlEntitiesPostprocessor::class)($converter->convert($html)));
+        return $converter->convert($html);
     }
 
     /** @return array<string, CustomAttributeType> */

@@ -10,6 +10,7 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use App\Providers\Filament\AppPanelProvider;
 use Closure;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
@@ -24,11 +25,11 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Js;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Events\AgentFailed;
 use Laravel\Ai\Events\InvokingTool;
+use Laravel\Ai\Events\ProviderFailedOver;
 use Laravel\Ai\Events\StepFailed;
 use Laravel\Ai\Events\ToolFailed;
 use Livewire\Livewire;
@@ -50,8 +51,7 @@ use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Settings\ChatSettings;
 use Relaticle\Chat\Storage\SupersededAwareConversationStore;
 use Relaticle\Chat\Support\AgentRunTelemetry;
-use Relaticle\Chat\Support\AttributeIcon;
-use Relaticle\Chat\Support\RecordChipRenderer;
+use Relaticle\Chat\Support\ChatTelemetry;
 
 final class ChatServiceProvider extends ServiceProvider
 {
@@ -115,6 +115,9 @@ final class ChatServiceProvider extends ServiceProvider
             AgentRunTelemetry::class,
         );
         Event::listen(InvokingTool::class, EnsureMemberOnToolCallListener::class);
+        Event::listen(static function (ProviderFailedOver $event): void {
+            ChatTelemetry::providerFailed($event->exception, $event->model);
+        });
     }
 
     private function registerCommands(): void
@@ -201,27 +204,11 @@ final class ChatServiceProvider extends ServiceProvider
         }
     }
 
-    /**
-     * Hands the client half of the chip renderer the same icon set the server
-     * half uses. Without this the path data would live twice, once in PHP and
-     * once in chat.js, and a new record type could chip on reload while a
-     * streamed reply showed a plain link.
-     */
-    private function recordChipIconScript(): string
-    {
-        return sprintf(
-            '<script>window.RECORD_CHIP_ICONS = %s; window.PROPOSAL_ICONS = %s; window.ATTRIBUTE_ICONS = %s;</script>',
-            Js::from(RecordChipRenderer::chipIcons())->toHtml(),
-            Js::from(RecordChipRenderer::icons())->toHtml(),
-            Js::from(AttributeIcon::paths())->toHtml(),
-        );
-    }
-
     private function registerRenderHooks(): void
     {
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,
-            $this->inAppPanel(fn (): string => $this->recordChipIconScript()
+            $this->inAppPanel(fn (): string => view('chat::filament.app.record-chip-icons')->render()
                 .Blade::render("@vite(['packages/Chat/resources/js/chat.js'])")),
         );
 
@@ -230,9 +217,9 @@ final class ChatServiceProvider extends ServiceProvider
             Cookie::queue(self::CLEAR_DRAFTS_COOKIE, '1', self::CLEAR_DRAFTS_COOKIE_MINUTES);
         });
 
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-            $this->inAppPanel(function (): View|Factory|string {
+        // The sign-in page of the old panel, and the document of the React one.
+        foreach ([PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, AppPanelProvider::SIGN_IN_DOCUMENT] as $signIn) {
+            FilamentView::registerRenderHook($signIn, $this->inAppPanel(function (): View|Factory|string {
                 if (request()->cookie(self::CLEAR_DRAFTS_COOKIE) === null) {
                     return '';
                 }
@@ -240,8 +227,8 @@ final class ChatServiceProvider extends ServiceProvider
                 Cookie::queue(Cookie::forget(self::CLEAR_DRAFTS_COOKIE));
 
                 return view('chat::filament.app.clear-drafts-hook');
-            }),
-        );
+            }));
+        }
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::SIDEBAR_NAV_END,

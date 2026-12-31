@@ -6,6 +6,8 @@
 // It only ever puts text in the editor. Nothing here sends a message: the user
 // reviews what came back and presses send like any other message.
 
+import { pageRequest } from '@/lib/page-request';
+
 // Ordered by preference. Chrome/Edge/Firefox take the first, Safari the last.
 // Every entry must be covered by the server's mimetypes allowlist. A type the
 // browser can record but the endpoint rejects would be a silent 422, so a
@@ -26,7 +28,7 @@ const MIN_RECORDING_MS = 500;
 // against. See the cap comment in TranscribeController.
 const AUDIO_BITS_PER_SECOND = 32_000;
 
-export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, failedText, silentText }) {
+export function voiceRecorder({ findEditor = null, transcribeUrl, unsupportedText, deniedText, failedText, silentText }) {
     return {
         recording: false,
         transcribing: false,
@@ -52,7 +54,7 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
         init() {
             this._root = this.$el;
 
-            this.$watch('recording || transcribing', (busy) => {
+            this.$watch(() => this.recording || this.transcribing, (busy) => {
                 const editor = this.editorScope();
                 if (editor) editor.dictating = busy;
             });
@@ -78,6 +80,7 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
         // wrapper chatInterface.localEditor() and the dashboard's own helper
         // resolve, scoped to this instance by DOM ancestry instead of a selector.
         editorScope() {
+            if (findEditor) return findEditor();
             const wrapper = this._root?.closest('[x-data*="chatEditor"]');
             return wrapper && window.Alpine ? window.Alpine.$data(wrapper) : null;
         },
@@ -106,6 +109,12 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
                 stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             } catch {
                 this.voiceError = deniedText;
+                return;
+            }
+
+            // The page was left while the browser asked for the microphone.
+            if (this._destroyed) {
+                stream.getTracks().forEach((track) => track.stop());
                 return;
             }
 
@@ -181,14 +190,7 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
             body.append('audio', blob, 'recording');
 
             try {
-                const response = await fetch(transcribeUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': window.document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                    },
-                    body,
-                });
+                const response = await pageRequest(transcribeUrl, { method: 'POST', body });
 
                 if (! response.ok) {
                     const serverMessage = [422, 503].includes(response.status)

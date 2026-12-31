@@ -26,6 +26,8 @@ use App\Models\Notification;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Http\JsonErrors;
 use App\Support\Locales;
+use App\Web\Frame\Middleware\ServeReactPages;
+use App\Web\Frame\Support\ErrorPages;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\SetUpPanel;
 use Filament\Notifications\Notification as FilamentNotification;
@@ -42,6 +44,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -52,9 +55,11 @@ use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Exceptions\PayloadTooLargeException;
 use Livewire\Exceptions\PublicPropertyNotFoundException;
 use Livewire\Features\SupportComputed\CannotCallComputedDirectlyException;
+use Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException;
 use Livewire\Features\SupportLifecycleHooks\DirectlyCallingLifecycleHooksNotAllowedException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
+use Relaticle\Chat\Http\Middleware\OpenWorkspaceOfPage;
 use Relaticle\Documentation\Support\ClosestPages;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\SystemAdmin\Http\Middleware\EnsureAuthenticationContext;
@@ -66,6 +71,7 @@ use Spatie\Health\Commands\ScheduleCheckHeartbeatCommand;
 use Spatie\MarkdownResponse\Actions\DetectsMarkdownRequest;
 use Spatie\MarkdownResponse\Enums\DetectionMethod;
 use Spatie\MarkdownResponse\Support\Config;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -87,7 +93,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $routes->group(base_path('routes/api.php'));
         },
     )
-    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web']])
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trimStrings(except: [
             'document.*',
@@ -165,11 +171,10 @@ return Application::configure(basePath: dirname(__DIR__))
             return laravel_cloud() ? [...$patterns, '^\[[0-9a-f:]+\]$'] : $patterns;
         }, subdomains: false);
 
-        // The API and MCP limiters read the plan from the token's workspace, so it must be bound first.
-        $middleware->prependToPriorityList(
-            before: ThrottleRequests::class,
-            prepend: SetApiWorkspaceContext::class,
-        );
+        // The API, MCP and chat limiters read the plan from the workspace of the request, so it must be bound first.
+        foreach ([SetApiWorkspaceContext::class, OpenWorkspaceOfPage::class] as $bindsWorkspace) {
+            $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: $bindsWorkspace);
+        }
 
         // Textual order in a route's middleware array does not decide execution
         // order: SortedMiddleware resorts by this priority list. Critically,
@@ -216,6 +221,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // routes with the same scoped confirmation policy as the UI.
             'password.confirm' => RequireIdentityConfirmation::class,
             'require-operation' => RequireOperationGrant::class,
+            'react.pages' => ServeReactPages::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [
@@ -293,6 +299,24 @@ return Application::configure(basePath: dirname(__DIR__))
             return to_route('filament.app.auth.email-verification.prompt');
         });
 
+        // The React app takes the new token and sends the request once more. No other site can read this answer.
+        $exceptions->render(fn (HttpException $e, Request $request): ?JsonResponse => $e->getPrevious() instanceof TokenMismatchException && ($request->expectsJson() || $request->inertia()) && $request->routeIs('filament.app.*', 'chat.*')
+            ? response()->json(['message' => $e->getMessage(), 'token' => csrf_token()], $e->getStatusCode())
+            : null);
+
+        // The React app shows the wait as a message, beside the values the member typed.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($rendersJson): JsonResponse|RedirectResponse|null {
+            if (! $request->routeIs('filament.app.frame.*', 'filament.app.records.*')) {
+                return null;
+            }
+
+            $wait = __('notifications.throttled.body', ['seconds' => $e->getHeaders()['Retry-After'] ?? 60]);
+
+            return $rendersJson($request)
+                ? response()->json(['message' => $wait, 'errors' => ['throttled' => [$wait]]], 429, $e->getHeaders())
+                : back(303)->withErrors(['throttled' => $wait]);
+        });
+
         // Sign-in and provider steps are retried, so a throttled one goes back with the wait instead of a bare 429 page.
         $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($rendersJson): ?RedirectResponse {
             if ($rendersJson($request)) {
@@ -313,13 +337,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 return redirect()->intended(Fortify::redirects('password-confirmation'));
             }
 
-            $form = match (true) {
-                $request->routeIs('two-factor.login.store') => route('two-factor.login'),
-                $request->routeIs('identity.confirm.mfa.store') => route('identity.confirm.mfa'),
-                default => null,
+            [$form, $field] = match (true) {
+                $request->routeIs('two-factor.login.store') => ['two-factor.login', 'code'],
+                $request->routeIs('identity.confirm.mfa.store') => ['identity.confirm.mfa', 'code'],
+                $request->routeIs('password.confirm.store') => ['password.confirm', 'password'],
+                default => [null, null],
             };
 
-            return $form === null ? null : redirect()->to($form)->withErrors(['code' => $wait]);
+            return $form === null ? null : to_route($form)->withErrors([$field => $wait]);
         });
 
         // Stale tabs and deploy boundaries produce checksum failures that
@@ -336,6 +361,7 @@ return Application::configure(basePath: dirname(__DIR__))
             DirectlyCallingLifecycleHooksNotAllowedException::class,
             MethodNotFoundException::class,
             CannotCallComputedDirectlyException::class,
+            MissingFileUploadsTraitException::class,
         ];
         $isLivewireTamper = fn (Throwable $e): bool => Arr::first(
             $livewireTamperExceptions,
@@ -386,6 +412,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return response()->json(['message' => __('filament/panel.payload_too_large')], 413);
         });
+
+        // Not `Inertia::handleExceptionsUsing`: it builds the handler while the app boots, and what a provider adds later is lost.
+        $exceptions->respond(fn (SymfonyResponse $response, Throwable $e, Request $request): SymfonyResponse => resolve(ErrorPages::class)($request, $response));
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('import:cleanup')->hourly()->onOneServer();

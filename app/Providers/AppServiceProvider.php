@@ -9,6 +9,8 @@ use App\Console\Commands\MakeFilamentUserCommand;
 use App\Contracts\AiCredits;
 use App\Contracts\Billing;
 use App\Contracts\Entitlements;
+use App\Domain\Auth\Data\ConnectorConsent;
+use App\Domain\Auth\Queries\ConnectorConsentQuery;
 use App\Enums\CrmEntity;
 use App\Enums\EmailGrant;
 use App\Enums\Plan;
@@ -17,13 +19,13 @@ use App\Filament\CustomAttributes\DateFieldType;
 use App\Filament\CustomAttributes\DateTimeFieldType;
 use App\Filament\CustomAttributes\DomainFieldType;
 use App\Filament\CustomAttributes\RichEditorFieldType;
-use App\Filament\Tables\ResizableColumns;
 use App\Http\Controllers\Mcp\OAuthRegisterController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\ReadAcrossWorkspaces;
 use App\Http\Middleware\ResumeConnectorAuthorization;
 use App\Http\Middleware\SetUserLocale;
+use App\Http\Middleware\StartSession;
 use App\Http\Responses\LoginResponse;
 use App\Jobs\CompleteExport;
 use App\Livewire\FilamentNotifications;
@@ -52,6 +54,7 @@ use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\ActivityLog\RequestActivityBatch;
 use App\Support\ActivityLog\StampsActivity;
 use App\Support\BrandColors;
+use App\Support\ColumnWidth;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\CustomAttributeInput;
 use App\Support\CustomAttributes\CustomAttributeSchemaCache;
@@ -69,6 +72,8 @@ use App\Support\PanelIcons;
 use App\Support\Passport\ClientRepository;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
 use App\Support\Redis\RetryingPhpRedisConnector;
+use App\Web\Auth\Controllers\ConnectorConsentController;
+use App\Web\Frame\Middleware\ServeReactPages;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterval;
 use Filament\Actions\Action;
@@ -92,6 +97,7 @@ use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Cache\RateLimiting\Unlimited;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -103,6 +109,8 @@ use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Redis\RedisManager;
+use Illuminate\Session\Middleware\StartSession as BaseStartSession;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades;
 use Illuminate\Support\Facades\Config;
@@ -129,7 +137,6 @@ use Relaticle\Chat\Support\ChatTelemetry;
 use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
-use Relaticle\ImportWizard\Livewire\ImportWizard;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\Ink\Filament\Resources\PostResource;
 use Relaticle\Ink\Ink;
@@ -143,6 +150,7 @@ use Spatie\LaravelMarkdown\MarkdownRenderer;
 use Spatie\MailcoachMailer\Exceptions\InvalidMailerConfig;
 use Spatie\MailcoachMailer\MailcoachTransportFactory;
 use Spatie\Onboard\OnboardingSteps;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Transport\Dsn;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 
@@ -212,6 +220,10 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, LoginResponse::class);
         $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
         $this->app->bind(BasePreventRequestForgery::class, PreventRequestForgery::class);
+        $this->app->singleton(BaseStartSession::class, fn (Application $app): StartSession => new StartSession(
+            $app->make(SessionManager::class),
+            fn (): CacheFactory => $app->make(CacheFactory::class),
+        ));
         $this->app->bind(BaseOAuthRegisterController::class, OAuthRegisterController::class);
         $this->app->bind(FieldWriter::class, ActionsFieldWriter::class);
         $this->callAfterResolving('redis', function (RedisManager $redis): void {
@@ -317,51 +329,24 @@ final class AppServiceProvider extends ServiceProvider
 
     private function configureConsentScreen(): void
     {
-        Passport::authorizationView(function (array $parameters) {
-            $user = $parameters['user'] ?? null;
+        Passport::authorizationView(function (array $parameters): Response {
+            $consent = resolve(ConnectorConsentQuery::class)->for($parameters['user'], array_column($parameters['scopes'], 'id'));
 
-            $workspaces = $user instanceof User ? $user->allWorkspaces() : collect();
-
-            if ($workspaces->isEmpty()) {
+            if (! $consent instanceof ConnectorConsent) {
                 session()->put(ResumeConnectorAuthorization::SESSION_KEY, request()->fullUrl());
 
                 return redirect()->to(url()->getAppUrl());
             }
 
-            $access = resolve(Entitlements::class);
+            $redirectHost = $this->consentRedirectHost($parameters);
 
-            // Re-read the workspaces with their subscriptions eager-loaded: allowsAccess() reaches
-            // for $workspace->subscription(), and allWorkspaces() hydrates more than one row, which
-            // is exactly when strict lazy loading throws.
-            /** @var list<string> $pausedWorkspaceIds */
-            $pausedWorkspaceIds = Workspace::query()
-                ->whereKey($workspaces->pluck('id')->all())
-                ->with('subscriptions')
-                ->get()
-                ->reject(fn (Workspace $workspace): bool => $access->allowsAccess($workspace))
-                ->map(fn (Workspace $workspace): string => (string) $workspace->getKey())
-                ->values()
-                ->all();
-
-            $parameters['workspaces'] = $workspaces;
-            $parameters['pausedWorkspaceIds'] = $pausedWorkspaceIds;
-            $parameters['redirectHost'] = $this->consentRedirectHost($parameters);
-
-            // Never preselect a workspace the connector could not use. The user would
-            // approve a token that answers 402 on every call.
-            $currentWorkspaceId = $user?->currentWorkspace?->getKey();
-
-            $parameters['selectedWorkspaceId'] = is_string($currentWorkspaceId) && ! in_array($currentWorkspaceId, $pausedWorkspaceIds, true)
-                ? $currentWorkspaceId
-                : $workspaces->first(fn (Workspace $workspace): bool => ! in_array((string) $workspace->getKey(), $pausedWorkspaceIds, true))?->getKey();
-
-            $parameters['abilitiesByWorkspace'] = $user instanceof User
-                ? $workspaces->mapWithKeys(fn (Workspace $workspace): array => [
-                    (string) $workspace->getKey() => $user->grantableTokenPermissions((string) $workspace->getKey()),
-                ])->all()
-                : [];
-
-            return response()->view('mcp.authorize', $parameters);
+            return resolve(ServeReactPages::class)->handle(
+                request(),
+                static fn (): Response => response()->view('mcp.authorize', [...$parameters, ...get_object_vars($consent), 'redirectHost' => $redirectHost]),
+                ConnectorConsentController::class,
+                'show',
+                given: ['consent' => $consent, 'client' => $parameters['client'], 'authToken' => $parameters['authToken'], 'redirectHost' => $redirectHost],
+            );
         });
     }
 
@@ -538,7 +523,7 @@ final class AppServiceProvider extends ServiceProvider
         // Livewire matches persistent middleware by class, so the panel's alias alone skips update requests.
         Livewire::addPersistentMiddleware([ReadAcrossWorkspaces::class, EnforceAbsoluteSessionLifetime::class, SetUserLocale::class]);
 
-        ImportWizard::continueUrlUsing((new ContinueWithSetupChat)(...));
+        Import::continueUrlUsing((new ContinueWithSetupChat)(...));
     }
 
     private function rateLimitTokenId(?object $token): ?string
@@ -867,6 +852,7 @@ final class AppServiceProvider extends ServiceProvider
         FilamentAsset::register([
             Js::make('rich-editor-slash-menu', resource_path('js/filament/rich-content-plugins/slash-menu.js'))
                 ->loadedOnRequest(),
+            Js::make('phone-screen', resource_path('js/filament/phone-screen.js')),
             Js::make('payload-guard', resource_path('js/filament/payload-guard.js')),
             Js::make('linked-records-picker', resource_path('js/filament/linked-records-picker.js')),
             Js::make('resizable-columns', resource_path('js/filament/resizable-columns.js')),
@@ -874,6 +860,7 @@ final class AppServiceProvider extends ServiceProvider
             Js::make('board-confetti', resource_path('js/filament/board-confetti.js')),
             Js::make('filter-bar', resource_path('js/filament/filter-bar.js')),
             Js::make('sheet-backdrop', resource_path('js/filament/sheet-backdrop.js')),
+            Js::make('sheet-drag', resource_path('js/filament/sheet-drag.js')),
             Js::make('phone-typing', resource_path('js/filament/phone-typing.js')),
             Js::make('phone-dates', resource_path('js/filament/phone-dates.js')),
             Js::make('phone-lists', resource_path('js/filament/phone-lists.js')),
@@ -894,7 +881,7 @@ final class AppServiceProvider extends ServiceProvider
             'boardStageOrderFailed' => __('filament/pages/boards.stage_order_failed'),
             'resizeColumnLabel' => __('filament/panel.tables.resize_column'),
             'resizeColumnHint' => __('filament/panel.tables.resize_column_hint'),
-            'defaultColumnWidth' => ResizableColumns::DEFAULT_COLUMN_WIDTH,
+            'defaultColumnWidth' => ColumnWidth::DEFAULT,
             'checklistItemLabel' => __('filament/rich-editor.checklist.item'),
             'checklistEmptyItemLabel' => __('filament/rich-editor.checklist.empty_item'),
         ]);

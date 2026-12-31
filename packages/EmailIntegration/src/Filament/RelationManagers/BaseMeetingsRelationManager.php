@@ -21,13 +21,12 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use Relaticle\EmailIntegration\Actions\LinkMeetingToRecordAction;
 use Relaticle\EmailIntegration\Actions\UnlinkMeetingFromRecordAction;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
 use Relaticle\EmailIntegration\Filament\Infolists\MeetingDetailInfolist;
 use Relaticle\EmailIntegration\Models\Meeting;
-use Relaticle\EmailIntegration\Models\Scopes\VisibleMeetingScope;
+use Relaticle\EmailIntegration\Queries\RecordMeetingsQuery;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 use Relaticle\EmailIntegration\Services\MeetingRespondentResolver;
 
@@ -57,27 +56,10 @@ abstract class BaseMeetingsRelationManager extends RelationManager
         return $table
             // `workspace` is read per row by MeetingPolicy; eager-load it to avoid a lazy load.
             ->modifyQueryUsing(function (Builder $query): Builder {
-                $user = auth()->user();
+                $record = $this->getOwnerRecord();
 
-                if ($user instanceof User) {
-                    $query->withGlobalScope('visible', new VisibleMeetingScope($user));
-
-                    // Choose from this record's visible copies before pagination. Missing UIDs remain separate.
-                    $identity = "COALESCE('uid:' || NULLIF(meetings.ical_uid, ''), 'id:' || meetings.id)";
-                    $copies = (clone $query)
-                        ->select('meetings.id')
-                        ->distinct([DB::raw($identity), 'meetings.starts_at'])
-                        ->reorder()
-                        ->orderByRaw($identity)
-                        ->oldest('meetings.starts_at')
-                        ->orderByRaw('CASE WHEN meetings.connected_account_id IN (SELECT id FROM connected_accounts WHERE user_id = ?) THEN 0 ELSE 1 END', [$user->getKey()])
-                        ->orderBy('meetings.id');
-
-                    $query->whereIn('meetings.id', $copies);
-                }
-
-                if ($this->hidesOwnerMailbox()) {
-                    $query->whereRaw('0 = 1');
+                if ($record instanceof Company || $record instanceof Opportunity || $record instanceof People) {
+                    $query->whereIn('meetings.id', resolve(RecordMeetingsQuery::class)->for($this->authUser(), $record)->select('meetings.id'));
                 }
 
                 return $query->with(['workspace', 'attendees.contact', 'connectedAccount.user']);
@@ -91,8 +73,10 @@ abstract class BaseMeetingsRelationManager extends RelationManager
             ->emptyStateDescription(fn (): ?string => $this->recordMailboxHiddenCopy()['description'] ?? null)
             ->filters([
                 Filter::make('upcoming')
+                    ->label(__('filament/relation-managers/meetings.filters.upcoming.label'))
                     ->query(fn (Builder $query): Builder => $query->where('starts_at', '>=', now())),
                 Filter::make('past')
+                    ->label(__('filament/relation-managers/meetings.filters.past.label'))
                     ->query(fn (Builder $query): Builder => $query->where('starts_at', '<', now())),
             ])
             ->recordActions([

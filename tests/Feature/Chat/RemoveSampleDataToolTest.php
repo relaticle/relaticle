@@ -57,6 +57,7 @@ function remainingSampleRecords(Workspace $workspace): int
             ->count());
 }
 
+/** @return array<string, mixed> */
 function proposeSampleRemoval(): array
 {
     return json_decode(resolve(RemoveSampleDataTool::class)->handle(new Request([])), true);

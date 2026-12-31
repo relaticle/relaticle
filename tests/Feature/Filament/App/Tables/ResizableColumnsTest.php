@@ -12,6 +12,7 @@ use App\Filament\Tables\Concerns\HasResizableColumns;
 use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\User;
+use App\Support\ColumnWidth;
 use Filament\Facades\Filament;
 use Filament\Tables\Columns\Column;
 use Livewire\Features\SupportTesting\Testable;
@@ -89,8 +90,8 @@ it('clamps a width to the allowed range', function (string $sent, int $stored): 
     expect(livewire(ListCompanies::class)->instance()->tableColumnWidths)
         ->toBe(['created_at' => $stored]);
 })->with([
-    'below the minimum' => ['5', ResizableColumns::MIN_WIDTH],
-    'above the maximum' => ['99999', ResizableColumns::MAX_WIDTH],
+    'below the minimum' => ['5', ColumnWidth::MIN],
+    'above the maximum' => ['99999', ColumnWidth::MAX],
 ]);
 
 it('ignores a width that is not a positive number', function (string $sent): void {

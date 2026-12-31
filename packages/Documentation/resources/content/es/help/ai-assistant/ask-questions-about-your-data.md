@@ -4,19 +4,21 @@ description: Pregunte a Rela con sus propias palabras sobre empresas, personas, 
 order: 1
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: f6e58a8a59a7
+source: 55d70edaf943
 ---
 
 Rela, el asistente de IA integrado, responde preguntas en lenguaje sencillo sobre sus empresas, personas, oportunidades, tareas y notas, y enlaza cada registro que nombra. Escriba en **Pregunte lo que quiera...** en la página de inicio o haga clic en **Preguntar a Rela** en la barra superior, con hasta 5.000 caracteres y un archivo de hasta {{ fact:chat.max_attachment_size }} por mensaje.
 
 ::::steps
 1. Abra **Inicio** y escriba en **Pregunte lo que quiera...**, o haga clic en **Preguntar a Rela** en la barra superior para abrir el chat sobre la página en la que está.
-2. Escriba **@** para mencionar un registro. Las empresas, personas, oportunidades, tareas y notas aparecen mientras escribe, y Rela lee el que usted elija.
+2. Haga su pregunta con palabras sencillas, por ejemplo qué oportunidades cierran este mes.
 3. Para compartir un archivo, haga clic en **Adjunte un archivo CSV, TXT o MD**.
 4. Envíe el mensaje. Rela responde en el chat y enlaza cada registro que menciona.
 ::::
 
 ![El cuadro de mensaje en Inicio con una pregunta sobre las oportunidades que cierran este mes, lista para enviar, sobre el botón de adjuntar, el selector de modelo en Auto y el botón de enviar](/help-assets/ai-assistant/ask-questions-about-your-data-1.png)
+
+Escriba **@** para mencionar un registro. Las empresas, personas, oportunidades, tareas y notas aparecen mientras escribe, y Rela lee el que usted elija.
 
 ## Lo que Rela puede responder
 

@@ -409,3 +409,14 @@ it('does not shift a date-only custom attribute into the user timezone', functio
         ->assertSee('Aug 19, 2026')
         ->assertDontSee('Aug 18, 2026');
 });
+
+it('keeps the attribute columns in their order after one was switched off and on again', function (): void {
+    $amount = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::AMOUNT->value)->firstOrFail();
+    $amount->update(['active' => false]);
+    $amount->update(['active' => true]);
+
+    $columns = array_keys(livewire(ListOpportunities::class)->loadTable()->instance()->getTable()->getColumns());
+
+    expect(array_values(array_filter($columns, fn (string $name): bool => str_starts_with($name, 'custom_attributes.'))))
+        ->toBe(['custom_attributes.amount', 'custom_attributes.close_date', 'custom_attributes.stage']);
+});

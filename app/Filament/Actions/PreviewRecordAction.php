@@ -13,11 +13,9 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Js;
 use Livewire\Component;
 
@@ -44,7 +42,7 @@ final class PreviewRecordAction extends ViewAction
     {
         $name = Js::from(self::getDefaultName());
 
-        return "\$wire[\$wire.mountedActions.at(-1)?.name === {$name} ? 'replaceMountedAction' : 'mountAction']({$name}, ".Js::from($arguments).', '.Js::from((object) $context).')';
+        return "replaceMountedAction({$name}, ".Js::from($arguments).', '.Js::from((object) $context).')';
     }
 
     /**
@@ -126,9 +124,8 @@ final class PreviewRecordAction extends ViewAction
             return $unplaced;
         }
 
-        $window = is_numeric($position) ? $this->windowAround($query, $record, (int) $position) : null;
-        $pagePosition = $window === null ? $this->positionOnCurrentPage($record, $livewire) : null;
-        $window ??= $pagePosition === null ? null : $this->windowAround($query, $record, $pagePosition);
+        $window = is_numeric($position) ? $this->windowWithin($query, $record, (int) $position, 1) : null;
+        $window ??= $this->windowOnCurrentPage($query, $record, $livewire);
 
         if ($window === null) {
             return $unplaced;
@@ -141,18 +138,36 @@ final class PreviewRecordAction extends ViewAction
      * @param  Builder<Model>  $query
      * @return array{position: int, previousKey: ?string, nextKey: ?string}|null
      */
-    private function windowAround(Builder $query, Model $record, int $position): ?array
+    private function windowOnCurrentPage(Builder $query, Model $record, ListRecords $livewire): ?array
     {
-        $start = max($position - 1, 0);
+        $perPage = (int) $livewire->getTableRecordsPerPage();
+
+        return $this->windowWithin($query, $record, ((int) $livewire->getTablePage() - 1) * $perPage, $perPage);
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @return array{position: int, previousKey: ?string, nextKey: ?string}|null
+     */
+    private function windowWithin(Builder $query, Model $record, int $offset, int $length): ?array
+    {
+        // One key past each end, so the first and last records of the range have neighbours too.
+        $start = max($offset - 1, 0);
         $keys = (clone $query)->toBase()
             ->offset($start)
-            ->limit(3)
+            ->limit($offset - $start + $length + 1)
             ->pluck($record->getQualifiedKeyName())
             ->map(fn (mixed $key): string => (string) $key)
             ->all();
-        $index = $position - $start;
+        $index = array_search((string) $record->getKey(), $keys, strict: true);
 
-        if (($keys[$index] ?? null) !== (string) $record->getKey()) {
+        if (! is_int($index)) {
+            return null;
+        }
+
+        $position = $start + $index;
+
+        if ($position < $offset || $position >= $offset + $length) {
             return null;
         }
 
@@ -161,22 +176,5 @@ final class PreviewRecordAction extends ViewAction
             'previousKey' => $keys[$index - 1] ?? null,
             'nextKey' => $keys[$index + 1] ?? null,
         ];
-    }
-
-    private function positionOnCurrentPage(Model $record, ListRecords $livewire): ?int
-    {
-        $records = $livewire->getTableRecords();
-        $rows = array_values($records instanceof Collection ? $records->all() : $records->items());
-        $offset = $records instanceof LengthAwarePaginator
-            ? ($records->currentPage() - 1) * $records->perPage()
-            : 0;
-
-        foreach ($rows as $index => $row) {
-            if ($row instanceof Model && $row->is($record)) {
-                return $offset + $index;
-            }
-        }
-
-        return null;
     }
 }

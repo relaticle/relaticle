@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Models;
 
 use App\Models\Concerns\HasWorkspace;
 use App\Models\User;
+use App\Models\Workspace;
 use Database\Factories\EmailSignatureFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -42,6 +43,16 @@ final class EmailSignature extends Model
     protected function defaultFor(Builder $query, string $accountId): Builder
     {
         return $query->where('connected_account_id', $accountId)->where('is_default', true);
+    }
+
+    /**
+     * @param  Builder<EmailSignature>  $query
+     * @return Builder<EmailSignature>
+     */
+    #[Scope]
+    protected function ownedBy(Builder $query, User $user, Workspace $workspace): Builder
+    {
+        return $query->where('workspace_id', $workspace->getKey())->where('user_id', $user->getKey());
     }
 
     /**

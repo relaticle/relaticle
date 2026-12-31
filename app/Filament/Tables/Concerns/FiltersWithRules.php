@@ -8,13 +8,12 @@ use App\Enums\CrmEntity;
 use App\Enums\FilterCondition;
 use App\Enums\FilterFieldKind;
 use App\Enums\PeriodUnit;
-use App\Filament\Tables\FilterBar\ConditionsFilter;
-use App\Filament\Tables\FilterBar\FilterField;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
-use App\Filament\Tables\FilterBar\FilterRuleDisplay;
-use App\Filament\Tables\FilterBar\FilterRules;
 use App\Models\User;
 use App\Queries\Filters\StaleDaysFilter;
+use App\Services\FilterBar\FilterField;
+use App\Services\FilterBar\FilterFieldCatalog;
+use App\Services\FilterBar\FilterRuleDisplay;
+use App\Services\FilterBar\FilterRules;
 use App\Support\IconPath;
 use Filament\Facades\Filament;
 use Filament\Support\Components\Attributes\Unexposed;
@@ -172,7 +171,7 @@ trait FiltersWithRules
 
         $this->tableFilters = [
             ...$this->canonicalTableFilters($this->tableFilters),
-            ConditionsFilter::NAME => ['match' => 'all', 'rules' => array_values($rules)],
+            FilterRules::CONDITIONS => ['match' => 'all', 'rules' => array_values($rules)],
         ];
 
         $this->updatedTableFilters();
@@ -216,7 +215,7 @@ trait FiltersWithRules
     {
         $legacy = FilterRules::fromLegacy(is_array($filters) ? $filters : [], $this->filterFieldCatalog());
 
-        $state = [...$legacy, ConditionsFilter::NAME => $this->healedFilterRules($legacy['conditions'])];
+        $state = [...$legacy, FilterRules::CONDITIONS => $this->healedFilterRules($legacy['conditions'])];
 
         return $this->filtersDeletedRecords() ? $state : [...$state, 'trashed' => ['value' => null]];
     }

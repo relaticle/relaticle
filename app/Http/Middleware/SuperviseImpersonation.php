@@ -45,13 +45,13 @@ final readonly class SuperviseImpersonation
 
     private function end(Request $request): RedirectResponse
     {
-        if (! $request->hasHeader('X-Livewire') && ! $request->expectsJson()) {
+        if (! $request->hasHeader('X-Livewire') && ! $request->inertia() && ! $request->expectsJson()) {
             return ($this->stopImpersonation)($request);
         }
 
         $this->impersonator->stop($request);
 
-        // A script cannot follow a redirect to another host, and Livewire offers a reload on 419.
+        // A script cannot follow a redirect to another host, and Livewire and our Inertia pages reload on 419.
         abort(419);
     }
 

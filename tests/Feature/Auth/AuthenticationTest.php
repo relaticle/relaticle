@@ -60,6 +60,7 @@ function buildRealPasskeyAssertion(string $rpId, string $origin, string $challen
     return PasskeyAssertionFixture::build($rpId, $origin, $challenge, $credentialId, $userVerified);
 }
 
+/** @param  array<string, mixed>  $assertion */
 function storePasskeyAssertionFor(User $user, array $assertion): Passkey
 {
     return Passkey::create([
@@ -202,6 +203,20 @@ test('a throttled identity confirmation code returns to its form with the wait',
         ->assertRedirect(route('identity.confirm.mfa'));
 
     expect(session('errors')->first('code'))->toStartWith(Str::before(__('auth.throttle'), ':seconds'));
+});
+
+test('a throttled password confirmation returns to its form with the wait', function (): void {
+    $this->actingAs(User::factory()->withWorkspace()->create());
+
+    foreach (range(1, 6) as $attempt) {
+        $this->post(route('password.confirm.store'), ['password' => 'wrong']);
+    }
+
+    $this->post(route('password.confirm.store'), ['password' => 'password'])
+        ->assertRedirect(route('password.confirm'));
+
+    expect(session('errors')->first('password'))->toStartWith(Str::before(__('auth.throttle'), ':seconds'))
+        ->and(session()->has('auth.password_confirmed_at'))->toBeFalse();
 });
 
 test('the Fortify password route completes login without MFA', function (): void {

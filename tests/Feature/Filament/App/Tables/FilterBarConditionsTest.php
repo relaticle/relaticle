@@ -16,10 +16,6 @@ use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Tables\Concerns\HasFilterBar;
 use App\Filament\Tables\Concerns\PersistsTableState;
 use App\Filament\Tables\FilterBar\ConditionsFilter;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
-use App\Filament\Tables\FilterBar\FilterRuleCompiler;
-use App\Filament\Tables\FilterBar\FilterRules;
-use App\Filament\Tables\FilterBar\SortList;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\SavedView;
@@ -29,6 +25,10 @@ use App\Queries\EntityFilters;
 use App\Queries\Filters\LogicFilter;
 use App\Queries\Filters\StaleDaysFilter;
 use App\Queries\Filters\TreeFilter;
+use App\Services\FilterBar\FilterFieldCatalog;
+use App\Services\FilterBar\FilterRuleCompiler;
+use App\Services\FilterBar\FilterRules;
+use App\Services\FilterBar\SortList;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Livewire;
@@ -124,6 +124,10 @@ it('renders a page whose url carries garbage filters', function (string $page, s
     'creation source nested junk' => 'filters[creation_source][values]=x',
 ]);
 
+/**
+ * @param  list<array<string, mixed>>  $rules
+ * @return list<array<string, mixed>>
+ */
 function filterBarRules(array $rules, User $user, string $entity): array
 {
     return array_map(static function (array $rule) use ($user, $entity): array {

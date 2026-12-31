@@ -4,124 +4,25 @@ declare(strict_types=1);
 
 namespace App\Livewire\App\Workspaces\Concerns;
 
-use App\Actions\Jetstream\InviteWorkspaceMember;
-use App\Exceptions\WorkspaceInvitationRateLimitedException;
-use App\Models\WorkspaceInvitation;
-use App\Support\EmailAddress;
+use App\Data\Notice;
+use App\Domain\Workspaces\Actions\SendWorkspaceInvitations;
 use Filament\Notifications\Notification;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Validation\ValidationException;
 
 trait SendsWorkspaceInvitations
 {
-    /**
-     * Addresses arrive pasted from a spreadsheet or mail client, so any
-     * separator those produce counts: commas, semicolons, and whitespace.
-     *
-     * @return list<string>
-     */
-    private function parseEmails(string $input): array
-    {
-        $parts = preg_split('/[\s,;]+/', trim($input)) ?: [];
-
-        $typedByCanonical = [];
-
-        foreach ($parts as $email) {
-            if ($email === '') {
-                continue;
-            }
-
-            $typedByCanonical[EmailAddress::canonicalize($email)] ??= $email;
-        }
-
-        return array_values($typedByCanonical);
-    }
-
-    private function inviteRateLimitKey(): string
-    {
-        return 'invite-workspace-members:'.$this->authUser()->id;
-    }
-
-    private function inviteRetryAfterSeconds(): ?int
-    {
-        $rateLimitKey = $this->inviteRateLimitKey();
-
-        if (! RateLimiter::tooManyAttempts($rateLimitKey, WorkspaceInvitation::MAX_INVITES_PER_WINDOW)) {
-            return null;
-        }
-
-        return RateLimiter::availableIn($rateLimitKey);
-    }
-
-    private function notifyInviteRateLimited(int $seconds): void
-    {
-        Notification::make()
-            ->title(__('workspaces.notifications.invite_rate_limited.title'))
-            ->body(WorkspaceInvitationRateLimitedException::retryMessage($seconds))
-            ->danger()
-            ->send();
-    }
-
     /**
      * @param  list<string>  $emails
      */
     private function sendInvitations(array $emails, string $role): void
     {
-        if ($emails === []) {
-            return;
+        $notices = resolve(SendWorkspaceInvitations::class)->execute($this->authUser(), $this->workspace, $emails, $role);
+
+        foreach ($notices as $notice) {
+            Notification::make()->title($notice->title)->body($notice->body)->status($notice->status)->send();
         }
 
-        // Volume-based, not call-based: the cap above bounds one submission,
-        // this bounds cumulative volume from the same actor.
-        $retryAfter = $this->inviteRetryAfterSeconds();
-
-        if ($retryAfter !== null) {
-            $this->notifyInviteRateLimited($retryAfter);
-
-            return;
-        }
-
-        RateLimiter::increment($this->inviteRateLimitKey(), WorkspaceInvitation::INVITE_WINDOW_SECONDS, count($emails));
-
-        $failures = [];
-        $sent = 0;
-
-        foreach ($emails as $index => $email) {
-            try {
-                resolve(InviteWorkspaceMember::class)->invite($this->authUser(), $this->workspace, $email, $role);
-
-                $sent++;
-            } catch (WorkspaceInvitationRateLimitedException $exception) {
-                $unsent = array_slice($emails, $index);
-
-                foreach ($unsent as $unsentEmail) {
-                    $failures[] = "{$unsentEmail}: ".__('workspaces.notifications.some_invites_failed.not_sent_limit');
-                }
-
-                $this->notifyInviteRateLimited($exception->retryAfterSeconds);
-
-                break;
-            } catch (ValidationException $exception) {
-                $failures[] = "{$email}: {$exception->validator->errors()->first()}";
-            }
-        }
-
-        if ($sent > 0) {
-            Notification::make()
-                ->title($sent === 1
-                    ? __('workspaces.notifications.workspace_invitation_sent.success')
-                    : __('workspaces.notifications.workspace_invitation_sent.success_many', ['count' => $sent]))
-                ->success()
-                ->send();
+        if (array_any($notices, static fn (Notice $notice): bool => $notice->status === 'success')) {
             $this->dispatch('workspaceInvitationSent');
-        }
-
-        if ($failures !== []) {
-            Notification::make()
-                ->title(__('workspaces.notifications.some_invites_failed.title'))
-                ->body(implode("\n", $failures))
-                ->warning()
-                ->send();
         }
     }
 }

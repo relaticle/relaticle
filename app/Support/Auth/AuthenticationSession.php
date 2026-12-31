@@ -61,6 +61,7 @@ final readonly class AuthenticationSession
         'change_email',
         'email_sign_in',
         'manage_mfa',
+        'delete_account',
     ];
 
     public static function begin(User $user, AuthMethod $method, ?string $credentialId): void
@@ -148,6 +149,26 @@ final readonly class AuthenticationSession
         ]);
 
         return $id;
+    }
+
+    /**
+     * A provider-only account proves itself out of band, so a fresh attempt
+     * would discard the grant the OAuth round trip just proved.
+     */
+    public static function startOrKeepOperation(User $user, string $operation, ?string $targetId): string
+    {
+        $pending = self::pendingOperation();
+
+        if ($pending !== [] && ! $user->hasPassword() && ! $user->hasPasskey()) {
+            try {
+                self::requireOperation($user, $operation, $targetId);
+
+                return $pending['id'];
+            } catch (ValidationException) {
+            }
+        }
+
+        return self::startOperation($user, $operation, $targetId);
     }
 
     /**
@@ -631,6 +652,12 @@ final readonly class AuthenticationSession
         }
 
         return hash_equals($marker['fingerprint'], self::completionFingerprint($user));
+    }
+
+    // The session holds the password it was opened with, and any other one signs it out.
+    public static function keepAfterPasswordChange(User $user): void
+    {
+        session()->put('password_hash_web', $user->getAuthPassword());
     }
 
     public static function markStarted(?int $at = null): void

@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages\Auth;
 
-use App\Actions\Auth\AuthenticatePassword;
-use App\Actions\Auth\RecordSignup;
-use App\Actions\Fortify\CreateNewUser;
+use App\Actions\Auth\CreateAccount;
 use App\Concerns\DetectsWorkspaceInvitation;
-use App\Enums\AuthMethod;
+use App\Domain\Auth\Actions\CheckSignupOpen;
+use App\Domain\Auth\Actions\DiscoverSignInMethod;
+use App\Domain\Auth\Actions\SignInWithPassword;
+use App\Domain\Auth\Actions\StartSignup;
+use App\Domain\Auth\Enums\SignInStep;
+use App\Domain\Auth\Enums\SignupRefusal;
+use App\Domain\Auth\Exceptions\SignupRefused;
+use App\Domain\Auth\Exceptions\TooManyAttempts;
 use App\Enums\SocialiteProvider;
-use App\Features\SignupChallenge;
-use App\Models\User;
-use App\Models\WorkspaceInvitation;
 use App\Rules\RegistrableEmail;
 use App\Rules\TurnstileChallenge;
 use App\Support\Auth\AuthenticationSession;
-use App\Support\Auth\SignupCeiling;
 use App\Support\EmailAddress;
-use App\Support\Http\TorExitNodes;
+use App\Web\Auth\Controllers\SignInController;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
-use Filament\Auth\Events\Registered;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Hidden;
@@ -35,24 +35,18 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
-use Illuminate\Auth\Events\Verified;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Arr;
+use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Facades\Blade;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
-use Illuminate\Support\Timebox;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
-use Laravel\Pennant\Feature;
 use Livewire\Attributes\Locked;
-use SensitiveParameter;
 use Spatie\Honeypot\Http\Livewire\Concerns\HoneypotData;
 use Spatie\Honeypot\Http\Livewire\Concerns\UsesSpamProtection;
 
+#[Middleware('react.pages:'.SignInController::class)]
 final class Login extends \Filament\Auth\Pages\Login
 {
     use DetectsWorkspaceInvitation;
@@ -175,21 +169,18 @@ final class Login extends \Filament\Auth\Pages\Login
             return null;
         }
 
-        try {
-            $this->rateLimit(5);
-        } catch (TooManyRequestsException $exception) {
-            $this->getRateLimitedNotification($exception)?->send();
-
-            return null;
-        }
-
         $data = $this->form->getState();
 
         try {
-            $next = resolve(AuthenticatePassword::class)->execute(
+            $next = resolve(SignInWithPassword::class)->execute(
                 (string) $data['email'],
                 (string) $data['password'],
+                (string) request()->ip(),
             );
+        } catch (TooManyAttempts $exception) {
+            $this->getRateLimitedNotification(new TooManyRequestsException(self::class, 'authenticate', request()->ip(), $exception->seconds))?->send();
+
+            return null;
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages([
                 'data.email' => $exception->errors()['email'] ?? [__('auth.failed')],
@@ -226,15 +217,14 @@ final class Login extends \Filament\Auth\Pages\Login
 
         $this->protectAgainstSpam();
 
-        if ($this->signupIsThrottled()) {
+        try {
+            resolve(StartSignup::class)->execute($submittedEmail, (string) request()->ip());
+        } catch (TooManyAttempts $exception) {
+            $this->tellSignupIsThrottled($exception);
+
             return null;
-        }
-
-        $this->assertNotSigningUpOverTor();
-        $this->assertSignupCeilingNotReached();
-
-        if (User::query()->where('email', $submittedEmail)->exists()) {
-            $this->switchToSignInForExistingAccount();
+        } catch (SignupRefused $refused) {
+            $this->refuseSignup($refused);
         }
 
         try {
@@ -246,118 +236,43 @@ final class Login extends \Filament\Auth\Pages\Login
             throw $exception;
         }
 
-        $email = EmailAddress::canonicalize((string) $data['email']);
-        $user = $this->createAccount($email, (string) $data['password']);
-        $this->recordSignup($user);
-
-        $invitation = $this->getWorkspaceInvitationFromSession();
-
-        if ($invitation instanceof WorkspaceInvitation && ! $invitation->isExpired() && $invitation->email === $email && $user->markEmailAsVerified()) {
-            event(new Verified($user));
+        try {
+            resolve(CreateAccount::class)->execute(
+                (string) $data['email'],
+                (string) $data['password'],
+                (string) request()->ip(),
+                request()->userAgent(),
+                $this->getWorkspaceInvitationFromSession(),
+            );
+        } catch (SignupRefused $refused) {
+            $this->refuseSignup($refused);
         }
-
-        session()->put('fathom.track_signup', true);
-
-        event(new Registered($user));
-
-        if (! $user->hasVerifiedEmail()) {
-            $user->sendEmailVerificationNotification();
-        }
-
-        Filament::auth()->login($user);
-
-        session()->regenerate();
 
         return resolve(LoginResponse::class);
     }
 
-    private function signupIsThrottled(): bool
+    private function tellSignupIsThrottled(TooManyAttempts $exception): void
     {
-        try {
-            $this->rateLimit(5);
-        } catch (TooManyRequestsException $exception) {
-            $this->trackSignupRefusal('throttled');
+        $this->trackSignupRefusal('throttled');
 
-            Notification::make()
-                ->title(__('auth.login.signup_throttled_title'))
-                ->body(__('auth.login.signup_throttled_body', ['seconds' => $exception->secondsUntilAvailable]))
-                ->danger()
-                ->send();
-
-            return true;
-        }
-
-        return false;
+        Notification::make()
+            ->title(__('auth.login.signup_throttled_title'))
+            ->body(__('auth.login.signup_throttled_body', ['seconds' => $exception->seconds]))
+            ->danger()
+            ->send();
     }
 
-    private function assertNotSigningUpOverTor(): void
+    private function refuseSignup(SignupRefused $refused): never
     {
-        if (! Feature::active(SignupChallenge::class)) {
-            return;
-        }
-
-        if (! resolve(TorExitNodes::class)->contains((string) request()->ip())) {
-            return;
-        }
-
+        $this->trackSignupRefusal($refused->refusal()->value);
         $this->forgetDiscovery();
-        $this->trackSignupRefusal('tor');
 
-        throw ValidationException::withMessages([
-            'data.email' => __('auth.login.signup_over_tor'),
-        ]);
-    }
-
-    private function assertSignupCeilingNotReached(): void
-    {
-        if (! Feature::active(SignupChallenge::class)) {
-            return;
+        if ($refused->refusal() === SignupRefusal::ExistingAccount) {
+            $this->resetTurnstileChallenge();
+            $this->discover();
         }
 
-        if (! resolve(SignupCeiling::class)->isReached((string) request()->ip())) {
-            return;
-        }
-
-        $this->forgetDiscovery();
-        $this->trackSignupRefusal('ceiling');
-
-        $providers = $this->getAvailableProviderLabels();
-
-        throw ValidationException::withMessages([
-            'data.email' => $providers === null
-                ? __('auth.login.signup_paused')
-                : __('auth.login.signup_paused_with_providers', ['providers' => $providers]),
-        ]);
-    }
-
-    private function recordSignup(User $user): void
-    {
-        if (Feature::active(SignupChallenge::class)) {
-            resolve(SignupCeiling::class)->recordSignup((string) request()->ip());
-        }
-
-        resolve(RecordSignup::class)->execute($user, AuthMethod::PASSWORD, request()->ip(), request()->userAgent(), TurnstileChallenge::isEnabled());
-    }
-
-    private function createAccount(string $email, #[SensitiveParameter] string $hashedPassword): User
-    {
-        try {
-            return resolve(CreateNewUser::class)->execute($email, $hashedPassword);
-        } catch (UniqueConstraintViolationException) {
-            $this->switchToSignInForExistingAccount();
-        }
-    }
-
-    private function switchToSignInForExistingAccount(): never
-    {
-        $this->trackSignupRefusal('existing_account');
-        $this->resetTurnstileChallenge();
-        $this->forgetDiscovery();
-        $this->discover();
-
-        throw ValidationException::withMessages([
-            'data.email' => __('auth.login.account_exists'),
-        ]);
+        throw ValidationException::withMessages(['data.email' => $refused->reason()]);
     }
 
     private function trackRefusedFields(ValidationException $exception): void
@@ -429,84 +344,34 @@ final class Login extends \Filament\Auth\Pages\Login
 
         $email = EmailAddress::canonicalize((string) ($this->form->getState()['email'] ?? ''));
 
-        $this->assertDiscoveryIsNotRateLimited($email);
+        try {
+            $method = resolve(DiscoverSignInMethod::class)->execute($email, (string) request()->ip());
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages(['data.email' => $exception->errors()['email']]);
+        }
 
-        $this->discoveredEmail = $email;
         AuthenticationSession::rememberSignInEmail($email);
 
-        /**
-         * The Timebox pads every branch to the same duration so the response
-         * body stays the only existence oracle, not the response time.
-         */
-        resolve(Timebox::class)->call(function () use ($email): void {
-            $user = User::query()->where('email', $email)->first();
+        $this->discoveredEmail = $email;
+        $this->authMethod = $method->step->value;
+        $this->passkeyUserHasPassword = $method->step === SignInStep::Passkey && $method->hasPassword;
+        $this->socialProvider = $method->provider?->value;
 
-            if ($user?->hasPasskey()) {
-                $this->authMethod = 'passkey';
-                $this->passkeyUserHasPassword = $user->hasPassword();
-                $this->dispatch('passkey-login');
-
-                return;
-            }
-
-            if ($user === null) {
-                $this->authMethod = 'signup';
-
-                return;
-            }
-
-            if ($user->hasPassword()) {
-                $this->authMethod = 'password';
-
-                return;
-            }
-
-            $this->socialProvider = $user->availableSocialAccount()?->provider_name;
-            $this->authMethod = $this->socialProvider === null ? 'password' : 'social';
-        }, (int) config('auth.timebox_duration', 200_000));
-
-        if ($this->authMethod === 'signup') {
-            $this->assertNotSigningUpOverTor();
-            $this->assertSignupCeilingNotReached();
-            $this->dispatch('analytics-event', name: 'signup_started', id: (string) Str::uuid());
-        }
-    }
-
-    private function assertDiscoveryIsNotRateLimited(string $email): void
-    {
-        $ip = request()->ip();
-
-        $minuteKey = 'login-discover-ip:'.$ip;
-
-        if (RateLimiter::tooManyAttempts($minuteKey, 20)) {
-            throw ValidationException::withMessages([
-                'data.email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($minuteKey)]),
-            ]);
+        if ($method->step === SignInStep::Passkey) {
+            $this->dispatch('passkey-login');
         }
 
-        /**
-         * The daily cap makes list enumeration expensive; a global per-email
-         * limiter is omitted on purpose, it would let anyone lock a victim out.
-         */
-        $dayKey = 'login-discover-ip-day:'.$ip;
-
-        if (RateLimiter::tooManyAttempts($dayKey, 300)) {
-            throw ValidationException::withMessages([
-                'data.email' => __('auth.throttle_long'),
-            ]);
+        if ($method->step !== SignInStep::Signup) {
+            return;
         }
 
-        $emailKey = 'login-discover:'.$email.'|'.$ip;
-
-        if (RateLimiter::tooManyAttempts($emailKey, 5)) {
-            throw ValidationException::withMessages([
-                'data.email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($emailKey)]),
-            ]);
+        try {
+            resolve(CheckSignupOpen::class)->execute((string) request()->ip());
+        } catch (SignupRefused $refused) {
+            $this->refuseSignup($refused);
         }
 
-        RateLimiter::hit($minuteKey, 60);
-        RateLimiter::hit($dayKey, 86400);
-        RateLimiter::hit($emailKey, 60);
+        $this->dispatch('analytics-event', name: 'signup_started', id: (string) Str::uuid());
     }
 
     protected function getAuthenticateFormAction(): Action
@@ -559,7 +424,6 @@ final class Login extends \Filament\Auth\Pages\Login
             ->required()
             ->rule(Password::default(), condition: fn (): bool => $this->authMethod === 'signup')
             ->showAllValidationMessages()
-            ->dehydrateStateUsing(fn (#[SensitiveParameter] string $state): string => $this->authMethod === 'signup' ? Hash::make($state) : $state)
             ->visible(fn (): bool => in_array($this->authMethod, ['password', 'signup'], true));
     }
 
@@ -593,20 +457,13 @@ final class Login extends \Filament\Auth\Pages\Login
 
     private function getTurnstileBlockedMessage(): string
     {
-        $providers = $this->getAvailableProviderLabels();
+        $providers = SocialiteProvider::availableLabels();
 
         if ($providers === null) {
             return __('auth.turnstile.blocked');
         }
 
         return __('auth.turnstile.blocked_with_providers', ['providers' => $providers]);
-    }
-
-    private function getAvailableProviderLabels(): ?string
-    {
-        $providers = array_map(fn (SocialiteProvider $provider): string => $provider->label(), SocialiteProvider::available());
-
-        return $providers === [] ? null : Arr::join($providers, ', ', ' '.__('auth.turnstile.or').' ');
     }
 
     /**

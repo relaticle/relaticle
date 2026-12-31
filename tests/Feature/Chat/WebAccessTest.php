@@ -427,7 +427,7 @@ it('does not mark a lone web access request as a risky primary', function (): vo
     Queue::fake();
     $request = requestWebAccess($user, (string) str()->ulid());
 
-    expect(openWebAccessDock($request)->instance()->primaryIsRisky())->toBeFalse();
+    expect(openWebAccessDock($request)->viewData('primaryIsRisky'))->toBeFalse();
 });
 
 it('keeps asking for the web on a later typed turn after an allowed request', function (): void {

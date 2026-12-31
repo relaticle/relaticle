@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 use App\Features\SocialAuth;
+use Illuminate\Support\Arr;
 use Laravel\Pennant\Feature;
 use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
@@ -35,6 +36,13 @@ enum SocialiteProvider: string
     public static function available(): array
     {
         return array_values(array_filter(self::cases(), fn (self $provider): bool => $provider->isAvailable()));
+    }
+
+    public static function availableLabels(): ?string
+    {
+        $labels = array_map(static fn (self $provider): string => $provider->label(), self::available());
+
+        return $labels === [] ? null : Arr::join($labels, ', ', ' '.__('auth.turnstile.or').' ');
     }
 
     public function isAvailable(): bool

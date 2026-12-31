@@ -1,74 +1,17 @@
 @props(['record'])
 
 @php
-    use Relaticle\EmailIntegration\Enums\EmailDirection;
     use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-    use Relaticle\EmailIntegration\Models\EmailParticipant;
-    use Relaticle\EmailIntegration\Support\EmailHtmlSanitizer;
+    use Relaticle\EmailIntegration\Services\EmailPresenter;
 
     $authUser = auth()->user();
-
-    $from    = $record->fromParticipant();
-    $toList  = $record->toParticipants();
-    $ccList  = $record->ccParticipants();
-    $categoryLabel = $record->categoryLabel();
-
     $canViewSubject = $authUser->can('viewSubject', $record);
-    $canViewBody    = $authUser->can('viewBody', $record);
-    $isOwner        = $record->user_id === $authUser->getKey();
+    $canViewBody = $authUser->can('viewBody', $record);
 
-    $senderName = $from?->name ?: $from?->email_address ?: '?';
-
-    $participantDisplay = static function (?EmailParticipant $participant): ?array {
-        if (! $participant instanceof EmailParticipant) {
-            return null;
-        }
-
-        $email = filled($participant->email_address) ? $participant->email_address : null;
-        $name = trim((string) $participant->name);
-        $showName = $name !== '' && ($email === null || strcasecmp($name, $email) !== 0);
-
-        if ($showName === false && $email === null) {
-            return null;
-        }
-
-        return [
-            'name' => $showName ? $name : null,
-            'email' => $email,
-        ];
-    };
-
-    $participantGroups = [
-        [
-            'label' => __('filament/pages/email-inbox.recipients.from'),
-            'participants' => collect([$from])->map($participantDisplay)->filter()->values(),
-        ],
-        [
-            'label' => __('filament/pages/email-inbox.recipients.to_heading'),
-            'participants' => $toList->map($participantDisplay)->filter()->values(),
-        ],
-        [
-            'label' => __('filament/pages/email-inbox.recipients.cc_heading'),
-            'participants' => $ccList->map($participantDisplay)->filter()->values(),
-        ],
-    ];
-
-    $hasParticipantDetails = collect($participantGroups)->contains(
-        fn (array $group): bool => $group['participants']->isNotEmpty(),
-    );
-
-    $decode = fn (?string $text): string => html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-    $subject = $decode($record->subject);
-    $snippet = trim(preg_replace('/^\s*\S+@\S+\.\S+\s*/u', '', $decode($record->snippet)) ?? '');
-    $isReply = filled($record->in_reply_to);
-
-    // Hoisted so the reader knows up front whether there is a frame to wait for: a
-    // text-only body or a privacy gate has nothing to load and must not sit behind
-    // a spinner.
-    $inlineAttachments = $record->attachments->where('is_inline', true);
-    $downloadAttachments = $record->attachments->where('is_inline', false);
-    $safeHtml = $canViewBody ? EmailHtmlSanitizer::sanitize($record->body?->body_html, $inlineAttachments) : null;
+    // Built up front so the reader knows whether there is a frame to wait for: a text-only body or a
+    // privacy gate has nothing to load and must not sit behind a spinner.
+    $shown = resolve(EmailPresenter::class)->detail($authUser, $record);
+    $safeHtml = $shown['html'];
 @endphp
 
 {{-- `ready` lives here so the message frame can flip it while the loading state sits
@@ -80,7 +23,7 @@
 >
 
     {{-- ── Internal email banner ──────────────────────────────────────────── --}}
-    @if ($record->is_internal && $isOwner)
+    @if ($shown['isInternal'])
         <div class="flex shrink-0 items-center gap-2.5 border-b border-blue-100 dark:border-blue-900/40 bg-blue-50 dark:bg-blue-950/30 px-6 py-2.5 text-sm text-blue-700 dark:text-blue-300">
             <x-lucide-lock class="h-4 w-4 shrink-0" />
             <span class="font-medium">{{ __('filament/pages/email-inbox.reader.internal') }}</span>
@@ -112,14 +55,14 @@
                 <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                     @if ($canViewSubject)
                         <h2 class="min-w-0 text-base font-semibold leading-snug text-gray-900 break-words dark:text-white">
-                            {{ $subject ?: __('filament/pages/email-inbox.subject.none') }}
+                            {{ $shown['subject'] }}
                         </h2>
                     @else
-                        <p class="min-w-0 text-sm italic text-gray-400 dark:text-gray-500">{{ __('filament/pages/email-inbox.subject.hidden') }}</p>
+                        <p class="min-w-0 text-sm italic text-gray-400 dark:text-gray-500">{{ $shown['subject'] }}</p>
                     @endif
 
-                    @if ($categoryLabel)
-                        <x-email-integration::category-badge :label="$categoryLabel->label" />
+                    @if ($shown['category'])
+                        <x-email-integration::category-badge :label="$shown['category']" />
                     @endif
                 </div>
 
@@ -130,14 +73,14 @@
                 </div>
             </div>
 
-            @if ($canViewSubject && filled($snippet))
+            @if ($shown['snippet'] !== '')
                 <p class="mt-1.5 flex items-start gap-1.5 max-sm:hidden text-sm leading-snug text-gray-500 dark:text-gray-400">
-                    @if ($isReply)
+                    @if ($shown['isReply'])
                         <x-lucide-reply class="mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                     @else
                         <x-lucide-file-text class="mt-0.5 h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                     @endif
-                    <span>{{ $snippet }}</span>
+                    <span>{{ $shown['snippet'] }}</span>
                 </p>
             @endif
         </div>
@@ -188,7 +131,7 @@
         class="relative z-10 shrink-0 border-b border-gray-100 max-sm:static dark:border-gray-800 px-4 py-3 sm:px-6"
     >
         <div class="flex items-start gap-3">
-            <x-email-integration::person-avatar :src="$record->senderMemberAvatarUrl()" :alt="$senderName" />
+            <x-email-integration::person-avatar :src="$shown['sender']['image']" :alt="$shown['sender']['name']" />
 
             <div
                 x-data="{ detailsOpen: false }"
@@ -196,7 +139,7 @@
                 x-on:keydown.escape.window="detailsOpen = false"
                 class="relative min-w-0 flex-1"
             >
-                @if ($hasParticipantDetails)
+                @if ($shown['people'] !== [])
                     <button
                         type="button"
                         x-on:click="detailsOpen = ! detailsOpen"
@@ -207,34 +150,27 @@
                     >
                         <span class="flex flex-wrap items-baseline gap-x-1">
                             <span class="text-sm font-medium text-gray-900 dark:text-white">
-                                {{ $from?->name ?: $from?->email_address ?: __('filament/pages/email-inbox.reader.unknown_sender') }}
+                                {{ $shown['sender']['name'] }}
                             </span>
-                            @if ($toList->isEmpty() && $ccList->isEmpty())
+                            @if ($shown['to'] === null)
                                 <x-lucide-chevron-down class="h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform dark:text-gray-500" x-bind:class="detailsOpen && 'rotate-180'" />
                             @endif
                         </span>
 
-                        @if ($toList->isNotEmpty() || $ccList->isNotEmpty())
+                        @if ($shown['to'] !== null)
                             <span class="mt-0.5 flex max-w-full items-center gap-1 text-xs text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300">
-                                <span class="truncate">
-                                    {{ __('filament/pages/email-inbox.recipients.to') }}
-                                    {{ $toList->first()?->email_address ?: $toList->first()?->name }}
-                                    @php $otherRecipients = $toList->count() + $ccList->count() - 1; @endphp
-                                    @if ($otherRecipients > 0)
-                                        {{ trans_choice('filament/pages/email-inbox.recipients.more', $otherRecipients, ['count' => $otherRecipients]) }}
-                                    @endif
-                                </span>
+                                <span class="truncate">{{ $shown['to'] }}</span>
                                 <x-lucide-chevron-down class="h-3.5 w-3.5 shrink-0 transition-transform" x-bind:class="detailsOpen && 'rotate-180'" />
                             </span>
                         @endif
                     </button>
                 @else
                     <span class="text-sm font-medium text-gray-900 dark:text-white">
-                        {{ $from?->name ?: $from?->email_address ?: __('filament/pages/email-inbox.reader.unknown_sender') }}
+                        {{ $shown['sender']['name'] }}
                     </span>
                 @endif
 
-                @if ($hasParticipantDetails)
+                @if ($shown['people'] !== [])
                     <div
                         x-cloak
                         x-show="detailsOpen"
@@ -244,10 +180,8 @@
                     >
                         <div class="w-max max-w-xl max-sm:max-w-[calc(100vw-5.5rem)] rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-left shadow-lg ring-1 ring-black/5 dark:border-gray-600 dark:bg-gray-800 dark:ring-white/10">
                             <div class="space-y-1.5">
-                                @foreach ($participantGroups as $group)
-                                    @continue($group['participants']->isEmpty())
-
-                                    @foreach ($group['participants'] as $index => $participant)
+                                @foreach ($shown['people'] as $group)
+                                    @foreach ($group['people'] as $index => $participant)
                                         <div class="flex items-baseline gap-x-4">
                                             <span class="w-10 shrink-0 text-xs font-medium text-gray-400 dark:text-gray-400">
                                                 {{ $index === 0 ? $group['label'] : '' }}
@@ -298,9 +232,9 @@
                     @endforeach
                 @endif
 
-                @if ($record->sent_at)
+                @if ($shown['time'] !== null)
                     <time class="text-xs text-gray-400 max-sm:mt-0.5 max-sm:max-w-24 max-sm:text-end sm:ml-2 sm:whitespace-nowrap dark:text-gray-500">
-                        {{ $record->sentAtForViewer()?->isoFormat('ll · LT') }}
+                        {{ $shown['time'] }}
                     </time>
                 @endif
             </div>
@@ -316,26 +250,20 @@
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto motion-safe:scroll-smooth" data-email-scroll-region>
 
     {{-- ── Attachments ─────────────────────────────────────────────────────── --}}
-    @if ($canViewBody && $downloadAttachments->isNotEmpty())
+    @if ($shown['files'] !== [])
         <div class="flex max-h-28 shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-gray-100 dark:border-gray-800 px-4 py-2.5 sm:px-6">
             <x-lucide-paperclip class="h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500" />
 
-            @foreach ($downloadAttachments as $attachment)
-                @php
-                    $downloadUrl = filled($attachment->provider_attachment_id)
-                        ? route('email-attachments.download', $attachment->getKey())
-                        : null;
-                @endphp
-
+            @foreach ($shown['files'] as $file)
                 <x-email-integration::attachment-card
-                    :filename="$attachment->filename ?? __('filament/pages/email-inbox.reader.attachments.unnamed')"
-                    :size="$downloadUrl ? ($attachment->size ?? 0) : null"
+                    :filename="$file['name']"
+                    :size="$file['size']"
                     :placeholder="__('filament/pages/email-inbox.reader.attachments.processing')"
-                    :class="$downloadUrl ? '' : 'opacity-60'"
+                    :class="$file['url'] ? '' : 'opacity-60'"
                 >
-                    @if ($downloadUrl)
+                    @if ($file['url'])
                         <a
-                            href="{{ $downloadUrl }}"
+                            href="{{ $file['url'] }}"
                             download
                             aria-label="{{ __('filament/emails/composer.actions.download_attachment') }}"
                             class="shrink-0 rounded-md p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-gray-200"
@@ -419,8 +347,8 @@
             </div>
         @else
             <div class="shrink-0 px-6 py-6 sm:px-8 lg:px-10 max-sm:px-4 max-sm:py-4">
-                @if ($record->body?->body_text)
-                    <pre class="max-w-prose whitespace-pre-wrap font-sans text-sm leading-relaxed text-gray-700 dark:text-gray-300">{{ $record->body->body_text }}</pre>
+                @if (filled($shown['text']))
+                    <pre class="max-w-prose whitespace-pre-wrap font-sans text-sm leading-relaxed text-gray-700 dark:text-gray-300">{{ $shown['text'] }}</pre>
                 @else
                     <p class="text-sm italic text-gray-400 dark:text-gray-500">{{ __('filament/pages/email-inbox.reader.no_body') }}</p>
                 @endif

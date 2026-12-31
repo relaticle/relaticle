@@ -70,9 +70,6 @@ parameters:
         -
             identifier: app.architecture.eloquentWriteOutsideAction
             path: app/Http/Controllers/Auth/CallbackController.php
-        -
-            identifier: app.architecture.eloquentWriteOutsideAction
-            path: app/Livewire/App/AccessTokens/ManageAccessTokens.php
     stubFiles:
         - stubs/Mailcoach.stub
         - stubs/Google.stub
@@ -115,6 +112,8 @@ services:
         arguments:
             guardedNamespaces:
                 - App\Http\Controllers
+                - App\Web
+                - App\Domain
                 - App\Mcp
                 - App\Livewire
                 - App\Filament
@@ -136,8 +135,12 @@ services:
                 - Relaticle\Documentation\Queries
                 - Relaticle\Cloud\SelfHosted\Queries
                 - Relaticle\EmailIntegration\Queries
+                - Relaticle\ImportWizard\Http
+                - Relaticle\ImportWizard\Queries
                 - Relaticle\CustomAttributes\Livewire
                 - Relaticle\CustomAttributes\Filament
+            writingNamespaces:
+                - App\Domain\*\Actions
         tags:
             - phpstan.rules.rule
     -
