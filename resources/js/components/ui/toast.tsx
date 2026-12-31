@@ -189,9 +189,9 @@ function ToastList({ closeLabel }: { closeLabel: string }) {
           <ToastTitle />
           <ToastDescription />
           {toastItem.data?.links && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-primary">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-primary-600 dark:text-primary-400">
               {toastItem.data.links.map((link) => (
-                <a key={link.url} href={link.url} target="_blank" rel="noreferrer" className="hover:underline">
+                <a key={link.url} href={link.url} target="_blank" rel="noreferrer" className="relative after:absolute after:-inset-2 hover:underline">
                   {link.label}
                 </a>
               ))}

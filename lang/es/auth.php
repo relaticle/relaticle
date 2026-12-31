@@ -137,4 +137,9 @@ return [
         'or' => 'o',
         'retry' => 'Intentar de nuevo',
     ],
+    'session_over' => [
+        'title' => 'Su sesión venció',
+        'body' => 'Lo que escribió sigue aquí. Inicie sesión de nuevo en otra pestaña y luego vuelva a esta.',
+        'label' => 'Iniciar sesión',
+    ],
 ];

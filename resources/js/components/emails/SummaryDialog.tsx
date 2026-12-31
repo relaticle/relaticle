@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { toClipboard } from '../../lib/copy';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
@@ -38,7 +39,7 @@ export function SummaryDialog({ url, onClose }: { url: string; onClose: () => vo
         return () => clearTimeout(timer);
     }, [isCopied]);
 
-    const copy = () => void navigator.clipboard.writeText(summary?.text ?? '').then(() => setIsCopied(true));
+    const copy = async () => setIsCopied(await toClipboard(summary?.text ?? ''));
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
