@@ -131,6 +131,7 @@ final readonly class PageFrame
                 'resize' => 'filament/panel.sidebar.resize',
                 'actions' => 'filament-actions::group.trigger.label',
                 'settings' => 'filament/panel.user_menu.settings',
+                'skip_to_content' => 'filament-panels::layout.skip_to_content.label',
                 'back_to_app' => 'filament/panel.settings_layout.back_to_app',
                 'invite' => 'filament/pages/dashboard.activation.invite_members',
                 'find_workspace' => 'filament-panels::layout.tenant_menu.search_field.placeholder',

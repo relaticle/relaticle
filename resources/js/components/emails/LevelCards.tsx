@@ -14,7 +14,7 @@ export function LevelCards({ label, levels, value, error, onChange }: Props) {
                 {levels.map((level) => (
                     <label
                         key={level.value}
-                        className="group/level flex cursor-pointer items-start gap-3 rounded-xl border p-4 hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:border-primary has-data-checked:bg-primary/5 dark:has-data-checked:bg-primary/10"
+                        className="group/level flex cursor-pointer items-start gap-3 rounded-xl border p-4 not-has-data-checked:hover:bg-gray-50 dark:bg-white/5 dark:not-has-data-checked:hover:bg-white/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:border-primary has-data-checked:bg-primary/5 dark:has-data-checked:bg-primary/10"
                     >
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-has-data-checked/level:bg-primary/10 group-has-data-checked/level:text-primary dark:group-has-data-checked/level:text-primary-400">
                             <PathIcon d={level.icon} className="size-5" />

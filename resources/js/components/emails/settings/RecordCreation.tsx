@@ -44,8 +44,8 @@ function Companies({ icon, isOn, isDisabled, onChange }: { icon: string; isOn: b
         <label
             htmlFor={id}
             className={cn(
-                'group/companies mt-2 flex items-start gap-3 rounded-xl border p-4 has-data-checked:border-primary has-data-checked:bg-primary/5 dark:has-data-checked:bg-primary/10',
-                isDisabled ? 'opacity-60' : 'cursor-pointer hover:bg-muted',
+                'group/companies mt-2 flex items-start gap-3 rounded-xl border p-4 dark:bg-white/5 has-data-checked:border-primary has-data-checked:bg-primary/5 dark:has-data-checked:bg-primary/10',
+                isDisabled ? 'opacity-60' : 'cursor-pointer not-has-data-checked:hover:bg-gray-50 dark:not-has-data-checked:hover:bg-white/10',
             )}
         >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-has-data-checked/companies:bg-primary/10 group-has-data-checked/companies:text-primary dark:group-has-data-checked/companies:text-primary-400">

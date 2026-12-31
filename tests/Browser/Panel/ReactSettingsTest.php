@@ -55,3 +55,17 @@ it('finds every setting from Home on a phone and leads back the same way', funct
         ->assertPathIs($this->home)
         ->assertNoJavaScriptErrors();
 });
+
+it('skips to the content by keyboard and keeps what was typed', function (): void {
+    $name = byRole('textbox', 'Name');
+
+    visitAs($this->user, "{$this->home}/settings/profile", 393, 852)
+        ->keys(':root', 'Tab')
+        ->assertScript('document.activeElement.textContent', 'Skip to content')
+        ->fill($name, 'Typed name')
+        ->keys(byRole('link', 'Skip to content'), 'Enter')
+        ->assertScript('document.activeElement.tagName', 'MAIN')
+        ->assertScript('[location.hash, scrollY]', ['', 0])
+        ->assertValue($name, 'Typed name')
+        ->assertNoJavaScriptErrors();
+});

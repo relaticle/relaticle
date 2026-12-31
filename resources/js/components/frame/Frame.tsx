@@ -1,10 +1,10 @@
 import { router } from '@inertiajs/react';
-import { createContext, useState, type ReactNode } from 'react';
+import { createContext, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useFramePage, useTimezone } from '../../lib/frame';
 import { useInbox } from '../../lib/inbox';
 import { useSidebar } from '../../lib/sidebar';
-import { OwnStrings } from '../../lib/strings';
+import { OwnStrings, useStrings } from '../../lib/strings';
 import { useVisits } from '../../lib/visits';
 import { Boundary } from '../Boundary';
 import { ComposerWindow } from '../composer/ComposerWindow';
@@ -26,19 +26,35 @@ export const HeadingPlace = createContext<HTMLElement | null>(null);
 
 // The pages of the account leave the workspace out: no sidebar, and a top bar that leads back to the app.
 export function Frame({ isAccount, children }: { isAccount: boolean; children: ReactNode }) {
+    const t = useStrings();
     const { frame, invitation } = useFramePage();
     const { hasEmail, upgrade, timezoneUrl } = frame;
     const inbox = useInbox();
     const { isWide, isOpen } = useSidebar();
     const [heading, setHeading] = useState<HTMLElement | null>(null);
+    const content = useRef<HTMLElement>(null);
     const links = useVisits();
     const isCovered = !isAccount && !isWide && isOpen;
 
     useTimezone(timezoneUrl);
 
+    // An address with a hash would be one more step back, and that step loses what was typed.
+    const skip = (event: MouseEvent) => {
+        event.preventDefault();
+        content.current?.focus({ preventScroll: true });
+    };
+
     return (
         <TooltipProvider>
             <div data-slot="frame" className="flex h-full flex-col overflow-hidden" {...links}>
+                <a
+                    href="#content"
+                    inert={isCovered}
+                    className="sr-only rounded-lg bg-white text-sm font-medium text-gray-950 shadow-lg ring-2 ring-primary-600 outline-none focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 dark:bg-gray-900 dark:text-white"
+                    onClick={skip}
+                >
+                    {t('ui.skip_to_content')}
+                </a>
                 <Banners {...frame} onKept={() => router.replaceProp('frame.deletion', null)} />
                 <div className="flex min-h-0 flex-1">
                     {!isAccount && <Sidebar inbox={inbox} />}
@@ -50,7 +66,7 @@ export function Frame({ isAccount, children }: { isAccount: boolean; children: R
                     >
                         {isAccount ? <AccountTopbar heading={setHeading} /> : <Topbar heading={setHeading} inbox={inbox} />}
                         <HeadingPlace value={heading}>
-                            <main scroll-region="" className="min-h-0 flex-1 sm:overflow-y-auto">
+                            <main ref={content} id="content" tabIndex={-1} scroll-region="" className="min-h-0 flex-1 outline-none sm:overflow-y-auto">
                                 <Boundary retryWith={children}>
                                     <OwnStrings value={null}>{children}</OwnStrings>
                                 </Boundary>
