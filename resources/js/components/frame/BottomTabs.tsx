@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { cn } from 'cn';
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { useFrame } from '../../lib/frame';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
@@ -12,6 +12,17 @@ export function BottomTabs({ hasNews }: { hasNews: boolean }) {
     const { url: page } = usePage();
     const [tapped, setTapped] = useState<{ name: string; from: string } | null>(null);
     const isOnItsWay = tapped?.from === page;
+
+    const tap = (event: MouseEvent, name: string, url: string) => {
+        if (new URL(url, window.location.href).pathname !== window.location.pathname) {
+            setTapped({ name, from: page });
+
+            return;
+        }
+
+        event.preventDefault();
+        window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
 
     return (
         <nav
@@ -29,11 +40,11 @@ export function BottomTabs({ hasNews }: { hasNews: boolean }) {
                         'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium max-[22.5rem]:text-[0.625rem] max-[22.5rem]:tracking-tight [@media(orientation:landscape)_and_(height<30rem)]:flex-row [@media(orientation:landscape)_and_(height<30rem)]:gap-1.5 [@media(orientation:landscape)_and_(height<30rem)]:text-xs',
                         (isOnItsWay ? tapped.name === name : isActive) ? 'text-primary-600 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400',
                     )}
-                    onClick={() => setTapped({ name, from: page })}
+                    onClick={(event) => tap(event, name, url)}
                 >
                     <span className="relative">
                         <PathIcon d={icon} className="size-6 [@media(orientation:landscape)_and_(height<30rem)]:size-5" />
-                        {name === 'home' && hasNews && (
+                        {name === 'home' && hasNews && !isActive && (
                             <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary-600 ring-2 ring-white dark:bg-primary-400 dark:ring-gray-900">
                                 <span className="sr-only">{t('phone.unread')}</span>
                             </span>

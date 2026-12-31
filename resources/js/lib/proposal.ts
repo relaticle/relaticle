@@ -74,7 +74,7 @@ export type ProposalCard = {
 
 export type ProposalEditor = { field: FormField; value: unknown; countries: Country[] };
 
-type Answer = {
+export type ProposalAnswer = {
     state: Record<string, unknown>;
     card: ProposalCard | null;
     openField: ProposalEditor | null;
@@ -82,7 +82,7 @@ type Answer = {
     errors: Record<string, string>;
 };
 
-export type ProposalDock = Pick<Answer, 'card' | 'openField' | 'errors'> & {
+export type ProposalDock = Pick<ProposalAnswer, 'card' | 'openField' | 'errors'> & {
     running: string | null;
     hasFailed: boolean;
     imagesUrl: string;
@@ -90,15 +90,15 @@ export type ProposalDock = Pick<Answer, 'card' | 'openField' | 'errors'> & {
     retry: () => void;
 };
 
-const NOTHING: Answer = { state: {}, card: null, openField: null, events: [], errors: {} };
+const NOTHING: ProposalAnswer = { state: {}, card: null, openField: null, events: [], errors: {} };
 
 // The card that waits for a decision. The server remembers nothing between two clicks, so its state goes along each time.
 export function useProposalDock(): ProposalDock {
     const chat = useChat();
-    const [answer, setAnswer] = useState(NOTHING);
+    const [answer, setAnswer] = useState(chat.proposal ?? NOTHING);
     const [running, setRunning] = useState<string | null>(null);
     const [hasFailed, setHasFailed] = useState(false);
-    const state = useRef<Answer['state'] | null>(null);
+    const state = useRef<ProposalAnswer['state'] | null>(null);
     const line = useRef(Promise.resolve());
     const shown = useRef<object>({});
 
@@ -106,7 +106,7 @@ export function useProposalDock(): ProposalDock {
         setRunning(act);
 
         try {
-            const next = await request<Answer>(chat.client.proposalsUrl, { method: 'POST', body: { act, state: state.current, ...detail } });
+            const next = await request<ProposalAnswer>(chat.client.proposalsUrl, { method: 'POST', body: { act, state: state.current, ...detail } });
 
             state.current = next.state;
             setAnswer(next);
@@ -129,8 +129,17 @@ export function useProposalDock(): ProposalDock {
     };
 
     useWindowEvent<{ context?: string; id: string | null; model: string | null }>('proposal:set-active', ({ context, id, model }) => {
-        if (context === chat.context) {
-            shown.current = { id, model };
+        if (context !== chat.context) {
+            return;
+        }
+
+        const isOpening = state.current === null;
+
+        shown.current = { id, model };
+        state.current ??= { ...chat.proposal?.state, model };
+
+        // The chat came with the card it starts with.
+        if (!isOpening || id !== (chat.proposal?.state.pendingActionId ?? null)) {
             act('show', shown.current);
         }
     });

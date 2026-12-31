@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
-import type { Attachment, Conversation, ConversationSettings } from '../../../packages/Chat/resources/js/chat/conversation';
+import type { Attachment, Conversation, ConversationSettings, ConversationStart as Start } from '../../../packages/Chat/resources/js/chat/conversation';
 import type { Models } from '../../../packages/Chat/resources/js/chat/model-picker';
+import type { ProposalAnswer } from './proposal';
 import type { Host } from './script';
 import type { Strings } from './strings';
 
@@ -23,7 +24,10 @@ export type ChatClient = {
     strings: Strings;
 };
 
-export type Chat = Conversation & Pick<Host, '$ref' | '$refs'> & { client: ChatClient };
+// The card that waits for a decision comes with the chat, so it stands there from the first look.
+export type ConversationStart = Start & { proposal: ProposalAnswer | null };
+
+export type Chat = Conversation & Pick<Host, '$ref' | '$refs'> & { client: ChatClient; proposal: ProposalAnswer | null };
 
 const HANDED_OVER = 'chat:bootstrap';
 

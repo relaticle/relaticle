@@ -15,13 +15,13 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Relaticle\Chat\Http\Presenters\ChatClient;
+use Relaticle\Chat\Http\Presenters\OpenedChat;
 use Relaticle\Chat\Queries\ConversationsQuery;
-use Relaticle\Chat\Services\Transcript;
 use stdClass;
 
 final readonly class ChatPageController
 {
-    public function show(Request $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, ConversationsQuery $conversations, ChatClient $client, Transcript $transcript, ?string $conversationId = null): Response|RedirectResponse
+    public function show(Request $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, ConversationsQuery $conversations, ChatClient $client, OpenedChat $chat, ?string $conversationId = null): Response|RedirectResponse
     {
         $conversation = $conversationId === null ? null : $conversations->find($user, $conversationId);
 
@@ -37,7 +37,7 @@ final readonly class ChatPageController
             $request->string('prompt')->trim()->toString(),
             $request->string('model')->toString(),
             $client,
-            $transcript,
+            $chat,
         ));
     }
 }

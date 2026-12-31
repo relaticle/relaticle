@@ -48,8 +48,14 @@ it('leaves axe nothing to report on the React pages', function (int $width, int 
 
     $page->navigate("/app/{$workspace->slug}/companies/{$company->getKey()}")
         ->click(byRole('button', $menu))
+        ->wait(0.4)
+        ->assertNoAccessibilityIssues(0)
         ->click(byRole('menuitem', 'Delete record'))
         ->assertVisible('[role=alertdialog]')
         ->wait(0.4)
-        ->assertNoAccessibilityIssues(3);
+        ->assertNoAccessibilityIssues(3)
+        ->navigate("/app/{$workspace->slug}/companies")
+        ->click(byRole('button', 'All companies, switch view'))
+        ->wait(0.4)
+        ->assertNoAccessibilityIssues(0);
 })->with(['a wide screen' => [1440, 900, 'Actions'], 'a phone' => [393, 852, 'More actions']]);

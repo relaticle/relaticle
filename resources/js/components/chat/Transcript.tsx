@@ -11,6 +11,7 @@ export function Transcript() {
     const t = useStrings();
     const { messages, isStreaming } = chat;
     const isEmpty = messages.length === 0 && !isStreaming;
+    const offersNextSteps = !chat.hasPendingProposal && !isStreaming && chat.nextSteps.length > 0;
 
     return (
         <div
@@ -45,7 +46,7 @@ export function Transcript() {
             </div>
             <div ref={chat.$ref('topSentinel')} aria-hidden="true" className="-mb-px h-px" />
 
-            <div ref={chat.$ref('messageColumn')} className={cn('mx-auto flex max-w-3xl flex-col space-y-chat-turn', !chat.anchorKey && !isEmpty && 'min-h-full')}>
+            <div ref={chat.$ref('messageColumn')} className={cn('mx-auto flex max-w-3xl flex-col space-y-chat-turn', !chat.anchorKey && !isEmpty && 'min-h-full', !isEmpty && !offersNextSteps && 'pb-chat-turn')}>
                 {chat.hasMoreMessages && (
                     <div className="flex justify-center py-2">
                         <button
@@ -67,7 +68,7 @@ export function Transcript() {
                         <Working className="py-2 text-gray-600 dark:text-gray-300" />
                     </div>
                 )}
-                {!chat.hasPendingProposal && !isStreaming && chat.nextSteps.length > 0 && <NextSteps />}
+                {offersNextSteps && <NextSteps />}
             </div>
 
             <div ref={chat.$ref('anchorReserve')} aria-hidden="true" className="[overflow-anchor:none]" />

@@ -1,6 +1,5 @@
-import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
-import { writeAddress } from './address';
+import { correctAnswers, writeAddress } from './address';
 import { FORM_REQUESTED, openForm, type FormEntity, type FormRequest } from './record-form';
 import { useWindowEvent } from './window-event';
 
@@ -23,18 +22,16 @@ export function useFormInAddress(entity: FormEntity, isKept: boolean) {
             openForm({ entity, record });
         }
 
-        // An answer still on its way was asked for under the address of before.
-        return router.on('beforeUpdate', ({ detail }) => {
-            const url = new URL(detail.page.url, window.location.origin);
+        return correctAnswers((answered) => {
             const open = openedIn(window.location.href, entity);
 
             if (open) {
-                url.searchParams.set(entity, open);
+                answered.searchParams.set(entity, open);
             } else {
-                url.searchParams.delete(entity);
+                answered.searchParams.delete(entity);
             }
 
-            detail.page.url = `${url.pathname}${url.search}${url.hash}`;
+            return answered;
         });
     }, [entity, isKept]);
 

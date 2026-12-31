@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useFramePage, type Guide as GuideState } from '../../lib/frame';
 import { isPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
-import { useWindowKey } from '../../lib/window-event';
+import { isEscape, useWindowKey } from '../../lib/window-event';
 import { PathIcon } from '../PathIcon';
 import { QuestionDialog } from '../Questions';
 
@@ -44,7 +44,7 @@ export function Guide({ guide, isInPage = false }: { guide: GuideState; isInPage
     };
 
     useWindowKey((event) => {
-        if (event.key === 'Escape' && isOpen && !event.defaultPrevented) {
+        if (isOpen && isEscape(event, '[data-chat-composer] .ProseMirror')) {
             open(false);
         }
     });

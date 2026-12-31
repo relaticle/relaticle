@@ -76,7 +76,7 @@ it('saves a new sort and the order of the views when a view moves right after th
         ->click(byRole('menuitemradio', 'Sort descending'))
         ->click(byRole('button', 'All companies, switch view'))
         ->hover(byRole('menuitem', 'Hot leads'))
-        ->click(byRole('button', 'Actions for Hot leads'))
+        ->click(viewActions('Hot leads'))
         ->click(byRole('menuitem', 'Move up'));
 
     $preference = fn (): ?TablePreference => TablePreference::query()->withoutGlobalScopes()->whereBelongsTo($this->owner)->first();

@@ -23,7 +23,7 @@ export function NoteTools({ notes }: { notes: Notes }) {
     return (
         <>
             <div className="flex shrink-0 items-center justify-between gap-2.5 border-b px-4 py-2 sm:py-2.5 lg:px-6">
-                <SearchBox key={notes.searchKey} search={asked.search} placeholder={t('filtering.search.placeholder')} onSearch={(search) => ask({ search })} />
+                <SearchBox key={notes.searchKey} search={asked.search} placeholder={t('filtering.search.placeholder')} className="min-w-0 sm:w-66" onSearch={(search) => ask({ search })} />
                 <FilterMenu count={active.length - (asked.search ? 1 : 0)}>{(close) => <Filters notes={notes} onClose={close} />}</FilterMenu>
             </div>
             <ActiveFilters filters={active} onClear={() => clearSearch(NO_FILTERS)} />
