@@ -2,18 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Enums\Notifications\NotificationChannel;
+use App\Enums\Notifications\NotificationType;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Web\Account\Controllers\UnsubscribeController;
 use App\Web\Auth\Controllers\ConnectorConsentController;
 use App\Web\Auth\Controllers\IdentityController;
 use App\Web\Auth\Controllers\TwoFactorChallengeController;
 use App\Web\Workspaces\Controllers\InvitationLinkController;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 
-mutates(TwoFactorChallengeController::class, IdentityController::class, InvitationLinkController::class, ConnectorConsentController::class);
+mutates(TwoFactorChallengeController::class, IdentityController::class, InvitationLinkController::class, ConnectorConsentController::class, UnsubscribeController::class);
 pest()->group('webkit');
 
 beforeEach(function (): void {
@@ -123,4 +127,20 @@ it('lets an app in again after going back', function (): void {
         ->assertQueryStringHas('code');
 
     expect(DB::table('oauth_auth_codes')->count())->toBe(2);
+});
+
+it('turns the digest off from the link of its mail, once the person agrees', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $wantsDigest = fn (): bool => $user->fresh()->wantsNotification(NotificationType::TaskDigest, NotificationChannel::Email);
+
+    $page = $this->visit(URL::signedRoute('mail.unsubscribe', ['user' => $user, 'type' => NotificationType::TaskDigest]))
+        ->assertSee('Stop the daily digest?')
+        ->assertNoAccessibilityIssues(3);
+    expect($wantsDigest())->toBeTrue();
+
+    $page->press('Unsubscribe')
+        ->assertSee('You are unsubscribed')
+        ->assertNoAccessibilityIssues(3)
+        ->assertNoJavaScriptErrors();
+    expect($wantsDigest())->toBeFalse();
 });
