@@ -14,7 +14,7 @@ const look = cn(
     buttonVariants({ variant: 'outline' }),
     paperLook,
     'group/choice h-9 cursor-pointer shadow-none px-2.75 text-gray-950 max-sm:h-12 max-sm:rounded-xl max-sm:px-3.75 max-sm:text-base dark:text-white',
-    'has-checked:border-transparent has-checked:bg-primary has-checked:text-primary-foreground has-checked:hover:bg-primary/80',
+    'has-checked:border-transparent has-checked:bg-primary has-checked:text-primary-foreground has-checked:hover:bg-primary-700 dark:has-checked:hover:bg-primary/80',
     'has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
 );
 

@@ -16,7 +16,7 @@ use Relaticle\EmailIntegration\Models\EmailBlocklist;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 
-it('leaves axe nothing to report on the React pages', function (int $width, int $height): void {
+it('leaves axe nothing to report on the React pages', function (int $width, int $height, string $menu): void {
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
@@ -42,4 +42,11 @@ it('leaves axe nothing to report on the React pages', function (int $width, int 
     foreach (['', 'companies', "companies/{$company->getKey()}", 'people', 'opportunities/board', 'tasks', 'tasks/board', 'notes', 'notes/list', 'email', 'chats', 'search', 'records', 'companies/import', 'import-history', 'settings/all', 'settings/profile', 'settings/security', 'settings/notifications', 'settings/assistant', 'settings/appearance', 'settings/access-tokens', 'workspace/email', "workspace/email/accounts/{$mailbox->getKey()}", 'workspace/email/privacy', 'workspace/email/privacy?tab=record_creation', 'workspace/email/signatures', 'workspace/email/access-requests'] as $path) {
         $page->navigate(rtrim("/app/{$workspace->slug}/{$path}", '/'))->assertNoAccessibilityIssues(3);
     }
-})->with(['a wide screen' => [1440, 900], 'a phone' => [393, 852]]);
+
+    $page->navigate("/app/{$workspace->slug}/companies/{$company->getKey()}")
+        ->click(byRole('button', $menu))
+        ->click(byRole('menuitem', 'Delete record'))
+        ->assertVisible('[role=alertdialog]')
+        ->wait(0.4)
+        ->assertNoAccessibilityIssues(3);
+})->with(['a wide screen' => [1440, 900, 'Actions'], 'a phone' => [393, 852, 'More actions']]);

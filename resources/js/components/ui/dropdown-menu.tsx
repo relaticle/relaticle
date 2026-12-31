@@ -97,7 +97,7 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "group/dropdown-menu-item relative flex min-h-menu-row cursor-default items-center gap-2 rounded-menu-item px-2 text-sm text-gray-700 outline-hidden select-none max-sm:min-h-12 max-sm:px-3 max-sm:text-base focus:bg-accent dark:text-gray-200 data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-menu-icon not-data-[variant=destructive]:[&_svg]:text-gray-400 dark:not-data-[variant=destructive]:[&_svg]:text-gray-500 data-[variant=destructive]:*:[svg]:text-destructive",
+        "group/dropdown-menu-item relative flex min-h-menu-row cursor-default items-center gap-2 rounded-menu-item px-2 text-sm text-gray-700 outline-hidden select-none max-sm:min-h-12 max-sm:px-3 max-sm:text-base focus:bg-accent dark:text-gray-200 data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-danger-700 dark:data-[variant=destructive]:focus:text-danger-300 dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-menu-icon not-data-[variant=destructive]:[&_svg]:text-gray-400 dark:not-data-[variant=destructive]:[&_svg]:text-gray-500 data-[variant=destructive]:*:[svg]:text-destructive",
         className
       )}
       {...props}

@@ -73,7 +73,7 @@ function VariableChip({ node, extension, editor, selected, updateAttributes, del
                     title={[name ?? path, warning].filter(Boolean).join('. ')}
                     className={cn(
                         'mx-px rounded-md bg-muted px-1 py-px text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        warning && (name ? 'bg-warning-100 text-warning-800 dark:bg-warning-400/15 dark:text-warning-300' : 'bg-destructive/10 text-destructive line-through'),
+                        warning && (name ? 'bg-warning-100 text-warning-800 dark:bg-warning-400/15 dark:text-warning-300' : 'bg-destructive/10 text-danger-700 line-through dark:text-danger-300'),
                         selected && 'ring-2 ring-ring',
                     )}
                 >
