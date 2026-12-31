@@ -13,5 +13,5 @@ export function RowLink({ row, form, ...props }: Props) {
         }
     };
 
-    return <a href={row.url} onClick={open} {...props} />;
+    return <a href={row.url} data-form={form} onClick={open} {...props} />;
 }

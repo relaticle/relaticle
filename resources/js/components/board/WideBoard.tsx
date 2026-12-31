@@ -67,7 +67,7 @@ export function WideBoard({ state, previewed, onPreview, onMove }: Props) {
     );
 
     return (
-        <div ref={root} data-board="" data-drag-scroll="" className={cn('min-h-0 flex-1 overflow-auto', !board.grouping && 'overflow-y-hidden')}>
+        <div ref={root} data-board="" data-drag-scroll="" scroll-region="" className={cn('min-h-0 flex-1 overflow-auto', !board.grouping && 'overflow-y-hidden')}>
             {board.grouping ? (
                 <div className="min-w-max pb-4">
                     <div className="sticky top-0 z-3 flex h-11 items-start gap-3 bg-background px-4 pt-2 lg:px-6">
@@ -118,6 +118,7 @@ export function WideBoard({ state, previewed, onPreview, onMove }: Props) {
                                         {heading(column)}
                                         <div
                                             data-drag-scroll=""
+                                            scroll-region=""
                                             className={cn(trayLook, 'relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-x-hidden overflow-y-auto rounded-2xl p-3 [scrollbar-width:thin]', isAimed(null, column) && aimedLook)}
                                             onPointerDown={grab(column)}
                                             onDoubleClick={(event) => event.target === event.currentTarget && state.collapse(column.id, true)}

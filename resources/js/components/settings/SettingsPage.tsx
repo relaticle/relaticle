@@ -6,7 +6,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useFrame } from '../../lib/frame';
 import { translator } from '../../lib/strings';
 import { AppLayout } from '../AppLayout';
-import { FrameLink } from '../frame/FrameLink';
 import { SidebarRow } from '../frame/SidebarRow';
 import { PageHeading } from '../PageHeading';
 import { PathIcon } from '../PathIcon';
@@ -53,7 +52,7 @@ export function WorkspacePage({ title, children }: Props) {
                 className="relative hidden w-fit max-w-full gap-1 self-start overflow-x-auto rounded-xl bg-white p-2 shadow-sm ring-1 ring-gray-950/5 md:flex dark:bg-gray-900 dark:ring-white/10"
             >
                 {menu.map(({ label: tab, icon, url, isActive }) => (
-                    <FrameLink
+                    <a
                         key={url}
                         href={url}
                         aria-current={isActive ? 'page' : undefined}
@@ -61,7 +60,7 @@ export function WorkspacePage({ title, children }: Props) {
                     >
                         <PathIcon d={icon} className="size-5 shrink-0 text-gray-400 group-aria-[current]/tab:text-primary-700 dark:text-gray-500 dark:group-aria-[current]/tab:text-primary-400" />
                         {tab}
-                    </FrameLink>
+                    </a>
                 ))}
             </nav>
             <Sections>{children}</Sections>
@@ -110,7 +109,7 @@ function FoldedMenu({ menu, label }: { menu: SettingsLink[]; label: string }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent sideOffset={8} className="w-xs">
                 {menu.map(({ label: page, icon, url }) => (
-                    <DropdownMenuItem key={url} render={<FrameLink href={url} />}>
+                    <DropdownMenuItem key={url} render={<a href={url} />}>
                         <PathIcon d={icon} />
                         {page}
                     </DropdownMenuItem>

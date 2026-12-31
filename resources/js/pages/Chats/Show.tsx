@@ -3,7 +3,6 @@ import { RotateCcwClock, SquarePen } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Conversation } from '../../components/chat/Conversation';
-import { FrameLink } from '../../components/frame/FrameLink';
 import { barButton, TopbarSlot } from '../../components/PageHeading';
 import { hasHandedOver, type ChatClient, type ConversationStart } from '../../lib/chat';
 import { useFramePage } from '../../lib/frame';
@@ -81,9 +80,9 @@ export default function Show() {
                         <RotateCcwClock />
                     </Button>
                     {conversation && (
-                        <FrameLink href={urls.new} aria-label={t('chat.new')} className={buttonVariants({ variant: 'ghost', className: barButton })}>
+                        <a href={urls.new} aria-label={t('chat.new')} className={buttonVariants({ variant: 'ghost', className: barButton })}>
                             <SquarePen />
-                        </FrameLink>
+                        </a>
                     )}
                 </div>
             </TopbarSlot>

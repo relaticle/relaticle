@@ -91,6 +91,7 @@ export function Grid({ table, selection, openMenu, onMenu, onMenuClose, onStep, 
         <div
             ref={box}
             data-table-box=""
+            scroll-region=""
             className={cn('relative min-h-0 overflow-auto overscroll-contain transition-opacity duration-150 motion-reduce:transition-none', table.busy && 'opacity-50 delay-100', rows?.data.length !== 0 && 'flex-1')}
             onScroll={(event) => setIsScrolled(event.currentTarget.scrollLeft > 0)}
         >

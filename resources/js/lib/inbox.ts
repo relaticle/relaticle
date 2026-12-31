@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Tone } from '../components/ToneBadge';
 import { NOTIFICATIONS_CHANGED, REQUESTS_CHANGED } from './emails';
@@ -57,6 +58,7 @@ export type Inbox = ReturnType<typeof useInbox>;
 
 export function useInbox() {
     const { url } = useFrame();
+    const [path] = usePage().url.split('?');
     const [panel, setPanel] = useState<Panel | null>(null);
     const [decided, setDecided] = useState<Decided[]>([]);
     const [isOpen, setIsOpen] = useState(false);
@@ -95,6 +97,9 @@ export function useInbox() {
         setIsOpen(false);
         setDecided([]);
     };
+
+    // A row led to another page.
+    useEffect(close, [path]);
 
     const requests = decided.reduce<InboxRequest[]>((rows, { row, at }) => [...rows.slice(0, at), row, ...rows.slice(at)], panel?.requests ?? []);
 

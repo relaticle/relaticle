@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ComponentProps } from 'react';
 import { ChatContext, conversation, type Chat, type ChatClient, type ComposerEditor, type ConversationStart } from '../../lib/chat';
-import { goTo, useFrame } from '../../lib/frame';
+import { useFrame } from '../../lib/frame';
 import { useScript } from '../../lib/script';
 import { OwnStrings } from '../../lib/strings';
+import { goTo } from '../../lib/visits';
 import { useWindowEvent } from '../../lib/window-event';
 import { Composer } from './Composer';
 import { PageTools } from './PageTools';

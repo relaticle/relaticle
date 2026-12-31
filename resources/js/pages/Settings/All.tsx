@@ -1,6 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
-import { FrameLink } from '../../components/frame/FrameLink';
 import { PageHeading } from '../../components/PageHeading';
 import { PathIcon } from '../../components/PathIcon';
 import type { SettingsLink } from '../../components/settings/SettingsPage';
@@ -28,14 +27,14 @@ export default function All() {
                     <ul className="divide-y divide-(--border-subtle)">
                         {links.map(({ label: page, icon, url }) => (
                             <li key={url}>
-                                <FrameLink
+                                <a
                                     href={url}
                                     className="flex min-h-13 items-center gap-3 px-4 py-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-gray-100 dark:active:bg-white/5"
                                 >
                                     <PathIcon d={icon} className="size-5 shrink-0 text-gray-500 dark:text-gray-400" />
                                     <span className="min-w-0 flex-1">{page}</span>
                                     <ChevronRight className="-me-1 size-4 shrink-0 text-gray-400 dark:text-gray-500" />
-                                </FrameLink>
+                                </a>
                             </li>
                         ))}
                     </ul>

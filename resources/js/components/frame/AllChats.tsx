@@ -8,7 +8,6 @@ import { useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
 import { useWindowEvent } from '../../lib/window-event';
 import { ChatName, DeleteChat } from './Chats';
-import { FrameLink } from './FrameLink';
 
 const TYPING_PAUSE = 250;
 
@@ -91,9 +90,9 @@ function List({ onLeave }: { onLeave: () => void }) {
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{t('chats.title')}</h3>
                 <div className="flex items-center gap-0.5 max-sm:gap-1">
                     {tabs[0] && (
-                        <FrameLink href={tabs[0].url} aria-label={t('chats.new')} title={t('chats.new')} className="chat-icon-button hover:text-primary-600 max-sm:size-11 dark:hover:text-primary-400" onClick={onLeave}>
+                        <a href={tabs[0].url} aria-label={t('chats.new')} title={t('chats.new')} className="chat-icon-button hover:text-primary-600 max-sm:size-11 dark:hover:text-primary-400" onClick={onLeave}>
                             <Plus />
-                        </FrameLink>
+                        </a>
                     )}
                     <button type="button" aria-label={t('chats.close_all')} className="chat-icon-button max-sm:size-11" onClick={onLeave}>
                         <X />
@@ -127,12 +126,12 @@ function List({ onLeave }: { onLeave: () => void }) {
                             <ChatName chat={chat} onDone={() => setRenamed(null)} />
                         ) : (
                             <>
-                                <FrameLink href={chat.url} className="chat-menu-row max-sm:min-h-12 max-sm:text-base" onClick={onLeave}>
+                                <a href={chat.url} className="chat-menu-row max-sm:min-h-12 max-sm:text-base" onClick={onLeave}>
                                     <MessageSquare className="size-4 shrink-0 text-gray-400" />
                                     <span title={chat.title} className="truncate pe-20">
                                         {chat.title}
                                     </span>
-                                </FrameLink>
+                                </a>
                                 <button
                                     type="button"
                                     aria-label={t('chats.rename')}

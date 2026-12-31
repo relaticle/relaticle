@@ -10,7 +10,6 @@ import { useStrings } from '../../lib/strings';
 import { useWindowKey } from '../../lib/window-event';
 import { PathIcon } from '../PathIcon';
 import { QuestionDialog } from '../Questions';
-import { FrameLink } from './FrameLink';
 
 const OPEN = 'activation-checklist:open';
 const SYNC_READ_EVERY = 30_000;
@@ -148,7 +147,7 @@ const openLabel = 'min-w-0 flex-1 font-medium text-gray-900 dark:text-white';
 
 function Step({ label, icon, url, isDone }: GuideState['steps'][number]) {
     return (
-        <FrameLink href={url} className={cn(row, 'group/step outline-none hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/5')}>
+        <a href={url} className={cn(row, 'group/step outline-none hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/5')}>
             <span
                 className={cn(
                     tile,
@@ -158,7 +157,7 @@ function Step({ label, icon, url, isDone }: GuideState['steps'][number]) {
                 {isDone ? <Check /> : <PathIcon d={icon} />}
             </span>
             <span className={isDone ? 'min-w-0 flex-1 text-gray-400 line-through dark:text-gray-500' : openLabel}>{label}</span>
-        </FrameLink>
+        </a>
     );
 }
 

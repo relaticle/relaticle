@@ -5,14 +5,17 @@ import './filament/phone-typing';
 import './filament/sheet-drag';
 import { AppLayout } from './components/AppLayout';
 import './lib/echo';
-import { csrfToken } from './lib/http';
+import { csrfToken, forgetPagesAhead } from './lib/http';
 import { showToast, tellFailure, type Toast } from './lib/toast';
+import { isUnasked } from './lib/visits';
 
 declare global {
     interface Window {
         relaticleAnalytics?: { refresh: () => void };
     }
 }
+
+window.addEventListener('ai-write-completed', forgetPagesAhead);
 
 const pages = import.meta.glob<{ default: ComponentType & { layout?: (page: ReactNode) => ReactNode } }>('./pages/**/*.tsx');
 
@@ -33,7 +36,20 @@ router.on('navigate', () => {
     }
 });
 
-router.on('networkError', tellFailure);
+router.on('finish', ({ detail: { visit } }) => {
+    if (visit.method !== 'get') {
+        forgetPagesAhead();
+    }
+});
+
+// The script of a page is read together with what the page shows.
+router.on('prefetched', ({ detail: { response } }) => {
+    if (response.status === 200 && 'x-inertia' in response.headers) {
+        void pages[`./pages/${(JSON.parse(response.data) as { component: string }).component}.tsx`]?.().catch(() => {});
+    }
+});
+
+router.on('networkError', ({ detail: { error } }) => (isUnasked(error) ? false : tellFailure()));
 router.on('httpException', ({ detail: { response } }) => {
     const hasLeftReact = response.status === 419 || response.status < 400;
 

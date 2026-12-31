@@ -7,7 +7,6 @@ import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
 import { useWindowKey } from '../../lib/window-event';
 import { PathIcon } from '../PathIcon';
-import { FrameLink } from './FrameLink';
 import { modifier } from './SidebarToggle';
 
 const TYPING_PAUSE = 300;
@@ -90,7 +89,7 @@ export function SearchBox({ onLeave }: { onLeave: () => void }) {
                             <ul className="divide-y divide-(--border-subtle)">
                                 {results.map((result) => (
                                     <li key={result.url}>
-                                        <FrameLink
+                                        <a
                                             href={result.url}
                                             className="flex items-center gap-2 px-4 py-4 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:bg-muted"
                                             onClick={() => {
@@ -100,7 +99,7 @@ export function SearchBox({ onLeave }: { onLeave: () => void }) {
                                         >
                                             <ResultIcon result={result} />
                                             <span className="min-w-0 wrap-anywhere">{result.name}</span>
-                                        </FrameLink>
+                                        </a>
                                     </li>
                                 ))}
                             </ul>

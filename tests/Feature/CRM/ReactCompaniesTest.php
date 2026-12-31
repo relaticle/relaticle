@@ -237,6 +237,37 @@ it('refuses a star on a company of another workspace and in a folder of another 
     expect(Favorite::query()->withoutGlobalScopes()->whereNotNull('record_id')->count())->toBe(0);
 });
 
+it('reads a list and a company ahead of the click, and counts the company as opened only after it', function (): void {
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    $company = Company::factory()->for($this->workspace)->create();
+    $opened = fn (): array => array_column(resolve(RecentRecords::class)->references($this->workspace->getKey()), 'id');
+
+    $this->get($this->url, ['Purpose' => 'prefetch'])->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('rows.data.0.id', $company->id));
+    $ahead = $this->get("{$this->url}/{$company->id}", ['Purpose' => 'prefetch'])
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('activity')->has('related')->missing('lateBadges'));
+    expect($opened())->toBe([]);
+
+    $ahead->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page->has('lateBadges')));
+    expect($opened())->toBe([$company->id]);
+});
+
+it('does not read a list ahead when opening it would change the table the member left', function (): void {
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    $state = ['columns' => [], 'sort' => 'name:desc', 'rules' => [], 'deleted' => null, 'perPage' => 50, 'widths' => [], 'labels' => [], 'pinned' => []];
+    $active = fn (): string => $this->get("{$this->url}?page=1")->inertiaProps('views.active');
+    $this->post("{$this->url}/views", ['view' => null, 'state' => $state, 'name' => 'Big accounts'])->assertRedirect();
+    $view = SavedView::query()->withoutGlobalScopes()->sole();
+    $this->put("{$this->url}/views/order", ['order' => [$view->id, 'list']])->assertRedirect();
+    $this->followingRedirects()->get("{$this->url}?view=all")->assertOk();
+
+    $this->get($this->url, ['Purpose' => 'prefetch'])->assertStatus(425)->assertContent('');
+    expect($active())->toBe('list');
+
+    $this->get($this->url)->assertOk();
+    expect($active())->toBe($view->id);
+    $this->get($this->url, ['Purpose' => 'prefetch'])->assertOk();
+});
+
 it('creates, renames, copies, orders, opens and deletes a view', function (): void {
     config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $state = ['columns' => [], 'sort' => 'name:desc', 'rules' => [], 'deleted' => null, 'perPage' => 50, 'widths' => [], 'labels' => [], 'pinned' => []];
