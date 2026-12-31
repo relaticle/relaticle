@@ -5,10 +5,10 @@ import { LogoPicker, type Logo, type LogoRules } from '../../components/onboardi
 import { BackButton, CancelLink, OnboardingPage, StepActions, StepHeading } from '../../components/onboarding/OnboardingPage';
 import { FormField } from '../../components/standalone/FormField';
 import { WideButton } from '../../components/standalone/WideButton';
-import { Refused, request } from '../../lib/http';
+import { request } from '../../lib/http';
 import { useRefusedField } from '../../lib/refused-field';
 import { useStrings } from '../../lib/strings';
-import { tellFailure } from '../../lib/toast';
+import { fieldErrors } from '../../lib/toast';
 import { useWorkspaceNames } from '../../lib/workspace-names';
 
 type Props = {
@@ -23,6 +23,7 @@ type Props = {
 
 // The questions of the first step. The second one asks how they heard of us.
 const FIRST_FIELDS = ['name', 'slug', 'user_name', 'logo'];
+const SOURCE_FIELDS = ['onboarding_referral_source', 'onboarding_referral_detail', 'onboarding_referral_prompt'];
 
 const BLUR_PAUSE = 80;
 
@@ -88,14 +89,12 @@ export default function NewWorkspace({ isFirstRun, userName: knownName, prefix, 
             setErrors({});
             goTo('source');
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
+            const refused = fieldErrors(failure, [...FIRST_FIELDS, ...SOURCE_FIELDS]);
 
-                if (step === 'source' && FIRST_FIELDS.some((field) => failure.errors[field])) {
-                    goTo('workspace');
-                }
-            } else {
-                tellFailure();
+            setErrors(refused);
+
+            if (step === 'source' && FIRST_FIELDS.some((field) => refused[field])) {
+                goTo('workspace');
             }
         }
 

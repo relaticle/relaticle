@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { AccountPage } from '../../components/auth/AccountPage';
 import { FormField } from '../../components/standalone/FormField';
 import { WideButton } from '../../components/standalone/WideButton';
-import { Refused, request } from '../../lib/http';
+import { request } from '../../lib/http';
 import { useRefusedField } from '../../lib/refused-field';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { fieldErrors, showToast, type Toast } from '../../lib/toast';
 
 export default function ResetPassword({ email, url }: { email: string; url: string }) {
     const t = useStrings();
@@ -39,11 +39,7 @@ export default function ResetPassword({ email, url }: { email: string; url: stri
                 showToast(notice);
             }
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
-            } else {
-                tellFailure();
-            }
+            setErrors(fieldErrors(failure, ['password', 'password_confirmation']));
         }
 
         setIsBusy(false);

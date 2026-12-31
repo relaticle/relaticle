@@ -11,7 +11,7 @@ export type InviteQuestion = { role: string; roles: { value: string; label: stri
 
 export function InviteStep({ question: { role: firstRole, roles }, url }: { question: InviteQuestion; url: string }) {
     const t = useStrings();
-    const { send, errors, isBusy } = useSetupAnswer();
+    const { send, errors, isBusy } = useSetupAnswer(['emails', 'role']);
     const [emails, setEmails] = useState('');
     const [role, setRole] = useState(firstRole);
     const form = useRefusedField(errors);

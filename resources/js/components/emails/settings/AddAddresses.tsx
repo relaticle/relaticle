@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { errorOf } from '../../../lib/http';
 import { useStrings } from '../../../lib/strings';
 import { Dialog } from '../../Dialog';
 import { TagsControl } from '../../form/ListControl';
@@ -15,7 +16,7 @@ export function AddAddresses({ path, only, words, onClose }: Props) {
     const [emails, setEmails] = useState<string[]>([]);
     const [domains, setDomains] = useState<string[]>([]);
     const [withSubdomains, setWithSubdomains] = useState(false);
-    const { busy, errors, submit } = useSave(only);
+    const { busy, errors, submit } = useSave(only, ['emails', 'domains']);
 
     const save = async () => {
         if (await submit(path, { method: 'POST', body: { emails, ...(domains.length > 0 && { domains }), include_subdomains: withSubdomains } })) {
@@ -41,8 +42,7 @@ type TagsProps = { label: string; isLabelled?: boolean; hint: string; placeholde
 
 function Tags({ label, isLabelled = false, hint, placeholder, name, value, errors, onChange }: TagsProps) {
     const id = useId();
-    // The server names the one that is wrong by its place.
-    const error = errors[name] ?? Object.entries(errors).find(([key]) => key.startsWith(`${name}.`))?.[1];
+    const error = errorOf(errors, name);
 
     return (
         <Field data-invalid={error ? true : undefined}>

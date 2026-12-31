@@ -12,11 +12,11 @@ import { FormField } from '../../components/standalone/FormField';
 import { Sentence } from '../../components/standalone/Sentence';
 import { paperLook, WideButton } from '../../components/standalone/WideButton';
 import { track } from '../../lib/analytics';
-import { Refused, request } from '../../lib/http';
+import { request } from '../../lib/http';
 import { usePasskeySignIn, type PasskeySettings } from '../../lib/passkey-sign-in';
 import { useRefusedField } from '../../lib/refused-field';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { fieldErrors, showToast, type Toast } from '../../lib/toast';
 
 type Method = { step: 'password' | 'signup' | 'passkey' | 'social'; hasPassword: boolean; provider: string | null };
 type Answer = { method: Method | null; problem: string | null; refusal: string | null; notice: Toast | null; url: string | null };
@@ -122,14 +122,12 @@ export default function SignIn({ error, canResetLinkedAccount, invitedTo, email:
 
             isLeaving = await (step ? ask(isSignup ? urls.signUp : urls.signIn, { ...fields, password }) : ask(urls.method, fields));
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
+            const refused = fieldErrors(failure, Object.keys(REFUSED_FIELDS));
 
-                if (isSignup) {
-                    Object.keys(failure.errors).forEach((field) => track(`signup_refused_${REFUSED_FIELDS[field]}`));
-                }
-            } else {
-                tellFailure();
+            setErrors(refused);
+
+            if (isSignup) {
+                Object.keys(refused).forEach((field) => track(`signup_refused_${REFUSED_FIELDS[field]}`));
             }
         }
 

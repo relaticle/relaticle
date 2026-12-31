@@ -17,7 +17,7 @@ export default function SignatureDialog({ heading, signature, mailbox, only, onC
     const { form } = usePage<{ strings: { form: Strings } }>().props.strings;
     const [chosen, setChosen] = useState(typeof mailbox === 'string' ? mailbox : (mailbox[0]?.value ?? null));
     const [values, setValues] = useState(signature ? { name: signature.name, text: signature.html, isDefault: signature.isDefault } : NO_SIGNATURE);
-    const { busy, errors, submit } = useSave(only);
+    const { busy, errors, submit } = useSave(only, ['mailbox', 'name', 'content_html']);
 
     const save = async () => {
         const isSaved = signature

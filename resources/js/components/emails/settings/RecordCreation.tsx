@@ -18,7 +18,7 @@ export function RecordCreation({ creation, modes, companyIcon }: Props) {
     const t = useStrings();
     const text = (key: string) => t(`privacy.record_creation.${key}`);
     const [{ mode, createsCompanies }, setValues] = useState(creation);
-    const { busy, errors, submit } = useSave(['creation']);
+    const { busy, errors, submit } = useSave(['creation'], ['mode']);
 
     return (
         <SectionForm submit={t('privacy.actions.save')} isBusy={busy} isAside onSubmit={() => void submit('record-creation', { method: 'PUT', body: { mode, creates_companies: createsCompanies } })}>
