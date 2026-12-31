@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { Fragment, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import type { EmailState, OpenEmail } from '../../lib/composer';
+import { errorOf } from '../../lib/http';
 import { useCounted, useStrings } from '../../lib/strings';
 import { Recipients, useAddressees } from './Recipients';
 
@@ -23,7 +24,6 @@ export function EmailFields({ state: { change, pickMailbox }, email: { draft, ch
     }
 
     const label = (field: string) => t(`composer.fields.${field}`);
-    const errorOf = (field: string) => errors[field] ?? Object.entries(errors).find(([key]) => key.startsWith(`${field}.`))?.[1];
 
     const recipients = (field: 'to' | 'cc' | 'bcc') => <Recipients label={label(field)} value={draft[field]} addressees={addressees} onChange={(value) => change({ [field]: value })} />;
 
@@ -59,7 +59,7 @@ export function EmailFields({ state: { change, pickMailbox }, email: { draft, ch
                     )}
                 </span>
             </div>
-            <Problem>{errorOf('accountId')}</Problem>
+            <Problem>{errorOf(errors, 'accountId')}</Problem>
             <div className={row}>
                 <span className={name}>{label('to')}</span>
                 {isMassSend ? (
@@ -100,7 +100,7 @@ export function EmailFields({ state: { change, pickMailbox }, email: { draft, ch
                     </>
                 )}
             </div>
-            <Problem>{errorOf(isMassSend ? 'massRecipients' : 'to')}</Problem>
+            <Problem>{errorOf(errors, isMassSend ? 'massRecipients' : 'to')}</Problem>
             {(['cc', 'bcc'] as const).map(
                 (field) =>
                     copies[field] && (
@@ -109,7 +109,7 @@ export function EmailFields({ state: { change, pickMailbox }, email: { draft, ch
                                 <span className={name}>{label(field)}</span>
                                 <div className="min-w-0 flex-1">{recipients(field)}</div>
                             </div>
-                            <Problem>{errorOf(field)}</Problem>
+                            <Problem>{errorOf(errors, field)}</Problem>
                         </Fragment>
                     ),
             )}
@@ -125,7 +125,7 @@ export function EmailFields({ state: { change, pickMailbox }, email: { draft, ch
                         onChange={(event) => change({ subject: event.target.value })}
                     />
                 </label>
-                <Problem>{errorOf('subject')}</Problem>
+                <Problem>{errorOf(errors, 'subject')}</Problem>
             </div>
         </div>
     );

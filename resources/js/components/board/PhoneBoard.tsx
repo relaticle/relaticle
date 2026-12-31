@@ -3,6 +3,7 @@ import { Check, ChevronDown, Ellipsis, EllipsisVertical, Plus, SquarePen, Trash 
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuGroup, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { formatNumber } from '../../lib/number';
 import { openForm, type FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { Face } from '../meetings/Faces';
@@ -130,7 +131,7 @@ export function PhoneBoard({ state, folds }: Props) {
                                 </ul>
                                 {!isWhole && (isCut || part.unloaded.length > 0) && (
                                     <More
-                                        label={t('boards.phone.show_all', { count: part.total.toLocaleString() })}
+                                        label={t('boards.phone.show_all', { count: formatNumber(part.total) })}
                                         onClick={() => {
                                             setShownWhole([...shownWhole, part.key]);
                                             load(part.unloaded);
@@ -214,7 +215,7 @@ function PartHeading({ part: { name, column, lane, total, sum }, isOpen, onToggl
                     {column && <Dot color={column.color} isHollow={column.isNoValue} />}
                     {lane?.isPerson && lane.image && <Face src={lane.image} className="size-5" />}
                     <span className="min-w-0 truncate font-semibold">{name}</span>
-                    <span className="shrink-0 text-gray-500 tabular-nums dark:text-gray-400">{total.toLocaleString()}</span>
+                    <span className="shrink-0 text-gray-500 tabular-nums dark:text-gray-400">{formatNumber(total)}</span>
                     {total > 0 && <ChevronDown className={cn('size-4 shrink-0 text-gray-400 transition-transform motion-reduce:transition-none dark:text-gray-500', !isOpen && '-rotate-90')} />}
                     {sum && <span className={cn('ml-auto shrink-0 px-2 text-gray-600 tabular-nums dark:text-gray-300', !column && 'pr-3')}>{sum}</span>}
                 </button>

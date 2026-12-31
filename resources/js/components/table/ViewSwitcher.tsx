@@ -7,8 +7,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useDragOrder } from '../../lib/drag-order';
+import { Refused } from '../../lib/http';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
+import { fieldErrors } from '../../lib/toast';
 import { Dialog, TextField } from '../Dialog';
 import { actionText, Panel, PanelItem, PanelNote, PanelSearch, whenChanged } from '../Panel';
 import { SheetBar } from '../SheetBar';
@@ -85,8 +87,8 @@ function Views({ table, current, onClose, onStep }: ViewsProps) {
                 { ...openPage(table), order: next },
                 {
                     ...visit,
-                    onFinish: () => {
-                        visit.onFinish();
+                    onFinish: (finished) => {
+                        visit.onFinish(finished);
                         setMoved((latest) => (latest === next ? null : latest));
                     },
                 },
@@ -218,7 +220,7 @@ function ViewDialog({ table, step, onClose }: { table: RecordTable; step: Step; 
     const [error, setError] = useState<string>();
     const { urls, views } = table.page;
     const url = `${urls.list}/views`;
-    const answered = { onError: (errors: Record<string, string>) => setError(errors.name), onSuccess: onClose };
+    const answered = { onError: (errors: Record<string, string>) => setError(fieldErrors(new Refused(errors), step.kind === 'delete' ? [] : ['name']).name), onSuccess: onClose };
 
     if (step.kind === 'delete') {
         return (

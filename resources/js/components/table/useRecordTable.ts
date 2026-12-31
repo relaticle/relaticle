@@ -1,5 +1,5 @@
 import { router, usePage, usePoll } from '@inertiajs/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AUTOFILL_STARTED } from '../../lib/autofill';
 import { RELATED_CHANGED } from '../../lib/related';
 import { tellFailure } from '../../lib/toast';
@@ -10,7 +10,10 @@ import { formatSorts, parseSorts, type Layout, type RecordListPage, type Sort, t
 
 const POLL_EVERY = 2000;
 
-type Visit = { only: string[]; headers: Record<string, string>; preserveState: boolean; preserveScroll: boolean; replace: boolean } & Record<'onStart' | 'onError' | 'onNetworkError' | 'onHttpException' | 'onFinish', () => void>;
+type Visit = { only: string[]; headers: Record<string, string>; async: boolean; preserveState: boolean; preserveScroll: boolean; replace: boolean; onFinish: (visit: { interrupted: boolean }) => void } & Record<
+    'onStart' | 'onError' | 'onNetworkError' | 'onHttpException',
+    () => void
+>;
 type Write = (visit: Visit) => void;
 
 // Where a page saves what the member changes, and what it reads again after that.
@@ -61,8 +64,9 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
         };
     }, []);
 
-    // One request at a time: an answer that arrives late would show the table from before the last change.
-    const startNext = useCallback(() => {
+    // One request at a time: an answer that arrives late would show the table from before the last change. A click on a link
+    // interrupts the one that runs. What still waits then goes along `beside` the opening page, and does not interrupt it.
+    const startNext = useCallback((beside = false) => {
         const { writes, read, isRunning } = queue.current;
 
         if (isRunning || (writes.length === 0 && !read)) {
@@ -72,6 +76,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
         const visit: Visit = {
             only: kind.props,
             headers: live.current.headers(),
+            async: beside,
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -82,7 +87,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
             onError: () => void tellFailure(),
             onNetworkError: () => setFailed(true),
             onHttpException: () => setFailed(true),
-            onFinish: () => {
+            onFinish: ({ interrupted }) => {
                 queue.current.isRunning = false;
 
                 if (writes.length === 0) {
@@ -90,7 +95,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
                     setBusy(false);
                 }
 
-                startNext();
+                startNext(interrupted || beside);
             },
         };
         const write = writes.shift();
@@ -175,7 +180,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
     }, [isPolling, start, stop]);
 
     const state = draft ?? page.table;
-    const shown = state.columns.filter((column) => column.shown);
+    const shown = useMemo(() => state.columns.filter((column) => column.shown), [state.columns]);
     const sorts = parseSorts(state.sort).filter((sort) => shown.some((column) => column.name === sort.column && column.sortable));
 
     return {

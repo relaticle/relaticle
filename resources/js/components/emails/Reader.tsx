@@ -44,15 +44,31 @@ export function Reader({ url, id, request: reviewed, onClose }: { url: string; i
     const [shown, setShown] = useState<'sharing' | 'summary' | null>(null);
     const panel = useRef<HTMLDivElement>(null);
     const { state, reply } = useReplies(id, panel);
+    const isLeaving = useRef(false);
 
     useWindowEvent(REQUESTS_CHANGED, read);
+
+    // A reply that could not be saved keeps the email open.
+    const leave = async () => {
+        if (isLeaving.current) {
+            return;
+        }
+
+        isLeaving.current = true;
+
+        if (await state.save()) {
+            onClose();
+        }
+
+        isLeaving.current = false;
+    };
 
     const decide = async (asked: AccessRequest, decision: 'approved' | 'denied') => {
         showToast(await request<Toast>(`${url}/requests/${asked.id}`, { method: 'PUT', body: { decision } }));
         tellRequestsChanged();
 
         if (reviewed) {
-            onClose();
+            await leave();
         }
     };
 
@@ -68,7 +84,7 @@ export function Reader({ url, id, request: reviewed, onClose }: { url: string; i
             return;
         }
 
-        onClose();
+        void leave();
     };
 
     const askToDeny = (asked: AccessRequest) =>

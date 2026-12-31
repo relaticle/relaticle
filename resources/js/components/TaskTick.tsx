@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { completeTask, reopenTask } from '../lib/related';
 import { useStrings } from '../lib/strings';
 import { tellFailure } from '../lib/toast';
@@ -8,17 +8,23 @@ import { tellFailure } from '../lib/toast';
 export function useTaskTick(url: string, isDone: boolean) {
     const t = useStrings();
     const [isTicked, setIsTicked] = useState(isDone);
+    const isSaving = useRef(false);
 
     useEffect(() => setIsTicked(isDone), [isDone]);
 
     const toggle = () => {
-        const save = isTicked ? reopenTask(url) : completeTask(url, t);
+        if (isSaving.current) {
+            return;
+        }
 
+        isSaving.current = true;
         setIsTicked(!isTicked);
-        save.catch(() => {
-            setIsTicked(isTicked);
-            tellFailure();
-        });
+        (isTicked ? reopenTask(url) : completeTask(url, t))
+            .catch(() => {
+                setIsTicked(isTicked);
+                tellFailure();
+            })
+            .finally(() => (isSaving.current = false));
     };
 
     return { isTicked, toggle };

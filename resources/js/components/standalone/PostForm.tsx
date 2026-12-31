@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { csrfToken } from '../../lib/http';
+import { csrfToken } from '../../lib/page-request';
 
 type Props = Omit<ComponentProps<'form'>, 'method' | 'action'> & { url: string; isDelete?: boolean; fields?: Record<string, string> };
 

@@ -48,9 +48,9 @@ export function useBoard() {
                 data: { ...table.payload(), ...body },
                 onSuccess: onDone,
                 onError: (errors) => onRefused(Object.values(errors)[0] ?? ''),
-                onFinish: () => {
+                onFinish: (finished) => {
                     setPending((changes) => changes.filter((other) => other.id !== id));
-                    visit.onFinish();
+                    visit.onFinish(finished);
                 },
             }),
         );

@@ -4,7 +4,7 @@ import { SheetClose, SheetFooter } from '@/components/ui/sheet';
 import { Refused, request } from '../../lib/http';
 import { FORM_REQUESTED, type Card, type FormEntity, type FormRequest } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure } from '../../lib/toast';
+import { showToast, tellFailure, tellProblem } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { FormControl } from './Control';
 import { fieldsLook, footerButton, footerLook, FormSheet } from './FormSheet';
@@ -44,6 +44,7 @@ function RecordSheet({ asked, url, isNested = false, onSaved, onClose }: SheetPr
     const [loaded, setLoaded] = useState<{ asked: FormRequest; data: RecordFormData } | null>(null);
     const [round, setRound] = useState(0);
     const isEdited = useRef(false);
+    const latest = useRef(asked);
     // The form stays drawn while its sheet slides away.
     const opened = asked === null || loaded?.asked === asked ? loaded : null;
 
@@ -67,10 +68,20 @@ function RecordSheet({ asked, url, isNested = false, onSaved, onClose }: SheetPr
         return () => load.abort();
     }, [asked]);
 
+    latest.current = asked;
+
+    // The member may have closed this form while it was saved, and opened another one.
+    const isShown = () => latest.current === asked;
+
     const saved = (record: FormOption, startsAnother: boolean) => {
-        isEdited.current = false;
         showToast({ status: 'success', title: opened?.data.text.saved ?? '' });
         onSaved(record);
+
+        if (!isShown()) {
+            return;
+        }
+
+        isEdited.current = false;
 
         if (startsAnother) {
             setRound((count) => count + 1);
@@ -81,17 +92,17 @@ function RecordSheet({ asked, url, isNested = false, onSaved, onClose }: SheetPr
 
     return (
         <FormSheet isOpen={asked !== null} heading={opened?.data.text.heading} isEdited={isEdited} className={isNested ? 'data-[side=right]:sm:max-w-lg' : undefined} onClose={onClose}>
-            {opened && <Fields key={round} data={opened.data} asked={opened.asked} url={url} isNested={isNested} onEdit={() => (isEdited.current = true)} onSaved={saved} />}
+            {opened && <Fields key={round} data={opened.data} asked={opened.asked} url={url} isNested={isNested} isShown={isShown} onEdit={() => (isEdited.current = true)} onSaved={saved} />}
         </FormSheet>
     );
 }
 
 const addressOf = (url: string, { entity, record }: FormRequest) => `${url}/forms/${entity}${record ? `/${record}` : ''}`;
 
-type FieldsProps = { data: RecordFormData; asked: FormRequest; url: string; isNested: boolean; onEdit: () => void; onSaved: (record: FormOption, startsAnother: boolean) => void };
+type FieldsProps = { data: RecordFormData; asked: FormRequest; url: string; isNested: boolean; isShown: () => boolean; onEdit: () => void; onSaved: (record: FormOption, startsAnother: boolean) => void };
 type Creating = { asked: FormRequest | null; take: (record: FormOption) => void };
 
-function Fields({ data, asked, url, isNested, onEdit, onSaved }: FieldsProps) {
+function Fields({ data, asked, url, isNested, isShown, onEdit, onSaved }: FieldsProps) {
     const t = useStrings();
     const { text, originals, countries } = data;
     const { card } = asked;
@@ -136,7 +147,7 @@ function Fields({ data, asked, url, isNested, onEdit, onSaved }: FieldsProps) {
             });
             onSaved(record, startsAnother);
         } catch (failure) {
-            if (failure instanceof Refused) {
+            if (failure instanceof Refused && isShown()) {
                 const homeless = Object.entries(failure.errors).find(([name]) => !fields.some((field) => isErrorOf(field, name)));
 
                 setErrors(failure.errors);
@@ -145,7 +156,7 @@ function Fields({ data, asked, url, isNested, onEdit, onSaved }: FieldsProps) {
                     showToast({ status: 'danger', title: homeless[1] });
                 }
             } else {
-                tellFailure();
+                tellProblem(failure);
             }
         } finally {
             setIsSaving(false);

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Data\TableStateData;
 use App\Models\TablePreference;
 use App\Web\Records\Controllers\RecordPageController;
 
@@ -86,4 +87,22 @@ it('saves a new sort and the order of the views when a view moves right after th
         ->view_order->toBe([$view->getKey(), 'list'])
         ->state->sort->toBe('name:desc');
     $page->assertNoJavaScriptErrors();
+});
+
+it('opens the page of a link at once and still saves two changes made right before it', function (): void {
+    $page = openCompaniesList($this->owner);
+    $page->script(slowRequest('PUT', '/companies/table', sendAfter: 1500));
+
+    $page->click(byRole('button', 'Company'))
+        ->click(byRole('menuitemradio', 'Sort descending'))
+        ->click(byRole('button', 'Company'))
+        ->click(byRole('menuitem', 'Pin to left'))
+        ->click('aside a[href$="/notes"]')
+        ->assertPathEndsWith('/notes');
+
+    $state = fn (): ?TableStateData => TablePreference::query()->withoutGlobalScopes()->whereBelongsTo($this->owner)->first()?->state;
+    waitForDatabase($page, fn (): bool => $state()?->pinned === ['name']);
+
+    expect($state()->sort)->toBe('name:desc');
+    $page->assertPathEndsWith('/notes')->assertNoJavaScriptErrors();
 });

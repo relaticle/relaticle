@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReplyMode } from './emails';
 import { useFrame } from './frame';
-import { csrfToken, Refused, request } from './http';
+import { request } from './http';
+import { csrfToken } from './page-request';
 import { translator, type Strings } from './strings';
 import { isSessionOver } from './session';
-import { showToast, tellFailure, tellProblem, type Toast } from './toast';
+import { fieldErrors, showToast, tellFailure, tellProblem, type Toast } from './toast';
 
 export const COMPOSER_OPENED = 'composer:open';
 export const EMAIL_SENT = 'composer:sent';
@@ -19,6 +20,8 @@ export const openComposer = (start: Start | null = null) => window.dispatchEvent
 const CLIENT_KEPT_FOR = 5 * 60 * 1000;
 // A page that is going away may send this much and no files.
 const MAX_FAREWELL_BYTES = 60_000;
+// The parts of an email that show what is wrong with them.
+const FIELDS = ['accountId', 'to', 'cc', 'bcc', 'massRecipients', 'subject', 'bodyHtml', 'attachments', 'files'];
 
 export type Recipient = { personId: string; email: string; name: string };
 export type SavedFile = { id: string; filename: string; size: number };
@@ -244,11 +247,7 @@ export function useEmail() {
                 tellEmailsChanged();
             }
         } catch (failure) {
-            if (failure instanceof Refused) {
-                patch({ errors: failure.errors });
-            } else {
-                tellFailure();
-            }
+            patch({ errors: fieldErrors(failure, FIELDS) });
         } finally {
             setBusy(null);
         }

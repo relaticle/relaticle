@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from 'cn';
 import type { EmailState, OpenEmail } from '../../lib/composer';
+import { errorOf } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { EmailFields, Problem } from './EmailFields';
 import { EmailFiles } from './EmailFiles';
@@ -58,7 +59,7 @@ export default function EmailForm({ state, email, isInline = false, canMassSend 
                     </div>
                     <Problem className="px-4">{errors.bodyHtml}</Problem>
                     <EmailFiles state={state} email={email} />
-                    <Problem className="px-4">{errors.attachments ?? errors.files}</Problem>
+                    <Problem className="px-4">{errorOf(errors, 'attachments') ?? errorOf(errors, 'files')}</Problem>
                 </div>
                 {isMassSend && <MassRecipients state={state} email={email} onBack={() => setIsPicking(false)} />}
             </div>
