@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceRole;
+use App\Models\User;
+use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -76,4 +79,27 @@ it('keeps the email open while its reply cannot be saved', function (): void {
         ->assertMissing($reader);
 
     expect(EmailBody::query()->where('body_html', 'like', '%We agree%')->exists())->toBeTrue();
+});
+
+it('says why an email cannot be shared with a member who left meanwhile', function (): void {
+    if (! companiesUiIsReact()) {
+        $this->markTestSkipped('The old window saves through Livewire.');
+    }
+
+    $workspace = $this->owner->currentWorkspace;
+    $member = User::factory()->create(['name' => 'Sofia Alvarez']);
+    $workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    Email::query()->sole()->shares()->create(['workspace_id' => $workspace->getKey(), 'shared_by' => $this->owner->getKey(), 'shared_with' => $member->getKey(), 'tier' => EmailPrivacyTier::FULL]);
+
+    $page = openCompanyRecord($this->owner, $this->company)
+        ->click(byRole('tab', 'Emails 1'))
+        ->click(tabPanel('Emails', 'internal:text="Data processing terms" >> nth=0'))
+        ->click('.fi-email-reader-panel >> '.byRole('button', 'Sharing'))
+        ->assertSeeIn('[role=dialog]', 'Sofia Alvarez');
+
+    $workspace->removeUser($member);
+
+    $page->click('[role=dialog] >> '.byRole('button', 'Save'))
+        ->assertVisible('[role=dialog] [data-slot=field-error]')
+        ->assertDontSeeIn('[role=dialog]', 'shared_with');
 });
