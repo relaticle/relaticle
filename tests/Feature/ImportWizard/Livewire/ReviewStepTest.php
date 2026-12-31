@@ -780,3 +780,15 @@ it('shows the active importer timezone for datetime columns and hides it for tex
     $component->call('selectColumn', 'Due Date (Asia/Yerevan)')
         ->assertSeeText(__('import-wizard-new::preview.timestamp_timezone', ['timezone' => 'Asia/Yerevan']));
 });
+
+it('changes no value of an import that another tab started', function (string $method, array $arguments): void {
+    $component = mountValidatedReviewStep($this);
+    $this->import->update(['status' => ImportStatus::Importing]);
+
+    $component->call($method, ...$arguments)->assertConflict();
+
+    expect($this->store->query()->whereNotNull('corrections')->orWhereNotNull('skipped')->exists())->toBeFalse();
+})->with([
+    'a correction' => ['updateMappedValue', ['John', 'Johnny']],
+    'a skipped value' => ['skipValue', ['John']],
+]);

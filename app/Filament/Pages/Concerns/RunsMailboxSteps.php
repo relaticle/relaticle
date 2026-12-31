@@ -6,14 +6,11 @@ namespace App\Filament\Pages\Concerns;
 
 use App\Actions\Onboarding\MoveWorkspaceSetup;
 use App\Actions\Onboarding\SaveOnboardingSharing;
-use App\Enums\CreationSource;
+use App\Domain\Onboarding\Actions\ReturnToMailboxStep;
+use App\Domain\Onboarding\Queries\SetupMailboxQuery;
+use App\Domain\Onboarding\Support\MailboxOffer;
 use App\Enums\WorkspaceSetupStep;
 use App\Features\EmailIntegration;
-use App\Models\People;
-use App\Models\Scopes\WorkspaceScope;
-use App\Models\Workspace;
-use App\Onboarding\MailboxProviderHint;
-use App\Services\WorkspaceActivationFacts;
 use Filament\Actions\Action;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\Width;
@@ -21,9 +18,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Enums\EmailProvider;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
-use Relaticle\EmailIntegration\Services\PrivacyService;
 use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
 
 trait RunsMailboxSteps
@@ -61,19 +56,12 @@ trait RunsMailboxSteps
 
     public function backToMailbox(): void
     {
-        if (! $this->canGoBackToMailbox()) {
-            return;
-        }
-
-        resolve(MoveWorkspaceSetup::class)->execute($this->authUser(), $this->workspace, WorkspaceSetupStep::UseCase, WorkspaceSetupStep::Email);
+        resolve(ReturnToMailboxStep::class)->execute($this->authUser(), $this->workspace);
     }
 
     public function canGoBackToMailbox(): bool
     {
-        return $this->step() === WorkspaceSetupStep::UseCase
-            && Feature::active(EmailIntegration::class)
-            && $this->configuredProviders() !== []
-            && ! resolve(WorkspaceActivationFacts::class)->hasConnectedMailbox($this->authUser(), $this->workspace);
+        return resolve(MailboxOffer::class)->canReturnTo($this->authUser(), $this->workspace);
     }
 
     public function connectMailbox(string $provider): void
@@ -93,11 +81,7 @@ trait RunsMailboxSteps
 
     public function emphasizedProvider(): ?string
     {
-        return once(function (): ?string {
-            $hinted = MailboxProviderHint::for($this->authUser());
-
-            return in_array($hinted, $this->configuredProviders(), true) ? $hinted : null;
-        });
+        return once(fn (): ?string => resolve(MailboxOffer::class)->likelyProviderFor($this->authUser()));
     }
 
     /**
@@ -105,19 +89,12 @@ trait RunsMailboxSteps
      */
     public function offeredProviders(): array
     {
-        $configured = $this->configuredProviders();
-        $emphasized = $this->emphasizedProvider();
-
-        return $emphasized === null
-            ? $configured
-            : [$emphasized, ...array_values(array_diff($configured, [$emphasized]))];
+        return resolve(MailboxOffer::class)->providersFor($this->authUser());
     }
 
     public function connectedMailbox(): ?ConnectedAccount
     {
-        return once(fn (): ?ConnectedAccount => ConnectedAccount::query()
-            ->newestConnectedFor($this->authUser(), $this->workspace)
-            ->first());
+        return once(fn (): ?ConnectedAccount => resolve(SetupMailboxQuery::class)->connected($this->authUser(), $this->workspace));
     }
 
     /**
@@ -134,61 +111,13 @@ trait RunsMailboxSteps
             ->all();
     }
 
-    /**
-     * @return list<string>
-     */
-    private function configuredProviders(): array
-    {
-        return array_values(array_map(
-            fn (EmailProvider $provider): string => $provider->value,
-            array_filter(EmailProvider::cases(), fn (EmailProvider $provider): bool => $provider->isConfigured()),
-        ));
-    }
-
-    private function leaveMailboxStepWhenSettled(Workspace $workspace): void
-    {
-        if (! in_array($workspace->onboarding_step, [WorkspaceSetupStep::Email, WorkspaceSetupStep::Sharing], true)) {
-            return;
-        }
-
-        $move = resolve(MoveWorkspaceSetup::class);
-
-        if (! Feature::active(EmailIntegration::class) || $this->configuredProviders() === []) {
-            $move->execute($this->authUser(), $workspace, $workspace->onboarding_step, WorkspaceSetupStep::UseCase);
-
-            return;
-        }
-
-        if ($workspace->onboarding_step === WorkspaceSetupStep::Sharing) {
-            return;
-        }
-
-        if (! resolve(WorkspaceActivationFacts::class)->hasConnectedMailbox($this->authUser(), $workspace)) {
-            return;
-        }
-
-        $move->execute($this->authUser(), $workspace, WorkspaceSetupStep::Email, WorkspaceSetupStep::Sharing);
-    }
-
     private function preselectedSharingTier(): string
     {
-        $mailbox = $this->connectedMailbox();
-
-        $effective = $mailbox instanceof ConnectedAccount
-            ? resolve(PrivacyService::class)->tierForMailbox($mailbox)
-            : EmailPrivacyTier::METADATA_ONLY;
-
-        return in_array($effective, SaveOnboardingSharing::OFFERED_TIERS, true) ? $effective->value : EmailPrivacyTier::METADATA_ONLY->value;
+        return resolve(SetupMailboxQuery::class)->sharingTier($this->connectedMailbox())->value;
     }
 
     private function mailboxProgress(): string
     {
-        $mailboxPeople = People::query()
-            ->withoutGlobalScope(WorkspaceScope::class)
-            ->where('workspace_id', $this->workspace->getKey())
-            ->where('creation_source', CreationSource::MAILBOX)
-            ->count();
-
-        return trans_choice('filament/pages/workspaces.setup_workspace.preview.found', $mailboxPeople);
+        return trans_choice('filament/pages/workspaces.setup_workspace.preview.found', resolve(SetupMailboxQuery::class)->peopleFound($this->workspace));
     }
 }

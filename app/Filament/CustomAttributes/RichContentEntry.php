@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\CustomAttributes;
 
 use App\Support\Media\RichContentAttachments;
-use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Infolists\Components\TextEntry;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractInfolistEntry;
@@ -30,10 +29,6 @@ final class RichContentEntry extends AbstractInfolistEntry
             return null;
         }
 
-        $attachments = RichContentAttachments::forWorkspace((string) $record->getAttribute('workspace_id'));
-
-        return RichContentRenderer::make($attachments->rewriteAttachmentUrls($value))
-            ->fileAttachmentProvider($attachments)
-            ->toHtml();
+        return RichContentAttachments::forWorkspace((string) $record->getAttribute('workspace_id'))->render($value);
     }
 }

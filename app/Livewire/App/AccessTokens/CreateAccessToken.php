@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\App\AccessTokens;
 
-use App\Enums\EmailGrant;
+use App\Domain\Account\Actions\CreateAccessToken as CreateAccessTokenAction;
+use App\Domain\Account\Support\TokenPermission;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\User;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
@@ -20,6 +21,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Js;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Laravel\Jetstream\Jetstream;
 
@@ -149,43 +151,19 @@ final class CreateAccessToken extends BaseLivewireComponent
 
         $state = $this->form->getState();
 
-        $user = $this->authUser();
-        $workspaceId = $state['workspace_id'];
-
-        if ($user->allWorkspaces()->doesntContain('id', $workspaceId)) {
-            $this->sendNotification(title: __('access-tokens.notifications.workspace_not_member'), type: 'danger');
+        try {
+            $this->plainTextToken = resolve(CreateAccessTokenAction::class)->execute($this->authUser(), $state['name'], $state['workspace_id'], $state['permissions'] ?? [], (int) $state['expiration']);
+        } catch (ValidationException $exception) {
+            $this->sendNotification(title: $exception->getMessage(), type: 'danger');
 
             return;
         }
-
-        $expiration = (int) $state['expiration'];
-        $expiresAt = $expiration > 0 ? now()->addDays($expiration) : null;
-
-        $token = $user->createToken(
-            $state['name'],
-            array_values(array_intersect($state['permissions'] ?? [], $user->grantableTokenPermissions($workspaceId))),
-            $expiresAt,
-            $workspaceId,
-        );
-
-        $this->plainTextToken = explode('|', $token->plainTextToken, 2)[1];
 
         $this->form->fill($this->initialFormState());
 
         $this->dispatch('tokenCreated');
 
         $this->mountAction('showToken');
-    }
-
-    public static function permissionLabel(string $permission): string
-    {
-        return EmailGrant::tryFrom($permission)?->label() ?? match ($permission) {
-            'read' => __('access-tokens.permissions.read'),
-            'create' => __('access-tokens.permissions.create'),
-            'update' => __('access-tokens.permissions.update'),
-            'delete' => __('access-tokens.permissions.delete'),
-            default => ucfirst($permission),
-        };
     }
 
     public static function permissionsCheckboxList(): CheckboxList
@@ -197,7 +175,7 @@ final class CreateAccessToken extends BaseLivewireComponent
                 fn (Get $get): array => collect(self::grantablePermissions($get('workspace_id')))
                     ->mapWithKeys(
                         fn (string $permission): array => [
-                            $permission => self::permissionLabel($permission),
+                            $permission => TokenPermission::label($permission),
                         ],
                     )
                     ->all(),

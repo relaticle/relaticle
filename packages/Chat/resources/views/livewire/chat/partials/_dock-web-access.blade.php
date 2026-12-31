@@ -1,7 +1,4 @@
-{{-- The web access request: the whole dock while it is the only step. Expects $step and $proposal. --}}
-@php
-    $reason = is_string($proposal->display_data['reason'] ?? null) ? $proposal->display_data['reason'] : '';
-@endphp
+{{-- The web access request: the whole dock while it is the only step. Expects $step and $webAccess. --}}
 
 <div
     class="px-4 pb-2 pt-3"
@@ -19,10 +16,10 @@
                 <span data-web-access-query>{{ $step['summary'] }}</span>
             </p>
             <p class="mt-0.5 text-xs text-gray-600 dark:text-gray-300" data-web-access-note>
-                {{ __(':name wants to search the web for this.', ['name' => config('chat.assistant_name')]) }}
+                {{ $webAccess['note'] }}
             </p>
-            @if ($reason !== '')
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-web-access-reason>{{ $reason }}</p>
+            @if ($webAccess['reason'])
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-web-access-reason>{{ $webAccess['reason'] }}</p>
             @endif
         </div>
     </div>

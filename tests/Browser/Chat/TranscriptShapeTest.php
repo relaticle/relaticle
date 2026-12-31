@@ -270,17 +270,6 @@ it('clears the in-flight guard on a failed request, so history loading is not pe
 
     $resolveInterface = ChatBrowser::resolveInterface();
 
-    // Livewire's $wire is a Proxy whose get/set traps resolve method names
-    // straight through to the live component on every access (confirmed by
-    // reading vendor/livewire/livewire/dist/livewire.js: generateWireObject's
-    // set() only ever writes into the reactive `state` bag, never `target`,
-    // and get() falls through to getFallback() for anything not in that bag).
-    // Assigning over `data.$wire.loadEarlierMessages` is a silent no-op,
-    // it would still call the real method. Breaking window.fetch (which
-    // Livewire's own request pipeline calls directly, see sendRequest() in
-    // the same file) is what actually makes the underlying request reject,
-    // so loadEarlier()'s .catch() is exercised against a real promise
-    // rejection, not a stub that never engages.
     $afterFailure = $page->script(<<<JS
         (() => {
             {$resolveInterface}
@@ -1125,8 +1114,8 @@ it('keeps a turn sent after paging back when the stream-end reconcile and title 
         (async () => {
             {$resolveInterface}
             data.mintAssistantStub({ content: 'SENT_AFTER_PAGING' });
-            await data.\$wire.latestAssistantMessage('{$conversationId}');
-            await data.\$wire.conversationTitle('{$conversationId}');
+            await data.fetchLatestAssistant();
+            await data.readConversation('title');
             await new Promise((resolve) => setTimeout(resolve, 300));
 
             const liveHosts = Array.from(document.querySelectorAll('[x-data^="chatInterface"]'));

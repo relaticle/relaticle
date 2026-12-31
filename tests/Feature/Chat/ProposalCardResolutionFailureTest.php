@@ -136,7 +136,7 @@ it('offers no inline-edit codes for a delete proposal', function (): void {
 
     $codes = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->instance()->editableCodes();
+        ->viewData('steps')[0]['editableCodes'];
 
     expect($codes)->toBe([]);
 });

@@ -16,4 +16,6 @@ return [
     'invalid_date_format' => 'Format de date invalide',
     'too_many_values' => '{1} Cet attribut accepte 1 valeur.|[2,*] Cet attribut accepte au plus :max valeurs.',
     'csv_only' => 'Seuls les fichiers .csv sont pris en charge. Exportez votre feuille de calcul au format CSV puis importez-la de nouveau.',
+    'too_large' => 'Ce fichier dépasse :size. Divisez-le en fichiers plus petits et importez-les un par un.',
+    'upload_failed' => 'Le fichier n’est pas arrivé. Vérifiez votre connexion et importez-le à nouveau.',
 ];

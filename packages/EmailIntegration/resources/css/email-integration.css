@@ -133,6 +133,103 @@
     }
 }
 
+/* What the panel's editor styles only inside its own box: the rhythm of the text, a variable, and an image that can
+   be pulled larger. */
+.ei-email-text {
+    --tw-prose-body: var(--color-gray-700);
+    --tw-prose-headings: var(--color-gray-950);
+    --tw-prose-bold: var(--color-gray-950);
+    --tw-prose-links: var(--color-gray-950);
+    --tw-prose-code: var(--color-gray-950);
+
+    @apply leading-normal;
+
+    @variant dark {
+        --tw-prose-body: var(--color-gray-300);
+        --tw-prose-headings: var(--color-white);
+        --tw-prose-bold: var(--color-white);
+        --tw-prose-links: var(--color-white);
+        --tw-prose-code: var(--color-white);
+    }
+
+    & > *,
+    & li > p {
+        @apply my-0;
+    }
+
+    & > * + * {
+        @apply mt-4;
+    }
+
+    & :is(h1, h2, h3) {
+        @apply font-bold tracking-tight;
+    }
+
+    & h1 {
+        @apply text-3xl;
+    }
+
+    & h2 {
+        @apply text-2xl;
+    }
+
+    & h3 {
+        @apply text-xl;
+    }
+
+    & img {
+        @apply my-0 inline-block;
+    }
+
+    & [data-type='mergeTag'] {
+        @apply inline-block whitespace-nowrap;
+
+        &::before {
+            @apply me-1 opacity-60 content-['{{'];
+        }
+
+        &::after {
+            @apply ms-1 opacity-60 content-['}}'];
+        }
+    }
+
+    & [data-resize-state='true'] [data-resize-wrapper] {
+        @apply relative rounded-xs outline outline-black/25;
+    }
+
+    & [data-resize-handle] {
+        @apply absolute z-1 m-0! rounded-xs border border-white/80 bg-black/50 hover:bg-black/80;
+
+        &[data-resize-handle*='-'] {
+            @apply size-2;
+        }
+
+        &[data-resize-handle^='top'] {
+            @apply -top-1;
+        }
+
+        &[data-resize-handle^='bottom'] {
+            @apply -bottom-1;
+        }
+
+        &[data-resize-handle$='left'] {
+            @apply -left-1;
+        }
+
+        &[data-resize-handle$='right'] {
+            @apply -right-1;
+        }
+
+        &:is([data-resize-handle='top-left'], [data-resize-handle='bottom-right']) {
+            @apply cursor-nwse-resize;
+        }
+
+        &:is([data-resize-handle='top-right'], [data-resize-handle='bottom-left']) {
+            @apply cursor-nesw-resize;
+        }
+    }
+}
+
 /* ── Email reader overlay ──────────────────────────────────────────────────
    Mount animations only. The overlay is gated by a Livewire `@if`, so it is
    removed from the DOM outright on close; an Alpine leave transition would need

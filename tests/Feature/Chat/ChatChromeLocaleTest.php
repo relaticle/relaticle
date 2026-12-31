@@ -87,7 +87,7 @@ function proposeFrenchTasks(object $test, array $titles): PendingAction
 it('names a single record from its data when the summary uses guillemets', function (): void {
     $pending = proposeFrenchTasks($this, ['Appeler Priya']);
 
-    $view = Locales::within('fr', fn (): array => Livewire::test(ProposalCard::class, ['context' => 'conversation'])->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')->instance()->stepViews()[0]);
+    $view = Locales::within('fr', fn (): array => Livewire::test(ProposalCard::class, ['context' => 'conversation'])->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')->viewData('steps')[0]);
 
     expect($pending->display_data['summary'])->toBe('« Appeler Priya » a creer')
         ->and($view['recordLabel'])->toBe('Appeler Priya')
@@ -97,7 +97,7 @@ it('names a single record from its data when the summary uses guillemets', funct
 it('builds batch titles, row names and nouns in the user language', function (): void {
     $pending = proposeFrenchTasks($this, ['Appeler Priya', 'Envoyer le devis']);
 
-    $view = Locales::within('fr', fn (): array => Livewire::test(ProposalCard::class, ['context' => 'conversation'])->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')->instance()->stepViews()[0]);
+    $view = Locales::within('fr', fn (): array => Livewire::test(ProposalCard::class, ['context' => 'conversation'])->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')->viewData('steps')[0]);
 
     expect($pending->display_data['title'])->toBe('Taches a creer')
         ->and($pending->display_data['summary'])->toBe('2 taches a creer')

@@ -19,6 +19,8 @@ use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
+use App\Web\Records\Controllers\RecordPageController;
+use App\Web\Records\Presenters\RecordSummary;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\ViewRecord;
@@ -37,6 +39,8 @@ final class ViewOpportunity extends ViewRecord
 
     protected static string $resource = OpportunityResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:'.RecordPageController::class.',show,opportunities';
+
     public static function highlightNames(): array
     {
         return [
@@ -45,7 +49,7 @@ final class ViewOpportunity extends ViewRecord
             'custom_attributes.close_date',
             'company.name',
             'contact.name',
-            RecordOverview::NEXT_TASK,
+            RecordSummary::NEXT_TASK,
         ];
     }
 

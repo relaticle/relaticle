@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Filament\Pages;
 
-use App\Contracts\Entitlements;
 use App\Filament\Clusters\Settings;
 use App\Models\User;
 use App\Models\Workspace;
@@ -16,8 +15,9 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Relaticle\Chat\Actions\SetWebSearchPreference;
-use Relaticle\Chat\Enums\WebAccess;
 use Relaticle\Chat\Enums\WebSearchPreference;
+use Relaticle\Chat\Http\Controllers\AssistantSettingsController;
+use Relaticle\Chat\Http\Presenters\WebSearchSetting;
 
 /**
  * @property-read Schema $form
@@ -36,6 +36,8 @@ final class AssistantSettings extends Page
 
     /** @var class-string<Cluster>|null */
     protected static ?string $cluster = Settings::class;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.AssistantSettingsController::class;
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
@@ -67,7 +69,7 @@ final class AssistantSettings extends Page
 
     public function form(Schema $schema): Schema
     {
-        $workspaceAllows = $this->workspaceAllowsWebSearch();
+        $setting = resolve(WebSearchSetting::class);
 
         return $schema
             ->components([
@@ -78,8 +80,8 @@ final class AssistantSettings extends Page
                             fn (WebSearchPreference $preference): array => [$preference->value => $preference->getLabel()],
                         )->all())
                         ->required()
-                        ->disabled(! $workspaceAllows)
-                        ->helperText($this->helperText($workspaceAllows))
+                        ->disabled(! $setting->isOpen($this->workspace()))
+                        ->helperText($setting->hint($this->workspace()))
                         ->live()
                         ->afterStateUpdated(function (): void {
                             $this->save();
@@ -91,7 +93,7 @@ final class AssistantSettings extends Page
 
     public function save(): void
     {
-        if (! $this->workspaceAllowsWebSearch()) {
+        if (! resolve(WebSearchSetting::class)->isOpen($this->workspace())) {
             return;
         }
 
@@ -103,23 +105,12 @@ final class AssistantSettings extends Page
         Notification::make()->title(__('Saved'))->success()->send();
     }
 
-    private function helperText(bool $workspaceAllows): string
+    private function workspace(): Workspace
     {
         $workspace = Filament::getTenant();
+        abort_unless($workspace instanceof Workspace, 404);
 
-        return match (true) {
-            ! WebAccess::availableOnThisInstall() => __('No model on this install can search the web.'),
-            ! $workspaceAllows => __('Your workspace owner turned web search off.'),
-            $workspace instanceof Workspace && resolve(Entitlements::class)->metersCredits($workspace) => __('Search queries go to the AI provider\'s web search. Each search uses :count credits.', ['count' => (int) config('chat.web_search_credit_cost')]),
-            default => __('Search queries go to the AI provider\'s web search.'),
-        };
-    }
-
-    private function workspaceAllowsWebSearch(): bool
-    {
-        $workspace = Filament::getTenant();
-
-        return $workspace instanceof Workspace && $workspace->ai_settings->webSearch && WebAccess::availableOnThisInstall();
+        return $workspace;
     }
 
     private function user(): User

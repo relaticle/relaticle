@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Support;
 
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use NumberFormatter;
 use ResourceBundle;
@@ -48,6 +49,14 @@ final class CurrencyProvider
 
             return self::buildOptionsFromIcu($locale);
         });
+    }
+
+    /**
+     * @return array<int, string> how many decimals an amount may show, in words
+     */
+    public static function decimalOptions(): array
+    {
+        return Arr::mapWithKeys([0, 2, 3, 4], static fn (int $digits): array => [$digits => trans_choice('custom-attributes::custom-attributes.currency.decimals', $digits)]);
     }
 
     /**

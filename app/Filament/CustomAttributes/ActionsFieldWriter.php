@@ -6,11 +6,15 @@ namespace App\Filament\CustomAttributes;
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\CustomAttributes\DeleteCustomAttribute;
-use App\Actions\CustomAttributes\SetCustomAttributeOptions;
 use App\Actions\CustomAttributes\UpdateCustomAttribute;
+use App\Domain\Attributes\Actions\ReorderAttributes;
+use App\Domain\Attributes\Actions\UpdateAttribute;
+use App\Enums\CrmEntity;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\User;
+use App\Models\Workspace;
+use App\Support\CustomAttributes\NewAttributeErrors;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -28,8 +32,9 @@ final readonly class ActionsFieldWriter implements FieldWriter
     public function __construct(
         private CreateCustomAttribute $createField,
         private UpdateCustomAttribute $updateField,
-        private SetCustomAttributeOptions $setOptions,
         private DeleteCustomAttribute $deleteField,
+        private ReorderAttributes $reorderFields,
+        private UpdateAttribute $saveField,
     ) {}
 
     public function create(string $entityType, array $data): void
@@ -62,14 +67,10 @@ final readonly class ActionsFieldWriter implements FieldWriter
             ]),
         ];
 
-        $this->asForm(function () use ($field, $attributes, $data): void {
-            if ($attributes !== []) {
-                $field = $this->updateField->execute($this->user(), $field, $attributes);
-            }
+        $options = isset($data['options']) ? $this->changedOptions($field->load('options'), array_values($data['options'])) : null;
 
-            if (isset($data['options'])) {
-                $this->writeOptions($field->load('options'), array_values($data['options']));
-            }
+        $this->asForm(function () use ($field, $attributes, $options): void {
+            $this->saveField->execute($this->user(), $field, $attributes, $options);
         });
     }
 
@@ -83,10 +84,20 @@ final readonly class ActionsFieldWriter implements FieldWriter
         $this->deleteField->execute($this->user(), $this->appField($field));
     }
 
+    public function reorder(string $entityType, array $ids): void
+    {
+        $user = $this->user();
+
+        abort_unless($user->currentWorkspace instanceof Workspace, 404);
+
+        $this->reorderFields->execute($user, $user->currentWorkspace, CrmEntity::from($entityType), $ids);
+    }
+
     /**
      * @param  list<array<string, mixed>>  $items
+     * @return array<string, mixed>|null null when the form changes no option
      */
-    private function writeOptions(CustomAttribute $field, array $items): void
+    private function changedOptions(CustomAttribute $field, array $items): ?array
     {
         $current = $field->options->keyBy(fn (CustomAttributeOption $option): string => (string) $option->getKey());
         $options = array_map(fn (array $item): array => $this->optionEntry($current->get((string) ($item['id'] ?? '')), $item), $items);
@@ -96,16 +107,7 @@ final readonly class ActionsFieldWriter implements FieldWriter
             && array_map(fn (array $option): ?string => $option['id'] ?? null, $options) === $current->keys()->all()
             && array_all($options, fn (array $option): bool => ! isset($option['color']) && ! array_key_exists('category', $option) && $option['name'] === ($option['was'] ?? null));
 
-        if ($unchanged) {
-            return;
-        }
-
-        // Removing an option on this page clears it from records, as deleting a board stage does.
-        $this->setOptions->execute($this->user(), $field, [
-            'options' => $options,
-            'removed' => $removed,
-            'replacements' => array_fill_keys($removed, null),
-        ], capsClears: false);
+        return $unchanged ? null : ['options' => $options, 'removed' => $removed, 'replacements' => array_fill_keys($removed, null)];
     }
 
     /**
@@ -122,12 +124,15 @@ final readonly class ActionsFieldWriter implements FieldWriter
             return ['name' => $name, ...filled($color) ? ['color' => $color] : [], ...$category !== null ? ['category' => $category] : []];
         }
 
+        $was = (string) ($item['was'] ?? $option->name);
+
         // An unchanged color is left out, so one stored before the palette survives a save.
         $recolored = filled($color) && strtolower((string) $color) !== strtolower((string) $option->settings->color);
 
         return [
             'id' => (string) $option->getKey(),
-            'was' => (string) ($item['was'] ?? $option->name),
+            // A web request arrives trimmed, and an old name may not be.
+            'was' => trim($option->name) === $was ? $option->name : $was,
             'name' => $name,
             ...$recolored ? ['color' => $color] : [],
             ...array_key_exists('category', $item['settings'] ?? []) && $category !== $option->settings->category?->value ? ['category' => $category] : [],
@@ -160,7 +165,7 @@ final readonly class ActionsFieldWriter implements FieldWriter
             $write();
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(Arr::mapWithKeys(
-                $exception->errors(),
+                NewAttributeErrors::worded($exception),
                 fn (array $messages, string $key): array => [$this->formPath($key) => $messages],
             ));
         }
@@ -173,7 +178,7 @@ final readonly class ActionsFieldWriter implements FieldWriter
         return match (true) {
             in_array($key, ['entity_type', 'code'], true) => 'name',
             $key === 'settings' => 'type',
-            str_starts_with($key, 'options') => 'options',
+            $key === 'lookup_type' => 'relationship.target_entity_type',
             $key === 'cardinality' => 'relationship.keep_first',
             in_array(Str::before($setting, '.'), [...self::TYPE_SETTINGS, AutofillSetting::KEY], true) => "settings.additional.{$setting}",
             default => $key,

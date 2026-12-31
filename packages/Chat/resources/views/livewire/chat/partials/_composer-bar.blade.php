@@ -20,7 +20,9 @@
      dashboard gets the same gate without having to remember it. --}}
 @php
     $showStopButton ??= true;
-    $voiceAvailable = app(\Relaticle\Chat\Services\ModelRegistry::class)->voiceInputAvailable();
+    $chatClient = app(\Relaticle\Chat\Http\Presenters\ChatClient::class);
+    $voice = $chatClient->voice();
+    $voiceAvailable = $voice !== null;
     $streaming = $showStopButton ? 'isStreaming' : 'false';
     $composerEmpty = $voiceAvailable ? '(text.trim().length === 0 && !pendingAttachment)' : 'false';
     $micShown = "!{$streaming} || recording || transcribing";
@@ -37,19 +39,8 @@
 
     <div class="flex items-center gap-2 px-3 pb-2">
         <div class="flex items-center gap-1.5">
-            @php $attachTexts = [
-                'wrongType' => __('Attach a CSV, TXT or MD file.'),
-                'tooLarge' => __('Files up to 10 MB.'),
-                'failed' => __('Could not upload that file. Try again.'),
-            ]; @endphp
             <div
-                x-data="chatAttachment({
-                    uploadUrl: @js(route('chat.attachments.store')),
-                    deleteUrlTemplate: @js(route('chat.attachments.destroy', ['attachment' => '__ID__'])),
-                    context: @js($context ?? 'conversation'),
-                    maxBytes: @js(\Relaticle\Chat\Actions\StoreChatAttachment::MAX_KILOBYTES * 1024),
-                    texts: @js($attachTexts),
-                })"
+                x-data="chatAttachment({ ...@js($chatClient->attachments()), context: @js($context ?? 'conversation') })"
                 data-chat-attachment
                 class="contents"
             >
@@ -117,13 +108,7 @@
                  something to send. --}}
             <div
                 @if ($voiceAvailable)
-                    x-data="voiceRecorder({
-                        transcribeUrl: @js(route('chat.transcribe')),
-                        unsupportedText: @js(__('Voice input is not supported in this browser.')),
-                        deniedText: @js(__('Microphone access was blocked. Allow it in your browser settings.')),
-                        failedText: @js(__('Could not transcribe that recording. Try again.')),
-                        silentText: @js(__('No speech was detected.')),
-                    })"
+                    x-data="voiceRecorder(@js($voice))"
                 @else
                     x-data="{ recording: false, transcribing: false }"
                 @endif

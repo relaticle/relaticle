@@ -12,6 +12,7 @@ use App\Models\Workspace;
 use Dom\HTMLDocument;
 use Filament\Forms\Components\RichEditor\FileAttachmentProviders\Contracts\FileAttachmentProvider;
 use Filament\Forms\Components\RichEditor\RichContentAttribute;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -151,6 +152,13 @@ final readonly class RichContentAttachments implements FileAttachmentProvider
         }
 
         return $this->bodyHtml($document);
+    }
+
+    public function render(string $html): string
+    {
+        return RichContentRenderer::make($this->rewriteAttachmentUrls($html))
+            ->fileAttachmentProvider($this)
+            ->toHtml();
     }
 
     private function bodyHtml(HTMLDocument $document): string

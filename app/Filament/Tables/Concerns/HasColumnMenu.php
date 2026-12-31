@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Tables\Concerns;
 
+use App\Data\TableStateData;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
+use App\Services\FilterBar\FilterFieldCatalog;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Components\Attributes\Unexposed;
@@ -15,8 +16,6 @@ use Livewire\Attributes\Locked;
 
 trait HasColumnMenu
 {
-    public const int COLUMN_LABEL_MAX_LENGTH = 60;
-
     /** @var array<string, string> */
     #[Locked]
     public array $tableColumnLabels = [];
@@ -65,7 +64,7 @@ trait HasColumnMenu
                 TextInput::make('label')
                     ->label(__('filament/panel.tables.column_menu.label'))
                     ->helperText(__('filament/panel.tables.column_menu.label_hint'))
-                    ->maxLength(self::COLUMN_LABEL_MAX_LENGTH),
+                    ->maxLength(TableStateData::LABEL_MAX_LENGTH),
             ])
             ->action(fn (array $data, array $arguments) => $this->labelTableColumn((string) ($arguments['column'] ?? ''), trim((string) $data['label'])));
     }

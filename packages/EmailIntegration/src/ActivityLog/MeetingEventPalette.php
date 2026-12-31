@@ -28,9 +28,4 @@ enum MeetingEventPalette: string implements HasIcon, HasLabel
 
         return is_string($label) ? $label : $this->value;
     }
-
-    public function badge(): null
-    {
-        return null;
-    }
 }

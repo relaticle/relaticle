@@ -12,6 +12,7 @@ use App\Filament\Resources\PeopleResource;
 use App\Models\User;
 use App\Queries\Crm\RecentRecordsQuery;
 use App\Support\RecentRecords;
+use App\Web\Records\Controllers\RecordTypesController;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -25,6 +26,8 @@ final class Records extends Page
     protected static string|null|BackedEnum $navigationIcon = 'lucide-layers';
 
     protected static ?string $slug = 'records';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.RecordTypesController::class.',index';
 
     protected static bool $shouldRegisterNavigation = false;
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Settings;
+use App\Web\Account\Controllers\NotificationPreferenceController;
 use Filament\Clusters\Cluster;
 use Filament\Pages\Page;
 
@@ -22,6 +23,8 @@ final class NotificationPreferences extends Page
 
     /** @var class-string<Cluster>|null */
     protected static ?string $cluster = Settings::class;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.NotificationPreferenceController::class;
 
     public static function getNavigationLabel(): string
     {

@@ -4,23 +4,27 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages\Auth;
 
+use App\Domain\Auth\Actions\ResendVerificationEmail;
+use App\Domain\Auth\Exceptions\TooManyAttempts;
 use App\Models\User;
+use App\Web\Auth\Controllers\EmailVerificationController;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
-use Filament\Support\Exceptions\Halt;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Livewire\Attributes\Locked;
 
 /**
  * @property-read Action $resendNotificationAction
  * @property-read Action $signOutAction
  */
+#[Middleware('react.pages:'.EmailVerificationController::class.',show')]
 final class EmailVerificationPrompt extends \Filament\Auth\Pages\EmailVerification\EmailVerificationPrompt
 {
     /**
@@ -74,6 +78,7 @@ final class EmailVerificationPrompt extends \Filament\Auth\Pages\EmailVerificati
     {
         return parent::resendNotificationAction()
             ->label(__('auth.verify_email.resend'))
+            ->action($this->resend(...))
             ->color('gray')
             ->button()
             ->size(Size::Medium)
@@ -91,22 +96,28 @@ final class EmailVerificationPrompt extends \Filament\Auth\Pages\EmailVerificati
             ->postToUrl();
     }
 
-    protected function sendEmailVerificationNotification(MustVerifyEmail $user): void
+    private function resend(): void
     {
-        if ($user->hasVerifiedEmail()) {
+        /** @var User $user */
+        $user = $this->getVerifiable();
+
+        try {
+            $isSent = resolve(ResendVerificationEmail::class)->execute($user, (string) request()->ip());
+        } catch (TooManyAttempts $exception) {
+            $this->getRateLimitedNotification(new TooManyRequestsException(self::class, 'resendNotification', request()->ip(), $exception->seconds))?->send();
+
+            return;
+        }
+
+        if (! $isSent) {
             $this->redirectIntended(Filament::getUrl());
 
-            throw new Halt;
+            return;
         }
 
-        $cooldown = $this->getResendCooldownSeconds();
-
-        if ($cooldown > 0) {
-            $this->getRateLimitedNotification(new TooManyRequestsException(self::class, 'resendNotification', request()->ip(), $cooldown))?->send();
-
-            throw new Halt;
-        }
-
-        $user->sendEmailVerificationNotification();
+        Notification::make()
+            ->title(__('filament-panels::auth/pages/email-verification/email-verification-prompt.notifications.notification_resent.title'))
+            ->success()
+            ->send();
     }
 }

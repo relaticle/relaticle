@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Livewire\App\Profile;
 
 use App\Actions\Auth\ConfirmMfaEnrollment;
+use App\Domain\Account\Actions\StartMfaEnrollment;
 use App\Filament\Actions\ConfirmIdentityAction;
 use App\Livewire\BaseLivewireComponent;
-use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
 use Filament\Actions\Action;
 use Filament\Forms\Components\OneTimeCodeInput;
@@ -17,12 +17,9 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
-use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
-use Laravel\Fortify\Fortify;
 use Livewire\Attributes\Locked;
 use Throwable;
 
@@ -83,20 +80,11 @@ final class ManageMfa extends BaseLivewireComponent
             ->confirmedUsing(function (): void {
                 $user = $this->authUser();
 
-                DB::transaction(function () use ($user): void {
-                    $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+                AuthenticationSession::consumeOperation($user, 'manage_mfa', 'enable');
 
-                    AuthenticationSession::consumeOperation($lockedUser, 'manage_mfa', 'enable');
-
-                    if ($lockedUser->hasEnabledTwoFactorAuthentication()) {
-                        return;
-                    }
-
-                    resolve(EnableTwoFactorAuthentication::class)($lockedUser, force: true);
-
-                    $this->pendingQrSvg = $lockedUser->twoFactorQrCodeSvg();
-                    $this->pendingSecret = Fortify::currentEncrypter()->decrypt((string) $lockedUser->two_factor_secret);
-                });
+                $enrollment = resolve(StartMfaEnrollment::class)->execute($user);
+                $this->pendingQrSvg = $enrollment['qrCode'] ?? null;
+                $this->pendingSecret = $enrollment['secret'] ?? null;
 
                 $this->refreshState();
 

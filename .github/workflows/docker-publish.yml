@@ -19,10 +19,12 @@ on:
       - config/**
       - package.json
       - packages/*/resources/css/**
+      - packages/*/resources/js/**
       - packages/*/src/*Provider.php
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - resources/css/**
+      - resources/js/**
       - routes/**
       - vite.config.js
 

@@ -10,11 +10,11 @@ use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
 use App\Enums\CustomAttributeType;
-use App\Filament\Components\PhoneValue;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\CustomAttribute;
+use App\Services\FilterBar\FilterFieldCatalog;
+use App\Support\CustomAttributes\PhoneValue;
 use Carbon\CarbonInterface;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\JoinClause;
@@ -198,7 +198,7 @@ trait HasPhoneBoard
         $field = $this->cardCustomAttribute($key);
 
         if ($this->isPhoneDate($key)) {
-            return ResizableColumns::phoneDate($record, $key, $field);
+            return PhoneValue::date($record, $key, $field, FilamentTimezone::get());
         }
 
         if (! $field instanceof CustomAttribute || ! $record instanceof HasCustomAttributes) {

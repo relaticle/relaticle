@@ -126,11 +126,17 @@
   `getTipTapJsExtensions()` returns `Vite::asset()` for it. Filament's docs build one with esbuild from `bin/`. Do not
   follow them here.
 - The `filament-rich-editor-modules` plugin in `vite.config.js` resolves `@tiptap/core` and `@tiptap/pm/{state,model,view}`
-  to `window.FilamentRichEditor.tiptap`, for those plugin files and the packages listed in `richEditorPackages`. The chat
-  composer keeps its own TipTap. A second ProseMirror copy breaks the editor's `instanceof` checks.
+  to `window.FilamentRichEditor.tiptap`, for those plugin files and the packages they import from `richEditorPackages`. A
+  second ProseMirror copy inside one editor breaks its `instanceof` checks. The chat composer and the React pages each run
+  their own editor, so they bundle their own TipTap. A package both sides import is built twice, once for each.
 - A TipTap package a plugin imports goes in `richEditorPackages`, which also keeps it out of Vite's dev pre-bundling. The
-  build fails when a plugin imports an unlisted `@tiptap/` package or another ProseMirror module, when code outside the
-  plugins imports a listed package, and when a plugin's chunk loses the default export Filament imports.
+  build fails when a plugin imports an unlisted `@tiptap/` package or another ProseMirror module, and when a plugin's chunk
+  loses the default export Filament imports.
+
+- A React page has its own document, `resources/views/app.blade.php`. It loads no Livewire, Alpine or Filament script and
+  runs no panel render hook. What a hook puts on every panel page (a banner, a window, a head script) is also drawn in
+  `resources/js/components/frame/Frame.tsx` or included in that document, or the React pages miss it. No test reads for a
+  missing one. `tests/Feature/CRM/ReactFrameTest.php` fails when Livewire or Alpine comes back into the document.
 
 ## Icons (Lucide)
 

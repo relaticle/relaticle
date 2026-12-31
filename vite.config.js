@@ -1,7 +1,9 @@
 import {existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {defineConfig, loadEnv} from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from "@tailwindcss/vite";
+import react from '@vitejs/plugin-react';
 
 const cloudInputs = [
     'packages/Cloud/resources/css/cloud.css',
@@ -22,25 +24,18 @@ const richEditorModules = {
     '@tiptap/pm/view': 'pmView',
 };
 const richEditorModulePrefix = '\0filament-tiptap:';
+// React bundles its own TipTap, so a package both use exists twice: this copy is the one built against Filament's.
+const filamentCopy = '?filament-tiptap';
 
 function filamentRichEditorModules() {
     const isRichEditorPackage = (id) => richEditorPackages.some((name) => id === name || id.startsWith(`${name}/`));
-    const insideRichEditorPlugin = (importer) => importer.includes(richEditorPlugins)
-        || richEditorPackages.some((name) => importer.includes(`/node_modules/${name}/`));
+    const insideRichEditorPlugin = (importer) => importer.includes(richEditorPlugins) || importer.endsWith(filamentCopy);
 
     return {
         name: 'filament-rich-editor-modules',
         enforce: 'pre',
-        resolveId(id, importer) {
-            if (!importer) {
-                return null;
-            }
-
-            if (!insideRichEditorPlugin(importer)) {
-                if (isRichEditorPackage(id)) {
-                    this.error(`${importer} imports ${id}, which is built against Filament's editor. Import it only from ${richEditorPlugins}.`);
-                }
-
+        async resolveId(id, importer, options) {
+            if (!importer || !insideRichEditorPlugin(importer)) {
                 return null;
             }
 
@@ -56,7 +51,10 @@ function filamentRichEditorModules() {
                 this.error(`${importer} imports ${id}. List it in richEditorPackages in vite.config.js, or it bundles its own TipTap.`);
             }
 
-            return null;
+            const isPackageFile = isRichEditorPackage(id) || importer.endsWith(filamentCopy);
+            const file = isPackageFile ? await this.resolve(id, importer.replace(filamentCopy, ''), { ...options, skipSelf: true }) : null;
+
+            return file && { ...file, id: `${file.id}${filamentCopy}` };
         },
         async load(id) {
             if (!id.startsWith(richEditorModulePrefix)) {
@@ -114,6 +112,8 @@ export default defineConfig(({mode}) => {
                 input: [
                     'resources/css/app.css',
                     'resources/js/app.js',
+                    'resources/js/inertia.tsx',
+                    'resources/js/standalone.tsx',
                     // Passkeys client (loaded on demand by Blade components)
                     'resources/js/passkeys.js',
                     // Chat
@@ -129,6 +129,7 @@ export default defineConfig(({mode}) => {
                 ],
                 refresh: true,
             }),
+            react(),
             tailwindcss(),
             phoneOnItsSide(),
             filamentRichEditorModules(),
@@ -146,6 +147,8 @@ export default defineConfig(({mode}) => {
         resolve: {
             alias: {
                 '@': '/resources/js',
+                // The React pages of the cloud package. The folder does not exist in a self-hosted build, so it adds none.
+                '@hosted': fileURLToPath(new URL(cloud ? 'packages/Cloud/resources/js' : 'resources/js/hosted', import.meta.url)),
             },
         },
     };

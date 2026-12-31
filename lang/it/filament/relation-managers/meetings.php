@@ -23,6 +23,15 @@ return [
             'label' => 'La mia risposta',
         ],
     ],
+    'filters' => [
+        'upcoming' => [
+            'label' => 'In programma',
+        ],
+        'past' => [
+            'label' => 'Passate',
+        ],
+    ],
+
     'actions' => [
         'link_to_record' => [
             'label' => 'Collega al record',

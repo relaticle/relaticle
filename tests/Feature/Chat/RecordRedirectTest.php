@@ -21,6 +21,7 @@ use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Http\Controllers\RecordRedirectController;
@@ -89,7 +90,18 @@ it('shows a gone page for a soft deleted record in the user workspace', function
     $this->actingAs($user)
         ->get("/r/company/{$company->getKey()}")
         ->assertStatus(410)
+        ->assertViewIs('chat::record-gone')
         ->assertSee(__('This record no longer exists'));
+
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
+    Feature::flushCache();
+
+    $this->get("/r/company/{$company->getKey()}")
+        ->assertStatus(410)
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->component('Steps/Notice')
+            ->where('notice', 'record_gone')
+            ->where('strings.heading', __('This record no longer exists')));
 });
 
 it('404s for a record outside every workspace the user belongs to', function (): void {

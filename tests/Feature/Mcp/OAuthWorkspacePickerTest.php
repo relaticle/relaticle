@@ -58,26 +58,6 @@ beforeEach(function (): void {
     ]);
 });
 
-/**
- * The authorize endpoint with a valid PKCE challenge, so each test only has to
- * name the parameters it actually cares about.
- *
- * @param  array<string, string>  $overrides
- */
-function authorizeUrl(Client $client, array $overrides = []): string
-{
-    return '/oauth/authorize?'.http_build_query([
-        'client_id' => $client->getKey(),
-        'redirect_uri' => 'https://example.com/callback',
-        'response_type' => 'code',
-        'scope' => '',
-        'state' => 'test-state',
-        'code_challenge' => str_repeat('a', 43),
-        'code_challenge_method' => 'S256',
-        ...$overrides,
-    ]);
-}
-
 it('refuses an authorization request meant for another server with an oauth invalid_target error', function (): void {
     $this->actingAs($this->user);
 

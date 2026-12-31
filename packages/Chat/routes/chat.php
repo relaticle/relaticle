@@ -9,10 +9,13 @@ use Illuminate\Support\Facades\Route;
 use Relaticle\Chat\Http\Controllers\ChatAttachmentController;
 use Relaticle\Chat\Http\Controllers\ChatController;
 use Relaticle\Chat\Http\Controllers\MessageFeedbackController;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Http\Controllers\RecordRedirectController;
 use Relaticle\Chat\Http\Controllers\TranscribeController;
+use Relaticle\Chat\Http\Controllers\TranscriptController;
+use Relaticle\Chat\Http\Middleware\OpenWorkspaceOfPage;
 
-Route::middleware(['auth:web', AuthenticateSession::class, 'verified', CheckScheduledDeletion::class, EnsureHostedWorkspaceAccess::class])->group(function (): void {
+Route::middleware(['auth:web', AuthenticateSession::class, 'verified', OpenWorkspaceOfPage::class, CheckScheduledDeletion::class, EnsureHostedWorkspaceAccess::class])->group(function (): void {
     Route::get('/r/{type}/{id}', RecordRedirectController::class)
         ->middleware('throttle:60,1,record-redirect')
         ->name('chat.record-redirect');
@@ -29,6 +32,19 @@ Route::middleware(['auth:web', AuthenticateSession::class, 'verified', CheckSche
     Route::delete('/chat/conversations/{conversation}', [ChatController::class, 'destroyConversation'])
         ->middleware('throttle:30,1,chat-conversation-delete')
         ->name('chat.conversations.destroy');
+
+    Route::get('/chat/conversations/{conversationId}', [TranscriptController::class, 'show'])
+        ->middleware('throttle:60,1,chat-transcript')
+        ->name('chat.conversations.show');
+    Route::get('/chat/conversations/{conversationId}/earlier', [TranscriptController::class, 'earlier'])
+        ->middleware('throttle:120,1,chat-earlier')
+        ->name('chat.conversations.earlier');
+    Route::get('/chat/conversations/{conversationId}/reply', [TranscriptController::class, 'reply'])
+        ->middleware('throttle:120,1,chat-reply')
+        ->name('chat.conversations.reply');
+    Route::get('/chat/conversations/{conversationId}/title', [TranscriptController::class, 'title'])
+        ->middleware('throttle:60,1,chat-title')
+        ->name('chat.conversations.title');
 
     Route::get('/chat/conversations/{conversationId}/search', [ChatController::class, 'searchMessages'])
         ->middleware('throttle:60,1,chat-search')
@@ -80,6 +96,10 @@ Route::middleware(['auth:web', AuthenticateSession::class, 'verified', CheckSche
         ->whereUuid('attachment')
         ->where('entity', 'people|company')
         ->name('chat.attachments.import');
+
+    Route::post('/chat/proposals', ProposalDockController::class)
+        ->middleware('throttle:120,1,chat-proposals')
+        ->name('chat.proposals');
 
     Route::post('/chat/{conversation?}', [ChatController::class, 'send'])
         ->middleware('throttle:chat-send')

@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
 use App\Models\Workspace;
+use App\Web\Settings\Controllers\AllSettingsController;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationItem;
 use Filament\Pages\Page;
@@ -16,6 +17,8 @@ final class AllSettings extends Page
     protected static ?string $slug = 'settings/all';
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.AllSettingsController::class;
 
     protected string $view = 'filament.pages.all-settings';
 

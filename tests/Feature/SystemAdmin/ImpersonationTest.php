@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domain\Account\Queries\BrowserSessionsQuery;
 use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SuperviseImpersonation;
-use App\Livewire\App\Profile\LogoutOtherBrowserSessions;
 use App\Livewire\App\Profile\ScheduledDeletionInterstitial;
 use App\Models\ActivityLog\Activity;
 use App\Models\ActivityLog\Scopes\WorkspaceScope;
@@ -100,6 +100,21 @@ it('shows the impersonation banner only while impersonating', function (): void 
         ->assertSee(route('impersonation.stop'));
 });
 
+it('says on a React page who support is signed in as', function (): void {
+    $workspace = $this->customer->currentWorkspace;
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
+    $banner = fn (): mixed => $this->get(url()->getAppUrl("{$workspace->slug}/companies"))->assertOk()->inertiaProps('frame.impersonated');
+
+    actingAs($this->customer, 'web');
+    expect($banner())->toBeNull();
+
+    $this->get(impersonationLink($this->customer));
+    expect($banner())->toBe([
+        'text' => __('filament/panel.impersonation.banner', ['name' => $this->customer->name, 'email' => $this->customer->email]),
+        'stopUrl' => route('impersonation.stop'),
+    ]);
+});
+
 it('lands in the named workspace', function (): void {
     $workspace = $this->customer->currentWorkspace;
 
@@ -174,7 +189,7 @@ it('keeps the support session out of the customers browser sessions', function (
         ->assertSuccessful();
 
     expect(DB::table('sessions')->pluck('user_id')->all())->toBe([null])
-        ->and(Livewire::test(LogoutOtherBrowserSessions::class)->instance()->browserSessions())->toBeEmpty();
+        ->and(resolve(BrowserSessionsQuery::class)->of($this->customer, session()->getId()))->toBeEmpty();
 });
 
 it('lists the session again for the account the administrator returns to', function (): void {
@@ -369,6 +384,15 @@ it('answers a livewire request with page expired once the impersonation has laps
         ->assertRedirect(Filament::getPanel('app')->getLoginUrl());
 
     expect(session('impersonation.target_id'))->toBeNull();
+});
+
+it('answers a request of a React page with page expired once the impersonation has lapsed', function (): void {
+    $this->get(impersonationLink($this->customer));
+
+    $this->travel(30)->minutes();
+
+    $this->get(url()->getAppUrl("{$this->customer->currentWorkspace->slug}/companies"), ['X-Inertia' => 'true'])
+        ->assertStatus(419);
 });
 
 it('answers a script request with page expired once the impersonation has lapsed', function (): void {

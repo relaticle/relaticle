@@ -28,6 +28,10 @@ use App\Http\Middleware\CheckScheduledDeletion;
 use App\Http\Middleware\EnsureSocialiteProviderIsAvailable;
 use App\Http\Middleware\KeepCurrentSignIn;
 use App\Http\Middleware\ThrottleBeforeAuthentication;
+use App\Web\Account\Controllers\UnsubscribeController as ReactUnsubscribeController;
+use App\Web\Auth\Controllers\IdentityCodeController;
+use App\Web\Auth\Controllers\LinkSuggestionController as ReactLinkSuggestionController;
+use App\Web\Workspaces\Controllers\InvitationLinkController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
@@ -70,7 +74,7 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::prefix('/auth/link-suggestion')->name('auth.link-suggestion.')->middleware('throttle:10,1,link-suggestion')->group(function (): void {
-        Route::get('/', [LinkSuggestionController::class, 'show'])->name('show');
+        Route::get('/', [LinkSuggestionController::class, 'show'])->middleware('react.pages:'.ReactLinkSuggestionController::class.',show')->name('show');
         Route::post('/', [LinkSuggestionController::class, 'store'])->name('store');
         Route::delete('/', [LinkSuggestionController::class, 'destroy'])->name('destroy');
     });
@@ -99,6 +103,7 @@ Route::middleware('auth')->group(function (): void {
     }
 
     Route::get('/identity/confirm/mfa', [IdentityConfirmationMfaController::class, 'show'])
+        ->middleware('react.pages:'.IdentityCodeController::class.',show')
         ->name('identity.confirm.mfa');
 
     Route::post('/identity/confirm/mfa/cancel', [IdentityConfirmationMfaController::class, 'destroy'])
@@ -137,10 +142,12 @@ Route::get('/.well-known/security.txt', function (): Response {
 Route::middleware(['signed', 'throttle:30,1,mail-unsubscribe', 'no-referrer'])->group(function (): void {
     Route::get('/mail/unsubscribe/{user}/{type}', [UnsubscribeController::class, 'show'])
         ->whereIn('type', [NotificationType::TaskDigest->value])
+        ->middleware('react.pages:'.ReactUnsubscribeController::class.',show')
         ->name('mail.unsubscribe');
 
     Route::post('/mail/unsubscribe/{user}/{type}', [UnsubscribeController::class, 'store'])
         ->whereIn('type', [NotificationType::TaskDigest->value])
+        ->middleware('react.pages:'.ReactUnsubscribeController::class.',store')
         ->name('mail.unsubscribe.store');
 });
 
@@ -175,12 +182,12 @@ Route::middleware(['auth', 'verified', 'no-referrer'])->group(function (): void 
     // spend the allowance the accept POST needs.
     Route::get('/invitations/{token}', [AcceptWorkspaceInvitationController::class, 'show'])
         ->where('token', '[A-Za-z0-9]{40}')
-        ->middleware([ThrottleBeforeAuthentication::class.':10,1,invitation-show', CheckScheduledDeletion::class])
+        ->middleware([ThrottleBeforeAuthentication::class.':10,1,invitation-show', CheckScheduledDeletion::class, 'react.pages:'.InvitationLinkController::class.',show'])
         ->name('workspace-invitations.token.accept');
 
     Route::post('/invitations/{token}', [AcceptWorkspaceInvitationController::class, 'store'])
         ->where('token', '[A-Za-z0-9]{40}')
-        ->middleware([ThrottleBeforeAuthentication::class.':10,1,invitation-join', CheckScheduledDeletion::class])
+        ->middleware([ThrottleBeforeAuthentication::class.':10,1,invitation-join', CheckScheduledDeletion::class, 'react.pages:'.InvitationLinkController::class.',store'])
         ->name('workspace-invitations.token.join');
 
     // Signing out returns here rather than to the marketing home, so the invitee

@@ -6,9 +6,9 @@ namespace Relaticle\Chat\Support;
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
+use App\Services\FilterBar\FilterFieldCatalog;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\IconPath;
 use Relaticle\Chat\Enums\ProposalEntity;

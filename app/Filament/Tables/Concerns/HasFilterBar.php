@@ -6,9 +6,9 @@ namespace App\Filament\Tables\Concerns;
 
 use App\Enums\CrmEntity;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
-use App\Filament\Tables\FilterBar\FilterField;
-use App\Filament\Tables\FilterBar\FilterFieldCatalog;
-use App\Filament\Tables\FilterBar\SortList;
+use App\Services\FilterBar\FilterField;
+use App\Services\FilterBar\FilterFieldCatalog;
+use App\Services\FilterBar\SortList;
 use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Tables\Grouping\Group;
 use Illuminate\Database\Eloquent\Builder;

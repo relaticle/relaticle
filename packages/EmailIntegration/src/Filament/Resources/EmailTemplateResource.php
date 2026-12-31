@@ -34,6 +34,9 @@ final class EmailTemplateResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    // A search result needs a page to open, and a template has none.
+    protected static bool $isGloballySearchable = false;
+
     public static function form(Schema $schema): Schema
     {
         return EmailTemplateForm::configure($schema);
@@ -42,11 +45,6 @@ final class EmailTemplateResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->where(
-                fn (Builder $q): Builder => $q
-                    ->where('created_by', auth()->id())
-                    ->orWhere('is_shared', true)
-            ))
             ->columns(self::columns())
             ->recordActions([
                 // The edit schema is set explicitly rather than inferred from the
@@ -108,13 +106,15 @@ final class EmailTemplateResource extends Resource
         ], ['created_at' => null]);
     }
 
+    /**
+     * @return Builder<EmailTemplate>
+     */
     #[Override]
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->where(fn (Builder $q): Builder => $q
-                ->where('created_by', auth()->id())
-                ->orWhere('is_shared', true)
-            );
+        /** @var User $user */
+        $user = auth()->user();
+
+        return EmailTemplate::query()->usableBy($user);
     }
 }

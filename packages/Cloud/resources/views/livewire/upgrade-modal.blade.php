@@ -1,23 +1,7 @@
-@use(Illuminate\Support\Number)
-@php
-    $trialEndsAt = $workspace?->onGenericTrial() ? $workspace->trial_ends_at : null;
-    $plans = collect([\App\Enums\Plan::Pro, \App\Enums\Plan::Scale])
-        ->mapWithKeys(fn (\App\Enums\Plan $plan): array => [$plan->value => [
-            'label' => $plan->marketingLabel(),
-            'tagline' => __("cloud::billing.{$plan->value}_plan.tagline"),
-            'rateYearly' => __('cloud::billing.upgrade.review.rate', ['price' => $plan->yearlyPricePerMonth()]),
-            'rateMonthly' => __('cloud::billing.upgrade.review.rate', ['price' => $plan->monthlyPrice()]),
-            'amountYearly' => __('cloud::billing.upgrade.review.amount', ['amount' => Number::format($plan->yearlyPrice())]),
-            'amountMonthly' => __('cloud::billing.upgrade.review.amount', ['amount' => Number::format($plan->monthlyPrice())]),
-            'save' => __('cloud::billing.yearly_save', ['percent' => $plan->yearlySavingPercent()]),
-            'lineItem' => __('cloud::billing.upgrade.review.line_item', ['plan' => $plan->marketingLabel(), 'workspace' => $workspace?->name]),
-            'credits' => __('cloud::billing.upgrade.review.credits', ['credits' => Number::format($plan->credits())]),
-        ]]);
-    $default = $plans->get('pro');
-@endphp
+@php($default = $plans['pro'] ?? null)
 
 <div>
-    @if($this->canUpgrade())
+    @if($default)
         <x-filament::modal
             :id="\Relaticle\Cloud\Billing\Livewire\UpgradeModal::MODAL_ID"
             width="3xl"
@@ -32,7 +16,7 @@
                     yearly: true,
                     plans: @js($plans),
                     get current() { return this.plans[this.plan] },
-                    get amount() { return this.yearly ? this.current.amountYearly : this.current.amountMonthly },
+                    get amount() { return this.yearly ? this.current.yearly.amount : this.current.monthly.amount },
                 }"
                 class="flex flex-col gap-6 md:grid md:grid-cols-2"
             >
@@ -57,7 +41,7 @@
                                         <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{{ $option['tagline'] }}</span>
                                     </span>
                                     <span class="rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-white/[0.06] dark:text-gray-300"
-                                        x-text="yearly ? @js($option['rateYearly']) : @js($option['rateMonthly'])">{{ $option['rateYearly'] }}</span>
+                                        x-text="yearly ? @js($option['yearly']['rate']) : @js($option['monthly']['rate'])">{{ $option['yearly']['rate'] }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -85,7 +69,7 @@
                                         <span class="rounded-full bg-primary/[0.1] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-700 dark:bg-primary/[0.25] dark:text-primary-300" x-text="current.save">{{ $default['save'] }}</span>
                                     @endif
                                     <span class="ms-auto rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-white/[0.06] dark:text-gray-300"
-                                        x-text="{{ $isYearly ? 'current.rateYearly' : 'current.rateMonthly' }}">{{ $isYearly ? $default['rateYearly'] : $default['rateMonthly'] }}</span>
+                                        x-text="{{ $isYearly ? 'current.yearly.rate' : 'current.monthly.rate' }}">{{ $isYearly ? $default['yearly']['rate'] : $default['monthly']['rate'] }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -103,7 +87,7 @@
                     <dl class="mt-5 space-y-3 text-sm">
                         <div class="flex justify-between gap-4">
                             <dt class="text-gray-950 dark:text-white" x-text="current.lineItem">{{ $default['lineItem'] }}</dt>
-                            <dd class="text-gray-700 tabular-nums dark:text-gray-300" x-text="amount">{{ $default['amountYearly'] }}</dd>
+                            <dd class="text-gray-700 tabular-nums dark:text-gray-300" x-text="amount">{{ $default['yearly']['amount'] }}</dd>
                         </div>
                         <div class="flex justify-between gap-4">
                             <dt class="text-gray-950 dark:text-white" x-text="current.credits">{{ $default['credits'] }}</dt>
@@ -114,7 +98,7 @@
 
                         <div class="flex justify-between gap-4">
                             <dt class="text-gray-600 dark:text-gray-400">{{ __('cloud::billing.upgrade.review.subtotal') }}</dt>
-                            <dd class="text-gray-700 tabular-nums dark:text-gray-300" x-text="amount">{{ $default['amountYearly'] }}</dd>
+                            <dd class="text-gray-700 tabular-nums dark:text-gray-300" x-text="amount">{{ $default['yearly']['amount'] }}</dd>
                         </div>
                         <div class="flex justify-between gap-4">
                             <dt class="text-gray-600 dark:text-gray-400">{{ __('cloud::billing.upgrade.review.tax') }}</dt>
@@ -125,13 +109,13 @@
 
                         <div class="flex items-baseline justify-between gap-4">
                             <dt class="font-medium text-gray-950 dark:text-white" x-text="yearly ? @js(__('cloud::billing.upgrade.review.total_yearly')) : @js(__('cloud::billing.upgrade.review.total_monthly'))">{{ __('cloud::billing.upgrade.review.total_yearly') }}</dt>
-                            <dd class="font-display text-2xl font-semibold tracking-tight text-gray-950 tabular-nums dark:text-white" x-text="amount">{{ $default['amountYearly'] }}</dd>
+                            <dd class="font-display text-2xl font-semibold tracking-tight text-gray-950 tabular-nums dark:text-white" x-text="amount">{{ $default['yearly']['amount'] }}</dd>
                         </div>
                     </dl>
 
-                    @if($trialEndsAt !== null)
+                    @if($trialNotice !== null)
                         <p class="mt-4 rounded-lg bg-primary/[0.06] p-3 text-xs text-primary-700 dark:text-primary-300">
-                            {{ __('cloud::billing.upgrade.trial_notice', ['date' => $trialEndsAt->isoFormat('ll')]) }}
+                            {{ $trialNotice }}
                         </p>
                     @endif
 
@@ -142,7 +126,7 @@
                             wire:loading.attr="disabled" wire:target="subscribe"
                             x-on:click="$wire.subscribe(plan, yearly ? 'yearly' : 'monthly')">
                             {{ __('cloud::billing.upgrade.review.proceed') }}
-                            <span class="md:hidden" x-text="`· ${amount}`">· {{ $default['amountYearly'] }}</span>
+                            <span class="md:hidden" x-text="`· ${amount}`">· {{ $default['yearly']['amount'] }}</span>
                         </x-filament::button>
 
                         <p class="mt-3 flex items-center justify-center gap-1.5 text-xs text-gray-500 max-md:mt-2 dark:text-gray-400">

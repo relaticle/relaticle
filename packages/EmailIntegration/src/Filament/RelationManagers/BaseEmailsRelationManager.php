@@ -14,7 +14,6 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -28,9 +27,8 @@ use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 use Relaticle\EmailIntegration\Models\Scopes\VisibleEmailScope;
-use Relaticle\EmailIntegration\Services\EmailSearchService;
+use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
-use Relaticle\EmailIntegration\Services\PreferredEmailCopyService;
 
 /**
  * @property-read LengthAwarePaginator<int, Email&object{pivot: MorphPivot}> $emails
@@ -111,34 +109,7 @@ abstract class BaseEmailsRelationManager extends RelationManager
     #[Computed]
     public function emails(): LengthAwarePaginator
     {
-        if ($this->hidesRecordMailbox()) {
-            return new LengthAwarePaginator([], 0, 20);
-        }
-
-        $user = $this->authUser();
-
-        $query = $this->ownerRecordWithEmails()
-            ->emails()
-            // participants + shares are read per row by the privacy policy; eager-load to avoid N+1.
-            ->with([
-                'from', 'labels', 'participants', 'shares', 'user', 'connectedAccount.user',
-                'accessRequests' => fn (HasMany $requests): HasMany => $requests
-                    ->where('workspace_id', $user->current_workspace_id)
-                    ->scopes(['openFrom' => [$user]]),
-            ])
-            ->withReadStateFor($user->getKey());
-
-        if (filled($this->search)) {
-            resolve(EmailSearchService::class)->applyToQuery($query, $user, $this->search);
-        }
-
-        resolve(PreferredEmailCopyService::class)->restrictToVisiblePreferredCopies($query->getQuery(), $user);
-
-        $paginator = $query->latest('sent_at')->paginate(20, pageName: $this->getTablePaginationPageName());
-
-        resolve(PreferredEmailCopyService::class)->hydrateMailboxAccess($paginator->getCollection(), $user, $this->ownerRecordWithEmails());
-
-        return $paginator;
+        return resolve(RecordEmailsQuery::class)->paginate($this->authUser(), $this->ownerRecordWithEmails(), $this->search, (int) $this->getPage($this->getTablePaginationPageName()));
     }
 
     #[On('inbox-requests:changed')]
@@ -208,10 +179,7 @@ abstract class BaseEmailsRelationManager extends RelationManager
             return false;
         }
 
-        return $this->ownerRecordWithEmails()
-            ->emails()
-            ->withGlobalScope('visible', new VisibleEmailScope($this->authUser()))
-            ->doesntExist();
+        return ! resolve(RecordEmailsQuery::class)->hasAny($this->authUser(), $this->ownerRecordWithEmails());
     }
 
     #[Computed]
@@ -238,17 +206,11 @@ abstract class BaseEmailsRelationManager extends RelationManager
     #[Computed]
     public function selectedEmail(): ?Email
     {
-        if ($this->selectedEmailId === null || $this->hidesRecordMailbox()) {
+        if ($this->selectedEmailId === null) {
             return null;
         }
 
-        /** @var Email|null $email */
-        $email = $this->ownerRecordWithEmails()
-            ->emails()
-            ->with(['body', 'participants', 'labels', 'attachments', 'from'])
-            ->withGlobalScope('visible', new VisibleEmailScope($this->authUser()))
-            ->whereKey($this->selectedEmailId)
-            ->first();
+        $email = resolve(RecordEmailsQuery::class)->find($this->authUser(), $this->ownerRecordWithEmails(), $this->selectedEmailId);
 
         if (! $email instanceof Email || $this->authUser()->cannot('viewBody', $email)) {
             return null;

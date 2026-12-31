@@ -26,6 +26,7 @@ return [
     ],
 
     'sidebar' => [
+        'label' => 'Sidebar',
         'resize' => 'Resize sidebar',
     ],
 
@@ -299,6 +300,16 @@ return [
         'discard_keep' => 'Keep editing',
     ],
 
+    'page_failed' => [
+        'heading' => 'Something went wrong',
+        'description' => 'Reload the page and try again.',
+        'reload' => 'Reload page',
+    ],
+    'page_outdated' => [
+        'title' => 'This page is out of date',
+        'body' => 'A new version of Relaticle is out. Save what you typed, then reload.',
+        'label' => 'Reload page',
+    ],
     'payload_too_large' => 'That change is too large to save. Shorten the content and try again.',
 
     'selects' => [

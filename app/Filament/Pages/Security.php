@@ -12,6 +12,7 @@ use App\Livewire\App\Profile\ManagePasskeys;
 use App\Livewire\App\Profile\ManageSocialAccounts;
 use App\Livewire\App\Profile\UpdatePassword;
 use App\Models\User;
+use App\Web\Account\Controllers\SecurityController;
 use Filament\Clusters\Cluster;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Livewire;
@@ -31,6 +32,8 @@ final class Security extends Page
 
     /** @var class-string<Cluster>|null */
     protected static ?string $cluster = Settings::class;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.SecurityController::class;
 
     public static function urlFor(User $user): string
     {

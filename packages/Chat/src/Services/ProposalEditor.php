@@ -23,7 +23,7 @@ use RuntimeException;
  * Orchestrates editing a chat create-proposal before approval: re-validate the
  * edited core + custom attributes, rewrite the clean action_data, and re-render
  * display_data, never executing the action and never dispatching a
- * continuation. Driven by the docked ProposalCard's saveField flow.
+ * continuation. Driven by ProposalDock::saveField().
  */
 final readonly class ProposalEditor
 {

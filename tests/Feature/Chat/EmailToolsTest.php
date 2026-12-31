@@ -1176,7 +1176,7 @@ it('marks a lone email send as a risky primary', function (): void {
     $this->actingAs($this->viewer);
     Filament::setTenant($this->workspace);
 
-    expect(openChatEmailDock($pending)->instance()->primaryIsRisky())->toBeTrue();
+    expect(openChatEmailDock($pending)->viewData('primaryIsRisky'))->toBeTrue();
 });
 
 function proposeChatPlanTask(User $user, string $conversationId, string $turnId, string $title): PendingAction
@@ -1291,7 +1291,7 @@ describe('a send inside a plan', function (): void {
         $send = ($this->planSend)();
 
         $dock = openChatEmailDock($task);
-        $views = collect($dock->instance()->stepViews())->keyBy('entity_type');
+        $views = collect($dock->viewData('steps'))->keyBy('entity_type');
 
         expect($views['emails']['needsOwnApproval'])->toBeTrue()
             ->and($views['task']['needsOwnApproval'])->toBeFalse()
@@ -1585,7 +1585,7 @@ describe('an email card', function (): void {
 
         $dock = openChatEmailDock($pending)->call('editField', 'subject');
 
-        expect($dock->instance()->editableCodes())->toBe([])
+        expect($dock->viewData('steps')[0]['editableCodes'])->toBe([])
             ->and($dock->get('editingFieldCode'))->toBeNull()
             ->and($dock->get('editingStepId'))->toBeNull()
             ->and($pending->fresh()->action_data['subject'])->toBe($pending->action_data['subject']);
@@ -1594,7 +1594,7 @@ describe('an email card', function (): void {
     it('shows the rows the tool proposed, unchanged, with no code to edit or exclude', function (string $card): void {
         $pending = ($this->{$card})(['cc' => ['ops@acme.test']]);
 
-        $rows = openChatEmailDock($pending)->instance()->currentRecordFields();
+        $rows = openChatEmailDock($pending)->viewData('steps')[0]['fields'];
 
         expect($rows)->toBe($pending->display_data['fields'])
             ->and(collect($rows)->pluck('code')->filter()->all())->toBe([]);

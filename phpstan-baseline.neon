@@ -931,12 +931,6 @@ parameters:
 			path: packages/CustomAttributes/src/Filament/Integration/Builders/TableBuilder.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between string and false will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: packages/CustomAttributes/src/Filament/Integration/Components/Forms/CurrencyComponent.php
-
-		-
 			message: '#^Unable to resolve the template type TKey in call to function collect$#'
 			identifier: argument.templateType
 			count: 1

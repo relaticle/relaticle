@@ -19,12 +19,12 @@ use App\Filament\Resources\TaskResource\Forms\TaskForm;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Filament\Tables\BulkBar;
-use App\Filament\Tables\FilterBar\ConditionsFilter;
-use App\Filament\Tables\FilterBar\FilterRuleCompiler;
 use App\Filament\Tables\RowActions;
 use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\Workspace;
+use App\Services\FilterBar\FilterRuleCompiler;
+use App\Services\FilterBar\FilterRules;
 use App\Support\CanonicalRecordUrl;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -83,7 +83,7 @@ final class TaskResource extends Resource
     public static function assignedToMeUrl(?Workspace $tenant = null): string
     {
         return self::getUrl('index', [
-            'filters' => [ConditionsFilter::NAME => [
+            'filters' => [FilterRules::CONDITIONS => [
                 'match' => 'all',
                 'rules' => [['field' => 'assignees', 'condition' => FilterCondition::IsAnyOf->value, 'value' => [FilterRuleCompiler::ME]]],
             ]],

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Livewire;
 
 use App\Filament\Components\Tables\RelatedRecordColumns;
-use Carbon\CarbonInterface;
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -23,19 +23,18 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Relaticle\EmailIntegration\Actions\CancelQueuedEmailAction;
+use Relaticle\EmailIntegration\Actions\CancelQueuedEmails;
 use Relaticle\EmailIntegration\Actions\RescheduleQueuedEmailAction;
 use Relaticle\EmailIntegration\Actions\RetryFailedEmailAction;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Enums\OutboxTab;
 use Relaticle\EmailIntegration\Models\Email;
-use RuntimeException;
 
 /**
  * The Outbox tab of the email page.
@@ -81,25 +80,9 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
                     ->icon('lucide-x')
                     ->requiresConfirmation()
                     ->action(function (Collection $records): void {
-                        $cancelled = 0;
-                        $skipped = 0;
-                        $action = resolve(CancelQueuedEmailAction::class);
-                        foreach ($records as $record) {
-                            if (! $record instanceof Email) {
-                                continue;
-                            }
-
-                            try {
-                                // The pre-check on $record->status uses stale, table-loaded
-                                // data; the action re-locks the row and throws if it is no
-                                // longer QUEUED (e.g. it transitioned to SENDING since render).
-                                // Skip those rather than aborting the whole batch.
-                                $action->execute($record);
-                                $cancelled++;
-                            } catch (RuntimeException) {
-                                $skipped++;
-                            }
-                        }
+                        /** @var User $user */
+                        $user = auth()->user();
+                        ['cancelled' => $cancelled, 'skipped' => $skipped] = resolve(CancelQueuedEmails::class)->execute($user, $records->modelKeys());
 
                         $title = $skipped > 0
                             ? __('filament/pages/email-outbox.notifications.bulk_cancelled_with_skipped', ['cancelled' => $cancelled, 'skipped' => $skipped])
@@ -201,10 +184,16 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
                 return Indicator::make(__('filament/pages/email-outbox.filters.status_indicator', ['status' => $tab->getLabel()]))
                     ->removable($tab !== OutboxTab::QUEUED);
             })
-            ->query(fn (Builder $query, array $data): Builder => $this->applyStatusTab(
-                $query,
-                OutboxTab::tryFrom((string) ($data['value'] ?? '')) ?? OutboxTab::QUEUED,
-            ));
+            ->query(fn (Builder $query, array $data): Builder => $this->applyStatusTab($query, OutboxTab::tryFrom((string) ($data['value'] ?? '')) ?? OutboxTab::QUEUED));
+    }
+
+    /**
+     * @param  Builder<Email>  $query
+     * @return Builder<Email>
+     */
+    private function applyStatusTab(Builder $query, OutboxTab $tab): Builder
+    {
+        return $query->inOutboxTab($tab);
     }
 
     private function isShowingFailed(): bool
@@ -220,35 +209,5 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
         return collect(OutboxTab::cases())
             ->mapWithKeys(fn (OutboxTab $tab): array => [$tab->value => $tab->getLabel()])
             ->all();
-    }
-
-    /**
-     * @param  Builder<Email>  $query
-     * @return Builder<Email>
-     */
-    private function applyStatusTab(Builder $query, OutboxTab $tab): Builder
-    {
-        $dueCutoff = $this->queuedDueCutoff();
-
-        return match ($tab) {
-            OutboxTab::SCHEDULED => $query->where('status', EmailStatus::QUEUED)
-                ->whereNotNull('scheduled_for')->where('scheduled_for', '>', $dueCutoff)
-                ->whereNot(fn (Builder $held): Builder => $held->createdOverMcp()),
-            OutboxTab::QUEUED => $query->where('status', EmailStatus::QUEUED)
-                ->where(fn (Builder $dueQuery): Builder => $dueQuery
-                    ->whereNull('scheduled_for')
-                    ->orWhere('scheduled_for', '<=', $dueCutoff)
-                    ->orWhere(fn (Builder $held): Builder => $held->createdOverMcp())),
-            OutboxTab::SENDING => $query->where('status', EmailStatus::SENDING),
-            OutboxTab::FAILED => $query->where('status', EmailStatus::FAILED),
-            OutboxTab::SENT => $query->where('status', EmailStatus::SENT)->where('sent_at', '>=', now()->subDay()),
-        };
-    }
-
-    // An undo window and an assistant's hold are not scheduled sends, so the queued tab
-    // shows both at once, matching the outbox badge.
-    private function queuedDueCutoff(): CarbonInterface
-    {
-        return now()->addSeconds(Config::integer('email-integration.outbox.undo_send_window_seconds'));
     }
 }

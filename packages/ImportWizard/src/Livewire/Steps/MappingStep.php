@@ -14,16 +14,17 @@ use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
+use Relaticle\ImportWizard\Actions\SaveColumnMappings;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\ImportField;
 use Relaticle\ImportWizard\Data\ImportFieldCollection;
 use Relaticle\ImportWizard\Data\MatchableField;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
-use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Importers\BaseImporter;
 use Relaticle\ImportWizard\Livewire\Concerns\WithImportStore;
-use Relaticle\ImportWizard\Support\DataTypeInferencer;
+use Relaticle\ImportWizard\Queries\ColumnSamplesQuery;
+use Relaticle\ImportWizard\Support\ColumnMapper;
 
 final class MappingStep extends Component implements HasActions, HasForms
 {
@@ -70,11 +71,7 @@ final class MappingStep extends Component implements HasActions, HasForms
     #[Computed]
     public function unmappedRequired(): ImportFieldCollection
     {
-        $mappedFieldKeys = $this->mappedFieldKeys();
-
-        return $this->allFields()->filter(
-            fn (ImportField $field): bool => $field->required && ! in_array($field->key, $mappedFieldKeys, true)
-        );
+        return $this->mapper()->missingRequired($this->import(), $this->columns);
     }
 
     #[Computed]
@@ -87,12 +84,7 @@ final class MappingStep extends Component implements HasActions, HasForms
     #[Computed]
     public function mappedFieldKeys(): array
     {
-        /** @var list<string> */
-        return collect($this->columns)
-            ->filter(fn (array $m): bool => ($m['entityLink'] ?? null) === null)
-            ->pluck('target')
-            ->values()
-            ->all();
+        return $this->mapper()->mappedFields($this->columns);
     }
 
     public function isMapped(string $source): bool
@@ -152,20 +144,11 @@ final class MappingStep extends Component implements HasActions, HasForms
         return ['linkKey' => $mapping->entityLink, 'link' => $link, 'matcherKey' => $mapping->target];
     }
 
-    /** @return array<string, array<int, string>> */
+    /** @return array<array-key, list<string>> */
     #[Computed]
     public function previews(): array
     {
-        $rows = $this->store()->query()
-            ->limit(50)
-            ->get()
-            ->pluck('raw_data');
-
-        return collect($this->headers())
-            ->mapWithKeys(fn (string $header): array => [
-                $header => $rows->map(fn (Collection $data): string => (string) ($data[$header] ?? ''))->all(),
-            ])
-            ->all();
+        return resolve(ColumnSamplesQuery::class)->get($this->store(), $this->headers());
     }
 
     /** @return array<string> */
@@ -181,63 +164,7 @@ final class MappingStep extends Component implements HasActions, HasForms
 
     public function autoMap(): void
     {
-        $this->autoMapByHeaders();
-        $this->autoMapEntityLinks();
-        $this->inferDataTypes();
-    }
-
-    private function autoMapByHeaders(): void
-    {
-        $headers = $this->headers();
-        $allFields = $this->allFields();
-
-        foreach ($headers as $header) {
-            if ($this->isMapped($header)) {
-                continue;
-            }
-
-            $field = $allFields->guessFor($header);
-            if ($field instanceof ImportField && ! $this->isTargetMapped($field->key)) {
-                $this->columns[$header] = ColumnData::toField($header, $field->key)->toArray();
-            }
-        }
-    }
-
-    private function autoMapEntityLinks(): void
-    {
-        foreach ([true, false] as $byNameOnly) {
-            $this->autoMapEntityLinksBy($byNameOnly);
-        }
-    }
-
-    private function autoMapEntityLinksBy(bool $byNameOnly): void
-    {
-        $headers = $this->headers();
-        $entityLinks = $this->entityLinks();
-
-        foreach ($entityLinks as $linkKey => $entityLink) {
-            if ($this->isEntityLinkMapped($linkKey)) {
-                continue;
-            }
-
-            foreach ($headers as $header) {
-                if ($this->isMapped($header)) {
-                    continue;
-                }
-
-                if ($entityLink->matchesHeader($header, $byNameOnly)) {
-                    $matcher = $entityLink->preferredMatcherFor($header, $this->previewValues($header, 10));
-                    if ($matcher !== null) {
-                        $this->columns[$header] = ColumnData::toEntityLink(
-                            $header,
-                            $matcher->field,
-                            $linkKey,
-                        )->toArray();
-                        break;
-                    }
-                }
-            }
-        }
+        $this->columns = $this->mapper()->guess($this->import(), $this->columns, $this->previews());
     }
 
     public function isEntityLinkMapped(string $linkKey): bool
@@ -255,36 +182,6 @@ final class MappingStep extends Component implements HasActions, HasForms
             ->groupBy(fn (array $m): string => $m['entityLink'])
             ->map(fn (Collection $group): array => $group->pluck('target')->values()->all())
             ->all();
-    }
-
-    private function inferDataTypes(): void
-    {
-        $headers = $this->headers();
-        $inferencer = new DataTypeInferencer(
-            entityName: $this->entityType->value,
-            workspaceId: $this->import()->workspace_id,
-        );
-        $allFields = $this->allFields();
-
-        foreach ($headers as $header) {
-            if ($this->isMapped($header)) {
-                continue;
-            }
-
-            $values = $this->previewValues($header, 10);
-            $result = $inferencer->infer($values);
-
-            if ($result->confidence >= 0.8) {
-                $suggestedField = array_find(
-                    $result->suggestedFields,
-                    fn (string $fieldKey): bool => $allFields->hasKey($fieldKey) && ! $this->isTargetMapped($fieldKey)
-                );
-
-                if ($suggestedField !== null) {
-                    $this->columns[$header] = ColumnData::toField($header, $suggestedField)->toArray();
-                }
-            }
-        }
     }
 
     public function mapToField(string $source, string $target): void
@@ -319,9 +216,9 @@ final class MappingStep extends Component implements HasActions, HasForms
             ->color('primary')
             ->disabled(fn (): bool => ! $this->canProceed())
             ->action(function (): void {
-                $this->saveMappings();
-                $this->import()->update(['status' => ImportStatus::Reviewing]);
-                $this->dispatch('completed');
+                if (resolve(SaveColumnMappings::class)->execute($this->actingUser(), $this->import(), $this->columns)) {
+                    $this->dispatch('completed');
+                }
             });
 
         if ($needsConfirmation) {
@@ -331,7 +228,7 @@ final class MappingStep extends Component implements HasActions, HasForms
                 ->modalIcon('lucide-triangle-exclamation-point')
                 ->modalIconColor('warning')
                 ->modalHeading(__('import-wizard-new::actions.continue.heading'))
-                ->modalDescription($this->buildMatchWarningDescription())
+                ->modalDescription($this->mapper()->noMatcherWarning($this->import()))
                 ->modalSubmitActionLabel(__('import-wizard-new::actions.continue.submit'))
                 ->modalCancelActionLabel(__('import-wizard-new::actions.continue.back'));
         }
@@ -341,43 +238,15 @@ final class MappingStep extends Component implements HasActions, HasForms
 
     public function hasMatchableFieldMapped(): bool
     {
-        $matchableFields = collect($this->getImporter()->matchableFields())
-            ->reject(fn (MatchableField $field): bool => $field->isCreate());
+        $matchers = $this->mapper()->recordMatchers($this->import());
 
-        if ($matchableFields->isEmpty()) {
-            return true;
-        }
-
-        $mappedKeys = $this->mappedFieldKeys();
-
-        return $matchableFields
-            ->contains(fn (MatchableField $field): bool => in_array($field->field, $mappedKeys, true));
+        return $matchers->isEmpty()
+            || $matchers->contains(fn (MatchableField $field): bool => in_array($field->field, $this->mappedFieldKeys(), true));
     }
 
-    private function buildMatchWarningDescription(): string
+    private function mapper(): ColumnMapper
     {
-        $matchableFields = collect($this->getImporter()->matchableFields())
-            ->reject(fn (MatchableField $field): bool => $field->isCreate())
-            ->sortByDesc(fn (MatchableField $field): int => $field->priority);
-
-        $fieldLabels = $matchableFields
-            ->map(fn (MatchableField $field): string => $field->label)
-            ->values()
-            ->all();
-
-        $entityLabel = $this->entityType->label();
-        $fieldList = implode(__('import-wizard-new::actions.continue.or'), $fieldLabels);
-
-        return __('import-wizard-new::actions.continue.warning', ['entity' => $entityLabel, 'fields' => $fieldList]);
-    }
-
-    private function saveMappings(): void
-    {
-        $mappings = collect($this->columns)
-            ->map(fn (array $data): ColumnData => ColumnData::from($data))
-            ->values();
-
-        $this->import()->setColumnMappings($mappings);
+        return resolve(ColumnMapper::class);
     }
 
     private function loadMappings(): void

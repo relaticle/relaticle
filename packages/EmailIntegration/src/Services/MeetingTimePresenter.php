@@ -9,12 +9,15 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Models\Meeting;
 
+/**
+ * @phpstan-type MeetingTime array{start_date: string, start_time: string|null, end_time: string|null, end_date: string|null, duration: string|null, all_day: bool, datetime: string, relative: string|null, timezone: string|null}
+ */
 final readonly class MeetingTimePresenter
 {
     public function __construct(private MeetingTemporalState $temporalState) {}
 
     /**
-     * @return array{start_date: string, start_time: string|null, end_time: string|null, end_date: string|null, duration: string|null, all_day: bool, datetime: string, relative: string|null, timezone: string|null}
+     * @return MeetingTime
      */
     public function present(Meeting $meeting, string $timezone): array
     {
@@ -24,7 +27,7 @@ final readonly class MeetingTimePresenter
     }
 
     /**
-     * @return array{start_date: string, start_time: string|null, end_time: string|null, end_date: string|null, duration: string|null, all_day: bool, datetime: string, relative: string|null, timezone: string|null}
+     * @return MeetingTime
      */
     private function presentAllDay(Meeting $meeting, string $timezone): array
     {
@@ -51,7 +54,7 @@ final readonly class MeetingTimePresenter
     }
 
     /**
-     * @return array{start_date: string, start_time: string|null, end_time: string|null, end_date: string|null, duration: string|null, all_day: bool, datetime: string, relative: string|null, timezone: string|null}
+     * @return MeetingTime
      */
     private function presentTimed(Meeting $meeting, string $timezone): array
     {

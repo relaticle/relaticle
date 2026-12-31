@@ -6,12 +6,11 @@ namespace App\Livewire\App\Workspaces;
 
 use App\Actions\Jetstream\AcceptWorkspaceInvitation;
 use App\Actions\Jetstream\DeclineWorkspaceInvitation;
+use App\Domain\Workspaces\Queries\PendingInvitationsQuery;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\WorkspaceInvitation;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -39,17 +38,7 @@ final class PendingInvitationsForUser extends BaseLivewireComponent
     #[Computed]
     public function invitations(): Collection
     {
-        if (! $this->authUser()->hasVerifiedEmail()) {
-            return collect();
-        }
-
-        return WorkspaceInvitation::query()
-            ->with(['workspace', 'inviter' => fn (BelongsTo $inviter): BelongsTo => $inviter->withoutGlobalScope(Filament::getTenancyScopeName())])
-            ->whereRaw('lower(email) = ?', [Str::lower($this->authUser()->email)])
-            ->unexpired()
-            ->whereDoesntHave('workspace', fn (Builder $workspace): Builder => $workspace->scheduledForDeletion())
-            ->oldest()
-            ->get();
+        return resolve(PendingInvitationsQuery::class)->for($this->authUser());
     }
 
     public function accept(string $invitationId): void

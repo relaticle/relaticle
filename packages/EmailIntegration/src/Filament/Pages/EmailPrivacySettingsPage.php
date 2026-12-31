@@ -26,13 +26,12 @@ use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\Size;
 use Laravel\Pennant\Feature;
 use Livewire\Attributes\Url;
+use Relaticle\EmailIntegration\Actions\AddWorkspaceEmailVisibilityEntries;
 use Relaticle\EmailIntegration\Actions\UpdateWorkspaceContactCreationSettingsAction;
-use Relaticle\EmailIntegration\Actions\UpdateWorkspaceEmailVisibilityAction;
+use Relaticle\EmailIntegration\Data\NewAddresses;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
-use Relaticle\EmailIntegration\Enums\EmailBlocklistType;
-use Relaticle\EmailIntegration\Enums\EmailVisibilityEnforcement;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsTrail;
-use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
+use Relaticle\EmailIntegration\Http\Controllers\EmailPrivacyController;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
 final class EmailPrivacySettingsPage extends Page implements HasSchemas
@@ -66,6 +65,8 @@ final class EmailPrivacySettingsPage extends Page implements HasSchemas
     }
 
     protected string $view = 'email-integration::filament.pages.workspace-email-settings';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.EmailPrivacyController::class;
 
     protected static ?string $slug = 'workspace/email/privacy';
 
@@ -194,16 +195,11 @@ final class EmailPrivacySettingsPage extends Page implements HasSchemas
                 $user = auth()->user();
                 $workspace = $user->currentWorkspace;
 
-                resolve(UpdateWorkspaceEmailVisibilityAction::class)->execute(
-                    $workspace,
-                    $user,
-                    $this->mergedVisibilityEntries(
-                        $workspace,
-                        $data['visibility_emails'] ?? [],
-                        $data['visibility_domains'] ?? [],
-                        (bool) ($data['visibility_include_subdomains'] ?? false),
-                    ),
-                );
+                resolve(AddWorkspaceEmailVisibilityEntries::class)->execute($workspace, $user, new NewAddresses(
+                    $data['visibility_emails'] ?? [],
+                    array_map(resolve(EmailVisibilityService::class)->normalizeDomainInput(...), $data['visibility_domains'] ?? []),
+                    (bool) ($data['visibility_include_subdomains'] ?? false),
+                ));
 
                 Notification::make()
                     ->success()
@@ -273,68 +269,5 @@ final class EmailPrivacySettingsPage extends Page implements HasSchemas
         );
 
         return true;
-    }
-
-    /**
-     * @param  array<int, string>  $newEmails
-     * @param  array<int, string>  $newDomains
-     * @return array<int, array{type: string, value: string, enforcement_level: EmailVisibilityEnforcement, include_subdomains: bool}>
-     */
-    private function mergedVisibilityEntries(
-        Workspace $workspace,
-        array $newEmails,
-        array $newDomains,
-        bool $includeSubdomainsForNewDomains,
-    ): array {
-        $enforcement = EmailVisibilityEnforcement::Protected;
-
-        $entries = WorkspaceEmailBlocklist::query()
-            ->where('workspace_id', $workspace->getKey())
-            ->latest()
-            ->get()
-            ->map(fn (WorkspaceEmailBlocklist $entry): array => [
-                'type' => $entry->type->value,
-                'value' => $entry->value,
-                'enforcement_level' => $entry->enforcement_level,
-                'include_subdomains' => $entry->type === EmailBlocklistType::DOMAIN && $entry->include_subdomains,
-            ])
-            ->all();
-
-        foreach ($newEmails as $email) {
-            if (blank($email)) {
-                continue;
-            }
-
-            $entries[] = [
-                'type' => EmailBlocklistType::EMAIL->value,
-                'value' => strtolower(trim($email)),
-                'enforcement_level' => $enforcement,
-                'include_subdomains' => false,
-            ];
-        }
-
-        foreach ($newDomains as $domain) {
-            if (blank($domain)) {
-                continue;
-            }
-
-            $normalized = resolve(EmailVisibilityService::class)->normalizeDomainInput((string) $domain);
-
-            if ($normalized === null) {
-                continue;
-            }
-
-            $entries[] = [
-                'type' => EmailBlocklistType::DOMAIN->value,
-                'value' => $normalized,
-                'enforcement_level' => $enforcement,
-                'include_subdomains' => $includeSubdomainsForNewDomains,
-            ];
-        }
-
-        return collect($entries)
-            ->unique(fn (array $entry): string => $entry['type'].'|'.$entry['value'])
-            ->values()
-            ->all();
     }
 }

@@ -132,6 +132,8 @@ final class CloudServiceProvider extends ServiceProvider
         // Laravel finds errors::404 under each view path, so this root holds error pages only.
         config(['view.paths' => array_values(array_unique([...config('view.paths', []), __DIR__.'/../resources/views/overrides']))]);
 
+        config(['inertia.pages.paths' => array_values(array_unique([...config('inertia.pages.paths', []), base_path('packages/Cloud/resources/js/pages')]))]);
+
         $this->aliasPreMoveClassNames();
         $this->extendAppPanel();
         $this->extendSystemAdminPanel();
@@ -343,6 +345,9 @@ final class CloudServiceProvider extends ServiceProvider
             $panel
                 ->pages([BillingPage::class])
                 ->bootUsing(static fn (Panel $panel): Panel => $panel->viteTheme(self::APP_THEME))
+                ->authenticatedTenantRoutes(static function (Panel $panel): void {
+                    require __DIR__.'/../routes/panel.php';
+                })
                 ->renderHook(PanelsRenderHook::BODY_END, static fn (): string => resolve(BillingPanelHooks::class)->upgradeModal())
                 ->renderHook(AppPanelProvider::SIDEBAR_FOOTER_ACTIONS, static fn (): string => resolve(BillingPanelHooks::class)->sidebarBilling());
         });

@@ -8,6 +8,7 @@ use App\Filament\Components\Infolists\RecordOverview;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Web\Records\Presenters\RecordSummary;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
@@ -36,7 +37,7 @@ final class ActivityPreview extends Component
     public function render(): View
     {
         return view('livewire.app.record-overview.activity-preview', [
-            'entries' => RecordOverview::latestActivity($this->record),
+            'entries' => resolve(RecordSummary::class)->latestActivity($this->record),
             'registry' => resolve(RendererRegistry::class),
         ]);
     }

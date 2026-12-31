@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Translation\PotentiallyTranslatedString;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
+use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 
 // The package only checks that a target exists, so this stops one workspace linking another's records by id.
 final readonly class OwnedLinkTargets implements ValidationRule
@@ -25,6 +26,7 @@ final readonly class OwnedLinkTargets implements ValidationRule
     public function __construct(
         private CustomAttribute $field,
         private string $tenantId,
+        private string|int|null $recordId = null,
     ) {}
 
     /**
@@ -68,9 +70,31 @@ final readonly class OwnedLinkTargets implements ValidationRule
 
         $missing = array_values(array_diff($ids, $this->idsInWorkspace($modelClass, $ids)));
 
+        // A record keeps its link to a record that was deleted since, or its form could not be saved.
+        if ($missing !== []) {
+            $missing = array_values(array_diff($missing, $this->idsLinkedNow()));
+        }
+
         foreach ($this->missingIdErrors(CrmEntity::from($entityType), $missing) as $error) {
             $fail($error);
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function idsLinkedNow(): array
+    {
+        if ($this->recordId === null) {
+            return [];
+        }
+
+        $record = CrmEntity::from((string) $this->field->entity_type)->model()::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $this->tenantId)
+            ->find($this->recordId);
+
+        return $record instanceof Model ? array_values(array_map(strval(...), resolve(LinkReader::class)->orderedIdsFor($record, $this->field))) : [];
     }
 
     /**

@@ -20,6 +20,11 @@ final readonly class SharingTierChangeConfirmation
         return $tier === EmailPrivacyTier::FULL;
     }
 
+    public static function isConfirmedBy(EmailPrivacyTier $tier, string $typed): bool
+    {
+        return ! self::requiresTypedConfirmation($tier) || trim($typed) === self::phrase();
+    }
+
     /**
      * @return array<int, TextInput>
      */
@@ -36,8 +41,8 @@ final readonly class SharingTierChangeConfirmation
                 ->label(__('email/privacy-settings.sharing_confirmation.full_access_label', ['phrase' => $phrase]))
                 ->placeholder($phrase)
                 ->required()
-                ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($phrase): void {
-                    if (trim((string) $value) !== $phrase) {
+                ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($newTier, $phrase): void {
+                    if (! self::isConfirmedBy($newTier, (string) $value)) {
                         $fail(__('email/privacy-settings.sharing_confirmation.phrase_mismatch', ['phrase' => $phrase]));
                     }
                 }),

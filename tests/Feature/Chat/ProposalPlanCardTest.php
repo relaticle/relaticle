@@ -44,8 +44,7 @@ describe('plan card', function (): void {
 
         $steps = Livewire::test(ProposalCard::class)
             ->call('setActive', $company->getKey())
-            ->instance()
-            ->stepViews();
+            ->viewData('steps');
 
         expect($steps)->toHaveCount(3)
             ->and(array_column($steps, 'entity_type'))->toBe(['company', 'people', 'task'])
@@ -177,7 +176,7 @@ describe('leaving steps and rows out', function (): void {
         $component->call('toggleLeftOut', (string) $person->getKey())
             ->assertSet('leftOutSteps', []);
 
-        expect($component->instance()->leftOutDependents())->toBe([]);
+        expect($component->viewData('takenBy'))->toBe([]);
 
         $component->call('approveAll');
 
@@ -192,8 +191,7 @@ describe('leaving steps and rows out', function (): void {
         $dependents = Livewire::test(ProposalCard::class)
             ->call('setActive', $person->getKey())
             ->call('toggleLeftOut', (string) $person->getKey())
-            ->instance()
-            ->leftOutDependents();
+            ->viewData('takenBy');
 
         expect($dependents)->toBe([(string) $task->getKey() => [(string) $person->getKey()]]);
     });
@@ -223,11 +221,11 @@ describe('leaving steps and rows out', function (): void {
 
         $component = Livewire::test(ProposalCard::class)->call('setActive', $batch->getKey());
 
-        expect($component->instance()->approvableRecordCount())->toBe(7);
+        expect($component->viewData('approvableRecordCount'))->toBe(7);
 
         $component->call('toggleLeftOutRow', (string) $batch->getKey(), 2);
 
-        expect($component->instance()->approvableRecordCount())->toBe(6);
+        expect($component->viewData('approvableRecordCount'))->toBe(6);
     });
 
     it('never leaves a left-out step pending after a failed approval', function (): void {
@@ -248,7 +246,7 @@ describe('leaving steps and rows out', function (): void {
         expect($first->refresh()->status)->toBe(PendingActionStatus::Rejected)
             ->and($second->refresh()->status)->toBe(PendingActionStatus::Approved)
             ->and($third->refresh()->status)->toBe(PendingActionStatus::Pending)
-            ->and($component->instance()->planSteps())->toHaveCount(1)
+            ->and($component->viewData('steps'))->toHaveCount(1)
             ->and(Company::query()->count())->toBe(0);
     });
 
@@ -265,7 +263,7 @@ describe('leaving steps and rows out', function (): void {
             ->call('toggleLeftOutRow', (string) $batch->getKey(), 1)
             ->assertSet('leftOutRows', []);
 
-        expect($component->instance()->linkedRowIndexes())->toBe([
+        expect($component->viewData('linkedRows'))->toBe([
             (string) $batch->getKey() => [1 => 'Create task "Call Dev"'],
         ]);
 
@@ -475,7 +473,7 @@ describe('the change list', function (): void {
             ->call('toggleLeftOut', (string) $person->getKey())
             ->assertSeeText('Keep Northwind Traders and Priya Raman');
 
-        expect($card->instance()->leftOutDependents())->toBe([(string) $task->getKey() => [(string) $company->getKey(), (string) $person->getKey()]]);
+        expect($card->viewData('takenBy'))->toBe([(string) $task->getKey() => [(string) $company->getKey(), (string) $person->getKey()]]);
 
         $card->call('keepLeftOut', [(string) $company->getKey(), (string) $person->getKey()])
             ->assertSet('leftOutSteps', [])
@@ -501,7 +499,7 @@ describe('the change list', function (): void {
             ->call('toggleLeftOutRow', $stepId, 1)
             ->assertSet('leftOutRows', [$stepId => [1]]);
 
-        expect($component->instance()->linkedRowIndexes())->toBe([]);
+        expect($component->viewData('linkedRows'))->toBe([]);
     });
 
     it('writes a linked row again once the step that links to it is kept', function (): void {
@@ -642,7 +640,7 @@ it('ignores a left-out row and focusItem against another tenant\'s proposal', fu
         ->and($foreign->fresh()->status)->toBe(PendingActionStatus::Pending);
 });
 
-it('never resolves a dock read from a client-supplied id, so another tenant cannot be read through it', function (): void {
+it('shows nothing of a proposal in another workspace whose id the browser sends', function (): void {
     $stranger = User::factory()->withPersonalWorkspace()->create();
     $foreign = ProposalCardFixture::proposal(
         $stranger,
@@ -664,28 +662,18 @@ it('never resolves a dock read from a client-supplied id, so another tenant cann
         ],
     );
 
-    // Livewire hands every client-invoked method through implicit route-model
-    // binding, so a public method typed PendingAction would resolve this id with a
-    // bare where(id)->first(). Each read below is called the way the browser calls
-    // it, with the stranger's id in argument position.
-    foreach (['currentRecordFields', 'editableCodes', 'recordCount', 'remainingCount'] as $method) {
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $own->getKey(), context: 'conversation')
-            ->call($method, $foreign->getKey())
-            ->assertReturned(fn (mixed $returned): bool => ! str_contains(
-                (string) json_encode($returned),
-                'Contoso',
-            ));
-    }
-
-    // The reads answer for the caller's own active step rather than returning
-    // nothing, so the guard cannot be mistaken for the dock simply being broken.
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+    $dock = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $own->getKey(), context: 'conversation')
-        ->call('currentRecordFields', $foreign->getKey())
-        ->assertReturned(fn (array $fields): bool => collect($fields)->contains(
-            fn (array $row): bool => ($row['value'] ?? null) === 'Acme Corp',
-        ));
+        ->call('focusItem', $foreign->getKey(), 0)
+        ->call('editField', 'name', $foreign->getKey())
+        ->call('toggleLeftOut', $foreign->getKey())
+        ->assertSet('editingFieldCode', null)
+        ->assertSee('Acme Corp')
+        ->assertDontSee('Contoso');
+
+    $dock->call('setActive', $foreign->getKey())
+        ->assertSet('pendingActionId', null)
+        ->assertDontSee('Contoso');
 });
 
 it('tells an approver demoted since the plan was proposed that their role no longer allows it', function (): void {

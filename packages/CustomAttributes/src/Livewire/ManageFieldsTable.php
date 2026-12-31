@@ -128,7 +128,8 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(Arr::mapWithKeys(
                 $exception->errors(),
-                fn (array $messages, string $key): array => ["{$schema->getStatePath()}.{$key}" => $messages],
+                // The form keys its options by row, so what is wrong with one stands under the list.
+                fn (array $messages, string $key): array => [$schema->getStatePath().'.'.(str_starts_with($key, 'options') ? 'options' : $key) => $messages],
             ));
         }
     }
@@ -162,11 +163,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
     public function updateFieldsOrder(array $order): void
     {
-        foreach ($order as $index => $id) {
-            CustomAttributes::newCustomAttributeModel()
-                ->where('id', $id)
-                ->update(['sort_order' => $index]);
-        }
+        $this->writer()->reorder($this->entityType, array_values(array_filter($order, is_string(...))));
 
         $this->resetFieldsCache();
     }

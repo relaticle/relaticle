@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Livewire;
 
 use App\Models\User;
-use App\Support\LikePattern;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -20,7 +19,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
@@ -31,9 +29,8 @@ use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
-use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
-use Relaticle\EmailIntegration\Services\EmailSearchService;
+use Relaticle\EmailIntegration\Services\AccessRequestOffers;
 
 final class AccessRequestsTable extends Component implements HasActions, HasSchemas, HasTable
 {
@@ -114,7 +111,7 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
                 ->visible($this->isShowingSent(...)),
             TextColumn::make('email.subject')
                 ->label(__('filament/pages/email-access-requests.columns.email'))
-                ->searchable($isHistory, query: $this->searchVisibleEmailSubject(...))
+                ->searchable($isHistory, query: fn (Builder $query, string $search): Builder => $query->scopes(['subjectContains' => [$this->authUser(), $search]]))
                 ->getStateUsing(fn (EmailAccessRequest $request): string => $request->visibleSubject($this->authUser()))
                 ->description(fn (EmailAccessRequest $request): ?string => $request->visibleContext($this->authUser()))
                 ->wrap()
@@ -122,7 +119,7 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
             TextColumn::make('tier_requested')
                 ->label(__('filament/pages/email-access-requests.columns.access'))
                 ->badge()
-                ->description($this->sharingWarning(...))
+                ->description(fn (EmailAccessRequest $request): ?string => $this->offers()->warning($request, $this->isShowingSent()))
                 ->formatStateUsing(fn (EmailAccessRequest $request): string => $request->accessLabel()),
             TextColumn::make('status')->badge(),
             TextColumn::make('created_at')
@@ -228,58 +225,25 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
     /** @return Builder<EmailAccessRequest> */
     private function requestsQuery(): Builder
     {
-        $user = $this->authUser();
-
-        $query = EmailAccessRequest::query()
-            ->with(['requester', 'owner', 'email' => function (BelongsTo $email) use ($user): void {
-                $email->with(['shares', 'participants'])->withExists([
-                    'accessRequests as viewer_has_pending_access_request' => fn (Builder $requests): Builder => $requests->scopes(['openFrom' => [$user]]),
-                ]);
-            }])
-            ->where('workspace_id', $user->current_workspace_id)
-            ->whereHas('email', fn (Builder $query): Builder => $query->where('workspace_id', $user->current_workspace_id))
-            ->where(fn (Builder $listed): Builder => $listed
-                ->open()
-                ->orWhere('status', '!=', EmailAccessRequestStatus::PENDING));
-
-        if (! $this->isShowingSent()) {
-            return $query->where('owner_id', $user->getKey());
-        }
-
-        return $query->where('requester_id', $user->getKey())
+        return EmailAccessRequest::query()
+            ->listedFor($this->authUser(), $this->isShowingSent())
             ->when($this->requestId !== null, fn (Builder $query): Builder => $query->whereKey($this->requestId));
     }
 
-    /**
-     * @param  Builder<EmailAccessRequest>  $query
-     * @return Builder<EmailAccessRequest>
-     */
-    private function searchVisibleEmailSubject(Builder $query, string $search): Builder
+    private function offers(): AccessRequestOffers
     {
-        $viewer = $this->authUser();
-        $term = '%'.LikePattern::escape($search).'%';
-
-        return $query->whereHas('email', function (Builder $emailQuery) use ($term, $viewer): void {
-            /** @var Builder<Email> $emailQuery */
-            $emailQuery->where('subject', 'ilike', $term);
-            resolve(EmailSearchService::class)->whereSubjectVisibleTo($emailQuery, $viewer);
-        });
-    }
-
-    private function canOpenEmail(EmailAccessRequest $request): bool
-    {
-        return $request->email instanceof Email && $this->authUser()->can('viewBody', $request->email);
+        return resolve(AccessRequestOffers::class);
     }
 
     private function openEmailAction(): Action
     {
         return Action::make('openEmail')
-            ->label(fn (EmailAccessRequest $request): string => $this->needsReview($request)
+            ->label(fn (EmailAccessRequest $request): string => $this->offers()->needsReview($request, $this->isShowingSent())
                 ? $request->approvalLabel()
                 : __('filament/pages/email-access-requests.actions.open_email'))
-            ->visible($this->canOpenEmail(...))
+            ->visible(fn (EmailAccessRequest $request): bool => $this->offers()->opens($this->authUser(), $request))
             ->action(function (EmailAccessRequest $request): void {
-                if ($this->needsReview($request)) {
+                if ($this->offers()->needsReview($request, $this->isShowingSent())) {
                     $this->dispatch(EmailAccessNotificationHandler::REVIEW_EVENT, requestId: $request->getKey());
 
                     return;
@@ -289,36 +253,11 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
             });
     }
 
-    private function needsReview(EmailAccessRequest $request): bool
-    {
-        return ! $this->isShowingSent() && $request->isOpen() && $request->requiresReview() && ! $this->isSharingBlocked($request);
-    }
-
-    private function sharingWarning(EmailAccessRequest $request): ?string
-    {
-        if ($this->isShowingSent() || ! $request->isOpen() || ! $this->isSharingBlocked($request)) {
-            return null;
-        }
-
-        return __('filament/pages/record-emails.notifications.sharing_unavailable.title');
-    }
-
-    private function isSharingBlocked(EmailAccessRequest $request): bool
-    {
-        $email = $request->email;
-
-        return $email instanceof Email && once(fn (): bool => $email->isSharingBlocked());
-    }
-
     private function requestAgainAction(): Action
     {
         return Action::make('requestAgain')
             ->label(__('filament/notifications/email-access-responded.retry'))
-            ->visible(fn (EmailAccessRequest $request): bool => $this->isShowingSent()
-                && $request->status === EmailAccessRequestStatus::EXPIRED
-                && $request->email instanceof Email
-                && $this->authUser()->can('requestAccess', $request->email)
-                && ! $request->email->getAttribute('viewer_has_pending_access_request'))
+            ->visible(fn (EmailAccessRequest $request): bool => $this->offers()->asksAgain($this->authUser(), $request, $this->isShowingSent()))
             ->action(function (EmailAccessRequest $request): void {
                 $this->dispatch('request-email-access', emailId: $request->email_id);
             });
@@ -328,11 +267,7 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
     {
         return Action::make('approveAccessRequest')
             ->label(fn (EmailAccessRequest $request): string => $request->approvalLabel())
-            ->visible(fn (EmailAccessRequest $request): bool => ! $this->isShowingSent()
-                && $request->isOpen()
-                && ! $request->requiresReview()
-                && ! $this->isSharingBlocked($request)
-                && $this->canOpenEmail($request))
+            ->visible(fn (EmailAccessRequest $request): bool => $this->offers()->shares($this->authUser(), $request, $this->isShowingSent()))
             ->action(function (EmailAccessRequest $request): void {
                 if ($request->requiresReview()) {
                     return;
@@ -348,7 +283,7 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
         return Action::make('denyAccessRequest')
             ->label(__('filament/pages/email-access-requests.actions.deny.label'))
             ->color('gray')
-            ->visible(fn (EmailAccessRequest $request): bool => ! $this->isShowingSent() && $request->isOpen())
+            ->visible(fn (EmailAccessRequest $request): bool => $this->offers()->denies($request, $this->isShowingSent()))
             ->requiresConfirmation()
             ->modalHeading(__('filament/pages/email-access-requests.actions.deny.modal_heading'))
             ->modalDescription(fn (EmailAccessRequest $request): string => __('filament/pages/email-access-requests.actions.deny.modal_description', ['name' => $request->requester->name ?? __('filament/pages/email-access-requests.actions.fallback_user')]))
@@ -362,7 +297,7 @@ final class AccessRequestsTable extends Component implements HasActions, HasSche
     private function cancelAccessRequestAction(): CancelAccessRequestAction
     {
         return CancelAccessRequestAction::make()
-            ->visible(fn (EmailAccessRequest $request): bool => $this->isShowingSent() && $request->isOpen())
+            ->visible(fn (EmailAccessRequest $request): bool => $this->offers()->cancels($request, $this->isShowingSent()))
             ->action(function (EmailAccessRequest $request): void {
                 $this->afterDecision('cancelled', resolve(CancelEmailAccessRequestAction::class)->execute($request, $this->authUser()));
             });

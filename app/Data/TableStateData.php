@@ -8,6 +8,8 @@ use Spatie\LaravelData\Data;
 
 final class TableStateData extends Data
 {
+    public const int LABEL_MAX_LENGTH = 60;
+
     /**
      * @param  list<array{type?: string, name?: string, isToggled?: bool}>  $columns
      * @param  array<string, mixed>  $filters

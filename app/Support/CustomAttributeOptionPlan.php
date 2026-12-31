@@ -145,7 +145,7 @@ final readonly class CustomAttributeOptionPlan
      */
     public static function validated(CustomAttribute $field, array $data, bool $capsClears = true, bool $keepsColors = false): self
     {
-        self::assertChoiceField($field);
+        self::assertChoiceField($field, takesTags: true);
 
         $options = self::validatedOptions($data, $field->typeData->carriesOptionCategories);
 
@@ -462,9 +462,9 @@ final readonly class CustomAttributeOptionPlan
         return "{$name} ({$loss})";
     }
 
-    private static function assertChoiceField(CustomAttribute $field): void
+    private static function assertChoiceField(CustomAttribute $field, bool $takesTags = false): void
     {
-        if (in_array($field->type, CreateCustomAttribute::CHOICE_TYPES, true)) {
+        if (in_array($field->type, CreateCustomAttribute::CHOICE_TYPES, true) || ($takesTags && $field->promotesValuesToOptions())) {
             return;
         }
 

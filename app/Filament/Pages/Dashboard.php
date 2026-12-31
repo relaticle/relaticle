@@ -13,13 +13,14 @@ use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Forms\TaskForm;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Home\Controllers\HomeController;
+use App\Web\Home\Presenters\Greeting;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Relaticle\Chat\Data\MyTaskItem;
@@ -48,6 +49,8 @@ final class Dashboard extends Page
     {
         return __('filament/navigation.items.dashboard');
     }
+
+    protected static string|array $routeMiddleware = 'react.pages:'.HomeController::class;
 
     protected static ?int $navigationSort = -2;
 
@@ -82,24 +85,7 @@ final class Dashboard extends Page
         /** @var User $user */
         $user = Filament::auth()->user();
 
-        return self::greetingFor($user, explode(' ', $user->name)[0]);
-    }
-
-    public static function greetingFor(User $user, string $firstName): string
-    {
-        // The browser reports its timezone only after the first render, so the
-        // local hour is unknown on the very first visit: greet without the clock.
-        if ($user->timezone === null) {
-            return __('Welcome, :name.', ['name' => $firstName]);
-        }
-
-        $hour = Date::now($user->effectiveTimezone())->hour;
-
-        return match (true) {
-            $hour < 12 => __('Good morning, :name.', ['name' => $firstName]),
-            $hour < 18 => __('Good afternoon, :name.', ['name' => $firstName]),
-            default => __('Good evening, :name.', ['name' => $firstName]),
-        };
+        return Greeting::of($user);
     }
 
     /**

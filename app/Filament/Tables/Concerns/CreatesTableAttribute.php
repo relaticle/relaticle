@@ -11,6 +11,7 @@ use App\Enums\WorkspaceCapability;
 use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Support\CustomAttributeDefinitionValidator;
+use App\Support\CustomAttributes\NewAttributeErrors;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
@@ -21,7 +22,6 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
-use Illuminate\Validation\ClosureValidationRule;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Facades\Entities;
@@ -184,53 +184,25 @@ trait CreatesTableAttribute
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array<string, array<int, string>>
+     * @return array<string, list<string>>
      */
     private function tableAttributeErrors(ValidationException $exception, Schema $schema, array $data): array
     {
         $statePath = $schema->getStatePath();
         $rowKeys = array_keys((array) data_get($schema->getRawState(), 'options', []));
-        $failed = $exception->validator->failed();
         $errors = [];
 
-        foreach ($exception->errors() as $key => $messages) {
-            [$path, $messages] = $this->tableAttributeError($key, $messages, $failed, $data, $rowKeys);
+        foreach (NewAttributeErrors::from($exception) as $key => $messages) {
+            $segments = explode('.', $key);
 
-            $errors["{$statePath}.{$path}"] = [...($errors["{$statePath}.{$path}"] ?? []), ...$messages];
+            if ($segments[0] === 'options' && isset($segments[1])) {
+                $segments[1] = (string) ($rowKeys[(int) $segments[1]] ?? $segments[1]);
+            }
+
+            $errors[$statePath.'.'.implode('.', $segments)] = $messages;
         }
 
         return $errors;
-    }
-
-    /**
-     * @param  array<int, string>  $messages
-     * @param  array<string, array<string, mixed>>  $failed
-     * @param  array<string, mixed>  $data
-     * @param  list<int|string>  $rowKeys
-     * @return array{0: string, 1: array<int, string>}
-     */
-    private function tableAttributeError(string $key, array $messages, array $failed, array $data, array $rowKeys): array
-    {
-        $segments = explode('.', $key);
-
-        return match (true) {
-            $key === 'name' && isset($failed['name'][ClosureValidationRule::class]) => ['name', [__('filament/panel.tables.views.attribute_name_taken', ['name' => (string) ($data['name'] ?? '')])]],
-            $key === 'entity_type' && isset($failed['entity_type'][ClosureValidationRule::class]) => ['name', [__('filament/panel.tables.views.attribute_limit_reached', ['max' => CustomAttributeDefinitionValidator::maxFields()])]],
-            $segments[0] === 'options' && isset($segments[1]) => [$this->tableAttributeOptionPath($segments, $rowKeys), isset($failed[$key]['Distinct']) ? [__('filament/panel.tables.views.attribute_option_repeated')] : $messages],
-            in_array($segments[0], ['name', 'type', 'options', 'lookup_type'], true) => [$key, $messages],
-            default => ['name', $messages],
-        };
-    }
-
-    /**
-     * @param  list<string>  $segments
-     * @param  list<int|string>  $rowKeys
-     */
-    private function tableAttributeOptionPath(array $segments, array $rowKeys): string
-    {
-        $segments[1] = (string) ($rowKeys[(int) $segments[1]] ?? $segments[1]);
-
-        return implode('.', $segments);
     }
 
     protected function notifyTableAttributeAdded(CustomAttribute $field): void

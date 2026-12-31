@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages\Workspace;
 
+use App\Domain\Workspaces\Support\AuditedRecords;
+use App\Domain\Workspaces\Support\AuditLabels;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
-use App\Enums\WorkspaceCapability;
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
 use App\Models\ActivityLog\Activity;
-use App\Models\CustomAttribute;
-use App\Models\CustomAttributeOption;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\ActivityLog\ActivityChangeSummary;
 use App\Support\ActivityLog\ActivityValue;
 use App\Support\CanonicalRecordUrl;
-use App\Support\LikePattern;
+use App\Web\Workspaces\Controllers\ActivityController;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -34,21 +33,12 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Override;
-use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
 use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
-use Relaticle\ImportWizard\Jobs\ExecuteImportJob;
-use Relaticle\ImportWizard\Models\Import;
 
 /**
  * The workspace audit trail: who changed or deleted which record, and when.
@@ -62,17 +52,6 @@ final class ActivityLog extends Page implements HasTable
     use HasWorkspaceSettingsNavigation;
     use InteractsWithTable;
 
-    /**
-     * Custom-attribute edits are logged under their own event name rather than the
-     * trait's `updated`, but to an admin they are the same act, so they share a
-     * label, and filtering on it has to match both.
-     */
-    private const array EVENT_ALIASES = [
-        'updated' => ['updated', 'custom_attribute_changes'],
-    ];
-
-    private const string CUSTOM_ATTRIBUTE_EVENT = 'custom_attribute_changes';
-
     /** Characters of each side of a diff the table shows before the title takes over. */
     private const int VALUE_LENGTH = 60;
 
@@ -85,6 +64,8 @@ final class ActivityLog extends Page implements HasTable
     protected static string|BackedEnum|null $navigationIcon = 'lucide-clock';
 
     protected static ?string $slug = 'workspace/activity';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.ActivityController::class;
 
     protected string $view = 'filament.pages.workspace.activity-log';
 
@@ -101,8 +82,7 @@ final class ActivityLog extends Page implements HasTable
     #[Url(as: 'sort')]
     public ?string $tableSort = null;
 
-    /** @var array<string, Model>|null */
-    private ?array $liveSubjects = null;
+    private ?AuditedRecords $auditedRecords = null;
 
     #[Override]
     public static function shouldRegisterNavigation(): bool
@@ -120,7 +100,7 @@ final class ActivityLog extends Page implements HasTable
 
         $user = auth()->user();
 
-        return $user instanceof User && $user->hasWorkspaceCapability($tenant->getKey(), WorkspaceCapability::ActivityView);
+        return $user instanceof User && $user->can('viewActivity', $tenant);
     }
 
     public function mount(): void
@@ -157,7 +137,7 @@ final class ActivityLog extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query($this->auditTrailQuery())
+            ->query(Activity::query()->onePerSave()->inAuditTrail()->with('causer'))
             ->defaultSort('created_at', 'desc')
             ->stackedOnMobile()
             ->recordUrl($this->subjectUrl(...))
@@ -184,13 +164,14 @@ final class ActivityLog extends Page implements HasTable
             ->filters([
                 SelectFilter::make('event')
                     ->label(__('workspaces.activity.filters.event'))
-                    ->options($this->eventOptions())
-                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
-                        ? $query->whereIn('event', self::EVENT_ALIASES[$data['value']] ?? [$data['value']])
-                        : $query),
+                    ->options(AuditLabels::events())
+                    ->query(function (Builder $query, array $data): Builder {
+                        /** @var Builder<Activity> $query */
+                        return filled($data['value'] ?? null) ? $query->ofEvent($data['value']) : $query;
+                    }),
                 SelectFilter::make('subject_type')
                     ->label(__('workspaces.activity.filters.subject_type'))
-                    ->options($this->typeOptions()),
+                    ->options(AuditLabels::types()),
                 SelectFilter::make('causer')
                     ->label(__('workspaces.activity.filters.causer'))
                     ->options($this->causerOptions(...))
@@ -241,61 +222,42 @@ final class ActivityLog extends Page implements HasTable
             TextColumn::make('event')
                 ->label(__('workspaces.activity.columns.event'))
                 ->badge()
-                ->icon($this->eventIcon(...))
-                ->color(fn (?string $state): string => match ($state) {
-                    'created', ExecuteImportJob::IMPORTED_EVENT => 'success',
-                    'deleted', ExecuteImportJob::FAILED_EVENT => 'danger',
-                    'restored' => 'warning',
-                    default => 'gray',
-                })
-                ->formatStateUsing($this->eventLabel(...)),
+                ->icon(fn (?string $state): string => AuditLabels::eventIcon($state))
+                ->color(fn (?string $state): string => AuditLabels::eventTone($state))
+                ->formatStateUsing(fn (?string $state): string => AuditLabels::event($state)),
             TextColumn::make('subject_type')
                 ->label(__('workspaces.activity.columns.subject_type'))
                 ->visibleFrom('sm')
                 ->color('gray')
-                ->icon($this->typeIcon(...))
-                ->formatStateUsing($this->typeLabel(...)),
+                ->icon(fn (?string $state): ?string => AuditLabels::typeIcon($state))
+                ->formatStateUsing(fn (?string $state): string => AuditLabels::type($state)),
             TextColumn::make('subject_id')
                 ->label(__('workspaces.activity.columns.record'))
                 ->extraCellAttributes(['data-column-title' => '1'])
-                ->state($this->recordName(...))
+                ->state(fn (Activity $record): string => $this->auditedRecords()->nameIn($record))
                 ->weight(FontWeight::Medium)
-                ->color(fn (Activity $record): ?string => $this->liveSubject($record) instanceof Model ? null : 'gray')
+                ->color(fn (Activity $record): ?string => $this->auditedRecords()->exists($record) ? null : 'gray')
                 ->tooltip($this->destroyedNotice(...))
-                ->searchable(query: $this->searchByRecordName(...))
+                ->searchable(query: function (Builder $query, string $search): Builder {
+                    /** @var Builder<Activity> $query */
+                    $tenant = Filament::getTenant();
+
+                    return $tenant instanceof Workspace ? $query->aboutRecordNamed($tenant, $search) : $query;
+                })
                 ->wrap(),
             $this->changesColumn(),
         ];
     }
 
-    /**
-     * One save writes the trait's own event plus one `custom_attribute_changes` row
-     * per custom attribute that moved, all sharing a `batch_uuid`. Reporting them
-     * all put a phantom update next to every create, so they collapse onto a
-     * single surviving row: the native event when there is one, otherwise the
-     * first custom-attribute row, whichever carries every sibling payload with it.
-     *
-     * @return Builder<Activity>
-     */
-    private function auditTrailQuery(): Builder
+    private function auditedRecords(): AuditedRecords
     {
-        return Activity::query()
-            ->select('activity_log.*')
-            ->addSelect(['batch_custom_attribute_properties' => $this->sameSave(DB::table('activity_log', 'sibling'))
-                ->selectRaw('json_agg(sibling.properties order by sibling.id)')
-                ->where('sibling.event', self::CUSTOM_ATTRIBUTE_EVENT),
-            ])
-            ->whereNot(fn (Builder $query): Builder => $query
-                ->where('event', self::CUSTOM_ATTRIBUTE_EVENT)
-                ->whereNotNull('batch_uuid')
-                ->whereExists(fn (QueryBuilder $sibling): QueryBuilder => $this->sameSave($sibling)
-                    ->whereRaw(
-                        '(case when sibling.event = ? then 1 else 0 end, sibling.id) < (1, activity_log.id)',
-                        [self::CUSTOM_ATTRIBUTE_EVENT],
-                    )))
-            ->whereNull('activity_log.properties->import_id')
-            ->inAuditTrail()
-            ->with('causer');
+        if ($this->auditedRecords instanceof AuditedRecords) {
+            return $this->auditedRecords;
+        }
+
+        $records = $this->getTableRecords();
+
+        return $this->auditedRecords = AuditedRecords::of($records instanceof Collection ? $records->all() : $records->items());
     }
 
     private function changesColumn(): TextColumn
@@ -322,9 +284,9 @@ final class ActivityLog extends Page implements HasTable
         return Action::make('viewChanges')
             ->label(__('workspaces.activity.changes_modal.trigger'))
             ->slideOver()
-            ->modalHeading(fn (Activity $record): string => $this->recordName($record))
+            ->modalHeading(fn (Activity $record): string => $this->auditedRecords()->nameIn($record))
             ->modalDescription($this->changesDescription(...))
-            ->modalIcon(fn (Activity $record): string => $this->eventIcon($record->event))
+            ->modalIcon(fn (Activity $record): string => AuditLabels::eventIcon($record->event))
             ->modalContent(fn (Activity $record): View => view('filament.pages.workspace.activity-changes', [
                 'rows' => $this->changes($record),
             ]))
@@ -376,131 +338,20 @@ final class ActivityLog extends Page implements HasTable
     private function changesDescription(Activity $record): string
     {
         return implode(' · ', [
-            $this->typeLabel($record->subject_type),
-            $this->eventLabel($record->event),
+            AuditLabels::type($record->subject_type),
+            AuditLabels::event($record->event),
             $record->causerLabel(),
             $record->created_at?->copy()->setTimezone(FilamentTimezone::get())->isoFormat('lll') ?? ActivityValue::EMPTY,
         ]);
     }
 
-    /**
-     * Rows written for one record inside one request. The batch is stamped per
-     * request, not per save, so a request touching several records shares it.
-     * The subject columns are what keep one record's payload off another's row.
-     *
-     * Only ever used to fold a `custom_attribute_changes` row into its native
-     * sibling. Collapsing the batch itself would swallow a genuine event, since
-     * a single request can legitimately create and then delete a record.
-     */
-    private function sameSave(QueryBuilder $sibling): QueryBuilder
-    {
-        return $sibling
-            ->from('activity_log', 'sibling')
-            ->whereColumn('sibling.batch_uuid', 'activity_log.batch_uuid')
-            ->whereColumn('sibling.workspace_id', 'activity_log.workspace_id')
-            ->whereColumn('sibling.subject_type', 'activity_log.subject_type')
-            ->whereColumn('sibling.subject_id', 'activity_log.subject_id');
-    }
-
-    /**
-     * A destroyed record survives only in its own payload, and a record whose
-     * name never moved was never written into one, so neither source alone can
-     * answer "show me every row about Acme". Both are searched.
-     *
-     * @param  Builder<Activity>  $query
-     * @return Builder<Activity>
-     */
-    private function searchByRecordName(Builder $query, string $search): Builder
-    {
-        $term = '%'.LikePattern::escape($search).'%';
-
-        $query->where(fn (Builder $logged): Builder => $logged
-            ->whereRaw("activity_log.properties ->> 'import_file' ilike ?", [$term])
-            ->orWhereRaw("activity_log.attribute_changes #>> '{attributes,name}' ilike ?", [$term])
-            ->orWhereRaw("activity_log.attribute_changes #>> '{attributes,title}' ilike ?", [$term])
-            ->orWhereRaw("activity_log.attribute_changes #>> '{old,name}' ilike ?", [$term])
-            ->orWhereRaw("activity_log.attribute_changes #>> '{old,title}' ilike ?", [$term]));
-
-        $tenant = Filament::getTenant();
-
-        if (! $tenant instanceof Workspace) {
-            return $query;
-        }
-
-        foreach (CrmEntity::cases() as $entity) {
-            $query->orWhere(fn (Builder $live): Builder => $live
-                ->where('activity_log.subject_type', $entity->value)
-                ->whereIn('activity_log.subject_id', fn (QueryBuilder $records): QueryBuilder => $records
-                    ->select('id')
-                    ->from($entity->table())
-                    ->where('workspace_id', $tenant->getKey())
-                    ->where($entity->titleColumn(), 'ilike', $term)));
-        }
-
-        return $query;
-    }
-
-    /**
-     * The name the record carried at the time of the event wins. Reading the
-     * live record instead would rewrite history on every rename, and there is
-     * no live record left to read once it has been destroyed.
-     */
-    private function recordName(Activity $record): string
-    {
-        if ($record->subject_type === $this->importSubject()) {
-            return $this->importSummary($record);
-        }
-
-        $changes = $record->attribute_changes?->toArray() ?? [];
-
-        foreach (['attributes', 'old'] as $side) {
-            $values = $changes[$side] ?? null;
-
-            if (! is_array($values)) {
-                continue;
-            }
-
-            $name = $values['name'] ?? $values['title'] ?? null;
-
-            if (is_string($name) && $name !== '') {
-                return $name;
-            }
-        }
-
-        $subject = $this->liveSubject($record);
-
-        if ($subject instanceof Model) {
-            $name = $subject->getAttribute('name') ?? $subject->getAttribute('title');
-
-            if (is_string($name) && $name !== '') {
-                return $name;
-            }
-        }
-
-        return '#'.$record->subject_id;
-    }
-
-    private function importSummary(Activity $record): string
-    {
-        $properties = $record->properties?->toArray() ?? [];
-
-        $counts = collect(['created', 'updated', 'skipped', 'failed'])
-            ->filter(fn (string $outcome): bool => (int) ($properties[$outcome] ?? 0) > 0)
-            ->map(fn (string $outcome): string => __('workspaces.activity.import_counts.'.$outcome, ['count' => Number::format((int) $properties[$outcome])]))
-            ->implode(', ');
-
-        $file = (string) ($properties['import_file'] ?? '');
-
-        return $counts === '' ? $file : "{$file} ({$counts})";
-    }
-
     private function destroyedNotice(Activity $record): ?string
     {
-        if ($record->subject_type === $this->importSubject()) {
+        if ($record->subject_type === AuditLabels::importType()) {
             return null;
         }
 
-        if ($this->liveSubject($record) instanceof Model) {
+        if ($this->auditedRecords()->exists($record)) {
             return null;
         }
 
@@ -517,11 +368,11 @@ final class ActivityLog extends Page implements HasTable
         $entity = CrmEntity::tryFrom((string) $record->subject_type);
         $tenant = Filament::getTenant();
 
-        if (in_array($record->subject_type, $this->customAttributeSubjects(), true) && $tenant instanceof Workspace) {
+        if (in_array($record->subject_type, AuditLabels::attributeTypes(), true) && $tenant instanceof Workspace) {
             return CustomAttributes::getUrl(tenant: $tenant);
         }
 
-        if ($record->subject_type === $this->importSubject() && $tenant instanceof Workspace) {
+        if ($record->subject_type === AuditLabels::importType() && $tenant instanceof Workspace) {
             return ImportHistory::getUrl(tenant: $tenant);
         }
 
@@ -529,64 +380,11 @@ final class ActivityLog extends Page implements HasTable
             return null;
         }
 
-        if (! $this->liveSubject($record) instanceof Model) {
+        if (! $this->auditedRecords()->exists($record)) {
             return null;
         }
 
         return (new CanonicalRecordUrl)->build($entity, (string) $record->subject_id, $tenant);
-    }
-
-    /**
-     * Resolved for the whole page at once rather than through `subject`, because
-     * a morph alias whose model has since been removed from the codebase (a
-     * stale row from a retired feature) makes eager loading the relation throw
-     * and takes the entire audit log down with it. Unknown aliases simply have
-     * no live record; the row still renders from its own payload.
-     */
-    private function liveSubject(Activity $record): ?Model
-    {
-        $this->liveSubjects ??= $this->resolveLiveSubjects();
-
-        return $this->liveSubjects[$record->subject_type.':'.$record->subject_id] ?? null;
-    }
-
-    /**
-     * @return array<string, Model>
-     */
-    private function resolveLiveSubjects(): array
-    {
-        $this->liveSubjects = [];
-
-        $morphMap = Relation::morphMap();
-        $idsByType = [];
-
-        $records = $this->getTableRecords();
-
-        foreach ($records instanceof Collection ? $records->all() : $records->items() as $row) {
-            $type = (string) $row->getAttribute('subject_type');
-
-            if (isset($morphMap[$type])) {
-                $idsByType[$type][] = $row->getAttribute('subject_id');
-            }
-        }
-
-        $resolved = [];
-
-        foreach ($idsByType as $type => $ids) {
-            /** @var class-string<Model> $model */
-            $model = $morphMap[$type];
-
-            $subjects = $model::query()
-                ->withoutGlobalScopes([SoftDeletingScope::class, ActivableScope::class])
-                ->whereKey(array_values(array_unique($ids)))
-                ->get();
-
-            foreach ($subjects as $subject) {
-                $resolved[$type.':'.$subject->getKey()] = $subject;
-            }
-        }
-
-        return $resolved;
     }
 
     /**
@@ -657,107 +455,6 @@ final class ActivityLog extends Page implements HasTable
     private function isFiltered(): bool
     {
         return $this->getTable()->getFilterIndicators() !== [];
-    }
-
-    private function eventLabel(?string $state): string
-    {
-        if ($state === null) {
-            return ActivityValue::EMPTY;
-        }
-
-        if ($state === self::CUSTOM_ATTRIBUTE_EVENT) {
-            return __('workspaces.activity.events.updated');
-        }
-
-        return $this->eventOptions()[$state] ?? Str::headline(str_replace('.', ' ', $state));
-    }
-
-    private function eventIcon(?string $state): string
-    {
-        return match ($state) {
-            'created' => 'lucide-circle-plus',
-            'deleted' => 'lucide-trash',
-            'restored' => 'lucide-undo-2',
-            ExecuteImportJob::IMPORTED_EVENT => 'lucide-upload',
-            ExecuteImportJob::FAILED_EVENT => 'lucide-triangle-exclamation-point',
-            default => 'lucide-square-pen',
-        };
-    }
-
-    private function typeLabel(?string $state): string
-    {
-        if ($state === null) {
-            return ActivityValue::EMPTY;
-        }
-
-        return $this->typeOptions()[$state] ?? Str::headline($state);
-    }
-
-    private function typeIcon(?string $state): ?string
-    {
-        if (in_array($state, $this->customAttributeSubjects(), true)) {
-            return 'lucide-sliders-horizontal';
-        }
-
-        if ($state === $this->importSubject()) {
-            return 'lucide-upload';
-        }
-
-        return match (CrmEntity::tryFrom((string) $state)) {
-            CrmEntity::Company => 'lucide-building',
-            CrmEntity::People => 'lucide-user',
-            CrmEntity::Opportunity => 'lucide-circle-dollar-sign',
-            CrmEntity::Task => 'lucide-clipboard-check',
-            CrmEntity::Note => 'lucide-file-text',
-            null => null,
-        };
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function eventOptions(): array
-    {
-        return [
-            'created' => __('workspaces.activity.events.created'),
-            'updated' => __('workspaces.activity.events.updated'),
-            'deleted' => __('workspaces.activity.events.deleted'),
-            'restored' => __('workspaces.activity.events.restored'),
-            ExecuteImportJob::IMPORTED_EVENT => __('workspaces.activity.events.imported'),
-            ExecuteImportJob::FAILED_EVENT => __('workspaces.activity.events.import_failed'),
-        ];
-    }
-
-    /**
-     * Keyed by morph alias, which is what `subject_type` holds.
-     *
-     * @return array<string, string>
-     */
-    private function typeOptions(): array
-    {
-        $labels = [];
-
-        foreach ([...array_map(fn (CrmEntity $entity): string => $entity->value, CrmEntity::cases()), ...$this->customAttributeSubjects(), $this->importSubject()] as $type) {
-            $labels[$type] = __('workspaces.activity.types.'.$type);
-        }
-
-        return $labels;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function customAttributeSubjects(): array
-    {
-        return [
-            (string) Relation::getMorphAlias(CustomAttribute::class),
-            (string) Relation::getMorphAlias(CustomAttributeOption::class),
-        ];
-    }
-
-    private function importSubject(): string
-    {
-        return (string) Relation::getMorphAlias(Import::class);
     }
 
     /**

@@ -79,6 +79,11 @@ final class FieldManager
     private FieldTypeCollection $cachedCollection;
 
     /**
+     * @var array<string, FieldTypeData>
+     */
+    private array $cachedData = [];
+
+    /**
      * @param  array<int|string, class-string<FieldTypeDefinitionInterface>> | Closure  $fieldTypes
      */
     public function register(array|Closure $fieldTypes): static
@@ -134,7 +139,9 @@ final class FieldManager
             return null;
         }
 
-        return $this->toCollection()->firstWhere('key', $fieldType);
+        $this->toCollection();
+
+        return $this->cachedData[$fieldType] ?? null;
     }
 
     /**
@@ -158,8 +165,6 @@ final class FieldManager
             return $this->cachedCollection;
         }
 
-        $fieldTypes = [];
-
         foreach ($this->getFieldTypes() as $fieldTypeClass) {
             /** @var FieldTypeDefinitionInterface $fieldType */
             $fieldType = new $fieldTypeClass;
@@ -167,12 +172,12 @@ final class FieldManager
 
             $data = $config->data();
 
-            $fieldTypes[$data->key] = $data;
+            $this->cachedData[$data->key] = $data;
 
             // Cache the instance
             $this->cachedInstances[$data->key] = $fieldType;
         }
 
-        return $this->cachedCollection = FieldTypeCollection::make($fieldTypes)->sortBy('priority', SORT_NATURAL)->values();
+        return $this->cachedCollection = FieldTypeCollection::make($this->cachedData)->sortBy('priority', SORT_NATURAL)->values();
     }
 }

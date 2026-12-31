@@ -230,7 +230,7 @@ it('exposes editable codes for the entity (core keys + non-deferred custom attri
 
     $codes = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->instance()->editableCodes();
+        ->viewData('steps')[0]['editableCodes'];
 
     expect($codes)->toContain('title')
         ->and($codes)->toContain($field->code);
@@ -278,7 +278,7 @@ it('omits deferred custom attributes (file upload, record lookup) from the edita
 
     $codes = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->instance()->editableCodes();
+        ->viewData('steps')[0]['editableCodes'];
 
     expect($codes)->toContain('title')
         ->and($codes)->not->toContain($fileField->code)
@@ -297,7 +297,7 @@ it('rebuilds the current record fields with codes on editable rows and no diverg
 
     $fields = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->instance()->currentRecordFields();
+        ->viewData('steps')[0]['fields'];
 
     $titleRow = collect($fields)->firstWhere('label', 'Title');
     expect($titleRow['code'] ?? null)->toBe('title');
@@ -306,10 +306,11 @@ it('rebuilds the current record fields with codes on editable rows and no diverg
     expect($customRow)->not->toBeNull();
 
     $stored = $action->display_data['fields'] ?? ($action->display_data['items'][0]['fields'] ?? []);
+    $shown = collect($stored)->reject(fn (array $row): bool => in_array($row['value'] ?? $row['new'] ?? null, [null, '', '(none)'], true));
 
-    expect(collect($fields)->pluck('label')->all())->toBe(collect($stored)->pluck('label')->all())
-        ->and(collect($fields)->pluck('value')->all())->toBe(collect($stored)->pluck('value')->all())
-        ->and(collect($fields)->pluck('new')->all())->toBe(collect($stored)->pluck('new')->all());
+    expect(collect($fields)->pluck('label')->all())->toBe($shown->pluck('label')->all())
+        ->and(collect($fields)->pluck('value')->all())->toBe($shown->pluck('value')->all())
+        ->and(collect($fields)->pluck('new')->all())->toBe($shown->pluck('new')->all());
 });
 
 it('edits a custom attribute on a batch item without touching sibling records', function (): void {
@@ -371,7 +372,7 @@ it('rebuilds a company record (with account owner + custom attribute) without di
 
     $fields = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->instance()->currentRecordFields();
+        ->viewData('steps')[0]['fields'];
 
     $nameRow = collect($fields)->firstWhere('label', 'Name');
     expect($nameRow['code'] ?? null)->toBe('name');
@@ -430,7 +431,7 @@ it('opens no edit form on an invitation card', function (): void {
     $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation');
 
-    expect($card->instance()->editableCodes())->toBe([]);
+    expect($card->viewData('steps')[0]['editableCodes'])->toBe([]);
 
     $card->call('editField', 'email')
         ->assertSet('editingFieldCode', null)

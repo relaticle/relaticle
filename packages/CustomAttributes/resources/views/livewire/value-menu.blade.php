@@ -169,7 +169,7 @@
         },
         refresh(target) {
             const owner = target?.closest('[wire\\:id]')
-            owner && window.Livewire.find(owner.getAttribute('wire:id'))?.$refresh()
+            owner ? window.Livewire.find(owner.getAttribute('wire:id'))?.$refresh() : window.dispatchEvent(new CustomEvent('value-written'))
         },
         async copy() {
             const text = this.target?.dataset.valueMenuCopy ?? this.target?.innerText.trim() ?? ''

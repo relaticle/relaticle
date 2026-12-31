@@ -8,8 +8,11 @@ use App\Filament\Components\Infolists\RecordOverview;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Web\Records\Presenters\RecordSummary;
 use Filament\Resources\Pages\Page;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -49,10 +52,15 @@ final class RelatedPreview extends Component
         ])->render();
     }
 
-    public function render(): View
+    public function render(RecordSummary $summary): View
     {
+        $tabs = array_map(fn (?array $tab): ?array => $tab === null ? null : [
+            'key' => $tab['key'],
+            'count' => $tab['manager']::getBadge($this->record, $this->pageClass),
+        ], Arr::only($this->tabs, ['notes', 'tasks', 'emails']));
+
         return view('filament.app.record-overview-related', [
-            'sections' => RecordOverview::relatedSections($this->record, $this->tabs, $this->pageClass),
+            'sections' => $summary->sections($this->record, $tabs, FilamentTimezone::get()),
         ]);
     }
 }

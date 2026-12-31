@@ -25,6 +25,15 @@ return [
         ],
     ],
 
+    'filters' => [
+        'upcoming' => [
+            'label' => 'À venir',
+        ],
+        'past' => [
+            'label' => 'Passées',
+        ],
+    ],
+
     'actions' => [
         'link_to_record' => [
             'label' => "Lier à l'enregistrement",

@@ -15,6 +15,7 @@ final class SortOrderScope implements Scope
      */
     public function apply(Builder $builder, Model $model): void
     {
-        $builder->orderBy('sort_order');
+        // The attributes a workspace starts with hold no sort order, so the ID keeps them in the order they were made.
+        $builder->orderBy('sort_order')->orderBy($model->getQualifiedKeyName());
     }
 }
