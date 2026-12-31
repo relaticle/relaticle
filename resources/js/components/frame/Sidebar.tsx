@@ -5,7 +5,7 @@ import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { useFrame, useFramePage } from '../../lib/frame';
 import type { Inbox } from '../../lib/inbox';
-import { focusSoon, useIsPhone } from '../../lib/screen';
+import { focusSoon, isDrawn, useIsPhone } from '../../lib/screen';
 import { setSidebarOpen, useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
 import { useWindowKey } from '../../lib/window-event';
@@ -114,7 +114,7 @@ function useDrawer(root: RefObject<HTMLDivElement | null>, isDrawer: boolean) {
             return;
         }
 
-        const stops = [...event.currentTarget.querySelectorAll<HTMLElement>(STOPS)].filter((stop) => stop.tabIndex >= 0 && stop.checkVisibility());
+        const stops = [...event.currentTarget.querySelectorAll<HTMLElement>(STOPS)].filter((stop) => stop.tabIndex >= 0 && isDrawn(stop));
         const focused = stops.findIndex((stop) => stop === document.activeElement);
 
         event.preventDefault();

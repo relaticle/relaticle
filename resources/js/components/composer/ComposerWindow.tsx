@@ -1,16 +1,16 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { usePage } from '@inertiajs/react';
 import { ChevronUp, Loader, Mail, Maximize2, Minimize2, Minus, X, type LucideIcon } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { cn } from 'cn';
 import { Dialog, DialogOverlay, DialogPortal } from '@/components/ui/dialog';
 import { COMPOSER_OPENED, useEmail, type Start } from '../../lib/composer';
+import { part } from '../../lib/part';
 import { useStrings } from '../../lib/strings';
 import { useWindowEvent, useWindowKey } from '../../lib/window-event';
 import { EmailStrings } from './EmailStrings';
 
-const loadForm = async () => await import('./EmailForm');
-const EmailForm = lazy(loadForm);
+const EmailForm = part(() => import('./EmailForm'));
 
 const PLACES = {
     full: 'top-1/2 left-1/2 z-50 h-[85vh] w-[calc(100%-2rem)] max-w-5xl -translate-1/2 max-sm:translate-0',
@@ -48,7 +48,7 @@ export function ComposerWindow() {
         }
 
         setIsFull(true);
-        void loadForm();
+        void EmailForm.read().catch(() => {});
         await state.compose(start?.massSend ? start : { ...props.emailStart, ...start });
     };
 
