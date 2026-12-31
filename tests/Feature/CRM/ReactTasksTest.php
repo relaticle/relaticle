@@ -118,13 +118,14 @@ it('shows a checklist with its marks in the description column', function (): vo
     expect(collect(($this->rows)()['data'][0]['cells'])->pluck('text'))->toContain('Before Friday · [x] Call Bob · [ ] Send quote');
 });
 
-it('refuses a viewer every change of a task', function (): void {
+it('refuses a viewer a new task and every change of one', function (): void {
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $viewer->switchWorkspace($this->workspace);
     $task = ($this->withStatus)('Send the quote', 'To do');
     $this->actingAs($viewer);
 
+    $this->getJson("{$this->url}/forms/task")->assertForbidden();
     $this->postJson("{$this->url}/table/{$task->id}/tick")->assertForbidden();
     $this->putJson("{$this->url}/forms/task/{$task->id}", ['title' => 'Changed', 'assignee_ids' => [], 'relations' => []])->assertForbidden();
     $this->postJson("{$this->url}/records/delete", ['ids' => [$task->id]])->assertForbidden();
