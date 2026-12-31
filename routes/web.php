@@ -28,6 +28,7 @@ use App\Http\Middleware\CheckScheduledDeletion;
 use App\Http\Middleware\EnsureSocialiteProviderIsAvailable;
 use App\Http\Middleware\KeepCurrentSignIn;
 use App\Http\Middleware\ThrottleBeforeAuthentication;
+use App\Web\Account\Controllers\UnsubscribeController as ReactUnsubscribeController;
 use App\Web\Auth\Controllers\IdentityCodeController;
 use App\Web\Auth\Controllers\LinkSuggestionController as ReactLinkSuggestionController;
 use App\Web\Workspaces\Controllers\InvitationLinkController;
@@ -141,10 +142,12 @@ Route::get('/.well-known/security.txt', function (): Response {
 Route::middleware(['signed', 'throttle:30,1,mail-unsubscribe', 'no-referrer'])->group(function (): void {
     Route::get('/mail/unsubscribe/{user}/{type}', [UnsubscribeController::class, 'show'])
         ->whereIn('type', [NotificationType::TaskDigest->value])
+        ->middleware('react.pages:'.ReactUnsubscribeController::class.',show')
         ->name('mail.unsubscribe');
 
     Route::post('/mail/unsubscribe/{user}/{type}', [UnsubscribeController::class, 'store'])
         ->whereIn('type', [NotificationType::TaskDigest->value])
+        ->middleware('react.pages:'.ReactUnsubscribeController::class.',store')
         ->name('mail.unsubscribe.store');
 });
 

@@ -90,3 +90,12 @@ import page. A difference between two entities is a method on that enum or on `C
 the page and one around each window over the page, so a new window goes inside a `<Boundary isWindow>` of its own. Without
 one, React removes the whole page. `ReactVisitsTest` fails when a page that breaks takes the frame along. No test reads
 for a new window without one, so a reviewer does.
+
+## An error opens a page of the app
+
+`App\Web\Frame\Support\ErrorPages` draws `Steps/Notice` for a 401, 403, 404, 410, 419 and 429 when a person opens a page of
+the app or a link we sent. A form, a poll or a picture that fails leaves the open page where it is. A 500 and a 503 stay
+plain, because a page that says the app is broken must not need the app. `tests/Feature/CRM/ReactNoticesTest.php` holds each
+of them. A route outside the panel counts as the app by its middleware (`auth`, `guest`, `signed`, `filament.actions`).
+
+Every page of the app panel names a React controller. `tests/Smoke/ReactPagesTest.php` fails one that does not.
