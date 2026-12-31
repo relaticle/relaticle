@@ -364,8 +364,9 @@ trait UsesCustomAttributes
             return resolve(LinkReader::class)->orderedIdsFor($this, $customAttribute);
         }
 
-        $fieldValue = $this->customAttributeValues
-            ->firstWhere('custom_attribute_id', $customAttribute->getKey())
+        $key = $customAttribute->getKey();
+        $fieldValue = $this->getRelationValue('customAttributeValues')
+            ->first(static fn (CustomAttributeValue $value): bool => $value->custom_attribute_id === $key)
             ?->getValue();
 
         if ($fieldValue instanceof Collection) {
