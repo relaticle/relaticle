@@ -53,6 +53,7 @@ arch('the web app is used by the pages it draws, never by the rest of the app')
         'App\Filament',
         'App\Livewire',
         'Relaticle\Chat\Http',
+        'Relaticle\Cloud\Billing\Http',
         'Relaticle\EmailIntegration\Http',
         'Relaticle\ImportWizard\Http',
     ]);
@@ -64,7 +65,7 @@ arch('the web app does not know the other transports')
 
 arch('only the web app draws react pages')
     ->expect('Inertia')
-    ->toOnlyBeUsedIn(['App\Web', 'App\Providers', 'Relaticle\Chat\Http', 'Relaticle\EmailIntegration\Http', 'Relaticle\ImportWizard\Http']);
+    ->toOnlyBeUsedIn(['App\Web', 'App\Providers', 'Relaticle\Chat\Http', 'Relaticle\Cloud\Billing\Http', 'Relaticle\EmailIntegration\Http', 'Relaticle\ImportWizard\Http']);
 
 arch('the web app leaves raw queries and transactions to the domain')
     ->expect('App\Web')

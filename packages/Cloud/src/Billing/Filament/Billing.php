@@ -20,23 +20,24 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Livewire\Attributes\Url;
 use Override;
 use Relaticle\Chat\Models\AiCreditBalance;
-use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\Cloud\Billing\Actions\CreateCreditPackCheckout;
 use Relaticle\Cloud\Billing\Actions\ExtendEndedTrial;
-use Relaticle\Cloud\Billing\Actions\GrantPurchasedCredits;
 use Relaticle\Cloud\Billing\Actions\KeepWorkspaceSubscription;
+use Relaticle\Cloud\Billing\Actions\OpenBillingPortal;
 use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\CreditPackCatalog;
 use Relaticle\Cloud\Billing\Data\BillingSummary;
+use Relaticle\Cloud\Billing\Http\Controllers\BillingController;
+use Relaticle\Cloud\Billing\Http\Middleware\ServePausedBilling;
 use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
 use Relaticle\Cloud\Billing\Livewire\Concerns\StartsSubscriptionCheckout;
 use Relaticle\Cloud\Billing\Queries\BillingSummaryQuery;
+use Relaticle\Cloud\Billing\Queries\CreditGrantsQuery;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Throwable;
@@ -50,6 +51,9 @@ final class Billing extends Page
 
     protected static ?string $slug = self::BILLING_SLUG;
 
+    /** @var list<string> */
+    protected static string|array $routeMiddleware = [ServePausedBilling::class, 'react.pages:'.BillingController::class];
+
     protected string $view = 'cloud::filament.pages.billing';
 
     public const string CHECKOUT_SUCCESS = 'success';
@@ -57,8 +61,6 @@ final class Billing extends Page
     public const string CHECKOUT_REOPENED = 'reopened';
 
     public const string KEEP_SUBSCRIPTION_ACTION = 'keepSubscription';
-
-    private const string CHECKOUT_SESSION_PREFIX = 'cs_';
 
     #[Url]
     public ?string $checkout = null;
@@ -167,19 +169,10 @@ final class Billing extends Page
 
     public function managePortal(): void
     {
-        $workspace = $this->workspace();
-
-        if (! $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage)) {
-            return;
-        }
-
         try {
-            $configuration = $workspace->plan->isManaged() ? config('services.stripe.portal_configurations.managed') : null;
-
-            $this->redirect($workspace->billingPortalUrl(
-                self::getUrl(panel: 'app', tenant: $workspace),
-                $configuration === null ? [] : ['configuration' => $configuration],
-            ));
+            $this->redirect(resolve(OpenBillingPortal::class)->execute($this->user(), $this->workspace()));
+        } catch (AuthorizationException) {
+            return;
         } catch (Throwable $exception) {
             report($exception);
             $this->notifyCheckoutFailed();
@@ -232,14 +225,10 @@ final class Billing extends Page
 
     public function buyCredits(CreateCreditPackCheckout $createCheckout, string $pack): void
     {
-        $workspace = $this->workspace();
-
-        if (! $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage) || ! resolve(BillingContract::class)->sellsCredits($workspace)) {
-            return;
-        }
-
         try {
-            $this->redirect($createCheckout->execute($workspace, $pack));
+            $this->redirect($createCheckout->execute($this->user(), $this->workspace(), $pack));
+        } catch (AuthorizationException) {
+            return;
         } catch (Throwable $exception) {
             report($exception);
             $this->notifyCheckoutFailed();
@@ -260,7 +249,7 @@ final class Billing extends Page
             'workspace' => $workspace,
             'currentPlan' => $currentPlan,
             'allowance' => $allowance,
-            'trialCreditsWorkspace' => $allowance === 0 ? $this->trialCreditsWorkspaceName($workspace) : null,
+            'trialCreditsWorkspace' => $allowance === 0 ? resolve(CreditGrantsQuery::class)->trialWorkspaceName($workspace) : null,
             'canManageBilling' => $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage),
             'subscription' => $subscription,
             'managedSubscription' => $managedSubscription,
@@ -274,17 +263,10 @@ final class Billing extends Page
             'awaitingPayment' => $currentPlan instanceof Plan && ! resolve(Entitlements::class)->hasPremiumAi($workspace),
             'balance' => AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->first(),
             'activating' => in_array($this->checkout, [self::CHECKOUT_SUCCESS, self::CHECKOUT_REOPENED], true) && ! $workspace->subscribed() && ! $currentPlan?->isManaged(),
-            'creditsFulfilling' => $this->creditsFulfilling($workspace),
+            'creditsFulfilling' => resolve(CreditGrantsQuery::class)->isPending($workspace, $this->credits),
             'availablePacks' => resolve(BillingContract::class)->sellsCredits($workspace) ? resolve(CreditPackCatalog::class)->purchasable() : [],
             ...($hasHostedAccess ? [] : $this->pausedViewData($workspace)),
         ];
-    }
-
-    private function trialCreditsWorkspaceName(Workspace $workspace): ?string
-    {
-        $grantWorkspaceId = DB::table('trial_credit_grants')->where('user_id', $workspace->user_id)->value('workspace_id');
-
-        return $grantWorkspaceId === null ? null : Workspace::query()->whereKey($grantWorkspaceId)->value('name');
     }
 
     private function summary(Workspace $workspace): BillingSummary
@@ -299,18 +281,6 @@ final class Billing extends Page
         }
 
         return $summary;
-    }
-
-    private function creditsFulfilling(Workspace $workspace): bool
-    {
-        if ($this->credits === null || ! str_starts_with($this->credits, self::CHECKOUT_SESSION_PREFIX)) {
-            return false;
-        }
-
-        return AiCreditTransaction::query()
-            ->where('workspace_id', $workspace->getKey())
-            ->where('idempotency_key', GrantPurchasedCredits::IDEMPOTENCY_PREFIX.$this->credits)
-            ->doesntExist();
     }
 
     /** @return array{billingStatus: BillingStatus, deletesWhenInactive: bool, lapsedPlan: ?Plan, mailboxSyncPaused: bool, trialExtensionAvailable: bool, otherWorkspaces: Collection<int, Workspace>} */
@@ -341,7 +311,7 @@ final class Billing extends Page
      */
     private function trialAvailable(): bool
     {
-        return ! $this->isPaused() && resolve(PlanEntitlements::class)->canStartTrial($this->workspace());
+        return resolve(PlanEntitlements::class)->offersTrial($this->workspace());
     }
 
     private function workspace(): Workspace

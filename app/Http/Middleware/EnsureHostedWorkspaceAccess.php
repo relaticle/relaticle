@@ -25,7 +25,7 @@ final readonly class EnsureHostedWorkspaceAccess
     ];
 
     /**
-     * What the React pages above send, and the way out of the pause.
+     * What the React pages above and the frame around them send, and the way out of the pause.
      *
      * @var list<string>
      */
@@ -44,7 +44,10 @@ final readonly class EnsureHostedWorkspaceAccess
         'filament.app.frame.account.sign-in-accounts.*',
         'filament.app.frame.account.tokens.*',
         'filament.app.frame.account.two-factor.*',
+        'filament.app.frame.billing.*',
+        'filament.app.frame.chat',
         'filament.app.frame.deletion.*',
+        'filament.app.frame.inbox.*',
         'filament.app.frame.workspace.update',
         'filament.app.frame.workspace.assistant.*',
         'filament.app.frame.workspace.logo.*',
