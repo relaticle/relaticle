@@ -33,6 +33,8 @@ it('opens every link to a React page without a new document, and comes back to t
         ->click('main a:has-text("Ada Quist")')
         ->assertPathIs("{$home}/people/{$person->getKey()}")
         ->back()
+        ->assertPathIs("{$home}/companies/{$company->getKey()}")
+        ->assertVisible('[role=tab][aria-selected=true]:has-text("People")')
         ->back()
         ->assertPathIs("{$home}/companies")
         ->assertSee('Halden Solar')
