@@ -28,6 +28,7 @@ use App\Web\Inbox\Controllers\InboxRequestController;
 use App\Web\Onboarding\Controllers\GuideController;
 use App\Web\Onboarding\Controllers\SampleDataController;
 use App\Web\Search\Controllers\SearchController;
+use App\Web\Workspaces\Controllers\ActivityController;
 use App\Web\Workspaces\Controllers\MemberController;
 use App\Web\Workspaces\Controllers\PendingInvitationController;
 use App\Web\Workspaces\Controllers\WorkspaceAssistantController;
@@ -110,6 +111,7 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::delete('membership', [WorkspaceMembershipController::class, 'destroy'])->name('membership.destroy');
         Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');
         Route::delete('members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
+        Route::get('activity/{activity}', [ActivityController::class, 'show'])->whereNumber('activity')->name('activity.show');
     });
 
     Route::prefix('account')->name('account.')->group(function (): void {

@@ -83,7 +83,7 @@ export function FilterMenu({ count, children }: { count: number; children: (clos
                 role="dialog"
                 align="end"
                 initialFocus={() => form.current?.querySelector<HTMLElement>('[data-filter-fields] :is(button, select)') ?? true}
-                className="w-80 max-sm:w-auto"
+                className="w-80 max-sm:w-auto sm:max-h-(--available-height)"
                 onClose={close}
             >
                 <div ref={form}>{children(close)}</div>

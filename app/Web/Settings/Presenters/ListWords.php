@@ -25,6 +25,7 @@ final readonly class ListWords
             ],
             'ui' => array_map(trans()->string(...), [
                 'actions' => 'filament-actions::group.trigger.label',
+                'search' => 'filament-tables::table.fields.search.label',
                 'pagination' => 'filament::components/pagination.label',
                 'per_page' => 'filament::components/pagination.fields.records_per_page.label',
                 'go_to_page' => 'filament::components/pagination.actions.go_to_page.label',
