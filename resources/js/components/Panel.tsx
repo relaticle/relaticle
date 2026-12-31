@@ -109,7 +109,7 @@ type SearchProps = Omit<ComponentProps<'input'>, 'onChange'> & { label: string; 
 
 export function PanelSearch({ label, onSearch, onEnter, before, className, ...props }: SearchProps) {
     return (
-        <label className={cn('-mx-1 -mt-1 mb-1 flex h-10 shrink-0 items-center gap-2 border-b border-(--border-subtle) px-3 text-muted-foreground', className)}>
+        <label className={cn('-mx-1 -mt-1 mb-1 flex h-10 tablet:h-11 shrink-0 items-center gap-2 border-b border-(--border-subtle) px-3 text-muted-foreground', className)}>
             {before ?? <Search className="size-menu-icon shrink-0" />}
             <input
                 type="search"

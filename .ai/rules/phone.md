@@ -4,6 +4,7 @@ paths:
   - 'app/Livewire/**'
   - 'app/Enums/PhoneTab.php'
   - 'resources/css/filament/app/**'
+  - 'resources/js/components/**'
   - 'resources/js/filament/**'
   - 'resources/views/filament/**'
   - 'resources/views/livewire/**'
@@ -32,6 +33,10 @@ A new screen is finished when it works in that design too.
   writes the same query out, as `chat-conversation.blade.php` does. `tests/Arch/ConventionsTest.php`
   fails when one of the three copies differs, and when a panel script writes another phone query
 - A touch tablet gets its 44px targets from `tablet.css`. A new kind of control joins its list
+- A React control takes them from two names in `shadcn.css`: the `tablet:` variant makes it 44px, and
+  `touch-target` keeps it small and grows its tap area. `Button` and the other parts in
+  `resources/js/components/ui` have them already, so only a bare `<button>` writes one.
+  `tests/Browser/CRM/ReactTabletTest.php` fails a smaller control on the pages it opens
 
 ## Where each part lives
 

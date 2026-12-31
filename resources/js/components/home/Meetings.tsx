@@ -34,7 +34,7 @@ export function Meetings({ today, urls }: { today: Day; urls: HomePage['urls'] }
             className="mt-14 max-sm:mt-5"
             tools={
                 shown.import === null && (
-                    <div className="flex shrink-0 items-center gap-1 max-sm:-mr-3 max-sm:gap-0">
+                    <div className="flex shrink-0 items-center gap-1 max-sm:-mr-3 max-sm:gap-0 tablet:-mr-3 tablet:gap-0">
                         <DateButton shown={shown} today={today.day} onPick={(day) => void show(day)} />
                         <Tool aria-label={t('home.meetings.previous_day')} title={t('home.meetings.previous_day')} onClick={() => step(-1)}>
                             <ChevronLeft />
@@ -55,7 +55,7 @@ export function Meetings({ today, urls }: { today: Day; urls: HomePage['urls'] }
     );
 }
 
-const Tool = ({ className, ...button }: ComponentProps<typeof Button>) => <Button variant="ghost" size="icon-xs" tabIndex={0} className={cn('text-gray-500 max-sm:size-11 dark:text-gray-400 [&_svg]:size-4!', className)} {...button} />;
+const Tool = ({ className, ...button }: ComponentProps<typeof Button>) => <Button variant="ghost" size="icon-xs" tabIndex={0} className={cn('text-gray-500 max-sm:size-11 tablet:size-11 dark:text-gray-400 [&_svg]:size-4!', className)} {...button} />;
 
 function DateButton({ shown: { day, prefix, date }, today, onPick }: { shown: Day; today: string; onPick: (day: string) => void }) {
     const t = useStrings();
@@ -65,7 +65,7 @@ function DateButton({ shown: { day, prefix, date }, today, onPick }: { shown: Da
         <Popover open={isOpen} onOpenChange={setIsOpen}>
             <PopoverTrigger
                 aria-label={t('home.meetings.pick_date', { date })}
-                className="cursor-pointer rounded-sm px-1 py-0.5 text-xs text-gray-500 outline-none hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-gray-900 max-sm:min-h-11 max-sm:text-base dark:text-gray-400 dark:hover:text-white dark:aria-expanded:text-white"
+                className="touch-target relative cursor-pointer rounded-sm px-1 py-0.5 text-xs text-gray-500 outline-none hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-gray-900 max-sm:min-h-11 max-sm:text-base dark:text-gray-400 dark:hover:text-white dark:aria-expanded:text-white"
             >
                 <span className="max-[22.5rem]:hidden">{prefix}</span> {date}
             </PopoverTrigger>
@@ -151,7 +151,7 @@ function Content({ shown, onOpen, onShow }: { shown: Day; onOpen: (id: string) =
                 ))}
             </ul>
             {items.length > count && (
-                <button type="button" className={cn(quietLink, 'mt-1 w-full py-2')} onClick={() => setCount(count + SHOWN)}>
+                <button type="button" className={cn(quietLink, 'mt-1 w-full py-2 tablet:min-h-11')} onClick={() => setCount(count + SHOWN)}>
                     {t('home.meetings.load_more')}
                 </button>
             )}

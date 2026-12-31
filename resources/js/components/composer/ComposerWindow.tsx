@@ -107,7 +107,7 @@ export function ComposerWindow() {
                         {email ? (
                             <>
                                 <div className="ei-composer-bar flex h-12 shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 pr-2 pl-4 in-data-[composer-window=minimized]:border-b-0 dark:border-white/10 dark:bg-white/5">
-                                    <button type="button" className="ei-composer-title flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium" onClick={() => setIsMinimized(!isMinimized)}>
+                                    <button type="button" className="ei-composer-title flex min-w-0 flex-1 tablet:min-h-11 items-center gap-2 text-left text-sm font-medium" onClick={() => setIsMinimized(!isMinimized)}>
                                         <Mail className="size-4 shrink-0 text-primary-500" />
                                         <span className="truncate">{title}</span>
                                     </button>
@@ -142,7 +142,7 @@ function BarButton({ icon: Icon, name, className, onClick }: { icon: LucideIcon;
             aria-label={label}
             title={label}
             className={cn(
-                'rounded-lg p-1.5 text-gray-400 transition outline-none hover:bg-gray-200/70 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10 dark:hover:text-gray-200',
+                'rounded-lg p-1.5 tablet:p-3.5 text-gray-400 transition outline-none hover:bg-gray-200/70 hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10 dark:hover:text-gray-200',
                 className,
             )}
             onClick={onClick}

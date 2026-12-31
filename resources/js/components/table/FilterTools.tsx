@@ -12,7 +12,7 @@ import { Panel } from '../Panel';
 export type ActiveFilter = { label: string; remove?: () => void };
 
 const chipLook = 'relative inline-flex min-w-0 items-center gap-1 rounded-md bg-primary-50 px-2 text-xs/6 font-medium text-primary-700 ring-1 ring-primary-600/10 ring-inset dark:bg-primary-400/10 dark:text-primary-300 dark:ring-primary-400/30';
-const removableLook = 'outline-none hover:bg-primary-100 focus-visible:ring-2 focus-visible:ring-ring max-sm:after:absolute max-sm:after:-inset-y-2.5 max-sm:after:inset-x-0 dark:hover:bg-primary-400/20';
+const removableLook = 'touch-target outline-none hover:bg-primary-100 focus-visible:ring-2 focus-visible:ring-ring max-sm:after:absolute max-sm:after:-inset-y-2.5 max-sm:after:inset-x-0 dark:hover:bg-primary-400/20';
 
 // What the list is narrowed down to, under its tools.
 export function ActiveFilters({ filters, onClear }: { filters: ActiveFilter[]; onClear: () => void }) {
@@ -135,4 +135,4 @@ export function FilterSelect({ id, label, value, options, onChange }: { id: stri
 }
 
 const countLook =
-    'absolute -top-1 left-full flex h-4 min-w-4 -translate-x-1/2 items-center justify-center rounded-md bg-primary-50 px-0.5 text-xs font-medium text-primary-600 ring-1 ring-primary-600/10 dark:bg-gray-900 dark:text-primary-400 dark:ring-primary-400/30';
+    'absolute -top-1 left-full flex tablet:top-0.5 tablet:left-9.5 h-4 min-w-4 -translate-x-1/2 items-center justify-center rounded-md bg-primary-50 px-0.5 text-xs font-medium text-primary-600 ring-1 ring-primary-600/10 dark:bg-gray-900 dark:text-primary-400 dark:ring-primary-400/30';

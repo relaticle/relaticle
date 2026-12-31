@@ -70,7 +70,7 @@ export const SELECTION_TOOLS = [...TEXT_MARKS, ...LISTS, QUOTE];
 const isOn = (editor: Editor, { name, isActive }: Tool) => (isActive ? isActive(editor) : editor.isActive(name));
 
 const look =
-    'flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-lg text-gray-700 transition outline-none hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-gray-50 aria-pressed:text-primary-600 disabled:pointer-events-none disabled:opacity-50 data-on:bg-gray-50 data-on:text-primary-600 max-sm:size-11 max-sm:shrink-0 dark:text-gray-200 dark:hover:bg-white/5 dark:focus-visible:bg-white/5 dark:aria-pressed:bg-white/5 dark:aria-pressed:text-primary-400 dark:data-on:bg-white/5 dark:data-on:text-primary-400 [&>svg]:size-5';
+    'flex h-8 min-w-8 tablet:h-11 tablet:min-w-11 items-center justify-center gap-0.5 rounded-lg text-gray-700 transition outline-none hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-gray-50 aria-pressed:text-primary-600 disabled:pointer-events-none disabled:opacity-50 data-on:bg-gray-50 data-on:text-primary-600 max-sm:size-11 max-sm:shrink-0 dark:text-gray-200 dark:hover:bg-white/5 dark:focus-visible:bg-white/5 dark:aria-pressed:bg-white/5 dark:aria-pressed:text-primary-400 dark:data-on:bg-white/5 dark:data-on:text-primary-400 [&>svg]:size-5';
 
 // The caret stays in the text while a tool is pressed.
 const Press = ({ label, className, ...button }: ComponentProps<'button'> & { label: string }) => (

@@ -56,6 +56,18 @@
     }
 }
 
+/* A tablet under a finger, the same one tablet.css speaks of. */
+@custom-variant tablet (@media (width >= 40rem) and (width < 64rem) and (pointer: coarse));
+
+/* A control that stays small on a tablet reaches 44px around its middle. It is positioned itself. */
+@utility touch-target {
+    @variant tablet {
+        &::after {
+            @apply absolute top-1/2 left-1/2 size-[max(100%,2.75rem)] -translate-1/2 content-[''];
+        }
+    }
+}
+
 @utility no-scrollbar {
     scrollbar-width: none;
 

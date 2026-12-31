@@ -180,7 +180,7 @@ function NextTaskValue({ task }: { task: NextTask | null }) {
         <button
             type="button"
             tabIndex={0}
-            className="-mx-1.5 -my-1 flex w-[calc(100%+0.75rem)] flex-col items-start gap-0.5 rounded-md px-1.5 py-1 text-left outline-none hover:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-ring"
+            className="touch-target relative -mx-1.5 -my-1 flex w-[calc(100%+0.75rem)] flex-col items-start gap-0.5 rounded-md px-1.5 py-1 text-left outline-none hover:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => openTask(task.id)}
         >
             <span className="w-full truncate">{task.title}</span>
