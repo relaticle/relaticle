@@ -22,6 +22,25 @@ export function TopbarSlot({ children }: { children: ReactNode }) {
     return place && createPortal(children, place);
 }
 
+// The list a page belongs to, before its own name. On a phone it is a back button, and its label stays for screen readers.
+export function BackLink({ href, icon, children }: { href: string; icon: string; children: ReactNode }) {
+    return (
+        <>
+            <a
+                href={href}
+                className="touch-target relative -ml-1.5 inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-normal text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:-mr-2 max-sm:-ml-3 max-sm:size-11 max-sm:justify-center max-sm:p-0"
+            >
+                <ChevronLeft className="size-6 sm:hidden" />
+                <PathIcon d={icon} className="size-4 max-sm:hidden" />
+                <span className="max-sm:sr-only">{children}</span>
+            </a>
+            <span className="-mr-1 -ml-2.5 text-gray-300 max-sm:hidden dark:text-gray-600" aria-hidden="true">
+                /
+            </span>
+        </>
+    );
+}
+
 export const barButton = 'relative size-11 rounded-lg text-gray-600 hover:bg-transparent active:bg-muted dark:text-gray-300 [&_svg]:size-5.5!';
 
 export function PageHeading({ children, icon, backUrl, backLabel, view, end }: Props) {

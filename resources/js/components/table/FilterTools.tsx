@@ -49,7 +49,7 @@ export function ActiveFilters({ filters, onClear }: { filters: ActiveFilter[]; o
                     size="icon-xs"
                     aria-label={t('filtering.filters.actions.remove_all.label')}
                     title={t('filtering.filters.actions.remove_all.tooltip')}
-                    className="relative text-muted-foreground after:absolute after:-inset-2.5 sm:after:hidden"
+                    className="text-muted-foreground max-sm:after:absolute max-sm:after:-inset-2.5"
                     onClick={onClear}
                 >
                     <X className="size-5" />
