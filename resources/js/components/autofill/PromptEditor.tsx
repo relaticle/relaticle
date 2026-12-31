@@ -3,7 +3,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Suggestion, { type SuggestionProps } from '@tiptap/suggestion';
 import { Variable as VariableIcon } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { useStrings } from '../../lib/strings';
@@ -43,7 +43,7 @@ export default function PromptEditor({ id, value, variables, limits, placeholder
     const [picker, setPicker] = useState<Picker | null>(null);
     const keys = useRef<(event: KeyboardEvent) => boolean>(() => false);
 
-    const extensions = useMemo(() => {
+    const [extensions] = useState(() => {
         const show = ({ query, clientRect, command }: SuggestionProps<string, string>) => setPicker({ query, anchor: () => clientRect?.() ?? null, pick: command });
 
         return [
@@ -85,7 +85,7 @@ export default function PromptEditor({ id, value, variables, limits, placeholder
                 },
             }),
         ];
-    }, []);
+    });
 
     const editor: Editor = useEditor({
         extensions,

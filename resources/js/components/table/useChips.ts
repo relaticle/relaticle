@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { chipContext, chipFrom, isComplete, newChip, sameRules, toRule, type Chip } from './chips';
 import type { Condition } from './types';
 import type { RecordTable } from './useRecordTable';
@@ -43,7 +43,7 @@ export function useChips(table: RecordTable) {
         timer.current = setTimeout(() => save.current(), now ? 0 : TYPING_DELAY);
     };
 
-    useEffect(() => {
+    const followServer = useEffectEvent(() => {
         if (timer.current || table.isSaving) {
             return;
         }
@@ -72,8 +72,9 @@ export function useChips(table: RecordTable) {
 
         latest.current = next;
         setChips(next);
-        // The server's answer is what this follows, and every other value is read as it stands then.
-    }, [saved.rules, table.isSaving]);
+    });
+
+    useEffect(() => followServer(), [saved.rules, table.isSaving]);
 
     const replace = (id: number, patch: Partial<Chip>, now: boolean) =>
         set(

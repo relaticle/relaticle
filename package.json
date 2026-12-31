@@ -21,6 +21,7 @@
         "autoprefixer": "^10.7.1",
         "chokidar": "^6.0.1",
         "laravel-vite-plugin": "^3.2.2",
+        "oxlint": "^1.99.0",
         "pagefind": "^1.6.0",
         "playwright": "1.65.2",
         "postcss": "^8.5.35",

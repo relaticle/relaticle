@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { ArrowUpDown, Download, Ellipsis, Plus, SlidersHorizontal, Upload } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { openExport } from '../../lib/export';
@@ -34,6 +34,8 @@ export function RecordsFrame({ table, panels, settings, bar, onCreate, children 
     const hasTransfer = can.import || can.export;
     const forgetForm = useFormInAddress(entity, opensInForm);
 
+    const createAsked = useEffectEvent(onCreate);
+
     // The "+" of the phone's tab bar links here with `?action=create`.
     useEffect(() => {
         const address = new URL(window.location.href);
@@ -41,7 +43,7 @@ export function RecordsFrame({ table, panels, settings, bar, onCreate, children 
         if (address.searchParams.get('action') === 'create') {
             address.searchParams.delete('action');
             router.replace({ url: address.pathname + address.search, preserveState: true, preserveScroll: true });
-            onCreate();
+            createAsked();
         }
     }, []);
 

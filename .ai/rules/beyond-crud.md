@@ -84,6 +84,13 @@ import page. A difference between two entities is a method on that enum or on `C
   React's `lazy`. `part` reads the script while the page rests and then draws at once. React holds every fallback for
   300 ms, also when the script is there. `tests/Arch/ConventionsTest.php` fails a `lazy(` anywhere else.
 
+## An effect names what it reacts to
+
+A value an effect reacts to stands in its list. A value it only reads goes through React's `useEffectEvent`, so the effect
+does not start again when that value changes. What is made once for the life of a part, such as the extensions of an
+editor, is a `useState` initializer. `pnpm exec oxlint` fails an effect that leaves a value out, and CI runs it after the
+type check.
+
 ## A part that breaks
 
 `Boundary` (`resources/js/components/Boundary.tsx`) keeps an error in the part that made it. The frame has one around

@@ -1,5 +1,5 @@
 import { Globe, Plus, Trash2, Users } from 'lucide-react';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { errorOf, request } from '../../lib/http';
@@ -20,17 +20,17 @@ export function SharingDialog({ url, onClose }: { url: string; onClose: () => vo
     const [isBusy, setIsBusy] = useState(false);
     const whoSees = t('record_emails.fields.privacy_tier.label');
 
+    const onFailed = useEffectEvent(() => {
+        tellFailure();
+        onClose();
+    });
+
     useEffect(() => {
         const load = new AbortController();
 
         request<Sharing>(`${url}/sharing`, { signal: load.signal })
             .then(setSharing)
-            .catch(() => {
-                if (!load.signal.aborted) {
-                    tellFailure();
-                    onClose();
-                }
-            });
+            .catch(() => load.signal.aborted || onFailed());
 
         return () => load.abort();
     }, [url]);

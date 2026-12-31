@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 type VisitOptions = NonNullable<Parameters<typeof router.get>[2]>;
 type Query = NonNullable<Parameters<typeof router.get>[1]>;
@@ -89,9 +89,11 @@ export function useAskedList<Asked extends { search: string; page: number }>({ u
     // The last row of a page can be gone, and the page with it.
     const isPastTheEnd = isEmpty && shown.page > lastPage;
 
+    const openLastPage = useEffectEvent(() => ask({ page: lastPage } as Partial<Asked>));
+
     useEffect(() => {
         if (isPastTheEnd) {
-            ask({ page: lastPage } as Partial<Asked>);
+            openLastPage();
         }
     }, [isPastTheEnd]);
 

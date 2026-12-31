@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { SheetClose, SheetFooter } from '@/components/ui/sheet';
 import { useFrame } from '../../../lib/frame';
@@ -27,6 +27,11 @@ export default function TemplateSheet({ id, isOpen, lists, onClose }: Props) {
     // A slow save belongs to the opening it was started in.
     useEffect(() => () => void opening.current++, [isOpen, id]);
 
+    const onFailed = useEffectEvent(() => {
+        onClose();
+        tellFailure();
+    });
+
     // Somebody else may have changed the template since it was opened here last.
     useEffect(() => {
         if (!isOpen) {
@@ -46,15 +51,10 @@ export default function TemplateSheet({ id, isOpen, lists, onClose }: Props) {
         setLoaded(null);
         request<Saved>(`${url}/${id}`, { signal: load.signal })
             .then(setLoaded)
-            .catch(() => {
-                if (!load.signal.aborted) {
-                    onClose();
-                    tellFailure();
-                }
-            });
+            .catch(() => load.signal.aborted || onFailed());
 
         return () => load.abort();
-    }, [isOpen, id]);
+    }, [isOpen, id, url]);
 
     const save = async (template: Template, startsAnother: boolean) => {
         const body = templateBody(template);

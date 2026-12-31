@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useEmail } from '../../lib/composer';
 import type { ReplyMode } from '../../lib/emails';
 
@@ -39,8 +39,10 @@ export function useReplies(id: string, panel: RefObject<HTMLDivElement | null>) 
 
     const show = async (opening: Promise<boolean>) => (await opening) && requestAnimationFrame(follow);
 
+    const onOpen = useEffectEvent(() => void show(state.resume(id)));
+
     useEffect(() => {
-        void show(latest.current.resume(id));
+        onOpen();
 
         return () => void latest.current.save();
     }, [id]);
