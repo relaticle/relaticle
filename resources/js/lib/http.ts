@@ -58,6 +58,11 @@ export async function request<Answer>(url: string, options: Options = {}): Promi
         }
     }
 
+    // The change is in, and the page it leads to was not asked for.
+    if (response.type === 'opaqueredirect') {
+        return undefined as Answer;
+    }
+
     if (!response.ok) {
         throw new Failed(response.status, `${method} ${url} answered ${response.status}.`);
     }

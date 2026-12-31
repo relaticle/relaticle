@@ -1,4 +1,3 @@
-import { router } from '@inertiajs/react';
 import { cn } from 'cn';
 import { ArrowDown, ArrowUp, ChevronDown, Copy, EllipsisVertical, LayoutGrid, Pencil, Plus, SquareKanban, Table2, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -81,19 +80,7 @@ function Views({ table, current, onClose, onStep }: ViewsProps) {
 
     const reorder = (next: string[]) => {
         setMoved(next);
-        table.write((visit) =>
-            router.put(
-                `${urls.list}/views/order`,
-                { ...openPage(table), order: next },
-                {
-                    ...visit,
-                    onFinish: (finished) => {
-                        visit.onFinish(finished);
-                        setMoved((latest) => (latest === next ? null : latest));
-                    },
-                },
-            ),
-        );
+        table.write((send) => send('put', `${urls.list}/views/order`, { ...openPage(table), order: next }, { onFinish: () => setMoved((latest) => (latest === next ? null : latest)) }));
     };
 
     const { order, start } = useDragOrder(keys, reorder);
@@ -110,7 +97,7 @@ function Views({ table, current, onClose, onStep }: ViewsProps) {
 
     const copy = (view: ViewEntry) => {
         onClose();
-        table.write((visit) => router.post(`${urls.list}/views/${view.key}/copy`, openPage(table), visit));
+        table.write((send) => send('post', `${urls.list}/views/${view.key}/copy`, openPage(table)));
     };
 
     return (
@@ -230,7 +217,7 @@ function ViewDialog({ table, step, onClose }: { table: RecordTable; step: Step; 
                 submit={t('ui.delete')}
                 tone="danger"
                 busy={table.busy}
-                onSubmit={() => table.write((visit) => router.delete(`${url}/${step.view.key}`, { ...visit, ...answered, data: { ...table.payload(), ...openPage(table) } }))}
+                onSubmit={() => table.write((send) => send('delete', `${url}/${step.view.key}`, { ...table.payload(), ...openPage(table) }, answered))}
                 onClose={onClose}
             />
         );
@@ -244,7 +231,7 @@ function ViewDialog({ table, step, onClose }: { table: RecordTable; step: Step; 
             submit={t(isNew ? 'views.create_submit' : 'views.save')}
             width={isNew ? '3xl' : 'md'}
             busy={table.busy}
-            onSubmit={() => table.write((visit) => (isNew ? router.post(table.layout === 'board' ? `${urls.list}/board/views` : url, { ...table.payload(), name, type }, { ...visit, ...answered }) : router.put(`${url}/${step.view.key}`, { ...openPage(table), name }, { ...visit, ...answered })))}
+            onSubmit={() => table.write((send) => (isNew ? send('post', table.layout === 'board' ? `${urls.list}/board/views` : url, { ...table.payload(), name, type }, answered) : send('put', `${url}/${step.view.key}`, { ...openPage(table), name }, answered)))}
             onClose={onClose}
         >
             {isNew && views.hasBoard && <TypeChoice type={type} onChange={setType} />}

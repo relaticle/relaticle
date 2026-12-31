@@ -58,7 +58,8 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
         return tellFailure();
     });
     router.on('location', ({ detail: { versionChange } }) => void (versionChange && tellOutdatedUnlessLeaving()));
-    window.addEventListener('vite:preloadError', tellOutdatedUnlessLeaving);
+    // Without a network a script is missing for another reason, and the next request says so.
+    window.addEventListener('vite:preloadError', () => navigator.onLine && tellOutdatedUnlessLeaving());
 
     const client = http.getClient();
 
@@ -69,7 +70,7 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
             } catch (failure) {
                 const refusal = (failure as { response?: { status: number; data: string } }).response;
 
-                if (refusal?.status === 419 && renewToken(refusal.data)) {
+                if (refusal?.status === 419 && renewToken(refusal.data, config.headers?.['X-CSRF-TOKEN'] as string | undefined)) {
                     return client.request({ ...config, headers: { ...config.headers, 'X-CSRF-TOKEN': csrfToken() } });
                 }
 

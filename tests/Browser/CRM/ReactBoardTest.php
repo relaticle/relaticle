@@ -64,3 +64,24 @@ it('moves a card to another stage from its row on a phone and takes it back', fu
         ->assertScript($rows, ['Prospecting' => ['Figma'], 'Qualification' => ['Canva', 'Stripe'], 'Needs Analysis' => []])
         ->assertNoJavaScriptErrors();
 });
+
+it('saves the moves made right before a click on a link, in their order, and stays on the page of the link', function (): void {
+    $page = visitAs($this->user, $this->address, 1440, 900)->assertVisible('[data-card] >> internal:has-text="Stripe"');
+    $page->script(slowRequest('PUT', '', answerAfter: 1500));
+    $drag = fn (string $card, string $column) => $page->page()->locator("[data-card] >> internal:has-text=\"{$card}\"")->dragTo($page->page()->locator("section[aria-label=\"{$column}\"]"), ['steps' => 20]);
+
+    $drag('Canva', 'Prospecting');
+    $drag('Stripe', 'Prospecting');
+    $drag('Stripe', 'Needs Analysis');
+    $drag('Figma', 'Qualification');
+
+    $page->click('aside a[href$="/notes"]')
+        ->assertPathEndsWith('/notes')
+        ->wait(4)
+        ->assertPathEndsWith('/notes')
+        ->assertMissing('[data-card]')
+        ->navigate($this->address)
+        ->assertVisible('[data-card] >> internal:has-text="Stripe"')
+        ->assertScript(COLUMNS_ON_THE_BOARD, ['Prospecting' => ['Canva'], 'Qualification' => ['Figma'], 'Needs Analysis' => ['Stripe']])
+        ->assertNoJavaScriptErrors();
+});

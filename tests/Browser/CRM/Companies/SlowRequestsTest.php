@@ -18,30 +18,6 @@ beforeEach(function (): void {
     $this->companies = seedCompanies($this->owner, ['Acme Robotics', 'Globex']);
 });
 
-function slowRequest(string $method, string $path, int $sendAfter = 0, int $answerAfter = 0): string
-{
-    return <<<JS
-        (() => {
-            const { open, send, abort } = XMLHttpRequest.prototype;
-            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-                this.isSlow = method.toUpperCase() === '{$method}' && new URL(url, location.href).pathname.endsWith('{$path}');
-                return open.call(this, method, url, ...rest);
-            };
-            XMLHttpRequest.prototype.abort = function () {
-                this.isAborted = true;
-                abort.call(this);
-                this.isSlow && this.onabort?.();
-            };
-            XMLHttpRequest.prototype.send = function (body) {
-                if (!this.isSlow) { return send.call(this, body); }
-                const { onload } = this;
-                this.onload = () => setTimeout(() => this.isAborted || onload.call(this), {$answerAfter});
-                setTimeout(() => this.isAborted || send.call(this, body), {$sendAfter});
-            };
-        })()
-        JS;
-}
-
 it('keeps the open tab in the address when an older answer arrives', function (): void {
     $page = openCompanyRecord($this->owner, $this->companies['Globex']);
     $page->script(slowRequest('GET', '', answerAfter: 1500));
