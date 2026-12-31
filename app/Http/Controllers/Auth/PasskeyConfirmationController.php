@@ -8,8 +8,8 @@ use App\Actions\Auth\ConfirmIdentity;
 use App\Enums\AuthMethod;
 use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
+use App\Support\Auth\PasskeyChallenge;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Actions\GenerateVerificationOptions;
@@ -20,11 +20,11 @@ final readonly class PasskeyConfirmationController
 {
     public function __construct(private ConfirmIdentity $confirmIdentity) {}
 
-    public function index(Request $request, GenerateVerificationOptions $generate): JsonResponse
+    public function index(GenerateVerificationOptions $generate): JsonResponse
     {
         $options = $generate($this->user());
 
-        $request->session()->put('passkey.verification_options', WebAuthn::toJson($options));
+        PasskeyChallenge::remember($options);
 
         return response()->json([
             'options' => WebAuthn::toBrowserArray($options),
@@ -39,7 +39,7 @@ final readonly class PasskeyConfirmationController
 
         $next = $this->confirmIdentity->execute($user, $attemptId, AuthMethod::PASSKEY, [
             'passkey_credential' => $request->credential(),
-            'passkey_options' => $request->verificationOptions(),
+            'passkey_options' => PasskeyChallenge::pull(),
         ]);
 
         return response()->json([
