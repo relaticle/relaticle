@@ -129,7 +129,6 @@ use Relaticle\Chat\Support\ChatTelemetry;
 use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
-use Relaticle\ImportWizard\Livewire\ImportWizard;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\Ink\Filament\Resources\PostResource;
 use Relaticle\Ink\Ink;
@@ -538,7 +537,7 @@ final class AppServiceProvider extends ServiceProvider
         // Livewire matches persistent middleware by class, so the panel's alias alone skips update requests.
         Livewire::addPersistentMiddleware([ReadAcrossWorkspaces::class, EnforceAbsoluteSessionLifetime::class, SetUserLocale::class]);
 
-        ImportWizard::continueUrlUsing((new ContinueWithSetupChat)(...));
+        Import::continueUrlUsing((new ContinueWithSetupChat)(...));
     }
 
     private function rateLimitTokenId(?object $token): ?string

@@ -31,6 +31,20 @@ enum ImportStatus: string implements HasLabel
         return in_array($this, self::started(), true);
     }
 
+    /**
+     * The steps a member can open from here. Only a saved mapping leads to the last two.
+     *
+     * @return list<self>
+     */
+    public function reachable(): array
+    {
+        return match ($this) {
+            self::Uploading, self::Mapping => [self::Mapping],
+            self::Reviewing, self::Previewing => [self::Mapping, self::Reviewing, self::Previewing],
+            self::Importing, self::Completed, self::Failed => [],
+        };
+    }
+
     public function getLabel(): string
     {
         return __('enums/import-status.'.$this->value);

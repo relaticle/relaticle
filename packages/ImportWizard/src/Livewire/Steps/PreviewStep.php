@@ -27,6 +27,7 @@ use Relaticle\ImportWizard\Livewire\Concerns\WithImportStore;
 use Relaticle\ImportWizard\Livewire\ImportWizard;
 use Relaticle\ImportWizard\Queries\ImportedLinksQuery;
 use Relaticle\ImportWizard\Store\ImportRow;
+use Relaticle\ImportWizard\Support\ColumnMapper;
 use Relaticle\ImportWizard\Support\ColumnValidation;
 
 final class PreviewStep extends Component implements HasActions, HasForms
@@ -103,47 +104,25 @@ final class PreviewStep extends Component implements HasActions, HasForms
     #[Computed]
     public function continueUrl(): ?string
     {
-        if ($this->import()->status !== ImportStatus::Completed) {
-            return null;
-        }
-
-        return ImportWizard::continueUrl($this->import());
+        return $this->import()->continueUrl();
     }
 
     #[Computed]
     public function progressPercent(): int
     {
-        if ($this->isCompleted) {
-            return 100;
-        }
-
-        $processed = $this->processedCount();
-        $total = $this->import()->total_rows;
-
-        if ($processed === 0 || $total === 0) {
-            return 0;
-        }
-
-        return (int) min(round(($processed / $total) * 100), 99);
+        return $this->isCompleted ? 100 : $this->import()->progressPercent();
     }
 
     #[Computed]
     public function processedCount(): int
     {
-        return array_sum($this->results());
+        return $this->import()->processedRows();
     }
 
     #[Computed]
     public function matchField(): ?string
     {
-        $mappedFieldKeys = $this->columns()
-            ->filter(fn (ColumnData $col): bool => $col->isFieldMapping())
-            ->pluck('target')
-            ->all();
-
-        return $this->import()->getImporter()
-            ->getMatchFieldForMappedColumns($mappedFieldKeys)
-            ?->label;
+        return resolve(ColumnMapper::class)->matcher($this->import())?->label;
     }
 
     #[Computed]

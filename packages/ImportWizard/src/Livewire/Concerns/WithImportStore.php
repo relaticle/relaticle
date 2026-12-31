@@ -50,11 +50,7 @@ trait WithImportStore
 
     protected function store(): ImportStore
     {
-        $store = $this->store ??= ImportStore::forRead($this->storeId);
-
-        abort_if(! $store instanceof ImportStore, 404, __('Import session not found or expired.'));
-
-        return $store;
+        return $this->store ??= ImportStore::forReadOrFail($this->storeId);
     }
 
     /**

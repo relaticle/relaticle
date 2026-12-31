@@ -77,6 +77,14 @@ final readonly class ColumnMapper
             ->values();
     }
 
+    /** The mapped attribute that finds the record of a row, or null when every row makes a new one. */
+    public function matcher(Import $import): ?MatchableField
+    {
+        return $import->getImporter()->getMatchFieldForMappedColumns(
+            $this->mappedFields(array_map(static fn (ColumnData $column): array => $column->toArray(), $import->columnMappings()->all())),
+        );
+    }
+
     /** Says that every row makes a new record, because no mapped column finds an existing one. */
     public function noMatcherWarning(Import $import): string
     {

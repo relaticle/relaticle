@@ -4,6 +4,7 @@ paths:
   - 'app/Web/**'
   - 'packages/Chat/src/Http/**'
   - 'packages/EmailIntegration/src/Http/**'
+  - 'packages/ImportWizard/src/Http/**'
   - 'resources/js/pages/**'
 ---
 

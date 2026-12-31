@@ -23,6 +23,7 @@ final readonly class ChangeColumnFormat
     public function execute(User $user, Import $import, ColumnData $column, ValidationState $state, DateFormat|NumberFormat $format): ValidationState
     {
         abort_unless($user->hasWorkspaceCapability((string) $import->workspace_id, WorkspaceCapability::DataImport), 403);
+        $import->ensureNotStarted();
 
         if ($format === ($format instanceof DateFormat ? $column->dateFormat : $column->numberFormat)) {
             return $state;

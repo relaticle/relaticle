@@ -282,6 +282,19 @@ it('blocks navigation when import has started', function (): void {
     expect($component->get('currentStep'))->toBe(4);
 });
 
+it('keeps an import that another tab started', function (string $action): void {
+    $store = createFullTestStore($this);
+    $component = Livewire::withQueryParams(['import' => $store->id()])
+        ->test(ImportWizard::class, ['entityType' => ImportEntityType::People]);
+    $import = Import::query()->findOrFail($store->id());
+    $import->update(['status' => ImportStatus::Importing]);
+
+    $component->call($action)->assertOk();
+
+    expect($import->refresh()->status)->toBe(ImportStatus::Importing)
+        ->and(ImportStore::forRead($store->id()))->not->toBeNull();
+})->with(['goBack', 'startOver', 'cancelImport']);
+
 it('allows backward navigation during validation', function (): void {
     $store = createFullTestStore($this);
 

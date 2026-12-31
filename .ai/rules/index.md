@@ -5,7 +5,7 @@ Before planning or editing, check every row for a glob matching the file's path 
 | Applies to | Rule file |
 | --- | --- |
 | app/Mcp/Tools/**, app/Mcp/Schema/**, app/Queries/**, app/Mcp/Resources/**, packages/Chat/src/Tools/**, packages/Chat/src/Services/Tools/**, app/Http/Requests/Api/** | .ai/rules/agent-surfaces.md |
-| app/Domain/**, app/Web/**, packages/Chat/src/Http/**, packages/EmailIntegration/src/Http/**, resources/js/pages/** | .ai/rules/beyond-crud.md |
+| app/Domain/**, app/Web/**, packages/Chat/src/Http/**, packages/EmailIntegration/src/Http/**, packages/ImportWizard/src/Http/**, resources/js/pages/** | .ai/rules/beyond-crud.md |
 | app/Http/**, routes/** | .ai/rules/boost/http-routes.md |
 | app/Livewire/**, resources/views/** | .ai/rules/boost/livewire-views.md |
 | database/migrations/** | .ai/rules/boost/migrations.md |

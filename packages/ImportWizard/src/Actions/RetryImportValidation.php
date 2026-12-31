@@ -17,6 +17,7 @@ final readonly class RetryImportValidation
     public function execute(User $user, Import $import, ValidationState $state): ValidationState
     {
         abort_unless($user->hasWorkspaceCapability((string) $import->workspace_id, WorkspaceCapability::DataImport), 403);
+        $import->ensureNotStarted();
 
         return $state->isLocked()
             ? $this->validation->start($import)

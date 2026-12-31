@@ -30,6 +30,7 @@ final readonly class ChangeImportValue
     public function execute(User $user, Import $import, ColumnData $column, ValidationState $state, ValueChange $change, string $rawValue, string $newValue = ''): ChangedValue
     {
         abort_unless($user->hasWorkspaceCapability((string) $import->workspace_id, WorkspaceCapability::DataImport), 403);
+        $import->ensureNotStarted();
 
         if ($change === ValueChange::Correct && blank($newValue)) {
             $change = ValueChange::Skip;

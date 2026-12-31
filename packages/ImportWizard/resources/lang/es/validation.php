@@ -16,4 +16,6 @@ return [
     'invalid_date_format' => 'Formato de fecha no válido',
     'too_many_values' => '{1} Este atributo admite 1 valor.|[2,*] Este atributo admite como máximo :max valores.',
     'csv_only' => 'Solo se admiten archivos .csv. Exporta tu hoja de cálculo como CSV y vuelve a subirla.',
+    'too_large' => 'Este archivo supera los :size. Divídalo en archivos más pequeños y cárguelos uno por uno.',
+    'upload_failed' => 'El archivo no llegó. Compruebe su conexión y vuelva a cargarlo.',
 ];

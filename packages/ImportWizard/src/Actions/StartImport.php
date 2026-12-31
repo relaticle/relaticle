@@ -23,8 +23,7 @@ final readonly class StartImport
     {
         abort_unless($user->hasWorkspaceCapability((string) $import->workspace_id, WorkspaceCapability::DataImport), 403);
 
-        $store = ImportStore::forRead($import->id);
-        abort_unless($store instanceof ImportStore, 404, __('Import session not found or expired.'));
+        $store = ImportStore::forReadOrFail($import->id);
 
         if ($this->validation->runningMatches($import) !== null || $store->query()->whereNull('match_action')->exists()) {
             return null;

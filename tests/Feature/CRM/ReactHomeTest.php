@@ -233,7 +233,7 @@ it('visits the pages React draws without a new document, and loads every other p
     'the records page' => ['/records', true],
     'a new chat' => ['/chats', true],
     'a chat' => ['/chats/01a2c717-68ff-70f9-9571-88da3c1ddec6', true],
-    'an import' => ['/companies/import', false],
+    'an import' => ['/companies/import', true],
     'a page below a record' => ['/companies/01mb3vqxwndj5dg1d171bwxp3f/activity', false],
     'the settings' => ['/settings', false],
 ]);

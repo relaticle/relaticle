@@ -20,6 +20,7 @@ final readonly class OpenImportReview
     public function execute(User $user, Import $import): ValidationState
     {
         abort_unless($user->hasWorkspaceCapability((string) $import->workspace_id, WorkspaceCapability::DataImport), 403);
+        $import->ensureNotStarted();
 
         return $this->validation->remembered($import) ?? $this->validation->start($import);
     }

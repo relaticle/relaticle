@@ -97,6 +97,12 @@ final class ImportStore
         return $store;
     }
 
+    /** The rows for a page or an action of a member, who gets a 404 once they are cleaned up. */
+    public static function forReadOrFail(string $importId): self
+    {
+        return self::forRead($importId) ?? abort(404, __('Import session not found or expired.'));
+    }
+
     public static function withWriteLock(string $importId, Closure $mutator, ?int $waitSeconds = null): mixed
     {
         throw_unless(Str::isUlid($importId), ImportStoreException::notFound($importId));

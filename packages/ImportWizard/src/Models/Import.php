@@ -7,6 +7,7 @@ namespace Relaticle\ImportWizard\Models;
 use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
+use Closure;
 use Database\Factories\ImportFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -68,6 +69,21 @@ final class Import extends Model
 
     private ?BaseImporter $importerCache = null;
 
+    /** @var (Closure(self): ?string)|null */
+    private static ?Closure $continueUrlResolver = null;
+
+    /** @param  (Closure(self): ?string)|null  $resolver */
+    public static function continueUrlUsing(?Closure $resolver): void
+    {
+        self::$continueUrlResolver = $resolver;
+    }
+
+    /** Where a member goes on once the records are in, or null when nothing waits for them. */
+    public function continueUrl(): ?string
+    {
+        return $this->status === ImportStatus::Completed ? self::$continueUrlResolver?->__invoke($this) : null;
+    }
+
     protected function casts(): array
     {
         return [
@@ -127,6 +143,23 @@ final class Import extends Model
     {
         return $this->status === ImportStatus::Importing
             && $this->updated_at?->lt(now()->subMinutes(self::STALLED_AFTER_MINUTES)) === true;
+    }
+
+    public function processedRows(): int
+    {
+        return $this->created_rows + $this->updated_rows + $this->skipped_rows + $this->failed_rows;
+    }
+
+    /** How far a running import is. The last percent waits for the end. */
+    public function progressPercent(): int
+    {
+        return $this->total_rows === 0 ? 0 : (int) min(round($this->processedRows() / $this->total_rows * 100), 99);
+    }
+
+    /** Refuses a change to an import that runs or ran, for example from a tab that was left open. */
+    public function ensureNotStarted(): void
+    {
+        abort_if($this->status->isStarted(), 409, __('import-wizard-new::store.started'));
     }
 
     public function getImporter(): BaseImporter
