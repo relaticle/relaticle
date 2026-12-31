@@ -56,6 +56,10 @@ final readonly class BoardPageController
     /** Filters, a sort or lanes in the address stand in for the ones the member left. */
     private function own(Request $request, RecordPage $records, User $user, Workspace $workspace): OpenedBoard
     {
+        if (! $request->anyFilled(['filters', 'sort', 'groupBy'])) {
+            return $this->boards->get($user, $workspace, $records->entity());
+        }
+
         $asked = $this->boards->get($user, $workspace, $records->entity(), asked: ['filters' => $request->query('filters'), 'sort' => $request->query('sort'), 'grouping' => $request->query('groupBy')]);
 
         return $asked->isArranged() ? $asked : $this->boards->get($user, $workspace, $records->entity());

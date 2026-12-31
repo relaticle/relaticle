@@ -51,7 +51,7 @@ final readonly class EmailTimelineSource
         if ($this->viewer instanceof User) {
             $source->using(fn (Builder|Relation $query) => $query->withGlobalScope(
                 'visible',
-                new VisibleEmailScope($this->viewer),
+                once(fn (): VisibleEmailScope => new VisibleEmailScope($this->viewer)),
             ));
         } else {
             // No authenticated viewer, so never expose email content unscoped.
