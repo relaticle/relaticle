@@ -405,7 +405,7 @@ it('keeps the old billing page and closes the new addresses without the flag', f
     config()->set('relaticle.features.react_pages', []);
 
     $this->get($this->page)->assertOk()->assertSeeLivewire(Billing::class);
-    $this->postJson("{$this->frame}/billing/portal")->assertNotFound();
+    $this->postJson("{$this->frame}/billing/portal")->assertGone();
 
     ($this->state)($paused);
     $this->get($this->page)->assertOk()->assertSeeLivewire(Billing::class);
