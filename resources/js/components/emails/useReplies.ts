@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useEmail } from '../../lib/composer';
 import type { ReplyMode } from '../../lib/emails';
 
@@ -8,6 +8,7 @@ const FOLLOWED_FOR = 1200;
 export function useReplies(id: string, panel: RefObject<HTMLDivElement | null>) {
     const state = useEmail();
     const latest = useRef(state);
+    const growing = useRef<ResizeObserver>(null);
 
     latest.current = state;
 
@@ -22,14 +23,19 @@ export function useReplies(id: string, panel: RefObject<HTMLDivElement | null>) 
     // The message and the editor of the draft still grow for a moment.
     const follow = () => {
         const parts = panel.current?.querySelector('[data-email-scroll-region]')?.children ?? [];
-        const growing = new ResizeObserver(() => toDraft('auto'));
+        const watch = new ResizeObserver(() => toDraft('auto'));
 
-        [...parts].forEach((part) => growing.observe(part));
+        growing.current?.disconnect();
+        growing.current = watch;
+        [...parts].forEach((part) => watch.observe(part));
         setTimeout(() => {
-            growing.disconnect();
+            watch.disconnect();
             toDraft('instant');
         }, FOLLOWED_FOR);
     };
+
+    // A part that leaves the page while it is watched raises a ResizeObserver error.
+    useLayoutEffect(() => () => growing.current?.disconnect(), []);
 
     const show = async (opening: Promise<boolean>) => (await opening) && requestAnimationFrame(follow);
 
