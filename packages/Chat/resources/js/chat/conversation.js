@@ -8,13 +8,14 @@ import { sendModule } from './send';
 import { streamModule } from './stream';
 import { transcriptModule } from './transcript';
 
-export const conversation = ({ settings, models, start, findEditor = null, visit = null }) => ({
+export const conversation = ({ settings, models, start, findEditor = null, visit = null, tellFailure = null }) => ({
     ...transcriptModule(settings.transcript),
     ...sendModule(settings.send),
     ...streamModule(settings.stream),
     ...modelPickerModule({ ...models, persistSelection: true }),
 
     visit,
+    tellFailure,
     context: start.context,
     conversationId: start.conversationId,
     userId: start.userId,
@@ -30,7 +31,6 @@ export const conversation = ({ settings, models, start, findEditor = null, visit
     // Next steps for the LATEST turn only: seeded from the last assistant row on mount, replaced by the
     // `.next_steps` broadcast, emptied on every send.
     nextSteps: [],
-    pendingNextStepId: null,
     pageContext: start.pageContext?.type && start.pageContext?.id ? { type: start.pageContext.type, id: start.pageContext.id } : null,
     pageContextLabel: start.pageContext?.label ?? null,
     // A dismissal applies to the record you dismissed it on, not to every record afterwards.
@@ -210,7 +210,12 @@ export const conversation = ({ settings, models, start, findEditor = null, visit
         window.addEventListener('beforeunload', this.beforeUnloadHandler);
 
         this.approvalKeyHandler = (e) => {
-            if (!((e.metaKey || e.ctrlKey) && e.key === 'Enter')) return;
+            if (e.defaultPrevented || !((e.metaKey || e.ctrlKey) && e.key === 'Enter')) return;
+            // The side panel keeps its chat while it is closed.
+            if (this.$root.getClientRects().length === 0) return;
+            // Those keys save a form beside the chat.
+            const field = e.target.closest?.('input, textarea, select, [contenteditable="true"]');
+            if (field && !this.$root.contains(field)) return;
 
             if (this.isStreaming || !this.hasPendingProposal || !this.$root.querySelector('[data-proposal-shortcut]:not([disabled])')) return;
             if (this.input.trim().length > 0) return; // composer draft wins
@@ -272,6 +277,7 @@ export const conversation = ({ settings, models, start, findEditor = null, visit
         // the `destroyed` comment in stream.js). Set before any teardown step
         // below that could throw, so the guard is armed even if one does.
         this.destroyed = true;
+        this.keepUnsent();
         this.stashConversationCache();
         this.uninstallConversationSwitchWatch();
         this.uninstallProposalExpiryWatch();
@@ -284,17 +290,6 @@ export const conversation = ({ settings, models, start, findEditor = null, visit
         clearTimeout(this._copiedTimer);
         clearTimeout(this._scrollAnimationTimer);
         this.clearRateLimit();
-        // Without this, a pending saveDraft() debounce outlives this instance
-        // (e.g. a fragment typed here, then the user switches conversations
-        // within 400ms via the side panel or a wire:navigate link). The
-        // orphaned timer still fires bound to this dead instance's `this`,
-        // calls localEditor(), which resolves by context name and finds the
-        // NEW live instance mounted under the same context: it reads and
-        // saves THAT instance's content under THIS instance's conversation
-        // id. Confirmed live: switching A -> B within the debounce window
-        // wrote B's private draft text into both chat.draft.<A> and
-        // chat.draft.<B>.
-        clearTimeout(this.draftDebounceTimer);
         this.unsubscribe();
         window.removeEventListener('beforeunload', this.beforeUnloadHandler);
         window.removeEventListener('chat:renamed', this.renamedHandler);

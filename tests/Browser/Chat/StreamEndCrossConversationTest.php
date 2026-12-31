@@ -115,7 +115,7 @@ it('does not write a queued document from conversation A into conversation B\'s 
     expect($conversationBRowCount)->toBe(0);
 });
 
-it('still flushes a queued send into the editor when the instance was not torn down', function (): void {
+it('still sends a queued message when the instance was not torn down', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -141,6 +141,7 @@ it('still flushes a queued send into the editor when the instance was not torn d
                     type: 'doc',
                     content: [{ type: 'paragraph', content: [{ type: 'text', text: 'QUEUED_HAPPY_PATH' }] }],
                 },
+                text: 'QUEUED_HAPPY_PATH',
                 model: null,
             };
             data.handleStreamEnd({ invocation_id: null });

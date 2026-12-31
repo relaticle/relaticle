@@ -13,8 +13,9 @@ use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Http\Controllers\RecordRedirectController;
 use Relaticle\Chat\Http\Controllers\TranscribeController;
 use Relaticle\Chat\Http\Controllers\TranscriptController;
+use Relaticle\Chat\Http\Middleware\OpenWorkspaceOfPage;
 
-Route::middleware(['auth:web', AuthenticateSession::class, 'verified', CheckScheduledDeletion::class, EnsureHostedWorkspaceAccess::class])->group(function (): void {
+Route::middleware(['auth:web', AuthenticateSession::class, 'verified', OpenWorkspaceOfPage::class, CheckScheduledDeletion::class, EnsureHostedWorkspaceAccess::class])->group(function (): void {
     Route::get('/r/{type}/{id}', RecordRedirectController::class)
         ->middleware('throttle:60,1,record-redirect')
         ->name('chat.record-redirect');

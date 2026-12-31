@@ -6,6 +6,8 @@
 // It only ever puts text in the editor. Nothing here sends a message: the user
 // reviews what came back and presses send like any other message.
 
+import { pageRequest } from '@/lib/page-request';
+
 // Ordered by preference. Chrome/Edge/Firefox take the first, Safari the last.
 // Every entry must be covered by the server's mimetypes allowlist. A type the
 // browser can record but the endpoint rejects would be a silent 422, so a
@@ -110,6 +112,12 @@ export function voiceRecorder({ findEditor = null, transcribeUrl, unsupportedTex
                 return;
             }
 
+            // The page was left while the browser asked for the microphone.
+            if (this._destroyed) {
+                stream.getTracks().forEach((track) => track.stop());
+                return;
+            }
+
             const chunks = [];
             let startedAt = Date.now();
             let recorder;
@@ -182,14 +190,7 @@ export function voiceRecorder({ findEditor = null, transcribeUrl, unsupportedTex
             body.append('audio', blob, 'recording');
 
             try {
-                const response = await fetch(transcribeUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': window.document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                    },
-                    body,
-                });
+                const response = await pageRequest(transcribeUrl, { method: 'POST', body });
 
                 if (! response.ok) {
                     const serverMessage = [422, 503].includes(response.status)

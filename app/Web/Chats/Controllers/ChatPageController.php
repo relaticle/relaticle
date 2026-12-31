@@ -16,8 +16,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Relaticle\Chat\Http\Presenters\ChatClient;
 use Relaticle\Chat\Http\Presenters\OpenedChat;
+use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Queries\ConversationsQuery;
 use stdClass;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 final readonly class ChatPageController
 {
@@ -29,6 +31,9 @@ final readonly class ChatPageController
         if ($conversationId !== null && ! $conversation instanceof stdClass) {
             return redirect()->to(PhoneTab::Rela->url());
         }
+
+        // The assistant speaks first in an empty setup chat, and that turn costs a credit. Reading ahead waits for the click.
+        abort_if($request->prefetch() && AgentConversation::query()->whereKey($conversationId)->setup()->whereDoesntHave('messages')->exists(), response()->noContent(HttpResponse::HTTP_TOO_EARLY));
 
         return Inertia::render('Chats/Show', new ChatPageViewModel(
             $user,

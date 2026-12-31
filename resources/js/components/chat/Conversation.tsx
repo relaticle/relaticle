@@ -3,6 +3,7 @@ import { ChatContext, conversation, type Chat, type ChatClient, type ComposerEdi
 import { useFrame } from '../../lib/frame';
 import { useScript } from '../../lib/script';
 import { OwnStrings } from '../../lib/strings';
+import { tellFailure } from '../../lib/toast';
 import { goTo } from '../../lib/visits';
 import { useWindowEvent } from '../../lib/window-event';
 import { Composer } from './Composer';
@@ -31,6 +32,7 @@ export function Conversation({ client, start, record, page }: Props) {
                 start: { ...start, pageContext: record },
                 findEditor: () => editor.current,
                 visit: (url) => goTo(url, reactPages),
+                tellFailure,
             }),
             { client, proposal: start.proposal },
         ),

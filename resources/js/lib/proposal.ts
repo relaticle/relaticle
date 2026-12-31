@@ -114,7 +114,7 @@ export function useProposalDock(): ProposalDock {
             next.events.forEach((event) => announce(event.name, { ...event.detail, context: chat.context }));
         } catch (failure) {
             if (failure instanceof Refused) {
-                setAnswer((current) => ({ ...current, errors: { field: Object.values(failure.errors)[0] ?? '' } }));
+                setAnswer((current) => ({ ...current, errors: { [current.openField ? 'field' : 'resolve']: Object.values(failure.errors)[0] ?? '' } }));
             } else {
                 setHasFailed(act === 'show');
                 tellFailure();

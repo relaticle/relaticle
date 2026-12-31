@@ -104,6 +104,8 @@ export type ComposerEditor = {
     setText(text: string): void;
     setDocument(document: unknown): void;
     getDocument(): unknown;
+    getText(): string;
+    isEmpty(): boolean;
 };
 
 export type SavedChat = { id: string; title: string | null };
@@ -223,7 +225,7 @@ export type Conversation = ModelPicker & {
     pendingAttachment: Attachment | null;
     sendMessage(): Promise<void>;
     cancelStream(): Promise<void>;
-    saveDraft(): void;
+    saveDraft(change: { document: unknown; text: string }): void;
 
     onChatRootKeydown(event: KeyPress): void;
     onChatPageKeydown(event: KeyboardEvent): void;
@@ -261,4 +263,4 @@ export type Conversation = ModelPicker & {
 
 export type ConversationSettings = { appName: string; conversationsUrl: string; conversationUrlTemplate: string; send: { texts: { networkError: string } }; [detail: string]: unknown };
 
-export function conversation(options: { settings: ConversationSettings; models: Models; start: ConversationStart; findEditor?: (() => ComposerEditor | null) | null; visit?: ((url: string) => void) | null }): Conversation;
+export function conversation(options: { settings: ConversationSettings; models: Models; start: ConversationStart; findEditor?: (() => ComposerEditor | null) | null; visit?: ((url: string) => void) | null; tellFailure?: (() => void) | null }): Conversation;
