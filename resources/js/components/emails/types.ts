@@ -2,7 +2,7 @@ import type { Rows } from '../table/types';
 import type { MailProvider } from './ConnectButtons';
 
 export type Sender = { name: string; image: string | null };
-export type Level = { value: string; label: string; description: string; icon: string };
+export type Level = { value: string; label: string; description: string; icon: string; badge?: string | null };
 
 export type AccessForm = { owner: string; subject: string | null; context: string; levels: Level[]; request: { id: string; level: string; question: string } | null };
 

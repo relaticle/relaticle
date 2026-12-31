@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Filament\Pages;
 
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
+use App\Models\User;
+use App\Models\Workspace;
 use Filament\Actions\Action;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -20,6 +22,7 @@ use Relaticle\EmailIntegration\Actions\DeleteSignatureAction;
 use Relaticle\EmailIntegration\Actions\UpdateSignatureAction;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsHeader;
+use Relaticle\EmailIntegration\Http\Controllers\SignatureController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 
@@ -33,6 +36,8 @@ final class EmailSignaturesPage extends Page
     use HasWorkspaceSettingsNavigation;
 
     protected string $view = 'email-integration::filament.pages.email-signatures';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.SignatureController::class;
 
     protected static ?string $slug = 'workspace/email/signatures';
 
@@ -85,9 +90,12 @@ final class EmailSignaturesPage extends Page
      */
     private function ownedSignatures(): Builder
     {
-        return EmailSignature::query()
-            ->where('workspace_id', filament()->getTenant()?->getKey())
-            ->where('user_id', auth()->id());
+        /** @var User $user */
+        $user = auth()->user();
+        /** @var Workspace $workspace */
+        $workspace = filament()->getTenant();
+
+        return EmailSignature::query()->ownedBy($user, $workspace);
     }
 
     /**

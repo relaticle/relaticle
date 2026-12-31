@@ -15,6 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 use Relaticle\EmailIntegration\Actions\ApproveEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\CancelEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
@@ -22,12 +24,24 @@ use Relaticle\EmailIntegration\Actions\RequestEmailAccessAction;
 use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Http\Presenters\AccessRequestRows;
+use Relaticle\EmailIntegration\Http\Presenters\EmailSettingsFrame;
+use Relaticle\EmailIntegration\Http\Requests\AccessRequestListRequest;
+use Relaticle\EmailIntegration\Http\ViewModels\AccessRequestsViewModel;
+use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 use Relaticle\EmailIntegration\Queries\OpenedEmailQuery;
 
 final readonly class EmailAccessRequestController
 {
     public function __construct(private OpenedEmailQuery $emails) {}
+
+    public function index(AccessRequestListRequest $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, EmailSettingsFrame $frame, AccessRequestRows $rows): Response
+    {
+        Gate::authorize('viewAny', Email::class);
+
+        return Inertia::render('EmailSettings/AccessRequests', new AccessRequestsViewModel($user, $workspace, $request->toState(), $frame, $rows));
+    }
 
     public function store(Request $request, #[RouteParameter('records')] ?RecordPage $records, #[RouteParameter('record')] ?string $record, #[RouteParameter('email')] string $email, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RequestEmailAccessAction $ask): JsonResponse
     {

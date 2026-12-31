@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Http\ViewModels;
 
 use App\Models\User;
-use App\Support\IconPath;
 use Illuminate\Contracts\Support\Arrayable;
-use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Http\Presenters\SharingLevels;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Services\EmailSharingService;
 
@@ -28,12 +27,7 @@ final readonly class EmailSharingViewModel implements Arrayable
         return [
             'tier' => $this->email->privacy_tier,
             'shares' => $this->sharing->rows($this->email),
-            'tiers' => array_map(static fn (EmailPrivacyTier $tier): array => [
-                'value' => $tier,
-                'label' => $tier->getLabel(),
-                'description' => $tier->getDescription(),
-                'icon' => IconPath::for($tier->getIcon()),
-            ], EmailPrivacyTier::cases()),
+            'tiers' => SharingLevels::all(),
             'teammates' => array_map(static fn (string $id, string $name): array => ['id' => $id, 'label' => $name], array_keys($teammates), $teammates),
         ];
     }

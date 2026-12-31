@@ -10,10 +10,12 @@ use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Testing\CachedState;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
 use Illuminate\Support\Str;
 use Inertia\Support\Header;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
 $startWithEmail = function (string $isOn): void {
     putenv("RELATICLE_FEATURE_EMAIL_INTEGRATION={$isOn}");
@@ -49,13 +51,14 @@ it('smoke: every page that names a React controller is drawn by React', function
         'people' => People::factory()->recycle([$user, $workspace])->create(),
         'opportunities' => Opportunity::factory()->recycle([$user, $workspace])->create(),
     ];
+    $mailbox = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->recycle([$user, $workspace])->create());
     $pages = collect(Routes::getRoutes()->getRoutesByName())->filter(
         fn (Route $route): bool => str_contains($route->uri(), '{tenant') && array_any($route->middleware(), fn (string $middleware): bool => str_starts_with($middleware, 'react.pages:')),
     );
 
-    $answers = $pages->map(function (Route $route, string $name) use ($workspace, $records): string {
+    $answers = $pages->map(function (Route $route, string $name) use ($workspace, $records, $mailbox): string {
         $record = $records[Str::before(Str::after($route->uri(), '}/'), '/')] ?? null;
-        $answer = $this->followingRedirects()->get(route($name, ['tenant' => $workspace, ...(str_contains($route->uri(), '{record}') ? ['record' => $record] : [])]));
+        $answer = $this->followingRedirects()->get(route($name, ['tenant' => $workspace, ...Arr::only(['record' => $record, 'account' => $mailbox], $route->parameterNames())]));
 
         return $answer->getStatusCode().' '.($answer->baseResponse->headers->get('Vary') === Header::INERTIA ? 'React' : 'other');
     });

@@ -35,17 +35,20 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Livewire\Attributes\Computed;
+use Relaticle\EmailIntegration\Actions\AddMailboxBlocklistEntries;
 use Relaticle\EmailIntegration\Actions\CreateSignatureAction;
+use Relaticle\EmailIntegration\Actions\DeleteMailboxBlocklistEntry;
 use Relaticle\EmailIntegration\Actions\DeleteSignatureAction;
 use Relaticle\EmailIntegration\Actions\SaveMailboxSharingTier;
-use Relaticle\EmailIntegration\Actions\UpdateConnectedAccountBlocklistAction;
 use Relaticle\EmailIntegration\Actions\UpdateConnectedAccountSettingsAction;
+use Relaticle\EmailIntegration\Actions\UpdateMailboxBlocklistEntry;
 use Relaticle\EmailIntegration\Actions\UpdateSignatureAction;
-use Relaticle\EmailIntegration\Enums\EmailBlocklistType;
+use Relaticle\EmailIntegration\Data\NewAddresses;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Filament\Concerns\HasConnectedAccountActions;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsTrail;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailBlocklist;
 use Relaticle\EmailIntegration\Models\EmailSignature;
@@ -66,6 +69,8 @@ final class EmailAccountSettingsPage extends Page implements HasSchemas
     use HasConnectedAccountActions, HasEmailFeatureFlag, HasEmailSettingsTrail, HasWorkspaceSettingsNavigation, InteractsWithSchemas;
 
     protected string $view = 'email-integration::filament.pages.email-account-settings';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.MailboxController::class.',edit';
 
     protected static ?string $slug = 'workspace/email/accounts/{account}';
 
@@ -318,8 +323,8 @@ final class EmailAccountSettingsPage extends Page implements HasSchemas
             ->size(Size::Small)
             ->modalHeading(__('filament/pages/email-account-settings.blocklist.add'))
             ->schema($this->blocklistFormSchema())
-            ->action(function (array $data, UpdateConnectedAccountBlocklistAction $updateBlocklist): void {
-                $updateBlocklist->execute($this->account(), $this->blocklistRowsForSave(
+            ->action(function (array $data, AddMailboxBlocklistEntries $addEntries): void {
+                $addEntries->execute($this->authUser(), $this->account(), new NewAddresses(
                     $data['blocklist_emails'] ?? [],
                     $data['blocklist_domains'] ?? [],
                     (bool) ($data['blocklist_include_subdomains'] ?? false),
@@ -343,12 +348,8 @@ final class EmailAccountSettingsPage extends Page implements HasSchemas
             ->size(Size::Small)
             ->iconButton()
             ->requiresConfirmation()
-            ->action(function (array $arguments): void {
-                EmailBlocklist::query()
-                    ->where('connected_account_id', $this->account()->getKey())
-                    ->whereKey((string) $arguments['entry_id'])
-                    ->firstOrFail()
-                    ->delete();
+            ->action(function (array $arguments, DeleteMailboxBlocklistEntry $deleteEntry): void {
+                $deleteEntry->execute($this->authUser(), $this->blocklistQuery()->findOrFail((string) $arguments['entry_id']));
 
                 unset($this->blocklistEntries);
 
@@ -361,64 +362,9 @@ final class EmailAccountSettingsPage extends Page implements HasSchemas
 
     public function setBlocklistIncludeSubdomains(string $entryId, bool $include): void
     {
-        $entry = EmailBlocklist::query()
-            ->where('connected_account_id', $this->account()->getKey())
-            ->whereKey($entryId)
-            ->firstOrFail();
-
-        if ($entry->type !== EmailBlocklistType::DOMAIN) {
-            return;
-        }
-
-        $entry->update(['include_subdomains' => $include]);
+        resolve(UpdateMailboxBlocklistEntry::class)->execute($this->authUser(), $this->blocklistQuery()->findOrFail($entryId), $include);
 
         unset($this->blocklistEntries);
-    }
-
-    /**
-     * @param  array<int, string>  $newEmails
-     * @param  array<int, string>  $newDomains
-     * @return list<array{type: string, value: string, include_subdomains: bool}>
-     */
-    private function blocklistRowsForSave(array $newEmails, array $newDomains, bool $includeSubdomainsForNewDomains): array
-    {
-        $rows = $this->blocklistEntries
-            ->map(fn (EmailBlocklist $entry): array => [
-                'type' => $entry->type->value,
-                'value' => $entry->value,
-                'include_subdomains' => $entry->type === EmailBlocklistType::DOMAIN && $entry->include_subdomains,
-            ])
-            ->all();
-
-        foreach ($newEmails as $email) {
-            if (blank($email)) {
-                continue;
-            }
-
-            $rows[] = [
-                'type' => EmailBlocklistType::EMAIL->value,
-                'value' => strtolower(trim($email)),
-                'include_subdomains' => false,
-            ];
-        }
-
-        foreach ($newDomains as $domain) {
-            if (blank($domain)) {
-                continue;
-            }
-
-            $rows[] = [
-                'type' => EmailBlocklistType::DOMAIN->value,
-                'value' => strtolower(trim($domain)),
-                'include_subdomains' => $includeSubdomainsForNewDomains,
-            ];
-        }
-
-        return array_values(
-            collect($rows)
-                ->unique(fn (array $row): string => $row['type'].'|'.$row['value'])
-                ->all(),
-        );
     }
 
     /**
@@ -573,15 +519,12 @@ final class EmailAccountSettingsPage extends Page implements HasSchemas
             ): void {
                 $data = $this->form->getState();
 
-                /** @var User $user */
-                $user = auth()->user();
-
                 $sharingTierChanged = $this->accountSharingTierChanged();
 
                 $updateSettings->execute($this->account(), $data);
 
                 if ($sharingTierChanged) {
-                    resolve(SaveMailboxSharingTier::class)->execute($user, $this->account(), $this->resolvedAccountSharingTier());
+                    resolve(SaveMailboxSharingTier::class)->execute($this->authUser(), $this->account(), $this->resolvedAccountSharingTier());
                 }
 
                 $this->account()->refresh();
@@ -603,6 +546,12 @@ final class EmailAccountSettingsPage extends Page implements HasSchemas
         $tier = $this->form->getState()['sharing_tier'];
 
         return $tier instanceof EmailPrivacyTier ? $tier : EmailPrivacyTier::from((string) $tier);
+    }
+
+    private function authUser(): User
+    {
+        /** @var User */
+        return auth()->user();
     }
 
     private function privacy(): PrivacyService

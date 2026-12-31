@@ -1,6 +1,7 @@
 import { useStrings } from '../../lib/strings';
 import { TextField } from '../Dialog';
-import { SwitchField, TextBox } from './FormParts';
+import { SwitchField } from '../form/SwitchField';
+import { TextBox } from './TextBox';
 
 export type Template = { name: string; subject: string; text: string; isShared: boolean };
 

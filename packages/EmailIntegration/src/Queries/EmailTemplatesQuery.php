@@ -61,7 +61,7 @@ final readonly class EmailTemplatesQuery
     {
         $query = EmailTemplate::query()->usableBy($user);
 
-        foreach (Str::of($state->search)->squish()->explode(' ')->filter() as $word) {
+        foreach (Str::of($state->search)->squish()->explode(' ')->filter(filled(...)) as $word) {
             $query->whereLike('name', '%'.LikePattern::escape($word).'%');
         }
 

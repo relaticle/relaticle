@@ -430,7 +430,7 @@ final class EmailVisibilityService
 
     /**
      * @param  Collection<int, WorkspaceEmailBlocklist>  $customEntries
-     * @return array<int, array{key: string, address: string, enforcement: string, enforcement_value: string, source: string, is_system: bool, entry_id?: string, updated_at?: string}>
+     * @return array<int, array{key: string, address: string, enforcement: string, enforcement_value: string, source: string, is_system: bool, type?: string, include_subdomains?: bool, entry_id?: string, updated_at?: string}>
      */
     public function visibilityTableRows(Workspace $workspace, Collection $customEntries): array
     {

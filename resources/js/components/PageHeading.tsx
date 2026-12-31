@@ -6,9 +6,13 @@ import { ButtonLink } from './ButtonLink';
 import { HeadingPlace } from './frame/Frame';
 import { PathIcon } from './PathIcon';
 
+export type Trail = { url: string; label: string; icon: string };
+
 type Props = {
     children: string;
     icon?: string;
+    // The page this one belongs to. A phone leads back to it.
+    trail?: Trail;
     backUrl: string | null;
     backLabel?: string;
     view?: { name: string; label: string; onOpen: () => void };
@@ -43,11 +47,16 @@ export function BackLink({ href, icon, children }: { href: string; icon: string;
 
 export const barButton = 'relative size-11 rounded-lg text-gray-600 hover:bg-transparent active:bg-muted dark:text-gray-300 [&_svg]:size-5.5!';
 
-export function PageHeading({ children, icon, backUrl, backLabel, view, end }: Props) {
+export function PageHeading({ children, icon, trail, backUrl, backLabel, view, end }: Props) {
     const t = useStrings();
 
     return (
         <TopbarSlot>
+            {trail && (
+                <BackLink href={trail.url} icon={trail.icon}>
+                    {trail.label}
+                </BackLink>
+            )}
             {backUrl && (
                 <ButtonLink variant="ghost" href={backUrl} aria-label={backLabel ?? t('phone.back')} className={`${barButton} -mr-2 -ml-3 sm:hidden [&_svg]:size-6!`}>
                     <ChevronLeft />

@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use Filament\Pages\Page;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailFeatureFlag;
 use Relaticle\EmailIntegration\Filament\Concerns\HasEmailSettingsHeader;
+use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
 final class EmailAccessRequestsPage extends Page
@@ -19,6 +20,8 @@ final class EmailAccessRequestsPage extends Page
     use HasWorkspaceSettingsNavigation;
 
     protected string $view = 'email-integration::filament.pages.email-access-requests';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.EmailAccessRequestController::class;
 
     protected static ?string $slug = 'workspace/email/access-requests';
 

@@ -18,7 +18,6 @@ use Relaticle\EmailIntegration\Enums\EmailPageTab;
 use Relaticle\EmailIntegration\Enums\OutboxTab;
 use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
 use Relaticle\EmailIntegration\Http\Presenters\EmailListRows;
-use Relaticle\EmailIntegration\Http\Requests\EmailPageRequest;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Queries\ComposedEmailsQuery;
 use Relaticle\EmailIntegration\Queries\EmailTemplatesQuery;
@@ -66,7 +65,7 @@ final readonly class EmailPageViewModel implements ProvidesInertiaProperties
                 'status' => $this->state->status,
                 'perPage' => $this->state->perPage,
             ],
-            'sizes' => EmailPageRequest::PAGE_SIZES,
+            'sizes' => RecordTable::PAGE_SIZES,
             'statuses' => array_map(static fn (OutboxTab $status): array => ['id' => $status->value, 'label' => $status->getLabel()], OutboxTab::cases()),
             'variables' => EmailTemplateRenderService::MERGE_TAGS,
             'list' => fn (): array => $this->rows->of($this->user, $this->tab, $this->state),

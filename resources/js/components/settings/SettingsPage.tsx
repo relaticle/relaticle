@@ -7,7 +7,7 @@ import { useFrame } from '../../lib/frame';
 import { OwnStrings, translator, type Strings } from '../../lib/strings';
 import { AppLayout } from '../AppLayout';
 import { SidebarRow } from '../frame/SidebarRow';
-import { PageHeading } from '../PageHeading';
+import { PageHeading, type Trail } from '../PageHeading';
 import { PathIcon } from '../PathIcon';
 
 export type SettingsLink = { label: string; icon: string; url: string; isActive: boolean };
@@ -39,12 +39,12 @@ export function AccountPage({ title, children }: Props) {
 }
 
 // A page of the workspace: General, Members and the rest. It stays inside the app, under a strip of tabs.
-export function WorkspacePage({ title, children }: Props) {
+export function WorkspacePage({ title, trail, children }: Props & { trail?: Trail }) {
     const { menu, label } = useMenu();
 
     return (
         <div className="flex flex-col gap-6 px-4 py-4 sm:py-6 md:gap-8 md:px-6 lg:px-8">
-            <SettingsHeading>{title}</SettingsHeading>
+            <SettingsHeading trail={trail}>{title}</SettingsHeading>
             <FoldedMenu menu={menu} label={label} />
             <nav
                 ref={showOpenTab}
@@ -93,14 +93,14 @@ function Sections({ children }: { children: ReactNode }) {
     );
 }
 
-// On a phone every settings page leads back to the list of them all.
-function SettingsHeading({ children }: { children: string }) {
+// On a phone every settings page leads back to the list of them all, or to the page it belongs to.
+function SettingsHeading({ trail, children }: { trail?: Trail; children: string }) {
     const { settingsUrl, strings } = useFrame();
 
     return (
         <>
             <Head title={children} />
-            <PageHeading backUrl={settingsUrl} backLabel={translator(strings)('phone.back_to_settings')}>
+            <PageHeading trail={trail} backUrl={trail ? null : settingsUrl} backLabel={translator(strings)('phone.back_to_settings')}>
                 {children}
             </PageHeading>
         </>
