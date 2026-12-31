@@ -4,6 +4,7 @@ import { Popover } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
 import { ask } from '../../lib/ask';
 import { request } from '../../lib/http';
+import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure } from '../../lib/toast';
 import { itemLook, Panel, PanelItem, PanelRule, whenChanged } from '../Panel';
@@ -54,6 +55,11 @@ export function ColumnMenu({ state, column, heading, onAdd, onCollapse, onClose 
         });
     };
 
+    const hideColors = () => {
+        setShowsColors(false);
+        focusSoon('[data-color-dot]');
+    };
+
     const close = () => {
         if (canEdit) {
             save();
@@ -92,7 +98,7 @@ export function ColumnMenu({ state, column, heading, onAdd, onCollapse, onClose 
     };
 
     return (
-        <Popover open onOpenChange={whenChanged({ onClose: close, onBack: onClose })}>
+        <Popover open onOpenChange={whenChanged({ onClose: close, onBack: showsColors ? hideColors : onClose })}>
             <Panel title={column.name} label={column.name} role="dialog" anchor={heading} sideOffset={() => -heading.offsetHeight - 12} className="w-75 p-0" onClose={close}>
                 {onAdd && (
                     <div className="px-1 pt-1">
@@ -127,7 +133,16 @@ export function ColumnMenu({ state, column, heading, onAdd, onCollapse, onClose 
                             <span className="truncate">{column.name}</span>
                         </p>
                     )}
-                    {canEdit && showsColors && <Swatches colors={board.swatches} chosen={column.swatch} onPick={(color) => state.changeColumn(column.id, { color })} />}
+                    {canEdit && showsColors && (
+                        <Swatches
+                            colors={board.swatches}
+                            chosen={column.swatch}
+                            onPick={(color) => {
+                                hideColors();
+                                state.changeColumn(column.id, { color });
+                            }}
+                        />
+                    )}
                 </div>
                 {canEdit && (
                     <>

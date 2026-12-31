@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Field, FieldError } from '@/components/ui/field';
 import { request } from '../../lib/http';
 import type { FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
@@ -28,6 +29,7 @@ export function AttachDialog({ optionsUrl, types, title, submit, lackedBy, onAtt
     const [chosen, setChosen] = useState<FormOption[]>([]);
     const [state, setState] = useState<'loading' | 'failed' | 'no_results'>('loading');
     const [isBusy, setIsBusy] = useState(false);
+    const [isMissing, setIsMissing] = useState(false);
     const running = useRef<{ timer?: number; load?: AbortController }>({});
     const label = t('ui.attach_record');
 
@@ -59,6 +61,7 @@ export function AttachDialog({ optionsUrl, types, title, submit, lackedBy, onAtt
         const [picked] = chosen;
 
         if (!picked) {
+            setIsMissing(true);
             document.getElementById(id)?.focus();
 
             return;
@@ -97,19 +100,27 @@ export function AttachDialog({ optionsUrl, types, title, submit, lackedBy, onAtt
             onSubmit={() => void attach(false)}
             onClose={onClose}
         >
-            <Picker
-                id={id}
-                name={label}
-                label={label}
-                options={found}
-                chosen={chosen}
-                placeholder={t('ui.attach_choose')}
-                searchLabel={`${label}: ${t('ui.search')}`}
-                empty={t(`form.${state}`)}
-                onChange={setChosen}
-                onOpen={() => search('', 0)}
-                onSearch={search}
-            />
+            <Field data-invalid={isMissing || undefined}>
+                <Picker
+                    id={id}
+                    name={label}
+                    label={label}
+                    options={found}
+                    chosen={chosen}
+                    placeholder={t('ui.attach_choose')}
+                    searchLabel={`${label}: ${t('ui.search')}`}
+                    empty={t(`form.${state}`)}
+                    invalid={isMissing}
+                    describedBy={isMissing ? `${id}-error` : undefined}
+                    onChange={(picked) => {
+                        setChosen(picked);
+                        setIsMissing(false);
+                    }}
+                    onOpen={() => search('', 0)}
+                    onSearch={search}
+                />
+                {isMissing && <FieldError id={`${id}-error`}>{t('ui.attach_required')}</FieldError>}
+            </Field>
         </Dialog>
     );
 }

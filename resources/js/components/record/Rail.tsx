@@ -232,12 +232,12 @@ function DetailsSheet({ page: { record, can }, sheet: { isOpen, close }, childre
                 side="bottom"
                 showCloseButton={false}
                 aria-label={t('record.sections.details')}
-                className="max-h-[92dvh] gap-0 overflow-y-auto overscroll-contain rounded-t-2xl px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+                className="max-h-[92dvh] gap-0 overflow-y-auto overscroll-contain rounded-t-2xl px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] has-data-[slot=sheet-footer]:pb-0"
             >
                 <SheetBar title={t('record.sections.details')} onClose={close} className="-mx-2" />
                 {children}
                 {can.update && !record.deleted && (
-                    <SheetFooter className="sticky bottom-0 -mx-2 mt-1 bg-popover px-4 pt-2 pb-1">
+                    <SheetFooter className="sticky bottom-0 -mx-2 mt-1 bg-popover px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                         <Button
                             className="h-11"
                             onClick={() => {

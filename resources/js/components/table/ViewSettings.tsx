@@ -7,7 +7,8 @@ import { openNewAttribute } from '../../lib/new-attribute';
 import { useDragOrder } from '../../lib/drag-order';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
-import { actionText, Panel, PanelItem, whenChanged } from '../Panel';
+import { actionText, Panel, PanelItem, stepOverMenu, whenChanged } from '../Panel';
+import { PathIcon } from '../PathIcon';
 import { SheetBar } from '../SheetBar';
 import { HiddenColumns, panelFooter } from './HiddenColumns';
 import type { Column } from './types';
@@ -111,7 +112,8 @@ function ShownColumns({ table, onAdd, onLabel }: { table: RecordTable; onAdd: ()
                                     <GripVertical className="size-menu-icon" />
                                 </button>
                             )}
-                            <span className="min-w-0 flex-1 truncate">{column.label}</span>
+                            <PathIcon d={column.icon} className="size-menu-icon shrink-0" />
+                            <span className="ml-1 min-w-0 flex-1 truncate">{column.label}</span>
                             <ColumnOptions column={column} onLabel={() => onLabel(column)} onHide={() => hide(column)} />
                         </div>
                     );
@@ -139,6 +141,7 @@ function ColumnOptions({ column, onLabel, onHide }: { column: Column; onLabel: (
             <DropdownMenuTrigger
                 data-panel-item=""
                 data-row-menu=""
+                onKeyDown={stepOverMenu}
                 aria-label={t('views.column_options', { column: column.label })}
                 title={t('views.column_options', { column: column.label })}
                 render={<Button variant="ghost" size="icon-xs" className="text-gray-400 group-hover/column:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/column:text-gray-200 dark:focus-visible:text-gray-200" />}

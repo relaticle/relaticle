@@ -46,6 +46,17 @@ export function Dialog({ heading, description, submit, cancel, isPinned = false,
         }
     };
 
+    // The words already in the first field are selected, so typing replaces them.
+    const startingField = () => {
+        const field = form.current?.querySelector<HTMLElement>('[data-starts-here] input') ?? form.current?.querySelector<HTMLElement>('input:not([type=radio]), textarea, [role=radio][aria-checked=true], button:not([role=radio])');
+
+        if (field instanceof HTMLInputElement) {
+            field.select();
+        }
+
+        return field ?? true;
+    };
+
     if (!children) {
         return (
             <AlertDialog open onOpenChange={closed}>
@@ -70,7 +81,7 @@ export function Dialog({ heading, description, submit, cancel, isPinned = false,
             <DialogContent
                 showCloseButton={false}
                 className={cn('max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]', WIDTHS[width])}
-                initialFocus={() => form.current?.querySelector<HTMLElement>('[data-starts-here] input') ?? form.current?.querySelector<HTMLElement>('input:not([type=radio]), textarea, [role=radio][aria-checked=true], button:not([role=radio])') ?? true}
+                initialFocus={startingField}
             >
                 <DialogHeader className="pr-8">
                     <DialogTitle>{heading}</DialogTitle>

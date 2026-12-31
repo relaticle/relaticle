@@ -1,23 +1,51 @@
 import { cn } from 'cn';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useStrings } from '../../lib/strings';
 import { Dot } from '../MoveTo';
 import type { Board } from './types';
 
 type Props = { colors: Board['swatches']; chosen: string | null; onPick: (color: string) => void };
 
+const COLUMNS = 4;
+
 export function Swatches({ colors, chosen, onPick }: Props) {
     const t = useStrings();
+    const grid = useRef<HTMLDivElement>(null);
+    const stop = colors.find(({ value }) => value === chosen) ?? colors[0];
+
+    useEffect(() => grid.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true }), []);
+
+    const step = (event: KeyboardEvent<HTMLElement>) => {
+        const swatches = [...event.currentTarget.querySelectorAll('button')];
+        const at = swatches.findIndex((swatch) => swatch === event.target);
+        const last = swatches.length - 1;
+        const next = {
+            ArrowRight: at === last ? 0 : at + 1,
+            ArrowLeft: at === 0 ? last : at - 1,
+            ArrowDown: Math.min(at + COLUMNS, last),
+            ArrowUp: Math.max(at - COLUMNS, 0),
+            Home: 0,
+            End: last,
+        }[event.key];
+
+        if (next !== undefined) {
+            event.preventDefault();
+            swatches[next]?.focus();
+        }
+    };
 
     return (
-        <div className="grid grid-cols-4 gap-1">
+        <div ref={grid} role="radiogroup" aria-label={t('flowforge.column_color')} className="grid grid-cols-4 gap-1" onKeyDown={step}>
             {colors.map(({ value, label }) => (
                 <button
                     key={value}
                     type="button"
+                    role="radio"
                     title={label}
                     aria-label={t('boards.stage_menu.set_color', { color: label })}
-                    aria-pressed={value === chosen}
-                    className="flex h-8 items-center tablet:h-11 justify-center rounded-menu-item outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-muted aria-pressed:ring-1 aria-pressed:ring-gray-950/10 max-sm:h-11 dark:aria-pressed:ring-white/20"
+                    aria-checked={value === chosen}
+                    tabIndex={value === stop?.value ? 0 : -1}
+                    className="flex h-8 items-center tablet:h-11 justify-center rounded-menu-item outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-muted aria-checked:ring-1 aria-checked:ring-gray-950/10 max-sm:h-11 dark:aria-checked:ring-white/20"
                     onClick={() => onPick(value)}
                 >
                     <Dot color={value} className="size-4" />
@@ -32,6 +60,7 @@ export function ColorDot({ color, label, isOpen, onToggle, className }: { color:
     return (
         <button
             type="button"
+            data-color-dot=""
             aria-label={label}
             title={label}
             aria-expanded={isOpen}

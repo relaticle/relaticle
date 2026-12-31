@@ -158,8 +158,8 @@ export function FilterBar({ table, panels, tools, end, onSelect }: Props) {
                                     : {
                                           label: t('filters.deleted_records'),
                                           onPick: () => {
-                                              panels.close('add');
                                               table.change({ deleted: 'included' });
+                                              panels.show('deleted');
                                           },
                                       }
                             }

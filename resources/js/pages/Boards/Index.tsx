@@ -75,7 +75,7 @@ export default function Index() {
             {moving && (
                 <MoveTo
                     name={moving.card.title}
-                    places={stages.map(({ id, name, color }) => ({ id, label: name, color }))}
+                    places={stages.map(({ id, name, color, isNoValue }) => ({ id, label: name, color, isHollow: isNoValue }))}
                     current={moving.from.column}
                     onPick={({ id }) => {
                         const column = stages.find((stage) => stage.id === id);

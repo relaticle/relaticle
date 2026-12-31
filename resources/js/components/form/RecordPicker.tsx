@@ -27,6 +27,8 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
     const [query, setQuery] = useState('');
     const running = useRef<{ timer?: number; request?: AbortController }>({});
 
+    const isListed = ({ id }: Pick<FormOption, 'id'>) => chosen.some((option) => option.id === id);
+
     const search = (text: string, delay = TYPING_DELAY) => {
         setQuery(text);
         setStatus('loading');
@@ -49,8 +51,11 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
     };
 
     const choose = (next: FormOption[]) => {
+        // A linked record that was deleted has no option to show. Its link stays.
+        const unseen = field.multiple ? value.filter((id) => !isListed({ id })) : [];
+
         setChosen(next);
-        onChange(next.map((option) => option.id));
+        onChange([...next.map((option) => option.id), ...unseen]);
     };
 
     const pick = async (next: FormOption[]) => {
@@ -70,7 +75,6 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
         choose(next);
     };
 
-    const isListed = (option: FormOption) => chosen.some((other) => other.id === option.id);
     const options = query === '' ? [...chosen, ...found.filter((option) => !isListed(option))] : found;
 
     const { creates } = field;
@@ -84,6 +88,8 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
                     options={options}
                     chosen={chosen}
                     isMultiple={field.multiple}
+                    isOrdered={field.type !== 'records'}
+                    isOneLine
                     placeholder={field.placeholder ?? t('form.choose_record')}
                     searchLabel={t('form.search_records')}
                     empty={t({ loading: 'form.loading', failed: 'form.failed', ready: 'form.no_results' }[status])}

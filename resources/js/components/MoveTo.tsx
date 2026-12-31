@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useStrings } from '../lib/strings';
 import { CornerClose } from './Dialog';
 
-export type Place = { id: string; label: string; color: string | null };
+export type Place = { id: string; label: string; color: string | null; isHollow?: boolean };
 
 type Props = { places: Place[]; current: string | null; name?: string; onPick: (place: Place) => void; onClose: () => void };
 
@@ -34,7 +34,7 @@ export function MoveTo({ places, current, name, onPick, onClose }: Props) {
                                 className="flex w-full items-center gap-3 px-1 py-3 text-start text-sm outline-none hover:bg-muted focus-visible:bg-muted disabled:hover:bg-transparent max-sm:min-h-12 max-sm:text-base"
                                 onClick={() => onPick(place)}
                             >
-                                <Dot color={place.color} />
+                                <Dot color={place.color} isHollow={place.isHollow} />
                                 <span className="min-w-0 flex-1 truncate">{place.label}</span>
                                 <span className={cn('size-4 shrink-0 rounded-full border', isCurrent ? 'border-5 border-primary-600 dark:border-primary-500' : 'border-gray-300 dark:border-white/20')} />
                             </button>
@@ -46,6 +46,13 @@ export function MoveTo({ places, current, name, onPick, onClose }: Props) {
     );
 }
 
-export const Dot = ({ color, className }: { color: string | null; className?: string }) => (
-    <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full bg-gray-400', className)} style={color ? { backgroundColor: color } : undefined} />
+type DotProps = {
+    color: string | null;
+    // A ring, for the cards without a value.
+    isHollow?: boolean;
+    className?: string;
+};
+
+export const Dot = ({ color, isHollow = false, className }: DotProps) => (
+    <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', isHollow ? 'border-[1.5px] border-gray-400' : 'bg-gray-400', className)} style={color ? { backgroundColor: color } : undefined} />
 );

@@ -69,6 +69,7 @@ export function MultiSelectControl({ id, field, value, error, onChange }: Contro
             options={optionsOf(field)}
             chosen={optionsOf(field).filter((option) => value.includes(option.id))}
             isMultiple
+            isOneLine={field.type === 'members'}
             placeholder={field.placeholder ?? t('form.choose')}
             searchLabel={t('form.search')}
             disabled={field.readOnly}

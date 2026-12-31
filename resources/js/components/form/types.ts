@@ -1,7 +1,7 @@
 import type { FormEntity } from '../../lib/record-form';
 
 // An `icon` stands in a tile, as a record's does, and a `glyph` on its own.
-export type FormOption = { id: string; label: string; color?: string | null; image?: string | null; icon?: string | null; glyph?: string | null; circular?: boolean; group?: string };
+export type FormOption = { id: string; label: string; color?: string | null; image?: string | null; icon?: string | null; glyph?: string | null; circular?: boolean; group?: string; hint?: string | null; url?: string | null; title?: string | null };
 export type Creates = { entity: FormEntity; label: string };
 export type Country = { code: string; label: string; calling: string };
 export type PhoneNumber = { country: string; number: string };

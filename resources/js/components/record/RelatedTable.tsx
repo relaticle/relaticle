@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -91,10 +92,13 @@ export function RelatedTable({ record, tab, info }: Props) {
                     </Button>
                 )}
             </SelectionStrip>
+            <p role="status" className="sr-only">
+                {rows?.results}
+            </p>
             {isPhone ? (
                 <RelatedList record={record} label={tab.label} icon={tab.icon} info={info} rows={rows} isLoading={status === 'loading'} menuOf={menuOf} />
             ) : (
-                <Table aria-label={tab.label} aria-busy={status === 'loading'} className={rows && status === 'loading' ? 'opacity-60' : ''}>
+                <Table aria-label={tab.label} aria-busy={status === 'loading'} className={cn(rows && status === 'loading' && 'opacity-60', !isSelectable && '[&_tbody_tr>:first-child]:pl-3 [&_thead_tr>:first-child]:pl-6')}>
                     <TableHeader>
                         <TableRow className="hover:bg-transparent">
                             {isSelectable && (

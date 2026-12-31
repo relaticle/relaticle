@@ -1,7 +1,7 @@
 import { cn } from 'cn';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { isPhone } from '../../lib/screen';
+import { useTopOfNewPage } from '../../lib/scroll';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
 import { LoadFailed, Message } from '../record/Message';
@@ -18,15 +18,8 @@ export function NoteCards({ notes }: { notes: Notes }) {
     const t = useStrings();
     const scroller = useRef<HTMLDivElement>(null);
     const { table, cards, sizes, ask } = notes;
-    const { page } = cards;
 
-    useEffect(() => {
-        scroller.current?.scrollTo({ top: 0 });
-
-        if (isPhone()) {
-            window.scrollTo({ top: 0 });
-        }
-    }, [page]);
+    useTopOfNewPage(scroller, 'cards', cards.page);
 
     if (table.failed) {
         return <LoadFailed onRetry={() => ask({ page: notes.asked.page })} />;

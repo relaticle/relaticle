@@ -30,6 +30,10 @@ export function CardMenu({ card, entity, listUrl, onMove }: { card: Card; entity
     const deleteCard = useDeleteCard(listUrl);
     const label = t('boards.phone.row_actions', { name: card.title });
 
+    if (entity !== 'task' && !card.canUpdate && !card.canDelete) {
+        return null;
+    }
+
     return (
         <DropdownMenu modal={false} open={isOpen} onOpenChange={setIsOpen}>
             <DropdownMenuTrigger

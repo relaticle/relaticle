@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useTopOfNewPage } from '../../lib/scroll';
 import { useStrings } from '../../lib/strings';
 import type { Previewed } from '../record/RecordPreview';
 import { AddColumn } from './AddColumn';
@@ -15,6 +16,8 @@ const ADD_COLUMN_WIDTH = 224;
 const EMPTY_COLUMN_WIDTH = 64;
 const DEFAULT_WIDTH = 180;
 const SELECTION_WIDTH = 52;
+// Without tick boxes the first column starts where the page does.
+const firstColumnLook = '[&_tbody_tr>:first-child]:pl-1 lg:[&_tbody_tr>:first-child]:pl-3 [&_thead_tr>:first-child]:pl-4 lg:[&_thead_tr>:first-child]:pl-6';
 
 type Props = {
     table: RecordTable;
@@ -79,11 +82,7 @@ export function Grid({ table, rows, selection, openMenu, onMenu, onMenuClose, on
         return () => observer.disconnect();
     }, []);
 
-    const { page } = rows;
-
-    useEffect(() => {
-        box.current?.scrollTo({ top: 0 });
-    }, [page]);
+    useTopOfNewPage(box, 'rows', rows.page);
 
     return (
         <div
@@ -94,7 +93,7 @@ export function Grid({ table, rows, selection, openMenu, onMenu, onMenuClose, on
             onScroll={(event) => setIsScrolled(event.currentTarget.scrollLeft > 0)}
         >
             <div style={{ minWidth: columnsWidth }}>
-                <table aria-label={t('resource.plural_label')} data-scrolled={isScrolled || undefined} className="group/table w-full table-fixed border-separate border-spacing-0" style={variables as CSSProperties}>
+                <table aria-label={t('resource.plural_label')} data-scrolled={isScrolled || undefined} className={cn('group/table w-full table-fixed border-separate border-spacing-0', !isSelectable && firstColumnLook)} style={variables as CSSProperties}>
                     <thead className="sticky top-0 z-16">
                         <tr>
                             {isSelectable && (
