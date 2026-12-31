@@ -260,7 +260,7 @@ it('shows the recovery codes and makes new ones, each once per proof', function 
 });
 
 it('lists the sessions of the member and ends the others', function (): void {
-    config()->set('session.driver', 'database');
+    config()->set(['session.driver' => 'database', 'session.lottery' => [0, 100]]);
     $user = ($this->join)(User::factory()->create());
     $stranger = User::factory()->create();
     $agents = ['phone' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1', 'odd' => ''];
