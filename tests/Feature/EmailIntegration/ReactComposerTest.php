@@ -208,6 +208,18 @@ it('sends an email with its files, fills in the variables and lets the member ta
     expect($email->refresh()->status)->toBe(EmailStatus::CANCELLED);
 });
 
+it('sends nothing from the mailbox of a teammate', function (): void {
+    $theirs = composerMailbox(User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]));
+    personWithEmail($this->user, 'Ada Lovelace', 'ada@example.com');
+    $people = $this->postJson("{$this->url}/recipients", ['addresses' => ['ada@example.com']])->assertOk()->json('recipients');
+    $draft = ['accountId' => (string) $theirs->getKey(), 'subject' => 'Hi', 'bodyHtml' => '<p>Hi</p>'];
+
+    postComposer("{$this->url}/emails", [...$draft, 'to' => ['ada@example.com']])->assertForbidden();
+    postComposer("{$this->url}/emails", [...$draft, 'isMassSend' => true, 'massRecipients' => $people])->assertForbidden();
+
+    expect(Email::query()->count())->toBe(0);
+});
+
 it('takes back no email of a teammate', function (): void {
     $teammate = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
     $theirs = Email::factory()->outbound()->create(['workspace_id' => $this->workspace->getKey(), 'user_id' => $teammate->getKey(), 'connected_account_id' => composerMailbox($teammate)->getKey(), 'status' => EmailStatus::QUEUED, 'scheduled_for' => now()->addSeconds(5)]);

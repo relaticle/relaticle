@@ -227,7 +227,7 @@ it('stars a company, moves it to a folder and takes the star away', function ():
     expect($starred())->toBeNull();
 });
 
-it('refuses a star on a company of another workspace and in a folder of another member', function (): void {
+it('refuses a star on a deleted company, on one of another workspace and in a folder of another member', function (): void {
     config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();
     $stranger = User::factory()->withWorkspace()->create();
@@ -236,6 +236,8 @@ it('refuses a star on a company of another workspace and in a folder of another 
 
     $this->put("{$this->url}/{$foreign->id}/favorite", ['folder' => null])->assertNotFound();
     $this->put("{$this->url}/{$company->id}/favorite", ['folder' => $folder->id])->assertNotFound();
+    $company->delete();
+    $this->put("{$this->url}/{$company->id}/favorite", ['folder' => null])->assertNotFound();
 
     expect(Favorite::query()->withoutGlobalScopes()->whereNotNull('record_id')->count())->toBe(0);
 });
@@ -599,6 +601,9 @@ it('says what a run of AI autofill changes and costs, then fills only companies 
     $this->postJson("{$this->url}/{$foreign->id}/autofill")->assertNotFound();
 
     expect($pitchOf($globex))->toBe('Makes robots.');
+
+    $globex->delete();
+    $this->postJson("{$this->url}/{$globex->id}/autofill")->assertNotFound();
 });
 
 it('changes the AI settings of a column and names the field it refuses', function (): void {
@@ -620,6 +625,7 @@ it('changes the AI settings of a column and names the field it refuses', functio
 
 it('keeps AI autofill from a viewer and its settings from a member who may not manage fields', function (WorkspaceRole $role, bool $canRun): void {
     config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    AutofillAgent::fake([['value' => 'Makes robots.', 'confidence' => 0.9, 'reasoning' => 'The name says so.', 'sources' => []]]);
     $pitch = autofilledCompanyAttribute($this->workspace, 'Pitch', 'text', ['type' => 'summarize', 'prompt' => 'Write a pitch.']);
     $company = Company::factory()->for($this->workspace)->create();
     $member = User::factory()->create();
@@ -627,10 +633,14 @@ it('keeps AI autofill from a viewer and its settings from a member who may not m
     $member->switchWorkspace($this->workspace);
     $this->actingAs($member);
 
-    $run = $this->postJson("{$this->url}/autofill/quote", ['attribute' => $pitch->id]);
-    $record = $this->getJson("{$this->url}/{$company->id}/autofill");
+    $answers = [
+        $this->getJson("{$this->url}/autofill"),
+        $this->postJson("{$this->url}/autofill/quote", ['attribute' => $pitch->id]),
+        $this->getJson("{$this->url}/{$company->id}/autofill"),
+        $this->postJson("{$this->url}/autofill", ['attribute' => $pitch->id]),
+    ];
 
-    expect([$run->status(), $record->status()])->toBe($canRun ? [200, 200] : [403, 403]);
+    expect(array_map(static fn (TestResponse $answer): int => $answer->status(), $answers))->toBe(array_fill(0, 4, $canRun ? 200 : 403));
     $this->getJson("{$this->url}/autofill/{$pitch->id}/settings")->assertForbidden();
     $this->putJson("{$this->url}/autofill/{$pitch->id}/settings", ['type' => 'summarize'])->assertForbidden();
 })->with([
