@@ -85,3 +85,31 @@ it('leads to the sign-in page when the session has ended before a click', functi
         ->assertPathIs('/app/login')
         ->assertPresent('[data-slot="standalone"]');
 });
+
+it('keeps what the member typed when the session ends, and saves it after a new sign-in', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    config()->set('relaticle.features.react_pages', ['guests', $workspace->getKey()]);
+    $inboxReads = "window.dispatchEvent(new CustomEvent('databaseNotificationsSent'))";
+
+    $page = visitAs($user, "/app/{$workspace->slug}/companies", 1280, 800)
+        ->click(byRole('button', 'New company'))
+        ->type('#field-name', 'Halden Solar');
+    auth()->logout();
+
+    $page->script($inboxReads);
+    $page->assertSee('Your session expired')
+        ->assertValue('#field-name', 'Halden Solar')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertCount('[data-slot=toast]', 1)
+        ->assertValue('#field-name', 'Halden Solar');
+    $this->actingAs($user);
+
+    $page->click('[role=dialog] button[type=submit]')
+        ->assertPathContains('/companies')
+        ->assertSee('Halden Solar')
+        ->assertNoJavaScriptErrors();
+
+    expect(Company::query()->withoutGlobalScopes()->where('workspace_id', $workspace->getKey())->pluck('name')->all())->toBe(['Halden Solar']);
+});

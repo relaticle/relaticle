@@ -3,6 +3,7 @@ import type { ReplyMode } from './emails';
 import { useFrame } from './frame';
 import { csrfToken, Refused, request } from './http';
 import { translator, type Strings } from './strings';
+import { isSessionOver } from './session';
 import { showToast, tellFailure, tellProblem, type Toast } from './toast';
 
 export const COMPOSER_OPENED = 'composer:open';
@@ -364,7 +365,7 @@ export function useEmail() {
     // Every page React does not draw loads a new document, and the email in progress must not go with the old one.
     useEffect(() => {
         const warn = (event: BeforeUnloadEvent) => {
-            if (latest.current && (latest.current.files.length > 0 || JSON.stringify(latest.current.draft).length > MAX_FAREWELL_BYTES)) {
+            if (latest.current && (isSessionOver() || latest.current.files.length > 0 || JSON.stringify(latest.current.draft).length > MAX_FAREWELL_BYTES)) {
                 event.preventDefault();
             }
         };

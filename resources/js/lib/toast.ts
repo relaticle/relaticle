@@ -1,5 +1,6 @@
 import { toast, type ToastLink } from '@/components/ui/toast';
 import { Refused, Told } from './http';
+import { isSessionOver } from './session';
 
 export type Toast = { status: 'success' | 'warning' | 'danger' | 'info'; title: string; body?: string | null; action?: { label: string; run: () => void }; links?: ToastLink[]; time?: number };
 
@@ -12,6 +13,8 @@ declare global {
 
 export function showToast({ status, title, body, action, links, time }: Toast) {
     const id = toast.add({
+        // The same problem again renews its message, so ten clicks do not pile up ten of them.
+        id: status === 'danger' ? title : undefined,
         title,
         description: body,
         type: status === 'danger' ? 'error' : status,
@@ -30,6 +33,10 @@ export function showToast({ status, title, body, action, links, time }: Toast) {
 
 // Answers false once the reader has been told, so Inertia leaves the failure to us.
 export function tellFailure() {
+    if (isSessionOver()) {
+        return false;
+    }
+
     const failure = window.filamentErrorNotifications?.[''];
 
     if (failure) {
