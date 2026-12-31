@@ -7,6 +7,7 @@ use App\Exceptions\ReactPageException;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\Exceptions;
 
 pest()->group('webkit');
@@ -52,6 +53,24 @@ it('opens every link to a React page without a new document, and comes back to t
         ->assertSee('Halden Solar')
         ->assertScript($readAhead, 1)
         ->assertScript('window.isSameDocument', true)
+        ->assertNoJavaScriptErrors();
+});
+
+it('starts anew for a record of another workspace, so the chat speaks for the workspace on screen', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $other = Workspace::factory()->create(['user_id' => $user->getKey()]);
+    $user->workspaces()->attach($other, ['role' => WorkspaceRole::Admin->value]);
+    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey(), $other->getKey()]);
+    $company = Company::factory()->recycle([$user, $other])->create(['name' => 'Halden Solar']);
+
+    $page = visitAs($user, "/app/{$user->currentWorkspace->slug}/companies", 1280, 800)->assertSee('Companies');
+    $page->script("document.querySelector('main').insertAdjacentHTML('beforeend', '<a id=\"cited\" href=\"/r/company/{$company->getKey()}\" style=\"position:fixed;inset:200px auto auto 400px;z-index:50\">Cited</a>')");
+
+    $page->click('#cited')
+        ->assertPathIs("/app/{$other->slug}/companies/{$company->getKey()}")
+        ->assertSee('Halden Solar')
+        ->assertScript("document.querySelector('meta[name=workspace]').content", (string) $other->getKey())
         ->assertNoJavaScriptErrors();
 });
 
