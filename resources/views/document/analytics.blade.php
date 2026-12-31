@@ -242,7 +242,6 @@
         }
 
         window.relaticleAnalytics = { refresh, clear };
-        document.addEventListener('livewire:navigated', refresh);
         document.addEventListener('DOMContentLoaded', refresh, { once: true });
         window.addEventListener('online', flush);
         window.addEventListener('pagehide', depart);

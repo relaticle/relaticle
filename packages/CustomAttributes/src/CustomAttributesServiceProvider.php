@@ -31,7 +31,6 @@ final class CustomAttributesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'custom-attributes');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'custom-attributes');
 
         if ($this->app->runningInConsole()) {

@@ -51,10 +51,7 @@ final class ImportWizardNewServiceProvider extends ServiceProvider
             });
     }
 
-    private function registerViews(): void
-    {
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'import-wizard-new');
-    }
+    private function registerViews(): void {}
 
     private function registerTranslations(): void
     {

@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\AcceptLinkSuggestion;
-use App\Enums\SocialiteProvider;
 use App\Http\Controllers\Auth\Concerns\ResolvesConfirmingUser;
-use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\LoginDestination;
 use Filament\Notifications\Notification;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -20,21 +17,6 @@ final readonly class LinkSuggestionController
     use ResolvesConfirmingUser;
 
     public function __construct(private LoginDestination $destination) {}
-
-    public function show(Request $request): View|RedirectResponse
-    {
-        $user = $this->user($request);
-        $suggestion = AuthenticationSession::linkSuggestionFor($user);
-
-        if ($suggestion === null) {
-            return $this->proceed($request);
-        }
-
-        return view('auth.link-suggestion', [
-            'provider' => SocialiteProvider::from($suggestion['provider']),
-            'email' => $suggestion['email'],
-        ]);
-    }
 
     public function store(Request $request, AcceptLinkSuggestion $acceptLinkSuggestion): RedirectResponse
     {

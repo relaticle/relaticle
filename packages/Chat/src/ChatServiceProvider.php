@@ -13,7 +13,6 @@ use App\Models\Task;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -154,7 +153,6 @@ final class ChatServiceProvider extends ServiceProvider
     private function registerViews(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'chat');
-        Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'chat');
     }
 
     private function registerMigrations(): void

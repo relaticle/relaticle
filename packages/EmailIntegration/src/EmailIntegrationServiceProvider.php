@@ -10,7 +10,6 @@ use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Jetstream\Events\TeamMemberRemoved;
@@ -69,8 +68,6 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
         // Not gated by the feature flag: these are inert while the feature is off, and
         // static analysis (which runs with it off) can only resolve
         // `email-integration::` view strings when they are always registered.
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'email-integration');
-        Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'email-integration');
     }
 
     public function boot(): void

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\CancelAuthentication;
-use App\Actions\Auth\OpenMfaChallenge;
 use App\Actions\Auth\VerifyMfa;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest;
@@ -16,13 +14,6 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class MfaChallengeController
 {
     public function __construct(private VerifyMfa $verifyMfa) {}
-
-    public function create(OpenMfaChallenge $openMfaChallenge): View|RedirectResponse
-    {
-        $challenge = $openMfaChallenge->execute();
-
-        return $challenge === null ? to_route('login') : view('auth.mfa-challenge', $challenge);
-    }
 
     public function destroy(CancelAuthentication $cancelAuthentication): RedirectResponse
     {

@@ -38,7 +38,6 @@ final class EnrichmentServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/enrichment.php', 'enrichment');
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'enrichment');
 
         if (! $this->active()) {
             return;
