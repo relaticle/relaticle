@@ -4,8 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useChat, type Message } from '../../lib/chat';
 import { useStrings } from '../../lib/strings';
 import { IconButton, Markup } from './parts';
-
-export const MESSAGE_LENGTH = 5000;
+import { MESSAGE_LENGTH, TextLength } from './TextLength';
 
 const sentAt = (message: Message) => (message.created_at ? new Date(message.created_at).toLocaleString(document.documentElement.lang || undefined) : undefined);
 
@@ -170,18 +169,3 @@ function EditBox({ message, index }: { message: Message; index: number }) {
 }
 
 // Shows once the text nears its limit.
-export function TextLength({ length }: { length: number }) {
-    const isShown = length > MESSAGE_LENGTH - 1000;
-
-    return (
-        <span
-            aria-live="polite"
-            className={cn(
-                'text-[length:var(--text-micro)] tabular-nums',
-                length > MESSAGE_LENGTH ? 'text-red-600 dark:text-red-400' : length > MESSAGE_LENGTH - 100 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400',
-            )}
-        >
-            {isShown && `${length.toLocaleString()} / ${MESSAGE_LENGTH.toLocaleString()}`}
-        </span>
-    );
-}

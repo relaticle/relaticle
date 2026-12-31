@@ -13,6 +13,7 @@ use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Web\Home\Presenters\Greeting;
 use BackedEnum;
 use Illuminate\Contracts\Support\Htmlable;
 use Laravel\Pennant\Feature;
@@ -45,7 +46,7 @@ trait BuildsOnboardingPreview
             'workspaceName' => $workspaceName,
             'workspaceAvatarUrl' => $logoUrl ?? new Workspace(['name' => $workspaceName])->getFilamentAvatarUrl(),
             'userAvatarUrl' => $previewUser->getFilamentAvatarUrl(),
-            'greeting' => Dashboard::greetingFor($user, explode(' ', $userName)[0]),
+            'greeting' => Greeting::of($previewUser),
             'navigationIcons' => $this->previewNavigationIcons(),
             'stages' => array_map(
                 fn (string $name, string $color): array => ['name' => $name, 'color' => $color],

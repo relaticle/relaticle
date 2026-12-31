@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import type { PageRecord } from '../components/chat/Conversation';
 import type { Strings } from './strings';
 import type { UpgradeOffer } from './upgrade';
@@ -18,7 +18,7 @@ export type Frame = {
     navigation: { label: string | null; items: { label: string; icon: string; url: string; isActive: boolean }[] }[];
     tabs: { name: string; label: string; icon: string; url: string; isActive: boolean }[];
     url: string;
-    reactUrls: string[];
+    reactUrls: { pages: string[]; sections: string[] };
     canInvite: boolean;
     hasEmail: boolean;
     billing: { label: string; action: string; isUrgent: boolean; url: string | null; modal: string | null } | null;
@@ -54,9 +54,19 @@ const pathOf = (url: string) => new URL(url, window.location.href).pathname;
 
 export const isCurrent = (url: string | null) => url !== null && pathOf(url) === window.location.pathname;
 
-// A list React draws and the pages below it are React pages, except its import. Every other page still loads its own document.
-export const isReactPage = (url: string, reactUrls: string[]) => {
+// The import of a section is not in React yet. Every page that is not in React loads its own document.
+export const isReactPage = (url: string, { pages, sections }: Frame['reactUrls']) => {
     const path = pathOf(url);
 
-    return reactUrls.map(pathOf).some((list) => path === list || (path.startsWith(`${list}/`) && path !== `${list}/import`));
+    return pages.map(pathOf).includes(path) || sections.map(pathOf).some((section) => path === section || (path.startsWith(`${section}/`) && path !== `${section}/import`));
 };
+
+export const goTo = (url: string, reactUrls: Frame['reactUrls']) => {
+    if (isReactPage(url, reactUrls)) {
+        router.visit(url);
+    } else {
+        window.location.assign(url);
+    }
+};
+
+export const useIsHome = () => usePage().component === 'Home/Index';

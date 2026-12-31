@@ -10,6 +10,9 @@ export const RELATED_CHANGED = 'related-changed';
 // Something linked to the open record was made, changed or removed.
 export const tellRelatedChanged = () => window.dispatchEvent(new CustomEvent(RELATED_CHANGED));
 
+// Where the records are found that a record can be linked to.
+export const optionsUrl = (record: string) => `${record.slice(0, record.lastIndexOf('/'))}/options`;
+
 // Where a task is ticked on the page of a record it is linked to.
 export const tickUrl = (record: string, task: string) => `${record}/tasks/${task}/tick`;
 

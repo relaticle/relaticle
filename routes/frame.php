@@ -34,6 +34,10 @@ use Relaticle\EmailIntegration\Http\Controllers\EmailSharingController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailSummaryController;
 use Relaticle\EmailIntegration\Http\Controllers\InboxEmailController;
 use Relaticle\EmailIntegration\Http\Controllers\MailboxImportRetryController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingDayController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingLinkController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingResponseController;
 
 /** @var Panel $panel */
 Route::prefix('frame')->name('frame.')->middleware(array_filter([
@@ -71,6 +75,11 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::post('emails/{email}/summary', [EmailSummaryController::class, 'store'])->name('emails.summary');
         Route::post('emails/{email}/requests', [EmailAccessRequestController::class, 'store'])->name('emails.requests.store');
         Route::put('emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'update'])->name('emails.requests.update');
+        Route::get('meetings', [MeetingDayController::class, 'show'])->name('meetings.day');
+        Route::get('meetings/{meeting}', [MeetingController::class, 'show'])->name('meetings.show');
+        Route::put('meetings/{meeting}/answer', [MeetingResponseController::class, 'update'])->name('meetings.answer');
+        Route::post('meetings/{meeting}/links', [MeetingLinkController::class, 'store'])->name('meetings.link');
+        Route::delete('meetings/{meeting}/links', [MeetingLinkController::class, 'destroy'])->name('meetings.unlink');
     });
 
     Route::prefix('composer')->name('composer.')->middleware(EnsureFeaturesAreActive::using(EmailIntegration::class))->group(function (): void {

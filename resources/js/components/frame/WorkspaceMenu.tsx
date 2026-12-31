@@ -12,7 +12,8 @@ import { MenuLinks, WorkspaceImage } from './MenuLinks';
 
 const SEARCHED_FROM = 10;
 
-export function WorkspaceMenu({ isRail }: { isRail: boolean }) {
+// In the top bar of a phone it stands on Home, where a finger needs more room.
+export function WorkspaceMenu({ isRail = false, isInBar = false }: { isRail?: boolean; isInBar?: boolean }) {
     const t = useStrings();
     const { workspace, workspaces, workspaceMenu } = useFrame();
     const [isOpen, setIsOpen] = useState(false);
@@ -30,10 +31,13 @@ export function WorkspaceMenu({ isRail }: { isRail: boolean }) {
                 <PopoverTrigger
                     render={<Button variant="ghost" />}
                     aria-label={isRail ? workspace.name : undefined}
-                    className="h-8 w-full justify-start gap-3 overflow-hidden px-2 hover:bg-gray-100 aria-expanded:bg-gray-100 dark:hover:bg-white/5 dark:aria-expanded:bg-white/5"
+                    className={cn(
+                        'h-8 w-full justify-start gap-3 overflow-hidden px-2 hover:bg-gray-100 aria-expanded:bg-gray-100 dark:hover:bg-white/5 dark:aria-expanded:bg-white/5',
+                        isInBar && 'h-11 w-auto max-w-full gap-1.5 hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent dark:aria-expanded:bg-transparent',
+                    )}
                 >
                     <WorkspaceImage workspace={workspace} />
-                    <span className={cn('min-w-0 flex-1 truncate text-left text-sm font-medium text-gray-950 transition-opacity duration-75 dark:text-white', isRail && 'opacity-0')}>{workspace.name}</span>
+                    <span className={cn('min-w-0 flex-1 truncate text-left text-sm font-medium text-gray-950 transition-opacity duration-75 dark:text-white', isRail && 'opacity-0', isInBar && 'text-base')}>{workspace.name}</span>
                     <ChevronDown className={cn('size-5! text-gray-400 dark:text-gray-500', isRail && 'opacity-0')} />
                 </PopoverTrigger>
             </Hint>

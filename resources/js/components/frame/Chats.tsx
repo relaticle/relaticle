@@ -3,7 +3,7 @@ import { Ellipsis, MessageSquare, SquarePen, Trash } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
-import { useFramePage, type Chat } from '../../lib/frame';
+import { goTo, useFramePage, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
@@ -60,7 +60,7 @@ export function useChatKeys() {
 
         if (page && !isTaken && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && !document.querySelector('[data-chat-side-panel]')?.checkVisibility() && !document.querySelector('.fi-modal-open')) {
             event.preventDefault();
-            window.location.assign(page);
+            goTo(page, frame.reactUrls);
         }
     });
 }

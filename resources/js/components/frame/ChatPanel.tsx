@@ -6,7 +6,7 @@ import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
 import type { ChatClient, ConversationStart } from '../../lib/chat';
 import { copyText } from '../../lib/copy';
-import { useFramePage, type Chat } from '../../lib/frame';
+import { useFramePage, useIsHome, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
@@ -41,6 +41,7 @@ export function ChatPanel() {
     const [isDeleting, setIsDeleting] = useState(false);
     const isDocked = useSyncExternalStore(watchWide, () => wide.matches) && isOpen;
     const wanted = useRef(0);
+    const isHome = useIsHome();
 
     const show = async (id: string | null) => {
         const key = ++wanted.current;
@@ -91,6 +92,13 @@ export function ChatPanel() {
             focusEditor();
         }
     }, [isOpen]);
+
+    // Home has its own box to write to the assistant.
+    useEffect(() => {
+        if (isHome) {
+            close();
+        }
+    }, [isHome]);
 
     useLayoutEffect(() => {
         document.documentElement.classList.toggle('fi-chat-docked', isDocked);

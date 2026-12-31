@@ -3,9 +3,8 @@ import { tellRelatedChanged } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { showToast, type Toast } from '../../lib/toast';
 import { AttachDialog } from '../record/AttachDialog';
-import type { RecordPage } from '../record/types';
 
-export function LinkDialog({ record, url, onClose }: { record: RecordPage['record']; url: string; onClose: () => void }) {
+export function LinkDialog({ url, optionsUrl, onClose }: { url: string; optionsUrl: string; onClose: () => void }) {
     const t = useStrings();
     const label = t('meeting.actions.link_records.label');
 
@@ -17,5 +16,5 @@ export function LinkDialog({ record, url, onClose }: { record: RecordPage['recor
         tellRelatedChanged();
     };
 
-    return <AttachDialog record={record} types={['people', 'company', 'opportunity']} title={label} submit={label} isAnyRecord onAttach={link} onClose={onClose} />;
+    return <AttachDialog optionsUrl={optionsUrl} types={['people', 'company', 'opportunity']} title={label} submit={label} onAttach={link} onClose={onClose} />;
 }

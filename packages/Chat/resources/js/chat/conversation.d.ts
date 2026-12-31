@@ -1,3 +1,5 @@
+import type { ModelPicker, Models } from './model-picker';
+
 // What a React chat reads and calls of `conversation()`. The Alpine chat reads the same members from its templates.
 
 export type NextStep = { id: string | null; kind: string; label: string; prompt: string | null; url: string | null; icon: string | null };
@@ -81,8 +83,6 @@ export type Message = {
     paywall?: { heading: string; body: string; action_url?: string | null; action_label?: string } | null;
 };
 
-export type ModelOption = { value: string; label: string; provider: string | null };
-
 export type ConversationStart = {
     context: 'conversation' | 'side-panel';
     conversationId: string | null;
@@ -106,7 +106,7 @@ export type ComposerEditor = {
     getDocument(): unknown;
 };
 
-export type Conversation = {
+export type Conversation = ModelPicker & {
     context: string;
     conversationId: string | null;
     messages: Message[];
@@ -227,22 +227,8 @@ export type Conversation = {
     pageContextDismissed: boolean;
     pageContextConsumed: boolean;
     pageContextIconPath(): string;
-
-    selectedModel: string;
-    modelOptions: ModelOption[];
-    allowedModels: string[];
-    lockedModelHint: boolean;
-    paymentLocked: boolean;
-    upgradeUrl: string | null;
-    currentPlanLabel: string | null;
-    selectModel(value: string): void;
-    modelLabel(value: string): string;
-    modelProvider(value: string): string | null;
-    providerIconHtml(provider: string | null): string;
-    providerIconColor(provider: string | null): string;
 };
 
 export type ConversationSettings = { appName: string; conversationsUrl: string; conversationUrlTemplate: string; send: { texts: { networkError: string } }; [detail: string]: unknown };
-export type ConversationModels = { modelOptions: ModelOption[]; allowedModels: string[]; [detail: string]: unknown };
 
-export function conversation(options: { settings: ConversationSettings; models: ConversationModels; start: ConversationStart; findEditor?: (() => ComposerEditor | null) | null }): Conversation;
+export function conversation(options: { settings: ConversationSettings; models: Models; start: ConversationStart; findEditor?: (() => ComposerEditor | null) | null }): Conversation;

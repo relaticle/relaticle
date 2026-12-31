@@ -1,16 +1,17 @@
 import { usePage } from '@inertiajs/react';
 import { cn } from 'cn';
-import { CircleArrowUp, UserPlus, X } from 'lucide-react';
+import { UserPlus, X } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { useFrame, useFramePage } from '../../lib/frame';
 import type { Inbox } from '../../lib/inbox';
-import { focusSoon } from '../../lib/screen';
+import { focusSoon, useIsPhone } from '../../lib/screen';
 import { setSidebarOpen, useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
 import { useWindowKey } from '../../lib/window-event';
 import { PathIcon } from '../PathIcon';
 import { ResizeHandle } from '../ResizeHandle';
+import { BillingNotice } from './BillingNotice';
 import { Chats, useChatKeys } from './Chats';
 import { Favorites } from './Favorites';
 import { Guide } from './Guide';
@@ -20,7 +21,6 @@ import { SearchBox } from './SearchBox';
 import { SidebarGroup } from './SidebarGroup';
 import { SidebarRow } from './SidebarRow';
 import { SidebarToggle, useSidebarKey } from './SidebarToggle';
-import { openUpgrade } from './Upgrade';
 import { WorkspaceMenu } from './WorkspaceMenu';
 
 const STOPS = 'a[href], button:not(:disabled), input, [tabindex="0"]';
@@ -161,6 +161,8 @@ function Footer({ isRail }: { isRail: boolean }) {
     const t = useStrings();
     const { frame, guide } = useFramePage();
     const { canInvite, billing } = frame;
+    // A phone shows the first steps on Home.
+    const isPhone = useIsPhone();
 
     if (!canInvite && !billing && !guide) {
         return null;
@@ -168,7 +170,7 @@ function Footer({ isRail }: { isRail: boolean }) {
 
     return (
         <div className={cn('shrink-0 border-t border-gray-200/60 py-2 dark:border-white/10', isRail && 'hidden')}>
-            {guide && !isRail && <Guide guide={guide} />}
+            {guide && !isRail && !isPhone && <Guide guide={guide} />}
             {canInvite && (
                 <div className="mx-4">
                     <SidebarRow icon={<UserPlus />} label={t('ui.invite')} onClick={openInvite} />
@@ -177,21 +179,10 @@ function Footer({ isRail }: { isRail: boolean }) {
             {billing && (
                 <div className="mt-2 border-t border-gray-200/60 pt-2 dark:border-white/10">
                     <div className="mx-4">
-                        <SidebarRow
-                            icon={<CircleArrowUp />}
-                            label={billing.label}
-                            href={billing.url ?? undefined}
-                            onClick={billing.modal ? openUpgrade : undefined}
-                            end={<span className={cn('shrink-0 rounded-md border text-xs font-medium transition', billing.isUrgent ? urgentLook : offerLook)}>{billing.action}</span>}
-                        />
+                        <BillingNotice {...billing} />
                     </div>
                 </div>
             )}
         </div>
     );
 }
-
-// A failure gets a solid button, and an offer keeps the quieter outline.
-const urgentLook = 'border-transparent bg-danger-600 px-2 py-1 text-white group-hover/row:bg-danger-500';
-const offerLook =
-    'border-gray-200 px-1.5 py-0.5 text-gray-600 group-hover/row:border-gray-300 group-hover/row:text-gray-900 dark:border-white/10 dark:text-gray-300 dark:group-hover/row:text-white';

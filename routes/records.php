@@ -46,11 +46,12 @@ use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailSharingController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailSummaryController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingLinkController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingResponseController;
 use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Http\Controllers\RecordMassSendController;
 use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingController;
-use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingLinkController;
-use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingResponseController;
 
 /** @var Panel $panel */
 Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('records.')->middleware(array_filter([
@@ -122,10 +123,10 @@ Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('recor
     Route::put('{record}/emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'update'])->name('emails.requests.update');
     Route::delete('{record}/emails/{email}/requests/{accessRequest}', [EmailAccessRequestController::class, 'destroy'])->name('emails.requests.destroy');
     Route::get('{record}/meetings', [RecordMeetingController::class, 'index'])->name('meetings.index');
-    Route::get('{record}/meetings/{meeting}', [RecordMeetingController::class, 'show'])->name('meetings.show');
-    Route::put('{record}/meetings/{meeting}/answer', [RecordMeetingResponseController::class, 'update'])->name('meetings.answer');
-    Route::post('{record}/meetings/{meeting}/links', [RecordMeetingLinkController::class, 'store'])->name('meetings.link');
-    Route::delete('{record}/meetings/{meeting}/links', [RecordMeetingLinkController::class, 'destroy'])->name('meetings.unlink');
+    Route::get('{record}/meetings/{meeting}', [MeetingController::class, 'show'])->name('meetings.show');
+    Route::put('{record}/meetings/{meeting}/answer', [MeetingResponseController::class, 'update'])->name('meetings.answer');
+    Route::post('{record}/meetings/{meeting}/links', [MeetingLinkController::class, 'store'])->name('meetings.link');
+    Route::delete('{record}/meetings/{meeting}/links', [MeetingLinkController::class, 'destroy'])->name('meetings.unlink');
     Route::put('{record}/favorite', [RecordFavoriteController::class, 'update'])->name('favorite.update');
     Route::delete('{record}/favorite', [RecordFavoriteController::class, 'destroy'])->name('favorite.destroy');
 });

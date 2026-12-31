@@ -55,13 +55,4 @@ final readonly class RecordMeetingController
             ...PageLinks::of($meetings),
         ]);
     }
-
-    public function show(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('record')] string $record, #[RouteParameter('meeting')] string $meeting, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace): JsonResponse
-    {
-        $found = $this->meetings->for($user, $this->query->find($workspace, $records->entity(), $record))->findOrFail($meeting);
-        Gate::authorize('view', $found);
-        Gate::authorize('viewAny', Meeting::class);
-
-        return response()->json($this->presenter->detail($user, $workspace, $found));
-    }
 }

@@ -1,14 +1,18 @@
+import { usePage } from '@inertiajs/react';
 import { cn } from 'cn';
 import { useState } from 'react';
 import { useFrame } from '../../lib/frame';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
+import { FrameLink } from './FrameLink';
 
 // The phone's way between the main pages. While rows are ticked the bulk bar takes this place.
 export function BottomTabs({ hasNews }: { hasNews: boolean }) {
     const t = useStrings();
     const { tabs } = useFrame();
-    const [tapped, setTapped] = useState<string | null>(null);
+    const { url: page } = usePage();
+    const [tapped, setTapped] = useState<{ name: string; from: string } | null>(null);
+    const isOnItsWay = tapped?.from === page;
 
     return (
         <nav
@@ -17,16 +21,16 @@ export function BottomTabs({ hasNews }: { hasNews: boolean }) {
             className="sticky bottom-0 z-25 box-content flex h-(--bottom-nav-height) shrink-0 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] in-data-selecting:invisible in-data-typing:hidden sm:hidden dark:border-white/10 dark:bg-gray-900"
         >
             {tabs.map(({ name, label, icon, url, isActive }) => (
-                <a
+                <FrameLink
                     key={name}
                     href={url}
                     data-tab={name}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
                         'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium max-[22.5rem]:text-[0.625rem] max-[22.5rem]:tracking-tight [@media(orientation:landscape)_and_(height<30rem)]:flex-row [@media(orientation:landscape)_and_(height<30rem)]:gap-1.5 [@media(orientation:landscape)_and_(height<30rem)]:text-xs',
-                        (tapped === null ? isActive : tapped === name) ? 'text-primary-600 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400',
+                        (isOnItsWay ? tapped.name === name : isActive) ? 'text-primary-600 dark:text-primary-400' : 'text-gray-500 dark:text-gray-400',
                     )}
-                    onClick={() => setTapped(name)}
+                    onClick={() => setTapped({ name, from: page })}
                 >
                     <span className="relative">
                         <PathIcon d={icon} className="size-6 [@media(orientation:landscape)_and_(height<30rem)]:size-5" />
@@ -37,7 +41,7 @@ export function BottomTabs({ hasNews }: { hasNews: boolean }) {
                         )}
                     </span>
                     <span className="max-w-full truncate">{label}</span>
-                </a>
+                </FrameLink>
             ))}
         </nav>
     );

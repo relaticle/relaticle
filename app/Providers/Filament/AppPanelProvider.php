@@ -50,9 +50,9 @@ use App\Livewire\App\Profile\ScheduledDeletionInterstitial;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\BrandColors;
-use App\Support\CanonicalRecordUrl;
 use App\Support\Impersonation\Impersonator;
 use App\Support\SupportForms;
+use App\Web\Frame\Support\ReactAddresses;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\Contracts\HasActions;
@@ -404,7 +404,7 @@ final class AppPanelProvider extends PanelProvider
                     $workspace = Filament::getTenant();
 
                     return $workspace instanceof Workspace && Feature::for($workspace)->active(ReactPages::class)
-                        ? view('filament.app.react-pages', ['urls' => resolve(CanonicalRecordUrl::class)->reactListUrls($workspace)])
+                        ? view('filament.app.react-pages', ['urls' => resolve(ReactAddresses::class)->of($workspace)])
                         : '';
                 },
             )

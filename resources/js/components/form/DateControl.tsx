@@ -1,27 +1,14 @@
 import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
-import { de, enUS, es, fr, it, type DayPickerLocale } from 'react-day-picker/locale';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { toDate, toDay, toTime } from '../../lib/days';
 import { useIsPhone } from '../../lib/screen';
+import { DayCalendar } from '../DayCalendar';
 import { ClearButton, controlSize } from './Picker';
 import type { ControlProps } from './types';
-
-const LOCALES: Record<string, DayPickerLocale> = { de, es, fr, it };
-const MONDAY = 1;
-
-const parts = (value: string) => value.split(/[-T:]/).map(Number);
-const toDate = (value: string) => {
-    const [year = 0, month = 1, day = 1, hour = 0, minute = 0] = parts(value);
-
-    return new Date(year, month - 1, day, hour, minute);
-};
-const pad = (part: number) => String(part).padStart(2, '0');
-const toDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-const toTime = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 
 export function DateControl({ id, field, value, error, hasTime, onChange }: ControlProps<string | null> & { hasTime: boolean }) {
     const isPhone = useIsPhone();
@@ -62,17 +49,10 @@ export function DateControl({ id, field, value, error, hasTime, onChange }: Cont
                 {!isCleared && !field.readOnly && <ClearButton onClear={() => onChange(null)} />}
             </div>
             <PopoverContent align="start" className="w-auto">
-                <Calendar
-                    mode="single"
-                    captionLayout="dropdown"
-                    startMonth={new Date(1900, 0)}
-                    endMonth={new Date(new Date().getFullYear() + 20, 11)}
-                    locale={LOCALES[language] ?? enUS}
-                    weekStartsOn={MONDAY}
-                    selected={value ? toDate(value) : undefined}
-                    defaultMonth={value ? toDate(value) : undefined}
-                    onSelect={(date) => {
-                        onChange(date ? `${toDay(date)}${hasTime ? `T${time ?? toTime(new Date())}` : ''}` : null);
+                <DayCalendar
+                    value={value}
+                    onPick={(day) => {
+                        onChange(day && `${day}${hasTime ? `T${time ?? toTime(new Date())}` : ''}`);
 
                         if (!hasTime) {
                             setIsOpen(false);

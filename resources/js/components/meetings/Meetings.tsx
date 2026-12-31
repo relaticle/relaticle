@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ask } from '../../lib/ask';
 import { request } from '../../lib/http';
-import { tellRelatedChanged } from '../../lib/related';
+import { optionsUrl, tellRelatedChanged } from '../../lib/related';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, type Toast } from '../../lib/toast';
@@ -91,8 +91,8 @@ export function Meetings({ record, tab, can }: Props) {
             {rows?.data.length === 0 &&
                 (rows.hidden ? <Message icon={<ShieldCheck className="size-5" />} heading={rows.hidden.heading} text={rows.hidden.description} /> : <Message icon={<Calendar className="size-5" />} heading={t('ui.no_meetings')} />)}
             {rows && rows.total > 0 && <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />}
-            {opened && <MeetingDialog key={opened} record={record} url={`${url}/${opened}`} onClose={() => setOpened(null)} />}
-            {linking && <LinkDialog record={record} url={`${url}/${linking}`} onClose={() => setLinking(null)} />}
+            {opened && <MeetingDialog key={opened} url={`${url}/${opened}`} optionsUrl={optionsUrl(record.url)} openRecord={record.id} onClose={() => setOpened(null)} />}
+            {linking && <LinkDialog url={`${url}/${linking}`} optionsUrl={optionsUrl(record.url)} onClose={() => setLinking(null)} />}
         </div>
     );
 }

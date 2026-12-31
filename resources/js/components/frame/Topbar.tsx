@@ -3,15 +3,21 @@ import { Menu, MessagesSquare, X } from 'lucide-react';
 import type { Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
+import { useIsHome } from '../../lib/frame';
+import type { Inbox } from '../../lib/inbox';
 import { setSidebarOpen, useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
+import { HomeActions } from './HomeActions';
 import { SidebarToggle } from './SidebarToggle';
 import { UserMenu } from './UserMenu';
+import { WorkspaceMenu } from './WorkspaceMenu';
 
-export function Topbar({ heading }: { heading: Ref<HTMLDivElement> }) {
+// On a phone Home alone carries the workspace, the Inbox and the account.
+export function Topbar({ heading, inbox }: { heading: Ref<HTMLDivElement>; inbox: Inbox }) {
     const t = useStrings();
     const { isWide, isOpen } = useSidebar();
     const isRail = isWide && !isOpen;
+    const isHome = useIsHome();
 
     return (
         <nav
@@ -35,18 +41,29 @@ export function Topbar({ heading }: { heading: Ref<HTMLDivElement> }) {
             >
                 {isOpen ? <X /> : <Menu />}
             </Button>
-            <div ref={heading} className="flex w-full min-w-0 items-center gap-3 text-base font-semibold text-gray-950 sm:mr-6 sm:max-w-[50vw] sm:text-sm dark:text-white" />
-            <div className="ml-auto flex shrink-0 items-center gap-4 max-sm:hidden">
-                <Button
-                    variant="outline"
-                    title={t('ask')}
-                    className="h-7 gap-1 px-2.25 bg-transparent dark:bg-transparent [&_svg]:text-gray-500! dark:[&_svg]:text-gray-400! max-lg:pointer-coarse:h-11"
-                    onClick={() => announce('chat:toggle-panel')}
-                >
-                    <MessagesSquare />
-                    {t('ask')}
-                </Button>
-                <span aria-hidden="true" className="h-5 w-px bg-gray-200 dark:bg-white/10" />
+            {isHome && (
+                <div className="-ml-2 flex min-w-0 flex-1 sm:hidden">
+                    <WorkspaceMenu isInBar />
+                </div>
+            )}
+            <div ref={heading} className={cn('flex w-full min-w-0 items-center gap-3 text-base font-semibold text-gray-950 sm:mr-6 sm:max-w-[50vw] sm:text-sm dark:text-white', isHome && 'max-sm:hidden')} />
+            <div className={cn('ml-auto flex shrink-0 items-center gap-4', isHome ? 'max-sm:-mr-2 max-sm:gap-0' : 'max-sm:hidden')}>
+                {isHome ? (
+                    <HomeActions inbox={inbox} />
+                ) : (
+                    <>
+                        <Button
+                            variant="outline"
+                            title={t('ask')}
+                            className="h-7 gap-1 px-2.25 bg-transparent dark:bg-transparent [&_svg]:text-gray-500! dark:[&_svg]:text-gray-400! max-lg:pointer-coarse:h-11"
+                            onClick={() => announce('chat:toggle-panel')}
+                        >
+                            <MessagesSquare />
+                            {t('ask')}
+                        </Button>
+                        <span aria-hidden="true" className="h-5 w-px bg-gray-200 dark:bg-white/10" />
+                    </>
+                )}
                 <UserMenu />
             </div>
         </nav>

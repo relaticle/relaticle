@@ -11,7 +11,6 @@ use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource;
 use App\Models\Workspace;
-use App\Web\Records\Enums\RecordPage;
 use Filament\Actions\EditAction;
 use Filament\Resources\Resource as FilamentResource;
 use Throwable;
@@ -76,16 +75,6 @@ final readonly class CanonicalRecordUrl
     public function boardPageUrl(CrmEntity $entity, Workspace $workspace, array $query = []): string
     {
         return $this->resource($entity)::getUrl('board', $query, panel: 'app', tenant: $workspace);
-    }
-
-    /**
-     * The record types React draws, each with its other pages below it.
-     *
-     * @return list<string>
-     */
-    public function reactListUrls(Workspace $workspace): array
-    {
-        return array_map(fn (RecordPage $records): string => $this->recordsUrl($records->entity(), $workspace), RecordPage::cases());
     }
 
     /**
