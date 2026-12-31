@@ -15,8 +15,13 @@ declare global {
 
 export type Page = { default: ComponentType & { layout?: (page: ReactNode) => ReactNode } };
 
+type Scripts = Record<string, () => Promise<Page>>;
+
+// A page goes by its place in the folder of pages, its own or the one of a package.
+export const byName = (scripts: Scripts): Scripts => Object.fromEntries(Object.entries(scripts).map(([path, load]) => [path.replace(/^.*?\/pages\/|\.tsx$/g, ''), load]));
+
 // Starts the pages of one document. `layout` goes around every page that brings none of its own.
-export function startApp(pages: Record<string, () => Promise<Page>>, layout: (page: ReactNode) => ReactNode) {
+export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode) {
     // `waiting` holds what an earlier page left to say.
     router.on('flash', ({ detail }) => {
         const { toast, waiting = [] } = detail.flash as { toast?: Toast; waiting?: Toast[] };
@@ -58,7 +63,7 @@ export function startApp(pages: Record<string, () => Promise<Page>>, layout: (pa
             }),
         },
         resolve: async (name, opened) => {
-            const load = pages[`./pages/${name}.tsx`];
+            const load = pages[name];
 
             if (!load && isOpen && opened) {
                 window.location.assign(opened.url);

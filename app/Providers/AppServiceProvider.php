@@ -9,6 +9,8 @@ use App\Console\Commands\MakeFilamentUserCommand;
 use App\Contracts\AiCredits;
 use App\Contracts\Billing;
 use App\Contracts\Entitlements;
+use App\Domain\Auth\Data\ConnectorConsent;
+use App\Domain\Auth\Queries\ConnectorConsentQuery;
 use App\Enums\CrmEntity;
 use App\Enums\EmailGrant;
 use App\Enums\Plan;
@@ -70,6 +72,8 @@ use App\Support\PanelIcons;
 use App\Support\Passport\ClientRepository;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
 use App\Support\Redis\RetryingPhpRedisConnector;
+use App\Web\Auth\Controllers\ConnectorConsentController;
+use App\Web\Frame\Middleware\ServeReactPages;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterval;
 use Filament\Actions\Action;
@@ -146,6 +150,7 @@ use Spatie\LaravelMarkdown\MarkdownRenderer;
 use Spatie\MailcoachMailer\Exceptions\InvalidMailerConfig;
 use Spatie\MailcoachMailer\MailcoachTransportFactory;
 use Spatie\Onboard\OnboardingSteps;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Transport\Dsn;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 
@@ -324,51 +329,24 @@ final class AppServiceProvider extends ServiceProvider
 
     private function configureConsentScreen(): void
     {
-        Passport::authorizationView(function (array $parameters) {
-            $user = $parameters['user'] ?? null;
+        Passport::authorizationView(function (array $parameters): Response {
+            $consent = resolve(ConnectorConsentQuery::class)->for($parameters['user'], array_column($parameters['scopes'], 'id'));
 
-            $workspaces = $user instanceof User ? $user->allWorkspaces() : collect();
-
-            if ($workspaces->isEmpty()) {
+            if (! $consent instanceof ConnectorConsent) {
                 session()->put(ResumeConnectorAuthorization::SESSION_KEY, request()->fullUrl());
 
                 return redirect()->to(url()->getAppUrl());
             }
 
-            $access = resolve(Entitlements::class);
+            $redirectHost = $this->consentRedirectHost($parameters);
 
-            // Re-read the workspaces with their subscriptions eager-loaded: allowsAccess() reaches
-            // for $workspace->subscription(), and allWorkspaces() hydrates more than one row, which
-            // is exactly when strict lazy loading throws.
-            /** @var list<string> $pausedWorkspaceIds */
-            $pausedWorkspaceIds = Workspace::query()
-                ->whereKey($workspaces->pluck('id')->all())
-                ->with('subscriptions')
-                ->get()
-                ->reject(fn (Workspace $workspace): bool => $access->allowsAccess($workspace))
-                ->map(fn (Workspace $workspace): string => (string) $workspace->getKey())
-                ->values()
-                ->all();
-
-            $parameters['workspaces'] = $workspaces;
-            $parameters['pausedWorkspaceIds'] = $pausedWorkspaceIds;
-            $parameters['redirectHost'] = $this->consentRedirectHost($parameters);
-
-            // Never preselect a workspace the connector could not use. The user would
-            // approve a token that answers 402 on every call.
-            $currentWorkspaceId = $user?->currentWorkspace?->getKey();
-
-            $parameters['selectedWorkspaceId'] = is_string($currentWorkspaceId) && ! in_array($currentWorkspaceId, $pausedWorkspaceIds, true)
-                ? $currentWorkspaceId
-                : $workspaces->first(fn (Workspace $workspace): bool => ! in_array((string) $workspace->getKey(), $pausedWorkspaceIds, true))?->getKey();
-
-            $parameters['abilitiesByWorkspace'] = $user instanceof User
-                ? $workspaces->mapWithKeys(fn (Workspace $workspace): array => [
-                    (string) $workspace->getKey() => $user->grantableTokenPermissions((string) $workspace->getKey()),
-                ])->all()
-                : [];
-
-            return response()->view('mcp.authorize', $parameters);
+            return resolve(ServeReactPages::class)->handle(
+                request(),
+                static fn (): Response => response()->view('mcp.authorize', [...$parameters, ...get_object_vars($consent), 'redirectHost' => $redirectHost]),
+                ConnectorConsentController::class,
+                'show',
+                given: ['consent' => $consent, 'client' => $parameters['client'], 'authToken' => $parameters['authToken'], 'redirectHost' => $redirectHost],
+            );
         });
     }
 

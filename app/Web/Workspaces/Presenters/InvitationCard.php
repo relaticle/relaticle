@@ -28,15 +28,25 @@ final readonly class InvitationCard
             return null;
         }
 
-        $workspace = $invitation->workspace;
-        $inviter = $invitation->inviter?->name;
-        $members = $workspace->memberCount();
-
         return [
             'id' => $invitation->id,
             'url' => $from instanceof Workspace
                 ? route('filament.app.frame.pending-invitations.update', ['tenant' => $from, 'invitation' => $invitation->id])
                 : route('filament.app.pending-invitations.update', $invitation->id),
+            ...self::describe($invitation, $user),
+        ];
+    }
+
+    /**
+     * @return array{image: ?string, heading: string, text: string, email: string, members: string, role: ?string, accept: string}
+     */
+    public static function describe(WorkspaceInvitation $invitation, User $user): array
+    {
+        $workspace = $invitation->workspace;
+        $inviter = $invitation->inviter?->name;
+        $members = $workspace->memberCount();
+
+        return [
             'image' => $workspace->getFilamentAvatarUrl(),
             'heading' => __('workspaces.accept.ready.heading', ['workspace' => $workspace->name]),
             'text' => __($inviter === null ? 'workspaces.accept.ready.body' : 'workspaces.accept.ready.body_with_inviter', [

@@ -33,6 +33,14 @@ final readonly class LoginDestination
         return $this->isAccessible($user, $intended) ? $intended : $fallback;
     }
 
+    // The offer to connect an account stood between the sign-in and the page the person came for.
+    public function afterLinkSuggestion(User $user): string
+    {
+        AuthenticationSession::forgetLinkSuggestion();
+
+        return $this->resolve($user, AuthenticationSession::linkDestination());
+    }
+
     private function fallback(User $user): string
     {
         return $user->currentWorkspace

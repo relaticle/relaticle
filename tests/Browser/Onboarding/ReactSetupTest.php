@@ -28,12 +28,21 @@ it('takes a new owner from the first question to Home', function (): void {
     $page = visitAs($user, '/app/new', 1440, 900);
     $page->script('(() => { const send = window.fetch; window.fetch = async (url, options) => { if (String(url).includes("/new/preview")) { await new Promise((done) => setTimeout(done, 600)); options?.signal?.throwIfAborted(); } return send(url, options); }; })()');
 
-    $page->type('name', 'https://spam.example')
+    $leaveField = fn () => $page->click(byRole('heading', 'Create your workspace'))
+        ->assertScript("getComputedStyle(document.querySelector('[aria-hidden=true] p')).opacity", '1');
+
+    $leaveField()
+        ->assertNoAccessibilityIssues(3)
+        ->type('name', 'https://spam.example')
         ->press('Continue')
-        ->assertAttribute('[name=name]', 'aria-invalid', 'true')
+        ->assertAttribute('[name=name]', 'aria-invalid', 'true');
+
+    $leaveField()
+        ->assertNoAccessibilityIssues(3)
         ->type('name', 'Northwind Studio')
         ->press('Continue')
         ->assertSee('Reddit')
+        ->assertNoAccessibilityIssues(3)
         ->press('Back')
         ->assertValue('name', 'Northwind Studio')
         ->assertValue('slug', 'northwind-studio')
@@ -41,14 +50,17 @@ it('takes a new owner from the first question to Home', function (): void {
         ->click('Reddit')
         ->press('Continue')
         ->assertPathIs('/app/northwind-studio/setup')
+        ->assertNoAccessibilityIssues(3)
         ->click(byRole('button', "I'll add people and companies myself"))
         ->click(byRole('button', "Yes, I'm sure"))
         ->assertSee('What will you be using Relaticle for?')
         ->press('Continue')
         ->assertSee('The use case field is required.')
+        ->assertNoAccessibilityIssues(3)
         ->click('Other')
         ->press('Continue')
         ->assertSee('Invite your team')
+        ->assertNoAccessibilityIssues(3)
         ->press('Get started')
         ->assertPathIs('/app/northwind-studio')
         ->assertNoJavaScriptErrors();

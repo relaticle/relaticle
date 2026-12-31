@@ -132,6 +132,8 @@ final class CloudServiceProvider extends ServiceProvider
         // Laravel finds errors::404 under each view path, so this root holds error pages only.
         config(['view.paths' => array_values(array_unique([...config('view.paths', []), __DIR__.'/../resources/views/overrides']))]);
 
+        config(['inertia.pages.paths' => array_values(array_unique([...config('inertia.pages.paths', []), base_path('packages/Cloud/resources/js/pages')]))]);
+
         $this->aliasPreMoveClassNames();
         $this->extendAppPanel();
         $this->extendSystemAdminPanel();

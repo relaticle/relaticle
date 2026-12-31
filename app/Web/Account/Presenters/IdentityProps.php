@@ -30,13 +30,9 @@ final readonly class IdentityProps
 
         return [
             'hasPassword' => $user->hasPassword(),
-            'passkey' => $hasPasskey ? ['options' => route('passkey.confirm-options'), 'submit' => route('passkey.confirm')] : null,
+            'passkey' => $hasPasskey ? self::passkeyRoutes() : null,
             'hasMfa' => $user->hasEnabledTwoFactorAuthentication(),
-            'providers' => $user->hasPassword() || $hasPasskey ? [] : array_map(static fn (SocialiteProvider $provider): array => [
-                'name' => $provider->value,
-                'label' => __('auth.confirm.continue_with_provider', ['provider' => $provider->label()]),
-                'icon' => IconPath::for($provider->icon()),
-            ], $user->signInProviders()),
+            'providers' => $user->hasPassword() || $hasPasskey ? [] : self::providers($user),
             'settled' => array_values(array_map(
                 static fn (GuardedChange $change): string => $change->value,
                 array_filter([GuardedChange::LinkAccount, GuardedChange::EndSessions], static fn (GuardedChange $change): bool => IdentityCheck::isRecentProofEnough($user, $change)),
@@ -45,6 +41,26 @@ final readonly class IdentityProps
             // A link read ahead of a click opens nothing, so the dialog waits for the page itself.
             'resumed' => $request->prefetch() ? null : $this->resumed($user),
         ];
+    }
+
+    /**
+     * @return array{options: string, submit: string}
+     */
+    public static function passkeyRoutes(): array
+    {
+        return ['options' => route('passkey.confirm-options'), 'submit' => route('passkey.confirm')];
+    }
+
+    /**
+     * @return list<array{name: string, label: string, icon: string}>
+     */
+    public static function providers(User $user): array
+    {
+        return array_map(static fn (SocialiteProvider $provider): array => [
+            'name' => $provider->value,
+            'label' => __('auth.confirm.continue_with_provider', ['provider' => $provider->label()]),
+            'icon' => IconPath::for($provider->icon()),
+        ], $user->signInProviders());
     }
 
     /**

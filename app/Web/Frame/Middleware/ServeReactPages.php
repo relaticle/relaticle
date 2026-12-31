@@ -30,7 +30,10 @@ final readonly class ServeReactPages
 {
     public function __construct(private InertiaMiddleware $inertia, private CurrentWorkspace $current, private WaitingNotices $notices) {}
 
-    public function handle(Request $request, Closure $next, ?string $controller = null, string $method = 'index', ?string $records = null): Response
+    /**
+     * @param  array<string, mixed>  $given  what the controller gets besides the route, from a caller that is no route
+     */
+    public function handle(Request $request, Closure $next, ?string $controller = null, string $method = 'index', ?string $records = null, array $given = []): Response
     {
         if (! Feature::for($this->current->get())->active(ReactPages::class)) {
             abort_if($controller === null, 404);
@@ -50,12 +53,12 @@ final readonly class ServeReactPages
             Inertia::share(resolve(FrameViewModel::class));
         }
 
-        return $this->inertia->handle($request, function (Request $request) use ($controller, $method, $records, $isStandalone): Response {
+        return $this->inertia->handle($request, function (Request $request) use ($controller, $method, $records, $given, $isStandalone): Response {
             if ($isStandalone) {
                 Inertia::setRootView('standalone');
             }
 
-            $page = app()->call("{$controller}@{$method}", [...$request->route()->parametersWithoutNulls(), ...($records === null ? [] : ['records' => RecordPage::from($records)])]);
+            $page = app()->call("{$controller}@{$method}", [...$request->route()->parametersWithoutNulls(), ...($records === null ? [] : ['records' => RecordPage::from($records)]), ...$given]);
 
             // A visit from inside the page, a link fetched ahead of a click and a redirect leave them for the next document.
             if ($page instanceof Page && $request->headers->get('Sec-Fetch-Dest') === 'document' && ($waiting = $this->notices->pull()) !== []) {
