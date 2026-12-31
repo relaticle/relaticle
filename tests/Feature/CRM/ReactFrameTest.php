@@ -57,7 +57,6 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->page = CompanyResource::getUrl(tenant: $this->workspace);
@@ -434,20 +433,12 @@ it('reports an error from the script of a page, also before sign-in, and stops a
     $tell()->assertTooManyRequests();
 });
 
-it('hides the frame routes from a workspace that is not on the list and from a stranger', function (): void {
+it('hides the frame routes from a stranger', function (): void {
     $stranger = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey(), $stranger->current_workspace_id]);
     $this->actingAs($stranger);
 
     foreach (callFrameRoutes($this->frame) as $response) {
         $response->assertNotFound();
-    }
-
-    config()->set('relaticle.features.react_pages', []);
-    $this->actingAs($this->user);
-
-    foreach (callFrameRoutes($this->frame) as $response) {
-        $response->assertGone();
     }
 });
 

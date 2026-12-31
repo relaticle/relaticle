@@ -53,7 +53,6 @@ it('gives every control of the React pages 44px under a finger on a tablet', fun
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()->subYear()])->save();
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $owned = [$user, $workspace];
     $company = Company::factory()->recycle($owned)->create();
     Opportunity::factory()->recycle($owned)->create();

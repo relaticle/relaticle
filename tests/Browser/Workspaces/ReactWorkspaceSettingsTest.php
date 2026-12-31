@@ -19,7 +19,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Ada Lovelace']);
     $this->workspace = $this->user->currentWorkspace;
     $this->workspace->update(['name' => 'Quiet Hill', 'slug' => 'quiet-hill']);
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
 });
 
 it('moves the workspace to the address of its new name', function (): void {

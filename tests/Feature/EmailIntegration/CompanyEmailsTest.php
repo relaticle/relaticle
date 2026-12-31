@@ -46,7 +46,6 @@ beforeEach(function (): void {
     $this->workspace->users()->attach($this->teammate, ['role' => WorkspaceRole::Member->value]);
     $this->teammate->switchWorkspace($this->workspace);
     $this->actingAs($this->owner);
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->getKey(), 'user_id' => $this->owner->getKey()]));
     $this->company = Company::factory()->for($this->workspace)->create();
     $this->email = function (array $attributes = [], string $body = '<p>Two redlines</p>'): Email {

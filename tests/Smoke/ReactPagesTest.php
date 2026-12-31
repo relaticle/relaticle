@@ -47,7 +47,7 @@ it('smoke: every page that names a React controller is drawn by React', function
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
-    config()->set(['relaticle.features.billing' => true, 'relaticle.features.react_pages' => [$workspace->getKey()]]);
+    config()->set(['relaticle.features.billing' => true]);
     $this->actingAs($user);
     $records = [
         'companies' => Company::factory()->recycle([$user, $workspace])->create(),

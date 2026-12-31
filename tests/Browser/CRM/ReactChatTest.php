@@ -23,7 +23,7 @@ beforeEach(function (): void {
     $this->withVite();
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set(['relaticle.features.react_pages' => [$this->workspace->getKey()], 'broadcasting.default' => 'log', 'filament.broadcasting.echo' => null]);
+    config()->set(['broadcasting.default' => 'log', 'filament.broadcasting.echo' => null]);
     $this->chats = "/app/{$this->workspace->slug}/chats";
     $this->chat = function (string $title, int $messages, string $prefix): string {
         $id = ChatBrowser::seedConversation($this->user, $this->workspace->getKey(), $title);

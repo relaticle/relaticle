@@ -72,7 +72,6 @@ beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create(['name' => 'Ada Lovelace']);
     $this->workspace = $this->owner->currentWorkspace;
     $this->workspace->forceFill(['name' => 'Quiet Hill', 'stripe_id' => 'cus_fake', 'hosted_free_grandfathered_at' => now()->subYear()])->save();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->owner);
     $this->page = "/app/{$this->workspace->slug}/billing";
     $this->frame = "/app/{$this->workspace->slug}/frame";
@@ -399,16 +398,6 @@ it('is closed while billing is off', function (): void {
     expect($this->postJson("{$this->frame}/billing/portal")->isClientError())->toBeTrue()
         ->and($this->postJson("{$this->frame}/billing/trial")->isClientError())->toBeTrue()
         ->and($this->stripe->requests)->toBe([]);
-});
-
-it('keeps the old billing page and closes the new addresses without the flag', function () use ($paused): void {
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get($this->page)->assertOk()->assertSeeLivewire(Billing::class);
-    $this->postJson("{$this->frame}/billing/portal")->assertGone();
-
-    ($this->state)($paused);
-    $this->get($this->page)->assertOk()->assertSeeLivewire(Billing::class);
 });
 
 it('keeps billing from a stranger and a guest', function (): void {

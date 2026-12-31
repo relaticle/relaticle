@@ -7,7 +7,6 @@ use App\Domain\Records\Queries\RecordTableQuery;
 use App\Domain\Records\Support\RecordTable;
 use App\Enums\WorkspaceRole;
 use App\Filament\Resources\TaskResource;
-use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -31,7 +30,6 @@ mutates(RecordPage::class, RecordPageController::class, RecordTaskTickController
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->url = TaskResource::getUrl(tenant: $this->workspace);
@@ -149,10 +147,4 @@ it('deletes, restores and force deletes only tasks of the workspace', function (
     $change('force-delete');
     expect($find($task))->toBeNull()
         ->and($find($foreign))->not->toBeNull();
-});
-
-it('keeps the Filament page for a workspace that is not on the list', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get($this->url)->assertOk()->assertSeeLivewire(ManageTasks::class);
 });

@@ -17,7 +17,6 @@ pest()->group('webkit');
 
 beforeEach(function (): void {
     $this->withVite();
-    config()->set('relaticle.features.react_pages', ['guests']);
 });
 
 it('asks for the password of an address, asks again when it changes, and signs in', function (): void {

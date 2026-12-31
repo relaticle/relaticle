@@ -33,7 +33,6 @@ mutates(RecordFormController::class, RecordFormRequest::class, RecordForm::class
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     Filament::setTenant($this->workspace);

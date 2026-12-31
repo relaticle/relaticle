@@ -47,7 +47,6 @@ beforeEach(function (): void {
     Storage::fake(EmailAttachment::disk());
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->url = Str::beforeLast(CompanyResource::getUrl(tenant: $this->workspace), '/').'/frame/composer';
@@ -332,14 +331,9 @@ it('adds no signature to the mailbox of a teammate', function (): void {
     expect(EmailSignature::query()->count())->toBe(0);
 });
 
-it('answers nobody while email is off or the workspace has no React pages', function (): void {
+it('answers nobody while email is off', function (): void {
     $this->getJson($this->url)->assertOk()->assertJsonPath('variables.name', 'Full name');
 
     Feature::deactivate(EmailIntegration::class);
     $this->getJson($this->url)->assertBadRequest();
-    Feature::activate(EmailIntegration::class);
-
-    config()->set('relaticle.features.react_pages', []);
-    Feature::flushCache();
-    $this->getJson($this->url)->assertGone();
 });

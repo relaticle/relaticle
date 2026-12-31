@@ -41,7 +41,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
     $this->other = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     $this->page = "/app/{$this->workspace->slug}/settings/access-tokens";
     $this->account = "/app/{$this->workspace->slug}/frame/account";

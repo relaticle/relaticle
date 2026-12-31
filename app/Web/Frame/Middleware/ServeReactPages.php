@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Web\Frame\Middleware;
 
-use App\Features\ReactPages;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
@@ -19,11 +18,7 @@ use Illuminate\Routing\Router;
 use Inertia\Inertia;
 use Inertia\Middleware as InertiaMiddleware;
 use Inertia\Response as Page;
-use Laravel\Pennant\Feature;
-use Sentry\State\Scope;
 use Symfony\Component\HttpFoundation\Response;
-
-use function Sentry\configureScope;
 
 /**
  * `react.pages` guards the routes only React calls. `react.pages:<controller>,<method>,<records>` on a page of the old panel
@@ -38,17 +33,6 @@ final readonly class ServeReactPages
      */
     public function handle(Request $request, Closure $next, ?string $controller = null, string $method = 'index', ?string $records = null, array $given = []): Response
     {
-        $isReact = Feature::for($this->current->get())->active(ReactPages::class);
-
-        configureScope(fn (Scope $scope): Scope => $scope->setTag('ui', $isReact ? 'react' : 'filament'));
-
-        if (! $isReact) {
-            // An open React page then asks for a reload.
-            abort_if($controller === null, Response::HTTP_GONE);
-
-            return $next($request);
-        }
-
         // A page of the old panel cannot hold this one. Livewire opens an answer that is no HTML as a new document.
         if ($controller !== null && $request->hasHeader('X-Livewire-Navigate')) {
             return response()->noContent();

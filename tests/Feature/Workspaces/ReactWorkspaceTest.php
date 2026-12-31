@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Domain\Workspaces\Actions\SetWorkspaceLogo;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\EditWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Workspaces\Controllers\WorkspaceAssistantController;
@@ -43,7 +42,6 @@ beforeEach(function (): void {
     $this->workspace = $this->owner->currentWorkspace;
     $this->workspace->update(['name' => 'Quiet Hill', 'slug' => 'quiet-hill']);
     $this->foreign = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->owner);
     $this->page = '/app/quiet-hill/workspace';
     $this->frame = '/app/quiet-hill/frame';
@@ -217,14 +215,9 @@ it('keeps the owner in the workspace', function (): void {
     expect($this->workspace->refresh()->user_id)->toBe($this->owner->getKey());
 });
 
-it('keeps the page and its changes from a stranger, a guest and a workspace that is not on React', function (): void {
+it('keeps the page and its changes from a stranger and a guest', function (): void {
     $save = fn (): TestResponse => $this->putJson("{$this->frame}/workspace", ['name' => 'Taken over', 'slug' => 'quiet-hill']);
 
-    config()->set('relaticle.features.react_pages', []);
-    $this->get($this->page)->assertOk()->assertSeeLivewire(EditWorkspace::class);
-    $save()->assertGone();
-
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey(), $this->foreign->current_workspace_id]);
     $this->actingAs($this->foreign)->get($this->page)->assertNotFound();
     $save()->assertNotFound();
 

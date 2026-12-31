@@ -8,8 +8,6 @@ use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
 use App\Enums\WorkspaceRole;
 use App\Filament\Resources\NoteResource;
-use App\Filament\Resources\NoteResource\Pages\ManageNotes;
-use App\Filament\Resources\NoteResource\Pages\NotesCards;
 use App\Models\Company;
 use App\Models\Export;
 use App\Models\Note;
@@ -35,7 +33,6 @@ mutates(NoteCardsController::class, NoteCards::class, NoteCardsViewModel::class,
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->url = NoteResource::getUrl(tenant: $this->workspace);
@@ -243,11 +240,4 @@ it('deletes, restores and force deletes only notes of the workspace', function (
     $change('force-delete');
     expect($find($note))->toBeNull()
         ->and($find($foreign))->not->toBeNull();
-});
-
-it('keeps the Filament pages for a workspace that is not on the list', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get("{$this->url}?view=cards")->assertOk()->assertSeeLivewire(NotesCards::class);
-    $this->get("{$this->url}/list?view=all")->assertOk()->assertSeeLivewire(ManageNotes::class);
 });

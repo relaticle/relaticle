@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\Records;
-use App\Filament\Pages\Search;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -30,7 +28,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->elsewhere = User::factory()->withWorkspace()->create()->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->url = "/app/{$this->workspace->slug}";
@@ -137,12 +134,3 @@ it('searches for nothing until something is typed, and cuts a query nobody types
         ->and(($this->props)('/search?q=%20'))->toMatchArray(['query' => '', 'groups' => []])
         ->and(($this->props)("/search?q={$long}")['query'])->toBe(substr($long, 1));
 });
-
-it('keeps the old pages for a workspace that is not on React', function (string $path, string $page): void {
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get("{$this->url}{$path}")->assertOk()->assertSeeLivewire($page);
-})->with([
-    ['/records', Records::class],
-    ['/search', Search::class],
-]);

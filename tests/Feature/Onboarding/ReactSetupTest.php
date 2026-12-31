@@ -16,7 +16,6 @@ use App\Enums\WorkspaceSetupStep;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
 use App\Features\SetupConversation;
-use App\Filament\Pages\CreateWorkspace;
 use App\Filament\Pages\SetupWorkspace;
 use App\Models\People;
 use App\Models\User;
@@ -51,7 +50,7 @@ beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
     Feature::define(SetupConversation::class, false);
     Feature::define(EmailIntegration::class, true);
-    config()->set(['services.gmail.client_id' => 'gmail', 'services.azure.client_id' => 'azure', 'relaticle.features.react_pages' => ['guests']]);
+    config()->set(['services.gmail.client_id' => 'gmail', 'services.azure.client_id' => 'azure']);
     Filament::setCurrentPanel('app');
 
     $this->store = fn (array $fields = []): TestResponse => $this->postJson(route('filament.app.new.store'), [
@@ -61,7 +60,6 @@ beforeEach(function (): void {
         $user = User::factory()->withWorkspace()->create(['email' => 'hannah@northwind.studio', ...$owner]);
         $workspace = $user->currentWorkspace;
         $workspace->forceFill(['name' => 'Northwind Studio', 'onboarding_step' => $step])->save();
-        config()->set('relaticle.features.react_pages', ['guests', $workspace->getKey()]);
         $this->actingAs($user);
 
         return $workspace;
@@ -89,7 +87,6 @@ describe('a new workspace', function (): void {
 
     it('asks a member with a workspace only for the name of the next one, and offers the way back', function (): void {
         $this->actingAs($member = User::factory()->withWorkspace()->create());
-        config()->set('relaticle.features.react_pages', [$member->current_workspace_id]);
 
         $this->get('/app/new')->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Onboarding/NewWorkspace')
@@ -99,14 +96,9 @@ describe('a new workspace', function (): void {
             ->where('urls.cancel', Filament::getUrl($member->currentWorkspace)));
     });
 
-    it('keeps the old page without the flag, and somebody with an unverified address out', function (): void {
+    it('keeps somebody with an unverified address out', function (): void {
         $this->actingAs(User::factory()->unverified()->create())->get('/app/new')->assertRedirect(Filament::getEmailVerificationPromptUrl());
         ($this->store)()->assertForbidden();
-
-        config()->set('relaticle.features.react_pages', []);
-        Feature::flushCache();
-        $this->actingAs($this->user)->get('/app/new')->assertSeeLivewire(CreateWorkspace::class);
-        ($this->store)()->assertGone();
         expect(Workspace::query()->exists())->toBeFalse();
     });
 
@@ -176,7 +168,7 @@ describe('a new workspace', function (): void {
 
     it('sends an owner at the limit home, and tells why', function (): void {
         $owner = User::factory()->withWorkspace()->create();
-        config()->set(['relaticle.workspaces.max_owned_per_user' => 1, 'relaticle.features.react_pages' => [$owner->current_workspace_id]]);
+        config()->set(['relaticle.workspaces.max_owned_per_user' => 1]);
         $home = Filament::getUrl($owner->currentWorkspace);
 
         $this->actingAs($owner)->get('/app/new')->assertRedirect($home);
@@ -196,7 +188,6 @@ describe('the setup of a workspace', function (): void {
 
         $this->get(($this->setupUrl)($workspace))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Onboarding/Setup')->where('step', $step->view()));
 
-        config()->set('relaticle.features.react_pages', ['guests']);
         Feature::flushCache();
         $this->get(($this->setupUrl)($workspace))->assertSeeLivewire(SetupWorkspace::class);
     })->with(WorkspaceSetupStep::cases());

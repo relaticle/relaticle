@@ -93,7 +93,6 @@ it('shows a gone page for a soft deleted record in the user workspace', function
         ->assertViewIs('chat::record-gone')
         ->assertSee(__('This record no longer exists'));
 
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     Feature::flushCache();
 
     $this->get("/r/company/{$company->getKey()}")

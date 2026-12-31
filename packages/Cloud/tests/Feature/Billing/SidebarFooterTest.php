@@ -88,7 +88,6 @@ test('a member sees neither the invite row nor billing controls', function (): v
 
 test('the React pages get the same offer for the owner and none for an admin', function (): void {
     withHostedBilling();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $url = CompanyResource::getUrl(panel: 'app', tenant: $this->workspace);
 
     $this->actingAs($this->owner)->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page

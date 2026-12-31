@@ -55,10 +55,6 @@ it('writes a reply under the open email and keeps it as a draft', function (): v
 });
 
 it('keeps the email open while its reply cannot be saved', function (): void {
-    if (! companiesUiIsReact()) {
-        $this->markTestSkipped('The old reader saves through Livewire.');
-    }
-
     $reader = '.fi-email-reader-panel';
     $editor = "{$reader} .ProseMirror >> nth=0";
 
@@ -82,10 +78,6 @@ it('keeps the email open while its reply cannot be saved', function (): void {
 });
 
 it('says why an email cannot be shared with a member who left meanwhile', function (): void {
-    if (! companiesUiIsReact()) {
-        $this->markTestSkipped('The old window saves through Livewire.');
-    }
-
     $workspace = $this->owner->currentWorkspace;
     $member = User::factory()->create(['name' => 'Sofia Alvarez']);
     $workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);

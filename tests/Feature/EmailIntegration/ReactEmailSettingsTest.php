@@ -25,11 +25,7 @@ use Relaticle\EmailIntegration\Enums\ContactCreationMode;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailVisibilityEnforcement;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailSignaturesPage;
 use Relaticle\EmailIntegration\Http\Controllers\DefaultMailboxController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailPrivacyController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailVisibilityController;
@@ -60,7 +56,6 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Dana Reed', 'timezone' => 'UTC']);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->home = "/app/{$this->workspace->slug}";
@@ -377,19 +372,6 @@ it('visits the email settings without a new document', function (): void {
         fn (Collection $patterns): bool => collect(['', "/accounts/{$this->mailbox->getKey()}", '/privacy', '/signatures', '/access-requests'])->every(fn (string $path): bool => $patterns->contains(fn (string $pattern): bool => preg_match("~{$pattern}~", $this->url.$path) === 1)),
     ));
 });
-
-it('keeps the old settings for a workspace that is not on React', function (string $path, string $page): void {
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get($this->url.Str::replace('{mailbox}', $this->mailbox->getKey(), $path))->assertOk()->assertSeeLivewire($page);
-    $this->putJson("{$this->frame}/mailboxes/{$this->mailbox->getKey()}/default")->assertGone();
-})->with([
-    ['', EmailAccountsPage::class],
-    ['/accounts/{mailbox}', EmailAccountSettingsPage::class],
-    ['/privacy', EmailPrivacySettingsPage::class],
-    ['/signatures', EmailSignaturesPage::class],
-    ['/access-requests', EmailAccessRequestsPage::class],
-]);
 
 it('answers nobody while email is off, and no stranger or guest', function (): void {
     $paths = ['', "/accounts/{$this->mailbox->getKey()}", '/privacy', '/signatures', '/access-requests'];

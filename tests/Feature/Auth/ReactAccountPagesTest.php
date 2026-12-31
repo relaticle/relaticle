@@ -47,7 +47,6 @@ mutates(DiscoverSignInMethod::class, SignInWithPassword::class, StartSignup::cla
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');
-    config()->set('relaticle.features.react_pages', ['guests']);
     Filament::setCurrentPanel('app');
     Notification::fake();
 
@@ -58,8 +57,6 @@ beforeEach(function (): void {
     $this->comeFrom = fn (string $ip): self => $this->withServerVariables(['REMOTE_ADDR' => $ip]);
     $this->address = fn (string $name = 'jane'): string => "{$name}-".uniqid().'@gmail.com';
     $this->reactFor = function (User $user): User {
-        config()->set('relaticle.features.react_pages', ['guests', $user->current_workspace_id]);
-
         return $user;
     };
 });
@@ -70,7 +67,6 @@ describe('which page a visitor gets', function (): void {
 
         $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component($component));
 
-        config()->set('relaticle.features.react_pages', ['some-workspace']);
         Feature::flushCache();
 
         $this->get($url)->assertOk()->assertSeeLivewire(match ($component) {
@@ -83,13 +79,6 @@ describe('which page a visitor gets', function (): void {
         'reset request' => ['password-reset/request', 'Auth/RequestReset'],
         'reset' => ['reset', 'Auth/ResetPassword'],
     ]);
-
-    it('answers no React call without the flag', function (string $route): void {
-        config()->set('relaticle.features.react_pages', []);
-
-        $this->postJson(route("filament.app.auth.{$route}"), ['email' => 'owner@example.com', 'password' => 'password'])->assertGone();
-        $this->assertGuest();
-    })->with(['login.method', 'login.store', 'register.store', 'password-reset.request.store']);
 
     it('sends a signed-in member on instead of asking again', function (): void {
         $user = ($this->reactFor)(User::factory()->withWorkspace()->create());

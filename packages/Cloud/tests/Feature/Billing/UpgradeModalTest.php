@@ -264,7 +264,6 @@ it('keeps the component name pages and open browsers already know it by', functi
 
 it('sells the plans on a React page to the owner and sends the choice to checkout', function (): void {
     withHostedBilling();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $recorder = StripeRecorder::install();
     $offer = fn (): mixed => $this->get(CompanyResource::getUrl(panel: 'app', tenant: $this->workspace))->assertOk()->inertiaProps('frame.upgrade');
 

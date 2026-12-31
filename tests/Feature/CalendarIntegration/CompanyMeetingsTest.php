@@ -28,7 +28,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->getKey(), 'user_id' => $this->user->getKey(), 'email_address' => 'me@example.com',
         'capabilities' => ['email' => true, 'calendar' => true],

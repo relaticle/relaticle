@@ -87,8 +87,6 @@ it('sends a no-referrer policy so the signed url never leaks through outbound li
 });
 
 describe('in React', function (): void {
-    beforeEach(fn () => config()->set('relaticle.features.react_pages', ['guests']));
-
     it('asks first, and says so once the digest is off', function (): void {
         $user = User::factory()->withWorkspace()->create(['email' => 'ada@example.com']);
         $url = digestUnsubscribeUrl($user);

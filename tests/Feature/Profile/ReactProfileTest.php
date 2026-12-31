@@ -34,7 +34,6 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'timezone' => 'Europe/Berlin', 'locale' => null]);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->page = "/app/{$this->workspace->slug}/settings/profile";

@@ -10,7 +10,6 @@ use App\Enums\AccentColor;
 use App\Enums\OptionColor;
 use App\Enums\SupportFormType;
 use App\Features\EmailIntegration;
-use App\Features\ReactPages;
 use App\Features\SupportMenu;
 use App\Filament\Pages\AccessTokens;
 use App\Filament\Pages\AllSettings;
@@ -50,7 +49,6 @@ use App\Models\Workspace;
 use App\Support\BrandColors;
 use App\Support\Impersonation\Impersonator;
 use App\Support\SupportForms;
-use App\Web\Frame\Support\ReactAddresses;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\Contracts\HasActions;
@@ -396,16 +394,6 @@ final class AppPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): View|Factory => view('filament.app.web-app-meta')
-            )
-            ->renderHook(
-                PanelsRenderHook::HEAD_END,
-                static function (): View|Factory|string {
-                    $workspace = Filament::getTenant();
-
-                    return $workspace instanceof Workspace && Feature::for($workspace)->active(ReactPages::class)
-                        ? view('filament.app.react-pages', ['pages' => resolve(ReactAddresses::class)->of($workspace)])
-                        : '';
-                },
             )
             // Filament loads the reveal script on demand, and the password field binds only then,
             // overwriting anything typed or autofilled before it arrived.

@@ -13,7 +13,6 @@ it('shows a notification that came without a live connection as soon as the inbo
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $teammate = User::factory()->create(['name' => 'Dana Reyes']);
     $workspace->users()->attach($teammate, ['role' => 'member']);
     $task = Task::factory()->for($workspace)->create(['title' => 'Call Ada']);

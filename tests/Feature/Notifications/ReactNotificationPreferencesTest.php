@@ -20,7 +20,6 @@ beforeEach(function (): void {
     Feature::for(null)->activate(EmailIntegration::class);
     $this->user = User::factory()->withWorkspace()->create();
     $workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $this->actingAs($this->user);
     $this->page = "/app/{$workspace->slug}/settings/notifications";
     $this->save = "/app/{$workspace->slug}/frame/account/notifications";

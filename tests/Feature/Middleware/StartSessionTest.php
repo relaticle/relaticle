@@ -20,7 +20,6 @@ mutates(StartSession::class);
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');
     $this->user = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', [$this->user->currentWorkspace->getKey()]);
     config()->set('session.lottery', [0, 100]);
     $forgetWhatTheLastRequestHeld = fn () => session()->flush();
     Event::listen(RouteMatched::class, $forgetWhatTheLastRequestHeld);

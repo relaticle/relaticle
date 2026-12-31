@@ -25,7 +25,6 @@ beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->url = ChatConversation::getUrl(tenant: $this->workspace);
@@ -131,9 +130,3 @@ it('starts with the model the member uses, and without a prompt', function (?arr
     'none chosen' => [null, 'auto'],
     'one chosen' => [['default_model' => 'claude-opus'], 'claude-opus'],
 ]);
-
-it('keeps the old chat for a workspace that is not on React', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get($this->url)->assertOk()->assertSeeLivewire(ChatConversation::class);
-});

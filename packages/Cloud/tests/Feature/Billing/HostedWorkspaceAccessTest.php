@@ -64,7 +64,6 @@ it('keeps personal account controls available while paused', function (): void {
 
 it('saves on the React pages a paused workspace may open, and on no other', function (): void {
     withHostedBilling();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $address = fn (string $name): string => route("filament.app.{$name}", ['tenant' => $this->workspace->slug]);
 
     $this->putJson($address('frame.account.password.update'))->assertUnprocessable();

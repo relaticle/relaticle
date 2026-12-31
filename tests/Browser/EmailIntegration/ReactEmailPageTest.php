@@ -17,7 +17,6 @@ it('finds, writes and deletes drafts, cancels an email and saves a template', fu
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $mailbox = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['user_id' => $user->getKey(), 'workspace_id' => $workspace->getKey()]));
     $write = fn (EmailStatus $status, string $subject): Email => Email::withoutEvents(fn (): Email => Email::query()->create([
         'workspace_id' => $workspace->getKey(),

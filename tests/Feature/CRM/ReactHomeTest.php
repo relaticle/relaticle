@@ -42,7 +42,6 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Dana Reed', 'timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->url = Dashboard::getUrl(tenant: $this->workspace);
@@ -237,12 +236,6 @@ it('visits the pages React draws without a new document, and loads every other p
     'a page below a record' => ['/companies/01mb3vqxwndj5dg1d171bwxp3f/activity', false],
     'the settings' => ['/settings', false],
 ]);
-
-it('keeps the old Home for a workspace that is not on React', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get($this->url)->assertOk()->assertSeeLivewire(Dashboard::class);
-});
 
 it('reads Home with a fixed number of queries', function (): void {
     $account = ($this->mailbox)();

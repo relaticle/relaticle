@@ -239,7 +239,6 @@ it('renders a claimed image on the record page through the provider', function (
 
 it('sends signed images and document links to the React record page', function (): void {
     $this->freezeTime();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $brief = companyBriefField($this->workspace->getKey());
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     [$image, $document] = array_map(

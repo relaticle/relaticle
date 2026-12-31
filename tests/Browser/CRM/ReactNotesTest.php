@@ -13,7 +13,6 @@ it('keeps the search, the filter and the open note in the address of the cards',
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     Note::factory()->for($workspace)->create(['title' => 'Acme renewal']);
     Note::factory()->for($workspace)->create(['title' => 'Kickoff call', 'deleted_at' => now()]);
     $deleted = Note::factory()->for($workspace)->create(['title' => 'Globex renewal', 'deleted_at' => now()]);
@@ -46,7 +45,6 @@ it('opens a favorite note from another page and from its own, and marks no favor
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $note = Note::factory()->for($workspace)->create(['title' => 'Acme renewal']);
     favoriteFor($user, $workspace, $note, 1);
 

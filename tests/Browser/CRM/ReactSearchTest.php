@@ -14,7 +14,6 @@ it('searches while a member types on a phone, and leads to records and to Rela w
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $home = "/app/{$workspace->slug}";
     $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Halden Solar']);
     Company::factory()->recycle([$user, $workspace])->create(['name' => 'Kovra Systems']);

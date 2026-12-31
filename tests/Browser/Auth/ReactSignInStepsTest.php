@@ -22,10 +22,7 @@ pest()->group('webkit');
 
 beforeEach(function (): void {
     $this->withVite();
-    config()->set('relaticle.features.react_pages', ['guests']);
     $this->reactFor = function (User $user, Workspace ...$others): User {
-        config()->set('relaticle.features.react_pages', ['guests', $user->current_workspace_id, ...array_map(static fn (Workspace $workspace): string => $workspace->id, $others)]);
-
         return $user;
     };
     $this->client = static fn (User $user, string $callback): Client => Client::query()->forceCreate([

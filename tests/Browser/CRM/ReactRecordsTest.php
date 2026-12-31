@@ -12,7 +12,6 @@ beforeEach(function (): void {
     $this->withVite();
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Olivia Owner']);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
 });
 
 it('starts the next page of a list at its top', function (): void {

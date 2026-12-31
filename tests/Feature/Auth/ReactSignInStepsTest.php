@@ -42,7 +42,6 @@ mutates(OpenMfaChallenge::class, OpenInvitation::class, JoinByInvitation::class,
 
 beforeEach(function (): void {
     $this->reactFor = function (User $user): User {
-        config()->set('relaticle.features.react_pages', ['guests', $user->current_workspace_id]);
         Feature::flushCache();
 
         return $user;
@@ -63,7 +62,7 @@ describe('the code after a password', function (): void {
         $this->answer = fn (array $fields): TestResponse => $this->post(route('two-factor.login.store'), $fields);
     });
 
-    it('asks for it in React, and in the old page without the flag', function (): void {
+    it('asks for it', function (): void {
         ($this->begin)();
 
         drawsStep($this->get(route('two-factor.login')), 'CodeChallenge', fn (AssertableInertia $page): AssertableInertia => $page
@@ -74,11 +73,6 @@ describe('the code after a password', function (): void {
             ->where('action', route('two-factor.login.store'))
             ->where('exit', ['url' => route('two-factor.cancel'), 'label' => 'Use another account']));
         drawsStep($this->get(route('two-factor.login', ['recovery' => 1])), 'CodeChallenge', fn (AssertableInertia $page): AssertableInertia => $page->where('asksRecoveryCode', true));
-
-        config()->set('relaticle.features.react_pages', []);
-        Feature::flushCache();
-
-        $this->get(route('two-factor.login'))->assertOk()->assertViewIs('auth.mfa-challenge')->assertSee('name="code"', false);
     });
 
     it('names a wrong code under the field it came from', function (): void {
@@ -379,18 +373,12 @@ describe('letting an app in', function (): void {
     });
 
     it('sends a guest to sign in and a person without a workspace to make one first', function (): void {
-        config()->set('relaticle.features.react_pages', ['guests']);
         $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))->assertRedirect(route('login'));
 
         $this->actingAs(User::factory()->create())->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))->assertRedirect(url()->getAppUrl());
         expect(session(ResumeConnectorAuthorization::SESSION_KEY))->toContain('/oauth/authorize?');
     });
 
-    it('keeps the old page without the flag', function (): void {
-        config()->set('relaticle.features.react_pages', []);
-
-        $this->actingAs($this->user)->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))->assertOk()->assertViewIs('mcp.authorize');
-    });
 });
 
 it('keeps a step free of analytics, dialogs and search engines', function (): void {

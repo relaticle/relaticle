@@ -25,7 +25,6 @@ beforeEach(function (): void {
     $this->elsewhere = User::factory()->withWorkspace()->create()->currentWorkspace;
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
 
@@ -121,11 +120,4 @@ it('is a settings page for who may import, reached without a new document', func
     $viewer->switchWorkspace($this->workspace);
 
     $this->actingAs($viewer)->get("{$this->home}/import-history")->assertForbidden();
-});
-
-it('keeps the old page for a workspace that is not on React', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-    ($this->import)('people.csv');
-
-    $this->get("{$this->home}/import-history")->assertOk()->assertSeeLivewire(ImportHistory::class);
 });

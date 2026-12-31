@@ -8,7 +8,6 @@ use App\Domain\Workspaces\Data\RosterEntry;
 use App\Domain\Workspaces\Queries\RosterQuery;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\Workspace\Members;
 use App\Mail\WorkspaceInvitationMail;
 use App\Models\Membership;
 use App\Models\User;
@@ -63,7 +62,6 @@ beforeEach(function (): void {
     $this->member = ($this->join)('Di Member', WorkspaceRole::Member);
     $this->viewer = ($this->join)('Ed Viewer', WorkspaceRole::Viewer);
 
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->owner);
     $this->page = "/app/{$this->workspace->slug}/workspace/members";
     $this->frame = "/app/{$this->workspace->slug}/frame";
@@ -222,14 +220,9 @@ it('warns of the mailbox that goes with a member while email is on', function (b
     'email off' => [false, 'filament-actions::modal.confirmation'],
 ]);
 
-it('keeps the page from a stranger, a guest and a workspace that is not on React', function (): void {
+it('keeps the page from a stranger and a guest', function (): void {
     $change = fn (): TestResponse => $this->putJson("{$this->frame}/workspace/members/{$this->member->id}", ['role' => 'viewer']);
 
-    config()->set('relaticle.features.react_pages', []);
-    $this->get($this->page)->assertOk()->assertSeeLivewire(Members::class);
-    $change()->assertGone();
-
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey(), $this->foreign->current_workspace_id]);
     $this->actingAs($this->foreign)->get($this->page)->assertNotFound();
     $change()->assertNotFound();
 

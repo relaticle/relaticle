@@ -39,7 +39,6 @@ const NO_FILTERS = ['columns' => [], 'sort' => null, 'rules' => [], 'deleted' =>
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->url = OpportunityResource::getUrl(tenant: $this->workspace);

@@ -51,7 +51,6 @@ mutates(
 beforeEach(function (): void {
     // A viewer, because the account belongs to the member whatever the role.
     $this->workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->page = "/app/{$this->workspace->slug}/settings/security";
     $this->account = "/app/{$this->workspace->slug}/frame/account";
 

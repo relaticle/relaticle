@@ -10,8 +10,6 @@ use App\Domain\Records\Support\RecordColumns;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\PeopleResource\Pages\ListPeople;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
 use App\Models\Export;
 use App\Models\Note;
@@ -38,7 +36,6 @@ mutates(RecordPage::class, RecordColumns::class, RecordCells::class, RecordPageP
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel('app');
     $this->url = PeopleResource::getUrl(tenant: $this->workspace);
@@ -170,13 +167,4 @@ it('drafts one email to the ticked people', function (): void {
     $this->postJson("{$this->url}/mass-send", ['ids' => [$priya->id, $silent->id]])->assertOk()
         ->assertJsonCount(1, 'draft.recipients')
         ->assertJsonPath('draft.recipients.0.email', 'priya@example.com');
-});
-
-it('keeps the Filament pages for a workspace that is not on the list', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-    $person = People::factory()->for($this->workspace)->create();
-
-    $this->get($this->url)->assertOk()->assertSeeLivewire(ListPeople::class);
-    $this->get("{$this->url}/{$person->id}")->assertOk()->assertSeeLivewire(ViewPeople::class)->assertDontSee('data-page=', false);
-    $this->getJson("{$this->url}/table/{$person->id}/preview?position=0")->assertGone();
 });

@@ -22,7 +22,6 @@ it('leaves axe nothing to report on the React pages', function (int $width, int 
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()->subYear()])->save();
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $owned = [$user, $workspace];
     $company = Company::factory()->recycle($owned)->create();
     People::factory()->recycle([...$owned, $company])->create();

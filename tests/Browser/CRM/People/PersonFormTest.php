@@ -16,7 +16,6 @@ it('makes a company from the form of a person and saves neither before its own b
     $person = People::factory()->recycle([$owner, $workspace])->for($company)->create(['name' => 'Maya Patel']);
 
     $this->withVite();
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
 
     $page = visitAs($owner, "/app/{$workspace->slug}/people/{$person->getKey()}", 1440, 900)
         ->click(byRole('button', 'Edit'))
@@ -51,7 +50,6 @@ it('takes a tag at its comma when the keyboard names no key, as on an Android ph
     $company = seedCompanies($owner, ['Globex'])['Globex'];
 
     $this->withVite();
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
 
     visitAs($owner, "/app/{$workspace->slug}/companies/{$company->getKey()}", 1440, 900)
         ->click(byRole('button', 'Edit'))

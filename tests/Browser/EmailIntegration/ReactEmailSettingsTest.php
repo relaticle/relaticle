@@ -22,7 +22,6 @@ it('shares a mailbox after a question, hides a contact, writes a signature and a
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $mailbox = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->default()->create(['user_id' => $user->getKey(), 'workspace_id' => $workspace->getKey(), 'email_address' => 'dana@example.com']));
     $mate = User::factory()->create(['name' => 'Ben Osei']);
     $workspace->users()->attach($mate, ['role' => 'member']);

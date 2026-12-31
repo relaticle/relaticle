@@ -17,7 +17,6 @@ it('opens every link to a React page without a new document, and comes back to t
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $home = "/app/{$workspace->slug}";
     Company::factory()->count(20)->recycle([$user, $workspace])->create();
     $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Halden Solar', 'created_at' => now()->subYear()]);
@@ -61,7 +60,6 @@ it('comes back to the open tab, also when the page before got its last numbers a
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $home = "/app/{$workspace->slug}";
     $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Halden Solar']);
     $person = People::factory()->recycle([$user, $workspace])->create(['name' => 'Ada Quist', 'company_id' => $company->getKey()]);
@@ -85,7 +83,6 @@ it('comes back to the open tab, also when it was opened while an answer was on i
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $home = "/app/{$workspace->slug}";
     $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Halden Solar']);
     $person = People::factory()->recycle([$user, $workspace])->create(['name' => 'Ada Quist', 'company_id' => $company->getKey()]);
@@ -119,7 +116,6 @@ it('comes back to the open tab, also when it was opened while an answer was on i
 it('comes back to the page without the form that was saved, also when its answer came after the next click', function (): void {
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
     $home = "/app/{$user->currentWorkspace->slug}";
     $task = Task::factory()->recycle([$user, $user->currentWorkspace])->create(['title' => 'Call Ada']);
     $task->assignees()->attach($user);
@@ -146,7 +142,6 @@ it('starts anew for a record of another workspace, so the chat speaks for the wo
     $user = User::factory()->withWorkspace()->create();
     $other = Workspace::factory()->create(['user_id' => $user->getKey()]);
     $user->workspaces()->attach($other, ['role' => WorkspaceRole::Admin->value]);
-    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey(), $other->getKey()]);
     $company = Company::factory()->recycle([$user, $other])->create(['name' => 'Halden Solar']);
     app()->forgetScopedInstances();
 
@@ -164,7 +159,6 @@ it('keeps the app around a page that breaks, tells the server once, and draws th
     $this->withVite();
     Exceptions::fake();
     $user = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
     $home = "/app/{$user->currentWorkspace->slug}";
 
     $page = visitAs($user, "{$home}/companies", 1280, 800)->assertSee('Companies');
@@ -193,7 +187,6 @@ it('shows nothing of a member who signed out, neither after Back nor to the next
     $next = User::factory()->create(['name' => 'Theo Lang']);
     $workspace = $first->currentWorkspace;
     $workspace->users()->attach($next, ['role' => WorkspaceRole::Member->value]);
-    config()->set('relaticle.features.react_pages', ['guests', $workspace->getKey()]);
     $home = "/app/{$workspace->slug}";
 
     $page = visitAs($first, $home, 1280, 800)
@@ -218,7 +211,6 @@ it('shows nothing of a member who signed out, neither after Back nor to the next
 it('leads to the sign-in page when the session has ended before a click', function (): void {
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', ['guests', $user->currentWorkspace->getKey()]);
 
     $page = visitAs($user, "/app/{$user->currentWorkspace->slug}/companies", 1280, 800)->assertSee('Companies');
     auth()->logout();
@@ -232,7 +224,6 @@ it('keeps what the member typed when the session ends, and saves it after a new 
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', ['guests', $workspace->getKey()]);
     $inboxReads = "window.dispatchEvent(new CustomEvent('databaseNotificationsSent'))";
 
     $page = visitAs($user, "/app/{$workspace->slug}/companies", 1280, 800)
@@ -259,7 +250,6 @@ it('keeps what the member typed when the session ends, and saves it after a new 
 it('shows a message whose font arrives after its text', function (): void {
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', ['guests', $user->currentWorkspace->getKey()]);
 
     $page = visitAs($user, "/app/{$user->currentWorkspace->slug}/companies", 1280, 800)->assertSee('Companies');
     auth()->logout();
@@ -282,7 +272,6 @@ it('shows a message whose font arrives after its text', function (): void {
 it('opens a notice for a record that is gone, and Back, Forward and the way home still work', function (): void {
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
     $home = "/app/{$user->currentWorkspace->slug}";
     $company = Company::factory()->recycle([$user, $user->currentWorkspace])->create(['name' => 'Halden Solar']);
 
