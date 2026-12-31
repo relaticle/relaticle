@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages\Auth;
 
+use App\Domain\Auth\Actions\SendPasswordResetLink;
+use App\Domain\Auth\Exceptions\TooManyAttempts;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\EmailAddress;
+use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\RenderHook;
 use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Exposed;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Password;
 use Livewire\Attributes\Locked;
+use Override;
 
 final class RequestPasswordReset extends \Filament\Auth\Pages\PasswordReset\RequestPasswordReset
 {
@@ -65,17 +70,23 @@ final class RequestPasswordReset extends \Filament\Auth\Pages\PasswordReset\Requ
             ->dehydrateStateUsing(fn (?string $state): string => EmailAddress::canonicalize((string) $state));
     }
 
-    /**
-     * An unknown email and a broker-throttled retry both answer exactly like
-     * success, so this page cannot be used to probe which accounts exist.
-     */
-    protected function getFailureNotification(string $status): ?Notification
+    #[Exposed]
+    #[Override]
+    public function request(): void
     {
-        $notification = $this->getSentNotification(Password::RESET_LINK_SENT);
+        $data = $this->form->getState();
+
+        try {
+            resolve(SendPasswordResetLink::class)->execute((string) $data['email'], (string) request()->ip());
+        } catch (TooManyAttempts $exception) {
+            $this->getRateLimitedNotification(new TooManyRequestsException(self::class, 'request', request()->ip(), $exception->seconds))?->send();
+
+            return;
+        }
+
+        $this->getSentNotification(Password::RESET_LINK_SENT)?->send();
 
         $this->form->fill();
-
-        return $notification;
     }
 
     protected function getSentNotification(string $status): ?Notification

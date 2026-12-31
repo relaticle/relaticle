@@ -31,6 +31,7 @@ use Spatie\QueryBuilder\Sorts\Sort;
 
 $domainQueryLayers = [];
 $webRequestLayers = [];
+$domainExceptionLayers = [];
 
 foreach (glob(dirname(__DIR__, 2).'/app/Domain/*/Queries', GLOB_ONLYDIR) ?: [] as $queryFolder) {
     $domainQueryLayers[] = 'App\Domain\\'.basename(dirname($queryFolder)).'\Queries';
@@ -38,6 +39,10 @@ foreach (glob(dirname(__DIR__, 2).'/app/Domain/*/Queries', GLOB_ONLYDIR) ?: [] a
 
 foreach (glob(dirname(__DIR__, 2).'/app/Web/*/Requests', GLOB_ONLYDIR) ?: [] as $requestFolder) {
     $webRequestLayers[] = 'App\Web\\'.basename(dirname($requestFolder)).'\Requests';
+}
+
+foreach (glob(dirname(__DIR__, 2).'/app/Domain/*/Exceptions', GLOB_ONLYDIR) ?: [] as $exceptionFolder) {
+    $domainExceptionLayers[] = 'App\Domain\\'.basename(dirname($exceptionFolder)).'\Exceptions';
 }
 
 arch()->preset()->php();
@@ -138,6 +143,7 @@ arch('avoid mutation')
         'App\Actions\Passkeys\VerifyPasskey',
         'App\Console\Commands',
         'App\Exceptions',
+        ...$domainExceptionLayers,
         'App\Filament',
         'App\Health',
         'App\Http\Controllers\Chat',
@@ -213,6 +219,7 @@ arch('avoid inheritance')
         'App\Actions\Passkeys\VerifyPasskey',
         'App\Console\Commands',
         'App\Exceptions',
+        ...$domainExceptionLayers,
         'App\Filament',
         'App\Http\Controllers\Mcp',
         'App\Http\Requests',
