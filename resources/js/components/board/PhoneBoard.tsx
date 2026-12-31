@@ -211,7 +211,7 @@ function PartHeading({ part: { name, column, lane, total, sum }, isOpen, onToggl
         <div className="phone-under-bar z-2 flex h-[calc(2.75rem+1px)] items-center border-b border-(--border-subtle) bg-gray-50 pr-1 dark:bg-gray-900">
             <h2 className="h-full min-w-0 flex-1">
                 <button type="button" aria-expanded={isOpen} disabled={total === 0} className="flex size-full items-center gap-2 pl-4 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={onToggle}>
-                    {column && <Dot color={column.color} />}
+                    {column && <Dot color={column.color} isHollow={column.isNoValue} />}
                     {lane?.isPerson && lane.image && <Face src={lane.image} className="size-5" />}
                     <span className="min-w-0 truncate font-semibold">{name}</span>
                     <span className="shrink-0 text-gray-500 tabular-nums dark:text-gray-400">{total.toLocaleString()}</span>
@@ -248,7 +248,7 @@ function CardRow({ row: { card, column }, entity, listUrl, isCompact, namesColum
                     <span className="col-start-1 truncate text-sm/5 text-muted-foreground [&>span+span]:before:mx-1.5 [&>span+span]:before:content-['·']">
                         {namesColumn && (
                             <span>
-                                <Dot color={column.color} className="mr-1.5 inline-block align-middle" />
+                                <Dot color={column.color} isHollow={column.isNoValue} className="mr-1.5 inline-block align-middle" />
                                 {column.name}
                             </span>
                         )}
@@ -289,7 +289,7 @@ function RowSheet({ card, column, entity, listUrl, columns, onMove }: { card: Ca
                             <DropdownMenuLabel className="px-3 text-sm font-normal">{t('move_to.label')}</DropdownMenuLabel>
                             {columns.map((place) => (
                                 <DropdownMenuItem key={place.id} disabled={place.id === column.id} className="data-disabled:opacity-100" onClick={() => onMove(place)}>
-                                    <Dot color={place.color} className="mr-1" />
+                                    <Dot color={place.color} isHollow={place.isNoValue} className="mr-1" />
                                     <span className="min-w-0 truncate">{place.name}</span>
                                     {place.id === column.id && <Check className="ml-auto text-primary-600! dark:text-primary-400!" />}
                                 </DropdownMenuItem>

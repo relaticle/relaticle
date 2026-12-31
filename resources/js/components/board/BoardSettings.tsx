@@ -10,7 +10,7 @@ import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast } from '../../lib/toast';
 import { Dot } from '../MoveTo';
-import { actionText, itemLook, Panel, PanelItem, PanelNote, PanelRule, PanelSearch, whenChanged } from '../Panel';
+import { actionText, itemLook, Panel, PanelItem, PanelNote, PanelRule, PanelSearch, stepOverMenu, whenChanged } from '../Panel';
 import { PathIcon } from '../PathIcon';
 import { SheetBar } from '../SheetBar';
 import { BackButton, panelFooter } from '../table/HiddenColumns';
@@ -236,7 +236,7 @@ function RowOptions({ label, children }: { label: string; children: ReactNode })
 
     return (
         <DropdownMenu modal={false} open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger data-panel-item="" data-row-menu="" aria-label={label} title={label} render={<Button variant="ghost" size="icon-xs" className="text-gray-400 group-hover/column:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/column:text-gray-200" />}>
+            <DropdownMenuTrigger data-panel-item="" data-row-menu="" onKeyDown={stepOverMenu} aria-label={label} title={label} render={<Button variant="ghost" size="icon-xs" className="text-gray-400 group-hover/column:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/column:text-gray-200" />}>
                 <EllipsisVertical className="size-menu-icon" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" aria-label={label} heading={<SheetBar title={label} onClose={() => setIsOpen(false)} />}>
@@ -271,7 +271,7 @@ function VisibleColumns({ state }: { state: BoardState }) {
                         <GripVertical className="size-menu-icon" />
                     </button>
                 )}
-                <Dot color={column.color} />
+                <Dot color={column.color} isHollow={column.isNoValue} />
                 <span className="ml-1 min-w-0 flex-1 truncate">{column.name}</span>
                 <span title={isFixed ? t('boards.view_settings.last_column') : undefined} className="flex pr-1">
                     <Switch data-panel-item="" aria-label={t('boards.view_settings.show_column', { column: column.name })} checked={column.shown} disabled={isFixed} onCheckedChange={(shown) => state.show(id, shown)} />

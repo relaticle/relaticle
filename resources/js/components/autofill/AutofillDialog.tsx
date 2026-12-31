@@ -2,6 +2,7 @@ import { ExternalLink, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AUTOFILL_REQUESTED, startAutofill, type AutofillRequest } from '../../lib/autofill';
 import { request } from '../../lib/http';
+import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
@@ -42,18 +43,24 @@ export function AutofillDialog({ url, onStarted }: { url: string; onStarted: () 
     };
 
     useWindowEvent<AutofillRequest>(AUTOFILL_REQUESTED, async (asked) => {
+        // Counting the records of a long column takes seconds, so the question shows before its cost.
+        const isCounting = 'attribute' in asked;
+
+        setPicked(null);
+        setOpen(isCounting ? { asked } : null);
+
+        const answer = (found: Open | null) => setOpen((current) => (isCounting && current?.asked !== asked ? current : found));
+
         try {
             const { refusal, ...found } = await look(asked);
 
             if (refusal) {
                 showToast(refusal);
-
-                return;
             }
 
-            setPicked(null);
-            setOpen({ asked, ...found });
+            answer(refusal ? null : { asked, ...found });
         } catch {
+            answer(null);
             tellFailure();
         }
     });
@@ -82,6 +89,14 @@ export function AutofillDialog({ url, onStarted }: { url: string; onStarted: () 
 
     const { asked, cost, choices, items } = open;
 
+    const close = () => {
+        setOpen(null);
+
+        if ('returnTo' in asked) {
+            focusSoon(asked.returnTo);
+        }
+    };
+
     const start = async () => {
         setBusy(true);
 
@@ -92,7 +107,7 @@ export function AutofillDialog({ url, onStarted }: { url: string; onStarted: () 
                 await startAutofill(url, 'attribute' in asked ? asked.attribute : picked!, ids);
             }
 
-            setOpen(null);
+            close();
             onStarted();
 
             if ('onDone' in asked) {
@@ -106,9 +121,10 @@ export function AutofillDialog({ url, onStarted }: { url: string; onStarted: () 
     };
 
     const isAsking = !choices && !items;
+    const isCounting = !cost && (isAsking || picked !== null);
 
     return (
-        <Dialog heading={t('autofill.heading')} description={isAsking && cost ? <CostLines cost={cost} /> : undefined} submit={t('autofill.confirm')} busy={busy} onSubmit={() => void start()} onClose={() => setOpen(null)}>
+        <Dialog heading={t('autofill.heading')} description={isAsking ? <CostLines cost={cost} /> : undefined} submit={t('autofill.confirm')} busy={busy || isCounting} onSubmit={() => void start()} onClose={close}>
             {!isAsking && (
                 <>
                     {choices && (
@@ -120,7 +136,7 @@ export function AutofillDialog({ url, onStarted }: { url: string; onStarted: () 
                             onChange={setPicked}
                         />
                     )}
-                    {cost && (
+                    {(cost || isCounting) && (
                         <p className="text-sm text-muted-foreground" aria-live="polite">
                             <CostLines cost={cost} />
                         </p>
@@ -132,13 +148,14 @@ export function AutofillDialog({ url, onStarted }: { url: string; onStarted: () 
     );
 }
 
-const CostLines = ({ cost: { body, credits } }: { cost: Cost }) => (
+const CostLines = ({ cost }: { cost?: Cost }) => (
     <>
-        {body}
-        {credits && (
+        {cost ? cost.body : <span className="block h-5 w-3/4 animate-pulse rounded bg-muted" />}
+        {!cost && <span className="mt-3 block h-9 animate-pulse rounded-lg bg-muted" />}
+        {cost?.credits && (
             <span className="mt-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 font-medium text-foreground ring-1 ring-foreground/5">
                 <Sparkles className="size-4 shrink-0 text-muted-foreground" />
-                {credits}
+                {cost.credits}
             </span>
         )}
     </>

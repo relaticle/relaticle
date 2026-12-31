@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { EXPORT_REQUESTED } from '../../lib/export';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { showToast, tellFailure, tellProblem, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { Dialog } from '../Dialog';
 
@@ -50,8 +50,8 @@ export function ExportDialog({ url, query }: { url: string; query?: string }) {
         try {
             showToast(await request<Toast>(`${url}/export${query === undefined ? window.location.search : `?${query}`}`, { method: 'POST', body: { columns: picked.map(({ name, label }) => ({ name, label })), ids } }));
             setChoices(null);
-        } catch {
-            tellFailure();
+        } catch (failure) {
+            tellProblem(failure);
         } finally {
             setBusy(false);
         }

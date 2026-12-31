@@ -1,3 +1,4 @@
+import type { BaseUIEvent } from '@base-ui/react/types';
 import { Check, Search } from 'lucide-react';
 import { useEffect, useRef, type AriaRole, type ComponentProps, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { cn } from 'cn';
@@ -90,6 +91,13 @@ const moveWithArrows = (event: KeyboardEvent<HTMLElement>) => {
     event.preventDefault();
     event.stopPropagation();
     stops[(next + stops.length) % stops.length]?.focus();
+};
+
+// A menu button opens its menu on an arrow key. Inside a panel the arrows step through the rows.
+export const stepOverMenu = (event: BaseUIEvent<KeyboardEvent<HTMLElement>>) => {
+    if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+        event.preventBaseUIHandler();
+    }
 };
 
 export const itemLook =

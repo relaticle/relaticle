@@ -38,12 +38,12 @@ export function FormControl({ id, field, value, errors, context, isLabelHidden =
     const isSwitch = SWITCHES.includes(field.type);
 
     return (
-        <Field data-invalid={error ? true : undefined} data-disabled={field.readOnly || undefined} className={cn('min-w-0 content-start', SPANS[field.span ?? 6] ?? 'sm:col-span-6', field.document && 'flex-1')}>
+        <Field data-invalid={error ? true : undefined} className={cn('min-w-0 content-start', SPANS[field.span ?? 6] ?? 'sm:col-span-6', field.document && 'flex-1')}>
             <div className={cn('flex flex-col gap-2', field.document && 'flex-1', isSwitch && 'items-start max-sm:min-h-12 max-sm:flex-row max-sm:items-center max-sm:justify-between')}>
                 <FieldLabel id={`${id}-label`} htmlFor={id} className={cn('text-foreground', isSwitch && 'max-sm:flex-1', isLabelHidden && 'sr-only')}>
                     <span>
                         {field.label}
-                        {field.required && (
+                        {field.required && !field.readOnly && (
                             <sup aria-hidden="true" className="text-destructive">
                                 *
                             </sup>

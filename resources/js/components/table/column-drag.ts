@@ -175,7 +175,18 @@ export const startColumnDrag = (event: PointerEvent, th: HTMLElement, { onStart,
         finish(true);
     };
     const cancel = () => finish(false);
-    const escape = (pressed: KeyboardEvent) => pressed.key === 'Escape' && finish(false);
+    const escape = (pressed: KeyboardEvent) => {
+        if (pressed.key !== 'Escape') {
+            return;
+        }
+
+        // The pointer is still down, and letting go of it over a header would open its menu.
+        if (ghost) {
+            window.addEventListener('pointerup', swallowNextClick, { once: true });
+        }
+
+        finish(false);
+    };
 
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);

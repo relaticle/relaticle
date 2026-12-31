@@ -296,7 +296,10 @@ final readonly class RecordPageProps
             'hide_full' => 'workspaces.activity.full_change.hide',
             'before' => 'workspaces.activity.full_change.before',
             'after' => 'workspaces.activity.full_change.after',
-        ]), 'no_meetings' => __('filament-tables::table.empty.heading', ['model' => __('filament/relation-managers/meetings.plural_label')])];
+        ]),
+            'attach_required' => __('validation.required', ['attribute' => Str::lcfirst(__('filament-actions::attach.single.modal.fields.record_id.label'))]),
+            'no_meetings' => __('filament-tables::table.empty.heading', ['model' => __('filament/relation-managers/meetings.plural_label')]),
+        ];
     }
 
     /**

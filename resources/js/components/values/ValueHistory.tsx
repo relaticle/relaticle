@@ -2,6 +2,7 @@ import { CircleUser, Sparkles, Zap } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTitle } from '@/components/ui/popover';
 import { useRelated } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
+import { LoadFailed } from '../record/Message';
 
 type Change = { source: string; actor: string; avatar: string | null; at: string; value: string | null };
 type Props = { url: string; anchor: HTMLElement; onClose: (returnsFocus: boolean) => void };
@@ -10,8 +11,7 @@ const icons: Record<string, typeof Zap> = { enrichment: Zap, ai_inferred: Sparkl
 
 export function ValueHistory({ url, anchor, onClose }: Props) {
     const t = useStrings();
-    const { answer: changes, status } = useRelated<Change[]>(url);
-    const isEmpty = changes?.length === 0 || (!changes && status === 'failed');
+    const { answer: changes, status, read } = useRelated<Change[]>(url);
 
     return (
         <Popover open onOpenChange={(_isOpen, { reason }) => onClose(reason === 'escape-key')}>
@@ -19,7 +19,8 @@ export function ValueHistory({ url, anchor, onClose }: Props) {
                 <PopoverTitle className="px-3 pt-3 pb-2">{t('history.title')}</PopoverTitle>
                 <div className="min-h-0 overflow-y-auto px-3 pb-3">
                     {!changes && status === 'loading' && <p className="text-muted-foreground">{t('history.loading')}</p>}
-                    {isEmpty && <p className="text-muted-foreground">{t('history.empty')}</p>}
+                    {!changes && status === 'failed' && <LoadFailed className="px-0 py-3" onRetry={read} />}
+                    {changes?.length === 0 && <p className="text-muted-foreground">{t('history.empty')}</p>}
                     <ol>
                         {changes?.map((change, index) => (
                             <li key={index} className="group/change relative ps-5 pb-3 last:pb-0">

@@ -5,7 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { toClipboard } from '../../lib/copy';
+import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
+import { tellFailure } from '../../lib/toast';
 import { Panel } from '../Panel';
 import { RecordChip } from './RecordChip';
 import type { Cell, Column, LinkValue, Palettes, RecordValue } from './types';
@@ -69,9 +71,13 @@ export function CellValue({ cell, column, icon, shape, linksUrl, palettes, onPre
             );
         case 'badges':
             return (
-                <div {...marks} className={cn(valueLook, 'flex flex-wrap items-center gap-1')}>
+                <div {...marks} className={cn(valueLook, 'flex items-center gap-1 *:not-first:shrink')}>
                     {cell.badges?.map((badge) => <ValueBadge key={badge.label} label={badge.label} palette={badge.color ? palettes[badge.color] : undefined} />)}
-                    {cell.more && <span className="text-gray-500 dark:text-gray-400">+{cell.more}</span>}
+                    {cell.more && (
+                        <span className="shrink-0!">
+                            <ValueBadge label={`+${cell.more}`} />
+                        </span>
+                    )}
                 </div>
             );
         case 'color':
@@ -223,20 +229,25 @@ function RecordLink({ record, className }: { record: RecordValue; className: str
 
 function RecordsCell({ cell, url }: { cell: Cell; url?: string }) {
     const t = useStrings();
-    const [all, setAll] = useState<RecordValue[]>(() => (cell.more ? [] : (cell.records ?? [])));
-    const first = cell.records?.[0];
+    const [loaded, setLoaded] = useState<RecordValue[]>();
+    const shown = cell.records ?? [];
+    const first = shown[0];
+    const all = cell.more ? (loaded ?? shown) : shown;
 
+    // Read on every opening, as the links may have changed since the last one.
     const load = async () => {
-        if (url && all.length === 0) {
-            const response = await fetch(url, { headers: { Accept: 'application/json' } });
-
-            setAll(response.ok ? ((await response.json()) as RecordValue[]) : []);
+        if (cell.more && url) {
+            try {
+                setLoaded(await request<RecordValue[]>(url));
+            } catch {
+                tellFailure();
+            }
         }
     };
 
     return (
         <MoreValues
-            hidden={cell.more ?? Math.max(0, (cell.records?.length ?? 0) - 1)}
+            hidden={cell.more ?? Math.max(0, shown.length - 1)}
             label={t('ui.all_records')}
             className="w-56"
             first={first && <RecordLink record={first} className="max-w-full min-w-0 text-primary-600 hover:underline dark:text-primary-400" />}

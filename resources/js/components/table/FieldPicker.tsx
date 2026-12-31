@@ -27,7 +27,7 @@ export function SearchList<Item extends Choice>({ items, label, placeholder, cho
 
     return (
         <>
-            <PanelSearch label={placeholder} value={find} onSearch={setFind} onEnter={() => matching[0] && onPick(matching[0])} />
+            <PanelSearch label={placeholder} value={find} onSearch={setFind} onEnter={() => (matching[0] ? onPick(matching[0]) : showsExtra && extra.onPick())} />
             <div role="listbox" aria-label={label} className="min-h-0 overflow-y-auto overscroll-contain">
                 {matching.map((item) => (
                     <PanelItem key={item.key} role="option" aria-selected={marksChosen ? item.key === chosen : undefined} isChosen={marksChosen && item.key === chosen} onClick={() => onPick(item)}>

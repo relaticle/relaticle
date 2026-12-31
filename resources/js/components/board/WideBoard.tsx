@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { openForm } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
@@ -54,6 +54,12 @@ export function WideBoard({ state, previewed, onPreview, onMove }: Props) {
         className: cn('shrink-0', isRail(column) ? 'w-12' : 'w-75', dragged === column.id && 'opacity-40'),
     });
 
+    const collapseEmptyRoom = (column: BoardColumn) => (event: MouseEvent) => {
+        if (event.target === event.currentTarget) {
+            state.collapse(column.id, true);
+        }
+    };
+
     const grab = (column: BoardColumn) => (column.isNoValue ? undefined : startColumn(column.id));
 
     const heading = (column: BoardColumn) => (
@@ -90,6 +96,7 @@ export function WideBoard({ state, previewed, onPreview, onMove }: Props) {
                                         data-lane={lane.id ?? undefined}
                                         style={style}
                                         className={cn(trayLook, 'flex min-h-14 flex-col gap-2.5 rounded-2xl', !isRail(column) && 'p-3', isAimed(lane.id, column) && aimedLook, className)}
+                                        onDoubleClick={isRail(column) ? undefined : collapseEmptyRoom(column)}
                                     >
                                         {isRail(column) ? <span className="py-2 text-center text-xs text-muted-foreground tabular-nums">{lane.counts[column.id] || ''}</span> : stack(lane, column)}
                                     </div>
@@ -120,7 +127,7 @@ export function WideBoard({ state, previewed, onPreview, onMove }: Props) {
                                             scroll-region=""
                                             className={cn(trayLook, 'relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-x-hidden overflow-y-auto rounded-2xl p-3 [scrollbar-width:thin]', isAimed(null, column) && aimedLook)}
                                             onPointerDown={grab(column)}
-                                            onDoubleClick={(event) => event.target === event.currentTarget && state.collapse(column.id, true)}
+                                            onDoubleClick={collapseEmptyRoom(column)}
                                         >
                                             {cards.lanes[0] && stack(cards.lanes[0], column)}
                                             {can.create && <AddCard state={state} column={column} />}
@@ -161,7 +168,7 @@ function ColumnHeading({ state, column, isMenuOpen, onMenu, onGrab }: HeadingPro
                     className="-mx-1.5 flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-sm tablet:min-h-11 font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => heading.current && onMenu(heading.current)}
                 >
-                    <Dot color={column.color} />
+                    <Dot color={column.color} isHollow={column.isNoValue} />
                     <span className="truncate">{column.name}</span>
                 </button>
             </h2>
@@ -202,7 +209,7 @@ function Rail({ state, column, onGrab, isShort = false }: { state: BoardState; c
             onClick={() => state.collapse(column.id, false)}
             onPointerDown={onGrab}
         >
-            <Dot color={column.color} />
+            <Dot color={column.color} isHollow={column.isNoValue} />
             {!isShort && <span className="min-h-0 truncate text-sm font-medium [writing-mode:vertical-rl]">{column.name}</span>}
             <Count state={state} column={column} />
         </button>

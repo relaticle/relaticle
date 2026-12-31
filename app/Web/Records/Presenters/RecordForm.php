@@ -113,6 +113,10 @@ final readonly class RecordForm
                 'loading' => 'filament-forms::components.select.loading_message',
                 'failed' => 'filament-forms::components.select.error_message',
                 'clear' => 'custom-attributes::custom-attributes.values.clear_selection',
+                'remove' => 'custom-attributes::custom-attributes.record.remove',
+                'move_earlier' => 'custom-attributes::custom-attributes.record.move_up',
+                'move_later' => 'custom-attributes::custom-attributes.record.move_down',
+                'show_more' => 'filament-tables::table.columns.text.actions.expand_list',
                 'add' => 'custom-attributes::custom-attributes.values.add',
                 'delete' => 'custom-attributes::custom-attributes.values.delete',
                 'new_tag' => 'filament-forms::components.tags_input.placeholder',
@@ -339,7 +343,7 @@ final readonly class RecordForm
             'multiple' => $attribute->allowsMultipleRecords(),
             'max' => $attribute->allowsMultipleRecords() ? self::MAX_LINKED_RECORDS : 1,
             'targets' => [$target->value],
-            'options' => $record instanceof Model ? $this->records->found($target, $this->recordIds($attribute, $record)) : [],
+            'options' => $record instanceof Model ? $this->records->linkedBy($attribute, $record, $target, $this->recordIds($attribute, $record)) : [],
             'asksBeforeMoving' => $attribute->type === CustomAttributeType::RELATIONSHIP->value && $this->cardinality->canTakeFromHolder($attribute) ? $attribute->getKey() : null,
         ];
     }

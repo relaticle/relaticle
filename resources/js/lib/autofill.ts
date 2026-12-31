@@ -5,7 +5,7 @@ export const AUTOFILL_REQUESTED = 'autofill-requested';
 export const AUTOFILL_STARTED = 'autofill-started';
 
 // One attribute on every record, one the reader still picks on the ticked records, or every attribute of one record.
-export type AutofillRequest = { attribute: string } | { ids: string[]; onDone: () => void } | { record: string };
+export type AutofillRequest = { attribute: string; returnTo: string } | { ids: string[]; onDone: () => void } | { record: string };
 
 export const openAutofill = (request: AutofillRequest) => window.dispatchEvent(new CustomEvent(AUTOFILL_REQUESTED, { detail: request }));
 

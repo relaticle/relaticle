@@ -13,6 +13,7 @@ import type { BulkAction, DeletedMode } from './types';
 import type { Selection } from './useSelection';
 
 const ICONS: Partial<Record<BulkAction['name'], LucideIcon>> = { massSend: Send, autofillSelected: Sparkles, restore: Undo2 };
+const FILLED: BulkAction['name'][] = ['massSend', 'autofillSelected'];
 const IN_MORE: BulkAction['name'][] = ['delete', 'force-delete'];
 const FOR_DELETED: BulkAction['name'][] = ['restore', 'force-delete'];
 
@@ -89,7 +90,7 @@ export function BulkBar({ actions, selection, deleted, url, onChanged }: Props) 
                         const Icon = ICONS[action.name];
 
                         return (
-                            <Button key={action.name} variant={action.name === 'massSend' ? 'default' : 'outline'} className="gap-1 max-sm:h-11" onClick={() => run(action)}>
+                            <Button key={action.name} variant={FILLED.includes(action.name) ? 'default' : 'outline'} className="gap-1 max-sm:h-11" onClick={() => run(action)}>
                                 {Icon && <Icon />}
                                 {action.label}
                             </Button>

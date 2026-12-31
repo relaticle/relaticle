@@ -67,7 +67,7 @@ export const textOf = (cell: Cell = {}) => cell.text ?? cell.badges?.map((badge)
 export type Row = { id: string; url: string; deleted: boolean; cells: Record<string, Cell> };
 export type Palettes = Record<string, Record<string, string>>;
 // `groups` names the group of every row, and `ticks` the tasks that are done or late.
-export type Rows = { data: Row[]; groups: string[] | null; ticks: { done: string[]; late: string[] } | null; palettes: Palettes; total: number; overview: string; page: number; lastPage: number; pages: string[] };
+export type Rows = { data: Row[]; groups: string[] | null; ticks: { done: string[]; late: string[] } | null; palettes: Palettes; total: number; results: string; overview: string; page: number; lastPage: number; pages: string[] };
 export type BulkAction = { name: 'massSend' | 'autofillSelected' | 'export' | Change; label: string; question?: { title: string; submit: string } };
 export type AttributeType = { type: string; label: string; icon: string; hasOptions: boolean; isLink: boolean };
 export type Layout = 'list' | 'board' | 'cards';

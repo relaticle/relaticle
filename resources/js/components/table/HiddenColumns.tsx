@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useStrings } from '../../lib/strings';
 import { PanelItem, PanelNote, PanelSearch } from '../Panel';
+import { PathIcon } from '../PathIcon';
 import type { Column } from './types';
 
 type Props = { columns: Column[]; itemLabel: string; onPick: (column: Column) => void; onBack?: () => void; onCreate?: () => void; createsInSteps?: boolean };
@@ -37,6 +38,7 @@ export function HiddenColumns({ columns, itemLabel, onPick, onBack, onCreate, cr
             <div className="min-h-0 flex-1 overflow-y-auto">
                 {matching.map((column) => (
                     <PanelItem key={column.name} aria-label={t(itemLabel, { column: column.label })} onClick={() => onPick(column)}>
+                        <PathIcon d={column.icon} />
                         <span className="truncate">{column.label}</span>
                     </PanelItem>
                 ))}

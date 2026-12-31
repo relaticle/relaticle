@@ -23,7 +23,8 @@ final readonly class ValidCustomAttributes implements ValidationRule
     /**
      * @param  string|int|null  $ignoreEntityId  the record being updated, excluded from
      *                                           unique-value checks so resubmitting its own
-     *                                           unchanged value never reads as a collision
+     *                                           unchanged value never reads as a collision,
+     *                                           and free to keep a link to a deleted record
      * @param  Collection<string, CustomAttribute>|null  $definitions
      */
     public function __construct(
@@ -120,7 +121,7 @@ final readonly class ValidCustomAttributes implements ValidationRule
 
         $ruleKey = "custom_attributes.{$customAttribute->code}";
 
-        $rules[$ruleKey] = array_merge($rules[$ruleKey] ?? [], [new OwnedLinkTargets($customAttribute, $this->tenantId)]);
+        $rules[$ruleKey] = array_merge($rules[$ruleKey] ?? [], [new OwnedLinkTargets($customAttribute, $this->tenantId, $this->ignoreEntityId)]);
     }
 
     /**

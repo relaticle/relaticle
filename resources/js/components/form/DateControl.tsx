@@ -22,11 +22,11 @@ export function DateControl({ id, field, value, error, hasTime, earliest, onChan
 
     const face = (
         <>
-            <span className={cn('truncate', isCleared && 'text-muted-foreground')}>{written(value ? toDate(value) : new Date())}</span>
+            <span className={cn('truncate', isCleared && 'text-muted-foreground')}>{isCleared && field.readOnly ? '—' : written(value ? toDate(value) : new Date())}</span>
             <CalendarDays className="text-muted-foreground" />
         </>
     );
-    const look = cn(controlSize, 'w-full justify-between border-input bg-transparent px-2.5 font-normal hover:bg-transparent aria-expanded:bg-transparent dark:bg-input/30');
+    const look = cn(controlSize, 'w-full justify-between border-input bg-transparent px-2.5 font-normal text-foreground hover:bg-transparent aria-expanded:bg-transparent dark:bg-input/30');
     const described = { 'aria-invalid': error ? true : undefined, 'aria-describedby': error && `${id}-error` };
 
     // The phone's own date picker lies over the field, which still shows the date as the rest of the app writes it.

@@ -1,3 +1,4 @@
+import { FunnelX } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { openAutofill } from '../../lib/autofill';
@@ -80,6 +81,9 @@ export function DataTable({ table, rows, selection, toolbar, onLabel }: Props) {
     return (
         <div className="relative flex min-h-0 flex-1 flex-col" aria-busy={table.busy || undefined}>
             {toolbar}
+            <p role="status" className="sr-only">
+                {rows?.results}
+            </p>
             {isPhone ? (
                 <>
                     <RecordList table={table} rows={rows} selection={selection} />
@@ -120,7 +124,7 @@ export function DataTable({ table, rows, selection, toolbar, onLabel }: Props) {
                     onHide={(neighbour) => change(() => columns.hide(menuColumn.name), neighbour)}
                     onLabel={() => onLabel(menuColumn, headerSelector(menuColumn.name))}
                     onSettings={() => setSettings(menu)}
-                    onRun={() => menuColumn.attribute && openAutofill({ attribute: menuColumn.attribute })}
+                    onRun={() => menuColumn.attribute && openAutofill({ attribute: menuColumn.attribute, returnTo: headerSelector(menuColumn.name) })}
                     editUrl={menuColumn.attribute && can.manageAttributes ? `${urls.editAttribute}&${new URLSearchParams({ 'actionArguments[fieldId]': menuColumn.attribute })}` : null}
                     onClose={() => setMenu(null)}
                 />
@@ -153,7 +157,8 @@ function NoRecords({ table }: { table: RecordTable }) {
 
     return (
         <Message className={messageLook} icon={icon} heading={t('filters.empty_heading', { records })} text={t('filters.empty_description')}>
-            <Button variant="outline" className="max-sm:h-11" onClick={() => table.change({ rules: [], deleted: null })}>
+            <Button className="max-sm:h-11" onClick={() => table.change({ rules: [], deleted: null })}>
+                <FunnelX />
                 {t('filters.clear')}
             </Button>
         </Message>
