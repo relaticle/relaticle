@@ -26,8 +26,7 @@ type Props<Row> = {
 };
 
 // A cell gives its width away to a wide neighbour, so what stands in it holds the place.
-const tickPlace = 'w-10 pl-4 max-lg:pointer-coarse:w-12 lg:w-13 lg:pl-6';
-const tickLook = 'max-lg:pointer-coarse:size-5';
+const tickPlace = 'w-10 pl-4 tablet:w-12 lg:w-13 lg:pl-6';
 
 // A tick with Shift takes the rows in between, and the browser would mark their text.
 const keepText: ComponentProps<'td'>['onMouseDown'] = (event) => event.shiftKey && event.preventDefault();
@@ -52,7 +51,7 @@ export function ListTable<Row extends { id: string }>({ lists, label, columns, n
                     {canSelect && (
                         <TableHead className="h-10.25 w-px p-0">
                             <div className={tickPlace}>
-                                <Checkbox className={tickLook} aria-label={t('ui.select_page')} checked={selection.isPageTicked} indeterminate={selection.isPagePartlyTicked} onCheckedChange={selection.togglePage} />
+                                <Checkbox aria-label={t('ui.select_page')} checked={selection.isPageTicked} indeterminate={selection.isPagePartlyTicked} onCheckedChange={selection.togglePage} />
                             </div>
                         </TableHead>
                     )}
@@ -78,7 +77,6 @@ export function ListTable<Row extends { id: string }>({ lists, label, columns, n
                                 <TableCell onMouseDown={keepText} className={cn('w-px p-0', isTicked && 'inset-shadow-[2px_0_0_0_var(--color-primary-600)] dark:inset-shadow-[2px_0_0_0_var(--color-primary-500)]')}>
                                     <div className={tickPlace}>
                                         <Checkbox
-                                            className={tickLook}
                                             aria-label={t('ui.select_record', { key: titleOf(row) })}
                                             checked={isTicked}
                                             onCheckedChange={(ticked, { event }) => selection.toggle(row.id, ticked, event instanceof MouseEvent && event.shiftKey)}
@@ -87,9 +85,9 @@ export function ListTable<Row extends { id: string }>({ lists, label, columns, n
                                 </TableCell>
                             )}
                             {columns.map(({ name, className, cell }, index) => (
-                                <TableCell key={name} className={cn('h-10 border-r p-0 last:border-r-0 max-lg:pointer-coarse:h-11', !canSelect && 'first:pl-1 lg:first:pl-3', className)}>
+                                <TableCell key={name} className={cn('h-10 border-r p-0 last:border-r-0 tablet:h-11', !canSelect && 'first:pl-1 lg:first:pl-3', className)}>
                                     {onOpen ? (
-                                        <button type="button" tabIndex={index === 0 ? 0 : -1} className="block w-full cursor-pointer px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => onOpen(row)}>
+                                        <button type="button" tabIndex={index === 0 ? 0 : -1} className="block size-full cursor-pointer px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => onOpen(row)}>
                                             {cell(row)}
                                         </button>
                                     ) : (

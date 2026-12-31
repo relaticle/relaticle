@@ -80,7 +80,7 @@ function DraftMenu({ draft, lists }: { draft: DraftRow; lists: EmailLists }) {
 
     return (
         <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={label} title={label} className="text-muted-foreground max-sm:size-11 max-lg:pointer-coarse:size-11" />}>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={label} title={label} className="text-muted-foreground max-sm:size-11" />}>
                 <EllipsisVertical className="size-5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" aria-label={label} heading={<SheetBar title={label} onClose={() => setIsOpen(false)} />}>

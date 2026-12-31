@@ -84,17 +84,16 @@ function Shared({ isShared }: { isShared: boolean }) {
 
 function Tools({ row: { can }, onEdit, onDelete }: { row: TemplateRow; onEdit: () => void; onDelete: () => void }) {
     const t = useStrings();
-    const look = 'max-sm:size-11 max-lg:pointer-coarse:size-11';
 
     return (
         <span className="flex justify-end">
             {can.update && (
-                <Button variant="ghost" size="icon-sm" aria-label={t('template.actions.edit.label')} title={t('template.actions.edit.label')} className={`text-primary-600 hover:text-primary-600 dark:text-primary-400 ${look}`} onClick={onEdit}>
+                <Button variant="ghost" size="icon-sm" aria-label={t('template.actions.edit.label')} title={t('template.actions.edit.label')} className="text-primary-600 hover:text-primary-600 dark:text-primary-400 max-sm:size-11" onClick={onEdit}>
                     <SquarePen className="size-4 max-sm:size-5" />
                 </Button>
             )}
             {can.delete && (
-                <Button variant="ghost" size="icon-sm" aria-label={t('template.actions.delete.label')} title={t('template.actions.delete.label')} className={`text-danger-600 hover:text-danger-600 dark:text-danger-400 ${look}`} onClick={onDelete}>
+                <Button variant="ghost" size="icon-sm" aria-label={t('template.actions.delete.label')} title={t('template.actions.delete.label')} className="text-danger-600 hover:text-danger-600 dark:text-danger-400 max-sm:size-11" onClick={onDelete}>
                     <Trash className="size-4 max-sm:size-5" />
                 </Button>
             )}

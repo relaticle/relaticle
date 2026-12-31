@@ -1,4 +1,3 @@
-import { cn } from 'cn';
 import { Plus, SquarePen } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -10,13 +9,11 @@ import { ActiveFilters, FilterForm, FilterMenu, FilterSelect } from '../../table
 import { SelectionStrip } from '../../table/SelectionStrip';
 import type { EmailLists } from './useEmailLists';
 
-const buttonLook = 'max-sm:h-11 max-lg:pointer-coarse:h-11';
-
 export const ComposeButton = () => {
     const t = useStrings();
 
     return (
-        <Button title={t('compose.tooltip')} className={buttonLook} onClick={() => openComposer()}>
+        <Button title={t('compose.tooltip')} className="max-sm:h-11" onClick={() => openComposer()}>
             <SquarePen />
             {t('compose.label')}
         </Button>
@@ -27,15 +24,12 @@ export const NewTemplateButton = ({ onClick }: { onClick: () => void }) => {
     const t = useStrings();
 
     return (
-        <Button className={buttonLook} onClick={onClick}>
+        <Button className="max-sm:h-11" onClick={onClick}>
             <Plus />
             {t('template.actions.create.label')}
         </Button>
     );
 };
-
-// Under a finger on a tablet everything in the bar is 44px high, and the bar keeps its height.
-const touchLook = 'max-lg:pointer-coarse:py-1 max-lg:pointer-coarse:[&>*]:min-h-11 max-lg:pointer-coarse:[&>button]:min-w-11';
 
 // What stands over the rows: the search, the filter, the main button, and what is narrowed down or ticked.
 export function ListTools({ lists, button }: { lists: EmailLists; button?: ReactNode }) {
@@ -51,7 +45,7 @@ export function ListTools({ lists, button }: { lists: EmailLists; button?: React
 
     return (
         <>
-            <div className={cn('flex items-center gap-2.5 border-b px-4 py-2 sm:py-2.5 lg:px-6', touchLook)}>
+            <div className="flex items-center gap-2.5 border-b px-4 py-2 sm:py-2.5 tablet:py-1 lg:px-6">
                 <SearchBox key={lists.searchKey} search={lists.asked.search} placeholder={t('filtering.search.placeholder')} className="min-w-0 sm:w-66" onSearch={(search) => lists.ask({ search })} />
                 <span className="flex-1 max-sm:hidden" />
                 {isOutbox && <FilterMenu count={1}>{(close) => <StatusFilter lists={lists} onClose={close} />}</FilterMenu>}

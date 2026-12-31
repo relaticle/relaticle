@@ -19,7 +19,7 @@ export function EmailTabs({ lists: { page, asked, shown, busy, openTab } }: { li
                         type="button"
                         aria-current={isActive ? 'page' : undefined}
                         className={cn(
-                            'flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-sm:min-h-11 max-sm:flex-1 max-sm:justify-center max-sm:gap-1.5 max-sm:px-1 max-lg:pointer-coarse:min-h-11',
+                            'flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-sm:min-h-11 max-sm:flex-1 max-sm:justify-center max-sm:gap-1.5 max-sm:px-1 tablet:min-h-11',
                             isActive ? 'bg-gray-100 text-gray-900 dark:bg-white/10 dark:text-white' : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200',
                         )}
                         onClick={() => openTab(name)}

@@ -64,7 +64,7 @@ function Connect({ providers }: { providers: MailProvider[] }) {
             <h2 className="text-base font-semibold">{t('mailbox.heading')}</h2>
             <p className="max-w-sm text-sm text-muted-foreground">{t('mailbox.description')}</p>
             <div className="mt-2">
-                <ConnectButtons providers={providers} className="max-sm:text-sm max-lg:pointer-coarse:h-11" />
+                <ConnectButtons providers={providers} className="max-sm:text-sm" />
             </div>
         </div>
     );

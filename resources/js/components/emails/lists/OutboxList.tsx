@@ -128,4 +128,4 @@ function Actions({ row: { id, can }, lists, onMove }: { row: OutboxRow; lists: E
     );
 }
 
-const Action = ({ className, ...props }: ComponentProps<typeof Button>) => <Button variant="link" className={cn('gap-1 px-0 max-sm:relative max-sm:z-1 max-sm:h-11 max-sm:px-1.5 max-lg:pointer-coarse:h-11', className as string)} {...props} />;
+const Action = ({ className, ...props }: ComponentProps<typeof Button>) => <Button variant="link" className={cn('gap-1 px-0 max-sm:relative max-sm:z-1 max-sm:h-11 max-sm:px-1.5', className as string)} {...props} />;
