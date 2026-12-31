@@ -49,3 +49,26 @@ it('opens every link to a React page without a new document, and comes back to t
         ->assertScript('window.isSameDocument', true)
         ->assertNoJavaScriptErrors();
 });
+
+it('keeps the app around a page that breaks, and draws the next one', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
+    $home = "/app/{$user->currentWorkspace->slug}";
+
+    $page = visitAs($user, "{$home}/companies", 1280, 800)->assertSee('Companies');
+    $page->script("window.isSameDocument = true; window.kept = Number.prototype.toLocaleString; Number.prototype.toLocaleString = () => { throw new Error('Broken') }; null");
+
+    $page->click('aside a[href$="/opportunities"]')
+        ->assertSeeIn('main [role=alert]', 'Something went wrong')
+        ->assertScript('window.isSameDocument', true);
+    $page->script('Number.prototype.toLocaleString = window.kept; null');
+
+    $page->click('aside a[href$="/tasks"]')
+        ->assertPathIs("{$home}/tasks")
+        ->assertDontSee('Something went wrong')
+        ->assertScript('window.isSameDocument', true)
+        ->click('aside a[href$="/opportunities"]')
+        ->assertPathBeginsWith("{$home}/opportunities")
+        ->assertDontSee('Something went wrong');
+});

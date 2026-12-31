@@ -300,6 +300,11 @@ return [
         'discard_keep' => 'Seguir editando',
     ],
 
+    'page_failed' => [
+        'heading' => 'Algo salió mal',
+        'description' => 'Recargue la página e inténtelo de nuevo.',
+        'reload' => 'Recargar la página',
+    ],
     'payload_too_large' => 'Ese cambio es demasiado grande para guardarse. Acorte el contenido e inténtelo de nuevo.',
 
     'selects' => [

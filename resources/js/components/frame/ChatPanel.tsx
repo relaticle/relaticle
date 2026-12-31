@@ -14,6 +14,7 @@ import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
 import { goTo } from '../../lib/visits';
 import { useWindowEvent, useWindowKey } from '../../lib/window-event';
+import { Boundary } from '../Boundary';
 import { Dialog } from '../Dialog';
 import { Panel, PanelItem, PanelNote, PanelSearch, whenChanged } from '../Panel';
 import { ResizeHandle } from '../ResizeHandle';
@@ -200,7 +201,9 @@ export function ChatPanel() {
                     </div>
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col" data-chat-messages="">
-                    <Suspense fallback={waiting}>{client && shown ? <Conversation key={shown.key} client={client} start={shown.start} record={chatRecord} /> : waiting}</Suspense>
+                    <Boundary retryWith={shown}>
+                        <Suspense fallback={waiting}>{client && shown ? <Conversation key={shown.key} client={client} start={shown.start} record={chatRecord} /> : waiting}</Suspense>
+                    </Boundary>
                 </div>
             </div>
             {isDeleting && <Dialog heading={t('chats.delete')} description={t('chats.delete_body')} submit={t('chats.delete')} tone="danger" onSubmit={() => void remove()} onClose={() => setIsDeleting(false)} />}

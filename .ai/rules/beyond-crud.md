@@ -80,3 +80,10 @@ import page. A difference between two entities is a method on that enum or on `C
 - A part with a script of its own is `part(() => import('./RichText'))` from `resources/js/lib/part.tsx`, never
   React's `lazy`. `part` reads the script while the page rests and then draws at once. React holds every fallback for
   300 ms, also when the script is there. `tests/Arch/ConventionsTest.php` fails a `lazy(` anywhere else.
+
+## A part that breaks
+
+`Boundary` (`resources/js/components/Boundary.tsx`) keeps an error in the part that made it. The frame has one around
+the page and one around each window over the page, so a new window goes inside a `<Boundary isWindow>` of its own. Without
+one, React removes the whole page. `ReactVisitsTest` fails when a page that breaks takes the frame along. No test reads
+for a new window without one, so a reviewer does.

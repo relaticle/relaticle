@@ -300,6 +300,11 @@ return [
         'discard_keep' => 'Continuer à modifier',
     ],
 
+    'page_failed' => [
+        'heading' => 'Une erreur s’est produite',
+        'description' => 'Rechargez la page et réessayez.',
+        'reload' => 'Recharger la page',
+    ],
     'payload_too_large' => 'Cette modification est trop volumineuse pour être enregistrée. Raccourcissez le contenu et réessayez.',
 
     'selects' => [

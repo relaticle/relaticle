@@ -38,7 +38,7 @@ final readonly class MemberSession
     }
 
     /**
-     * @return array{ui: array<string, string>, invitation: array<string, string>, deletion: array<string, mixed>, impersonation: array<string, mixed>}
+     * @return array{ui: array<string, string>, failed: array<string, mixed>, invitation: array<string, string>, deletion: array<string, mixed>, impersonation: array<string, mixed>}
      */
     public function words(): array
     {
@@ -48,6 +48,7 @@ final readonly class MemberSession
                 'cancel' => 'filament-actions::modal.actions.cancel.label',
                 'confirm' => 'filament-actions::modal.actions.confirm.label',
             ]),
+            'failed' => Words::of('filament/panel.page_failed'),
             'invitation' => ['joining_as' => __('workspaces.invitation.joining_as'), 'decline' => __('workspaces.pending_for_user.decline')],
             'deletion' => ['cancel' => __('workspaces.actions.cancel_deletion'), ...Words::of('workspaces.modals.cancel_deletion')],
             'impersonation' => Words::of('filament/panel.impersonation'),

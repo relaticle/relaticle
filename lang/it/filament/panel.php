@@ -296,6 +296,11 @@ return [
         'discard_keep' => 'Continua a modificare',
     ],
 
+    'page_failed' => [
+        'heading' => 'Qualcosa è andato storto',
+        'description' => 'Ricarica la pagina e riprova.',
+        'reload' => 'Ricarica la pagina',
+    ],
     'payload_too_large' => 'La modifica è troppo grande per essere salvata. Accorcia il contenuto e riprova.',
     'selects' => [
         'member_self' => ':name (tu)',
