@@ -1,12 +1,13 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { ChevronDown, FileText, Forward, Key, Lock, Mail, Reply, ReplyAll, Share2, Sparkles, X, type LucideIcon } from 'lucide-react';
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { Question } from '../../lib/ask';
 import { REQUESTS_CHANGED, tellRequestsChanged, type ReplyMode } from '../../lib/emails';
 import { request } from '../../lib/http';
+import { part } from '../../lib/part';
 import { useRelated } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
@@ -33,7 +34,7 @@ const MODES: { mode: ReplyMode; icon: LucideIcon }[] = [
 const row = 'shrink-0 border-b border-gray-100 py-3 dark:border-gray-800';
 const iconButton = 'text-muted-foreground max-sm:size-11 max-sm:[&_svg]:size-5';
 
-const InlineReply = lazy(() => import('../composer/InlineReply'));
+const InlineReply = part(() => import('../composer/InlineReply'));
 
 // With `request` only that one is up for a decision, and the decision closes the email.
 export function Reader({ url, id, request: reviewed, onClose }: { url: string; id: string; request?: string; onClose: () => void }) {

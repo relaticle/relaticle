@@ -3,7 +3,7 @@ import { useEffect, useRef, type AriaRole, type ComponentProps, type KeyboardEve
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
-import { avoidsSearchFocus } from '../lib/screen';
+import { avoidsSearchFocus, isDrawn } from '../lib/screen';
 import { SheetBar } from './SheetBar';
 
 const FIELD = 'input:not([type=hidden]), select';
@@ -81,7 +81,7 @@ const moveWithArrows = (event: KeyboardEvent<HTMLElement>) => {
         return;
     }
 
-    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('input[type=search], [data-panel-item]')].filter((stop) => stop.checkVisibility() && !stop.matches(':disabled'));
+    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('input[type=search], [data-panel-item]')].filter((stop) => isDrawn(stop) && !stop.matches(':disabled'));
     const at = stops.indexOf(focused as HTMLElement);
     const next = { ArrowDown: at + 1, ArrowUp: at < 0 ? stops.length - 1 : at - 1, Home: 0, End: stops.length - 1 }[event.key] ?? 0;
 

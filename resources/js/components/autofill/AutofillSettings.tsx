@@ -1,10 +1,11 @@
 import { ChevronLeft, Info, X } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Suspense, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Popover, PopoverContent, PopoverTitle } from '@/components/ui/popover';
 import { Refused, request } from '../../lib/http';
+import { part } from '../../lib/part';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { Choice } from '../form/Choice';
@@ -12,7 +13,7 @@ import { holdsVariable } from './prompt-text';
 import type { Setting, Settings } from './types';
 
 const PROMPT = 'autofill-prompt';
-const PromptEditor = lazy(() => import('./PromptEditor'));
+const PromptEditor = part(() => import('./PromptEditor'));
 
 type Props = { url: string; header: HTMLElement; onSaved: () => void; onBack: () => void; onClose: () => void };
 

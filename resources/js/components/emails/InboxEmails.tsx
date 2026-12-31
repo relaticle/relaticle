@@ -1,16 +1,17 @@
 import { usePage } from '@inertiajs/react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { writeAddress } from '../../lib/address';
 import { NOTIFICATIONS_CHANGED, tellRequestsChanged } from '../../lib/emails';
 import { useFrame } from '../../lib/frame';
 import { request } from '../../lib/http';
+import { part } from '../../lib/part';
 import { OwnStrings, type Strings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import type { AccessForm } from './types';
 
-const Reader = lazy(async () => ({ default: (await import('./Reader')).Reader }));
-const RequestDialog = lazy(async () => ({ default: (await import('./RequestDialog')).RequestDialog }));
+const Reader = part(async () => ({ default: (await import('./Reader')).Reader }));
+const RequestDialog = part(async () => ({ default: (await import('./RequestDialog')).RequestDialog }));
 
 type Opened = { id: string; request?: string; form?: AccessForm; strings: Strings };
 

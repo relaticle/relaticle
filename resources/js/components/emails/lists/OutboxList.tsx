@@ -1,8 +1,9 @@
 import { cn } from 'cn';
 import { Clock, RefreshCw, X } from 'lucide-react';
-import { lazy, Suspense, useState, type ComponentProps } from 'react';
+import { Suspense, useState, type ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { ask } from '../../../lib/ask';
+import { part } from '../../../lib/part';
 import { useStrings } from '../../../lib/strings';
 import { tellFailure } from '../../../lib/toast';
 import { ToneBadge } from '../../ToneBadge';
@@ -13,8 +14,7 @@ import type { OutboxRow } from './types';
 import type { EmailLists } from './useEmailLists';
 
 // The calendar in it is large, and few open it.
-const loadDialog = async () => await import('./RescheduleDialog');
-const RescheduleDialog = lazy(loadDialog);
+const RescheduleDialog = part(() => import('./RescheduleDialog'));
 
 export function OutboxList({ lists }: { lists: EmailLists }) {
     const t = useStrings();
@@ -26,7 +26,7 @@ export function OutboxList({ lists }: { lists: EmailLists }) {
     const isEmpty = shown.status === firstStatus && page.tabs.find(({ name }) => name === 'outbox')?.count === '0';
     const move = async (row: OutboxRow) => {
         try {
-            await loadDialog();
+            await RescheduleDialog.read();
             setMoving(row);
         } catch {
             tellFailure();

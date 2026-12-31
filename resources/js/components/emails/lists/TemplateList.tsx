@@ -1,7 +1,8 @@
 import { CircleCheck, CircleX, Copy, SquarePen, Trash } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ask } from '../../../lib/ask';
+import { part } from '../../../lib/part';
 import { useStrings } from '../../../lib/strings';
 import { tellFailure } from '../../../lib/toast';
 import { ListTable, Subject } from './ListTable';
@@ -10,8 +11,7 @@ import { NoRows } from './NoRows';
 import type { TemplateRow } from './types';
 import type { EmailLists } from './useEmailLists';
 
-const loadSheet = async () => await import('./TemplateSheet');
-const TemplateSheet = lazy(loadSheet);
+const TemplateSheet = part(() => import('./TemplateSheet'));
 
 const NONE = '—';
 
@@ -21,7 +21,7 @@ export function TemplateList({ lists }: { lists: EmailLists }) {
     const [opened, setOpened] = useState<{ id: string | null; isOpen: boolean } | null>(null);
     const open = async (id: string | null) => {
         try {
-            await loadSheet();
+            await TemplateSheet.read();
             setOpened({ id, isOpen: true });
         } catch {
             tellFailure();

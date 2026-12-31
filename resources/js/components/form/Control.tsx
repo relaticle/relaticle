@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { cn } from 'cn';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
@@ -11,10 +11,11 @@ import { DateControl } from './DateControl';
 import { PhoneListControl, TagsControl, TextListControl } from './ListControl';
 import { controlSize } from './Picker';
 import { RecordPicker } from './RecordPicker';
+import { part } from '../../lib/part';
 import type { FormEntity } from '../../lib/record-form';
 import type { ControlProps, Country, FormField, FormOption } from './types';
 
-const RichText = lazy(() => import('./RichText'));
+const RichText = part(() => import('./RichText'));
 
 const SPANS: Record<number, string> = { 2: 'sm:col-span-2', 3: 'sm:col-span-3', 4: 'sm:col-span-4' };
 const SWITCHES = ['toggle', 'checkbox'];

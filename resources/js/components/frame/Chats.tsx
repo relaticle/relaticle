@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
 import { isCurrent, useFramePage, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
+import { isDrawn } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
 import { goTo } from '../../lib/visits';
@@ -60,7 +61,7 @@ export function useChatKeys() {
         const page = pages[event.key];
         const isTaken = event.target instanceof Element && event.target.closest(TAKES_KEYS);
 
-        if (page && !isTaken && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && !document.querySelector('[data-chat-side-panel]')?.checkVisibility() && !document.querySelector('.fi-modal-open')) {
+        if (page && !isTaken && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && ![...document.querySelectorAll('[data-chat-side-panel]')].some(isDrawn) && !document.querySelector('.fi-modal-open')) {
             event.preventDefault();
             goTo(page, frame.reactPages);
         }

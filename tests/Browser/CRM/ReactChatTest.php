@@ -78,3 +78,12 @@ it('names a new chat in its address and in the sidebar, and closes the side pane
         ->keys(REACT_CHAT_PANEL_EDITOR, 'Escape')
         ->assertMissing(REACT_CHAT_PANEL_EDITOR);
 });
+
+it('has the assistant ready before it is opened', function (): void {
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)->wait(4);
+    $page->script('void (window.fetch = () => Promise.reject(new TypeError("Failed to fetch")))');
+
+    $page->keys(byRole('button', 'New company'), 'Control+j')
+        ->assertScript("document.activeElement.matches('".REACT_CHAT_PANEL_EDITOR."')", true)
+        ->assertNoJavaScriptErrors();
+});

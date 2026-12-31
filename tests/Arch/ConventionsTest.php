@@ -1817,6 +1817,25 @@ it('draws every chat block and bubble from the chat classes', function (): void 
     );
 });
 
+it('reads the script of a part of a page through part()', function (): void {
+    $root = dirname(__DIR__, 2);
+    $offenders = [];
+
+    /** @var SplFileInfo $file */
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/resources/js", FilesystemIterator::SKIP_DOTS)) as $file) {
+        $path = str_replace($root.'/', '', $file->getPathname());
+
+        if ($path !== 'resources/js/lib/part.tsx' && preg_match('/\blazy\(/', (string) file_get_contents($file->getPathname())) === 1) {
+            $offenders[] = $path;
+        }
+    }
+
+    expect($offenders)->toBe(
+        [],
+        'A part with a script of its own uses part() from resources/js/lib/part.tsx (.ai/rules/beyond-crud.md): '.implode(', ', $offenders),
+    );
+});
+
 it('asks what a phone is with one query', function (): void {
     $root = dirname(__DIR__, 2);
     $phone = '(width < 40rem), (width < 64rem) and (height < 30rem)';
