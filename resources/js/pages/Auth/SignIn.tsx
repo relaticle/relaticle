@@ -5,6 +5,7 @@ import { AccountPage } from '../../components/auth/AccountPage';
 import { Challenge, type Challenger } from '../../components/auth/Challenge';
 import { DeveloperAccounts, type Developers } from '../../components/auth/DeveloperAccounts';
 import { Honeypot, type Trap } from '../../components/auth/Honeypot';
+import { OrDivider } from '../../components/auth/OrDivider';
 import { ProviderButtons, type Provider } from '../../components/auth/ProviderButtons';
 import { TextLink } from '../../components/auth/TextLink';
 import { FormField } from '../../components/standalone/FormField';
@@ -174,11 +175,7 @@ export default function SignIn({ error, canResetLinkedAccount, invitedTo, email:
                         {providers.length > 0 && (
                             <>
                                 <ProviderButtons providers={providers} />
-                                <div className="mt-6 flex items-center">
-                                    <span className="h-px flex-1 bg-gray-300 dark:bg-gray-700" />
-                                    <span className="mx-2 text-sm text-gray-500 dark:text-gray-400">{t('or')}</span>
-                                    <span className="h-px flex-1 bg-gray-300 dark:bg-gray-700" />
-                                </div>
+                                <OrDivider text={t('or')} className="mt-6 text-sm" />
                             </>
                         )}
                         {step === 'passkey' && (

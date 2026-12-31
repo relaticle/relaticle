@@ -7,28 +7,30 @@ import { Required } from './Required';
 
 const LENGTH = 6;
 
-type Props = { label: string; value: string; error?: string; onChange: (value: string) => void };
+// A form that leaves the page sends the code under its `name`, and every other one reads it from `onChange`.
+type Props = { label: string; error?: string; isWide?: boolean; autoFocus?: boolean; name?: string; value?: string; onChange?: (value: string) => void };
 
 // The six digits of an authenticator app, which a phone or a paste fills in at once.
-export function CodeField({ label, value, error, onChange }: Props) {
+export function CodeField({ label, error, isWide = false, autoFocus, name, value, onChange }: Props) {
     const id = useId();
 
     return (
         <Field data-invalid={error ? true : undefined}>
-            <FieldLabel htmlFor={id}>
-                <Required>{label}</Required>
+            <FieldLabel htmlFor={id} className={cn(isWide && 'justify-center text-gray-950 dark:text-white')}>
+                {isWide ? label : <Required>{label}</Required>}
             </FieldLabel>
-            <OTPField.Root id={id} length={LENGTH} value={value} required aria-describedby={error ? `${id}-error` : undefined} className="flex gap-2" onValueChange={onChange}>
+            <OTPField.Root id={id} name={name} length={LENGTH} value={value} required aria-describedby={error ? `${id}-error` : undefined} className="flex gap-2" onValueChange={onChange}>
                 {Array.from({ length: LENGTH }, (_, index) => (
                     <OTPField.Input
                         key={index}
                         aria-label={index === 0 ? undefined : `${label}, ${index + 1}/${LENGTH}`}
                         aria-invalid={error ? true : undefined}
-                        render={<Input className={cn('h-10 w-9 px-0 text-center max-sm:h-12 max-sm:w-full max-sm:max-w-12')} />}
+                        autoFocus={autoFocus && index === 0}
+                        render={<Input className={cn('px-0 text-center', isWide ? 'h-11 min-w-0 flex-1 max-sm:h-13 max-sm:text-xl' : 'h-10 w-9 max-sm:h-12 max-sm:w-full max-sm:max-w-12')} />}
                     />
                 ))}
             </OTPField.Root>
-            {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+            {error && <FieldError id={`${id}-error`} className={cn(isWide && 'text-center')}>{error}</FieldError>}
         </Field>
     );
 }

@@ -24,6 +24,15 @@ final readonly class StandaloneViewModel implements ProvidesInertiaProperties
      */
     public function toInertiaProperties(RenderContext $context): array
     {
+        // A step inside something else, such as the code after a password: no banner, no dialog and no request of its own.
+        if (str_starts_with($context->component, 'Steps/')) {
+            return [
+                'home' => ['url' => url('/'), 'name' => config('app.name')],
+                'session' => ['url' => null, 'strings' => $this->session->words()],
+                'invitation' => null,
+            ];
+        }
+
         $user = $context->request->user();
         $tenant = Filament::getTenant();
         $workspace = $tenant instanceof Workspace ? $tenant : null;

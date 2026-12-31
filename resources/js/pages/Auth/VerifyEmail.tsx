@@ -61,7 +61,9 @@ export default function VerifyEmail({ member, email, wait, urls }: Props) {
     return (
         <AccountPage title={t('title')} corner={<UserMenu {...member} />}>
             <div className="flex flex-col items-center text-center">
-                <IconDisc icon={Send} />
+                <IconDisc>
+                    <Send />
+                </IconDisc>
                 <h1 className="mt-5 text-2xl font-bold tracking-tight text-gray-950 dark:text-white">{t('heading')}</h1>
                 <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">{t('description')}</p>
                 <p className="mt-1 w-full text-sm font-medium wrap-break-word text-gray-950 dark:text-white">{email}</p>

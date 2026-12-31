@@ -71,6 +71,8 @@ use App\Support\PanelIcons;
 use App\Support\Passport\ClientRepository;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
 use App\Support\Redis\RetryingPhpRedisConnector;
+use App\Web\Auth\Controllers\ConnectorConsentController;
+use App\Web\Frame\Middleware\ServeReactPages;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterval;
 use Filament\Actions\Action;
@@ -328,7 +330,15 @@ final class AppServiceProvider extends ServiceProvider
                 return redirect()->to(url()->getAppUrl());
             }
 
-            return response()->view('mcp.authorize', [...$parameters, ...get_object_vars($consent), 'redirectHost' => $this->consentRedirectHost($parameters)]);
+            $redirectHost = $this->consentRedirectHost($parameters);
+
+            return resolve(ServeReactPages::class)->handle(
+                request(),
+                static fn (): Response => response()->view('mcp.authorize', [...$parameters, ...get_object_vars($consent), 'redirectHost' => $redirectHost]),
+                ConnectorConsentController::class,
+                'show',
+                given: ['consent' => $consent, 'client' => $parameters['client'], 'authToken' => $parameters['authToken'], 'redirectHost' => $redirectHost],
+            );
         });
     }
 

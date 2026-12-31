@@ -7,11 +7,14 @@ export const canUsePasskeys = () => typeof window.PublicKeyCredential === 'funct
 
 export const isCancelled = (failure: unknown) => failure instanceof Error && failure.name === 'UserCancelledError';
 
+// Answers with the page that comes next.
+export const provePasskey = async (routes: PasskeyRoutes) => (await (await load()).verify({ routes })) as { confirmed: boolean; redirect: string };
+
 export async function confirmWithPasskey(routes: PasskeyRoutes) {
-    const { confirmed, redirect } = (await (await load()).verify({ routes })) as { confirmed?: boolean; redirect?: string };
+    const { confirmed, redirect } = await provePasskey(routes);
 
     // Two-factor authentication asks for its code on a page of its own.
-    if (!confirmed && redirect) {
+    if (!confirmed) {
         window.location.assign(redirect);
         await new Promise(() => {});
     }
