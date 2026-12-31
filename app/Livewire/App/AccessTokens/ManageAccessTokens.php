@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\App\AccessTokens;
 
+use App\Domain\Account\Actions\UpdateAccessTokenPermissions;
+use App\Domain\Account\Support\TokenPermission;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\PersonalAccessToken;
 use Filament\Actions\Action;
@@ -50,11 +52,7 @@ final class ManageAccessTokens extends BaseLivewireComponent implements HasTable
                     ->label(__('access-tokens.table.columns.abilities'))
                     ->badge()
                     ->visibleFrom('sm')
-                    ->formatStateUsing(
-                        fn (string $state): string => $state === '*'
-                            ? __('access-tokens.permissions.all')
-                            : CreateAccessToken::permissionLabel($state),
-                    ),
+                    ->formatStateUsing(fn (string $state): string => TokenPermission::label($state)),
                 TextColumn::make('expires_at')
                     ->label(__('access-tokens.table.columns.expires_at'))
                     ->extraAttributes(['data-phone-label' => __('access-tokens.table.columns.expires_at')])
@@ -113,14 +111,7 @@ final class ManageAccessTokens extends BaseLivewireComponent implements HasTable
                 PersonalAccessToken $record,
                 array $data,
             ): void {
-                $record
-                    ->forceFill([
-                        'abilities' => array_values(array_intersect(
-                            $data['permissions'] ?? [],
-                            CreateAccessToken::grantablePermissions($record->workspace_id),
-                        )),
-                    ])
-                    ->save();
+                resolve(UpdateAccessTokenPermissions::class)->execute($this->authUser(), $record, $data['permissions'] ?? []);
 
                 $this->sendNotification(
                     title: __('access-tokens.notifications.permissions_updated'),

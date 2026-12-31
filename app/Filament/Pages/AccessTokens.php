@@ -10,6 +10,7 @@ use App\Filament\Clusters\Settings;
 use App\Livewire\App\AccessTokens\CreateAccessToken;
 use App\Livewire\App\AccessTokens\ManageAccessTokens;
 use App\Livewire\App\AccessTokens\ManageOAuthConnectors;
+use App\Web\Account\Controllers\AccessTokenController;
 use Filament\Clusters\Cluster;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Livewire;
@@ -32,6 +33,8 @@ final class AccessTokens extends Page
 
     /** @var class-string<Cluster>|null */
     protected static ?string $cluster = Settings::class;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.AccessTokenController::class;
 
     #[Override]
     public static function shouldRegisterNavigation(): bool

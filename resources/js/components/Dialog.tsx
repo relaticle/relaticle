@@ -14,8 +14,11 @@ const WIDTHS = { md: 'sm:max-w-md', lg: 'sm:max-w-lg', xl: 'sm:max-w-xl', '2xl':
 type Props = {
     heading: ReactNode;
     description?: ReactNode;
-    submit: string;
-    cancel?: string;
+    // Null leaves the button out.
+    submit: ReactNode;
+    cancel?: string | null;
+    // Holds something that is shown only once, so a click beside it does not close it.
+    isPinned?: boolean;
     tone?: 'primary' | 'danger';
     width?: keyof typeof WIDTHS;
     busy?: boolean;
@@ -26,7 +29,7 @@ type Props = {
 };
 
 // Drawn while it is open. With nothing to fill in it is a question, which a click beside it does not answer.
-export function Dialog({ heading, description, submit, cancel, tone = 'primary', width = 'md', busy = false, children, footer, onSubmit, onClose }: Props) {
+export function Dialog({ heading, description, submit, cancel, isPinned = false, tone = 'primary', width = 'md', busy = false, children, footer, onSubmit, onClose }: Props) {
     const t = useStrings();
     const id = useId();
     const form = useRef<HTMLFormElement>(null);
@@ -62,11 +65,11 @@ export function Dialog({ heading, description, submit, cancel, tone = 'primary',
     }
 
     return (
-        <DialogRoot open onOpenChange={closed}>
+        <DialogRoot open disablePointerDismissal={isPinned} onOpenChange={closed}>
             <DialogContent
                 showCloseButton={false}
                 className={cn('max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]', WIDTHS[width])}
-                initialFocus={() => form.current?.querySelector<HTMLElement>('input:not([type=radio]), textarea, [role=radio][aria-checked=true], button:not([role=radio])') ?? true}
+                initialFocus={() => form.current?.querySelector<HTMLElement>('[data-starts-here] input') ?? form.current?.querySelector<HTMLElement>('input:not([type=radio]), textarea, [role=radio][aria-checked=true], button:not([role=radio])') ?? true}
             >
                 <DialogHeader className="pr-8">
                     <DialogTitle>{heading}</DialogTitle>
@@ -78,8 +81,8 @@ export function Dialog({ heading, description, submit, cancel, tone = 'primary',
                 </form>
                 <DialogFooter>
                     {footer}
-                    <DialogClose render={<Button variant="outline" className={touch} />}>{cancel ?? t('ui.cancel')}</DialogClose>
-                    <Button {...confirm}>{submit}</Button>
+                    {cancel !== null && <DialogClose render={<Button variant="outline" className={touch} />}>{cancel ?? t('ui.cancel')}</DialogClose>}
+                    {submit !== null && <Button {...confirm}>{submit}</Button>}
                 </DialogFooter>
             </DialogContent>
         </DialogRoot>
@@ -96,9 +99,9 @@ export function CornerClose() {
     );
 }
 
-type FieldProps = { label: string; value: string; onChange: (value: string) => void; hint?: string; error?: string; placeholder?: string; maxLength?: number; required?: boolean };
+type FieldProps = { label: string; value: string; onChange: (value: string) => void; hint?: string; error?: string; placeholder?: string; type?: string; autoComplete?: string; maxLength?: number; required?: boolean };
 
-export function TextField({ label, value, onChange, hint, error, placeholder, maxLength = 255, required = false }: FieldProps) {
+export function TextField({ label, value, onChange, hint, error, placeholder, type = 'text', autoComplete, maxLength = 255, required = false }: FieldProps) {
     const id = useId();
 
     return (
@@ -115,7 +118,8 @@ export function TextField({ label, value, onChange, hint, error, placeholder, ma
             </FieldLabel>
             <Input
                 id={id}
-                type="text"
+                type={type}
+                autoComplete={autoComplete}
                 value={value}
                 required={required}
                 maxLength={maxLength}

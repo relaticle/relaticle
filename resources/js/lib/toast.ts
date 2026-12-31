@@ -1,5 +1,5 @@
 import { toast, type ToastLink } from '@/components/ui/toast';
-import { Refused } from './http';
+import { Refused, Told } from './http';
 
 export type Toast = { status: 'success' | 'warning' | 'danger' | 'info'; title: string; body?: string | null; action?: { label: string; run: () => void }; links?: ToastLink[]; time?: number };
 
@@ -43,7 +43,18 @@ export function tellFailure() {
 export const tellProblem = (failure: unknown) => {
     if (failure instanceof Refused) {
         showToast({ status: 'danger', title: Object.values(failure.errors)[0] ?? '' });
-    } else {
+    } else if (!(failure instanceof Told)) {
         tellFailure();
     }
 };
+
+// Gives a form what its fields show, and says the rest.
+export function fieldErrors(failure: unknown, fields: string[]) {
+    const errors = failure instanceof Refused ? failure.errors : {};
+
+    if (!fields.some((field) => errors[field])) {
+        tellProblem(failure);
+    }
+
+    return errors;
+}

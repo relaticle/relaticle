@@ -520,14 +520,9 @@ foreach (['App\Filament', 'App\Livewire', 'Relaticle\Chat\Livewire', 'Relaticle\
             // Grandfathered (2026-06-12). Move these writes into actions, then unlist:
             'App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard',
             'App\Filament\Resources\TaskResource\Pages\TasksBoard',
-            'App\Livewire\App\AccessTokens\CreateAccessToken',
-            // Session-table infrastructure (no Eloquent model), a legitimate DB facade use:
-            'App\Livewire\App\Profile\LogoutOtherBrowserSessions',
             // Slipped past while one check spanned all four layers and could not fail
             // (found 2026-10-04). Review each, then unlist:
             'App\Filament\Pages\Workspace\ActivityLog',
-            'App\Livewire\App\AccessTokens\ManageOAuthConnectors',
-            'App\Livewire\App\Profile\ManageMfa',
             'App\Livewire\App\Workspaces\WorkspaceMembers',
             // One recursive CTE walks the link ledger; no Eloquent relation expresses it.
             'Relaticle\Chat\Tools\GetRelatedRecordsTool',

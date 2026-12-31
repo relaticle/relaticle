@@ -2,7 +2,22 @@
 
 declare(strict_types=1);
 
+use App\Features\AccountDeletion;
 use App\Features\EmailIntegration;
+use App\Web\Account\Controllers\AccessTokenController;
+use App\Web\Account\Controllers\AccountController;
+use App\Web\Account\Controllers\BrowserSessionController;
+use App\Web\Account\Controllers\ConnectedAppController;
+use App\Web\Account\Controllers\EmailChangeController;
+use App\Web\Account\Controllers\IdentityCheckController;
+use App\Web\Account\Controllers\NotificationPreferenceController;
+use App\Web\Account\Controllers\PasskeyController;
+use App\Web\Account\Controllers\PasswordController;
+use App\Web\Account\Controllers\ProfileController;
+use App\Web\Account\Controllers\ProfilePhotoController;
+use App\Web\Account\Controllers\RecoveryCodeController;
+use App\Web\Account\Controllers\SocialAccountController;
+use App\Web\Account\Controllers\TwoFactorController;
 use App\Web\Chats\Controllers\ChatListController;
 use App\Web\Chats\Controllers\ChatPanelController;
 use App\Web\Favorites\Controllers\FavoriteController;
@@ -19,6 +34,7 @@ use App\Web\Workspaces\Controllers\WorkspaceInvitationController;
 use Filament\Panel;
 use Illuminate\Support\Facades\Route;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
+use Relaticle\Chat\Http\Controllers\AssistantSettingsController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerDraftController;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerImageController;
@@ -68,6 +84,31 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
     Route::put('pending-invitations/{invitation}', [PendingInvitationController::class, 'update'])->name('pending-invitations.update');
     Route::delete('pending-invitations/{invitation}', [PendingInvitationController::class, 'destroy'])->name('pending-invitations.destroy');
     Route::delete('deletion', [WorkspaceDeletionController::class, 'destroy'])->name('deletion.destroy');
+
+    Route::prefix('account')->name('account.')->group(function (): void {
+        Route::post('identity', [IdentityCheckController::class, 'store'])->name('identity.store');
+        Route::put('profile', [ProfileController::class, 'update'])->middleware('throttle:5,1,account-profile')->name('profile.update');
+        Route::delete('photo', [ProfilePhotoController::class, 'destroy'])->name('photo.destroy');
+        Route::post('email', [EmailChangeController::class, 'store'])->name('email.store');
+        Route::delete('/', [AccountController::class, 'destroy'])->middleware(EnsureFeaturesAreActive::using(AccountDeletion::class))->name('destroy');
+        // One save asks twice: the first answer checks the password, the second comes after the proof of identity.
+        Route::put('password', [PasswordController::class, 'update'])->middleware('throttle:10,1,account-password')->name('password.update');
+        Route::put('passkeys/{key}', [PasskeyController::class, 'update'])->whereNumber('key')->name('passkeys.update');
+        Route::delete('passkeys/{key}', [PasskeyController::class, 'destroy'])->whereNumber('key')->name('passkeys.destroy');
+        Route::post('two-factor', [TwoFactorController::class, 'store'])->name('two-factor.store');
+        Route::put('two-factor', [TwoFactorController::class, 'update'])->name('two-factor.update');
+        Route::delete('two-factor', [TwoFactorController::class, 'destroy'])->name('two-factor.destroy');
+        Route::get('recovery-codes', [RecoveryCodeController::class, 'index'])->name('recovery-codes.index');
+        Route::post('recovery-codes', [RecoveryCodeController::class, 'store'])->name('recovery-codes.store');
+        Route::delete('sign-in-accounts/{account}', [SocialAccountController::class, 'destroy'])->name('sign-in-accounts.destroy');
+        Route::delete('sessions', [BrowserSessionController::class, 'destroy'])->name('sessions.destroy');
+        Route::put('notifications', [NotificationPreferenceController::class, 'update'])->name('notifications.update');
+        Route::put('assistant', [AssistantSettingsController::class, 'update'])->name('assistant.update');
+        Route::post('tokens', [AccessTokenController::class, 'store'])->middleware('throttle:5,1,account-tokens')->name('tokens.store');
+        Route::put('tokens/{token}', [AccessTokenController::class, 'update'])->whereNumber('token')->name('tokens.update');
+        Route::delete('tokens/{token}', [AccessTokenController::class, 'destroy'])->whereNumber('token')->name('tokens.destroy');
+        Route::delete('apps/{app}', [ConnectedAppController::class, 'destroy'])->name('apps.destroy');
+    });
 
     Route::middleware(EnsureFeaturesAreActive::using(EmailIntegration::class))->group(function (): void {
         Route::get('inbox-emails/{about}/{id}', [InboxEmailController::class, 'show'])->name('inbox-emails.show')->whereIn('about', ['email', 'request', 'access']);
