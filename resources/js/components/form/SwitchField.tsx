@@ -1,8 +1,8 @@
 import { useId } from 'react';
-import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 
-export function SwitchField({ label, hint, checked, disabled, onChange }: { label: string; hint?: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
+export function SwitchField({ label, hint, error, checked, disabled, onChange }: { label: string; hint?: string; error?: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
     const id = useId();
 
     return (
@@ -11,6 +11,7 @@ export function SwitchField({ label, hint, checked, disabled, onChange }: { labe
             <FieldContent>
                 <FieldLabel htmlFor={id}>{label}</FieldLabel>
                 {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
+                {error && <FieldError>{error}</FieldError>}
             </FieldContent>
         </Field>
     );

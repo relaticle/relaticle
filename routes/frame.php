@@ -18,6 +18,10 @@ use App\Web\Account\Controllers\ProfilePhotoController;
 use App\Web\Account\Controllers\RecoveryCodeController;
 use App\Web\Account\Controllers\SocialAccountController;
 use App\Web\Account\Controllers\TwoFactorController;
+use App\Web\Attributes\Controllers\AttributeActivationController;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Attributes\Controllers\AttributeHolderController;
+use App\Web\Attributes\Controllers\AttributeOrderController;
 use App\Web\Chats\Controllers\ChatListController;
 use App\Web\Chats\Controllers\ChatPanelController;
 use App\Web\Favorites\Controllers\FavoriteController;
@@ -112,6 +116,15 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');
         Route::delete('members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
         Route::get('activity/{activity}', [ActivityController::class, 'show'])->whereNumber('activity')->name('activity.show');
+        Route::get('attributes/{entity}/new', [AttributeController::class, 'create'])->name('attributes.create');
+        Route::post('attributes/{entity}', [AttributeController::class, 'store'])->name('attributes.store');
+        Route::put('attributes/{entity}/order', [AttributeOrderController::class, 'update'])->name('attributes.order.update');
+        Route::get('attributes/{attribute}/edit', [AttributeController::class, 'edit'])->name('attributes.edit');
+        Route::put('attributes/{attribute}', [AttributeController::class, 'update'])->name('attributes.update');
+        Route::delete('attributes/{attribute}', [AttributeController::class, 'destroy'])->name('attributes.destroy');
+        Route::get('attributes/{attribute}/holders', [AttributeHolderController::class, 'index'])->name('attributes.holders.index');
+        Route::post('attributes/{attribute}/activation', [AttributeActivationController::class, 'store'])->name('attributes.activation.store');
+        Route::delete('attributes/{attribute}/activation', [AttributeActivationController::class, 'destroy'])->name('attributes.activation.destroy');
     });
 
     Route::prefix('account')->name('account.')->group(function (): void {

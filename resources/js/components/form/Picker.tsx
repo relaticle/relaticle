@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxTrigger } from '@/components/ui/combobox';
 import { useStrings } from '../../lib/strings';
+import { PathIcon } from '../PathIcon';
 import { SheetBar } from '../SheetBar';
 import { RecordChip } from '../table/RecordChip';
 import type { FormOption } from './types';
@@ -133,6 +134,7 @@ export function OptionLabel({ option }: { option: FormOption }) {
     return (
         <span className="flex min-w-0 items-center gap-2">
             {option.color && <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: option.color }} />}
+            {option.glyph && <PathIcon d={option.glyph} className="size-4 shrink-0 text-muted-foreground" />}
             <span className="truncate">{option.label}</span>
         </span>
     );

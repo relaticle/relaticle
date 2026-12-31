@@ -113,11 +113,14 @@ type FieldProps = {
     type?: string;
     autoComplete?: string;
     maxLength?: number;
+    // Of a number.
+    min?: number;
+    max?: number;
     required?: boolean;
     disabled?: boolean;
 };
 
-export function TextField({ label, value, onChange, onBlur, prefix, hint, error, placeholder, type = 'text', autoComplete, maxLength = 255, required = false, disabled }: FieldProps) {
+export function TextField({ label, value, onChange, onBlur, prefix, hint, error, placeholder, type = 'text', autoComplete, maxLength = 255, min, max, required = false, disabled }: FieldProps) {
     const id = useId();
     const input = {
         id,
@@ -126,6 +129,8 @@ export function TextField({ label, value, onChange, onBlur, prefix, hint, error,
         value,
         required,
         maxLength,
+        min,
+        max,
         placeholder,
         disabled,
         'aria-invalid': error ? true : undefined,

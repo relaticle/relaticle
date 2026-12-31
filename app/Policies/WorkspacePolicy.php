@@ -52,6 +52,11 @@ final readonly class WorkspacePolicy
         return $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::MembersManage);
     }
 
+    public function manageAttributes(User $user, Workspace $workspace): bool
+    {
+        return $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::FieldsManage);
+    }
+
     public function viewActivity(User $user, Workspace $workspace): bool
     {
         return $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::ActivityView);

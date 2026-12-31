@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages\Workspace;
 
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
+use App\Web\Attributes\Controllers\AttributeController;
 use Filament\Panel;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -24,6 +25,8 @@ final class CustomAttributes extends CustomAttributesManagementPage
     use HasWorkspaceSettingsNavigation;
 
     public const string NAVIGATION_ICON = 'lucide-box';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.AttributeController::class;
 
     public static function getSlug(?Panel $panel = null): string
     {

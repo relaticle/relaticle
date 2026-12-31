@@ -253,6 +253,7 @@ return [
         'display' => 'Anzeige',
         'decimal_places' => 'Dezimalstellen',
         'decimal_places_helper' => 'Wird anhand der Währung automatisch erkannt. Überschreiben Sie den Wert nur bei Bedarf.',
+        'decimals' => '{0} Keine Dezimalstellen|[1,*] :count Dezimalstellen',
         'display_options' => [
             'symbol' => 'Symbol ($1,200.50)',
             'code' => 'Code (USD 1,200.50)',

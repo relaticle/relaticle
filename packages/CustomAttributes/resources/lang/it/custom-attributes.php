@@ -253,6 +253,7 @@ return [
         'display' => 'Visualizzazione',
         'decimal_places' => 'Cifre decimali',
         'decimal_places_helper' => 'Rilevate automaticamente dalla valuta. Modificale solo se necessario.',
+        'decimals' => '{0} Nessun decimale|[1,*] :count decimali',
         'display_options' => [
             'symbol' => 'Simbolo ($1,200.50)',
             'code' => 'Codice (USD 1,200.50)',

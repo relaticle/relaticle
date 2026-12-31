@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Support\CustomAttributes;
 
 use App\Support\CustomAttributeDefinitionValidator;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ClosureValidationRule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Validator;
 
+/**
+ * The validator speaks to the assistant. A form says the same to a member.
+ */
 final readonly class NewAttributeErrors
 {
     /** @var list<string> */
@@ -16,13 +21,12 @@ final readonly class NewAttributeErrors
     /**
      * @return array<string, list<string>> the messages by the form field that shows them
      */
-    public static function from(ValidationException $exception, string $name): array
+    public static function from(ValidationException $exception): array
     {
-        $failed = $exception->validator->failed();
         $errors = [];
 
-        foreach ($exception->errors() as $key => $messages) {
-            [$field, $messages] = self::error($key, array_values($messages), $failed, $name);
+        foreach (self::worded($exception) as $key => $messages) {
+            $field = in_array(explode('.', $key)[0], self::SHOWN, true) ? $key : 'name';
             $errors[$field] = [...($errors[$field] ?? []), ...$messages];
         }
 
@@ -30,18 +34,19 @@ final readonly class NewAttributeErrors
     }
 
     /**
-     * @param  list<string>  $messages
-     * @param  array<string, array<string, mixed>>  $failed
-     * @return array{0: string, 1: list<string>}
+     * @return array<string, list<string>>
      */
-    private static function error(string $key, array $messages, array $failed, string $name): array
+    public static function worded(ValidationException $exception): array
     {
-        return match (true) {
-            $key === 'name' && isset($failed['name'][ClosureValidationRule::class]) => ['name', [__('filament/panel.tables.views.attribute_name_taken', ['name' => $name])]],
-            $key === 'entity_type' && isset($failed['entity_type'][ClosureValidationRule::class]) => ['name', [__('filament/panel.tables.views.attribute_limit_reached', ['max' => CustomAttributeDefinitionValidator::maxFields()])]],
-            isset($failed[$key]['Distinct']) => [$key, [__('filament/panel.tables.views.attribute_option_repeated')]],
-            in_array(explode('.', $key)[0], self::SHOWN, true) => [$key, $messages],
-            default => ['name', $messages],
-        };
+        $failed = $exception->validator->failed();
+        $data = $exception->validator instanceof Validator ? $exception->validator->getData() : [];
+
+        return Arr::map($exception->errors(), static fn (array $messages, string $key): array => match (true) {
+            isset($failed[$key]['Distinct']) => [__('filament/panel.tables.views.attribute_option_repeated')],
+            ! isset($failed[$key][ClosureValidationRule::class]) => array_values($messages),
+            in_array($key, ['name', 'relationship.paired_field_name'], true) => [__('filament/panel.tables.views.attribute_name_taken', ['name' => data_get($data, $key)])],
+            $key === 'entity_type' => [__('filament/panel.tables.views.attribute_limit_reached', ['max' => CustomAttributeDefinitionValidator::maxFields()])],
+            default => array_values($messages),
+        });
     }
 }

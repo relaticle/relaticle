@@ -27,7 +27,7 @@ final readonly class RecordAttributeController
                 'entity_type' => $records->entity()->value,
             ]);
         } catch (ValidationException $exception) {
-            throw ValidationException::withMessages(NewAttributeErrors::from($exception, $request->string('name')->toString()));
+            throw ValidationException::withMessages(NewAttributeErrors::from($exception));
         }
 
         return response()->json([

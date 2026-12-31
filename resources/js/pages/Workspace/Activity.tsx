@@ -14,10 +14,10 @@ import { ActivityChanges, type Opened } from '../../components/settings/Activity
 import { PagedList } from '../../components/settings/PagedList';
 import { card, flush } from '../../components/settings/Section';
 import { WorkspacePage } from '../../components/settings/SettingsPage';
+import { usePagedList } from '../../components/settings/usePagedList';
 import { FilterForm, FilterMenu, FilterSelect } from '../../components/table/FilterTools';
 import type { Rows, Sort } from '../../components/table/types';
 import { ToneBadge, type BadgeTone } from '../../components/ToneBadge';
-import { useAsked } from '../../lib/asked';
 import { useStrings, type Translate } from '../../lib/strings';
 
 type Change = { label: string; old: string; new: string; title: string };
@@ -75,7 +75,7 @@ export default function Activity() {
     const t = useStrings();
     const title = t('title');
     const { asked, sizes, list, choices } = usePage<Props>().props;
-    const asking = useAsked({ asked, list, only: LIST, queryOf });
+    const asking = usePagedList({ asked, list, only: LIST, queryOf });
     const [opened, setOpened] = useState<Opened | null>(null);
     const [isOpen, setIsOpen] = useState(false);
     const { filters } = asking.shown;
