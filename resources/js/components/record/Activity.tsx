@@ -47,11 +47,11 @@ function WeekOf({ week: { label, entries } }: { week: Week }) {
     return (
         <section>
             <header className="mb-1 flex items-center gap-3 py-1">
-                <button {...toggle} className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium ring-1 ring-border ring-inset hover:bg-accent">
+                <button {...toggle} className="touch-target relative rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium ring-1 ring-border ring-inset hover:bg-accent">
                     {label}
                 </button>
                 <span className="h-px flex-1 bg-border" />
-                <button {...toggle} aria-label={label} className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground">
+                <button {...toggle} aria-label={label} className="touch-target relative flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground">
                     <ChevronDown className={`size-4 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
                 </button>
             </header>

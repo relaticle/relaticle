@@ -144,10 +144,10 @@ export function FilterChip({ chip, context, fields, optionsUrl, open, onOpen, on
     );
 }
 
-export const chipLook = 'inline-flex h-7 shrink-0 items-stretch rounded-lg bg-background text-sm ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/15';
+export const chipLook = 'inline-flex h-7 tablet:h-11 shrink-0 items-stretch rounded-lg bg-background text-sm ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/15';
 export const phoneChipLook = 'max-sm:h-9 max-sm:rounded-full max-sm:bg-primary-50 max-sm:ring-primary-600/15 max-sm:dark:bg-primary-400/10 max-sm:dark:ring-primary-400/20';
 export const partLook =
-    'inline-flex max-w-64 cursor-pointer items-center gap-1.5 border-r px-2 whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted max-sm:hidden [&_svg]:size-4 [&_svg]:shrink-0';
+    'inline-flex max-w-64 tablet:min-w-11 tablet:justify-center cursor-pointer items-center gap-1.5 border-r px-2 whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted max-sm:hidden [&_svg]:size-4 [&_svg]:shrink-0';
 
 // The chip is 36px tall on a phone and its buttons reach 4px past it.
 const phonePartLook =

@@ -60,7 +60,7 @@ export function SearchBox({ onLeave }: { onLeave: () => void }) {
             onFocus={() => setIsOpen(true)}
             onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setIsOpen(false)}
         >
-            <label className="flex h-8 cursor-text items-center gap-2 rounded-lg bg-white pr-1.5 pl-2.5 shadow-xs ring-1 ring-gray-950/10 focus-within:ring-2 focus-within:ring-primary-600 dark:bg-white/5 dark:ring-white/10 dark:focus-within:ring-primary-500">
+            <label className="flex h-8 cursor-text tablet:h-11 items-center gap-2 rounded-lg bg-white pr-1.5 pl-2.5 shadow-xs ring-1 ring-gray-950/10 focus-within:ring-2 focus-within:ring-primary-600 dark:bg-white/5 dark:ring-white/10 dark:focus-within:ring-primary-500">
                 <Search className="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                 <input
                     ref={field}

@@ -301,7 +301,7 @@ function Details({ fields, lines }: { fields: Detail[]; lines: (fields: Detail[]
                     type="button"
                     tabIndex={0}
                     aria-expanded={showsAll}
-                    className="mt-3 rounded-sm text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11"
+                    className="mt-3 rounded-sm text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11 tablet:min-h-11"
                     onClick={() => setShowsAll(!showsAll)}
                 >
                     {t(showsAll ? 'record.show_less' : 'record.view_all')}

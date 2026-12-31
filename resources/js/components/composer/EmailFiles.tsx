@@ -15,7 +15,7 @@ export function EmailFiles({ state: { removeFile, removeSavedFile }, email: { dr
         <button
             type="button"
             aria-label={t('composer.actions.remove_attachment')}
-            className="ei-composer-tool shrink-0 rounded-md p-1 text-gray-400 transition hover:bg-gray-100 hover:text-danger-600 dark:hover:bg-white/10 dark:hover:text-danger-400"
+            className="ei-composer-tool touch-target relative shrink-0 rounded-md p-1 text-gray-400 transition hover:bg-gray-100 hover:text-danger-600 dark:hover:bg-white/10 dark:hover:text-danger-400"
             onClick={run}
         >
             <X className="size-4" />

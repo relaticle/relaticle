@@ -7,7 +7,7 @@ import { startColumnDrag } from './column-drag';
 import { contentWidth, startColumnResize } from './column-resize';
 import type { Column, Direction, RecordListPage } from './types';
 
-export const headLook = 'group/head h-10.25 border-b border-gray-200/60 bg-(--surface-table-head-bg) px-3 py-2 text-left text-sm font-medium text-gray-700 dark:border-white/10 dark:text-gray-200';
+export const headLook = 'group/head h-10.25 tablet:h-11 border-b border-gray-200/60 bg-(--surface-table-head-bg) px-3 py-2 text-left text-sm font-medium text-gray-700 dark:border-white/10 dark:text-gray-200';
 
 export const pinnedLook = 'sticky data-pinned-last:group-data-scrolled/table:shadow-[6px_0_8px_-4px] data-pinned-last:group-data-scrolled/table:shadow-black/12 data-pinned-last:dark:group-data-scrolled/table:shadow-black/50';
 

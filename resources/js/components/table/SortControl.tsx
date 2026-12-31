@@ -170,7 +170,7 @@ export function SortControl({ columns, sorts, helpUrl, isOpen, onOpen, onClose, 
 
 // The dashed buttons of the filter bar. A phone has them in its own menu.
 export const ghostLook =
-    'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted aria-expanded:text-gray-700 max-sm:hidden dark:border-white/15 dark:hover:text-gray-200 dark:aria-expanded:text-gray-200 [&_svg]:size-4 [&_svg]:shrink-0';
+    'inline-flex h-7 tablet:h-11 tablet:min-w-11 tablet:justify-center shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-gray-700 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted aria-expanded:text-gray-700 max-sm:hidden dark:border-white/15 dark:hover:text-gray-200 dark:aria-expanded:text-gray-200 [&_svg]:size-4 [&_svg]:shrink-0';
 
 // The same button once it holds a choice.
 export const setLook = 'border-transparent bg-background text-gray-700 ring-1 ring-gray-950/10 dark:border-transparent dark:bg-gray-900 dark:text-gray-200 dark:ring-white/15';

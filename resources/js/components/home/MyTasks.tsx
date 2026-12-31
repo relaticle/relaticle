@@ -30,12 +30,12 @@ export function MyTasks({ tasks: { items, canTick, canUpdate, canCreate }, urls 
             count={items.length}
             className="mt-14 max-sm:mt-4"
             tools={
-                <div className="flex items-center gap-2 max-sm:-mr-3 max-sm:gap-0">
-                    <FrameLink href={urls.myTasks} className={cn(quietLink, 'max-sm:flex max-sm:items-center max-sm:px-3')}>
+                <div className="flex items-center gap-2 max-sm:-mr-3 max-sm:gap-0 tablet:-mr-3">
+                    <FrameLink href={urls.myTasks} className={cn(quietLink, 'touch-target relative max-sm:flex max-sm:items-center max-sm:px-3')}>
                         {t('home.tasks.view_all')}
                     </FrameLink>
                     {canCreate && items.length > 0 && (
-                        <Button variant="ghost" size="icon-xs" tabIndex={0} aria-label={t('home.tasks.create_action_label')} title={t('home.tasks.create_action_label')} className="text-gray-500 max-sm:size-11 dark:text-gray-400 [&_svg]:size-5!" onClick={create}>
+                        <Button variant="ghost" size="icon-xs" tabIndex={0} aria-label={t('home.tasks.create_action_label')} title={t('home.tasks.create_action_label')} className="text-gray-500 max-sm:size-11 tablet:size-11 dark:text-gray-400 [&_svg]:size-5!" onClick={create}>
                             <Plus />
                         </Button>
                     )}
@@ -99,7 +99,7 @@ function Row({ task: { id, title, company, url, due }, tickUrl, opensForm }: { t
                         title={t('home.tasks.complete')}
                         disabled={isTicked}
                         className={cn(
-                            'relative flex size-4 shrink-0 items-center justify-center rounded-full border outline-none transition duration-200 after:absolute after:-inset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 max-sm:size-6 max-sm:after:-inset-2.5',
+                            'relative flex size-4 shrink-0 items-center justify-center rounded-full border outline-none transition duration-200 after:absolute after:-inset-2 tablet:size-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 max-sm:size-6 max-sm:after:-inset-2.5',
                             isTicked ? 'border-primary-600 bg-primary-600 dark:border-primary-500 dark:bg-primary-500' : 'border-gray-400 hover:border-primary-500 dark:border-gray-500 dark:hover:border-primary-400',
                         )}
                         onClick={() => tick(tickUrl)}

@@ -37,7 +37,7 @@ export function EmailFields({ state: { change, pickMailbox }, email: { draft, ch
                         <select
                             aria-label={label('from')}
                             value={draft.accountId ?? ''}
-                            className="-ms-1.5 field-sizing-content w-fit max-w-full cursor-pointer truncate rounded-md border-0 bg-transparent ps-1.5 pe-5 text-sm text-foreground outline-none hover:bg-gray-100 focus-visible:bg-gray-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10"
+                            className="-ms-1.5 tablet:min-h-11 field-sizing-content w-fit max-w-full cursor-pointer truncate rounded-md border-0 bg-transparent ps-1.5 pe-5 text-sm text-foreground outline-none hover:bg-gray-100 focus-visible:bg-gray-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10"
                             onChange={(event) => {
                                 const picked = choices.mailboxes.find(({ id }) => id === event.target.value);
 
@@ -77,13 +77,13 @@ export function EmailFields({ state: { change, pickMailbox }, email: { draft, ch
                         <div data-composer-to="" className="min-w-0 flex-1">
                             {recipients('to')}
                         </div>
-                        <span className="ei-composer-copies flex h-10 shrink-0 items-center space-x-2 text-xs font-medium text-gray-400">
+                        <span className="ei-composer-copies flex h-10 shrink-0 items-center space-x-2 tablet:-mr-2 tablet:space-x-0 text-xs font-medium text-gray-400">
                             {(['cc', 'bcc'] as const).map((field) => (
                                 <button
                                     key={field}
                                     type="button"
                                     aria-pressed={copies[field]}
-                                    className="transition hover:text-gray-700 aria-pressed:text-primary-600 dark:hover:text-gray-200 dark:aria-pressed:text-primary-400"
+                                    className="tablet:h-11 tablet:min-w-11 transition hover:text-gray-700 aria-pressed:text-primary-600 dark:hover:text-gray-200 dark:aria-pressed:text-primary-400"
                                     onClick={() => {
                                         setCopies({ ...copies, [field]: !copies[field] });
 

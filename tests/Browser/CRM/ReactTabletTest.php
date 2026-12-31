@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Company;
+use App\Models\Note;
+use App\Models\Opportunity;
+use App\Models\Task;
+use App\Models\User;
+use App\Web\Records\ViewModels\RecordListViewModel;
+
+mutates(RecordListViewModel::class);
+
+const TABLET_SCREEN_FAULTS = <<<'JS'
+(() => {
+    const controls = [...document.querySelectorAll('#app :is(button, input, textarea, [role=tab], [role=checkbox], [role=combobox], [contenteditable=true])')]
+        .filter((control) => control.checkVisibility({ visibilityProperty: true }) && !control.closest('[inert], [aria-hidden=true]') && !control.matches('[aria-label^="Copy "]'))
+    const reach = (control) => {
+        const box = (control.closest('label, [data-slot=input-group]') ?? control).getBoundingClientRect()
+        const area = getComputedStyle(control, '::after')
+        const grown = area.content !== 'none' && area.position === 'absolute' ? [parseFloat(area.width), parseFloat(area.height)] : [0, 0]
+
+        return [Math.max(box.width, grown[0] || 0), Math.max(box.height, grown[1] || 0)].map(Math.round)
+    }
+
+    return controls
+        .map((control) => [(control.ariaLabel || control.innerText || control.placeholder || control.className).trim().slice(0, 40), ...reach(control)])
+        .filter(([, width, height]) => width > 1 && (width < 44 || height < 44))
+        .map(([name, width, height]) => `${name} is ${width}x${height}`)
+        .join('; ')
+})()
+JS;
+
+it('gives every control of the React pages 44px under a finger on a tablet', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
+    $owned = [$user, $workspace];
+    $company = Company::factory()->recycle($owned)->create();
+    Opportunity::factory()->recycle($owned)->create();
+    Task::factory()->recycle($owned)->hasAttached($user, relationship: 'assignees')->create();
+    Note::factory()->recycle($owned)->create();
+
+    $this->actingAs($user);
+    $page = $this->visit("/app/{$workspace->slug}", ['viewport' => ['width' => 820, 'height' => 1180], 'hasTouch' => true, 'isMobile' => true]);
+    $faults = [];
+
+    foreach (['', 'companies', 'opportunities/board', 'tasks', 'notes', 'chats', "companies/{$company->getKey()}", 'settings/appearance'] as $path) {
+        $page->navigate(rtrim("/app/{$workspace->slug}/{$path}", '/'))->wait(0.4);
+        $faults[$path === '' ? 'home' : $path] = $page->script(TABLET_SCREEN_FAULTS);
+    }
+
+    expect(array_filter($faults))->toBe([]);
+    $page->assertNoJavaScriptErrors();
+});

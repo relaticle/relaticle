@@ -230,7 +230,7 @@ function People({ email: { sender, to, people } }: { email: Email }) {
     return (
         <div className="min-w-0 flex-1">
             <Popover open={isOpen} onOpenChange={setIsOpen}>
-                <PopoverTrigger render={<button type="button" tabIndex={0} aria-label={label} className="block max-w-full rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11" />}>
+                <PopoverTrigger render={<button type="button" tabIndex={0} aria-label={label} className="block max-w-full rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11 tablet:min-h-11" />}>
                     <span className="flex items-center gap-1 font-medium">
                         {sender.name}
                         {to === null && arrow}
