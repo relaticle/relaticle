@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Records\Actions;
 
 use App\Actions\Company\DeleteCompany;
+use App\Actions\Note\DeleteNote;
 use App\Actions\Opportunity\DeleteOpportunity;
 use App\Actions\People\DeletePeople;
 use App\Actions\Task\DeleteTask;
@@ -12,6 +13,7 @@ use App\Domain\Records\Enums\RecordChange;
 use App\Domain\Records\Queries\RecordsQuery;
 use App\Enums\CrmEntity;
 use App\Models\Company;
+use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -32,6 +34,7 @@ final readonly class ChangeRecords
         private DeletePeople $deletePeople,
         private DeleteOpportunity $deleteOpportunity,
         private DeleteTask $deleteTask,
+        private DeleteNote $deleteNote,
         private RestoreRecord $restore,
         private ForceDeleteRecord $forceDelete,
         private RestoreConflictMessage $conflicts,
@@ -59,7 +62,7 @@ final readonly class ChangeRecords
         return $refusals;
     }
 
-    private function change(User $user, Company|People|Opportunity|Task $record, RecordChange $change): void
+    private function change(User $user, Company|People|Opportunity|Task|Note $record, RecordChange $change): void
     {
         match ($change) {
             RecordChange::Delete => $this->delete($user, $record),
@@ -68,13 +71,14 @@ final readonly class ChangeRecords
         };
     }
 
-    private function delete(User $user, Company|People|Opportunity|Task $record): void
+    private function delete(User $user, Company|People|Opportunity|Task|Note $record): void
     {
         match (true) {
             $record instanceof Company => $this->deleteCompany->execute($user, $record),
             $record instanceof People => $this->deletePeople->execute($user, $record),
             $record instanceof Opportunity => $this->deleteOpportunity->execute($user, $record),
             $record instanceof Task => $this->deleteTask->execute($user, $record),
+            $record instanceof Note => $this->deleteNote->execute($user, $record),
         };
     }
 }

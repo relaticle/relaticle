@@ -52,9 +52,9 @@ export function TabBar({ label, onSearch, filter, children }: BarProps) {
     );
 }
 
-export function SearchBox({ onSearch, placeholder, className }: { onSearch: (search: string) => void; placeholder?: string; className?: string }) {
+export function SearchBox({ onSearch, search = '', placeholder, className }: { onSearch: (search: string) => void; search?: string; placeholder?: string; className?: string }) {
     const t = useStrings();
-    const [typed, setTyped] = useState('');
+    const [typed, setTyped] = useState(search);
     const typing = useRef(0);
     const label = placeholder ?? t('ui.search');
 

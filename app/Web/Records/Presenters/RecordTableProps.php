@@ -19,6 +19,7 @@ use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -83,11 +84,11 @@ final readonly class RecordTableProps
         $shown = array_values($opened->shownColumns());
         $asked = $this->table->rows($entity, $user, $workspace, $opened, $page);
         $found = $this->query->paginate($entity, $user, $workspace, $asked);
-        $records = $found->getCollection()->whereInstanceOf([Company::class, People::class, Opportunity::class, Task::class])->values();
+        $records = $found->getCollection()->whereInstanceOf([Company::class, People::class, Opportunity::class, Task::class, Note::class])->values();
 
         return [
             'data' => $this->cells->rows($entity, $workspace, $records, $shown, $user->effectiveTimezone()),
-            'groups' => $asked->group instanceof RowGroup ? $records->map(fn (Company|People|Opportunity|Task $record): string => $this->cells->group($record, $asked->group->column))->all() : null,
+            'groups' => $asked->group instanceof RowGroup ? $records->map(fn (Company|People|Opportunity|Task|Note $record): string => $this->cells->group($record, $asked->group->column))->all() : null,
             'ticks' => $entity === CrmEntity::Task ? $this->ticks->of($workspace, $records) : null,
             'palettes' => (object) $this->cells->palettes($shown),
             ...PageLinks::of($found),

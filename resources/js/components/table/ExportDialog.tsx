@@ -12,7 +12,7 @@ import { Dialog } from '../Dialog';
 type ExportColumn = { name: string; label: string };
 type Choice = ExportColumn & { original: string; isOn: boolean };
 
-export function ExportDialog({ url }: { url: string }) {
+export function ExportDialog({ url, query }: { url: string; query?: string }) {
     const t = useStrings();
     const id = useId();
     const [ids, setIds] = useState<string[]>();
@@ -48,7 +48,7 @@ export function ExportDialog({ url }: { url: string }) {
         setBusy(true);
 
         try {
-            showToast(await request<Toast>(`${url}/export${window.location.search}`, { method: 'POST', body: { columns: picked.map(({ name, label }) => ({ name, label })), ids } }));
+            showToast(await request<Toast>(`${url}/export${query === undefined ? window.location.search : `?${query}`}`, { method: 'POST', body: { columns: picked.map(({ name, label }) => ({ name, label })), ids } }));
             setChoices(null);
         } catch {
             tellFailure();

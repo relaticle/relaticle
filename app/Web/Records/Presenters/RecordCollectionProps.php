@@ -87,7 +87,7 @@ final readonly class RecordCollectionProps
      */
     private function urls(RecordPage $records, Workspace $workspace): array
     {
-        $list = $this->urls->listPageUrl($records->entity(), $workspace);
+        $list = $this->urls->recordsUrl($records->entity(), $workspace);
 
         return [
             'list' => $list,

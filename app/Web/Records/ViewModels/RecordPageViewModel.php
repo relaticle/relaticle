@@ -57,7 +57,7 @@ final readonly class RecordPageViewModel implements ProvidesInertiaProperties
             'hasEmail' => $hasEmail,
             'assistant' => config()->string('chat.assistant_name'),
             'icon' => $this->records->entity()->iconPath(),
-            'urls' => ['list' => $this->urls->listPageUrl($this->records->entity(), $this->workspace)],
+            'urls' => ['list' => $this->urls->recordsUrl($this->records->entity(), $this->workspace)],
             'strings' => fn (): array => $this->page->words($this->records),
         ];
     }

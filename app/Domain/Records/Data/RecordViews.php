@@ -17,6 +17,8 @@ final readonly class RecordViews
 
     public const string BOARD = 'board';
 
+    public const string CARDS = 'cards';
+
     /**
      * @param  Collection<int, SavedView>  $saved
      * @param  list<string>  $order  built-in views by name, saved views by id
@@ -41,6 +43,18 @@ final readonly class RecordViews
     public function isBoard(string $key): bool
     {
         return $key === self::BOARD || $this->board($key) instanceof SavedView;
+    }
+
+    /**
+     * @return self::LIST|self::BOARD|self::CARDS
+     */
+    public function layout(string $key): string
+    {
+        return match (true) {
+            $this->isBoard($key) => self::BOARD,
+            $key === self::CARDS => self::CARDS,
+            default => self::LIST,
+        };
     }
 
     public function hasBoard(): bool

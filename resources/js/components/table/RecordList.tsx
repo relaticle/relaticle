@@ -93,9 +93,11 @@ function RecordRow({ row, form, name, image, icon, shape, lines, end, tickUrl, i
                 ) : tickUrl ? (
                     <TaskTick title={name} isTicked={task.isTicked} onToggle={task.toggle} />
                 ) : (
-                    <span className="mr-3 self-center">
-                        <RecordTile image={image} icon={icon} shape={shape ?? undefined} size="row" />
-                    </span>
+                    shape && (
+                        <span className="mr-3 self-center">
+                            <RecordTile image={image} icon={icon} shape={shape} size="row" />
+                        </span>
+                    )
                 )
             }
             title={

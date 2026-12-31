@@ -153,7 +153,7 @@ export function FilterBar({ table, panels, tools, end, onSelect }: Props) {
                                 panels.show(id, chip && context.conditionOf(chip)?.takesValue ? 'value' : 'condition');
                             }}
                             extra={
-                                state.deleted || table.isBoard
+                                state.deleted || table.layout === 'board'
                                     ? undefined
                                     : {
                                           label: t('filters.deleted_records'),

@@ -19,6 +19,7 @@ use App\Web\Records\Presenters\RecordPageDetails;
 use App\Web\Records\Presenters\RecordPageProps;
 use App\Web\Records\Presenters\RecordTableProps;
 use App\Web\Records\Presenters\RecordViewEntries;
+use App\Web\Records\Support\OpenFormAddress;
 use App\Web\Records\Support\RecordListAddress;
 use App\Web\Records\ViewModels\RecordListViewModel;
 use App\Web\Records\ViewModels\RecordPageViewModel;
@@ -37,9 +38,9 @@ final readonly class RecordPageController
 
     public function index(Request $request, #[RouteParameter('records')] RecordPage $records, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, OpenRecordTable $open, OpenTableView $openView, RecordViewsQuery $views, RecordListAddress $address, RecordTableProps $table, RecordCollectionProps $collection, RecordViewEntries $entries, CanonicalRecordUrl $urls): Response|RedirectResponse
     {
-        // Links made before a task had an address of its own.
+        // Links made before an open form had an address of its own.
         if ($records->opensInForm() && $request->filled('tableActionRecord')) {
-            return redirect()->to($urls->buildOrFail($records->entity(), $request->string('tableActionRecord')->toString(), $workspace));
+            return redirect()->to(OpenFormAddress::of($request, $records));
         }
 
         $isBareArrival = $request->query->count() === 0 && ! $request->hasHeader(Header::PARTIAL_COMPONENT) && ! $request->session()->has(self::OPENED);

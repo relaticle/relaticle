@@ -23,17 +23,21 @@ use Illuminate\Pagination\LengthAwarePaginator;
 final readonly class RecordTableQuery
 {
     /**
+     * The page the rows ask for, or the last one when the records of that page are gone.
+     *
      * @return LengthAwarePaginator<int, Model>
      */
     public function paginate(CrmEntity $entity, User $user, Workspace $workspace, RecordTableRows $rows): LengthAwarePaginator
     {
-        return $this->for($entity, $user, $workspace, $rows)
+        $query = $this->for($entity, $user, $workspace, $rows)
             ->with(['creator', ...RecordsQuery::relations($entity)])
             ->when(
                 array_any($rows->attributes, static fn (CustomAttribute $attribute): bool => $attribute->requiresRelationship()),
                 static fn (Builder $query): Builder => $query->with(['outgoingLinks', 'incomingLinks']),
-            )
-            ->paginate($rows->perPage, ['*'], 'page', $rows->page);
+            );
+        $page = $query->paginate($rows->perPage, ['*'], 'page', $rows->page);
+
+        return $page->isEmpty() && $page->total() > 0 ? $query->paginate($rows->perPage, ['*'], 'page', $page->lastPage()) : $page;
     }
 
     /**

@@ -32,6 +32,8 @@ final class NotesCards extends ManageRecords
 
     protected static string $resource = NoteResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:notes,cards';
+
     public function table(Table $table): Table
     {
         return $table

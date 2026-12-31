@@ -80,7 +80,14 @@ final readonly class RecordColumns
                 $column('updated_at', 'updated_at', CellKind::DateTime, isHidden: true),
                 $column('deleted_at', 'deleted_at', CellKind::DateTime, isHidden: true),
             ],
-            CrmEntity::Note => abort(404),
+            CrmEntity::Note => [
+                $column('title', 'title', CellKind::Title, isHideable: false),
+                $column('relations', 'filament/components/linked-records.label', CellKind::Linked, isSortable: false),
+                $column('creator.name', 'creator', CellKind::Text),
+                $column('deleted_at', 'deleted_at', CellKind::DateTime, isHidden: true),
+                $column('created_at', 'created_at', CellKind::DateTime),
+                $column('updated_at', 'updated_at', CellKind::DateTime, isHidden: true),
+            ],
         };
     }
 }
