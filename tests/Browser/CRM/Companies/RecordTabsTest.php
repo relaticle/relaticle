@@ -80,7 +80,7 @@ it('groups the timeline by week and opens a change with the old and the new valu
         ->assertAttribute($entry, 'aria-expanded', 'true')
         ->assertScript(struckThrough('Contoso Labs'), true)
         ->assertScript(struckThrough('Contoso Group'), false)
-        ->assertSeeIn($entry, 'Contoso Group')
+        ->assertSeeIn(tabPanel('Activity', 'dl'), 'Contoso Group')
         ->keys($entry, 'Enter')
         ->assertAttribute($entry, 'aria-expanded', 'false')
         ->assertSee('Kickoff notes')

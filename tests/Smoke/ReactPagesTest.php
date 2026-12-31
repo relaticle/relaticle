@@ -10,6 +10,7 @@ use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Testing\CachedState;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
 use Illuminate\Support\Str;
 use Inertia\Support\Header;
@@ -25,10 +26,14 @@ afterEach(fn () => $startWithEmail('true'));
 
 it('smoke: every page that names a React controller is drawn by React', function (bool $hasEmail) use ($startWithEmail): void {
     if (! $hasEmail) {
+        $connection = config('database.default');
+        $database = config("database.connections.{$connection}.database");
         $startWithEmail('false');
         RouteServiceProvider::loadCachedRoutesUsing(null);
         LoadConfiguration::alwaysUse(null);
         $this->refreshApplication();
+        config(["database.connections.{$connection}.database" => $database]);
+        DB::purge($connection);
         $this->refreshDatabase();
         $this->withoutVite();
     }
