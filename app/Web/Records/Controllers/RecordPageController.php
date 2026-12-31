@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
 use App\Support\RecentRecords;
+use App\Web\Boards\Controllers\BoardPageController;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordCollectionProps;
 use App\Web\Records\Presenters\RecordPageDetails;
@@ -51,7 +52,7 @@ final readonly class RecordPageController
             $key = $isBareArrival ? $found->order[0] : $request->string('view')->toString();
 
             if ($found->hasBoard() && $found->isBoard($key)) {
-                return redirect()->to($urls->boardPageUrl($records->entity(), $workspace, array_filter(['view' => $found->board($key)?->getKey()])));
+                return $this->board($request, $records, $urls->boardPageUrl($records->entity(), $workspace, array_filter(['view' => $found->board($key)?->getKey()])));
             }
         }
 
@@ -87,5 +88,26 @@ final readonly class RecordPageController
         }
 
         return Inertia::render('Records/Show', new RecordPageViewModel($records, $found, $user, $workspace, $page, $details, $urls));
+    }
+
+    /**
+     * A visit inside the app gets the board at once, under the address a redirect would lead to.
+     */
+    private function board(Request $request, RecordPage $records, string $url): Response|RedirectResponse
+    {
+        if (! $request->inertia()) {
+            return redirect()->to($url);
+        }
+
+        $board = Request::create($url);
+        $request->query->replace($board->query->all());
+
+        Inertia::resolveUrlUsing(static fn (): string => $board->getRequestUri());
+
+        try {
+            return app()->call(BoardPageController::class.'@index', ['records' => $records]);
+        } finally {
+            Inertia::resolveUrlUsing();
+        }
     }
 }

@@ -9,7 +9,7 @@ const SOURCE = 'creation_source';
 
 export type NoteFilters = { sources: string[]; deleted: DeletedMode };
 type Asked = NoteFilters & { search: string; page: number };
-type NotesPage = { search: string; sources: FormOption[]; sizes: number[]; cards?: NotePage };
+type NotesPage = { search: string; sources: FormOption[]; sizes: number[]; cards: NotePage };
 
 export type Notes = ReturnType<typeof useNotes>;
 

@@ -52,6 +52,7 @@ beforeEach(function (): void {
 dataset('session stores', [
     'database' => ['database', null],
     'cache' => ['memcached', 'array'],
+    'any other' => ['array', null],
 ]);
 
 it('keeps the message another request leaves while this one runs', function (string $driver, ?string $store, string $address, array $headers): void {

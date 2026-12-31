@@ -10,7 +10,7 @@ import type { Board, BoardCards, BoardColumn, BoardPage, Move, Spot } from './ty
 const MORE_CARDS = 20;
 const MORE_LANES = 10;
 
-type Shown = { board: Board; cards?: BoardCards };
+type Shown = { board: Board; cards: BoardCards };
 // What a change makes of the board until the server has answered it.
 type Pending = { id: number; change: (shown: Shown) => Shown };
 type Options = { change?: Pending['change']; onDone?: () => void; onRefused?: (reason: string) => void };
@@ -65,7 +65,7 @@ export function useBoard() {
             `cards/${card}`,
             { column: to.column, after, atBottom: isAtBottom, fromLane: from.lane, toLane: to.lane },
             {
-                change: (shown) => (shown.cards ? { ...shown, cards: withMove(shown.cards, asked) } : shown),
+                change: (shown) => ({ ...shown, cards: withMove(shown.cards, asked) }),
                 onDone: () => {
                     if (column?.celebrates && from.column !== to.column) {
                         celebrate(column.color);
@@ -81,7 +81,7 @@ export function useBoard() {
     const sendTo = (card: string, from: Spot, column: BoardColumn) => {
         const to = { lane: from.lane, column: column.id };
         const isSorted = table.sorts.length > 0;
-        const held = cards?.lanes.find(({ id }) => id === from.lane)?.cards ?? {};
+        const held = cards.lanes.find(({ id }) => id === from.lane)?.cards ?? {};
         const left = held[from.column] ?? [];
         const above = isSorted ? null : (left[left.indexOf(card) - 1] ?? null);
         const last = isSorted ? null : (held[to.column]?.at(-1) ?? null);

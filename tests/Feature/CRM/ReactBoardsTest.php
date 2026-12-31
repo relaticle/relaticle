@@ -54,12 +54,8 @@ beforeEach(function (): void {
         'custom_attributes' => $stage === null ? [] : ['stage' => ($this->stageId)($stage)],
         ...$attributes,
     ]);
-    // A board draws its cards after the page itself, so a test asks for them the way the page does.
-    $this->board = function (string $url, array $only = ['board', 'cards', 'views', 'table']): array {
-        $page = $this->get($url, ['X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'Boards/Index', 'X-Inertia-Partial-Data' => implode(',', $only), 'X-Inertia-Version' => $this->get($url)->inertiaPage()['version']]);
-
-        return $page->assertOk()->json('props');
-    };
+    $this->board = fn (string $url): array => $this->get($url)->assertOk()->inertiaProps();
+    $this->visit = fn (string $url): array => $this->get($url, ['X-Inertia' => 'true', 'X-Inertia-Version' => $this->get("{$this->url}/board")->inertiaPage()['version']])->assertOk()->json();
     $this->names = fn (string $url, string $stage): array => collect(data_get($cards = ($this->board)($url)['cards'], 'lanes.0.cards.'.($this->stageId)($stage), []))
         ->map(fn (string $id): string => $cards['cards'][$id]['title'])->all();
     $this->change = fn (string $path, array $data = [], string $method = 'put'): TestResponse => $this->{$method}("{$this->url}/board{$path}", ['state' => NO_FILTERS, ...$data]);
@@ -93,6 +89,17 @@ it('opens the first view for a bare visit and keeps the list open when it is ask
     $view = SavedView::factory()->for($this->workspace)->for($this->user)->create(['entity' => CrmEntity::Task, 'type' => SavedViewType::Board, 'state' => new BoardStateData]);
     $this->put("{$this->tasksUrl}/views/order", ['order' => [$view->id, 'list', 'board']])->assertRedirect();
     $this->get($this->tasksUrl)->assertRedirect("{$this->tasksUrl}/board?view={$view->id}");
+});
+
+it('answers a visit inside the app with the board itself, under the address of the board', function (): void {
+    $path = fn (string $url): string => (string) parse_url($url, PHP_URL_PATH);
+    $view = SavedView::factory()->for($this->workspace)->for($this->user)->create(['entity' => CrmEntity::Task, 'type' => SavedViewType::Board, 'state' => new BoardStateData]);
+    $this->put("{$this->tasksUrl}/views/order", ['order' => [$view->id, 'list', 'board']]);
+
+    expect(($this->visit)($this->url))->toMatchArray(['component' => 'Boards/Index', 'url' => "{$path($this->url)}/board"])
+        ->and($tasks = ($this->visit)($this->tasksUrl))->toMatchArray(['component' => 'Boards/Index', 'url' => "{$path($this->tasksUrl)}/board?view={$view->id}"])
+        ->and($tasks['props']['views']['active'])->toBe($view->id)
+        ->and(($this->visit)("{$this->tasksUrl}?view=all")['url'])->toBe("{$path($this->tasksUrl)}?view=all");
 });
 
 it('keeps the board of a workspace closed to members of another', function (): void {

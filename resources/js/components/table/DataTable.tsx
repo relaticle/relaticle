@@ -5,7 +5,7 @@ import { focusSoon, useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { AutofillSettings } from '../autofill/AutofillSettings';
 import { PathIcon } from '../PathIcon';
-import { LoadFailed, Message } from '../record/Message';
+import { Message } from '../record/Message';
 import { RecordPreview, type Previewed } from '../record/RecordPreview';
 import { BulkBar } from './BulkBar';
 import { ColumnMenu } from './ColumnMenu';
@@ -13,23 +13,23 @@ import { headerSelector, moveTargets } from './columns';
 import { Grid } from './Grid';
 import { Pagination } from './Pagination';
 import { RecordList } from './RecordList';
-import type { Column } from './types';
+import type { Column, Rows } from './types';
 import type { RecordTable } from './useRecordTable';
 import type { Selection } from './useSelection';
 
 type OpenColumn = { name: string; header: HTMLElement };
-type Props = { table: RecordTable; selection: Selection; toolbar: ReactNode; onLabel: (column: Column, returnTo: string) => void };
+type Props = { table: RecordTable; rows: Rows; selection: Selection; toolbar: ReactNode; onLabel: (column: Column, returnTo: string) => void };
 
 const messageLook = 'min-h-0 flex-1 justify-center';
 
-export function DataTable({ table, selection, toolbar, onLabel }: Props) {
+export function DataTable({ table, rows, selection, toolbar, onLabel }: Props) {
     const t = useStrings();
     const isPhone = useIsPhone();
     const [menu, setMenu] = useState<OpenColumn | null>(null);
     const [settings, setSettings] = useState<OpenColumn | null>(null);
     const [previewed, setPreviewed] = useState<Previewed | null>(null);
     const { state, shown, sorts, columns } = table;
-    const { rows, icon, urls, can, bulk, limits } = table.page;
+    const { icon, urls, can, bulk, limits } = table.page;
 
     const closePreview = (isLeaving: boolean) => {
         const opener = document.querySelector<HTMLElement>('[data-previewed] [data-preview-trigger]');
@@ -58,10 +58,9 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
         }
     };
 
-    const isEmpty = rows !== undefined && rows.data.length === 0 && !table.failed;
     const menuColumn = shown.find((column) => column.name === menu?.name);
     const settingsColumn = shown.find((column) => column.name === settings?.name);
-    const pagination = rows && rows.total > 0 && (
+    const pagination = rows.total > 0 && (
         <Pagination
             className="lg:px-6"
             rows={rows}
@@ -83,12 +82,13 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
             {toolbar}
             {isPhone ? (
                 <>
-                    <RecordList table={table} selection={selection} />
+                    <RecordList table={table} rows={rows} selection={selection} />
                     {pagination}
                 </>
             ) : (
                 <Grid
                     table={table}
+                    rows={rows}
                     selection={selection}
                     openMenu={menu?.name ?? null}
                     onMenu={(name, header) => setMenu(menu?.name === name ? null : { name, header })}
@@ -99,8 +99,7 @@ export function DataTable({ table, selection, toolbar, onLabel }: Props) {
                     pagination={pagination}
                 />
             )}
-            {table.failed && !rows && <LoadFailed className={messageLook} onRetry={() => table.read()} />}
-            {isEmpty && <NoRecords table={table} />}
+            {rows.data.length === 0 && <NoRecords table={table} />}
             <BulkBar actions={bulk} selection={selection} deleted={state.deleted} url={urls.list} onChanged={() => table.read()} />
             {menu && menuColumn && (
                 <ColumnMenu

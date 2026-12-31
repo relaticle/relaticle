@@ -84,6 +84,7 @@ export type RecordListPage = {
     fields: Field[];
     groups: Group[];
     views: { active: string; hasBoard: boolean; entries: ViewEntry[] };
+    // A board and the cards of the notes have none.
     rows?: Rows;
     limits: { width: { min: number; max: number }; label: number; perPage: number[]; attributeName: number; attributeOptions: number };
     periodUnits: PeriodUnit[];
