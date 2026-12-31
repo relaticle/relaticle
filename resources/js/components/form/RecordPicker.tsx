@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { request } from '../../lib/http';
@@ -7,8 +7,7 @@ import type { FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { Picker } from './Picker';
 import type { ControlProps, FormOption } from './types';
-
-const TYPING_DELAY = 250;
+import { useRecordSearch } from './useRecordSearch';
 
 type Props = ControlProps<string[]> & {
     urls: { options: string; conflicts: string };
@@ -20,35 +19,12 @@ type Question = { text: string; chosen: FormOption[]; id: string };
 
 export function RecordPicker({ id, field, value, error, urls, record, onChange, onConfirm, onCreate }: Props) {
     const t = useStrings();
-    const [found, setFound] = useState<FormOption[]>([]);
-    const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+    const { found, status, search } = useRecordSearch(urls.options, field.targets ?? []);
     const [chosen, setChosen] = useState(() => (field.options ?? []).filter((option) => value.includes(option.id)));
     const [question, setQuestion] = useState<Question | null>(null);
     const [query, setQuery] = useState('');
-    const running = useRef<{ timer?: number; request?: AbortController }>({});
 
     const isListed = ({ id }: Pick<FormOption, 'id'>) => chosen.some((option) => option.id === id);
-
-    const search = (text: string, delay = TYPING_DELAY) => {
-        setQuery(text);
-        setStatus('loading');
-        clearTimeout(running.current.timer);
-        running.current.request?.abort();
-        running.current.timer = window.setTimeout(async () => {
-            const asked = (running.current.request = new AbortController());
-            const query = new URLSearchParams([...(field.targets ?? []).map((target) => ['types[]', target]), ['search', text]]);
-
-            try {
-                setFound(await request<FormOption[]>(`${urls.options}?${query}`, { signal: asked.signal }));
-                setStatus('ready');
-            } catch {
-                if (!asked.signal.aborted) {
-                    setFound([]);
-                    setStatus('failed');
-                }
-            }
-        }, delay);
-    };
 
     const choose = (next: FormOption[]) => {
         // A linked record that was deleted has no option to show. Its link stays.
@@ -98,8 +74,14 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
                     describedBy={error && `${id}-error`}
                     className="min-w-0 flex-1"
                     onChange={(next) => void pick(next)}
-                    onOpen={() => search('', 0)}
-                    onSearch={search}
+                    onOpen={() => {
+                        setQuery('');
+                        search('', 0);
+                    }}
+                    onSearch={(text) => {
+                        setQuery(text);
+                        search(text);
+                    }}
                 />
                 {creates && onCreate && (
                     <Button variant="outline" size="icon" aria-label={creates.label} title={creates.label} className="size-9 shrink-0 text-muted-foreground max-sm:size-12" onClick={() => onCreate(creates.entity, (record) => choose([record]))}>
