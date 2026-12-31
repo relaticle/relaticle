@@ -6,7 +6,6 @@ use App\Enums\Plan;
 use App\Features\Billing as BillingFeature;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -323,7 +322,7 @@ it('gives the page of a paused workspace a document of its own', function () use
 });
 
 it('leads from the paused page to the workspace once it is open', function (): void {
-    $home = Filament::getUrl($this->workspace);
+    $home = route('app.home', $this->workspace);
     $this->get("{$this->page}?checkout=reopened")->assertRedirect($home);
 
     $this->get("{$this->page}?checkout=reopened", [Header::INERTIA => 'true', Header::VERSION => inertia()->getVersion(), Header::PARTIAL_COMPONENT => PausedBillingController::PAGE, Header::PARTIAL_ONLY => 'isActivating'])
@@ -377,7 +376,7 @@ it('lists the other workspaces on the paused page', function () use ($paused): v
     $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->has('workspaces', 1)
         ->where('workspaces.0.name', 'Loud Valley')
-        ->where('workspaces.0.url', Filament::getUrl($other)));
+        ->where('workspaces.0.url', route('app.home', $other)));
 });
 
 it('extends an ended trial once and opens the workspace', function () use ($paused): void {
@@ -406,5 +405,5 @@ it('keeps billing from a stranger and a guest', function (): void {
     $this->postJson("{$this->frame}/billing/portal")->assertNotFound();
 
     auth()->logout();
-    $this->get($this->page)->assertRedirect(Filament::getLoginUrl());
+    $this->get($this->page)->assertRedirect(route('app.login'));
 });

@@ -19,7 +19,6 @@ use App\Models\User;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -72,7 +71,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config([
         'enrichment.allowance' => 500,

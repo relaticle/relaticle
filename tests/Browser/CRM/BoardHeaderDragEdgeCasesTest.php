@@ -5,14 +5,13 @@ declare(strict_types=1);
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
-use App\Filament\Actions\MoveCardAction;
-use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
-use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Boards\Controllers\BoardCardController;
+use App\Web\Boards\Controllers\BoardPageController;
 
-mutates(TasksBoard::class, OpportunitiesBoard::class, MoveCardAction::class);
+mutates(BoardPageController::class, BoardCardController::class);
 pest()->group('webkit');
 
 it('keeps header dragging alive after leaving the board and coming back', function (string $model, string $fieldCode, string $path, CrmEntity $entity): void {

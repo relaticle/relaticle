@@ -6,7 +6,6 @@ use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
@@ -33,7 +32,6 @@ beforeEach(function (): void {
     ]);
 
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 });
 
 function makeEmailWithBody(string $html): Email
@@ -265,7 +263,6 @@ it('renders the email view iframe without scripts and with same-origin height me
 
 it('renders the sent time in the viewer timezone', function (): void {
     $this->owner->forceFill(['timezone' => 'Asia/Yerevan'])->save();
-    Filament::setCurrentPanel(Filament::getPanel('app'));
     $email = makeEmailWithBody('<p>when</p>');
     $email->forceFill(['sent_at' => '2026-03-10 20:30:00'])->save();
 

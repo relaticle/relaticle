@@ -10,7 +10,6 @@ use App\Models\Note;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -34,7 +33,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create(['timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 
     $this->dock = fn (string $act, array $detail = [], ?TestResponse $after = null): TestResponse => $this->postJson(
         route('chat.proposals'),

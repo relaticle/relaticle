@@ -7,6 +7,7 @@ use App\Features\EmailIntegration;
 use App\Http\Middleware\CheckScheduledDeletion;
 use App\Http\Middleware\ConfigureTrustedProxies;
 use App\Http\Middleware\DenyIndexingOnSecondaryHosts;
+use App\Http\Middleware\DenySearchIndexing;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\EnsureAuthenticationComplete;
 use App\Http\Middleware\EnsureHostedWorkspaceAccess;
@@ -223,6 +224,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.lifetime' => EnforceAbsoluteSessionLifetime::class,
             'signed' => ValidateSignature::class,
             'no-referrer' => NoReferrer::class,
+            'noindex' => DenySearchIndexing::class,
             'workspaces.across' => ReadAcrossWorkspaces::class,
             // Fortify and Passkeys both reference this alias by name in their own
             // route definitions; overriding it here (rather than swapping every

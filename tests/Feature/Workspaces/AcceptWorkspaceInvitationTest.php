@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Jetstream\AcceptWorkspaceInvitation;
 use App\Enums\DeletionReason;
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
@@ -45,7 +44,7 @@ test('valid invitation can be accepted', function (): void {
 
     $this->actingAs($this->user)
         ->post($joinUrl)
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->workspace->fresh()->hasUser($this->user))->toBeTrue();
     expect(WorkspaceInvitation::find($invitation->id))->toBeNull();
@@ -62,7 +61,7 @@ test('accepting an invitation lands the user in the app panel with a visible con
     $redirect = $this->actingAs($invitee)
         ->post(route('workspace-invitations.token.join', ['token' => $raw]));
 
-    $redirect->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+    $redirect->assertRedirect(route('app.home', $this->workspace));
 
     expect($redirect->headers->get('Location'))->not->toBe(config('fortify.home'))
         ->and($redirect->headers->get('Location'))->not->toBe(url('/'));
@@ -222,11 +221,11 @@ test('a user scheduled for deletion is sent to the deletion interstitial instead
 
     $this->actingAs($user)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
-        ->assertRedirect(route('filament.app.scheduled-deletion'));
+        ->assertRedirect(route('app.scheduled-deletion'));
 
     $this->actingAs($user)
         ->post(route('workspace-invitations.token.join', ['token' => $raw]))
-        ->assertRedirect(route('filament.app.scheduled-deletion'));
+        ->assertRedirect(route('app.scheduled-deletion'));
 
     expect($workspace->fresh()->hasUser($user))->toBeFalse();
 });
@@ -392,7 +391,7 @@ test('a second join click after the invitation was accepted lands in the workspa
 
     $redirect = $this->actingAs($invitee)
         ->post(route('workspace-invitations.token.join', ['token' => $raw]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     $this->get($redirect->headers->get('Location'))
         ->assertOk()
@@ -410,7 +409,7 @@ test('opening the invitation link again after joining switches back to the works
 
     $this->actingAs($invitee->fresh())
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($invitee->fresh()->current_workspace_id)->toBe($this->workspace->id);
 });
@@ -542,7 +541,7 @@ test('a GET when the user already belongs to the workspace redirects without err
 
     $this->actingAs($invitee)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
 });
@@ -579,7 +578,7 @@ test('viewing the invitation page does not spend the allowance the join POST nee
     }
 
     $this->post(route('workspace-invitations.token.join', ['token' => $rawToken]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->user->fresh()->belongsToWorkspace($this->workspace))->toBeTrue();
 });
@@ -596,7 +595,7 @@ test('an invitation carrying an unregistered role joins on the workspace default
     $this->actingAs($this->user);
 
     $this->post(route('workspace-invitations.token.join', ['token' => $rawToken]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->user->fresh()->belongsToWorkspace($this->workspace))->toBeTrue()
         ->and($this->workspace->fresh()->users()->find($this->user->id)->membership->role)
@@ -616,7 +615,7 @@ test('falls back to the member role when an invitation names no role', function 
     $this->actingAs($this->user);
 
     $this->post(route('workspace-invitations.token.join', ['token' => $rawToken]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->workspace->fresh()->users()->find($this->user->id)->membership->role)
         ->toBe(WorkspaceRole::Member->value);
@@ -638,7 +637,7 @@ test('an invitation whose stored email kept its original case still matches the 
     $this->actingAs($this->user);
 
     $this->post(route('workspace-invitations.token.join', ['token' => $rawToken]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->user->fresh()->belongsToWorkspace($this->workspace))->toBeTrue();
 });
@@ -712,7 +711,7 @@ test('after switching, the invitation link sends a guest to login and back again
 
     $this->actingAs($this->user)->post(route('workspace-invitations.token.switch', ['token' => $rawToken]));
 
-    $this->get($acceptUrl)->assertRedirect(route('filament.app.auth.login'));
+    $this->get($acceptUrl)->assertRedirect(route('app.login'));
 
     expect(session('url.intended'))->toBe($acceptUrl);
 
@@ -758,7 +757,7 @@ test('an invitation to a workspace on an inactivity countdown joins it and stops
 
     $this->actingAs($this->user)
         ->post(route('workspace-invitations.token.join', ['token' => rawTokenFor($invitation)]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+        ->assertRedirect(route('app.home', $workspace));
 
     $workspace->refresh();
 

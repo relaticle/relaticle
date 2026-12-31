@@ -12,7 +12,6 @@ use App\Mail\TaskDigestMail;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -70,8 +69,8 @@ it('points the button and settings link at the digest workspace, not the current
     $mail = new TaskDigestMail($user, $other, new TaskDigest([], [new DigestTaskItem('Send proposal', now(), 'https://app.test/tasks?b')]));
 
     $mail->assertHasSubject('[Globex] 1 task due today, '.now($user->effectiveTimezone())->format('M j'));
-    $mail->assertSeeInHtml(TaskResource::getUrl('index', ['tenant' => $other], panel: 'app'));
-    $mail->assertDontSeeInHtml(TaskResource::getUrl('index', ['tenant' => $user->currentWorkspace], panel: 'app'));
+    $mail->assertSeeInHtml(route('app.tasks.index', $other));
+    $mail->assertDontSeeInHtml(route('app.tasks.index', $user->currentWorkspace));
 });
 
 it('shows priority with the board badge colors and one linked record plus a count', function (): void {
@@ -225,9 +224,6 @@ it('links the digest to the task list narrowed to the tasks assigned to the memb
     parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::bootCurrentPanel();
 
     expect($query)->toHaveKey('filters')->not->toHaveKey('tableFilters');
 

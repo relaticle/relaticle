@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Models\User;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\SyncErrorReason;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
-mutates(EmailAccountsPage::class, ConnectedAccount::class);
+mutates(MailboxController::class, ConnectedAccount::class);
 
 it('explains a mailbox whose google workspace has gmail switched off', function (string $theme): void {
     $user = User::factory()->withWorkspace()->create();

@@ -10,7 +10,6 @@ use App\Enums\WorkspaceRole;
 use App\Features\SocialAuth;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\ResetPassword;
-use App\Filament\Pages\Dashboard;
 use App\Http\Controllers\Auth\MfaChallengeController;
 use App\Http\Controllers\Auth\PasskeyConfirmationController;
 use App\Http\Controllers\Auth\PasskeySessionController;
@@ -24,7 +23,7 @@ use App\Notifications\Auth\VerifyEmail;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
 use App\Support\Auth\PasskeyChallenge;
-use Filament\Facades\Filament;
+use App\Web\Auth\Controllers\SignInController;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
@@ -44,7 +43,12 @@ use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyExceptio
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\Helpers\PasskeyAssertionFixture;
 
-mutates(CancelAuthentication::class, Login::class, PasswordSessionController::class, MfaChallengeController::class);
+mutates(
+    CancelAuthentication::class,
+    SignInController::class,
+    PasswordSessionController::class,
+    MfaChallengeController::class,
+);
 mutates(AuthenticatePasskey::class, BeginAuthentication::class, PasskeySessionController::class);
 mutates(ConfirmIdentity::class, PasskeyConfirmationController::class, PasskeyChallenge::class);
 
@@ -233,7 +237,7 @@ test('the Fortify password route completes login without MFA', function (): void
     $this->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'password',
-    ])->assertRedirect(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    ])->assertRedirect(route('app.home', $user->currentWorkspace));
 
     $this->assertAuthenticatedAs($user);
 });
@@ -245,7 +249,7 @@ it('sets no remember-me cookie on password sign-in', function (): void {
         'email' => $user->email,
         'password' => 'password',
         'remember' => 'on',
-    ])->assertRedirect(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    ])->assertRedirect(route('app.home', $user->currentWorkspace));
 
     $this->assertAuthenticatedAs($user);
     expect(collect($response->headers->getCookies())->map->getName()->filter(fn (string $name): bool => str_starts_with($name, 'remember_web_')))->toBeEmpty();
@@ -263,7 +267,7 @@ it('stamps the sign-in time when a password sign-in completes', function (): voi
 it('ends a customer session 90 days after sign-in despite activity', function (): void {
     $this->travelTo('2026-11-13 10:00:00');
     $user = User::factory()->withWorkspace()->create();
-    $dashboard = Dashboard::getUrl(['tenant' => $user->currentWorkspace]);
+    $dashboard = route('app.home', $user->currentWorkspace);
 
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
 
@@ -271,7 +275,7 @@ it('ends a customer session 90 days after sign-in despite activity', function ()
     $this->get($dashboard)->assertOk();
 
     $this->travelTo(now()->addMinutes(2));
-    $this->get($dashboard)->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+    $this->get($dashboard)->assertRedirect(route('app.login'));
 
     $this->assertGuest('web');
 });
@@ -281,7 +285,7 @@ it('stamps a session that has no start time instead of ending it', function (): 
     $user = User::factory()->withWorkspace()->create();
 
     $this->actingAs($user)
-        ->get(Dashboard::getUrl(['tenant' => $user->currentWorkspace]))
+        ->get(route('app.home', $user->currentWorkspace))
         ->assertOk();
 
     expect(session('auth.started_at'))->toBe(now()->getTimestamp());
@@ -290,7 +294,7 @@ it('stamps a session that has no start time instead of ending it', function (): 
 it('answers a Livewire update from a capped session as an expired session', function (): void {
     $this->travelTo('2026-11-13 10:00:00');
     $user = User::factory()->withWorkspace()->create();
-    $dashboard = Dashboard::getUrl(['tenant' => $user->currentWorkspace]);
+    $dashboard = route('app.home', $user->currentWorkspace);
     $page = $this->actingAs($user)->get($dashboard)->assertOk()->getContent();
     preg_match('/wire:snapshot="([^"]+)"/', $page, $matches);
     app()->forgetScopedInstances();
@@ -310,7 +314,7 @@ it('answers a Livewire update from a capped session as an expired session', func
 it('keeps the sign-in time when a session is re-challenged after the second factor changes', function (): void {
     $this->travelTo('2026-11-13 10:00:00');
     $user = User::factory()->withConfirmedMfa()->withWorkspace()->create();
-    $dashboard = Dashboard::getUrl(['tenant' => $user->currentWorkspace]);
+    $dashboard = route('app.home', $user->currentWorkspace);
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
     $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-one']);
     $signedInAt = now()->getTimestamp();
@@ -326,7 +330,7 @@ it('keeps the sign-in time when a session is re-challenged after the second fact
     expect(session('auth.started_at'))->toBe($signedInAt);
 
     $this->travelTo(now()->addDays(10)->addMinute());
-    $this->get($dashboard)->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+    $this->get($dashboard)->assertRedirect(route('app.login'));
 
     $this->assertGuest('web');
 });
@@ -336,15 +340,15 @@ it('ignores an old remember-me cookie once the session is gone', function (): vo
     $recaller = Auth::guard('web')->getRecallerName();
 
     $this->withCookie($recaller, "{$user->getKey()}|issued-before-the-change|".$user->password)
-        ->get(Dashboard::getUrl(['tenant' => $user->currentWorkspace]))
-        ->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+        ->get(route('app.home', $user->currentWorkspace))
+        ->assertRedirect(route('app.login'));
 
     $this->assertGuest('web');
 });
 
 test('a recovery code completes pending password MFA', function (): void {
     $user = User::factory()->withConfirmedMfa()->withWorkspace()->create();
-    $dashboard = Dashboard::getUrl(['tenant' => $user->currentWorkspace]);
+    $dashboard = route('app.home', $user->currentWorkspace);
 
     $this->post(route('login.store'), [
         'email' => $user->email,
@@ -483,7 +487,7 @@ test('password login rejects an external destination for an account without a wo
         ->call('authenticate')
         ->fillForm(['password' => 'password'])
         ->call('authenticate')
-        ->assertRedirect(Filament::getPanel('app')->getUrl());
+        ->assertRedirect(route('app.entrance'));
 
     $this->assertAuthenticatedAs($user);
 });
@@ -494,7 +498,7 @@ test('login email field has autocomplete=username webauthn for conditional media
 });
 
 test('the sign-in page names its logo link for screen readers', function (): void {
-    $page = new Crawler($this->get(route('filament.app.auth.login'))->assertSuccessful()->getContent());
+    $page = new Crawler($this->get(route('app.login'))->assertSuccessful()->getContent());
 
     expect($page->filter('header a[href="'.url('/').'"]')->attr('aria-label'))->toBe(config('app.name'));
 });
@@ -566,7 +570,7 @@ test('a well-formed passkey assertion completes login through the installed veri
 
     $response = $this->postJson(route('passkey.login'), [...$assertion['payload'], 'remember' => true])
         ->assertOk()
-        ->assertJson(['redirect' => Dashboard::getUrl(['tenant' => $user->currentWorkspace])]);
+        ->assertJson(['redirect' => route('app.home', $user->currentWorkspace)]);
 
     $this->assertAuthenticatedAs($user);
     $response->assertCookieMissing(Auth::guard('web')->getRecallerName());
@@ -583,7 +587,7 @@ test('a verified passkey satisfies enrolled MFA at login', function (): void {
 
     $this->postJson(route('passkey.login'), $assertion['payload'])
         ->assertOk()
-        ->assertJson(['redirect' => Dashboard::getUrl(['tenant' => $user->currentWorkspace])])
+        ->assertJson(['redirect' => route('app.home', $user->currentWorkspace)])
         ->assertSessionMissing('auth.pending');
 
     $this->assertAuthenticatedAs($user);
@@ -901,8 +905,8 @@ test('a scheduled-deletion user with enrolled MFA must complete the challenge be
 
     $this->assertAuthenticatedAs($user);
 
-    $this->get(Filament::getPanel('app')->getUrl())
-        ->assertRedirect(route('filament.app.scheduled-deletion'));
+    $this->get(route('app.entrance'))
+        ->assertRedirect(route('app.scheduled-deletion'));
 });
 
 test('a restored session with unproved MFA cannot reach the scheduled-deletion interstitial directly', function (): void {
@@ -911,7 +915,7 @@ test('a restored session with unproved MFA cannot reach the scheduled-deletion i
     ]);
     $this->actingAs($user);
 
-    $this->get(route('filament.app.scheduled-deletion'))
+    $this->get(route('app.scheduled-deletion'))
         ->assertRedirect(route('two-factor.login'));
 
     $this->assertGuest('web');
@@ -921,7 +925,7 @@ test('a restored session with unproved MFA cannot write through the timezone end
     $user = User::factory()->withConfirmedMfa()->create();
     $this->actingAs($user);
 
-    $this->post(route('filament.app.timezone.sync'), ['timezone' => 'Europe/Paris'])
+    $this->post(route('app.timezone'), ['timezone' => 'Europe/Paris'])
         ->assertRedirect(route('two-factor.login'));
 
     $this->assertGuest('web');
@@ -1314,7 +1318,7 @@ test('signup with a matching invitation auto-verifies the email and fires Verifi
     $this->get(route('workspace-invitations.token.accept', ['token' => $rawToken]))->assertOk();
 
     $this->post(route('workspace-invitations.token.join', ['token' => $rawToken]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+        ->assertRedirect(route('app.home', $workspace));
 });
 
 test('signup with an expired invitation does not auto-verify the email', function (): void {
@@ -1629,7 +1633,7 @@ it('lists each seeded local account as a login link form on the local login page
     User::factory()->create(['email' => 'owner@relaticle.test']);
     $this->app->detectEnvironment(fn (): string => 'local');
 
-    $this->get(Filament::getPanel('app')->getLoginUrl())
+    $this->get(route('app.login'))
         ->assertOk()
         ->assertSee(route('loginLinkLogin'), false)
         ->assertSee('value="owner@relaticle.test"', false);
@@ -1640,7 +1644,7 @@ it('lists each seeded local teammate with its role under its workspace owner', f
     User::factory()->create(['email' => 'admin@relaticle.test']);
     $this->app->detectEnvironment(fn (): string => 'local');
 
-    $this->get(Filament::getPanel('app')->getLoginUrl())
+    $this->get(route('app.login'))
         ->assertOk()
         ->assertSeeInOrder(['value="owner@relaticle.test"', 'value="admin@relaticle.test"', WorkspaceRole::Admin->label()], false)
         ->assertDontSee('value="member@relaticle.test"', false);
@@ -1649,7 +1653,7 @@ it('lists each seeded local teammate with its role under its workspace owner', f
 it('lists no local accounts on the login page outside the local environment', function (): void {
     User::factory()->create(['email' => 'owner@relaticle.test']);
 
-    $this->get(Filament::getPanel('app')->getLoginUrl())
+    $this->get(route('app.login'))
         ->assertOk()
         ->assertDontSee('value="owner@relaticle.test"', false);
 });

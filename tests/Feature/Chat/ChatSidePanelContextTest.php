@@ -5,17 +5,16 @@ declare(strict_types=1);
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Chats\Controllers\ChatPanelController;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\App\Chat\ChatSidePanel;
 
-mutates(ChatSidePanel::class);
+mutates(ChatPanelController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 function panelUrl(string $slug, string $segment, string $id): string

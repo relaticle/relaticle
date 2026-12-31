@@ -41,7 +41,7 @@ use App\Web\Workspaces\Controllers\PendingInvitationController;
 use App\Web\Workspaces\Controllers\WorkspaceController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
-use Laravel\Pennant\Feature;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Relaticle\Chat\Http\Controllers\AssistantSettingsController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailPageController;
@@ -117,6 +117,13 @@ Route::name('moved.')->group(static function (): void {
 });
 
 AppRoutes::inWorkspace(static function (): void {
+    // Ahead of the pages, whose companies/{record} would answer for companies/export.
+    Route::middleware('inertia')->group(static function (): void {
+        require __DIR__.'/frame.php';
+        require __DIR__.'/setup.php';
+        require __DIR__.'/records.php';
+    });
+
     Route::middleware('react.pages')->group(static function (): void {
         Route::get('/', [HomeController::class, 'index'])->name('home');
         Route::get('setup', [WorkspaceSetupController::class, 'show'])->name('setup');
@@ -165,7 +172,7 @@ AppRoutes::inWorkspace(static function (): void {
             Route::get('custom-attributes', [AttributeController::class, 'index'])->name('workspace.custom-attributes');
         });
 
-        if (Feature::for(null)->active(EmailIntegration::class)) {
+        Route::middleware(EnsureFeaturesAreActive::using(EmailIntegration::class))->group(static function (): void {
             Route::get('email', [EmailPageController::class, 'index'])->name('email');
 
             Route::prefix('workspace/email')->group(static function (): void {
@@ -175,14 +182,8 @@ AppRoutes::inWorkspace(static function (): void {
                 Route::get('signatures', [SignatureController::class, 'index'])->name('workspace.email.signatures');
                 Route::get('access-requests', [EmailAccessRequestController::class, 'index'])->name('workspace.email.access-requests');
             });
-        }
+        });
     });
 
     Route::get('settings', static fn (): RedirectResponse => to_route('app.settings.profile'))->name('settings');
-
-    Route::middleware('inertia')->group(static function (): void {
-        require __DIR__.'/frame.php';
-        require __DIR__.'/setup.php';
-        require __DIR__.'/records.php';
-    });
 });

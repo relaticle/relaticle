@@ -13,7 +13,6 @@ use App\Web\Workspaces\Controllers\WorkspaceLogoController;
 use App\Web\Workspaces\Controllers\WorkspaceMembershipController;
 use App\Web\Workspaces\Controllers\WorkspaceSlugController;
 use App\Web\Workspaces\ViewModels\WorkspaceViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
@@ -222,7 +221,7 @@ it('keeps the page and its changes from a stranger and a guest', function (): vo
     $save()->assertNotFound();
 
     auth()->logout();
-    $this->get($this->page)->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+    $this->get($this->page)->assertRedirect(route('app.login'));
     $save()->assertUnauthorized();
 
     expect($this->workspace->refresh()->name)->toBe('Quiet Hill');

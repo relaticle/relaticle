@@ -130,14 +130,14 @@ final class FortifyServiceProvider extends ServiceProvider
             // populated for a route registered inside another provider's own
             // boot(). Matching each route's own getName() sidesteps that cache.
             foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
-                $middleware = $middlewareByRouteName[(string) $route->getName()] ?? null;
+                $name = (string) $route->getName();
 
-                if ($middleware !== null) {
-                    $route->middleware($middleware);
+                if (isset($middlewareByRouteName[$name])) {
+                    $route->middleware($middlewareByRouteName[$name]);
                 }
 
-                if (isset($pages[$route->getName()])) {
-                    $route->uses($pages[$route->getName()].'@show');
+                if (isset($pages[$name])) {
+                    $route->uses("{$pages[$name]}@show");
                 }
             }
         });

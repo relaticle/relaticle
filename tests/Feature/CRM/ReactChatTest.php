@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 use App\Actions\Company\CreateCompany;
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\ChatConversation;
 use App\Models\User;
 use App\Web\Chats\Controllers\ChatPageController;
 use App\Web\Chats\ViewModels\ChatPageViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -26,8 +24,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = ChatConversation::getUrl(tenant: $this->workspace);
+    $this->url = route('app.chats', $this->workspace);
 });
 
 it('opens a chat with its newest messages and its name', function (): void {

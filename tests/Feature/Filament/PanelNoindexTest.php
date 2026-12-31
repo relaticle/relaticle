@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Filament\Facades\Filament;
 
 it('marks app panel pages noindex', function (): void {
-    $response = $this->get(Filament::getPanel('app')->getLoginUrl());
+    $response = $this->get(route('app.login'));
 
     $response->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 });

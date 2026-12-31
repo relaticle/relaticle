@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Collection;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
@@ -21,7 +20,6 @@ beforeEach(function (): void {
     $this->viewer = User::factory()->withWorkspace()->create();
     $this->workspace = $this->viewer->currentWorkspace;
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
     $this->coworker = User::factory()->create();
     $this->coworker->workspaces()->attach($this->workspace);

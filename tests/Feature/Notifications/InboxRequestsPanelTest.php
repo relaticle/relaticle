@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use App\Support\Inbox\InboxRequests;
-use Filament\Facades\Filament;
 use Filament\Notifications\Events\DatabaseNotificationsSent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -30,7 +29,12 @@ use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRespondedNotification;
 
-mutates(InboxRequests::class, EmailAccessRequestSource::class, EmailAccessRespondedNotification::class, EmailAccessRequest::class);
+mutates(
+    InboxRequests::class,
+    EmailAccessRequestSource::class,
+    EmailAccessRespondedNotification::class,
+    EmailAccessRequest::class,
+);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -373,7 +377,7 @@ describe('owner bell', function (): void {
         $requester = $existing->requester;
         $requester->forceFill(['current_workspace_id' => $this->workspaceA->id])->save();
         $this->actingAs($requester);
-        Filament::setTenant($this->workspaceA);
+        resolve(CurrentWorkspace::class)->set($this->workspaceA);
         Event::fake([DatabaseNotificationsSent::class]);
 
         Livewire::test(EmailsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])
@@ -386,7 +390,7 @@ describe('owner bell', function (): void {
         $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
         $request->requester->forceFill(['current_workspace_id' => $this->workspaceA->id])->save();
         $this->actingAs($request->requester);
-        Filament::setTenant($this->workspaceA);
+        resolve(CurrentWorkspace::class)->set($this->workspaceA);
         Event::fake([DatabaseNotificationsSent::class]);
 
         Livewire::test(AccessRequestsTable::class)

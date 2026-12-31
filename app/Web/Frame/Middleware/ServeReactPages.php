@@ -7,10 +7,10 @@ namespace App\Web\Frame\Middleware;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
-use App\Web\Frame\Presenters\WaitingNotices;
 use App\Web\Frame\Support\StandalonePage;
 use App\Web\Frame\ViewModels\FrameViewModel;
 use App\Web\Frame\ViewModels\StandaloneViewModel;
+use App\Web\Frame\ViewModels\WaitingNoticesViewModel;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class ServeReactPages
 {
-    public function __construct(private InertiaMiddleware $inertia, private CurrentWorkspace $current, private WaitingNotices $notices) {}
+    public function __construct(private InertiaMiddleware $inertia, private CurrentWorkspace $current) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -58,7 +58,7 @@ final readonly class ServeReactPages
             Inertia::share(resolve(FrameViewModel::class));
         }
 
-        Inertia::share($this->notices);
+        Inertia::share(resolve(WaitingNoticesViewModel::class));
 
         $response = $this->inertia->handle($request, static function (Request $request) use ($page, $isStandalone): Response {
             if ($isStandalone) {

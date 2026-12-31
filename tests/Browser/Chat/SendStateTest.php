@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Playwright\Playwright;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Tests\Helpers\ChatBrowser;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 /**
  * Laravel 13's ThrottleRequests middleware hashes named-limiter cache keys by

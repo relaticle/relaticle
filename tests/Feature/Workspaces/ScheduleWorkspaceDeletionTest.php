@@ -7,13 +7,13 @@ use App\Actions\Jetstream\DeleteWorkspace;
 use App\Actions\Jetstream\ScheduleWorkspaceDeletion;
 use App\Enums\DeletionReason;
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\Dashboard;
 use App\Livewire\App\Workspaces\WorkspaceDeletionBanner;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Notifications\WorkspaceDeletionCancelledNotification;
 use App\Notifications\WorkspaceDeletionScheduledNotification;
 use App\Services\NoBilling;
+use App\Web\Workspaces\Controllers\WorkspaceDeletionController;
 use Filament\Actions\Action;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Notification;
@@ -22,7 +22,14 @@ use Laravel\Cashier\Subscription;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Tests\Helpers\StripeRecorder;
 
-mutates(ScheduleWorkspaceDeletion::class, CancelWorkspaceDeletion::class, WorkspaceDeletionBanner::class, DeleteWorkspace::class, NoBilling::class, StripeBilling::class);
+mutates(
+    ScheduleWorkspaceDeletion::class,
+    CancelWorkspaceDeletion::class,
+    WorkspaceDeletionController::class,
+    DeleteWorkspace::class,
+    NoBilling::class,
+    StripeBilling::class,
+);
 
 test('workspace owner can schedule workspace deletion', function (): void {
     Notification::fake();
@@ -128,7 +135,7 @@ test('every page of a workspace scheduled for deletion says when it will be dele
     $workspace->forceFill(['scheduled_deletion_at' => now()->addDays(14)])->save();
 
     $this->actingAs($owner)
-        ->get(Dashboard::getUrl(['tenant' => $workspace]))
+        ->get(route('app.home', $workspace))
         ->assertOk()
         ->assertSee(__('workspaces.deletion_banner.message', ['date' => $workspace->scheduled_deletion_at->format('F j, Y')]))
         ->assertSee(__('workspaces.actions.cancel_deletion'));
@@ -163,7 +170,7 @@ test('a member of a workspace scheduled for deletion sees the date but no cancel
     $member->switchWorkspace($workspace);
 
     $this->actingAs($member->fresh())
-        ->get(Dashboard::getUrl(['tenant' => $workspace]))
+        ->get(route('app.home', $workspace))
         ->assertOk()
         ->assertSee(__('workspaces.deletion_banner.message', ['date' => $workspace->scheduled_deletion_at->format('F j, Y')]))
         ->assertDontSee(__('workspaces.actions.cancel_deletion'));
@@ -178,7 +185,7 @@ test('a workspace that is not scheduled for deletion shows no deletion banner', 
     $owner = User::factory()->withWorkspace()->create();
 
     $this->actingAs($owner)
-        ->get(Dashboard::getUrl(['tenant' => $owner->currentWorkspace]))
+        ->get(route('app.home', $owner->currentWorkspace))
         ->assertOk()
         ->assertDontSeeLivewire(WorkspaceDeletionBanner::class);
 });

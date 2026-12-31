@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Http\Responses\LoginResponse;
 use App\Models\User;
 use App\Models\Workspace;
@@ -15,9 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function (): void {
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-});
+beforeEach(function (): void {});
 
 function loginResponseFor(User $user, ?string $intended): string
 {
@@ -41,7 +38,7 @@ it('falls back to the dashboard for an intended url that only matches a non-GET 
 
     $target = loginResponseFor($user, '/logout');
 
-    expect($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
 it('honors a pre-login deep link into a workspace the user belongs to', function (): void {
@@ -60,7 +57,7 @@ it('falls back to the dashboard for a cross-tenant intended url', function (): v
     $target = loginResponseFor($user, "/app/{$otherWorkspace->slug}/chats/01HZ");
 
     expect($user->belongsToWorkspace($otherWorkspace))->toBeFalse()
-        ->and($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+        ->and($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
 it('falls back to the dashboard when there is no intended url', function (): void {
@@ -68,7 +65,7 @@ it('falls back to the dashboard when there is no intended url', function (): voi
 
     $target = loginResponseFor($user, null);
 
-    expect($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
 it('falls back to the dashboard when the intended url has no resolvable workspace slug', function (): void {
@@ -76,7 +73,7 @@ it('falls back to the dashboard when the intended url has no resolvable workspac
 
     $target = loginResponseFor($user, '/app');
 
-    expect($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
 it('honors a pre-login deep link to a non-tenant destination such as the oauth consent screen', function (): void {
@@ -93,7 +90,7 @@ it('falls back to the dashboard for an intended url on another host', function (
 
     $target = loginResponseFor($user, 'https://evil.example.com/oauth/authorize');
 
-    expect($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
 it('falls back to the dashboard for a protocol-relative intended url', function (): void {
@@ -101,7 +98,7 @@ it('falls back to the dashboard for a protocol-relative intended url', function 
 
     $target = loginResponseFor($user, '//evil.example.com/oauth/authorize');
 
-    expect($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
 it('falls back to the dashboard for a panel url whose slug is not a workspace', function (): void {
@@ -109,7 +106,7 @@ it('falls back to the dashboard for a panel url whose slug is not a workspace', 
 
     $target = loginResponseFor($user, '/app/not-a-workspace/companies');
 
-    expect($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
 it('falls back to the dashboard for a workspace the user was removed from', function (): void {
@@ -121,7 +118,7 @@ it('falls back to the dashboard for a workspace the user was removed from', func
     $target = loginResponseFor($user, "/app/{$revokedWorkspace->slug}/companies");
 
     expect($user->fresh()->belongsToWorkspace($revokedWorkspace))->toBeFalse()
-        ->and($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+        ->and($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
 it('falls back to the panel root for an external destination when the user has no workspace', function (): void {
@@ -129,7 +126,7 @@ it('falls back to the panel root for an external destination when the user has n
 
     $target = loginResponseFor($user, 'https://untrusted.example/collect');
 
-    expect($target)->toBe(Filament::getPanel('app')->getUrl());
+    expect($target)->toBe(route('app.entrance'));
 });
 
 it('honors an absolute destination on the exact configured application host', function (): void {
@@ -149,7 +146,7 @@ it('falls back to the dashboard for an arbitrary subdomain of the configured hos
 
     $target = loginResponseFor($user, 'https://evil.'.parse_url((string) config('app.url'), PHP_URL_HOST).'/oauth/authorize');
 
-    expect($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
 it('honors a preserved invitation destination reached before signing in', function (): void {
@@ -227,7 +224,7 @@ describe('login destinations - domain-routed panel', function (): void {
 
         $target = loginResponseFor($user, url()->getAppUrl($otherWorkspace->slug.'/companies'));
 
-        expect($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+        expect($target)->toBe(route('app.home', $user->currentWorkspace));
     });
 
     it('falls back to the dashboard for a workspace the user was removed from on the panel domain', function (): void {
@@ -238,6 +235,6 @@ describe('login destinations - domain-routed panel', function (): void {
 
         $target = loginResponseFor($user, url()->getAppUrl($revokedWorkspace->slug.'/companies'));
 
-        expect($target)->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+        expect($target)->toBe(route('app.home', $user->currentWorkspace));
     });
 });

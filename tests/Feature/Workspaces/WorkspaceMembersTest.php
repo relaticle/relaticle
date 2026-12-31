@@ -10,8 +10,8 @@ use App\Livewire\App\Workspaces\InviteWorkspaceMembers;
 use App\Livewire\App\Workspaces\WorkspaceMembers;
 use App\Models\User;
 use App\Support\Workspaces\RoleOptions;
+use App\Web\Workspaces\Controllers\MemberController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Radio;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Mail;
@@ -19,14 +19,12 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Laravel\Pennant\Feature;
 
-mutates(WorkspaceMembers::class, RoleOptions::class);
+mutates(MemberController::class, RoleOptions::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
     $this->workspace = $this->owner->currentWorkspace;
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 });
 
 test('the owner appears in the members list even though they have no pivot row', function (): void {

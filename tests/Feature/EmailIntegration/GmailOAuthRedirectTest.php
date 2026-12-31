@@ -9,7 +9,6 @@ use App\Models\Workspace;
 use Filament\Notifications\Notification;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Controllers\RedirectController;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
 
@@ -137,7 +136,7 @@ it('does not start consent when the workspace has reached its mailbox limit', fu
     $this->actingAs($user);
 
     $this->get(MailboxOAuthWorkspace::redirectUrl('gmail', $workspace))
-        ->assertRedirect(EmailAccountsPage::getUrl(['tenant' => $workspace->slug], panel: 'app'));
+        ->assertRedirect(route('app.workspace.email', $workspace->slug));
 
     Notification::assertNotified(
         Notification::make()->title('Mailbox limit reached. This workspace can connect 10 mailboxes. Upgrade to connect more.')->danger(),
@@ -159,7 +158,7 @@ it('holds a trialing workspace to one mailbox', function (): void {
     $this->actingAs($user);
 
     $this->get(MailboxOAuthWorkspace::redirectUrl('gmail', $workspace))
-        ->assertRedirect(EmailAccountsPage::getUrl(['tenant' => $workspace->slug], panel: 'app'));
+        ->assertRedirect(route('app.workspace.email', $workspace->slug));
 
     Notification::assertNotified(
         Notification::make()->title('Free trial account limit reached. Upgrade now to sync more accounts.')->danger(),

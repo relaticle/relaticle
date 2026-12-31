@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use App\Support\PanelIcons;
-use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentIcon;
 use Relaticle\Flowforge\View\FlowforgeIconAlias;
 use Relaticle\SystemAdmin\Filament\Pages\Dashboard as SystemAdminDashboard;
@@ -38,9 +37,9 @@ function lucideShapes(string ...$icons): array
 it('draws the app panel theme switcher with Lucide icons', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->personalWorkspace());
+    resolve(CurrentWorkspace::class)->set($user->personalWorkspace());
 
-    $response = $this->get(Dashboard::getUrl(tenant: $user->personalWorkspace()))->assertOk();
+    $response = $this->get(route('app.home', $user->personalWorkspace()))->assertOk();
 
     expect(themeSwitcherShapes((string) $response->getContent()))
         ->toBe(lucideShapes('lucide-sun', 'lucide-moon', 'lucide-monitor'));

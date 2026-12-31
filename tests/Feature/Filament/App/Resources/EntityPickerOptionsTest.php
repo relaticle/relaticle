@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Filament\Components\Forms\LinkedRecordsSelect;
 use App\Filament\Resources\NoteResource\Forms\NoteForm;
-use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource\Forms\TaskForm;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Models\Company;
@@ -13,16 +12,12 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Filament\Schemas\Schema;
-
-mutates(TaskForm::class, NoteForm::class, LinkedRecordsSelect::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 /**
@@ -105,6 +100,6 @@ it('describes a person by their company and links each option to its record', fu
 
     expect($options["people:{$person->id}"])
         ->hint->toBe('Acme Corp')
-        ->url->toBe(PeopleResource::getUrl('view', ['record' => $person], tenant: $this->workspace))
+        ->url->toBe(route('app.people.view', ['workspace' => $this->workspace, 'record' => $person]))
         ->and($options["company:{$company->id}"]['hint'])->toBeNull();
 });

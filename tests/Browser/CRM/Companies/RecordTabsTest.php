@@ -2,16 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Filament\Concerns\HasRecordPageLayout;
-use App\Filament\Resources\CompanyResource\RelationManagers\NotesRelationManager;
-use App\Filament\Resources\CompanyResource\RelationManagers\PeopleRelationManager;
-use App\Filament\Resources\CompanyResource\RelationManagers\TasksRelationManager;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\Task;
 use App\Support\ActivityLog\RequestActivityBatch;
+use App\Web\Records\Controllers\RecordPageController;
 
-mutates(HasRecordPageLayout::class, PeopleRelationManager::class, TasksRelationManager::class, NotesRelationManager::class);
+mutates(RecordPageController::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');

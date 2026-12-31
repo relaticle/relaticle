@@ -3,13 +3,12 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Concerns\HasRecordPageLayout;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordPageController;
 
-mutates(ViewCompany::class, HasRecordPageLayout::class);
+mutates(RecordPageController::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');

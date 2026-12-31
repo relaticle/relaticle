@@ -10,7 +10,6 @@ use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -32,7 +31,7 @@ use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
-use Relaticle\EmailIntegration\Filament\Resources\EmailTemplateResource\Schemas\EmailTemplateForm;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
 use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
 use Relaticle\EmailIntegration\Livewire\TemplatesTable;
@@ -53,7 +52,15 @@ use Relaticle\EmailIntegration\Support\SignatureBlock;
 
 use function Pest\Laravel\actingAs;
 
-mutates(EmailComposer::class, SaveEmailDraftAction::class, DeleteEmailDraftAction::class, RecipientSuggestionService::class, ConnectedAccount::class, QueuedSendNotifier::class, ComposerInlineImage::class, EmailTemplateForm::class);
+mutates(
+    ComposerController::class,
+    SaveEmailDraftAction::class,
+    DeleteEmailDraftAction::class,
+    RecipientSuggestionService::class,
+    ConnectedAccount::class,
+    QueuedSendNotifier::class,
+    ComposerInlineImage::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -63,8 +70,6 @@ beforeEach(function (): void {
         'status' => 'active',
     ]));
     actingAs($this->user);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 it('opens via the composer:open event with the default account preselected', function (): void {
@@ -1011,7 +1016,6 @@ it('does not load another user\'s draft into the composer', function (): void {
     ]));
 
     actingAs($otherUser);
-    Filament::setTenant($otherUser->currentWorkspace);
 
     $foreignDraft = Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -1024,7 +1028,6 @@ it('does not load another user\'s draft into the composer', function (): void {
     expect($draft->connected_account_id)->toBe($otherAccount->id);
 
     actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open', draftId: $draft->id)

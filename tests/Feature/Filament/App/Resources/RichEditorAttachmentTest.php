@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\MediaCollection;
-use App\Filament\CustomAttributes\RichContentEntry;
-use App\Filament\CustomAttributes\RichEditorComponent;
-use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
@@ -15,11 +12,9 @@ use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\Task;
 use App\Models\User;
-use App\Providers\Filament\AppPanelProvider;
 use App\Support\CustomAttributes\RichEditorFieldType;
 use App\Support\Media\RichContentAttachments;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\RichEditor;
 use Filament\Schemas\Components\Component;
 use Illuminate\Http\UploadedFile;
@@ -30,7 +25,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-mutates(RichContentAttachments::class, RichContentEntry::class, RichEditorFieldType::class, RichEditorComponent::class, AppPanelProvider::class);
+mutates(RichContentAttachments::class, RichEditorFieldType::class);
 
 beforeEach(function (): void {
     Storage::fake('local');
@@ -39,8 +34,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($this->workspace);
     $this->body = CustomAttribute::query()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'note')
@@ -250,7 +243,7 @@ it('sends signed images and document links to the React record page', function (
     );
     $company->saveCustomAttributeValue($brief, "<p><img data-id=\"{$image->uuid}\"><a href=\"".route('media.show', ['media' => $document->uuid]).'">Brief</a><script>alert(1)</script></p>');
 
-    $fields = collect($this->get(CompanyResource::getUrl('view', ['record' => $company]))->assertOk()->inertiaProps('details.fields'));
+    $fields = collect($this->get(route('app.companies.view', ['record' => $company]))->assertOk()->inertiaProps('details.fields'));
     $html = $fields->firstWhere('label', $brief->name)['cell']['html'];
 
     expect($html)

@@ -10,7 +10,6 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Collection;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
@@ -20,7 +19,8 @@ use Relaticle\EmailIntegration\Actions\SendEmailBatchAction;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
-use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
+use Relaticle\EmailIntegration\Http\Controllers\RecordMassSendController;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -32,19 +32,18 @@ use Relaticle\EmailIntegration\Services\MassSendRecipientResolver;
 use Relaticle\EmailIntegration\Services\OpenMassSendComposer;
 use Relaticle\EmailIntegration\Support\PersonRecipientFormatter;
 
-mutates(MassSendBulkAction::class);
+mutates(RecordMassSendController::class);
 mutates(DeleteEmailDraftAction::class);
 mutates(SendEmailBatchAction::class);
 mutates(MassSendRecipientResolver::class);
 mutates(OpenMassSendComposer::class);
 mutates(PersonRecipientFormatter::class);
-mutates(EmailComposer::class);
+mutates(ComposerController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,

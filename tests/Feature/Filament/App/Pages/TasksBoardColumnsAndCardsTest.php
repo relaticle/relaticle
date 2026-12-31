@@ -16,14 +16,7 @@ use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\TaskField;
 use App\Enums\OptionColor;
 use App\Enums\WorkspaceRole;
-use App\Filament\Actions\CreateTaskAction;
-use App\Filament\Actions\MoveCardAction;
-use App\Filament\Concerns\HasBoardCards;
-use App\Filament\Concerns\HasBoardStageOrder;
-use App\Filament\Concerns\HasBoardViews;
-use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
-use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\Export;
@@ -33,9 +26,16 @@ use App\Models\User;
 use App\Queries\Views\BoardCardAttributesQuery;
 use App\Queries\Views\BoardColumnFieldsQuery;
 use App\Support\ChecklistHtml;
+use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Boards\Controllers\BoardCardController;
+use App\Web\Boards\Controllers\BoardColumnOrderController;
+use App\Web\Boards\Controllers\BoardPageController;
+use App\Web\Boards\Controllers\BoardViewController;
+use App\Web\Records\Controllers\RecordFormController;
+use App\Web\Records\Controllers\RecordTableViewController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -48,14 +48,30 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnCollapsed::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, TasksBoard::class, CreateTaskAction::class, ChecklistHtml::class, MoveCardAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
+mutates(
+    SetCardAttributes::class,
+    PlaceBoardCard::class,
+    AttributeController::class,
+    BoardCardAttributesQuery::class,
+    BoardPageController::class,
+    ReorderBoardStages::class,
+    SetBoardColumnField::class,
+    SetBoardColumnCollapsed::class,
+    SetBoardColumnVisibility::class,
+    BoardColumnFieldsQuery::class,
+    RecordFormController::class,
+    ChecklistHtml::class,
+    BoardCardController::class,
+    BoardViewController::class,
+    BoardColumnOrderController::class,
+    RecordTableViewController::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
 
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->statusField = CustomAttribute::query()
         ->forEntity(Task::class)
@@ -272,7 +288,7 @@ it('refuses a field code or ids that do not belong together when stages are reor
 it('lists the board column fields with their options whatever custom attribute tenant is bound', function (?string $tenant): void {
     $other = User::factory()->withWorkspace()->create();
     TenantContextService::setTenantId($tenant === 'other' ? $other->currentWorkspace->getKey() : null);
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     $fields = resolve(BoardColumnFieldsQuery::class)->get($this->user, $this->workspace, CrmEntity::Task);
 

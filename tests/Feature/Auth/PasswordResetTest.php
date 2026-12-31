@@ -5,10 +5,11 @@ declare(strict_types=1);
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
-use App\Filament\Pages\Security;
 use App\Models\User;
 use App\Notifications\Auth\PasswordChanged;
 use App\Notifications\Auth\ResetPassword as ResetPasswordNotification;
+use App\Web\Auth\Controllers\NewPasswordController;
+use App\Web\Auth\Controllers\PasswordResetLinkController;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Password;
 use Laravel\Passkeys\Passkey;
 use Laravel\Socialite\Facades\Socialite;
 
-mutates(RequestPasswordReset::class, ResetPassword::class, PasswordChanged::class);
+mutates(PasswordResetLinkController::class, NewPasswordController::class, PasswordChanged::class);
 
 function resetPassword(User $user, ?string $token = null): void
 {
@@ -232,7 +233,7 @@ test('a reset signs out a provider-only session that the session store cannot fi
     $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'only-id']);
     Socialite::fake('google', makeSocialiteUser('only-id', 'Maya', 'maya@gmail.com'));
     $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']));
-    $security = Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app');
+    $security = route('app.settings.security', $user->currentWorkspace);
     $this->get($security)->assertOk();
 
     $user->fresh()->forceFill(['password' => Hash::make('new-secure-password')])->save();

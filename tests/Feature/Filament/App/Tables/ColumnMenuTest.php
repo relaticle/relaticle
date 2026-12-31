@@ -10,21 +10,20 @@ use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Filament\Tables\Concerns\CreatesTableAttribute;
-use App\Filament\Tables\Concerns\HasColumnMenu;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use App\Support\Locales;
-use Filament\Facades\Filament;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Records\Controllers\RecordTableController;
 use Livewire\Features\SupportTesting\Testable;
 use Symfony\Component\DomCrawler\Crawler;
 
-mutates(HasColumnMenu::class, ResizableColumns::class, CreatesTableAttribute::class);
+mutates(RecordTableController::class, AttributeController::class);
 
 dataset('column menu pages', [
     'companies' => [ListCompanies::class, CrmEntity::Company],
@@ -37,8 +36,6 @@ dataset('column menu pages', [
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 });
 
 function columnMenuPreferences(): int
@@ -575,8 +572,6 @@ it('opens the label editor with the name the column shows and stores nothing for
 });
 
 it('names the column menu for assistive technology', function (): void {
-    Filament::bootCurrentPanel();
-
     livewire(ListCompanies::class)->loadTable()->assertSeeHtmlInOrder(['role="menu"', 'aria-label="Column options"']);
 });
 
@@ -610,7 +605,6 @@ it('ignores a column the table does not have in view settings', function (): voi
 });
 
 it('lists a hidden column in the add attribute panel and shows it again at the end', function (): void {
-    Filament::bootCurrentPanel();
     $component = livewire(ListCompanies::class)->loadTable();
     $first = columnsBesideTitle($component, CrmEntity::Company)[0];
 
@@ -629,7 +623,6 @@ it('draws no column manager trigger in the toolbar', function (): void {
 });
 
 it('shows a renamed column with its new label in view settings', function (): void {
-    Filament::bootCurrentPanel();
     $component = livewire(ListCompanies::class)->loadTable();
     $column = columnsBesideTitle($component, CrmEntity::Company)[0];
 
@@ -639,7 +632,6 @@ it('shows a renamed column with its new label in view settings', function (): vo
 });
 
 it('draws every view settings row with its icon and a menu button and no eye button', function (string $page, CrmEntity $entity): void {
-    Filament::bootCurrentPanel();
     $rows = new Crawler(openList($page)->html())->filter('[data-view-settings] .fi-view-settings-row');
 
     expect($rows->count())->toBeGreaterThan(1);
@@ -653,7 +645,6 @@ it('draws every view settings row with its icon and a menu button and no eye but
 })->with('column menu pages');
 
 it('words the row menu and the header menu from the same keys', function (): void {
-    Filament::bootCurrentPanel();
     $html = livewire(ListCompanies::class)->loadTable()->html();
 
     expect(substr_count($html, 'Edit column label'))->toBe(2)
@@ -662,7 +653,6 @@ it('words the row menu and the header menu from the same keys', function (): voi
 });
 
 it('escapes markup in a column label in view settings', function (): void {
-    Filament::bootCurrentPanel();
     $component = livewire(ListCompanies::class)->loadTable();
 
     $component->callAction('editTableColumnLabel', data: ['label' => '<img src=x onerror=alert(1)>'], arguments: ['column' => 'created_at']);
@@ -676,15 +666,12 @@ it('escapes markup in a column label in view settings', function (): void {
 });
 
 it('lists the pinned columns first in view settings and marks them', function (): void {
-    Filament::bootCurrentPanel();
     $component = livewire(ListCompanies::class)->loadTable()->call('pinTableColumn', 'created_at');
 
     $component->assertSeeHtmlInOrder(['data-column="created_at"', 'data-column-pinned', 'data-column="name"']);
 });
 
 it('words the add attribute search with the list page entity', function (string $page, CrmEntity $entity, string $label): void {
-    Filament::bootCurrentPanel();
-
     openList($page)->assertSeeHtml('placeholder="Search '.$label.' attributes…"');
 })->with([
     'companies' => [ListCompanies::class, CrmEntity::Company, 'company'],
@@ -695,7 +682,6 @@ it('words the add attribute search with the list page entity', function (string 
 ]);
 
 it('offers every hidden toggleable attribute in the add panel and never a main column', function (string $page, CrmEntity $entity): void {
-    Filament::bootCurrentPanel();
     $component = openList($page);
     $hidden = columnsBesideTitle($component, $entity);
     $toggleable = array_values(array_filter($hidden, fn (string $column): bool => $component->instance()->getTable()->getColumn($column)->isToggleable()));
@@ -711,7 +697,6 @@ it('offers every hidden toggleable attribute in the add panel and never a main c
 })->with('column menu pages');
 
 it('never offers a main column in the add panel even when its state says hidden', function (): void {
-    Filament::bootCurrentPanel();
     $component = livewire(ListPeople::class)->loadTable();
     $table = $component->instance()->getTable();
     $locked = array_values(array_filter(columnOrder($component), fn (string $column): bool => ! $table->getColumn($column)->isToggleable()));
@@ -730,7 +715,6 @@ it('never offers a main column in the add panel even when its state says hidden'
 });
 
 it('tells the member every attribute is in the view once none is hidden', function (): void {
-    Filament::bootCurrentPanel();
     $component = livewire(ListCompanies::class)->loadTable();
 
     foreach (columnsBesideTitle($component, CrmEntity::Company) as $column) {
@@ -882,7 +866,7 @@ function actAsMember(object $test): void
     $test->user->currentWorkspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
     $member->switchWorkspace($test->user->currentWorkspace);
     $test->actingAs($member->fresh());
-    Filament::setTenant($test->user->currentWorkspace);
+    resolve(CurrentWorkspace::class)->set($test->user->currentWorkspace);
 }
 
 it('does not open the create attribute modal for a member who calls the action directly', function (): void {
@@ -908,7 +892,6 @@ it('creates nothing when a member forges a submit of the create attribute action
 });
 
 it('pins the create attribute button below the add panel list for an owner and hides it from a member', function (): void {
-    Filament::bootCurrentPanel();
     $owner = new Crawler(livewire(ListCompanies::class)->loadTable()->html());
 
     expect($owner->filter('[data-view-settings-add-panel] > .fi-view-settings-footer [data-view-settings-create]')->count())->toBe(1)
@@ -944,7 +927,6 @@ it('falls back to text when the Add column menu sends a type that cannot be crea
 })->with(['unknown' => 'nope', 'empty' => '', 'not a string' => [['select']], 'retired' => 'file-upload']);
 
 it('puts the Add column button in the actions column header and its menu beside the table', function (): void {
-    Filament::bootCurrentPanel();
     Company::factory()->recycle($this->user)->create();
 
     $component = openList(ListCompanies::class);
@@ -960,7 +942,6 @@ it('puts the Add column button in the actions column header and its menu beside 
 });
 
 it('offers no Add column button to a member when every attribute is already shown', function (): void {
-    Filament::bootCurrentPanel();
     Company::factory()->recycle($this->user)->create();
     actAsMember($this);
 
@@ -979,7 +960,6 @@ it('offers no Add column button to a member when every attribute is already show
 it('words the Add column search in the noun as the language spells it', function (): void {
     $this->user->forceFill(['locale' => 'de'])->save();
     Locales::apply('de');
-    Filament::bootCurrentPanel();
     Company::factory()->recycle($this->user)->create();
 
     $search = new Crawler(openList(ListCompanies::class)->html())->filter('[data-add-column] [data-add-column-search]');

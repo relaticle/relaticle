@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use App\Models\People;
 use App\Models\User;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
+use App\Web\Records\Controllers\RecordValueController;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(ValueMenu::class);
+mutates(RecordValueController::class);
 
 pest()->group('webkit');
 

@@ -14,8 +14,8 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
@@ -28,7 +28,7 @@ function actAsRole(object $test, WorkspaceRole $role): User
     $test->workspace->users()->attach($user, ['role' => $role->value]);
 
     $test->actingAs($user);
-    Filament::setTenant($test->workspace);
+    resolve(CurrentWorkspace::class)->set($test->workspace);
 
     return $user;
 }

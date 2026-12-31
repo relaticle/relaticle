@@ -7,8 +7,8 @@ use App\Models\Concerns\HasActivityTimeline;
 use App\Models\People;
 use App\Models\User;
 use App\Support\ActivityLog\RequestActivityBatch;
+use App\Support\CurrentWorkspace;
 use Carbon\CarbonImmutable;
-use Filament\Facades\Filament;
 use Laravel\Pennant\Feature;
 use Relaticle\ActivityLog\Filament\Livewire\ActivityLogLivewire;
 use Relaticle\ActivityLog\Support\ActivityLogSummary;
@@ -30,7 +30,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['name' => 'John']);
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 function nextTimelineActivityRequest(): void
@@ -265,7 +264,7 @@ it('hides metadata-only subjects from teammates on the activity timeline', funct
     $person->emails()->attach($email->getKey());
 
     $this->actingAs($teammate);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $title = $person->timeline()
         ->get()
@@ -348,7 +347,7 @@ it('shows the email subject on the activity timeline when a teammate can view it
     $person->emails()->attach($email->getKey());
 
     $this->actingAs($teammate);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $title = $person->timeline()
         ->get()

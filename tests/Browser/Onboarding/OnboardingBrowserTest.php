@@ -5,18 +5,18 @@ declare(strict_types=1);
 use App\Enums\OnboardingReferralSource;
 use App\Enums\OnboardingUseCase;
 use App\Features\SetupConversation;
-use App\Filament\Pages\CreateWorkspace;
-use App\Filament\Pages\SetupWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\WorkspaceActivationFacts;
+use App\Web\Onboarding\Controllers\WorkspaceController;
+use App\Web\Onboarding\Controllers\WorkspaceSetupController;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Pennant\Feature;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
-mutates(CreateWorkspace::class, SetupWorkspace::class);
+mutates(WorkspaceController::class, WorkspaceSetupController::class);
 
 const FOCUSED_HEADING = 'new Promise(resolve => { const end = Date.now() + 3000; const poll = () => { const focused = document.activeElement; focused?.tagName === "H1" || Date.now() > end ? resolve(focused?.tagName === "H1" ? focused.innerText.trim() : focused?.tagName) : setTimeout(poll, 50); }; poll(); })';
 

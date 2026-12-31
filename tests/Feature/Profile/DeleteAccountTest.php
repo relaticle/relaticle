@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use App\Enums\SocialiteProvider;
 use App\Features\AccountDeletion;
-use App\Filament\Actions\ConfirmIdentityAction;
 use App\Livewire\App\Profile\DeleteAccount;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Notifications\UserDeletionScheduledNotification;
 use App\Support\Auth\IdentityConfirmation;
+use App\Web\Account\Controllers\AccountController;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Passkeys\Passkey;
@@ -19,7 +19,7 @@ use Laravel\Socialite\Two\User as SocialiteUser;
 use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 
-mutates(DeleteAccount::class, User::class, ConfirmIdentityAction::class, IdentityConfirmation::class);
+mutates(AccountController::class, User::class, IdentityConfirmation::class);
 
 beforeEach(function (): void {
     Feature::define(AccountDeletion::class, true);

@@ -15,8 +15,8 @@ use App\Mail\WorkspaceInvitationMail;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -44,7 +44,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 test('an invite with only an email defaults to the member role', function (): void {
@@ -606,7 +605,7 @@ test('the compare-roles modal marks every cell exactly as WorkspaceRole::capabil
 function inviteThroughForm(User $actor, Workspace $workspace, array $emails): Testable
 {
     test()->actingAs($actor);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     return livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
         ->callAction('invitePeople', ['emails' => implode(',', $emails), 'role' => WorkspaceRole::Member->value]);

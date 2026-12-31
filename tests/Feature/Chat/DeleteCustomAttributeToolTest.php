@@ -9,7 +9,6 @@ use App\Models\CustomAttributeOption;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CustomAttributeDefinitionValidator;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -32,7 +31,6 @@ beforeEach(function (): void {
 
     Auth::guard('web')->setUser($this->owner);
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     $this->field = deletableField($this->workspace, 'industry', 'Industry');

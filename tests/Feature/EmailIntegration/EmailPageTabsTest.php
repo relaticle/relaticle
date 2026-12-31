@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
@@ -16,6 +15,9 @@ use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Enums\SendFailureRemedy;
 use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
+use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailDraftController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailPageController;
 use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
 use Relaticle\EmailIntegration\Livewire\DraftsTable;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
@@ -28,14 +30,17 @@ use Relaticle\EmailIntegration\Models\EmailTemplate;
 
 use function Pest\Laravel\actingAs;
 
-mutates(EmailInboxPage::class, AccessRequestsTable::class, DraftsTable::class, TemplatesTable::class, EmailPageTab::class);
+mutates(
+    EmailPageController::class,
+    EmailAccessRequestController::class,
+    EmailDraftController::class,
+    EmailPageTab::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     actingAs($this->user);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,

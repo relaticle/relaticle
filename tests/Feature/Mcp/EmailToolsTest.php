@@ -23,10 +23,10 @@ use App\Models\Notification;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +81,37 @@ use Relaticle\EmailIntegration\Support\QueuedSendNotifier;
 use Relaticle\EmailIntegration\Support\SignatureBlock;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(ListEmailsTool::class, GetEmailTool::class, ListEmailAccountsTool::class, CreateEmailDraftTool::class, UpdateEmailDraftTool::class, DeleteEmailDraftTool::class, SendEmailTool::class, SendEmailDraftTool::class, CancelEmailTool::class, RescheduleEmailTool::class, RetryEmailTool::class, SendAgentEmailDraft::class, PrepareAgentDraftSend::class, ComposeAgentDraft::class, HoldAgentEmail::class, ReserveAgentHold::class, RescheduleAgentEmail::class, PickAgentSendTime::class, QueueAgentEmailAction::class, PrepareAgentEmail::class, PrepareAgentEmailDraft::class, SaveAgentEmailDraft::class, QueuedSendNotifier::class, EmailSendHeldNotification::class, AgentEmailBody::class, SignatureBlock::class, VisibleEmailsQuery::class, EmailForAgent::class, EmailPolicy::class);
+mutates(
+    ListEmailsTool::class,
+    GetEmailTool::class,
+    ListEmailAccountsTool::class,
+    CreateEmailDraftTool::class,
+    UpdateEmailDraftTool::class,
+    DeleteEmailDraftTool::class,
+    SendEmailTool::class,
+    SendEmailDraftTool::class,
+    CancelEmailTool::class,
+    RescheduleEmailTool::class,
+    RetryEmailTool::class,
+    SendAgentEmailDraft::class,
+    PrepareAgentDraftSend::class,
+    ComposeAgentDraft::class,
+    HoldAgentEmail::class,
+    ReserveAgentHold::class,
+    RescheduleAgentEmail::class,
+    PickAgentSendTime::class,
+    QueueAgentEmailAction::class,
+    PrepareAgentEmail::class,
+    PrepareAgentEmailDraft::class,
+    SaveAgentEmailDraft::class,
+    QueuedSendNotifier::class,
+    EmailSendHeldNotification::class,
+    AgentEmailBody::class,
+    SignatureBlock::class,
+    VisibleEmailsQuery::class,
+    EmailForAgent::class,
+    EmailPolicy::class,
+);
 
 beforeEach(function (): void {
     $this->viewer = User::factory()->withWorkspace()->create();
@@ -1329,7 +1359,7 @@ it('sends an email an agent queued once its demoted sender retries it from the o
     runSendJob($email);
 
     $this->actingAs($member->fresh());
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
     livewire(OutboxTable::class)
         ->filterTable('status_tab', 'failed')
         ->callAction(TestAction::make('retry')->table($email))
@@ -1394,7 +1424,6 @@ it('sends an email its owner retries from the outbox after the connection that q
     runSendJob($email);
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
     livewire(OutboxTable::class)
         ->filterTable('status_tab', 'failed')
         ->callAction(TestAction::make('retry')->table($email))
@@ -1470,7 +1499,6 @@ it('shows a held email in the default view of its owner outbox', function (): vo
     $held = Email::query()->findOrFail($data['id']);
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
     livewire(OutboxTable::class)
         ->assertCanSeeTableRecords([$held])
@@ -1500,7 +1528,6 @@ it('schedules email sent through rela like composer mail in the owner outbox', f
     ]);
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
     livewire(OutboxTable::class)
         ->assertCanSeeTableRecords([$inUndoWindow])
@@ -1663,7 +1690,6 @@ it('cancels a held email from the notification', function (): void {
     $data = emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
     livewire(EmailAccessNotificationHandler::class)
         ->dispatch('undo-queued-send', emailId: $data['id']);
@@ -1890,7 +1916,7 @@ it('cancels a held email from another workspace of the same user', function (): 
     $this->viewer->switchWorkspace($elsewhere);
 
     $this->actingAs($this->viewer->fresh());
-    Filament::setTenant($elsewhere);
+    resolve(CurrentWorkspace::class)->set($elsewhere);
 
     livewire(EmailAccessNotificationHandler::class)
         ->dispatch('undo-queued-send', emailId: $data['id']);

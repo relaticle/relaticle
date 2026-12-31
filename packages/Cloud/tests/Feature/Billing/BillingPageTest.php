@@ -8,10 +8,10 @@ use App\Enums\Plan;
 use App\Features\Billing as BillingFeature;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use App\Support\Locales;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -61,7 +61,6 @@ function billingPageOwner(): array
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
 
     test()->actingAs($user);
-    Filament::setTenant($workspace);
 
     return [$user, $workspace];
 }
@@ -194,7 +193,7 @@ it('opens the dashboard when a reopening checkout returns after the subscription
     [, $workspace] = billingPageOwner();
 
     livewire(Billing::class, ['checkout' => Billing::CHECKOUT_REOPENED])
-        ->assertRedirect(Filament::getUrl($workspace));
+        ->assertRedirect(route('app.home', $workspace));
 });
 
 it('keeps an ordinary upgrade on the billing page when checkout returns', function (): void {
@@ -279,7 +278,7 @@ it('tells a member of a lapsed managed workspace that the owner restarts the pla
     $workspace->users()->attach($member, ['role' => 'member']);
 
     test()->actingAs($member);
-    Filament::setTenant($workspace->refresh());
+    resolve(CurrentWorkspace::class)->set($workspace->refresh());
 
     livewire(Billing::class)
         ->assertSee(__('cloud::billing.paused.member_body_managed', ['owner' => $workspace->owner->name, 'workspace' => $workspace->name, 'plan' => 'Enterprise']))
@@ -332,7 +331,7 @@ it('tells a member of a paused workspace who can reopen it, without checkout con
     $workspace->users()->attach($member, ['role' => 'member']);
 
     test()->actingAs($member);
-    Filament::setTenant($workspace->refresh());
+    resolve(CurrentWorkspace::class)->set($workspace->refresh());
 
     livewire(Billing::class)
         ->assertSee(__('cloud::billing.paused.member_body_trial', ['owner' => $workspace->owner->name, 'workspace' => $workspace->name]))
@@ -360,7 +359,7 @@ function actingAsMemberOf(Workspace $workspace): void
     $workspace->users()->attach($member, ['role' => 'admin']);
 
     test()->actingAs($member);
-    Filament::setTenant($workspace->refresh());
+    resolve(CurrentWorkspace::class)->set($workspace->refresh());
 }
 
 it('offers the owner a trial extension under the help prompt on the paused screen', function (): void {
@@ -541,7 +540,7 @@ it('tells a member of a paused workspace whose owner was deleted who can reopen 
     $owner->delete();
 
     test()->actingAs($member);
-    Filament::setTenant($workspace->refresh());
+    resolve(CurrentWorkspace::class)->set($workspace->refresh());
 
     livewire(Billing::class)
         ->assertOk()
@@ -573,7 +572,7 @@ it('lets a paused user switch to another of their workspaces by name and logo', 
     livewire(Billing::class)
         ->assertSee(__('cloud::billing.paused.switch'))
         ->assertSee('Northwind Traders')
-        ->assertSee(Filament::getUrl($other), false)
+        ->assertSee(route('app.home', $other), false)
         ->assertSee('northwind-logo.png', false);
 });
 
@@ -590,7 +589,7 @@ it('keeps polling while checkout activation is pending, then opens the workspace
 
     $workspace->forceFill(['plan' => Plan::Enterprise])->save();
 
-    $page->call('reopenWhenActive')->assertRedirect(Filament::getUrl($workspace));
+    $page->call('reopenWhenActive')->assertRedirect(route('app.home', $workspace));
 });
 
 it('lists the MCP server on the authenticated billing page', function (): void {
@@ -633,7 +632,7 @@ it('blocks the trial action for non-owners', function (): void {
     $workspace->users()->attach($member, ['role' => 'admin']);
 
     test()->actingAs($member);
-    Filament::setTenant($workspace->refresh());
+    resolve(CurrentWorkspace::class)->set($workspace->refresh());
 
     livewire(Billing::class)->call('startTrial');
 
@@ -886,7 +885,7 @@ it('renders read-only info for members', function (): void {
     $workspace->users()->attach($member, ['role' => 'member']);
 
     test()->actingAs($member);
-    Filament::setTenant($workspace->refresh());
+    resolve(CurrentWorkspace::class)->set($workspace->refresh());
 
     livewire(Billing::class)
         ->assertSee(__('cloud::billing.member.ask_owner', ['owner' => $workspace->owner->name]))
@@ -940,7 +939,7 @@ it('refuses buyCredits for a non-owner', function (): void {
     $workspace->users()->attach($member, ['role' => 'admin']);
 
     test()->actingAs($member);
-    Filament::setTenant($workspace->refresh());
+    resolve(CurrentWorkspace::class)->set($workspace->refresh());
 
     livewire(Billing::class)
         ->call('buyCredits', 'small')
@@ -1114,7 +1113,7 @@ it('does not offer Enterprise purchases to workspace members', function (): void
     $member = User::factory()->create();
     $workspace->users()->attach($member, ['role' => 'member']);
     test()->actingAs($member);
-    Filament::setTenant($workspace->refresh());
+    resolve(CurrentWorkspace::class)->set($workspace->refresh());
 
     livewire(Billing::class)
         ->assertDontSee('From $20,000 / year');
@@ -1434,7 +1433,7 @@ it('shows a member the managed plan without billing controls', function (): void
     $workspace->users()->attach($member, ['role' => 'member']);
 
     test()->actingAs($member);
-    Filament::setTenant($workspace->refresh());
+    resolve(CurrentWorkspace::class)->set($workspace->refresh());
 
     livewire(Billing::class)
         ->assertSee(__('billing.plans.enterprise'))

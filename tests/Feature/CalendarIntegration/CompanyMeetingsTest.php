@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
@@ -39,7 +38,7 @@ beforeEach(function (): void {
 
         return $meeting;
     };
-    $this->url = CompanyResource::getUrl(panel: 'app', tenant: $this->workspace)."/{$this->company->getKey()}/meetings";
+    $this->url = route('app.companies.index', $this->workspace)."/{$this->company->getKey()}/meetings";
 });
 
 it('lists the meetings of the company, newest first, and searches, filters and turns them round', function (): void {

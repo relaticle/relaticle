@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Enums\Plan;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Relaticle\Cloud\Analytics\Models\Acquisition;
 use Relaticle\Cloud\Billing\Actions\CreateSubscriptionCheckout;
 use Relaticle\Cloud\Billing\Filament\Billing;
@@ -31,7 +30,6 @@ beforeEach(function (): void {
     ])->save();
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
     $this->workspace = $workspace;
 });
 

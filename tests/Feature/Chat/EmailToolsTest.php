@@ -7,7 +7,6 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -68,7 +67,27 @@ use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Support\SignatureBlock;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(SendEmailDraftTool::class, UpdateEmailDraftTool::class, DeleteEmailDraftTool::class, CancelEmailTool::class, RescheduleEmailTool::class, RetryEmailTool::class, ListEmailsTool::class, GetEmailTool::class, ListEmailAccountsTool::class, CreateEmailDraftTool::class, SaveAssistantEmailDraft::class, SaveAgentEmailDraft::class, PrepareAgentEmailDraft::class, SendEmailTool::class, SendAssistantEmail::class, PrepareAgentEmail::class, SendAssistantEmailDraft::class, PrepareAgentDraftSend::class, ComposeAgentDraft::class);
+mutates(
+    SendEmailDraftTool::class,
+    UpdateEmailDraftTool::class,
+    DeleteEmailDraftTool::class,
+    CancelEmailTool::class,
+    RescheduleEmailTool::class,
+    RetryEmailTool::class,
+    ListEmailsTool::class,
+    GetEmailTool::class,
+    ListEmailAccountsTool::class,
+    CreateEmailDraftTool::class,
+    SaveAssistantEmailDraft::class,
+    SaveAgentEmailDraft::class,
+    PrepareAgentEmailDraft::class,
+    SendEmailTool::class,
+    SendAssistantEmail::class,
+    PrepareAgentEmail::class,
+    SendAssistantEmailDraft::class,
+    PrepareAgentDraftSend::class,
+    ComposeAgentDraft::class,
+);
 
 beforeEach(function (): void {
     $this->viewer = User::factory()->withWorkspace()->create();
@@ -867,7 +886,6 @@ it('writes the whole draft when the card is told to leave fields out', function 
     $pending = pendingChatEmail(proposeChatEmails($this->viewer, CreateEmailDraftTool::class, [chatDraftRecord($this->viewerAccount, ['cc' => ['boss@acme.test']])]));
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
     openChatEmailDock($pending)
         ->call('toggleField', 'to')
@@ -899,7 +917,6 @@ it('approves a draft card from the dock without a link or an error', function ()
     $pending = pendingChatEmail(proposeChatEmails($this->viewer, CreateEmailDraftTool::class, [chatDraftRecord($this->viewerAccount)]));
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')
@@ -1159,7 +1176,6 @@ it('approves a send card from the dock without a link or an error', function ():
     $pending = pendingChatEmail(proposeChatEmails($this->viewer, SendEmailTool::class, [chatSendRecord($this->viewerAccount)]));
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
     Livewire::test(ProposalCard::class, ['context' => 'conversation'])
         ->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')
@@ -1174,7 +1190,6 @@ it('marks a lone email send as a risky primary', function (): void {
     $pending = pendingChatEmail(proposeChatEmails($this->viewer, SendEmailTool::class, [chatSendRecord($this->viewerAccount)]));
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
     expect(openChatEmailDock($pending)->viewData('primaryIsRisky'))->toBeTrue();
 });
@@ -1200,7 +1215,6 @@ function openChatEmailDock(PendingAction $anchor): Testable
 describe('a send inside a plan', function (): void {
     beforeEach(function (): void {
         $this->actingAs($this->viewer);
-        Filament::setTenant($this->workspace);
         Queue::fake();
 
         $this->conversationId = chatEmailConversation($this->viewer);
@@ -1570,7 +1584,6 @@ it('reads a sent filter in the app timezone for a user with no timezone', functi
 describe('an email card', function (): void {
     beforeEach(function (): void {
         $this->actingAs($this->viewer);
-        Filament::setTenant($this->workspace);
 
         $this->sendCard = fn (array $overrides = []): PendingAction => pendingChatEmail(proposeChatEmails($this->viewer, SendEmailTool::class, [chatSendRecord($this->viewerAccount, $overrides)]));
         $this->draftCard = fn (array $overrides = []): PendingAction => pendingChatEmail(proposeChatEmails($this->viewer, CreateEmailDraftTool::class, [chatDraftRecord($this->viewerAccount, $overrides)]));
@@ -2170,7 +2183,6 @@ describe('a saved draft or a queued email', function (): void {
 
     it('is left pending by approve all when it sends a draft or changes the outbox', function (string $class): void {
         $this->actingAs($this->viewer);
-        Filament::setTenant($this->workspace);
         Queue::fake();
 
         $record = $class === SendEmailDraftTool::class

@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 use App\Enums\Plan;
 use App\Features\Billing as BillingFeature;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Resources\CompanyResource;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Exceptions;
 use Laravel\Pennant\Feature;
@@ -40,7 +37,6 @@ beforeEach(function (): void {
     ])->save();
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
     $this->workspace = $workspace;
 });
 
@@ -251,7 +247,7 @@ it('does not mount the modal for a member who cannot upgrade', function (): void
 it('does not mount the modal anywhere in the panel when billing is switched off', function (): void {
     Feature::define(BillingFeature::class, false);
 
-    $this->get(Dashboard::getUrl(panel: 'app', tenant: $this->workspace))
+    $this->get(route('app.home', $this->workspace))
         ->assertOk()
         ->assertDontSeeLivewire(UpgradeModal::class);
 });
@@ -265,7 +261,7 @@ it('keeps the component name pages and open browsers already know it by', functi
 it('sells the plans on a React page to the owner and sends the choice to checkout', function (): void {
     withHostedBilling();
     $recorder = StripeRecorder::install();
-    $offer = fn (): mixed => $this->get(CompanyResource::getUrl(panel: 'app', tenant: $this->workspace))->assertOk()->inertiaProps('frame.upgrade');
+    $offer = fn (): mixed => $this->get(route('app.companies.index', $this->workspace))->assertOk()->inertiaProps('frame.upgrade');
 
     expect(array_column($offer()['plans'], 'name'))->toBe(['pro', 'scale']);
     $this->postJson($offer()['url'], ['plan' => 'scale', 'interval' => 'monthly'])->assertExactJson(['url' => 'https://checkout.stripe.com/c/pay/cs_test_fake']);

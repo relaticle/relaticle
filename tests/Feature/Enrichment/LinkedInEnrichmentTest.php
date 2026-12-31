@@ -7,7 +7,6 @@ use App\Enums\MediaCollection;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
-use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
 use App\Models\People;
@@ -15,7 +14,6 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response as Psr7Response;
@@ -78,7 +76,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config([
         'enrichment.allowance' => 500,
@@ -109,7 +106,7 @@ function linkedInMember(object $test, WorkspaceRole $role = WorkspaceRole::Membe
 
 it('offers no enrichment page, action, route or tool', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    $page = Str::beforeLast(PeopleResource::getUrl('index', ['tenant' => $this->workspace]), '/').'/enrichment';
+    $page = Str::beforeLast(route('app.people.index', $this->workspace), '/').'/enrichment';
 
     expect(fn (): Route => app('router')->getRoutes()->match(HttpRequest::create($page)))->toThrow(NotFoundHttpException::class);
     foreach (['enrich', 'removeEnrichedData'] as $action) {
@@ -124,7 +121,7 @@ it('offers no enrichment page, action, route or tool', function (): void {
 
     $token = $this->user->createToken('enrichment', ['read', 'update']);
     $token->accessToken->update(['workspace_id' => $this->workspace->id]);
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
     TenantContextService::setTenantId(null);
     auth()->forgetGuards();
     $this->withToken($token->plainTextToken);
@@ -651,7 +648,6 @@ it('counts the daily cap once for the install', function (): void {
 
     $other = User::factory()->withWorkspace()->create();
     $this->actingAs($other);
-    Filament::setTenant($other->currentWorkspace);
     TenantContextService::setTenantId($other->currentWorkspace->getKey());
     $person = People::factory()->recycle([$other, $other->currentWorkspace])->create([
         'name' => 'Sam Thomas', 'custom_attributes' => ['emails' => ['sam@example.test']],

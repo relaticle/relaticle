@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Auth\Login;
 use App\Models\User;
+use App\Web\Auth\Controllers\SignInController;
 use Illuminate\Support\Facades\Http;
 use Laravel\Pennant\Feature;
 
-mutates(Login::class);
+mutates(SignInController::class);
 
 it('completes a signup from the unified login page', function (): void {
     config(['honeypot.enabled' => true]);

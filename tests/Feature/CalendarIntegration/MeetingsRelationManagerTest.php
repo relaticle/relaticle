@@ -14,11 +14,9 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\Locales;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Tables\Columns\TextColumn;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
-use Relaticle\EmailIntegration\Filament\Infolists\MeetingDetailInfolist;
-use Relaticle\EmailIntegration\Filament\RelationManagers\BaseMeetingsRelationManager;
+use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailBlocklist;
 use Relaticle\EmailIntegration\Models\Meeting;
@@ -26,14 +24,12 @@ use Relaticle\EmailIntegration\Models\MeetingAttendee;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 use Relaticle\EmailIntegration\Services\MeetingParticipantStackPresenter;
 
-mutates(MeetingsRelationManager::class, BaseMeetingsRelationManager::class, EmailVisibilityService::class, MeetingDetailInfolist::class, MeetingParticipantStackPresenter::class);
+mutates(RecordMeetingController::class, EmailVisibilityService::class, MeetingParticipantStackPresenter::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $this->account = ConnectedAccount::withoutEvents(
         fn () => ConnectedAccount::factory()->create([

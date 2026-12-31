@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Actions\Profile\RequestEmailChange;
 use App\Enums\SocialiteProvider;
-use App\Filament\Pages\EditProfile;
 use App\Livewire\App\Profile\UpdateProfileInformation as UpdateProfileInformationComponent;
 use App\Models\User;
 use App\Models\UserSocialAccount;
@@ -15,7 +14,7 @@ use App\Rules\WithoutWebLink;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Locales;
 use App\Support\SameOriginUrl;
-use Filament\Facades\Filament;
+use App\Web\Account\Controllers\ProfileController;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
@@ -31,7 +30,7 @@ use Laravel\Socialite\Two\User as SocialiteUser;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(UpdateUserProfileInformation::class, UpdateProfileInformationComponent::class, RequestEmailChange::class);
+mutates(UpdateUserProfileInformation::class, ProfileController::class, RequestEmailChange::class);
 
 beforeEach(function (): void {
     $this->action = new UpdateUserProfileInformation;
@@ -855,7 +854,6 @@ describe('language', function (): void {
     test('saves and clears the language from the profile', function (): void {
         $user = User::factory()->withPersonalWorkspace()->create(['email' => 'lang@example.com', 'locale' => null]);
         $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
 
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm(['name' => $user->name, 'email' => 'lang@example.com', 'locale' => 'de'])
@@ -876,20 +874,18 @@ describe('language', function (): void {
     test('reloads the page in the new language after a change', function (): void {
         $user = User::factory()->withPersonalWorkspace()->create(['email' => 'reload@example.com', 'locale' => 'en']);
         $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
 
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm(['name' => $user->name, 'email' => 'reload@example.com', 'locale' => 'fr'])
             ->call('updateProfile')
-            ->assertRedirect(EditProfile::getUrl(tenant: $user->currentWorkspace));
+            ->assertRedirect(route('app.settings.profile', $user->currentWorkspace));
 
-        $this->get(EditProfile::getUrl(tenant: $user->currentWorkspace))->assertSeeHtml('lang="fr"');
+        $this->get(route('app.settings.profile', $user->currentWorkspace))->assertSeeHtml('lang="fr"');
     });
 
     test('stays on the page when the language is unchanged', function (): void {
         $user = User::factory()->withPersonalWorkspace()->create(['email' => 'same@example.com', 'locale' => 'de']);
         $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
         Locales::apply('de');
 
         Livewire::test(UpdateProfileInformationComponent::class)
@@ -922,7 +918,6 @@ describe('language', function (): void {
         app('translator')->addLines(['*.Saved' => 'Gespeichert'], 'de');
         $user = User::factory()->withPersonalWorkspace()->create(['email' => 'notice@example.com', 'locale' => 'en']);
         $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
 
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm(['name' => $user->name, 'email' => 'notice@example.com', 'locale' => 'de'])
@@ -939,7 +934,6 @@ describe('language', function (): void {
             'locale' => 'en',
         ]);
         $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
 
         $component = Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm(['name' => $user->name, 'email' => 'both-new@example.com', 'locale' => 'es'])
@@ -950,7 +944,7 @@ describe('language', function (): void {
 
         $component->setActionData(['password' => 'password'])
             ->callMountedAction()
-            ->assertRedirect(EditProfile::getUrl(tenant: $user->currentWorkspace));
+            ->assertRedirect(route('app.settings.profile', $user->currentWorkspace));
     });
 
     test('reloads in the new language when the email confirmation is dismissed', function (): void {
@@ -962,7 +956,6 @@ describe('language', function (): void {
             'locale' => 'en',
         ]);
         $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
 
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm(['name' => $user->name, 'email' => 'dismiss-new@example.com', 'locale' => 'es'])
@@ -970,7 +963,7 @@ describe('language', function (): void {
             ->assertActionMounted('confirmEmailChange')
             ->assertNoRedirect()
             ->unmountAction()
-            ->assertRedirect(EditProfile::getUrl(tenant: $user->currentWorkspace));
+            ->assertRedirect(route('app.settings.profile', $user->currentWorkspace));
 
         expect($user->fresh())->locale->toBe('es')->email->toBe('dismiss@example.com');
     });

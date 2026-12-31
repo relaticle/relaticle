@@ -8,7 +8,6 @@ use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager
 use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
 use Relaticle\EmailIntegration\Filament\Resources\EmailTemplateResource;
@@ -22,7 +21,6 @@ mutates(EmailIntegration::class, EmailPolicy::class, MeetingPolicy::class);
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 it('resolves active when the config flag is enabled', function (): void {

@@ -12,12 +12,12 @@ use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Models\PendingAction;
 use Tests\Helpers\ChatBrowser;
 use Tests\Helpers\ChatDocument;
 
-mutates(ProposalCard::class);
+mutates(ProposalDockController::class);
 
 /** @return array{page: mixed, request: PendingAction} */
 function openWebAccessRequest(): array

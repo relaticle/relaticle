@@ -9,11 +9,12 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Rules\WithoutWebLink;
 use App\Support\WorkspaceUrlPrefix;
+use App\Web\Workspaces\Controllers\WorkspaceController;
 use Filament\Facades\Filament;
 use Illuminate\Support\Uri;
 use Livewire\Livewire;
 
-mutates(UpdateWorkspaceName::class, WorkspaceUrlPrefix::class, WithoutWebLink::class);
+mutates(WorkspaceController::class, WorkspaceUrlPrefix::class, WithoutWebLink::class);
 
 test('workspace name and slug can be updated', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());

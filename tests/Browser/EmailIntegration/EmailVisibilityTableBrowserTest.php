@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Relaticle\EmailIntegration\Livewire\EmailVisibilityTable;
+use Relaticle\EmailIntegration\Http\Controllers\EmailVisibilityController;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 
-mutates(EmailVisibilityTable::class);
+mutates(EmailVisibilityController::class);
 
 it('stacks each visibility entry into a card with a full-width search on a phone', function (): void {
     $this->withVite();

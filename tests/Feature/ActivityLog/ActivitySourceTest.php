@@ -16,7 +16,6 @@ use App\Models\User;
 use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\CurrentSource;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\WithConsoleEvents;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
@@ -27,14 +26,21 @@ use Relaticle\Chat\Services\PendingActionService;
 
 pest()->use(WithConsoleEvents::class);
 
-mutates(CurrentSource::class, SetCurrentSource::class, BindCommandSourceListener::class, RelaticleServer::class, PendingActionService::class, HasCreator::class, MergedActivityRenderer::class);
+mutates(
+    CurrentSource::class,
+    SetCurrentSource::class,
+    BindCommandSourceListener::class,
+    RelaticleServer::class,
+    PendingActionService::class,
+    HasCreator::class,
+    MergedActivityRenderer::class,
+);
 
 beforeEach(function (): void {
     Bus::fake();
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme']);
     Activity::withoutGlobalScopes()->delete();

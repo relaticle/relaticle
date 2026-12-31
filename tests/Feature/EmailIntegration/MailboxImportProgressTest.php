@@ -2,22 +2,24 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\PeopleResource;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
 use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
 
-mutates(EmailAccountsPage::class, ConnectedAccount::class, MailboxHistoryImportService::class, MailboxSyncTracker::class);
+mutates(
+    MailboxController::class,
+    ConnectedAccount::class,
+    MailboxHistoryImportService::class,
+    MailboxSyncTracker::class,
+);
 
 it('shows the imported count instead of a percent while the mailbox is still being listed', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -38,7 +40,6 @@ it('shows the imported count instead of a percent while the mailbox is still bei
 it('shows in sync after the mailbox cursor is written', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -55,7 +56,6 @@ it('shows in sync after the mailbox cursor is written', function (): void {
 it('picks up a new batch percent when the accounts list refreshes', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -80,7 +80,6 @@ it('picks up a new batch percent when the accounts list refreshes', function ():
 it('shows no percent before store jobs exist on the history import batch', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -103,7 +102,6 @@ it('shows no percent before store jobs exist on the history import batch', funct
 it('keeps import progress below 100% while calendar history continues after email listing finishes', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -133,7 +131,6 @@ it('keeps import progress below 100% while calendar history continues after emai
 it('combines email and calendar as equal halves of the history import percent', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -168,7 +165,6 @@ it('combines email and calendar as equal halves of the history import percent', 
 it('does not drop history import percent when more calendar events are discovered', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -204,7 +200,6 @@ it('does not drop history import percent when more calendar events are discovere
 it('counts a failed store job once when reporting import progress', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -243,7 +238,6 @@ it('treats a batch whose only pending jobs failed again after a retry as complet
 it('shows the syncing badge and initial import count on the accounts page', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -262,8 +256,6 @@ it('shows the syncing badge and initial import count on the accounts page', func
 it('does not show an importing mailbox on the people or companies list', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($user->currentWorkspace);
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $user->currentWorkspace->getKey(),
@@ -274,11 +266,11 @@ it('does not show an importing mailbox on the people or companies list', functio
         'initial_sync_estimated' => 1128,
     ]));
 
-    $this->get(PeopleResource::getUrl('index'))
+    $this->get(route('app.people.index'))
         ->assertOk()
         ->assertDontSee($account->email_address);
 
-    $this->get(CompanyResource::getUrl('index'))
+    $this->get(route('app.companies.index'))
         ->assertOk()
         ->assertDontSee($account->email_address);
 });

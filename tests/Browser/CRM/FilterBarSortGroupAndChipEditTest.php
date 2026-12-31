@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use App\Data\TableStateData;
 use App\Enums\WorkspaceRole;
-use App\Filament\Tables\Concerns\HasFilterBar;
 use App\Models\Company;
 use App\Models\SavedView;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Web\Records\Controllers\RecordTableController;
 use Pest\Browser\Api\AwaitableWebpage;
 
-mutates(HasFilterBar::class);
+mutates(RecordTableController::class);
 
 beforeEach(function (): void {
     $this->withVite();

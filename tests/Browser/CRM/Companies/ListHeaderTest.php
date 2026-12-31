@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
 use App\Filament\Exports\CompanyExporter;
-use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Actions\Exports\Models\Export;
 
-mutates(ListCompanies::class, CompanyExporter::class);
+mutates(RecordPageController::class, CompanyExporter::class);
 
 beforeEach(function (): void {
     $this->owner = companiesOwner('Asia/Tokyo');

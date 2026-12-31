@@ -7,9 +7,6 @@ use App\Actions\Onboarding\RemoveSampleData;
 use App\Enums\ActivationStep;
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\ChatConversation;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Resources\PeopleResource;
 use App\Livewire\App\Onboarding\ActivationChecklist;
 use App\Models\Company;
 use App\Models\Note;
@@ -21,28 +18,24 @@ use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Services\WorkspaceActivationFacts;
 use App\Support\CurrentWorkspace;
-use Filament\Facades\Filament;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\MessageOrigin;
 use Relaticle\EmailIntegration\Actions\AutoCreatePersonAction;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
 use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(ActivationChecklist::class, DismissActivationChecklist::class, RemoveSampleData::class, WorkspaceActivationFacts::class);
+mutates(DismissActivationChecklist::class, RemoveSampleData::class, WorkspaceActivationFacts::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->owner->currentWorkspace;
 
     $this->actingAs($this->owner);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($this->workspace);
 });
 
 /**
@@ -51,9 +44,7 @@ beforeEach(function (): void {
  */
 function composePromptUrl(string $key = 'prompt_empty'): string
 {
-    return ChatConversation::getUrl([
-        'prompt' => __("filament/pages/dashboard.activation.steps.ask_rela.{$key}"),
-    ]);
+    return route('app.chats', ['prompt' => __("filament/pages/dashboard.activation.steps.ask_rela.{$key}")]);
 }
 
 function stepState(string $key, bool $complete): string
@@ -151,7 +142,7 @@ it('hides the sync email step when email integration is disabled', function (): 
 
 it('links the sync email step to the email accounts settings page', function (): void {
     livewire(ActivationChecklist::class)
-        ->assertSeeHtml('href="'.EmailAccountsPage::getUrl().'"')
+        ->assertSeeHtml('href="'.route('app.workspace.email').'"')
         ->assertSee(__('filament/pages/dashboard.activation.steps.sync_email.label'));
 });
 
@@ -209,7 +200,7 @@ it('does not show import issue on the checklist when store jobs failed', functio
     livewire(ActivationChecklist::class)
         ->assertDontSee(__('filament/pages/dashboard.activation.steps.sync_email.import_issue'))
         ->assertDontSeeHtml('data-testid="activation-email-sync-progress"')
-        ->assertSeeHtml('href="'.EmailAccountsPage::getUrl().'"');
+        ->assertSeeHtml('href="'.route('app.workspace.email').'"');
 });
 
 it('keeps mailbox sync percent on the checklist while store jobs run after listing finishes', function (): void {
@@ -429,7 +420,7 @@ it('stays hidden for a member who cannot manage the workspace', function (): voi
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(ActivationChecklist::class)
         ->assertDontSeeHtml('data-testid="activation-step"');
@@ -471,11 +462,11 @@ it('answers all five steps without repeating a query', function (): void {
  * Livewire component under test.
  */
 it('renders in the sidebar on every panel page, not just the dashboard', function (): void {
-    $this->get(Dashboard::getUrl())
+    $this->get(route('app.home'))
         ->assertOk()
         ->assertSee('data-testid="activation-step"', escape: false);
 
-    $this->get(PeopleResource::getUrl('index'))
+    $this->get(route('app.people.index'))
         ->assertOk()
         ->assertSee('data-testid="activation-step"', escape: false);
 });
@@ -488,7 +479,7 @@ it('renders in the sidebar on every panel page, not just the dashboard', functio
 it('seeds the composer with the ask_rela question rather than sending it', function (): void {
     livewire(ActivationChecklist::class)
         ->assertSeeHtml(composePromptUrl())
-        ->assertDontSeeHtml('href="'.ChatConversation::getUrl().'"');
+        ->assertDontSeeHtml('href="'.route('app.chats').'"');
 });
 
 /**
@@ -523,7 +514,7 @@ it('asks about the pipeline once the workspace holds records, seeded ones includ
 });
 
 it('shows the invite row to the owner and hides it from a member', function (): void {
-    $this->get(Dashboard::getUrl())
+    $this->get(route('app.home'))
         ->assertOk()
         ->assertSee(__('filament/pages/dashboard.activation.invite_members'));
 
@@ -531,9 +522,9 @@ it('shows the invite row to the owner and hides it from a member', function (): 
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    $this->get(Dashboard::getUrl())
+    $this->get(route('app.home'))
         ->assertOk()
         ->assertDontSee(__('filament/pages/dashboard.activation.invite_members'));
 });
@@ -596,13 +587,13 @@ it('returns to the dashboard when the referer is another site', function (): voi
 
     livewire(ActivationChecklist::class)
         ->call('removeSampleData')
-        ->assertRedirect(Dashboard::getUrl());
+        ->assertRedirect(route('app.home'));
 });
 
 it('returns to the app page the user came from', function (): void {
     seedSampleRecords($this->workspace, $this->owner);
     People::factory()->create(['workspace_id' => $this->workspace->getKey(), 'creator_id' => $this->owner->getKey()]);
-    $referer = PeopleResource::getUrl('index');
+    $referer = route('app.people.index');
 
     refererForNextLivewireCall($referer);
 
@@ -637,7 +628,7 @@ it('removes every system record and keeps the workspace\'s own', function (): vo
     livewire(ActivationChecklist::class)
         ->call('removeSampleData')
         ->assertSet('canRemoveSampleData', false)
-        ->assertRedirect(Dashboard::getUrl());
+        ->assertRedirect(route('app.home'));
 
     foreach ([Company::class, People::class, Opportunity::class, Task::class, Note::class] as $model) {
         expect($model::query()->where('workspace_id', $this->workspace->getKey())->where('creation_source', CreationSource::SAMPLE)->exists())->toBeFalse();
@@ -686,7 +677,7 @@ it('hides the checklist from a non-owner admin and refuses the call', function (
     $this->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(ActivationChecklist::class)
         ->assertSet('visible', false)
@@ -731,7 +722,7 @@ it('refuses the removeSampleData call from a member through the component', func
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(ActivationChecklist::class)
         ->call('removeSampleData')

@@ -8,16 +8,15 @@ use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Filament\Tables\Concerns\HasResizableColumns;
 use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\User;
 use App\Support\ColumnWidth;
-use Filament\Facades\Filament;
+use App\Web\Records\Controllers\RecordTableController;
 use Filament\Tables\Columns\Column;
 use Livewire\Features\SupportTesting\Testable;
 
-mutates(HasResizableColumns::class, ResizableColumns::class);
+mutates(RecordTableController::class);
 
 dataset('list pages', [
     'companies' => ListCompanies::class,
@@ -30,8 +29,6 @@ dataset('list pages', [
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 });
 
 /**

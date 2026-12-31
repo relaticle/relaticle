@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\StartSession;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -24,8 +22,7 @@ beforeEach(function (): void {
     $forgetWhatTheLastRequestHeld = fn () => session()->flush();
     Event::listen(RouteMatched::class, $forgetWhatTheLastRequestHeld);
     $this->actingAs($this->user)->withCredentials();
-    Filament::setCurrentPanel('app');
-    $this->page = Dashboard::getUrl(tenant: $this->user->currentWorkspace);
+    $this->page = route('app.home', $this->user->currentWorkspace);
     $this->inbox = "{$this->page}/frame/inbox";
 
     $this->openPage = function (): void {

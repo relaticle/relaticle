@@ -10,10 +10,7 @@ use App\Enums\CustomAttributes\TaskField;
 use App\Enums\OnboardingUseCase;
 use App\Enums\OptionColor;
 use App\Features\OnboardSeed;
-use App\Filament\Pages\Concerns\RunsInviteStep;
-use App\Filament\Pages\Concerns\RunsUseCaseStep;
 use App\Filament\Pages\CreateWorkspace;
-use App\Filament\Pages\SetupWorkspace;
 use App\Listeners\CreateWorkspaceCustomAttributes;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
@@ -26,12 +23,23 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Web\Onboarding\Controllers\WorkspaceController;
+use App\Web\Onboarding\Controllers\WorkspaceSetupController;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\OnboardSeed\OnboardSeedManager;
 
-mutates(CreateWorkspace::class, SetupWorkspace::class, RunsUseCaseStep::class, RunsInviteStep::class, CreateWorkspaceAction::class, SaveOnboardingUseCase::class, ApplyStagePreset::class, OnboardSeedManager::class, CreateWorkspaceCustomAttributes::class, OnboardingUseCase::class);
+mutates(
+    WorkspaceController::class,
+    WorkspaceSetupController::class,
+    CreateWorkspaceAction::class,
+    SaveOnboardingUseCase::class,
+    ApplyStagePreset::class,
+    OnboardSeedManager::class,
+    CreateWorkspaceCustomAttributes::class,
+    OnboardingUseCase::class,
+);
 
 // This file is the coverage for demo seeding itself, so it opts back into the
 // feature that TestCase switches off for the rest of the suite.

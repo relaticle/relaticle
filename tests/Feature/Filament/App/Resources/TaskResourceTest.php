@@ -5,8 +5,6 @@ declare(strict_types=1);
 use App\Actions\Task\NotifyTaskAssignees;
 use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
-use App\Filament\CustomAttributes\RichTextColumn;
-use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\RichEditor\SlashMenuPlugin;
 use App\Models\Company;
@@ -20,8 +18,8 @@ use App\Support\CustomAttributes\RichEditorFieldType;
 use App\Support\Locales;
 use App\Support\RichEditor\ChecklistPlugin;
 use App\Support\RichEditor\TaskItem;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TextInput;
@@ -39,20 +37,17 @@ use Livewire\Livewire;
 use function Filament\Support\generate_icon_html;
 
 mutates(
-    ManageTasks::class,
+    RecordPageController::class,
     NotifyTaskAssignees::class,
-    TaskResource::class,
     ChecklistPlugin::class,
     TaskItem::class,
     RichEditorFieldType::class,
-    RichTextColumn::class,
 );
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('can render the index page', function (): void {
@@ -576,7 +571,6 @@ it('stores a datetime typed in the user timezone as utc', function (): void {
 
     // A real request has the panel bound by Filament's middleware; the harness does not,
     // and the conversion is deliberately scoped to the app panel.
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $dueField = DB::table('custom_attributes')
         ->where('tenant_id', $this->workspace->getKey())
@@ -613,7 +607,6 @@ it('stores a datetime typed in the user timezone as utc', function (): void {
  */
 it('renders a custom-attribute datetime in the user timezone in the table', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     livewire(ManageTasks::class)
         ->loadTable()
@@ -637,7 +630,6 @@ it('renders a custom-attribute datetime in the user timezone in the table', func
  */
 it('renders a custom-attribute datetime in the same format as the table default', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     livewire(ManageTasks::class)
         ->loadTable()

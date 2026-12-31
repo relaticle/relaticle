@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Models\Workspace;
-use Relaticle\EmailIntegration\Livewire\TemplatesTable;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
-
-mutates(TemplatesTable::class);
 
 function userWithMailbox(): User
 {

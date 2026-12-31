@@ -16,7 +16,7 @@ use App\Support\ActivityLog\ActivityValue;
 use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\ActivityLog\RelationChangeLog;
 use App\Support\ActivityLog\RequestActivityBatch;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
 
 mutates(RelationChangeLog::class);
@@ -28,7 +28,7 @@ beforeEach(function (): void {
     $this->workspace = $this->user->personalWorkspace();
     $this->actingAs($this->user);
     actingWithToken($this->user);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $this->acme = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Old']);
     $this->globex = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex New']);

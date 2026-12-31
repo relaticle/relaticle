@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\PeopleResource;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Enums\PendingActionOperation;
@@ -23,7 +21,6 @@ mutates(ConversationMessagesQuery::class);
 it('approved actions expose record.url after conversation reload', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $angel = People::factory()->for($user->currentWorkspace)->create(['name' => 'Angel']);
 
@@ -98,14 +95,13 @@ it('approved actions expose record.url after conversation reload', function (): 
     expect($action['record'] ?? null)->toMatchArray([
         'id' => (string) $angel->id,
         'type' => 'people',
-        'url' => PeopleResource::getUrl('view', ['record' => (string) $angel->id]),
+        'url' => route('app.people.view', ['record' => (string) $angel->id]),
     ]);
 });
 
 it('reconstructs per-item batch chips so resolved items survive reload', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $angel = People::factory()->for($user->currentWorkspace)->create(['name' => 'Angel']);
 
@@ -184,7 +180,7 @@ it('reconstructs per-item batch chips so resolved items survive reload', functio
     expect($itemResults['0']['record'])->toMatchArray([
         'id' => (string) $angel->id,
         'type' => 'people',
-        'url' => PeopleResource::getUrl('view', ['record' => (string) $angel->id]),
+        'url' => route('app.people.view', ['record' => (string) $angel->id]),
         'label' => 'Angel',
     ]);
 
@@ -195,7 +191,6 @@ it('reconstructs per-item batch chips so resolved items survive reload', functio
 it('does not expose record on pending or rejected actions', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $convId = '019df800-4444-7000-8000-000000000002';
     DB::table('agent_conversations')->insert([
@@ -265,7 +260,6 @@ it('does not expose record on pending or rejected actions', function (): void {
 it('rehydrates a pending proposal with the instant it lapses', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $convId = '019df800-4444-7000-8000-000000000005';
     DB::table('agent_conversations')->insert([
@@ -409,7 +403,6 @@ function reloadedProposals(User $user, array $steps): array
 it('carries the excluded codes and the outcome of an approved update', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     [$update] = reloadedProposals($user, [[
         'entity_type' => 'opportunity',
@@ -427,7 +420,6 @@ it('carries the excluded codes and the outcome of an approved update', function 
 it('reads a rejected step beside an approved one as left out, and an unsent email as not sent', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $actions = reloadedProposals($user, [
         ['entity_type' => 'company', 'turn_id' => 'turn-a', 'status' => PendingActionStatus::Approved, 'result' => ['success' => true]],
@@ -443,7 +435,6 @@ it('reads a rejected step beside an approved one as left out, and an unsent emai
 it('reads a plan that applied nothing as one outcome, a discard outranking an expiry', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $actions = reloadedProposals($user, [
         ['entity_type' => 'company', 'turn_id' => 'turn-c', 'status' => PendingActionStatus::Expired],
@@ -456,7 +447,6 @@ it('reads a plan that applied nothing as one outcome, a discard outranking an ex
 it('reads a superseded proposal as replaced, which never offers Propose again', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     [$replaced, $expired] = reloadedProposals($user, [
         ['entity_type' => 'company', 'status' => PendingActionStatus::Superseded],
@@ -474,7 +464,6 @@ it('reads a superseded proposal as replaced, which never offers Propose again', 
 it('gives a deleted record no link', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $task = Task::factory()->for($user->currentWorkspace)->create();
 
@@ -493,7 +482,6 @@ it('gives a deleted record no link', function (): void {
 it('reports a move only when every written row changed only the stage to one value', function (array $rows, ?string $moved): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $stage = fn (string $to): array => ['label' => 'Stage', 'code' => 'stage', 'old' => 'Open', 'new' => $to];
 
@@ -517,7 +505,6 @@ it('reports a move only when every written row changed only the stage to one val
 it('sums the Amount of the moved opportunities in the field currency', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $opportunities = Opportunity::factory()->count(2)->for($user->currentWorkspace)->create();
     $opportunities[0]->saveCustomAttributes(['amount' => 60000]);
@@ -544,7 +531,6 @@ it('sums the Amount of the moved opportunities in the field currency', function 
 it('reads a plan that spans two messages the way the live payload does', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $actions = reloadedProposals($user, [
         ['entity_type' => 'company', 'turn_id' => 'turn-span', 'message' => 0, 'status' => PendingActionStatus::Approved, 'result' => ['success' => true]],
@@ -560,7 +546,6 @@ it('reads a plan that spans two messages the way the live payload does', functio
 it('does not read more as moved steps are added', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $opportunities = Opportunity::factory()->count(6)->for($user->currentWorkspace)->create();
     $opportunities->each(fn (Opportunity $opportunity) => $opportunity->saveCustomAttributes(['amount' => 1000]));

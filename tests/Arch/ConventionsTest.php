@@ -25,9 +25,9 @@ use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
  */
 
 /**
- * The opening tag at $offset, read past quoted attributes and Blade parentheses, so a `>` inside either does not end it.
+ * The opening tag at $offset, read past quoted attributes and braces, so a `>` inside either does not end it.
  */
-function bladeOpeningTag(string $contents, int $offset): string
+function openingTag(string $contents, int $offset): string
 {
     $quoted = false;
     $depth = 0;
@@ -38,8 +38,8 @@ function bladeOpeningTag(string $contents, int $offset): string
 
         if (! $quoted) {
             $depth += match ($character) {
-                '(' => 1,
-                ')' => -1,
+                '{' => 1,
+                '}' => -1,
                 default => 0,
             };
 
@@ -1226,9 +1226,6 @@ it('keeps published copy and source free of em-dashes', function (): void {
 it('keeps new file uploads on medialibrary', function (): void {
     $root = dirname(__DIR__, 2);
     $allowed = [
-        'app/Filament/CustomAttributes/RichEditorFieldType.php',
-        'app/Livewire/App/Profile/UpdateProfileInformation.php',
-        'packages/EmailIntegration/src/Livewire/EmailComposer.php',
         'packages/EmailIntegration/src/Services/EmailTemplateRenderService.php',
     ];
     $offenders = [];
@@ -1769,28 +1766,28 @@ it('draws every chat button from the chat classes', function (): void {
     $root = dirname(__DIR__, 2);
     $offenders = [];
 
-    /** @var SplFileInfo $file */
-    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/packages/Chat/resources/views/livewire', FilesystemIterator::SKIP_DOTS)) as $file) {
-        $contents = (string) preg_replace_callback('/\{\{--.*?--\}\}/s', fn (array $comment): string => str_repeat("\n", substr_count($comment[0], "\n")), (string) file_get_contents($file->getPathname()));
+    foreach (glob($root.'/resources/js/components/chat/*.tsx') ?: [] as $file) {
+        $contents = (string) file_get_contents($file);
 
         preg_match_all('/<button\b/', $contents, $openings, PREG_OFFSET_CAPTURE);
 
         foreach ($openings[0] as [, $offset]) {
-            $tag = bladeOpeningTag($contents, $offset);
-            preg_match_all('/(?<![:\w-])class="([^"]*)"/', $tag, $static);
-            preg_match('/@class\((.*)\)/s', $tag, $conditional);
-            preg_match_all("/'([^']*)'/", $conditional[1] ?? '', $conditionalClasses);
-            $classes = implode(' ', [...$static[1], ...$conditionalClasses[1]]);
+            preg_match('/\bclassName=(?:"[^"]*"|\{.*?\}(?=\s))/s', openingTag($contents, $offset).' ', $classes);
+            $drawn = (string) preg_replace_callback(
+                '/\b[A-Z][A-Z_]+\b/',
+                static fn (array $constant): string => preg_match("/const {$constant[0]} =(.*?);/s", $contents, $value) === 1 ? $value[1] : '',
+                $classes[0] ?? '',
+            );
 
-            if (preg_match('/(^|\s)(chat|fi)-[\w-]+/', $classes) !== 1) {
-                $offenders[] = str_replace($root.'/', '', $file->getPathname()).':'.(substr_count(substr($contents, 0, $offset), "\n") + 1);
+            if (preg_match('/(?<![\w-])(chat-[\w-]+|itemLook)/', $drawn) !== 1) {
+                $offenders[] = str_replace($root.'/', '', $file).':'.(substr_count(substr($contents, 0, $offset), "\n") + 1);
             }
         }
     }
 
     expect($offenders)->toBe(
         [],
-        'A chat button uses x-chat::icon-button, x-chat::button or a chat-* class from resources/css/theme.css (.ai/guidelines/relaticle/ui.md): '.implode(', ', $offenders),
+        'A chat button uses IconButton or a chat-* class from resources/css/theme.css (.ai/guidelines/relaticle/ui.md): '.implode(', ', $offenders),
     );
 });
 
@@ -1798,7 +1795,7 @@ it('draws every chat block and bubble from the chat classes', function (): void 
     $root = dirname(__DIR__, 2);
     $offenders = [];
 
-    foreach (['packages/Chat/resources/views/livewire', 'packages/Chat/resources/js'] as $directory) {
+    foreach (['resources/js/components/chat', 'packages/Chat/resources/js'] as $directory) {
         /** @var SplFileInfo $file */
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$directory, FilesystemIterator::SKIP_DOTS)) as $file) {
             foreach (file($file->getPathname()) ?: [] as $index => $line) {
@@ -1837,26 +1834,19 @@ it('reads the script of a part of a page through part()', function (): void {
 it('asks what a phone is with one query', function (): void {
     $root = dirname(__DIR__, 2);
     $phone = '(width < 40rem), (width < 64rem) and (height < 30rem)';
-    $owners = ['resources/js/filament/phone-screen.js', 'packages/Chat/resources/views/filament/pages/chat-conversation.blade.php'];
+    $owner = 'resources/js/lib/phone-screen.js';
 
     expect(file_get_contents($root.'/vite.config.js'))->toContain("const side = '((width < 64rem) and (height < 30rem))'");
-
-    foreach ($owners as $owner) {
-        expect(file_get_contents("{$root}/{$owner}"))->toContain("window.matchMedia('{$phone}')");
-    }
+    expect(file_get_contents("{$root}/{$owner}"))->toContain("window.matchMedia('{$phone}')");
 
     $offenders = [];
-    $directories = ['resources/js', 'resources/views/filament', 'resources/views/livewire', ...array_map(
-        fn (string $package): string => "packages/{$package}/resources",
-        ['Chat', 'CustomAttributes', 'EmailIntegration', 'ImportWizard'],
-    )];
 
-    foreach ($directories as $directory) {
+    foreach (['resources/js', 'resources/views/document', 'packages/Chat/resources'] as $directory) {
         /** @var SplFileInfo $file */
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$directory}", FilesystemIterator::SKIP_DOTS)) as $file) {
             $path = str_replace($root.'/', '', $file->getPathname());
 
-            if (in_array($path, $owners, true)) {
+            if ($path === $owner) {
                 continue;
             }
 
@@ -1868,6 +1858,6 @@ it('asks what a phone is with one query', function (): void {
 
     expect($offenders)->toBe(
         [],
-        'A panel script asks window.phoneScreen.matches (.ai/rules/phone.md): '.implode(', ', $offenders),
+        'A script asks window.phoneScreen.matches (.ai/rules/phone.md): '.implode(', ', $offenders),
     );
 });

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
-use App\Filament\Tables\Concerns\HasColumnMenu;
 use App\Models\Company;
 use App\Models\TablePreference;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordTableController;
 use Illuminate\Support\Str;
 use Pest\Browser\Api\AwaitableWebpage;
 
-mutates(HasColumnMenu::class);
+mutates(RecordTableController::class);
 
 beforeEach(function (): void {
     $this->withVite();

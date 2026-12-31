@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Support;
 
-use Filament\Support\Enums\IconSize;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\HtmlString;
-use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\WriteSource;
@@ -17,14 +14,8 @@ use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 
-use function Filament\Support\generate_icon_html;
-
 final readonly class SourceMark
 {
-    public const string ENRICHED_ICON = 'lucide-zap';
-
-    public const string AI_ICON = 'lucide-sparkles';
-
     public const int MAX_REASONING = 500;
 
     /** @return array<string, string> */
@@ -62,29 +53,6 @@ final readonly class SourceMark
             'data-confidence-reasoning' => e(Str::limit((string) $value->reasoning, self::MAX_REASONING)),
             'data-confidence-citations' => e((string) json_encode($citations, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
         ];
-    }
-
-    public static function after(CustomAttribute $attribute): ?HtmlString
-    {
-        $marks = array_filter([
-            self::mark($attribute, WriteSource::Enrichment, self::ENRICHED_ICON),
-            self::mark($attribute, WriteSource::Ai, self::AI_ICON),
-        ]);
-
-        return $marks === [] ? null : new HtmlString('<span class="fi-ta-source-marks">'.implode('', $marks).'</span>');
-    }
-
-    private static function mark(CustomAttribute $attribute, WriteSource $source, string $icon): ?string
-    {
-        $tooltip = CustomAttributes::sourceTooltip($attribute, $source);
-        if ($tooltip === null) {
-            return null;
-        }
-
-        $svg = generate_icon_html($icon, size: IconSize::Small)?->toHtml();
-        $content = Js::from($tooltip)->toHtml();
-
-        return "<span data-source-mark=\"{$source->value}\" x-tooltip=\"{ content: {$content}, theme: \$store.theme }\" class=\"inline-flex shrink-0 text-gray-400 dark:text-gray-500\">{$svg}</span>";
     }
 
     public static function value(mixed $record, CustomAttribute $attribute): ?CustomAttributeValue

@@ -6,7 +6,6 @@ use App\Domain\Records\Queries\RecordTableQuery;
 use App\Domain\Records\Queries\RelatedRecordsQuery;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Export;
@@ -37,7 +36,6 @@ use App\Web\Records\Presenters\RecordActivity;
 use App\Web\Records\Presenters\RecordPageProps;
 use App\Web\Records\Presenters\RelatedTables;
 use Filament\Actions\ExportAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -61,8 +59,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = CompanyResource::getUrl(tenant: $this->workspace);
+    $this->url = route('app.companies.index', $this->workspace);
 });
 
 it('shows only the companies of the workspace', function (): void {
@@ -81,7 +78,7 @@ it('serves the workspace of the address to a member who last used another one', 
     $address->users()->attach($this->user, ['role' => WorkspaceRole::Member->value]);
     $company = Company::factory()->for($address)->create();
     Company::factory()->for($this->workspace)->create();
-    $url = CompanyResource::getUrl(tenant: $address);
+    $url = route('app.companies.index', $address);
 
     $this->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->where('rows.total', 1)
@@ -488,7 +485,7 @@ it('sends a member with an unverified email to the verification page from every 
     $this->user->forceFill(['email_verified_at' => null])->save();
 
     foreach (callCompanyRoutes($this->url, Company::factory()->for($this->workspace)->create()) as $response) {
-        $response->assertRedirect(Filament::getPanel('app')->getEmailVerificationPromptUrl());
+        $response->assertRedirect(route('app.verification'));
     }
 });
 
@@ -499,7 +496,7 @@ it('hides the page from a user outside the workspace', function (): void {
 it('sends a signed-out visitor to sign in', function (): void {
     auth()->logout();
 
-    $this->get($this->url)->assertRedirect(Filament::getLoginUrl());
+    $this->get($this->url)->assertRedirect(route('app.login'));
 });
 
 /**

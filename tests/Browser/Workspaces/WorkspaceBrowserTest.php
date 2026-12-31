@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\CreateWorkspace;
-use App\Http\Controllers\AcceptWorkspaceInvitationController;
 use App\Livewire\App\Workspaces\PendingInvitationsForUser;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Web\Onboarding\Controllers\WorkspaceController;
+use App\Web\Workspaces\Controllers\PendingInvitationController;
 
-mutates(CreateWorkspace::class, PendingInvitationsForUser::class, AcceptWorkspaceInvitationController::class);
+mutates(WorkspaceController::class, PendingInvitationController::class);
 
 it('can create a new workspace through the browser', function (): void {
     $user = User::factory()->withWorkspace()->create();

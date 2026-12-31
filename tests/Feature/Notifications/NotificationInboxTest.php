@@ -8,13 +8,13 @@ use App\Enums\Notifications\NotificationReason;
 use App\Enums\Plan;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
-use App\Filament\Pages\NotificationPreferences;
 use App\Livewire\App\AppDatabaseNotifications;
 use App\Models\Notification;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
+use App\Web\Inbox\Controllers\InboxController;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Notifications\DatabaseNotification as FilamentDatabaseNotification;
@@ -34,7 +34,7 @@ use Relaticle\EmailIntegration\Notifications\EmailSharedNotification;
 use Relaticle\EmailIntegration\Services\EmailSharingService;
 use Tests\Helpers\GroupedInboxNotification;
 
-mutates(AppDatabaseNotifications::class, ArchiveNotification::class);
+mutates(InboxController::class, ArchiveNotification::class);
 
 function assignTaskNotification(User $assignee, Workspace $workspace, string $title): void
 {
@@ -453,7 +453,7 @@ it('labels the trigger plainly when nothing needs attention', function (): void 
 });
 
 it('explains both empty tabs and links to settings', function (): void {
-    $settingsUrl = NotificationPreferences::getUrl(tenant: $this->workspaceA);
+    $settingsUrl = route('app.settings.notifications', $this->workspaceA);
 
     Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
         ->assertSee(__('notifications.panel.empty.notifications.description'))

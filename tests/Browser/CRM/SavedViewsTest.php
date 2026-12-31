@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
-use App\Filament\Tables\Concerns\HasSavedViews;
 use App\Models\Company;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordTableViewController;
 
-mutates(HasSavedViews::class);
+mutates(RecordTableViewController::class);
 
 function savedViewsWaitFor(string $condition): string
 {

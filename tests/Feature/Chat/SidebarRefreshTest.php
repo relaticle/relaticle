@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\App\Chat\ChatSidebarNav;
@@ -11,7 +10,6 @@ use Relaticle\Chat\Livewire\App\Chat\ChatSidebarNav;
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 /**

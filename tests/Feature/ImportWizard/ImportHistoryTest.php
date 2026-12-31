@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
+use Relaticle\ImportWizard\Http\Controllers\ImportHistoryController;
 use Relaticle\ImportWizard\Models\Import;
 
-mutates(ImportHistory::class, ImportStatus::class);
+mutates(ImportHistoryController::class, ImportStatus::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('shows the import status in the user language', function (string $locale, ImportStatus $status, string $label): void {

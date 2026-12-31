@@ -38,8 +38,6 @@ it('lets administrators toggle every sysadmin table column', function (): void {
 });
 
 it('leaves customer table columns un-toggleable', function (): void {
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-
     $column = TextColumn::make('name');
 
     expect($column->isToggleable())->toBeFalse();

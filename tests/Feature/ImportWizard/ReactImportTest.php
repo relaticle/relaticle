@@ -9,7 +9,6 @@ use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Frame\Support\ReactAddresses;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -55,7 +54,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
 
     $this->home = "/app/{$this->workspace->slug}";
     $this->frame = "{$this->home}/frame/imports";

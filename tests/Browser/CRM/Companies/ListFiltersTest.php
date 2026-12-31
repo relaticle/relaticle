@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Tables\Concerns\HasFilterBar;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\TablePreference;
+use App\Web\Records\Controllers\RecordTableController;
 
-mutates(HasFilterBar::class);
+mutates(RecordTableController::class);
 
 pest()->group('webkit');
 

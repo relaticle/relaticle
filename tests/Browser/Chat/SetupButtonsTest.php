@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Data\SetupOption;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Tests\Helpers\ChatBrowser;
 use Tests\Helpers\ChatDocument;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 /**
  * @param  list<array<string, mixed>>  $nextSteps

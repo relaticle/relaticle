@@ -14,16 +14,9 @@ use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\SavedViewType;
 use App\Enums\WorkspaceRole;
-use App\Filament\Actions\MoveCardAction;
 use App\Filament\Actions\PreviewRecordAction;
-use App\Filament\Concerns\HasBoardCards;
-use App\Filament\Concerns\HasBoardStageOrder;
-use App\Filament\Concerns\HasBoardViews;
-use App\Filament\Concerns\HasViewSwitcher;
-use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
-use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
@@ -35,8 +28,14 @@ use App\Models\User;
 use App\Queries\Views\BoardCardAttributesQuery;
 use App\Queries\Views\BoardColumnFieldsQuery;
 use App\Support\Locales;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Boards\Controllers\BoardCardController;
+use App\Web\Boards\Controllers\BoardColumnOrderController;
+use App\Web\Boards\Controllers\BoardPageController;
+use App\Web\Boards\Controllers\BoardViewController;
+use App\Web\Records\Controllers\RecordPreviewController;
+use App\Web\Records\Controllers\RecordTableViewController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Date;
@@ -50,14 +49,29 @@ use Relaticle\Flowforge\Lane;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnCollapsed::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, OpportunitiesBoard::class, MoveCardAction::class, PreviewRecordAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
+mutates(
+    SetCardAttributes::class,
+    PlaceBoardCard::class,
+    AttributeController::class,
+    BoardCardAttributesQuery::class,
+    BoardPageController::class,
+    ReorderBoardStages::class,
+    SetBoardColumnField::class,
+    SetBoardColumnCollapsed::class,
+    SetBoardColumnVisibility::class,
+    BoardColumnFieldsQuery::class,
+    BoardCardController::class,
+    RecordPreviewController::class,
+    BoardViewController::class,
+    BoardColumnOrderController::class,
+    RecordTableViewController::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
 
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->stageField = CustomAttribute::query()
         ->forEntity(Opportunity::class)
@@ -554,9 +568,6 @@ it('labels every field on the board as the list does', function (): void {
 });
 
 it('draws the bar and none of the old toolbar', function (): void {
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::bootCurrentPanel();
-
     livewire(OpportunitiesBoard::class)
         ->assertSeeHtml('data-filter-bar')
         ->assertDontSeeHtml('ff-grouping')
@@ -573,7 +584,7 @@ it('ignores a search that arrives in the url', function (): void {
 });
 
 it('renders a board whose url carries garbage filters', function (string $query): void {
-    $this->get(OpportunitiesBoard::getUrl(['tenant' => $this->workspace]).'?'.$query)->assertSuccessful();
+    $this->get(route('app.opportunities.board', $this->workspace).'?'.$query)->assertSuccessful();
 })->with([
     'trashed scalar' => 'filters[trashed]=x',
     'whole value a string' => 'filters=x',
@@ -618,15 +629,15 @@ it('does not show opportunities from other workspaces', function (): void {
 
 it('shows the view switcher linking list and board views', function (): void {
     livewire(ListOpportunities::class)
-        ->assertSeeHtml(OpportunityResource::getUrl('board'));
+        ->assertSeeHtml(route('app.opportunities.board'));
 
     livewire(OpportunitiesBoard::class)
-        ->assertSeeHtml(OpportunityResource::getUrl('index'));
+        ->assertSeeHtml(route('app.opportunities.index'));
 });
 
 it('redirects the legacy board url to the resource board page', function (): void {
-    $this->get(route('filament.app.opportunities-board.redirect', ['tenant' => $this->workspace->slug]))
-        ->assertRedirect(OpportunityResource::getUrl('board', ['tenant' => $this->workspace]));
+    $this->get(route('app.moved.opportunities-board', ['workspace' => $this->workspace->slug]))
+        ->assertRedirect(route('app.opportunities.board', $this->workspace));
 });
 
 it('moves a card between columns via moveCard', function (): void {
@@ -925,7 +936,6 @@ it('buckets the close-date badge against the user calendar, not the server clock
     $this->travelTo(Date::parse('2026-08-18 23:00:00', 'UTC'));
 
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $closeField = CustomAttribute::query()
         ->forEntity(Opportunity::class)
@@ -953,7 +963,6 @@ it('does not walk a close date back a day for a viewer west of utc', function ()
     $this->travelTo(Date::parse('2026-08-19 16:00:00', 'UTC'));
 
     $this->user->forceFill(['timezone' => 'America/Los_Angeles'])->save();
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $closeField = CustomAttribute::query()
         ->forEntity(Opportunity::class)
@@ -973,7 +982,6 @@ it('words the close-date badge in the language of the user', function (): void {
     $this->travelTo(Date::parse('2026-11-18 12:00:00', 'UTC'));
 
     $this->user->forceFill(['locale' => 'de', 'timezone' => 'UTC'])->save();
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $closeField = CustomAttribute::query()
         ->forEntity(Opportunity::class)

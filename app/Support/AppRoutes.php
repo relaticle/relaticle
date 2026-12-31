@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Http\Middleware\DenySearchIndexing;
 use Closure;
 use Illuminate\Support\Facades\Route;
 
@@ -15,7 +14,7 @@ final readonly class AppRoutes
 {
     public static function load(Closure|string $routes): void
     {
-        $app = Route::middleware(['web', DenySearchIndexing::class])->name('app.');
+        $app = Route::middleware(['web', 'noindex'])->name('app.');
         $domain = config('app.app_panel_domain');
 
         filled($domain) ? $app->domain($domain) : $app->prefix(config()->string('app.app_panel_path'));

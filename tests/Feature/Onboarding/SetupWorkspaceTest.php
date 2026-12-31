@@ -15,12 +15,7 @@ use App\Enums\WorkspaceSetupStep;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
 use App\Features\SetupConversation;
-use App\Filament\Pages\ChatConversation;
-use App\Filament\Pages\Concerns\RunsInviteStep;
-use App\Filament\Pages\Concerns\RunsMailboxSteps;
-use App\Filament\Pages\Concerns\RunsUseCaseStep;
 use App\Filament\Pages\CreateWorkspace;
-use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\SetupWorkspace;
 use App\Jobs\Email\SyncSubscriberJob;
 use App\Models\Company;
@@ -31,7 +26,8 @@ use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
+use App\Web\Onboarding\Controllers\WorkspaceSetupController;
 use Filament\Support\Facades\FilamentView;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\QueryException;
@@ -53,7 +49,14 @@ use Relaticle\OnboardSeed\ModelSeeders\CompanySeeder;
 use Relaticle\OnboardSeed\ModelSeeders\PeopleSeeder;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(SetupWorkspace::class, RunsMailboxSteps::class, RunsUseCaseStep::class, RunsInviteStep::class, FinishWorkspaceSetup::class, SaveOnboardingSharing::class, SaveOnboardingUseCase::class, ApplyStagePreset::class, MoveWorkspaceSetup::class);
+mutates(
+    WorkspaceSetupController::class,
+    FinishWorkspaceSetup::class,
+    SaveOnboardingSharing::class,
+    SaveOnboardingUseCase::class,
+    ApplyStagePreset::class,
+    MoveWorkspaceSetup::class,
+);
 
 beforeEach(function (): void {
     Feature::define(EmailIntegration::class, false);
@@ -70,7 +73,7 @@ function workspaceInSetup(User $user, string $name = 'Northwind Studio'): Worksp
 
     $workspace = $user->fresh()->currentWorkspace;
 
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     return $workspace;
 }
@@ -161,7 +164,7 @@ function workspaceAtInvite(User $user, string $name = 'Northwind Studio'): Works
 
     $workspace = $workspace->fresh();
 
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     return $workspace;
 }
@@ -173,7 +176,7 @@ function joinAsMember(Workspace $workspace, WorkspaceRole $role = WorkspaceRole:
     $workspace->users()->attach($member, ['role' => $role->value]);
 
     test()->actingAs($member);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     return $member;
 }
@@ -195,7 +198,7 @@ it('creates the workspace at the referral step and sends the owner to setup', fu
     expect($workspace->onboarding_step)->toBe(WorkspaceSetupStep::UseCase)
         ->and($workspace->onboarding_use_case)->toBeNull();
 
-    $component->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
+    $component->assertRedirect(route('app.setup', $workspace));
 
     expect($component->effects)->not->toHaveKey('redirectUsingNavigate');
 });
@@ -276,7 +279,7 @@ it('stores the use case and moves on to the invite step', function (): void {
         ->fillForm(['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])
         ->call('saveUseCase')
         ->assertHasNoFormErrors()
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
+        ->assertRedirect(route('app.setup', $workspace));
 
     expect($workspace->fresh())
         ->onboarding_use_case->toBe(OnboardingUseCase::Sales)
@@ -294,7 +297,7 @@ it('stays on the setup page after the use case even when a setup conversation ex
         ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
         ->call('saveUseCase')
         ->assertNotNotified(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'))
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
+        ->assertRedirect(route('app.setup', $workspace));
 
     expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite);
 });
@@ -308,11 +311,11 @@ it('lands an additional workspace on the dashboard once the invite step is done'
     livewire(SetupWorkspace::class)
         ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
         ->call('saveUseCase')
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
+        ->assertRedirect(route('app.setup', $workspace));
 
     livewire(SetupWorkspace::class)
         ->call('finish')
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+        ->assertRedirect(route('app.home', $workspace));
 });
 
 it('stores the use case chosen after the wizard created the workspace', function (): void {
@@ -533,9 +536,8 @@ it('sends anyone who opens setup on a finished workspace to the dashboard', func
     $workspace = $user->currentWorkspace;
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
-    livewire(SetupWorkspace::class)->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+    livewire(SetupWorkspace::class)->assertRedirect(route('app.home', $workspace));
 });
 
 it('sends a member who opens the setup of an unfinished workspace to the dashboard', function (): void {
@@ -543,9 +545,9 @@ it('sends a member who opens the setup of an unfinished workspace to the dashboa
     $member = User::factory()->create();
 
     $this->actingAs($member);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
-    livewire(SetupWorkspace::class)->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+    livewire(SetupWorkspace::class)->assertRedirect(route('app.home', $workspace));
 });
 
 it('refuses to save a use case for someone who does not own the workspace', function (): void {
@@ -871,7 +873,7 @@ describe('connect email', function (): void {
 
         parse_str((string) parse_url($setup->effects['redirect'], PHP_URL_QUERY), $query);
 
-        expect($query['return'] ?? null)->toBe(SetupWorkspace::getUrl(['tenant' => $workspace]))
+        expect($query['return'] ?? null)->toBe(route('app.setup', $workspace))
             ->and($setup->effects)->not->toHaveKey('redirectUsingNavigate');
     })->with(['gmail', 'azure']);
 
@@ -1088,7 +1090,7 @@ describe('connect email', function (): void {
         livewire(SetupWorkspace::class)
             ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
             ->call('saveUseCase')
-            ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
+            ->assertRedirect(route('app.setup', $workspace));
 
         expect($workspace->fresh())
             ->onboarding_use_case->toBeNull()
@@ -1522,7 +1524,7 @@ describe('invite team', function (): void {
             ->call('finish')
             ->assertHasNoFormErrors()
             ->assertNotified(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'))
-            ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+            ->assertRedirect(route('app.home', $workspace));
 
         expect($workspace->fresh()->onboarding_step)->toBeNull()
             ->and($workspace->workspaceInvitations()->count())->toBe(0);
@@ -1629,7 +1631,7 @@ describe('invite team', function (): void {
             ->fillForm(['emails' => 'maya@northwind.test'])
             ->call('finish')
             ->assertHasNoFormErrors()
-            ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+            ->assertRedirect(route('app.home', $workspace));
 
         $notifications = flashedNotifications();
 
@@ -1735,10 +1737,7 @@ describe('invite team', function (): void {
         livewire(SetupWorkspace::class)
             ->call('finish')
             ->assertNotified(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'))
-            ->assertRedirect(ChatConversation::getUrl([
-                'conversationId' => $workspace->setupConversation->id,
-                'tenant' => $workspace,
-            ]));
+            ->assertRedirect(route('app.chats', ['workspace' => $workspace, 'conversationId' => $workspace->setupConversation->id]));
     });
 
     it('sends nothing and goes back to setup when the workspace already finished', function (): void {
@@ -1752,7 +1751,7 @@ describe('invite team', function (): void {
 
         $staleTab->call('finish')
             ->assertNotNotified(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'))
-            ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
+            ->assertRedirect(route('app.setup', $workspace));
 
         expect($workspace->workspaceInvitations()->count())->toBe(0);
     });

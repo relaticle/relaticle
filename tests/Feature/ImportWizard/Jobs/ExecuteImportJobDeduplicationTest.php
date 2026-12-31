@@ -8,9 +8,9 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\CanonicalValue;
 use Filament\Events\TenantSet;
-use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Collection;
@@ -39,7 +39,6 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 
-    Filament::setTenant($this->workspace);
 });
 
 afterEach(function (): void {
@@ -730,7 +729,7 @@ it('checks a unique value against the import workspace when no panel tenant is s
         ColumnData::toField(source: 'Domain', target: 'custom_attributes_domains'),
     ], ImportEntityType::Company);
 
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     ImportExecutionFixture::run($this);
 

@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 use App\Filament\Pages\Dashboard;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Home\Controllers\HomeController;
 use Livewire\Livewire;
 use Relaticle\OnboardSeed\OnboardSeedManager;
 
-mutates(Dashboard::class);
+mutates(HomeController::class);
 
 it('shows good morning for a Tokyo user at 6am local time', function (): void {
     $this->travelTo(new DateTimeImmutable('2026-04-19 21:00:00', new DateTimeZone('UTC'))); // 06:00 JST next day
 
     $user = User::factory()->withPersonalWorkspace()->create(['timezone' => 'Asia/Tokyo']);
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     Livewire::test(Dashboard::class)->assertSee('Good morning');
 });
@@ -25,7 +24,6 @@ it('shows good evening for a Los Angeles user at 9pm local time', function (): v
 
     $user = User::factory()->withPersonalWorkspace()->create(['timezone' => 'America/Los_Angeles']);
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     Livewire::test(Dashboard::class)->assertSee('Good evening');
 });
@@ -35,7 +33,6 @@ it('greets without a time of day while the timezone is still unknown', function 
 
     $user = User::factory()->withPersonalWorkspace()->create(['name' => 'Casey Lee', 'timezone' => null]);
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     Livewire::test(Dashboard::class)
         ->assertSee('Welcome, Casey.')
@@ -51,7 +48,6 @@ it('greets a fresh seeded workspace by the clock, with no assistant message in t
     $owner = User::factory()->withPersonalWorkspace()->create(['name' => 'Dana Reed', 'timezone' => 'UTC']);
     expect(resolve(OnboardSeedManager::class)->generateFor($owner, $owner->currentWorkspace, 'sales'))->toBeTrue();
     $this->actingAs($owner);
-    Filament::setTenant($owner->currentWorkspace);
 
     Livewire::test(Dashboard::class)
         ->assertSee('Good morning, Dana.')

@@ -6,19 +6,15 @@ use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
 use App\Enums\CustomAttributeType;
-use App\Filament\Components\Tables\RecordChipColumn;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use App\Providers\Filament\AppPanelProvider;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Models\Import;
-
-mutates(AppPanelProvider::class, RecordChipColumn::class);
 
 const ROWS_ARE_TWO_LINES = '[...document.querySelectorAll(".fi-ta-row")].every((row) => row.getBoundingClientRect().height >= 64 && row.getBoundingClientRect().height <= 72)';
 

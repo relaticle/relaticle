@@ -5,8 +5,6 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
-use App\Filament\Pages\AllSettings;
-use App\Filament\Pages\Appearance;
 use App\Models\User;
 use App\Web\Account\Controllers\AppearanceController;
 use App\Web\Account\ViewModels\AppearanceViewModel;
@@ -14,13 +12,19 @@ use App\Web\Frame\Presenters\MenuLink;
 use App\Web\Settings\Controllers\AllSettingsController;
 use App\Web\Settings\Presenters\SettingsMenu;
 use App\Web\Settings\ViewModels\AllSettingsViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 
-mutates(AllSettingsController::class, AllSettingsViewModel::class, AppearanceController::class, AppearanceViewModel::class, MenuLink::class, SettingsMenu::class);
+mutates(
+    AllSettingsController::class,
+    AllSettingsViewModel::class,
+    AppearanceController::class,
+    AppearanceViewModel::class,
+    MenuLink::class,
+    SettingsMenu::class,
+);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -29,7 +33,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
     $this->home = "/app/{$this->workspace->slug}";
 });
 
@@ -63,8 +66,8 @@ it('leaves the access tokens out of every menu while the API is off', function (
 it('marks the open page in the menu beside it', function (): void {
     $this->get("{$this->home}/settings/appearance")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->component('Account/Appearance')
-        ->where('menu', fn (Collection $links): bool => $links->where('isActive', true)->pluck('url')->all() === [Appearance::getUrl(tenant: $this->workspace)])
-        ->where('frame.settingsUrl', AllSettings::getUrl(tenant: $this->workspace)));
+        ->where('menu', fn (Collection $links): bool => $links->where('isActive', true)->pluck('url')->all() === [route('app.settings.appearance', $this->workspace)])
+        ->where('frame.settingsUrl', route('app.settings.all', $this->workspace)));
 });
 
 it('offers each theme and accent in the language of the member', function (): void {
@@ -93,7 +96,7 @@ it('keeps the settings of a workspace from a stranger and a guest', function (st
     $this->actingAs(User::factory()->withWorkspace()->create())->get($this->home.$path)->assertNotFound();
 
     auth()->logout();
-    $this->get($this->home.$path)->assertRedirect(Filament::getLoginUrl());
+    $this->get($this->home.$path)->assertRedirect(route('app.login'));
 })->with(['/settings/all', '/settings/appearance', '/settings/profile', '/settings/security', '/settings/notifications', '/settings/assistant', '/settings/access-tokens']);
 
 it('takes no change of an account from a guest or a stranger', function (): void {

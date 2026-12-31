@@ -3,11 +3,8 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributes\CompanyField;
-use App\Filament\Components\RecordChip;
 use App\Models\Company;
 use App\Models\User;
-
-mutates(RecordChip::class);
 
 it('shows the company icon when the brand logo fails to load', function (): void {
     config()->set('services.brandfetch.client_id', 'test-client');

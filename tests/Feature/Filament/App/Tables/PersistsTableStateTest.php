@@ -10,16 +10,16 @@ use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Filament\Tables\Concerns\PersistsTableState;
 use App\Models\Company;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
+use App\Web\Records\Controllers\RecordTableController;
 use Livewire\Livewire;
 
-mutates(PersistsTableState::class, SaveTablePreference::class);
+mutates(RecordTableController::class, SaveTablePreference::class);
 
 dataset('remembered list pages', [
     'companies' => ListCompanies::class,
@@ -32,8 +32,6 @@ dataset('remembered list pages', [
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 });
 
 function savedPreferences(): int
@@ -97,12 +95,11 @@ it('keeps state apart per workspace', function (): void {
     $other = Workspace::factory()->create();
     $this->user->workspaces()->attach($other, ['role' => 'admin']);
     $this->user->unsetRelations();
-    Filament::setTenant($other);
+    resolve(CurrentWorkspace::class)->set($other);
 
     expect(livewire(ListCompanies::class)->loadTable()->get('tableSort'))->toBeNull();
 
     livewire(ListCompanies::class)->loadTable()->call('sortTable', 'created_at', 'asc');
-    Filament::setTenant($first);
     session()->flush();
 
     expect(livewire(ListCompanies::class)->loadTable()->get('tableSort'))->toBe('created_at:desc')

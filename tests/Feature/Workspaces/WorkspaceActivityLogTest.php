@@ -13,9 +13,10 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\ActivityLog\RequestActivityBatch;
 use App\Support\CurrentSource;
+use App\Support\CurrentWorkspace;
 use App\Support\PlainText;
+use App\Web\Workspaces\Controllers\ActivityController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentColor;
 use Filament\Support\View\Components\BadgeComponent;
 use Illuminate\Support\Str;
@@ -27,7 +28,7 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
-mutates(ActivityLog::class, Activity::class, PlainText::class);
+mutates(ActivityController::class, Activity::class, PlainText::class);
 
 function slideOverChanges(Testable $component): string
 {
@@ -38,7 +39,6 @@ beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create(['name' => 'Ada Owner']);
     $this->actingAs($this->owner);
     $this->workspace = $this->owner->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     Activity::withoutGlobalScopes()->delete();
 });
@@ -119,11 +119,9 @@ test('another workspace activity never leaks in', function (): void {
     $strangerWorkspace = $stranger->currentWorkspace;
 
     $this->actingAs($stranger);
-    Filament::setTenant($strangerWorkspace);
     Company::factory()->for($strangerWorkspace)->create(['name' => 'Foreign Holdings'])->delete();
 
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 
     livewire(ActivityLog::class)
         ->assertOk()
@@ -136,15 +134,15 @@ test('a member without the admin role cannot open the audit log', function (): v
     $this->workspace->users()->attach($member, ['role' => 'member']);
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     expect(ActivityLog::canAccess())->toBeFalse();
 
-    $this->get(ActivityLog::getUrl(tenant: $this->workspace))->assertForbidden();
+    $this->get(route('app.workspace.activity', $this->workspace))->assertForbidden();
 });
 
 test('an admin can open the audit log over http', function (): void {
-    $this->get(ActivityLog::getUrl(tenant: $this->workspace))->assertSuccessful();
+    $this->get(route('app.workspace.activity', $this->workspace))->assertSuccessful();
 });
 
 test('one save is one row, even when custom attributes log their own event', function (): void {
@@ -576,11 +574,9 @@ test('searching never reaches into another workspace records', function (): void
     $stranger = User::factory()->withWorkspace()->create(['name' => 'Mallory Stranger']);
 
     $this->actingAs($stranger);
-    Filament::setTenant($stranger->currentWorkspace);
     Company::factory()->for($stranger->currentWorkspace)->create(['name' => 'Findable Holdings']);
 
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
     Company::factory()->for($this->workspace)->create(['name' => 'Findable Domestics']);
 
     livewire(ActivityLog::class)
@@ -590,7 +586,6 @@ test('searching never reaches into another workspace records', function (): void
 });
 
 test('the slide-over stamps the change in the readers own timezone', function (): void {
-    Filament::setCurrentPanel(Filament::getPanel('app'));
     $this->owner->forceFill(['timezone' => 'Asia/Yerevan'])->save();
     $this->travelTo('2026-08-08 22:30:00');
 
@@ -751,7 +746,7 @@ test('it filters down to one channel', function (): void {
 });
 
 test('every source badge color resolves to real shade classes in the app panel', function (): void {
-    $this->get(ActivityLog::getUrl(tenant: $this->workspace))->assertSuccessful();
+    $this->get(route('app.workspace.activity', $this->workspace))->assertSuccessful();
 
     foreach (CreationSource::cases() as $source) {
         $classes = FilamentColor::getComponentClasses(BadgeComponent::class, $source->getColor());

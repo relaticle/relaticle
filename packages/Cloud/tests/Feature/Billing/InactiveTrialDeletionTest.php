@@ -11,7 +11,6 @@ use App\Jobs\PurgeWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
-use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -1048,8 +1047,8 @@ it('sends a purged owner from the app panel to workspace setup, where a personal
     purgeDueDeletion($workspace, DeletionReason::Inactivity);
 
     $this->actingAs($owner->refresh())
-        ->get(Filament::getPanel('app')->getUrl())
-        ->assertRedirect(Filament::getPanel('app')->getTenantRegistrationUrl());
+        ->get(route('app.entrance'))
+        ->assertRedirect(route('app.new'));
 
     livewire(CreateWorkspace::class)
         ->fillForm(['name' => 'Acme Again'])

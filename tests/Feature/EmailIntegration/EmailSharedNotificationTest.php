@@ -3,13 +3,11 @@
 declare(strict_types=1);
 
 use App\Enums\Notifications\NotificationReason;
-use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\Notification as NotificationRow;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\Events\NotificationSent;
@@ -19,19 +17,17 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Notifications\EmailSharedNotification;
 use Relaticle\EmailIntegration\Services\EmailSharingService;
 
-mutates(HasEmailReaderActions::class, EmailSharedNotification::class);
+mutates(EmailSharedNotification::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
     $this->actingAs($this->owner);
     $this->workspace = $this->owner->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->alice = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->bob = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
@@ -227,7 +223,7 @@ it('gives a Full share a reader link in the bell and the mail', function (): voi
 
     $this->actingAs($this->alice);
     $presented = EmailSharedNotification::present($row);
-    $link = Dashboard::getUrl(['email' => $this->email->getKey()], panel: 'app', tenant: $this->workspace);
+    $link = route('app.home', ['workspace' => $this->workspace, 'email' => $this->email->getKey()]);
 
     expect($presented->getBody())->toBe('Renewal terms')
         ->and($presented->getActions())->toHaveCount(1)

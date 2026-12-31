@@ -32,7 +32,6 @@ use App\Web\Onboarding\Controllers\WorkspaceSetupController;
 use App\Web\Onboarding\Requests\WorkspaceRequest;
 use App\Web\Onboarding\ViewModels\NewWorkspaceViewModel;
 use App\Web\Onboarding\ViewModels\WorkspaceSetupViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -41,9 +40,30 @@ use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
-mutates(WorkspaceController::class, WorkspaceCheckController::class, WorkspacePreviewController::class, WorkspaceRequest::class, NewWorkspaceViewModel::class, StartWorkspace::class);
-mutates(WorkspaceSetupController::class, SetupMailboxController::class, SetupSharingController::class, SetupUseCaseController::class, SetupInvitationController::class, WorkspaceSetupViewModel::class);
-mutates(SettleMailboxStep::class, ReturnToMailboxStep::class, FinishWorkspaceSetup::class, SetupMailboxQuery::class, MailboxOffer::class, SendableInvitations::class);
+mutates(
+    WorkspaceController::class,
+    WorkspaceCheckController::class,
+    WorkspacePreviewController::class,
+    WorkspaceRequest::class,
+    NewWorkspaceViewModel::class,
+    StartWorkspace::class,
+);
+mutates(
+    WorkspaceSetupController::class,
+    SetupMailboxController::class,
+    SetupSharingController::class,
+    SetupUseCaseController::class,
+    SetupInvitationController::class,
+    WorkspaceSetupViewModel::class,
+);
+mutates(
+    SettleMailboxStep::class,
+    ReturnToMailboxStep::class,
+    FinishWorkspaceSetup::class,
+    SetupMailboxQuery::class,
+    MailboxOffer::class,
+    SendableInvitations::class,
+);
 
 beforeEach(function (): void {
     Mail::fake();
@@ -51,9 +71,8 @@ beforeEach(function (): void {
     Feature::define(SetupConversation::class, false);
     Feature::define(EmailIntegration::class, true);
     config()->set(['services.gmail.client_id' => 'gmail', 'services.azure.client_id' => 'azure']);
-    Filament::setCurrentPanel('app');
 
-    $this->store = fn (array $fields = []): TestResponse => $this->postJson(route('filament.app.new.store'), [
+    $this->store = fn (array $fields = []): TestResponse => $this->postJson(route('app.new.store'), [
         'name' => 'Northwind Studio', 'slug' => 'northwind-studio', 'is_slug_derived' => true, 'is_first_run' => true, 'user_name' => 'Hannah Cole', ...$fields,
     ]);
     $this->inSetup = function (WorkspaceSetupStep $step, array $owner = []): Workspace {
@@ -93,11 +112,11 @@ describe('a new workspace', function (): void {
             ->where('isFirstRun', false)
             ->where('userName', null)
             ->where('sources', [])
-            ->where('urls.cancel', Filament::getUrl($member->currentWorkspace)));
+            ->where('urls.cancel', route('app.home', $member->currentWorkspace)));
     });
 
     it('keeps somebody with an unverified address out', function (): void {
-        $this->actingAs(User::factory()->unverified()->create())->get('/app/new')->assertRedirect(Filament::getEmailVerificationPromptUrl());
+        $this->actingAs(User::factory()->unverified()->create())->get('/app/new')->assertRedirect(route('app.verification'));
         ($this->store)()->assertForbidden();
         expect(Workspace::query()->exists())->toBeFalse();
     });
@@ -105,7 +124,7 @@ describe('a new workspace', function (): void {
     it('shows the handle and the pictures for the names typed so far', function (): void {
         Workspace::factory()->create(['slug' => 'northwind-studio']);
 
-        $this->getJson(route('filament.app.new.preview', ['name' => ' Northwind Studio ', 'user_name' => 'Hannah Cole']))
+        $this->getJson(route('app.new.preview', ['name' => ' Northwind Studio ', 'user_name' => 'Hannah Cole']))
             ->assertOk()
             ->assertJsonPath('handle', 'northwind-studio-2')
             ->assertJsonPath('greeting', 'Welcome, Hannah.');
@@ -118,7 +137,7 @@ describe('a new workspace', function (): void {
             'onboarding_referral_ai' => 'claude',
             'onboarding_referral_prompt' => 'best crm for a studio',
             'logo' => UploadedFile::fake()->image('logo.png', 64, 64),
-        ])->assertOk()->assertJsonPath('url', route('filament.app.pages.setup', ['tenant' => 'northwind-studio']));
+        ])->assertOk()->assertJsonPath('url', route('app.setup', ['workspace' => 'northwind-studio']));
 
         $workspace = $this->user->refresh()->ownedWorkspaces()->sole();
         expect($workspace)
@@ -136,7 +155,7 @@ describe('a new workspace', function (): void {
         Workspace::factory()->create(['slug' => 'taken']);
 
         foreach (['check', 'store'] as $route) {
-            $this->postJson(route("filament.app.new.{$route}"), ['name' => 'Northwind', 'slug' => 'northwind', 'user_name' => 'Hannah', ...$fields])->assertJsonValidationErrors($refused);
+            $this->postJson(route("app.new.{$route}"), ['name' => 'Northwind', 'slug' => 'northwind', 'user_name' => 'Hannah', ...$fields])->assertJsonValidationErrors($refused);
         }
 
         expect($this->user->ownedWorkspaces()->exists())->toBeFalse();
@@ -154,7 +173,7 @@ describe('a new workspace', function (): void {
     it('moves a handle on that follows the name and was taken meanwhile', function (): void {
         Workspace::factory()->create(['slug' => 'northwind-studio']);
 
-        ($this->store)()->assertJsonPath('url', route('filament.app.pages.setup', ['tenant' => 'northwind-studio-2']));
+        ($this->store)()->assertJsonPath('url', route('app.setup', ['workspace' => 'northwind-studio-2']));
     });
 
     it('opens the first workspace instead of making a second one from another tab', function (): void {
@@ -169,7 +188,7 @@ describe('a new workspace', function (): void {
     it('sends an owner at the limit home, and tells why', function (): void {
         $owner = User::factory()->withWorkspace()->create();
         config()->set(['relaticle.workspaces.max_owned_per_user' => 1]);
-        $home = Filament::getUrl($owner->currentWorkspace);
+        $home = route('app.home', $owner->currentWorkspace);
 
         $this->actingAs($owner)->get('/app/new')->assertRedirect($home);
         ($this->store)(['is_first_run' => false])->assertJsonPath('url', $home);
@@ -196,7 +215,7 @@ describe('the setup of a workspace', function (): void {
         $workspace = ($this->inSetup)(WorkspaceSetupStep::UseCase);
         $member = User::factory()->create();
         $workspace->users()->attach($member, ['role' => WorkspaceRole::Admin->value]);
-        $home = Filament::getUrl($workspace);
+        $home = route('app.home', $workspace);
 
         $this->actingAs($member)->get(($this->setupUrl)($workspace))->assertRedirect($home);
         $version = $this->actingAs($workspace->owner)->get(($this->setupUrl)($workspace))->inertiaPage()['version'];
@@ -290,7 +309,7 @@ describe('the setup of a workspace', function (): void {
         $workspace = ($this->inSetup)(WorkspaceSetupStep::Invite);
 
         $this->postJson(($this->setupUrl)($workspace, 'invitations'), ['emails' => 'ana@gmail.com, ben@gmail.com', 'role' => WorkspaceRole::Admin->value])
-            ->assertOk()->assertJsonPath('url', rtrim((string) Filament::getUrl($workspace), '/'));
+            ->assertOk()->assertJsonPath('url', rtrim(route('app.home', $workspace), '/'));
 
         expect($workspace->refresh()->onboarding_step)->toBeNull()
             ->and($workspace->workspaceInvitations()->pluck('role', 'email')->sortKeys()->all())->toBe(['ana@gmail.com' => 'admin', 'ben@gmail.com' => 'admin'])
@@ -301,7 +320,7 @@ describe('the setup of a workspace', function (): void {
         $workspace = ($this->inSetup)(WorkspaceSetupStep::Invite);
         $finish = fn (): TestResponse => $this->postJson(($this->setupUrl)($workspace, 'invitations'), ['emails' => '', 'role' => 'member']);
 
-        $finish()->assertJsonPath('url', rtrim((string) Filament::getUrl($workspace), '/'));
+        $finish()->assertJsonPath('url', rtrim(route('app.home', $workspace), '/'));
         $finish()->assertJsonPath('url', null);
         expect($workspace->workspaceInvitations()->exists())->toBeFalse();
     });

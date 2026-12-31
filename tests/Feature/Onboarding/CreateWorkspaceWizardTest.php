@@ -10,12 +10,11 @@ use App\Enums\Plan;
 use App\Enums\WorkspaceRole;
 use App\Features\SetupConversation;
 use App\Filament\Pages\CreateWorkspace;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Pages\SetupWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Rules\WithoutWebLink;
 use App\Services\NoBilling;
+use App\Web\Onboarding\Controllers\WorkspaceController;
 use Filament\Schemas\Components\Wizard;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
@@ -29,7 +28,14 @@ use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\StripeBilling;
 
-mutates(CreateWorkspace::class, CreateWorkspaceAction::class, StartProTrial::class, UpdateUserName::class, NoBilling::class, StripeBilling::class);
+mutates(
+    WorkspaceController::class,
+    CreateWorkspaceAction::class,
+    StartProTrial::class,
+    UpdateUserName::class,
+    NoBilling::class,
+    StripeBilling::class,
+);
 
 it('renders the create workspace page with wizard for workspaceless users', function (): void {
     $user = User::factory()->create();
@@ -159,7 +165,7 @@ it('opens the workspace it already made when the wizard is submitted twice', fun
         ->assertHasNoFormErrors();
 
     $wizard->call('register')
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => Workspace::query()->where('name', 'Twice Corp')->sole()]));
+        ->assertRedirect(route('app.setup', Workspace::query()->where('name', 'Twice Corp')->sole()));
 
     expect(Workspace::query()->where('name', 'like', 'Twice Corp%')->count())->toBe(1);
 });
@@ -179,7 +185,7 @@ it('opens the first workspace instead of a second one when a first-run wizard is
     $first = Workspace::query()->where('name', 'First Tab Corp')->sole();
 
     $staleTab->call('register')
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $first]));
+        ->assertRedirect(route('app.setup', $first));
 
     expect($user->ownedWorkspaces()->count())->toBe(1)
         ->and($first->fresh()->personal_workspace)->toBeTrue();
@@ -206,7 +212,7 @@ it('keeps the first workspace logo and the user name when a stale first-run tab 
     $first = Workspace::query()->where('name', 'First Tab Corp')->sole();
 
     $staleTab->call('register')
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $first]));
+        ->assertRedirect(route('app.setup', $first));
 
     expect($first->fresh()->getFirstMedia(Workspace::LOGO_MEDIA_COLLECTION))->not->toBeNull()
         ->and($user->fresh()->name)->toBe('First Tab Name');
@@ -559,7 +565,7 @@ it('offers a way back to the current workspace for users who already have one', 
     $component = livewire(CreateWorkspace::class);
 
     expect($component->instance()->getCancelUrl())
-        ->toBe(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+        ->toBe(route('app.home', $user->currentWorkspace));
 
     $component->assertSee('workspace-cancel-link');
 });
@@ -1084,7 +1090,7 @@ it('redirects a first workspace to its setup page', function (): void {
         ->assertHasNoFormErrors()
         ->assertNotNotified();
 
-    $component->assertRedirect(SetupWorkspace::getUrl(['tenant' => $user->fresh()->currentWorkspace]));
+    $component->assertRedirect(route('app.setup', $user->fresh()->currentWorkspace));
 });
 
 it('still creates the workspace when its setup conversation appears between the check and the insert', function (): void {
@@ -1143,7 +1149,7 @@ it('opens the first workspace when a first-run tab is submitted at a cap of one'
     $first = Workspace::query()->where('name', 'Capped First Corp')->sole();
 
     $staleTab->call('register')
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $first]));
+        ->assertRedirect(route('app.setup', $first));
 
     expect($user->ownedWorkspaces()->count())->toBe(1);
 });
@@ -1159,7 +1165,7 @@ it('redirects a first workspace to its setup page when the setup conversation is
         ->fillForm(['name' => 'Redirect Workspace'])
         ->call('register')
         ->assertHasNoFormErrors()
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $user->fresh()->currentWorkspace]));
+        ->assertRedirect(route('app.setup', $user->fresh()->currentWorkspace));
 });
 
 it('redirects subsequent workspaces to their setup page', function (): void {
@@ -1171,5 +1177,5 @@ it('redirects subsequent workspaces to their setup page', function (): void {
         ->fillForm(['name' => 'Second Workspace'])
         ->call('register')
         ->assertHasNoFormErrors()
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $user->fresh()->currentWorkspace]));
+        ->assertRedirect(route('app.setup', $user->fresh()->currentWorkspace));
 });

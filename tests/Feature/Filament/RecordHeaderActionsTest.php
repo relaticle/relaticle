@@ -17,27 +17,32 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Data\VisibleCommunicationIntelligence;
 use Relaticle\EmailIntegration\Enums\ConnectionStrength;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
 use Relaticle\EmailIntegration\Filament\RelationManagers\BaseEmailsRelationManager;
+use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Livewire\CommunicationIntelligence;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
-mutates(ViewCompany::class, ViewPeople::class, ViewOpportunity::class, BaseEmailsRelationManager::class, EmailVisibilityService::class, CommunicationIntelligenceInfolist::class, CommunicationIntelligence::class, VisibleCommunicationIntelligence::class, ConnectionStrength::class);
+mutates(
+    RecordPageController::class,
+    RecordEmailController::class,
+    EmailVisibilityService::class,
+    VisibleCommunicationIntelligence::class,
+    ConnectionStrength::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('no longer exposes the AI summary or ask-about-this actions on a company', function (): void {

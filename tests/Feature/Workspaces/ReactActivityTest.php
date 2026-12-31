@@ -16,7 +16,6 @@ use App\Web\Workspaces\Controllers\ActivityController;
 use App\Web\Workspaces\Presenters\ActivityRow;
 use App\Web\Workspaces\Requests\ActivityRequest;
 use App\Web\Workspaces\ViewModels\ActivityViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 
@@ -35,14 +34,12 @@ beforeEach(function (): void {
 
     $this->foreign = User::factory()->withWorkspace()->create();
     $this->actingAs($this->foreign);
-    Filament::setTenant($this->foreign->currentWorkspace);
     Company::factory()->for($this->foreign->currentWorkspace)->create(['name' => 'Foreign Holdings']);
     $this->theirs = Activity::withoutGlobalScopes()->where('workspace_id', $this->foreign->currentWorkspace->getKey())->latest('id')->firstOrFail();
 
     $this->owner = User::factory()->withWorkspace()->create(['name' => 'Ada Owner', 'timezone' => 'America/New_York']);
     $this->workspace = $this->owner->currentWorkspace;
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
     $this->company = Company::factory()->for($this->workspace)->create(['name' => 'Lumen Robotics']);
     $this->task = Task::factory()->for($this->workspace)->create(['title' => 'Call the plant']);
     Activity::withoutGlobalScopes()->where('workspace_id', $this->workspace->getKey())->delete();
@@ -181,5 +178,5 @@ it('keeps the page from a stranger and a guest', function (): void {
     $this->actingAs($this->foreign)->get($this->page)->assertNotFound();
 
     auth()->logout();
-    $this->get($this->page)->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+    $this->get($this->page)->assertRedirect(route('app.login'));
 });

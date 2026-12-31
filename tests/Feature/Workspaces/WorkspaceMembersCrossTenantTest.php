@@ -5,10 +5,11 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Livewire\App\Workspaces\WorkspaceMembers;
 use App\Models\User;
+use App\Web\Workspaces\Controllers\MemberController;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Mail;
 
-mutates(WorkspaceMembers::class);
+mutates(MemberController::class);
 
 it('prevents an admin of workspace A from removing a member of workspace B', function (): void {
     $attacker = User::factory()->withPersonalWorkspace()->create();

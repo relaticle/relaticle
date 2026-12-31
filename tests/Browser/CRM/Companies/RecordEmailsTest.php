@@ -5,13 +5,13 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Models\User;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Livewire\EmailComposer;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailBody;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
 
-mutates(EmailComposer::class);
+mutates(ComposerController::class);
 
 beforeEach(function (): void {
     $this->owner = companiesOwner();

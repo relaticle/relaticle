@@ -6,7 +6,6 @@ use App\Domain\Records\Data\RowGroup;
 use App\Domain\Records\Queries\RecordTableQuery;
 use App\Domain\Records\Support\RecordTable;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\TaskResource;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -19,7 +18,6 @@ use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordCells;
 use App\Web\Records\Presenters\RecordTableProps;
 use App\Web\Records\Presenters\TaskTicks;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -31,8 +29,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = TaskResource::getUrl(tenant: $this->workspace);
+    $this->url = route('app.tasks.index', $this->workspace);
     $this->status = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'status')->load('options');
     $this->foreign = fn (): Workspace => User::factory()->withWorkspace()->create()->currentWorkspace;
     $this->withStatus = fn (string $title, ?string $status, array $values = []): Task => Task::factory()->for($this->workspace)->create([

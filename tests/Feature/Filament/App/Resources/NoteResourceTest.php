@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
-use App\Filament\Components\Forms\LinkedRecordsSelect;
-use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\NoteResource\Pages\NotesCards;
 use App\Filament\RichEditor\SlashMenuPlugin;
@@ -14,8 +12,9 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
+use App\Web\Notes\Controllers\NoteCardsController;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Schemas\Components\Component;
@@ -23,14 +22,12 @@ use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Livewire;
 
-mutates(NoteResource::class, NotesCards::class, LinkedRecordsSelect::class);
+mutates(RecordPageController::class, NoteCardsController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 });
 
 it('can render the index page', function (): void {
@@ -481,15 +478,15 @@ it('edits a note from its card', function (): void {
 });
 
 it('links the cards view from the list and the list from the cards view', function (): void {
-    livewire(ManageNotes::class)->loadTable()->assertSeeHtml('href="'.NoteResource::getUrl('index', ['view' => 'cards']).'"');
+    livewire(ManageNotes::class)->loadTable()->assertSeeHtml('href="'.route('app.notes.index', ['view' => 'cards']).'"');
     openCards()
-        ->assertSeeHtml('href="'.NoteResource::getUrl('index', ['view' => 'cards']).'"')
-        ->assertSeeHtml('href="'.NoteResource::getUrl('list', ['view' => SavedView::BUILT_IN_LIST_LINK]).'"');
+        ->assertSeeHtml('href="'.route('app.notes.index', ['view' => 'cards']).'"')
+        ->assertSeeHtml('href="'.route('app.notes.list', ['view' => SavedView::BUILT_IN_LIST_LINK]).'"');
 });
 
 it('serves the cards view at the notes index and the table at the list route', function (): void {
-    $this->get(NoteResource::getUrl('index', ['view' => 'cards']))->assertSeeLivewire(NotesCards::class);
-    $this->get(NoteResource::getUrl('list'))->assertSeeLivewire(ManageNotes::class);
+    $this->get(route('app.notes.index', ['view' => 'cards']))->assertSeeLivewire(NotesCards::class);
+    $this->get(route('app.notes.list'))->assertSeeLivewire(ManageNotes::class);
 });
 
 it('shows the first linked record on a card and counts the rest', function (): void {

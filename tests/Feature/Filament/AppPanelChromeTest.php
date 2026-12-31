@@ -2,20 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
-use App\Livewire\App\AppSidebar;
 use App\Models\User;
 use Filament\Facades\Filament;
-
-mutates(AppSidebar::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
-    $this->html = $this->get(Dashboard::getUrl(tenant: $this->workspace))->getContent();
+    $this->html = $this->get(route('app.home', $this->workspace))->getContent();
 });
 
 it('renders the search row inside the sidebar, above the navigation', function (): void {

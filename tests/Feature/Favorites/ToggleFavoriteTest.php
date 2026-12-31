@@ -5,8 +5,6 @@ declare(strict_types=1);
 use App\Actions\Favorites\AddFavoriteRecord;
 use App\Actions\Favorites\MoveFavorite;
 use App\Actions\Favorites\RemoveFavoriteRecord;
-use App\Filament\Actions\FavoriteMenuActions;
-use App\Filament\Actions\ToggleFavoriteAction;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
@@ -16,18 +14,23 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Web\Favorites\Controllers\FavoriteController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(AddFavoriteRecord::class, RemoveFavoriteRecord::class, ToggleFavoriteAction::class, FavoriteMenuActions::class, MoveFavorite::class, Favorite::class);
+mutates(
+    AddFavoriteRecord::class,
+    RemoveFavoriteRecord::class,
+    FavoriteController::class,
+    MoveFavorite::class,
+    Favorite::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     $this->star = TestAction::make('toggleFavorite')->schemaComponent('recordActions', schema: 'infolist');
     $this->menu = fn (string $name): TestAction => TestAction::make($name)->schemaComponent('recordActions', schema: 'infolist');
 });

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Auth\AcceptLinkSuggestion;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\ResetPassword as ResetPasswordPage;
-use App\Filament\Pages\Dashboard;
 use App\Http\Controllers\Auth\LinkSuggestionController;
 use App\Models\User;
 use App\Notifications\Auth\ResetPassword;
@@ -21,7 +20,7 @@ mutates(AcceptLinkSuggestion::class, LinkSuggestionController::class);
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['email' => 'ceo@agency.test']);
     $this->user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'old-id']);
-    $this->dashboard = Dashboard::getUrl(['tenant' => $this->user->currentWorkspace]);
+    $this->dashboard = route('app.home', $this->user->currentWorkspace);
 });
 
 function refuseGoogle(string $email = 'ceo@agency.test', ?string $hostedDomain = 'agency.test'): void

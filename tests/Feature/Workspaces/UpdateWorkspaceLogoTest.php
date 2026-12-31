@@ -6,15 +6,16 @@ use App\Filament\Pages\EditWorkspace;
 use App\Livewire\App\Workspaces\UpdateWorkspaceLogo;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use App\Support\Media\MediaUrlGenerator;
-use Filament\Facades\Filament;
+use App\Web\Workspaces\Controllers\WorkspaceLogoController;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
-mutates(UpdateWorkspaceLogo::class, MediaUrlGenerator::class);
+mutates(WorkspaceLogoController::class, MediaUrlGenerator::class);
 
 beforeEach(function (): void {
     Storage::fake('public');
@@ -30,7 +31,7 @@ beforeEach(function (): void {
     ]);
 
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 });
 
 it('renders the workspace logo section', function (): void {

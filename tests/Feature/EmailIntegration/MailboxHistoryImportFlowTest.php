@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Bus\PendingBatch;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -25,6 +24,7 @@ use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Enums\MailboxImportPass;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
+use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Jobs\InitialEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\RelinkMailboxHistoryJob;
 use Relaticle\EmailIntegration\Jobs\StoreEmailJob;
@@ -40,7 +40,7 @@ use Tests\Helpers\PresentedMailboxImport;
 mutates(
     CompleteMailboxHistoryImportAction::class,
     ConnectedAccount::class,
-    EmailAccessNotificationHandler::class,
+    EmailAccessRequestController::class,
     InitialEmailSyncJob::class,
     RetryMailboxHistoryImportFailuresAction::class,
     StartMailboxHistoryImportAction::class,
@@ -1073,7 +1073,6 @@ it('notifies with issues when the import batch finishes with failed jobs', funct
 it('retries a mailbox import from the notification action', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'user_id' => $user->id, 'workspace_id' => $user->current_workspace_id,
         'sync_cursor' => 'done',
@@ -1127,7 +1126,6 @@ it('recovers the failed email through the notification retry using the real queu
     config()->set('queue.default', 'database');
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'user_id' => $user->id, 'workspace_id' => $user->current_workspace_id,
         'sync_cursor' => 'done', 'sync_inbox' => true,
@@ -1188,7 +1186,6 @@ it('does not send a retry-success notice until every failed import job succeeds'
     config()->set('queue.default', 'database');
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'user_id' => $user->id, 'workspace_id' => $user->current_workspace_id,
         'sync_cursor' => 'done', 'sync_inbox' => true,

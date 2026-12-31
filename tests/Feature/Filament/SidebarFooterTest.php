@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Pages\Workspace\Members;
 use App\Models\User;
 use App\Policies\WorkspacePolicy;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 
 mutates(WorkspacePolicy::class);
 
@@ -32,9 +30,8 @@ function sidebarFooterHtml(string $html): string
 
 test('the owner sees the invite row and no billing controls when billing is off', function (): void {
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 
-    $footer = sidebarFooterHtml($this->get(Dashboard::getUrl(tenant: $this->workspace))->assertOk()->getContent());
+    $footer = sidebarFooterHtml($this->get(route('app.home', $this->workspace))->assertOk()->getContent());
 
     expect($footer)
         ->toContain('open-invite-workspace-members')
@@ -47,9 +44,9 @@ test('an admin sees the invite row', function (): void {
     $this->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    $footer = sidebarFooterHtml($this->get(Dashboard::getUrl(tenant: $this->workspace))->assertOk()->getContent());
+    $footer = sidebarFooterHtml($this->get(route('app.home', $this->workspace))->assertOk()->getContent());
 
     expect($footer)->toContain('open-invite-workspace-members');
 });
@@ -59,13 +56,13 @@ test('a member sees neither the invite row nor billing controls', function (): v
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    $footer = sidebarFooterHtml($this->get(Dashboard::getUrl(tenant: $this->workspace))->assertOk()->getContent());
+    $footer = sidebarFooterHtml($this->get(route('app.home', $this->workspace))->assertOk()->getContent());
 
     expect($footer)
         ->not->toContain('open-invite-workspace-members')
-        ->not->toContain(Members::getUrl())
+        ->not->toContain(route('app.workspace.members'))
         ->not->toContain('/billing')
         ->not->toContain("id: 'upgrade-plan'");
 });

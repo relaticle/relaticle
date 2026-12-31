@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Enums\Plan;
 use App\Models\Note;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -24,6 +23,7 @@ use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Enums\WebAccess;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AiCreditBalance;
@@ -34,7 +34,14 @@ use Relaticle\Chat\Tools\Note\CreateNoteTool;
 use Relaticle\Chat\Tools\Web\RequestWebAccessTool;
 use Tests\Helpers\AnthropicSse;
 
-mutates(WebAccess::class, CrmAssistant::class, RequestWebAccessTool::class, GrantWebAccess::class, ProposalCard::class, ProposalEntity::class);
+mutates(
+    WebAccess::class,
+    CrmAssistant::class,
+    RequestWebAccessTool::class,
+    GrantWebAccess::class,
+    ProposalDockController::class,
+    ProposalEntity::class,
+);
 
 beforeEach(function (): void {
     config()->set('chat.self_hosted.url', 'http://127.0.0.1:11434/v1');
@@ -199,7 +206,6 @@ function webAccessUser(array $preferences = []): User
     );
 
     test()->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     return $user;
 }
@@ -520,7 +526,6 @@ it('grants the web only to the turn whose request was allowed, not a later resum
     runQueuedResume();
     Queue::fake();
     test()->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $note = resolve(CreateNoteTool::class);
     $note->setConversationId('conv-web');

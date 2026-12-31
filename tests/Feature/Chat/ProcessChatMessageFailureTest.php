@@ -11,8 +11,8 @@ use App\Features\SetupConversation;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\SelfHostedEntitlements;
+use App\Support\CurrentWorkspace;
 use Carbon\CarbonImmutable;
-use Filament\Facades\Filament;
 use GuzzleHttp\Psr7\NoSeekStream;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use GuzzleHttp\Psr7\Utils;
@@ -62,7 +62,12 @@ use Relaticle\EmailIntegration\Models\Email;
 use Tests\Helpers\AnthropicSse;
 use Tests\Helpers\ChatCatalog;
 
-mutates(ProcessChatMessage::class, CreditService::class, SelfHostedEntitlements::class, PlanEntitlements::class);
+mutates(
+    ProcessChatMessage::class,
+    CreditService::class,
+    SelfHostedEntitlements::class,
+    PlanEntitlements::class,
+);
 
 /** @param array{provider: string|null, model: string|null, id: string|null, source: string} $resolved */
 function makeFailedTurnJob(User $user, string $conversationId, array $resolved = ['provider' => 'ollama', 'model' => 'qwen3:8b', 'id' => 'ollama', 'source' => 'auto']): ProcessChatMessage
@@ -345,7 +350,6 @@ function signedInFailedTurnConversation(): array
 {
     $user = User::factory()->withPersonalWorkspace()->create();
     test()->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $conversationId = (string) Str::uuid7();
     seedFailoverConversation($user, $conversationId);
@@ -1487,7 +1491,6 @@ function retriedProposalTurn(string $tool, array $input, int $extraTurns = 0): a
     );
 
     test()->actingAs($user);
-    Filament::setTenant($workspace);
 
     return ['user' => $user, 'conversationId' => $conversationId, 'turnId' => $turnId, 'job' => $job, 'credits' => $credits];
 }
@@ -1496,7 +1499,7 @@ function retriedProposalTurn(string $tool, array $input, int $extraTurns = 0): a
 function decideRetriedProposal(array $turn, string $decision): void
 {
     test()->actingAs($turn['user']);
-    Filament::setTenant($turn['user']->currentWorkspace);
+    resolve(CurrentWorkspace::class)->set($turn['user']->currentWorkspace);
 
     $pending = PendingAction::query()->where('conversation_id', $turn['conversationId'])->sole();
 

@@ -17,7 +17,6 @@ use App\Web\Records\ViewModels\RecordTypesViewModel;
 use App\Web\Search\Controllers\SearchPageController;
 use App\Web\Search\Presenters\RecordRows;
 use App\Web\Search\ViewModels\SearchPageViewModel;
-use Filament\Facades\Filament;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
@@ -29,7 +28,6 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     $this->elsewhere = User::factory()->withWorkspace()->create()->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
     $this->url = "/app/{$this->workspace->slug}";
     $this->own = fn ($factory) => $factory->recycle([$this->user, $this->workspace]);
     $this->props = function (string $path): array {

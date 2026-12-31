@@ -9,11 +9,8 @@ use App\Models\People;
 use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RelationshipPicker\RelationshipPickerComponent;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
-
-mutates(RelationshipPickerComponent::class);
 
 pest()->group('webkit');
 

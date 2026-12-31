@@ -16,19 +16,13 @@ use App\Enums\BoardCardSize;
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
 use App\Enums\WorkspaceRole;
-use App\Filament\Concerns\HasBoardStageOrder;
-use App\Filament\Concerns\HasBoardViews;
-use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
-use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Filament\Tables\Concerns\HasSavedViews;
-use App\Filament\Tables\Concerns\PersistsTableState;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\Note;
@@ -37,7 +31,11 @@ use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
 use App\Policies\SavedViewPolicy;
-use Filament\Facades\Filament;
+use App\Web\Boards\Controllers\BoardColumnOrderController;
+use App\Web\Boards\Controllers\BoardPageController;
+use App\Web\Boards\Controllers\BoardViewController;
+use App\Web\Records\Controllers\RecordTableController;
+use App\Web\Records\Controllers\RecordTableViewController;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
@@ -47,8 +45,8 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(
-    HasSavedViews::class,
-    PersistsTableState::class,
+    RecordTableViewController::class,
+    RecordTableController::class,
     SavedViewPolicy::class,
     CreateSavedView::class,
     UpdateSavedView::class,
@@ -57,19 +55,15 @@ mutates(
     ReorderViews::class,
     EnsureSavedViewNameIsFree::class,
     SaveBoardState::class,
-    OpportunitiesBoard::class,
-    HasBoardViews::class,
-    HasBoardStageOrder::class,
-    HasViewSwitcher::class,
+    BoardPageController::class,
+    BoardViewController::class,
+    BoardColumnOrderController::class,
 );
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::bootCurrentPanel();
 });
 
 function orderFor(CrmEntity $entity): ?array
@@ -148,26 +142,26 @@ it('reorders from the switcher and ignores a key that is no longer there', funct
 });
 
 it('opens the board from the opportunities list when the board is first and the list when it is not', function (): void {
-    $this->get(OpportunityResource::getUrl('index'))->assertRedirect(OpportunityResource::getUrl('board'));
+    $this->get(route('app.opportunities.index'))->assertRedirect(route('app.opportunities.board'));
 
     resolve(ReorderViews::class)->execute($this->user, $this->workspace, CrmEntity::Opportunity, ['list', 'board']);
 
-    $this->get(OpportunityResource::getUrl('index'))->assertOk();
+    $this->get(route('app.opportunities.index'))->assertOk();
 });
 
 it('never redirects from the built-in list link, the board itself or a requested view', function (): void {
     $view = viewFor($this->user, ['entity' => CrmEntity::Opportunity, 'name' => 'Open']);
 
-    $this->get(OpportunityResource::getUrl('index').'?view='.SavedView::BUILT_IN_LIST_LINK)->assertOk();
-    $this->get(OpportunityResource::getUrl('index').'?view='.$view->getKey())->assertOk();
-    $this->get(OpportunityResource::getUrl('board'))->assertOk();
+    $this->get(route('app.opportunities.index').'?view='.SavedView::BUILT_IN_LIST_LINK)->assertOk();
+    $this->get(route('app.opportunities.index').'?view='.$view->getKey())->assertOk();
+    $this->get(route('app.opportunities.board'))->assertOk();
 });
 
 it('applies the first view when it is a saved one and does not redirect', function (): void {
     $view = viewFor($this->user, ['entity' => CrmEntity::Opportunity, 'name' => 'Open', 'state' => hotLeads()]);
     resolve(ReorderViews::class)->execute($this->user, $this->workspace, CrmEntity::Opportunity, [$view->getKey()]);
 
-    $this->get(OpportunityResource::getUrl('index'))->assertOk();
+    $this->get(route('app.opportunities.index'))->assertOk();
 
     livewire(ListOpportunities::class)
         ->loadTable()
@@ -195,17 +189,17 @@ it('leaves a note edit link on the cards page when the list is first', function 
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
     resolve(ReorderViews::class)->execute($this->user, $this->workspace, CrmEntity::Note, ['list', 'cards']);
 
-    $this->get(NoteResource::getUrl('index').'?'.http_build_query(['tableAction' => 'edit', 'tableActionRecord' => $note->getKey()]))->assertOk();
-    $this->get(NoteResource::getUrl('index'))->assertRedirect(NoteResource::getUrl('list'));
+    $this->get(route('app.notes.index').'?'.http_build_query(['tableAction' => 'edit', 'tableActionRecord' => $note->getKey()]))->assertOk();
+    $this->get(route('app.notes.index'))->assertRedirect(route('app.notes.list'));
 });
 
 it('opens notes on the cards for a member with no stored order', function (): void {
-    $this->get(NoteResource::getUrl('index'))->assertOk();
+    $this->get(route('app.notes.index'))->assertOk();
 });
 
 it('serves the opportunities list for an empty view parameter and redirects a bare visit to the board', function (): void {
-    $this->get(OpportunityResource::getUrl('index').'?view=')->assertOk();
-    $this->get(OpportunityResource::getUrl('index'))->assertRedirect(OpportunityResource::getUrl('board'));
+    $this->get(route('app.opportunities.index').'?view=')->assertOk();
+    $this->get(route('app.opportunities.index'))->assertRedirect(route('app.opportunities.board'));
 });
 
 it('applies the first view on every bare visit, not only the first of a session', function (): void {
@@ -246,24 +240,24 @@ it('points the sidebar at the index whatever page the member opened last', funct
 it('opens the notes list from the cards page on a bare visit when the list comes first', function (): void {
     resolve(ReorderViews::class)->execute($this->user, $this->workspace, CrmEntity::Note, ['list', 'cards']);
 
-    $this->get(NoteResource::getUrl('index'))->assertRedirect(NoteResource::getUrl('list'));
+    $this->get(route('app.notes.index'))->assertRedirect(route('app.notes.list'));
 
     resolve(ReorderViews::class)->execute($this->user, $this->workspace, CrmEntity::Note, ['cards', 'list']);
 
-    $this->get(NoteResource::getUrl('index'))->assertOk();
+    $this->get(route('app.notes.index'))->assertOk();
 });
 
 it('opens the notes list from the cards page when a saved view comes first', function (): void {
     $view = viewFor($this->user, ['entity' => CrmEntity::Note, 'name' => 'Pinned']);
     resolve(ReorderViews::class)->execute($this->user, $this->workspace, CrmEntity::Note, [$view->getKey()]);
 
-    $this->get(NoteResource::getUrl('index'))->assertRedirect(NoteResource::getUrl('list'));
+    $this->get(route('app.notes.index'))->assertRedirect(route('app.notes.list'));
 });
 
 it('leaves a cards link that names its page alone and links the cards from the list that way', function (): void {
-    $this->get(NoteResource::getUrl('index').'?view=cards')->assertOk();
+    $this->get(route('app.notes.index').'?view=cards')->assertOk();
 
-    openList(ManageNotes::class)->assertSeeHtml(e(NoteResource::getUrl('index', ['view' => 'cards'])));
+    openList(ManageNotes::class)->assertSeeHtml(e(route('app.notes.index', ['view' => 'cards'])));
 });
 
 it('stores a board view typed by the state it is given', function (): void {
@@ -371,12 +365,12 @@ it('never applies a board view to the list, also when it is first in the order',
 it('sends a bare list visit to a board view that is first in the order', function (): void {
     $view = boardViewFirst();
 
-    $this->get(OpportunityResource::getUrl('index'))->assertRedirect(OpportunityResource::getUrl('board', ['view' => $view->getKey()]));
+    $this->get(route('app.opportunities.index'))->assertRedirect(route('app.opportunities.board', ['view' => $view->getKey()]));
 });
 
 it('sends a board view id on the list to the board', function (): void {
     $view = boardViewFor($this->user);
-    $board = OpportunityResource::getUrl('board', ['view' => $view->getKey()]);
+    $board = route('app.opportunities.board', ['view' => $view->getKey()]);
 
     Livewire::withQueryParams(['view' => $view->getKey()])->test(ListOpportunities::class)->assertRedirect($board);
     openList(ListOpportunities::class)->call('applySavedView', $view->getKey())->assertRedirect($board);
@@ -385,7 +379,7 @@ it('sends a board view id on the list to the board', function (): void {
 it('lists a board view with the board icon and a link to the board', function (): void {
     $view = boardViewFor($this->user, ['name' => 'By company']);
     $table = viewFor($this->user, ['entity' => CrmEntity::Opportunity, 'name' => 'Open deals']);
-    $board = OpportunityResource::getUrl('board', ['view' => $view->getKey()]);
+    $board = route('app.opportunities.board', ['view' => $view->getKey()]);
 
     $html = openList(ListOpportunities::class)->html();
     $row = fn (SavedView $v): string => preg_match('/data-view-key="'.$v->getKey().'".*?(?=data-view-key=|$)/s', $html, $m) === 1 ? $m[0] : '';
@@ -414,7 +408,7 @@ it('offers no board views while the board page is not accessible', function (): 
     makeOpportunityBoardInaccessible();
 
     livewire(ListOpportunities::class)->loadTable()->assertOk()->assertDontSeeHtml('data-view-key="'.$view->getKey().'"');
-    $this->get(OpportunityResource::getUrl('index'))->assertOk();
+    $this->get(route('app.opportunities.index'))->assertOk();
 });
 
 it('keeps a hidden board view in place when the visible rows are reordered', function (): void {
@@ -733,8 +727,8 @@ it('refuses a view of another entity on the board', function (): void {
 it('sends a list view id on the board to the list', function (): void {
     $table = viewFor($this->user, ['entity' => CrmEntity::Opportunity, 'name' => 'Open deals']);
 
-    openBoardWithView($table)->assertRedirect(OpportunityResource::getUrl('index', ['view' => $table->getKey()]));
-    openPlainBoard()->call('applySavedView', $table->getKey())->assertRedirect(OpportunityResource::getUrl('index', ['view' => $table->getKey()]));
+    openBoardWithView($table)->assertRedirect(route('app.opportunities.index', ['view' => $table->getKey()]));
+    openPlainBoard()->call('applySavedView', $table->getKey())->assertRedirect(route('app.opportunities.index', ['view' => $table->getKey()]));
 });
 
 it('ignores a built-in view key on the board', function (string $key): void {
@@ -854,7 +848,7 @@ it('lets the board switcher create, rename, duplicate and delete views', functio
         ->and($row)->toContain("applySavedView('{$view->getKey()}')")
         ->and(switcherRowHtml($html, 'board'))->toContain('applyOwnBoard')
         ->and(switcherRowHtml($html, 'list'))->not->toContain('applyOwnTable')
-        ->and(switcherRowHtml($html, $table->getKey()))->toContain('href="'.OpportunityResource::getUrl('index', ['view' => $table->getKey()]).'"')
+        ->and(switcherRowHtml($html, $table->getKey()))->toContain('href="'.route('app.opportunities.index', ['view' => $table->getKey()]).'"')
         ->and(switcherRowHtml($html, $table->getKey()))->not->toContain('applySavedView');
 });
 
@@ -918,7 +912,7 @@ it('creates a board view from the list and sends the member to it', function ():
         ->and($view->boardState()->grouping)->toBeNull()
         ->and($view->boardState()->stageOrder)->toBe([])
         ->and($component->get('activeSavedViewId'))->toBeNull();
-    $component->assertRedirect(OpportunityResource::getUrl('board', ['view' => $view->getKey()]));
+    $component->assertRedirect(route('app.opportunities.board', ['view' => $view->getKey()]));
 });
 
 it('creates a list view from the board and sends the member to it', function (): void {
@@ -936,7 +930,7 @@ it('creates a list view from the board and sends the member to it', function ():
         ->and($view->tableState()->grouping)->toBeNull()
         ->and($view->tableState()->columns)->toBe([])
         ->and($component->get('activeSavedViewId'))->toBeNull();
-    $component->assertRedirect(OpportunityResource::getUrl('index', ['view' => $view->getKey()]));
+    $component->assertRedirect(route('app.opportunities.index', ['view' => $view->getKey()]));
 });
 
 it('keeps the page\'s whole state when the type is the page\'s own', function (): void {

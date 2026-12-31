@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Auth\Login;
 use App\Models\User;
+use App\Web\Auth\Controllers\SignInController;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
 
-mutates(Login::class);
+mutates(SignInController::class);
 
 it('user can log in and reach the dashboard', function (): void {
     $user = User::factory()->withWorkspace()->create();

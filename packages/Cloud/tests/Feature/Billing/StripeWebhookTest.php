@@ -40,7 +40,6 @@ use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\Actions\SyncWorkspacePlanFromSubscription;
 use Relaticle\Cloud\Billing\Commands\ReconcileSubscriptionPaymentsCommand;
 use Relaticle\Cloud\Billing\Data\Renewal;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Http\StripeWebhookController;
 use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
 use Relaticle\Cloud\Billing\Listeners\SyncPlanOnStripeSubscriptionChange;
@@ -1069,7 +1068,7 @@ it('notifies the workspace owner when a renewal charge fails', function (): void
 
     expect($notification->getTitle())->toContain($workspace->name)
         ->and($notification->getBody())->toBe(__('cloud::billing.payment_failed.notification_body'))
-        ->and($notification->getActions()[0]->getUrl())->toBe(Billing::getUrl(panel: 'app', tenant: $workspace));
+        ->and($notification->getActions()[0]->getUrl())->toBe(route('app.billing', $workspace));
 });
 
 it('keeps a managed plan clear in an older subscription payment notification', function (Plan $plan): void {
@@ -1146,8 +1145,8 @@ it('shows a payment failure in the bell of every workspace its owner opens', fun
 
     Livewire::actingAs($owner)->test(AppDatabaseNotifications::class)
         ->assertSee(__('cloud::billing.payment_failed.notification_title', ['workspace' => 'Failing Workspace']))
-        ->assertSee(Billing::getUrl(panel: 'app', tenant: $failing), false)
-        ->assertDontSee(Billing::getUrl(panel: 'app', tenant: $current), false);
+        ->assertSee(route('app.billing', $failing), false)
+        ->assertDontSee(route('app.billing', $current), false);
 });
 
 it('offers no billing link once the failing workspace is gone', function (): void {
@@ -2223,7 +2222,7 @@ it('tells the owner once when a managed invoice becomes overdue', function (): v
         ->and($notification->getTitle())->toBe(__('cloud::billing.managed.overdue_title', ['plan' => 'Enterprise']))
         ->and($notification->getBody())->toContain('Pay it from '.__('cloud::billing.manage.button').'.')
         ->and($notification->getBody())->toContain($workspace->name)
-        ->and($notification->getActions()[0]->getUrl())->toBe(Billing::getUrl(panel: 'app', tenant: $workspace));
+        ->and($notification->getActions()[0]->getUrl())->toBe(route('app.billing', $workspace));
 });
 
 it('stays quiet about an overdue invoice for a plan the workspace does not hold', function (string $type, Plan $held): void {

@@ -41,8 +41,8 @@ use App\Queries\EntityFilters;
 use App\Queries\Filters\LogicFilter;
 use App\Queries\FilterTree;
 use App\Queries\FilterVocabulary;
+use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\CustomAttributeOptionMap;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
@@ -176,8 +176,7 @@ it('narrows a list to the same records through the table filter and the api', fu
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->personalWorkspace();
     $this->actingAs($user);
-    Filament::setTenant($workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     $field = app(CreateCustomAttribute::class)->execute($user, array_filter([
         'entity_type' => 'opportunity',

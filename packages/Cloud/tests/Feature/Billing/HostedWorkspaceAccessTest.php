@@ -27,24 +27,24 @@ beforeEach(function (): void {
 it('redirects a paused hosted workspace to billing', function (): void {
     withHostedBilling();
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
-        ->assertRedirect(route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]));
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
+        ->assertRedirect(route('app.billing', ['workspace' => $this->workspace->slug]));
 });
 
 it('keeps billing and workspace deletion controls available while paused', function (): void {
     withHostedBilling();
 
-    $this->get(route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.billing', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 
-    $this->get(route('filament.app.tenant.profile', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.workspace', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
 it('lets a paused workspace reach the billing page', function (): void {
     withHostedBilling();
 
-    $this->get(Billing::getUrl(panel: 'app', tenant: $this->workspace))
+    $this->get(route('app.billing', $this->workspace))
         ->assertOk()
         ->assertSee(__('cloud::billing.paused.continue'));
 });
@@ -52,19 +52,19 @@ it('lets a paused workspace reach the billing page', function (): void {
 it('keeps personal account controls available while paused', function (): void {
     withHostedBilling();
 
-    $this->get(route('filament.app.settings.pages.profile', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.settings.profile', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 
-    $this->get(route('filament.app.settings.pages.security', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.settings.security', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 
-    $this->get(route('filament.app.settings.pages.access-tokens', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.settings.access-tokens', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
 it('saves on the React pages a paused workspace may open, and on no other', function (): void {
     withHostedBilling();
-    $address = fn (string $name): string => route("filament.app.{$name}", ['tenant' => $this->workspace->slug]);
+    $address = fn (string $name): string => route("app.{$name}", ['workspace' => $this->workspace->slug]);
 
     $this->putJson($address('frame.account.password.update'))->assertUnprocessable();
     $this->postJson($address('frame.account.tokens.store'))->assertUnprocessable();
@@ -72,11 +72,11 @@ it('saves on the React pages a paused workspace may open, and on no other', func
     $this->deleteJson($address('frame.deletion.destroy'))->assertOk();
     $this->getJson($address('frame.inbox.show'))->assertOk();
     $this->getJson($address('frame.chat'))->assertOk();
-    $this->putJson(route('filament.app.frame.pending-invitations.update', ['tenant' => $this->workspace->slug, 'invitation' => 'x']))->assertOk();
+    $this->putJson(route('app.frame.pending-invitations.update', ['workspace' => $this->workspace->slug, 'invitation' => 'x']))->assertOk();
 
     $this->getJson($address('frame.search'))->assertPaymentRequired();
     $this->getJson($address('frame.chats'))->assertPaymentRequired();
-    $this->postJson(route('filament.app.frame.workspace.attributes.store', ['tenant' => $this->workspace->slug, 'entity' => 'company']))->assertPaymentRequired();
+    $this->postJson(route('app.frame.workspace.attributes.store', ['workspace' => $this->workspace->slug, 'entity' => 'company']))->assertPaymentRequired();
 });
 
 it('allows a workspace during its active Cloud Pro trial', function (): void {
@@ -87,7 +87,7 @@ it('allows a workspace during its active Cloud Pro trial', function (): void {
         'trial_ends_at' => now()->addDays(14),
     ])->save();
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
@@ -96,7 +96,7 @@ it('allows a workspace with a manual Pro grant', function (): void {
 
     $this->workspace->forceFill(['plan' => Plan::Pro])->save();
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
@@ -105,7 +105,7 @@ it('allows a workspace with a managed Enterprise grant', function (): void {
 
     $this->workspace->forceFill(['plan' => Plan::Enterprise])->save();
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
@@ -117,7 +117,7 @@ it('allows an Enterprise grant whose old trial date has passed', function (): vo
         'trial_ends_at' => now()->subMinute(),
     ])->save();
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
@@ -132,7 +132,7 @@ it('allows a workspace with a valid subscription', function (): void {
         'quantity' => 1,
     ]);
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
@@ -144,8 +144,8 @@ it('pauses an expired trial before the daily cleanup command runs', function ():
         'trial_ends_at' => now()->subMinute(),
     ])->save();
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
-        ->assertRedirect(route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]));
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
+        ->assertRedirect(route('app.billing', ['workspace' => $this->workspace->slug]));
 });
 
 it('preserves hosted access for a grandfathered Free workspace', function (): void {
@@ -153,7 +153,7 @@ it('preserves hosted access for a grandfathered Free workspace', function (): vo
 
     $this->workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
@@ -162,8 +162,8 @@ it('pauses a workspace whose subscription ended', function (): void {
 
     Subscription::factory()->canceled()->create(['workspace_id' => $this->workspace->getKey()]);
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
-        ->assertRedirect(route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]));
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
+        ->assertRedirect(route('app.billing', ['workspace' => $this->workspace->slug]));
 });
 
 it('keeps a trial paused after the downgrade', function (): void {
@@ -171,8 +171,8 @@ it('keeps a trial paused after the downgrade', function (): void {
 
     $this->workspace->forceFill(['plan' => Plan::Baseline, 'pro_trial_used_at' => now()->subDays(15)])->save();
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
-        ->assertRedirect(route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]));
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
+        ->assertRedirect(route('app.billing', ['workspace' => $this->workspace->slug]));
 });
 
 it('allows a cancelled subscriber that a sysadmin granted Pro', function (): void {
@@ -181,7 +181,7 @@ it('allows a cancelled subscriber that a sysadmin granted Pro', function (): voi
     $this->workspace->forceFill(['plan' => Plan::Pro])->save();
     Subscription::factory()->canceled()->create(['workspace_id' => $this->workspace->getKey()]);
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
@@ -191,7 +191,7 @@ it('keeps a grandfathered workspace open after its subscription ended', function
     $this->workspace->forceFill(['hosted_free_grandfathered_at' => now()->subYear()])->save();
     Subscription::factory()->canceled()->create(['workspace_id' => $this->workspace->getKey()]);
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
@@ -207,7 +207,7 @@ it('returns payment required from the REST API for a paused workspace', function
         ->assertJson([
             'error' => 'workspace_subscription_required',
             'message' => __('billing.access.paused_api'),
-            'upgrade_url' => route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]),
+            'upgrade_url' => route('app.billing', ['workspace' => $this->workspace->slug]),
         ]);
 });
 
@@ -234,7 +234,7 @@ it('redirects a paused workspace to billing on the record-redirect route instead
     $company = Company::factory()->for($this->workspace)->create();
 
     $this->get("/r/company/{$company->getKey()}")
-        ->assertRedirect(route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]));
+        ->assertRedirect(route('app.billing', ['workspace' => $this->workspace->slug]));
 });
 
 it('redirects a paused workspace to billing on the attachment import route instead of returning raw json', function (): void {
@@ -247,7 +247,7 @@ it('redirects a paused workspace to billing on the attachment import route inste
     $attachment = resolve(StoreChatAttachment::class)->execute($this->user, $csv);
 
     $this->get(route('chat.attachments.import', ['attachment' => $attachment->id(), 'entity' => 'people']))
-        ->assertRedirect(route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]));
+        ->assertRedirect(route('app.billing', ['workspace' => $this->workspace->slug]));
 });
 
 it('blocks chat before reserving credits or dispatching a queued turn', function (): void {

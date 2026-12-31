@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatListController;
 use Illuminate\Support\Facades\DB;
 use Pest\Browser\Api\AwaitableWebpage;
-use Relaticle\Chat\Livewire\App\Chat\ChatAllChatsPanel;
 
-mutates(ChatAllChatsPanel::class);
+mutates(ChatListController::class);
 
 function openAllChatsFromSidebar(AwaitableWebpage $page): void
 {

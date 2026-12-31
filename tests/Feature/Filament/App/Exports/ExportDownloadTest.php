@@ -11,7 +11,6 @@ use App\Policies\ExportPolicy;
 use App\Support\CurrentWorkspace;
 use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
-use Filament\Facades\Filament;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Facades\Storage;
 use Spatie\SimpleExcel\SimpleExcelReader;
@@ -44,7 +43,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
     $this->workspace->users()->attach($this->user, ['role' => 'admin']);
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']);
 

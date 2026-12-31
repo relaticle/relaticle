@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Events\WorkspaceCreated;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
@@ -16,11 +15,12 @@ use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Exceptions\ImportStoreException;
+use Relaticle\ImportWizard\Http\Controllers\ImportController;
 use Relaticle\ImportWizard\Livewire\ImportWizard;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Store\ImportStore;
 
-mutates(ImportWizard::class);
+mutates(ImportController::class);
 
 beforeEach(function (): void {
     Event::fake()->except([WorkspaceCreated::class]);
@@ -29,8 +29,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-
-    Filament::setTenant($this->workspace);
 
     $this->createdStoreIds = [];
 });

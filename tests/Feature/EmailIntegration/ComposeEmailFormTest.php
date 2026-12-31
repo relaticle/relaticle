@@ -8,26 +8,25 @@ use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Records\Controllers\RecordPageController;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
-use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
+use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\ComposeRecordRecipientResolver;
 use Relaticle\EmailIntegration\Support\ComposerPageTo;
 
-mutates(EmailsRelationManager::class);
+mutates(RecordEmailController::class);
 mutates(ComposeRecordRecipientResolver::class);
-mutates(ProvidesComposerToAddress::class);
 mutates(ComposerPageTo::class);
-mutates(ViewPeople::class);
-mutates(EmailComposer::class);
+mutates(RecordPageController::class);
+mutates(ComposerController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,

@@ -7,11 +7,11 @@ use App\Jobs\Email\SyncSubscriberJob;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
-use Filament\Facades\Filament;
+use App\Web\Auth\Controllers\SignInController;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-mutates(Login::class);
+mutates(SignInController::class);
 
 function acceptUrlFor(WorkspaceInvitation $invitation): string
 {
@@ -37,7 +37,7 @@ test('guest clicking a workspace invitation link is redirected to the login page
     $acceptUrl = acceptUrlFor($invitation);
 
     $this->get($acceptUrl)
-        ->assertRedirect(Filament::getLoginUrl());
+        ->assertRedirect(route('app.login'));
 })->with([
     'no existing account' => false,
     'existing account' => true,
@@ -47,7 +47,7 @@ test('guest with a well-formed token for a since-deleted invitation is sent to l
     $acceptUrl = route('workspace-invitations.token.accept', ['token' => Str::random(40)]);
 
     $this->get($acceptUrl)
-        ->assertRedirect(Filament::getLoginUrl());
+        ->assertRedirect(route('app.login'));
 });
 
 test('guest clicking invitation link sees the workspace name banner on the login page', function (): void {
@@ -62,12 +62,12 @@ test('guest clicking invitation link sees the workspace name banner on the login
 
     $this->get($acceptUrl);
 
-    $this->get(route('filament.app.auth.login'))
+    $this->get(route('app.login'))
         ->assertSee('Acme Corp');
 });
 
 test('login page without an invitation shows no invitation banner', function (): void {
-    $this->get(route('filament.app.auth.login'))
+    $this->get(route('app.login'))
         ->assertDontSee('invited to join');
 });
 
@@ -184,7 +184,7 @@ test('login page prefills the invited email address', function (): void {
 
     $acceptUrl = acceptUrlFor($invitation);
 
-    $this->get($acceptUrl)->assertRedirect(Filament::getLoginUrl());
+    $this->get($acceptUrl)->assertRedirect(route('app.login'));
 
     livewire(Login::class)
         ->assertSuccessful()
@@ -207,7 +207,7 @@ test('an invitation to a workspace scheduled for deletion shows no workspace ban
 
     session(['url.intended' => route('workspace-invitations.token.accept', ['token' => $raw])]);
 
-    $this->get(Filament::getLoginUrl())
+    $this->get(route('app.login'))
         ->assertOk()
         ->assertDontSee("You've been invited to join", false);
 });

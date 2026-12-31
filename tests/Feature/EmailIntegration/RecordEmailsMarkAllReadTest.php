@@ -6,7 +6,6 @@ use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -59,7 +58,6 @@ beforeEach(function (): void {
     $this->person->emails()->attach([$this->newer->getKey(), $this->older->getKey()]);
 
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 });
 
 it('opens with the list only, and reads an email into the overlay until it is closed', function (): void {

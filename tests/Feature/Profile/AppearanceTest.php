@@ -9,16 +9,15 @@ use App\Filament\Pages\NotificationPreferences;
 use App\Filament\Pages\Security;
 use App\Models\User;
 use App\Support\Locales;
-use Filament\Facades\Filament;
+use App\Web\Account\Controllers\AppearanceController;
 use Livewire\Livewire;
 use Relaticle\Chat\Filament\Pages\AssistantSettings;
 
-mutates(Appearance::class, AccentColor::class);
+mutates(AppearanceController::class, AccentColor::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 it('renders every theme mode and accent swatch', function (): void {
@@ -42,14 +41,14 @@ it('renders accent labels through the translation layer', function (): void {
 });
 
 it('ships a primary ramp for every accent', function (): void {
-    $this->get(Appearance::getUrl())
+    $this->get(route('app.settings.appearance'))
         ->assertSuccessful()
         ->assertSee('html[data-accent="'.AccentColor::Blue->name.'"]', false)
         ->assertSee('--primary-500', false);
 });
 
 it('restores the stored accent on every page load', function (): void {
-    $this->get(Appearance::getUrl())
+    $this->get(route('app.settings.appearance'))
         ->assertSuccessful()
         ->assertSee('const loadAccent', false)
         ->assertSee("document.addEventListener('livewire:navigated', loadAccent)", false);

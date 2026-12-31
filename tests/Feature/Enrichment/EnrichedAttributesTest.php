@@ -16,7 +16,6 @@ use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
@@ -43,12 +42,10 @@ use Relaticle\Enrichment\EnrichmentServiceProvider;
 use Relaticle\Enrichment\Enums\EmployeeRange;
 use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
-use Relaticle\Enrichment\Filament\AutofillFormSection;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\FillEnrichedAttributes;
 
 mutates(
-    AutofillFormSection::class,
     AutofillSetting::class,
     CreateEnrichedAttributes::class,
     CreateEnrichedAttributesCommand::class,
@@ -67,7 +64,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config([
         'enrichment.allowance' => 500,
@@ -363,7 +359,6 @@ it('keeps a member\'s value written at the same moment as the fill', function ()
 });
 
 it('saves a member edit to an enriched value', function (): void {
-    Filament::setCurrentPanel(Filament::getPanel('app'));
     $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     storedProfile($person, ['headline' => 'Head of Growth']);

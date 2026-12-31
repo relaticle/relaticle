@@ -3,13 +3,11 @@
 declare(strict_types=1);
 
 use App\Enums\Notifications\NotificationReason;
-use App\Filament\Pages\Dashboard;
 use App\Models\ActivityLog\Activity;
 use App\Models\Notification as NotificationRow;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Notifications\ChannelManager;
@@ -42,13 +40,21 @@ use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 use Relaticle\EmailIntegration\Services\PrivacyService;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(ApproveEmailAccessRequestAction::class, DecideEmailAccessRequest::class, CancelEmailAccessRequestAction::class, DenyEmailAccessRequestAction::class, RequestEmailAccessAction::class, EmailAccessRequestedNotification::class, EmailAccessRespondedNotification::class, ExpireEmailAccessRequestsCommand::class);
+mutates(
+    ApproveEmailAccessRequestAction::class,
+    DecideEmailAccessRequest::class,
+    CancelEmailAccessRequestAction::class,
+    DenyEmailAccessRequestAction::class,
+    RequestEmailAccessAction::class,
+    EmailAccessRequestedNotification::class,
+    EmailAccessRespondedNotification::class,
+    ExpireEmailAccessRequestsCommand::class,
+);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
     $this->actingAs($this->owner);
     $this->workspace = $this->owner->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->requester = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->users()->attach($this->requester, ['role' => 'member']);
@@ -824,7 +830,7 @@ describe('EmailAccessRequestedNotification', function (): void {
             ->and($mail->introLines)->toContain('Dana \\*Whitfield\\* asked for access to one of your emails.')
             ->and($mail->introLines)->toContain('Subject: Confidential Thread')
             ->and($mail->introLines)->toContain('Requested: Full email and attachments')
-            ->and($mail->actionUrl)->toBe(Dashboard::getUrl(['reviewEmail' => $request->id], panel: 'app', tenant: $this->workspace));
+            ->and($mail->actionUrl)->toBe(route('app.home', ['workspace' => $this->workspace, 'reviewEmail' => $request->id]));
     });
 
     it('sends no mail once the owner can no longer read the email', function (string $change): void {

@@ -3,10 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Relaticle\Chat\Livewire\App\Chat\ChatSidebarNav;
 use Tests\Helpers\ChatBrowser;
-
-mutates(ChatSidebarNav::class);
 
 it('keeps the open conversation active in the sidebar after the sidebar refreshes', function (): void {
     $user = User::factory()->withWorkspace()->create();

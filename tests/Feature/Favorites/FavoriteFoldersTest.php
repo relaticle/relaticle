@@ -10,19 +10,24 @@ use App\Livewire\App\FavoritesSidebarNav;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
+use App\Web\Favorites\Controllers\FavoriteFolderController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(CreateFavoriteFolder::class, RenameFavoriteFolder::class, DeleteFavoriteFolder::class, FavoritesSidebarNav::class);
+mutates(
+    CreateFavoriteFolder::class,
+    RenameFavoriteFolder::class,
+    DeleteFavoriteFolder::class,
+    FavoriteFolderController::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 function folderCompany(string $name): Company
@@ -131,7 +136,7 @@ it('refuses renaming or deleting another member\'s folder', function (): void {
 
 it('refuses a folder in a workspace the member does not belong to', function (): void {
     $otherWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    Filament::setTenant($otherWorkspace);
+    resolve(CurrentWorkspace::class)->set($otherWorkspace);
 
     Livewire::test(FavoritesSidebarNav::class)
         ->callAction('createFolder', data: ['name' => 'Theirs'])

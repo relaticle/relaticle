@@ -16,9 +16,9 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\CustomAttributeMerger;
+use App\Web\Records\Controllers\RecordAutofillController;
 use Dom\HTMLDocument;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
@@ -51,8 +51,6 @@ use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\AutofillType;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
-use Relaticle\Enrichment\Filament\AutofillActions;
-use Relaticle\Enrichment\Filament\AutofillFormSection;
 use Relaticle\Enrichment\Filament\PromptEditor;
 use Relaticle\Enrichment\Jobs\FillWithAi;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
@@ -62,9 +60,8 @@ use Relaticle\Enrichment\Queries\RecordFactsQuery;
 
 mutates(
     AttributesAutofill::class,
-    AutofillActions::class,
+    RecordAutofillController::class,
     AutofillAgent::class,
-    AutofillFormSection::class,
     AutofillQuery::class,
     AutofillSetting::class,
     AutofillType::class,
@@ -80,7 +77,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     $this->model = 'claude-haiku-4-5-20251001';
 });

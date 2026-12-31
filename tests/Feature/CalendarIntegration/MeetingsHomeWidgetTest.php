@@ -6,14 +6,14 @@ use App\Features\EmailIntegration;
 use App\Filament\Pages\Dashboard;
 use App\Models\People;
 use App\Models\User;
+use App\Web\Home\Controllers\HomeController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
-use Relaticle\EmailIntegration\Filament\Concerns\HasConnectMailboxActions;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingDayController;
 use Relaticle\EmailIntegration\Livewire\MeetingsHomeWidget;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -30,7 +30,15 @@ use Relaticle\EmailIntegration\Services\MeetingAttendeePresenter;
 use Relaticle\EmailIntegration\Services\MeetingTemporalState;
 use Relaticle\EmailIntegration\Services\WorkspaceMemberDirectory;
 
-mutates(MeetingsHomeWidget::class, ListMeetingsForDay::class, MeetingAttendeePresenter::class, MeetingTemporalState::class, WorkspaceMemberDirectory::class, MailboxDisplayNameDirectory::class, Dashboard::class, HasConnectMailboxActions::class);
+mutates(
+    MeetingDayController::class,
+    ListMeetingsForDay::class,
+    MeetingAttendeePresenter::class,
+    MeetingTemporalState::class,
+    WorkspaceMemberDirectory::class,
+    MailboxDisplayNameDirectory::class,
+    HomeController::class,
+);
 
 beforeEach(function (): void {
     $this->travelTo(Date::parse('2026-09-09 15:00:00'));
@@ -38,8 +46,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['timezone' => 'UTC']);
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(
         fn (): ConnectedAccount => ConnectedAccount::factory()->create([

@@ -2,13 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Filament\Components\Forms\LinkedRecordsSelect;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\User;
-
-mutates(LinkedRecordsSelect::class);
 
 it('links, unlinks and saves records from the keyboard without leaving the search box', function (): void {
     $this->withVite();

@@ -12,7 +12,7 @@ mutates(SyncUserTimezone::class, SyncUserTimezoneController::class);
 
 function syncTimezone(string $timezone): TestResponse
 {
-    return test()->postJson(route('filament.app.timezone.sync'), ['timezone' => $timezone]);
+    return test()->postJson(route('app.timezone'), ['timezone' => $timezone]);
 }
 
 it('seeds the timezone from the browser when the user has none', function (): void {
@@ -56,7 +56,7 @@ it('rejects a fixed offset, so only DST-aware identifiers are ever stored', func
 });
 
 it('requires authentication', function (): void {
-    $this->postJson(route('filament.app.timezone.sync'), ['timezone' => 'Asia/Tokyo'])
+    $this->postJson(route('app.timezone'), ['timezone' => 'Asia/Tokyo'])
         ->assertUnauthorized();
 });
 

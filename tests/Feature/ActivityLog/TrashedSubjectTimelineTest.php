@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Models\Company;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Relaticle\ActivityLog\Filament\Livewire\ActivityLogLivewire;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 
@@ -19,7 +18,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->company = Company::factory()->for($this->workspace)->create(['name' => 'Trashed Timeline Co']);
     $this->company->update(['name' => 'Renamed Before Deletion']);

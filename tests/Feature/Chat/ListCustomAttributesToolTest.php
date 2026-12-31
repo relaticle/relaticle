@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Models\CustomAttribute;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\CustomAttribute\ListCustomAttributesTool;
@@ -20,7 +19,6 @@ beforeEach(function (): void {
 
     Auth::guard('web')->setUser($this->owner);
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     $tenantKey = config('custom-attributes.database.column_names.tenant_foreign_key');

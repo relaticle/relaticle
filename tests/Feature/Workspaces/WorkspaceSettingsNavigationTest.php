@@ -20,10 +20,12 @@ use App\Models\CustomAttributeOption;
 use App\Models\CustomAttributeValue;
 use App\Models\Opportunity;
 use App\Models\User;
-use App\Providers\Filament\AppPanelProvider;
 use App\Services\NoBilling;
 use App\Support\CurrentWorkspace;
 use App\Support\Locales;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Workspaces\Controllers\ActivityController;
+use App\Web\Workspaces\Controllers\MemberController;
 use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -47,15 +49,26 @@ use Relaticle\CustomAttributes\Livewire\ManageFieldsTable;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
+use Relaticle\EmailIntegration\Http\Controllers\EmailPrivacyController;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
+use Relaticle\ImportWizard\Http\Controllers\ImportHistoryController;
 
-mutates(AppPanelProvider::class, Members::class, CustomAttributes::class, EmailAccountsPage::class, EmailPrivacySettingsPage::class, ActivityLog::class, ImportHistory::class, NoBilling::class, StripeBilling::class);
+mutates(
+    MemberController::class,
+    AttributeController::class,
+    MailboxController::class,
+    EmailPrivacyController::class,
+    ActivityController::class,
+    ImportHistoryController::class,
+    NoBilling::class,
+    StripeBilling::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 /** @return list<string> */
@@ -103,14 +116,14 @@ test('workspace settings tabs live under the workspace url without duplicate sta
         ->and(EmailAccountsPage::getSlug())->toBe('workspace/email')
         ->and(EmailPrivacySettingsPage::getSlug())->toBe('workspace/email/privacy')
         ->and(ActivityLog::getSlug())->toBe('workspace/activity')
-        ->and(Route::has('filament.app.pages.custom-attributes'))->toBeFalse()
-        ->and(Route::has('filament.app.pages.workspace.custom-attributes'))->toBeTrue()
-        ->and(Route::has('filament.app.email-settings.pages.accounts'))->toBeFalse()
-        ->and(Route::has('filament.app.pages.workspace.email'))->toBeTrue();
+        ->and(Route::has('app.custom-attributes'))->toBeFalse()
+        ->and(Route::has('app.workspace.custom-attributes'))->toBeTrue()
+        ->and(Route::has('app.email-settings.pages.accounts'))->toBeFalse()
+        ->and(Route::has('app.workspace.email'))->toBeTrue();
 });
 
 test('the custom attributes page reads custom attributes in its tab, title and heading', function (): void {
-    $response = $this->get(CustomAttributes::getUrl(tenant: $this->workspace))
+    $response = $this->get(route('app.workspace.custom-attributes', $this->workspace))
         ->assertSuccessful()
         ->assertDontSee('Custom Attributes');
 
@@ -120,20 +133,20 @@ test('the custom attributes page reads custom attributes in its tab, title and h
 
 test('a workspace admin can open every tab', function (): void {
     foreach ([
-        EditWorkspace::getUrl(tenant: $this->workspace),
-        Members::getUrl(tenant: $this->workspace),
-        CustomAttributes::getUrl(tenant: $this->workspace),
-        EmailAccountsPage::getUrl(tenant: $this->workspace),
-        EmailPrivacySettingsPage::getUrl(tenant: $this->workspace),
-        ImportHistory::getUrl(tenant: $this->workspace),
-        ActivityLog::getUrl(tenant: $this->workspace),
+        route('app.workspace', $this->workspace),
+        route('app.workspace.members', $this->workspace),
+        route('app.workspace.custom-attributes', $this->workspace),
+        route('app.workspace.email', $this->workspace),
+        route('app.workspace.email.privacy', $this->workspace),
+        route('app.import-history', $this->workspace),
+        route('app.workspace.activity', $this->workspace),
     ] as $url) {
         $this->get($url)->assertSuccessful();
     }
 });
 
 test('a user outside the workspace cannot open the members tab', function (): void {
-    $url = Members::getUrl(tenant: $this->workspace);
+    $url = route('app.workspace.members', $this->workspace);
 
     // Filament's tenancy answers 404 rather than 403 so it does not leak that
     // the workspace exists.
@@ -176,23 +189,23 @@ test('a workspace member reaches their email accounts without the workspace emai
 
     expect(workspaceTabLabels(resolve(EditWorkspace::class)))->toContain(__('workspaces.tabs.email'));
 
-    $this->get(EmailAccountsPage::getUrl(tenant: $this->workspace))
+    $this->get(route('app.workspace.email', $this->workspace))
         ->assertSuccessful()
         ->assertDontSee(__('filament/pages/email-privacy-settings.tabs.aria'))
         ->assertDontSee(__('filament/pages/email-privacy-settings.tabs.record_creation'));
 
-    $this->get(EmailPrivacySettingsPage::getUrl(tenant: $this->workspace))->assertForbidden();
+    $this->get(route('app.workspace.email.privacy', $this->workspace))->assertForbidden();
 });
 
 test('a workspace admin sees the workspace email tabs next to accounts', function (): void {
-    $this->get(EmailAccountsPage::getUrl(tenant: $this->workspace))
+    $this->get(route('app.workspace.email', $this->workspace))
         ->assertSuccessful()
         ->assertSeeInOrder([
             __('filament/pages/email-accounts.navigation_label'),
             __('filament/pages/email-privacy-settings.tabs.visibility'),
             __('filament/pages/email-privacy-settings.tabs.record_creation'),
         ])
-        ->assertSee(EmailPrivacySettingsPage::getUrl(['tab' => 'record_creation'], tenant: $this->workspace), escape: false);
+        ->assertSee(route('app.workspace.email.privacy', ['workspace' => $this->workspace, 'tab' => 'record_creation']), escape: false);
 });
 
 test('the workspace email settings no longer serve a templates page', function (): void {
@@ -204,7 +217,7 @@ test('a workspace admin can open the members tab', function (): void {
     $this->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
 
     $this->actingAs($admin)
-        ->get(Members::getUrl(tenant: $this->workspace))
+        ->get(route('app.workspace.members', $this->workspace))
         ->assertSuccessful();
 });
 
@@ -213,7 +226,7 @@ test('a workspace member cannot open the members tab', function (): void {
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
     $this->actingAs($member)
-        ->get(Members::getUrl(tenant: $this->workspace))
+        ->get(route('app.workspace.members', $this->workspace))
         ->assertForbidden();
 });
 
@@ -224,11 +237,11 @@ test('a workspace admin can open the custom attributes tab, and a member cannot'
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
     $this->actingAs($admin)
-        ->get(CustomAttributes::getUrl(tenant: $this->workspace))
+        ->get(route('app.workspace.custom-attributes', $this->workspace))
         ->assertSuccessful();
 
     $this->actingAs($member)
-        ->get(CustomAttributes::getUrl(tenant: $this->workspace))
+        ->get(route('app.workspace.custom-attributes', $this->workspace))
         ->assertForbidden();
 });
 
@@ -514,7 +527,7 @@ function mountFieldsTableThenDemoteAdmin(object $test): array
     $admin = User::factory()->create(['current_workspace_id' => $test->workspace->getKey()]);
     $test->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
     $test->actingAs($admin);
-    Filament::setTenant($test->workspace);
+    resolve(CurrentWorkspace::class)->set($test->workspace);
 
     $field = CustomAttribute::factory()->create([
         'tenant_id' => $test->workspace->getKey(),
@@ -539,7 +552,7 @@ function mountFieldsTableThenDemoteAdmin(object $test): array
     $test->workspace->users()->updateExistingPivot($admin->id, ['role' => WorkspaceRole::Viewer->value]);
     $admin->unsetRelation('workspaces');
     $admin->refresh();
-    Filament::setTenant($test->workspace);
+    resolve(CurrentWorkspace::class)->set($test->workspace);
 
     livewire(CustomAttributes::class)->assertForbidden();
 
@@ -751,7 +764,7 @@ function actAsWorkspaceRole(object $test, WorkspaceRole $role): void
     $test->workspace->users()->attach($user, ['role' => $role->value]);
 
     $test->actingAs($user);
-    Filament::setTenant($test->workspace);
+    resolve(CurrentWorkspace::class)->set($test->workspace);
 }
 
 test('the tenant menu opens workspace settings on the first tab each role can open', function (?WorkspaceRole $role, string $page): void {
@@ -779,7 +792,7 @@ test('a viewer without email still reaches workspace settings on the general tab
 
     actAsWorkspaceRole($this, WorkspaceRole::Viewer);
 
-    expect(visibleWorkspaceSettingsMenuItem()?->getUrl())->toBe(EditWorkspace::getUrl(tenant: $this->workspace));
+    expect(visibleWorkspaceSettingsMenuItem()?->getUrl())->toBe(route('app.workspace', $this->workspace));
 });
 
 test('only a role that manages billing sees billing in the tenant menu and the tab strip', function (?WorkspaceRole $role, bool $seesBilling): void {
@@ -802,7 +815,7 @@ test('only a role that manages billing sees billing in the tenant menu and the t
 ]);
 
 test('the legacy team urls redirect permanently to their workspace pages', function (?string $legacyPage, string $page): void {
-    $this->get(route('filament.app.team.redirect', ['tenant' => $this->workspace->slug, 'page' => $legacyPage]))
+    $this->get(route('app.moved.team', ['workspace' => $this->workspace->slug, 'page' => $legacyPage]))
         ->assertRedirect($page::getUrl(tenant: $this->workspace))
         ->assertStatus(301);
 })->with([
@@ -1158,7 +1171,7 @@ test('the custom attributes page counts only the bound workspace and nothing whe
 
     expect(array_sum($page->entityFieldCounts()))->toBe($own);
 
-    Filament::setTenant(null, isQuiet: true);
+    resolve(CurrentWorkspace::class)->forget();
     resolve(CurrentWorkspace::class)->forget();
 
     expect($page->entityFieldCounts())->toBe([]);

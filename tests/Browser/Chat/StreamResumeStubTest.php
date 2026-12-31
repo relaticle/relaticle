@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
+use App\Web\Chats\Controllers\ChatPageController;
 use Tests\Helpers\ChatBrowser;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 /**
  * Issue #503: mintAssistantStub() returned the raw pre-push stub instead of

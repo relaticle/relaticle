@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Web\Frame\Presenters;
+namespace App\Web\Frame\ViewModels;
 
 use App\Support\PlainText;
 use Filament\Actions\Action;
@@ -15,7 +15,7 @@ use Inertia\RenderContext;
 /**
  * What a redirect left for the next page to say.
  */
-final readonly class WaitingNotices implements ProvidesInertiaProperties
+final readonly class WaitingNoticesViewModel implements ProvidesInertiaProperties
 {
     public function __construct(private NotificationMailbox $mailbox) {}
 

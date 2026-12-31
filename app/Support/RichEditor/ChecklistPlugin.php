@@ -13,7 +13,7 @@ use Tiptap\Nodes\TaskList;
 /**
  * Lets the server read and write the checklists of a rich text value.
  */
-final class ChecklistPlugin implements RichContentPlugin
+final readonly class ChecklistPlugin implements RichContentPlugin
 {
     public static function make(): self
     {

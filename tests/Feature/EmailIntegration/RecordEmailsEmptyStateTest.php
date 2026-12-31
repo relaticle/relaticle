@@ -16,13 +16,12 @@ use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Notification;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
-use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
-use Relaticle\EmailIntegration\Filament\RelationManagers\BaseEmailsRelationManager;
+use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
@@ -33,7 +32,12 @@ use Relaticle\EmailIntegration\Services\EmailSearchService;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 use Relaticle\EmailIntegration\Services\PreferredEmailCopyService;
 
-mutates(BaseEmailsRelationManager::class, EmailSearchService::class, EmailVisibilityService::class, HasEmailReaderActions::class, PreferredEmailCopyService::class);
+mutates(
+    RecordEmailController::class,
+    EmailSearchService::class,
+    EmailVisibilityService::class,
+    PreferredEmailCopyService::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -45,7 +49,6 @@ beforeEach(function (): void {
     ]);
 
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 it('shows a compose empty state when the record has no emails', function (): void {
@@ -365,7 +368,7 @@ it('hides the emails tab from a teammate when the company domain is protected', 
     $company->emails()->attach($email->getKey());
 
     $this->actingAs($teammate);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(CompanyEmailsRelationManager::class, [
         'ownerRecord' => $company,
@@ -407,7 +410,7 @@ it('hides the emails list from a teammate on a protected person', function (): v
     writePersonEmail($this->person, $this->user->email);
 
     $this->actingAs($teammate);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $this->person,
@@ -688,7 +691,7 @@ it('does not match hidden subject or snippet text when searching metadata-only e
     $person->emails()->attach($email->getKey());
 
     $this->actingAs($viewer);
-    Filament::setTenant($team);
+    resolve(CurrentWorkspace::class)->set($team);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $person,
@@ -744,7 +747,7 @@ it('does not match hidden subject or snippet text when a metadata-only share ove
     $person->emails()->attach($email->getKey());
 
     $this->actingAs($viewer);
-    Filament::setTenant($team);
+    resolve(CurrentWorkspace::class)->set($team);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $person,
@@ -793,7 +796,7 @@ it('does not match snippet text when a subject share overrides a full default', 
     $person->emails()->attach($email->getKey());
 
     $this->actingAs($viewer);
-    Filament::setTenant($team);
+    resolve(CurrentWorkspace::class)->set($team);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $person,
@@ -851,7 +854,7 @@ it('does not match a teammate\'s BCC participant when searching record emails', 
     $person->emails()->attach($email->getKey());
 
     $this->actingAs($viewer);
-    Filament::setTenant($team);
+    resolve(CurrentWorkspace::class)->set($team);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $person,
@@ -957,7 +960,7 @@ it('does not match hidden subject text when the viewer only has a disconnected s
     $person->emails()->attach([$email->getKey(), $viewerCopy->getKey()]);
 
     $this->actingAs($viewer);
-    Filament::setTenant($team);
+    resolve(CurrentWorkspace::class)->set($team);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $person,
@@ -1018,7 +1021,7 @@ it('does not match hidden subject text when the viewer holds a copy with the sam
     $person->emails()->attach($email->getKey());
 
     $this->actingAs($viewer);
-    Filament::setTenant($team);
+    resolve(CurrentWorkspace::class)->set($team);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $person,
@@ -1059,7 +1062,7 @@ it('shows a request access pill on record mailbox rows without body access', fun
     Notification::fake();
 
     $this->actingAs($viewer);
-    Filament::setTenant($team);
+    resolve(CurrentWorkspace::class)->set($team);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $person,
@@ -1110,7 +1113,7 @@ it('shows a requested label on the list pill when an access request is pending',
     ]);
 
     $this->actingAs($viewer);
-    Filament::setTenant($team);
+    resolve(CurrentWorkspace::class)->set($team);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $person,

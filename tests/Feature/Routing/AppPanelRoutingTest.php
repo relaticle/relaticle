@@ -12,8 +12,9 @@ use App\Livewire\App\Profile\ManagePasskeys;
 use App\Livewire\App\Profile\UpdatePassword;
 use App\Livewire\App\Profile\UpdateProfileInformation;
 use App\Models\User;
-use App\Providers\Filament\AppPanelProvider;
 use App\Providers\MacroServiceProvider;
+use App\Web\Account\Controllers\ProfileController;
+use App\Web\Account\Controllers\SecurityController;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
@@ -21,7 +22,12 @@ use Illuminate\Foundation\Testing\CachedState;
 use Illuminate\Support\Facades\Route;
 use Relaticle\Chat\ChatServiceProvider;
 
-mutates(EditProfile::class, Security::class, MacroServiceProvider::class, AppPanelProvider::class, ChatServiceProvider::class);
+mutates(
+    ProfileController::class,
+    SecurityController::class,
+    MacroServiceProvider::class,
+    ChatServiceProvider::class,
+);
 
 describe('app panel configuration - path mode (default)', function (): void {
     it('registers panel with path prefix and no domain constraint', function (): void {
@@ -48,7 +54,6 @@ describe('app panel configuration - path mode (default)', function (): void {
     it('heads each Settings cluster page with its nav label', function (): void {
         $user = User::factory()->withWorkspace()->create();
         $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
 
         foreach (Filament::getPanel('app')->getClusteredComponents(Settings::class) as $page) {
             expect(resolve($page)->getHeading())->toBe($page::getNavigationLabel(), "[{$page}] heading");
@@ -223,7 +228,7 @@ describe('chat record permalinks - domain mode', function () use ($recordPermali
     it('leaves panel resource URLs to the panel', function (): void {
         $this->get('http://app.example.com/acme/people/01ABC');
 
-        expect(Route::currentRouteName())->toBe('filament.app.resources.people.view');
+        expect(Route::currentRouteName())->toBe('app.people.view');
     });
 });
 
@@ -274,7 +279,6 @@ it('does not let one chat route consume another route\'s rate limit allowance', 
 test('profile and security have separate settings', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     livewire(EditProfile::class)
         ->assertSeeLivewire(UpdateProfileInformation::class)

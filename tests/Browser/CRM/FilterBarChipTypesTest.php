@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Data\TableStateData;
-use App\Filament\Tables\Concerns\HasFilterBar;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
+use App\Web\Records\Controllers\RecordTableController;
 use Pest\Browser\Api\AwaitableWebpage;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(HasFilterBar::class);
+mutates(RecordTableController::class);
 
 beforeEach(function (): void {
     $this->withVite();

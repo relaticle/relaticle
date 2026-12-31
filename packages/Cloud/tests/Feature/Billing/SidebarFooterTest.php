@@ -3,15 +3,11 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Pages\Workspace\Members;
-use App\Filament\Resources\CompanyResource;
 use App\Models\User;
 use App\Policies\WorkspacePolicy;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Cashier\Subscription;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Filament\BillingPanelHooks;
 use Relaticle\Cloud\Billing\SidebarBillingState;
 use Relaticle\Cloud\Billing\StripeBilling;
@@ -41,9 +37,8 @@ test('the owner sees both the invite row and the upgrade modal button', function
     withHostedBilling();
 
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 
-    $footer = billingSidebarFooterHtml($this->get(Dashboard::getUrl(tenant: $this->workspace))->assertOk()->getContent());
+    $footer = billingSidebarFooterHtml($this->get(route('app.home', $this->workspace))->assertOk()->getContent());
 
     expect($footer)
         ->toContain('open-invite-workspace-members')
@@ -58,13 +53,13 @@ test('an admin sees the invite row but no billing controls', function (): void {
     $this->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    $footer = billingSidebarFooterHtml($this->get(Dashboard::getUrl(tenant: $this->workspace))->assertOk()->getContent());
+    $footer = billingSidebarFooterHtml($this->get(route('app.home', $this->workspace))->assertOk()->getContent());
 
     expect($footer)
         ->toContain('open-invite-workspace-members')
-        ->not->toContain(Billing::getUrl())
+        ->not->toContain(route('app.billing'))
         ->not->toContain("id: 'upgrade-plan'");
 });
 
@@ -75,20 +70,20 @@ test('a member sees neither the invite row nor billing controls', function (): v
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    $footer = billingSidebarFooterHtml($this->get(Dashboard::getUrl(tenant: $this->workspace))->assertOk()->getContent());
+    $footer = billingSidebarFooterHtml($this->get(route('app.home', $this->workspace))->assertOk()->getContent());
 
     expect($footer)
         ->not->toContain('open-invite-workspace-members')
-        ->not->toContain(Members::getUrl())
-        ->not->toContain(Billing::getUrl())
+        ->not->toContain(route('app.workspace.members'))
+        ->not->toContain(route('app.billing'))
         ->not->toContain("id: 'upgrade-plan'");
 });
 
 test('the React pages get the same offer for the owner and none for an admin', function (): void {
     withHostedBilling();
-    $url = CompanyResource::getUrl(panel: 'app', tenant: $this->workspace);
+    $url = route('app.companies.index', $this->workspace);
 
     $this->actingAs($this->owner)->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->where('frame.billing.action', __('cloud::billing.sidebar.keep_pro'))
@@ -100,7 +95,7 @@ test('the React pages get the same offer for the owner and none for an admin', f
 
     $this->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->where('frame.billing.isUrgent', true)
-        ->where('frame.billing.url', Billing::getUrl(panel: 'app', tenant: $this->workspace))
+        ->where('frame.billing.url', route('app.billing', $this->workspace))
         ->where('frame.billing.modal', null));
 
     $admin = User::factory()->create();

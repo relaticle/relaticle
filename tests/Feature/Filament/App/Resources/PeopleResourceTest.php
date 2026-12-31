@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributes\CompanyField;
-use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
@@ -13,22 +12,20 @@ use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Tests\Helpers\RecordFieldFixture;
 
-mutates(PeopleResource::class);
+mutates(RecordPageController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 });
 
 it('can render the index page', function (): void {

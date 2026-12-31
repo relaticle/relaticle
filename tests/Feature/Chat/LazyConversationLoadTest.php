@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\App\Chat\ChatSidePanel;
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 /**

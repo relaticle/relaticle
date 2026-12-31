@@ -6,10 +6,7 @@ use App\Enums\CreationSource;
 use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
-use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Components\Infolists\RecordOverview;
-use App\Filament\Concerns\CountsRelatedRecords;
-use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
@@ -39,10 +36,11 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordFormController;
+use App\Web\Records\Controllers\RecordPageController;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
@@ -50,19 +48,16 @@ use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\EmailIntegration\Actions\LinkMeetingToRecordAction;
-use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 
-mutates(HasRecordPageLayout::class, RecordOverview::class, ActivityPreview::class, RelatedPreview::class, CountsRelatedRecords::class, CreateTaskAction::class, ComposeEmailAction::class);
+mutates(RecordPageController::class, RecordFormController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     openOpportunitiesOnTheList($this->user, $this->workspace);
@@ -176,7 +171,7 @@ it('deletes the record from the rail and returns to the list', function (): void
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
         ->callAction(railAction('delete'))
-        ->assertRedirect(CompanyResource::getUrl('index'));
+        ->assertRedirect(route('app.companies.index'));
 
     expect($company->fresh()->trashed())->toBeTrue();
 });
@@ -546,7 +541,7 @@ it('sends compose email to the mailbox settings while no mailbox is connected', 
     $person = People::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewPeople::class, ['record' => $person->getKey()])
-        ->assertActionHasUrl(quickAction('composeEmail'), EmailAccountsPage::getUrl());
+        ->assertActionHasUrl(quickAction('composeEmail'), route('app.workspace.email'));
 });
 
 it('hides compose email on the rail when email integration is off', function (): void {

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Route;
 use Relaticle\Cloud\Billing\Filament\Billing;
@@ -15,7 +14,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 /** @return list<string> */
@@ -64,5 +62,5 @@ test('the billing page highlights only its own tab even when no page route is cu
 
 test('billing keeps its own url so the paywall allowlist keeps matching', function (): void {
     expect(Billing::getSlug())->toBe('billing')
-        ->and(Route::has('filament.app.pages.billing'))->toBeTrue();
+        ->and(Route::has('app.billing'))->toBeTrue();
 });

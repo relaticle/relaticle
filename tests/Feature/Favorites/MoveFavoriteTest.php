@@ -7,18 +7,17 @@ use App\Livewire\App\FavoritesSidebarNav;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Favorites\Controllers\FavoriteFolderController;
 use Livewire\Livewire;
 use Relaticle\Flowforge\Services\DecimalPosition;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(MoveFavorite::class, FavoritesSidebarNav::class);
+mutates(MoveFavorite::class, FavoriteFolderController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 function movedFavorite(int $position, ?Favorite $folder = null): Favorite

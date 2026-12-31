@@ -5,14 +5,13 @@ declare(strict_types=1);
 use App\Actions\Passkeys\DeletePasskey;
 use App\Enums\SocialiteProvider;
 use App\Features\SocialAuth;
-use App\Filament\Actions\ConfirmIdentityAction;
 use App\Livewire\App\Profile\ManageMfa;
 use App\Livewire\App\Profile\ManagePasskeys;
-use App\Livewire\Concerns\ResumesIdentityConfirmation;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
+use App\Web\Account\Controllers\PasskeyController;
 use Database\Factories\UserFactory;
 use Filament\Facades\Filament;
 use Laravel\Fortify\Fortify;
@@ -23,8 +22,12 @@ use Laravel\Socialite\Two\User as SocialiteUser;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Helpers\PasskeyAssertionFixture;
 
-mutates(DeletePasskey::class, ManagePasskeys::class, ConfirmIdentityAction::class, IdentityConfirmation::class, AuthenticationSession::class);
-mutates(ResumesIdentityConfirmation::class);
+mutates(
+    DeletePasskey::class,
+    PasskeyController::class,
+    IdentityConfirmation::class,
+    AuthenticationSession::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->create();

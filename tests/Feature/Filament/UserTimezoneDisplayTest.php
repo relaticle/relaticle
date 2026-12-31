@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\CustomAttribute;
@@ -10,6 +9,7 @@ use App\Models\Note;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use App\Support\Locales;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
@@ -36,8 +36,6 @@ function actAsTokyoUser(): User
     $user = User::factory()->withWorkspace()->create(['timezone' => 'Asia/Tokyo']);
 
     test()->actingAs($user);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($user->currentWorkspace);
 
     return $user;
 }
@@ -51,7 +49,6 @@ it('resolves the app panel timezone to the signed-in user', function (): void {
 it('falls back to the app timezone for a user who has not set one', function (): void {
     $user = User::factory()->withWorkspace()->create(['timezone' => null]);
     $this->actingAs($user);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     expect(FilamentTimezone::get())->toBe(config('app.timezone'))
         ->and(FilamentTimezone::get())->toBe('UTC');
@@ -163,7 +160,7 @@ it('labels sysadmin datetimes as utc so an admin never has to assume', function 
 it('does not ship the timezone detection script to signed-out visitors', function (): void {
     // The panel's own login page renders the same BODY_END hook, and the sync endpoint
     // behind it is authenticated, so a script there could only ever produce a 401.
-    $this->get(Filament::getPanel('app')->getLoginUrl())
+    $this->get(route('app.login'))
         ->assertSuccessful()
         ->assertDontSee('resolvedOptions().timeZone', escape: false);
 });
@@ -171,9 +168,9 @@ it('does not ship the timezone detection script to signed-out visitors', functio
 it('ships the timezone detection script to a signed-in user who has none yet', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create(['timezone' => null]);
     $this->actingAs($user);
-    Filament::setTenant($user->personalWorkspace());
+    resolve(CurrentWorkspace::class)->set($user->personalWorkspace());
 
-    $this->get(Dashboard::getUrl(tenant: $user->personalWorkspace()))
+    $this->get(route('app.home', $user->personalWorkspace()))
         ->assertOk()
         ->assertSee('resolvedOptions().timeZone', escape: false);
 });
@@ -181,9 +178,9 @@ it('ships the timezone detection script to a signed-in user who has none yet', f
 it('stops shipping the detection script once the user has a timezone', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create(['timezone' => 'Asia/Tokyo']);
     $this->actingAs($user);
-    Filament::setTenant($user->personalWorkspace());
+    resolve(CurrentWorkspace::class)->set($user->personalWorkspace());
 
-    $this->get(Dashboard::getUrl(tenant: $user->personalWorkspace()))
+    $this->get(route('app.home', $user->personalWorkspace()))
         ->assertOk()
         ->assertDontSee('resolvedOptions().timeZone', escape: false);
 });

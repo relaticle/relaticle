@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributes\OpportunityField;
-use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\OpportunityResource\RelationManagers\MeetingsRelationManager;
@@ -11,19 +10,18 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordPageController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 
-mutates(OpportunityResource::class);
+mutates(RecordPageController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     openOpportunitiesOnTheList($this->user, $this->workspace);
 });
@@ -390,7 +388,6 @@ it('denies non-workspace-member from viewing another workspace opportunity', fun
  */
 it('does not shift a date-only custom attribute into the user timezone', function (): void {
     $this->user->forceFill(['timezone' => 'America/Los_Angeles'])->save();
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $closeDateField = DB::table('custom_attributes')
         ->where('tenant_id', $this->workspace->getKey())

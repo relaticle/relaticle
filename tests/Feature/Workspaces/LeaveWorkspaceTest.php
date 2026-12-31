@@ -3,16 +3,17 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\EditWorkspace;
 use App\Livewire\App\Workspaces\LeaveWorkspace;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
+use App\Web\Workspaces\Controllers\WorkspaceController;
+use App\Web\Workspaces\Controllers\WorkspaceMembershipController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Jetstream\Http\Livewire\TeamMemberManager;
 use Livewire\Livewire;
 
-mutates(User::class, EditWorkspace::class, LeaveWorkspace::class);
+mutates(User::class, WorkspaceController::class, WorkspaceMembershipController::class);
 
 test('users can leave workspaces', function (): void {
     $user = User::factory()->withWorkspace()->create();
@@ -65,9 +66,9 @@ test('every member except the owner leaves from the general settings tab', funct
     $workspace->users()->attach($member, ['role' => $role->value]);
 
     $this->actingAs($member);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
-    $this->get(EditWorkspace::getUrl(tenant: $workspace))
+    $this->get(route('app.workspace', $workspace))
         ->assertSuccessful()
         ->assertSee(__('workspaces.sections.leave_workspace.title'));
 
@@ -81,7 +82,7 @@ test('every member except the owner leaves from the general settings tab', funct
 test('the owner sees no leave section on the general settings tab', function (): void {
     $this->actingAs($owner = User::factory()->withWorkspace()->create());
 
-    $this->get(EditWorkspace::getUrl(tenant: $owner->currentWorkspace))
+    $this->get(route('app.workspace', $owner->currentWorkspace))
         ->assertSuccessful()
         ->assertSee(__('workspaces.sections.update_workspace_name.title'))
         ->assertDontSee(__('workspaces.sections.leave_workspace.title'));

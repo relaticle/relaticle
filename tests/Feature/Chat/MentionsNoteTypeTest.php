@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Models\Note;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Relaticle\Chat\Http\Controllers\ChatController;
@@ -19,7 +18,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
     RateLimiter::clear('60|'.request()->ip());
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $this->workspace->getKey()], [

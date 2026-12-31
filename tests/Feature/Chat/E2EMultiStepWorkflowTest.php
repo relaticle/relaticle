@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +18,6 @@ it('multi-step workflow: create person -> approve -> create linked task -> appro
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
     Auth::guard('web')->setUser($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $convId = '019df800-5555-7000-8000-000000000001';
     DB::table('agent_conversations')->insert([

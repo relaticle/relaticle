@@ -3,17 +3,16 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Chats\Controllers\ChatPageController;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 /**

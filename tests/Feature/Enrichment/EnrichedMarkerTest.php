@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
@@ -10,8 +9,8 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordTableController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -23,16 +22,11 @@ use Relaticle\Chat\Tools\People\UpdatePersonTool;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Filament\Integration\Factories\FieldColumnFactory;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Support\SourceMark;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 
-mutates(
-    SourceMark::class,
-    FieldColumnFactory::class,
-    HasCustomAttributeColumns::class,
-);
+mutates(SourceMark::class, RecordTableController::class);
 
 beforeEach(function (): void {
     Queue::fake([EnrichNewRecord::class]);
@@ -41,7 +35,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config(['enrichment.allowance' => 500]);
     $this->travelTo('2026-12-12 10:00:00');

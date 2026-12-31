@@ -5,7 +5,6 @@
 @source not '../../../../vendor/laravel/horizon';
 
 @source '../../../../app/Filament';
-@source '../../../../resources/views/filament';
 @source '../../../../packages/SystemAdmin/resources/views';
 @source '../../../../packages/CustomAttributes/resources';
 @source '../../../../packages/CustomAttributes/src';

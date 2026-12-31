@@ -20,7 +20,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 mutates(User::class);
@@ -40,7 +40,7 @@ beforeEach(function (): void {
 
 test('viewer cannot create, update, delete, or restore records, but can view them', function (string $modelClass): void {
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $record = $modelClass::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -59,7 +59,7 @@ test('viewer cannot create, update, delete, or restore records, but can view the
 
 test('viewer cannot bulk delete or bulk restore companies', function (): void {
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     expect($this->viewer->can('deleteAny', Company::class))->toBeFalse()
         ->and($this->viewer->can('restoreAny', Company::class))->toBeFalse();
@@ -67,7 +67,7 @@ test('viewer cannot bulk delete or bulk restore companies', function (): void {
 
 test('member keeps write access to companies', function (): void {
     $this->actingAs($this->member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $company = Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -81,7 +81,7 @@ test('owner is never treated as a viewer', function (): void {
 
 test('viewer is not offered an import action it would be refused', function (string $page): void {
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     openList($page)->assertActionHidden('import');
 })->with([
@@ -94,14 +94,14 @@ test('viewer is not offered an import action it would be refused', function (str
 
 test('member is still offered the import action', function (): void {
     $this->actingAs($this->member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(ListCompanies::class)->assertActionVisible('import');
 });
 
 test('viewer is not offered the header export action', function (string $page): void {
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     openList($page)->assertActionHidden('export');
 })->with([
@@ -114,7 +114,7 @@ test('viewer is not offered the header export action', function (string $page): 
 
 test('member is still offered the header export action', function (string $page): void {
     $this->actingAs($this->member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     openList($page)->assertActionVisible('export');
 })->with([
@@ -127,7 +127,7 @@ test('member is still offered the header export action', function (string $page)
 
 test('viewer is not offered the export bulk action', function (): void {
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -136,7 +136,7 @@ test('viewer is not offered the export bulk action', function (): void {
 
 test('member is still offered the export bulk action', function (): void {
     $this->actingAs($this->member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -166,7 +166,7 @@ test('viewer cannot move a task card across board columns', function (): void {
     $task->saveCustomAttributeValue($statusField, $todo->getKey());
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(TasksBoard::class)
         ->call('moveCard', (string) $task->id, (string) $inProgress->getKey())
@@ -184,7 +184,7 @@ test('viewer is not offered write actions on the task board', function (): void 
     Task::factory()->recycle([$this->owner, $this->workspace])->create();
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(TasksBoard::class)
         ->assertActionHidden('edit')

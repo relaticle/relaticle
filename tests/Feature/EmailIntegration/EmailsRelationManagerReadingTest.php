@@ -9,14 +9,11 @@ use App\Models\User;
 use App\Support\Locales;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Notification;
 use Relaticle\EmailIntegration\Actions\RequestEmailAccessAction;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
-use Relaticle\EmailIntegration\Filament\Concerns\HasEmailReaderActions;
-use Relaticle\EmailIntegration\Filament\RelationManagers\BaseEmailsRelationManager;
+use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
@@ -27,7 +24,12 @@ use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Relaticle\EmailIntegration\Notifications\EmailAccessRequestedNotification;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
-mutates(BaseEmailsRelationManager::class, EmailVisibilityService::class, Email::class, HasEmailReaderActions::class, RequestEmailAccessAction::class, CancelAccessRequestAction::class);
+mutates(
+    RecordEmailController::class,
+    EmailVisibilityService::class,
+    Email::class,
+    RequestEmailAccessAction::class,
+);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
@@ -47,7 +49,6 @@ beforeEach(function (): void {
     ]);
 
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 });
 
 describe('requestAccess action', function (): void {

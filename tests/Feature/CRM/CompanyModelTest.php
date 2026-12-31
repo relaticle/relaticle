@@ -15,7 +15,6 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
@@ -160,7 +159,6 @@ test('company logos add no query per row on the companies and people lists', fun
     config()->set('services.brandfetch.client_id', 'test-client');
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $createCompanies = fn (int $from, int $to) => collect(range($from, $to))->each(function (int $index) use ($user): void {
         $company = Company::factory()->recycle([$user, $user->currentWorkspace])->create([

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\Notifications\NotificationType;
-use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\SetUserLocale;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
@@ -56,7 +55,7 @@ it('renders the panel in the user language', function (): void {
     $workspace = $user->currentWorkspace;
 
     $this->actingAs($user)
-        ->get(Dashboard::getUrl(tenant: $workspace))
+        ->get(route('app.home', $workspace))
         ->assertOk()
         ->assertSeeHtml('lang="de"');
 });
@@ -188,7 +187,7 @@ it('labels the panel navigation group in the user language', function (): void {
     app('translator')->addLines(['filament/panel.navigation_groups.tasks' => 'Aufgabengruppe'], 'de');
     $user = User::factory()->withPersonalWorkspace()->create(['locale' => 'de']);
 
-    $this->actingAs($user)->get(Dashboard::getUrl(tenant: $user->currentWorkspace))->assertOk();
+    $this->actingAs($user)->get(route('app.home', $user->currentWorkspace))->assertOk();
 
     expect(Filament::getPanel('app')->getNavigationGroups())->each(
         fn ($group) => $group->getLabel()->toBe('Aufgabengruppe'),
@@ -233,7 +232,7 @@ it('restores the outer job language after a nested synchronous job', function ()
 it('renders the panel script data in the user language', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create(['locale' => 'de']);
     $this->actingAs($user)
-        ->get(Dashboard::getUrl(tenant: $user->currentWorkspace))
+        ->get(route('app.home', $user->currentWorkspace))
         ->assertOk()
         ->assertSee('Spaltengröße ändern', false)
         ->assertDontSee('Resize column', false);

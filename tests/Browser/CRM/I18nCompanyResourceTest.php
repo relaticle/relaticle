@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\CompanyResource;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordPageController;
 
-mutates(CompanyResource::class);
+mutates(RecordPageController::class);
 
 it('renders the companies list in the language the user chose', function (string $locale, string $heading, string $importExport): void {
     $user = User::factory()->withWorkspace()->create(['locale' => $locale]);

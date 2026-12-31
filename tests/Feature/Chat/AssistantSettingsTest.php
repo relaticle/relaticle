@@ -6,21 +6,29 @@ use App\Actions\Workspace\SetWorkspaceWebSearch;
 use App\Data\AiSettings;
 use App\Livewire\App\Workspaces\WorkspaceAssistantSettings;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Workspaces\Controllers\WorkspaceAssistantController;
 use Livewire\Livewire;
 use Relaticle\Chat\Actions\SetWebSearchPreference;
 use Relaticle\Chat\Enums\WebAccess;
 use Relaticle\Chat\Enums\WebSearchPreference;
 use Relaticle\Chat\Filament\Pages\AssistantSettings;
+use Relaticle\Chat\Http\Controllers\AssistantSettingsController;
 use Relaticle\Chat\Services\ModelRegistry;
 
-mutates(AssistantSettings::class, AiSettings::class, WebAccess::class, WebSearchPreference::class, SetWebSearchPreference::class, WorkspaceAssistantSettings::class, SetWorkspaceWebSearch::class);
+mutates(
+    AssistantSettingsController::class,
+    AiSettings::class,
+    WebAccess::class,
+    WebSearchPreference::class,
+    SetWebSearchPreference::class,
+    WorkspaceAssistantController::class,
+    SetWorkspaceWebSearch::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 it('saves the web search preference without touching the default model', function (): void {

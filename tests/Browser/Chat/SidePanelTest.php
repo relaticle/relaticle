@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPanelController;
 use Illuminate\Support\Facades\DB;
-use Relaticle\Chat\Livewire\App\Chat\ChatSidePanel;
 
-mutates(ChatSidePanel::class);
+mutates(ChatPanelController::class);
 
 it('renders the side panel on the dashboard', function (): void {
     $user = User::factory()->withWorkspace()->create();

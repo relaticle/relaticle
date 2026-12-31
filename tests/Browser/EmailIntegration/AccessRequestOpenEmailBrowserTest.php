@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
+use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
-mutates(AccessRequestsTable::class);
+mutates(EmailAccessRequestController::class);
 
 it('opens a requested email in the reader from the access requests table', function (string $theme): void {
     $owner = User::factory()->withWorkspace()->create();

@@ -6,7 +6,6 @@ use App\Data\DigestRecord;
 use App\Enums\CrmEntity;
 use App\Enums\OptionColor;
 use App\Features\OnboardSeed;
-use App\Filament\Resources\TaskResource;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -119,7 +118,7 @@ it('links each digest task to its edit modal in the task workspace', function ()
 
     $digest = resolve(DigestService::class)->forWorkspace($user, $workspace);
 
-    expect($digest->overdue[0]->editUrl)->toBe(TaskResource::getUrl('index', ['task' => $task->id], panel: 'app', tenant: $workspace));
+    expect($digest->overdue[0]->editUrl)->toBe(route('app.tasks.index', ['workspace' => $workspace, 'task' => $task->id]));
 });
 
 it('names the company, person and opportunity linked to each digest task, skipping deleted ones', function (): void {

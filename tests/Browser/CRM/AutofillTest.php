@@ -5,15 +5,16 @@ declare(strict_types=1);
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordAutofillController;
+use App\Web\Records\Controllers\RecordValueController;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Agents\AutofillAgent;
 use Relaticle\Enrichment\Filament\AutofillActions;
 
-mutates(AutofillActions::class, ValueMenu::class);
+mutates(RecordAutofillController::class, RecordValueController::class);
 
 pest()->group('webkit');
 

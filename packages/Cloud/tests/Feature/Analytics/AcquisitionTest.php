@@ -8,7 +8,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\CreateWorkspace;
 use App\Filament\Pages\SetupWorkspace;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Laravel\Pennant\Feature;
@@ -193,7 +193,7 @@ it('links only the first owned workspace and records setup only when it finishes
 
     livewire(CreateWorkspace::class)->fillForm(['name' => 'Northstar Analytics'])->call('register')->assertHasNoFormErrors();
     $workspace = $user->fresh()->currentWorkspace;
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
     $workspace->update(['onboarding_step' => WorkspaceSetupStep::Invite]);
     $this->assertDatabaseHas('acquisitions', ['user_id' => $user->getKey(), 'workspace_id' => $workspace->getKey(), 'setup_completed_at' => null]);
 
@@ -202,7 +202,7 @@ it('links only the first owned workspace and records setup only when it finishes
     $acquisition = Acquisition::query()->findOrFail($user->getKey());
     expect($acquisition->setup_completed_at)->not->toBeNull();
     expect(session('fathom.track_setup_completed'))->toBeUuid();
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
     livewire(CreateWorkspace::class)->fillForm(['name' => 'Northstar Expansion'])->call('register')->assertHasNoFormErrors();
 
     expect($acquisition->refresh()->workspace_id)->toBe($workspace->getKey());

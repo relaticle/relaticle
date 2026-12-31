@@ -3,16 +3,21 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Models\CustomAttribute;
 use App\Models\User;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Records\Controllers\RecordAutofillController;
+use App\Web\Records\Controllers\RecordPageController;
+use App\Web\Records\Controllers\RecordValueController;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\Enrichment\Agents\AutofillAgent;
-use Relaticle\Enrichment\Filament\AutofillActions;
 
-mutates(CompanyResource::class, CreatesTableAttribute::class, AutofillActions::class, ValueMenu::class);
+mutates(
+    RecordPageController::class,
+    AttributeController::class,
+    RecordAutofillController::class,
+    RecordValueController::class,
+);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');

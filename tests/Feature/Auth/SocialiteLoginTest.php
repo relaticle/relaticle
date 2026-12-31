@@ -7,8 +7,6 @@ use App\Actions\Auth\LinkSocialAccount;
 use App\Enums\AuthMethod;
 use App\Enums\SocialiteProvider;
 use App\Filament\Pages\Auth\Login;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Pages\Security;
 use App\Http\Controllers\Auth\CallbackController;
 use App\Http\Controllers\Auth\LinkSocialAccountCallbackController;
 use App\Http\Controllers\Auth\LinkSocialAccountRedirectController;
@@ -20,7 +18,6 @@ use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification as FilamentNotification;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Handler\MockHandler;
@@ -166,7 +163,7 @@ test('callback from socialite provider logs in existing user when social account
     $this->assertAuthenticated();
     $this->assertAuthenticatedAs($user);
 
-    $response->assertRedirect(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+    $response->assertRedirect(route('app.home', $user->currentWorkspace));
 });
 
 test('sets no remember-me cookie after a Google sign-in', function (): void {
@@ -555,7 +552,7 @@ test('a refused provider sign-in explains itself once on the sign-in page and li
         ->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']))
         ->assertOk()
         ->assertSee($message)
-        ->assertSeeInOrder([Filament::getPanel('app')->getRequestPasswordResetUrl(), __('auth.login.social_reset')]);
+        ->assertSeeInOrder([route('app.password.request'), __('auth.login.social_reset')]);
 
     $this->get(url()->getAppUrl('login'))->assertOk()->assertDontSee($message);
 });
@@ -564,7 +561,7 @@ test('a throttled provider step returns a signed-in user to the page that starte
     $this->freezeTime();
 
     $user = User::factory()->withPersonalWorkspace()->create();
-    $startedOn = Security::getUrl(tenant: $user->personalWorkspace());
+    $startedOn = route('app.settings.security', $user->personalWorkspace());
 
     $this->actingAs($user);
 
@@ -784,7 +781,7 @@ test('hitting the link callback directly without first visiting the link redirec
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $user->currentWorkspace));
 
     $this->assertDatabaseMissing('user_social_accounts', ['provider_id' => 'direct-hit-google-id']);
 });
@@ -797,7 +794,7 @@ test('link callback handles a cancelled authorization', function (): void {
     $this->get(route('auth.socialite.link.redirect', ['provider' => SocialiteProvider::GOOGLE->value]));
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value]))
-        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $user->currentWorkspace));
 
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);
 });
@@ -815,7 +812,7 @@ test('link callback treats an invalid oauth state as a failed link attempt', fun
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $user->currentWorkspace));
 
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);
 });
@@ -901,7 +898,7 @@ test('link callback rejects an expired operation grant', function (): void {
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $user->currentWorkspace));
 
     $this->assertDatabaseMissing('user_social_accounts', ['provider_id' => 'late-google-id']);
 });
@@ -942,7 +939,7 @@ test('link callback rejects a grant minted before the password was rotated', fun
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $user->currentWorkspace));
 
     $this->assertDatabaseMissing('user_social_accounts', ['provider_id' => 'post-rotation-google-id']);
 });
@@ -1002,7 +999,7 @@ test('a link rejected by the unique index after its pre-check passes reports it 
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $user->currentWorkspace));
 
     expect(UserSocialAccount::where('provider_id', 'raced-google-id')->count())->toBe(0);
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);
@@ -1127,7 +1124,7 @@ test('a signed-in person who picks another provider account is told who is signe
 
     $this->actingAs($user)
         ->get(route($routeName, ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+        ->assertRedirect(route('app.home', $user->currentWorkspace));
 
     FilamentNotification::assertNotified(__('auth.provider.already_signed_in_title'));
     $this->assertAuthenticatedAs($user);
@@ -1186,6 +1183,6 @@ describe('callback destinations - domain-routed panel', function (): void {
         );
 
         $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'test-code']))
-            ->assertRedirect(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+            ->assertRedirect(route('app.home', $user->currentWorkspace));
     });
 });

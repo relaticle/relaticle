@@ -3,20 +3,18 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Relaticle\EmailIntegration\Actions\DeleteEmailTemplatesAction;
-use Relaticle\EmailIntegration\Filament\Resources\EmailTemplateResource;
 use Relaticle\EmailIntegration\Livewire\TemplatesTable;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Policies\EmailTemplatePolicy;
 
-mutates(EmailTemplate::class, EmailTemplatePolicy::class, DeleteEmailTemplatesAction::class, EmailTemplateResource::class);
+mutates(EmailTemplate::class, EmailTemplatePolicy::class, DeleteEmailTemplatesAction::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('bulk delete removes the user\'s own templates', function (): void {
@@ -72,7 +70,7 @@ it('lets a workspace admin manage an orphaned shared template', function (): voi
         ->and($admin->can('delete', $orphan))->toBeTrue();
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(TemplatesTable::class)
         ->assertTableActionVisible('edit', $orphan)
@@ -89,7 +87,7 @@ it('keeps an orphaned template shared when a workspace admin edits it', function
     ]);
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(TemplatesTable::class)
         ->callTableAction('edit', $orphan, data: [
@@ -113,7 +111,7 @@ it('lets a workspace admin bulk delete an orphaned shared template', function ()
     ]);
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(TemplatesTable::class)
         ->selectTableRecords([$orphan])
@@ -135,7 +133,7 @@ it('denies an orphaned shared template to a member without the email-manage capa
         ->and($member->can('delete', $orphan))->toBeFalse();
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(TemplatesTable::class)
         ->assertTableActionHidden('edit', $orphan)

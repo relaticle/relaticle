@@ -7,7 +7,6 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +30,12 @@ use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\EmailIntegration\Actions\SendAssistantEmail;
 
-mutates(ProposalPlanService::class, PlanReferenceValidator::class, PlanReferenceResolver::class, PlanReference::class);
+mutates(
+    ProposalPlanService::class,
+    PlanReferenceValidator::class,
+    PlanReferenceResolver::class,
+    PlanReference::class,
+);
 
 beforeEach(function (): void {
     Bus::fake();
@@ -39,7 +43,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
     Auth::guard('web')->setUser($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 
     $this->convId = '019dfa00-5555-7000-8000-000000000001';
     DB::table('agent_conversations')->insert([

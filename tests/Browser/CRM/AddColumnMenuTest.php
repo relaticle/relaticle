@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Models\Company;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordTableController;
 
 pest()->group('webkit');
 
-mutates(HasCustomAttributeColumns::class);
+mutates(RecordTableController::class);
 
 beforeEach(function (): void {
     $this->withVite();

@@ -2,27 +2,21 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\NoteResource;
-use App\Filament\Resources\OpportunityResource;
-use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\TaskResource;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Records\Controllers\RecordPageController;
 use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
 use Relaticle\ImportWizard\Filament\Pages\ImportNotes;
 use Relaticle\ImportWizard\Filament\Pages\ImportOpportunities;
-use Relaticle\ImportWizard\Filament\Pages\ImportPage;
 use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
 use Relaticle\ImportWizard\Filament\Pages\ImportTasks;
+use Relaticle\ImportWizard\Http\Controllers\ImportController;
 use Symfony\Component\DomCrawler\Crawler;
 
-mutates(ImportPage::class, CompanyResource::class, PeopleResource::class, OpportunityResource::class, TaskResource::class, NoteResource::class);
+mutates(ImportController::class, RecordPageController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 dataset('import pages', [

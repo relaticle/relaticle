@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 use App\Enums\SupportFormType;
 use App\Features\SupportMenu;
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
-use App\Providers\Filament\AppPanelProvider;
+use App\Support\CurrentWorkspace;
 use App\Support\SupportForms;
-use Filament\Facades\Filament;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\DomCrawler\Crawler;
 
-mutates(AppPanelProvider::class, SupportForms::class);
+mutates(SupportForms::class);
 mutates(SupportFormType::class);
 mutates(SupportMenu::class);
 
@@ -20,9 +18,9 @@ function visitDashboard(): TestResponse
 {
     $user = User::factory()->withPersonalWorkspace()->create();
     test()->actingAs($user);
-    Filament::setTenant($user->personalWorkspace());
+    resolve(CurrentWorkspace::class)->set($user->personalWorkspace());
 
-    return test()->get(Dashboard::getUrl(tenant: $user->personalWorkspace()));
+    return test()->get(route('app.home', $user->personalWorkspace()));
 }
 
 it('renders the help menu items for the configured support forms', function (): void {
@@ -104,7 +102,7 @@ it('prefills the signed-in user and workspace context into the form url', functi
         'email' => 'jordan@example.com',
     ]);
     $this->actingAs($user);
-    Filament::setTenant($user->personalWorkspace());
+    resolve(CurrentWorkspace::class)->set($user->personalWorkspace());
 
     $url = resolve(SupportForms::class)->publicUrl(SupportFormType::Contact, [
         'user_email' => (string) $user->email,

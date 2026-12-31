@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Pest\Browser\Api\AwaitableWebpage;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Tests\Helpers\ChatBrowser;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 /**
  * Drafts persist to localStorage under `chat.draft.{conversationId}` (the

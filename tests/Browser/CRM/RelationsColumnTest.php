@@ -2,13 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Filament\Components\Tables\LinkedRecordsColumn;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\User;
-
-mutates(LinkedRecordsColumn::class);
 
 it('lists every linked record from the count in the relations column and closes without opening the row', function (): void {
     $this->withVite();

@@ -13,7 +13,6 @@ use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Event;
 use Laravel\Jetstream\Events\TeamCreated;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
@@ -39,7 +38,6 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     $this->field = RecordFieldFixture::paired($this->workspace, 'people', 'company', 'employer', 'staff', RelationshipCardinality::ManyToOne)[0];

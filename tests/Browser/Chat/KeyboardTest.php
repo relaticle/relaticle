@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Agents\CrmAssistant;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Tests\Helpers\ChatBrowser;
 use Tests\Helpers\ChatDocument;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 /**
  * Cmd+O / Ctrl+O opens a full-page conversation switcher (Cmd+K is taken by

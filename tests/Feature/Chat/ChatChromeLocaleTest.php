@@ -6,8 +6,8 @@ use App\Models\Company;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Locales;
+use App\Web\Chats\Controllers\ChatPageController;
 use Carbon\CarbonImmutable;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
@@ -17,6 +17,7 @@ use Relaticle\Chat\Data\ProposalConflict;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
@@ -28,7 +29,7 @@ use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool;
 
-mutates(ChatInterface::class, ProposalCard::class);
+mutates(ChatPageController::class, ProposalDockController::class);
 
 beforeEach(function (): void {
     Lang::addLines([
@@ -45,7 +46,6 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 it('renders the chat strings in the user language', function (): void {

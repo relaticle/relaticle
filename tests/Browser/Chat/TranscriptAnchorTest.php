@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Pest\Browser\Api\AwaitableWebpage;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Tests\Helpers\ChatBrowser;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 /**
  * @return array{top: ?int, scrollTop: int, jumpVisible: bool, anchorKey: ?string, replyHeight: int, belowFold: int}

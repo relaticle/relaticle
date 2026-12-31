@@ -6,7 +6,6 @@ use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +20,6 @@ use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
-use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerTemplateController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailDraftController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailPageController;
@@ -47,8 +45,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Dana Reed', 'timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = EmailInboxPage::getUrl(tenant: $this->workspace);
+    $this->url = route('app.email', $this->workspace);
     $this->frame = Str::beforeLast($this->url, '/').'/frame';
     $this->mailbox = emailPageMailbox($this->user, $this->workspace);
 

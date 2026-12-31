@@ -2,11 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Filament\Components\Tables\LinkedRecordsColumn;
-use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
-use App\Filament\Resources\OpportunityResource;
-use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Models\Company;
 use App\Models\Note;
@@ -14,16 +10,11 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
-
-mutates(LinkedRecordsColumn::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 });
 
 it('shows the first linked record of a :dataset and offers the rest behind a count', function (string $model, string $page): void {
@@ -40,9 +31,9 @@ it('shows the first linked record of a :dataset and offers the rest behind a cou
         ->assertCanRenderTableColumn('relations')
         ->assertSeeInOrder(['Northwind Traders', '+2', 'Northwind Traders', 'Nora Hale', 'Northwind renewal'])
         ->assertSeeHtml('aria-label="Show all 3 linked records"')
-        ->assertSeeHtml('href="'.CompanyResource::getUrl('view', ['record' => $company], tenant: $this->workspace).'"')
-        ->assertSeeHtml('href="'.PeopleResource::getUrl('view', ['record' => $person], tenant: $this->workspace).'"')
-        ->assertSeeHtml('href="'.OpportunityResource::getUrl('view', ['record' => $opportunity], tenant: $this->workspace).'"');
+        ->assertSeeHtml('href="'.route('app.companies.view', ['workspace' => $this->workspace, 'record' => $company]).'"')
+        ->assertSeeHtml('href="'.route('app.people.view', ['workspace' => $this->workspace, 'record' => $person]).'"')
+        ->assertSeeHtml('href="'.route('app.opportunities.view', ['workspace' => $this->workspace, 'record' => $opportunity]).'"');
 })->with([
     'note' => [Note::class, ManageNotes::class],
     'task' => [Task::class, ManageTasks::class],

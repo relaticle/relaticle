@@ -6,12 +6,12 @@ namespace App\Web\Records\Presenters;
 
 use App\Enums\CrmEntity;
 use App\Models\CustomAttribute;
+use App\Models\CustomAttributeLink;
+use App\Models\CustomAttributeRelationship;
 use App\Web\Records\Enums\RecordPage;
 use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomAttributes\Models\CustomAttributeLink;
-use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 
 /**

@@ -6,14 +6,10 @@ use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\MediaCollection;
-use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Filament\Tables\Concerns\HasFilterBar;
-use App\Filament\Tables\Concerns\PersistsTableState;
-use App\Filament\Tables\FilterBar\ConditionsFilter;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -27,7 +23,8 @@ use App\Services\FilterBar\FilterFieldCatalog;
 use App\Services\FilterBar\FilterRuleCompiler;
 use App\Services\FilterBar\FilterRules;
 use App\Services\FilterBar\SortList;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
+use App\Web\Records\Controllers\RecordTableController;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -35,15 +32,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Once;
 
 mutates(
-    ConditionsFilter::class,
+    RecordTableController::class,
     FilterCondition::class,
     FilterFieldCatalog::class,
     FilterRuleCompiler::class,
     FilterRules::class,
-    HasCustomAttributeColumns::class,
-    HasFilterBar::class,
     LogicFilter::class,
-    PersistsTableState::class,
     SortList::class,
     TreeFilter::class,
 );
@@ -52,9 +46,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::bootCurrentPanel();
 
     openOpportunitiesOnTheList($this->user, $this->workspace);
 });
@@ -247,7 +238,7 @@ it('bounds a relation filter by the workspace the member opened', function (): v
     $second = Workspace::factory()->create(['personal_workspace' => false, 'user_id' => $this->user->id]);
     $this->user->ownedWorkspaces()->save($second);
     $this->user->switchWorkspace($second);
-    Filament::setTenant($second);
+    resolve(CurrentWorkspace::class)->set($second);
     $user = $this->user->refresh();
     $inSecond = Company::factory()->recycle([$user, $second])->create(['name' => 'Second Co']);
     People::factory()->recycle([$user, $second])->create(['name' => 'At Second', 'company_id' => $inSecond->getKey()]);
@@ -300,7 +291,7 @@ it('keeps a lookup inside the user workspace even when the panel tenant is anoth
     $foreign = Company::withoutEvents(fn (): Company => Company::factory()->create(['name' => 'Zeta Foreign', 'workspace_id' => $other->getKey()]));
     $component = livewire($page)->loadTable();
 
-    Filament::setTenant($other);
+    resolve(CurrentWorkspace::class)->set($other);
 
     expect($foreign->workspace_id)->toBe($other->getKey())
         ->and($component->instance()->searchFilterOptions($field, 'zeta'))->toBe([]);
@@ -642,7 +633,7 @@ it('counts a relative period as two conditions', function (): void {
 });
 
 it('renders a page for a hostile query string or direct state', function (string $query): void {
-    $this->get(ListCompanies::getUrl(['tenant' => $this->workspace]).'?'.$query)->assertSuccessful();
+    $this->get(route('app.companies.index', $this->workspace).'?'.$query)->assertSuccessful();
 })->with([
     'conditions a string' => 'filters[conditions]=x',
     'rules a string' => 'filters[conditions][rules]=x',

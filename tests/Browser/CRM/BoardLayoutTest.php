@@ -5,17 +5,16 @@ declare(strict_types=1);
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
-use App\Filament\Actions\MoveCardAction;
-use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
-use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Boards\Controllers\BoardCardController;
+use App\Web\Boards\Controllers\BoardPageController;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(TasksBoard::class, OpportunitiesBoard::class, MoveCardAction::class);
+mutates(BoardPageController::class, BoardCardController::class);
 pest()->group('webkit');
 
 it('scrolls a long column inside the board without scrolling the page', function (string $model, string $columnFieldCode, string $dateFieldCode, string $path): void {

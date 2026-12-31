@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Livewire\App\FavoritesSidebarNav;
 use App\Models\Company;
@@ -13,17 +12,16 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Favorites\FavoritesQuery;
 use App\Support\CanonicalRecordUrl;
-use Filament\Facades\Filament;
+use App\Web\Favorites\Controllers\FavoriteFolderController;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
-mutates(FavoritesSidebarNav::class, FavoritesQuery::class);
+mutates(FavoriteFolderController::class, FavoritesQuery::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('lists favorites with their name and entity label', function (): void {
@@ -210,7 +208,7 @@ it("ignores removing another member's favorite", function (): void {
 });
 
 it('renders the favorites group in the app sidebar above the chats', function (): void {
-    $html = $this->get(Dashboard::getUrl(tenant: $this->workspace))->assertOk()->getContent();
+    $html = $this->get(route('app.home', $this->workspace))->assertOk()->getContent();
 
     expect(strpos($html, 'fi-sidebar-favorites'))->not->toBeFalse()
         ->toBeLessThan(strpos($html, 'fi-sidebar-chats'));

@@ -11,8 +11,10 @@ use App\Models\ActivityLog\Scopes\WorkspaceScope;
 use App\Models\Company;
 use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
+use App\Support\CurrentWorkspace;
 use App\Support\Impersonation\ImpersonationSessionHandler;
 use App\Support\Impersonation\Impersonator;
+use App\Web\Auth\Controllers\AccountDeletionController;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
@@ -29,7 +31,13 @@ use Relaticle\SystemAdmin\Models\SystemAdministrator;
 
 use function Pest\Laravel\actingAs;
 
-mutates(Impersonator::class, ImpersonationSessionHandler::class, SuperviseImpersonation::class, StopImpersonationOnLogout::class, ScheduledDeletionInterstitial::class);
+mutates(
+    Impersonator::class,
+    ImpersonationSessionHandler::class,
+    SuperviseImpersonation::class,
+    StopImpersonationOnLogout::class,
+    AccountDeletionController::class,
+);
 
 function impersonationLink(User $target, array $parameters = [], ?SystemAdministrator $administrator = null): string
 {
@@ -456,7 +464,7 @@ it('records the livewire actions a request calls during impersonation', function
 it('keeps the request record out of the customers workspace activity', function (): void {
     $this->get(impersonationLink($this->customer));
 
-    Filament::setTenant($this->customer->currentWorkspace);
+    resolve(CurrentWorkspace::class)->set($this->customer->currentWorkspace);
     $this->post(route('filament.app.timezone.sync'), ['timezone' => 'Europe/Paris']);
 
     $record = Activity::withoutGlobalScope(WorkspaceScope::class)

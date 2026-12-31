@@ -6,12 +6,11 @@ use App\Models\User;
 use App\Support\Locales;
 use Dom\HTMLDocument;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
+use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -21,13 +20,12 @@ use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\EmailIntegration\Services\EmailSearchService;
 
-mutates(AccessRequestsTable::class, EmailAccessRequestsPage::class, EmailSearchService::class, CancelAccessRequestAction::class, EmailAccessRequest::class);
+mutates(EmailAccessRequestController::class, EmailSearchService::class, EmailAccessRequest::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,

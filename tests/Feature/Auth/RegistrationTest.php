@@ -8,13 +8,14 @@ use App\Models\User;
 use App\Rules\IndisposableMailHost;
 use App\Support\Email\MailExchangers;
 use App\Support\Locales;
+use App\Web\Auth\Controllers\SignInController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Propaganistas\LaravelDisposableEmail\Facades\DisposableDomains;
 
-mutates(Login::class, IndisposableMailHost::class);
+mutates(SignInController::class, IndisposableMailHost::class);
 
 it('flags the session for signup analytics tracking on signup', function (): void {
     $email = 'jane-track-'.uniqid().'@gmail.com';

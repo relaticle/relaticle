@@ -19,7 +19,6 @@ use App\Web\Workspaces\Controllers\MemberController;
 use App\Web\Workspaces\Controllers\WorkspaceInvitationController;
 use App\Web\Workspaces\ViewModels\MembersViewModel;
 use Carbon\CarbonImmutable;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -227,7 +226,7 @@ it('keeps the page from a stranger and a guest', function (): void {
     $change()->assertNotFound();
 
     auth()->logout();
-    $this->get($this->page)->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+    $this->get($this->page)->assertRedirect(route('app.login'));
     $change()->assertUnauthorized();
 
     expect(($this->roleOf)($this->member))->toBe('member');

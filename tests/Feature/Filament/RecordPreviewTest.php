@@ -2,10 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Actions\PreviewRecordAction;
-use App\Filament\Components\Infolists\RecordDetails;
-use App\Filament\Components\Infolists\RecordOverview;
-use App\Filament\Components\Tables\RecordChipColumn;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
@@ -20,20 +16,20 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordPageController;
+use App\Web\Records\Controllers\RecordPreviewController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(PreviewRecordAction::class, RecordChipColumn::class, RecordDetails::class, RecordOverview::class);
+mutates(RecordPreviewController::class, RecordPageController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     openOpportunitiesOnTheList($this->user, $this->workspace);

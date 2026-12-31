@@ -13,24 +13,22 @@ use App\Data\TableStateData;
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
 use App\Enums\WorkspaceRole;
-use App\Filament\Concerns\HasBoardStageOrder;
-use App\Filament\Concerns\HasBoardViews;
-use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
-use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Filament\Tables\Concerns\HasSavedViews;
-use App\Filament\Tables\Concerns\PersistsTableState;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
 use App\Policies\SavedViewPolicy;
 use App\Support\Locales;
-use Filament\Facades\Filament;
+use App\Web\Boards\Controllers\BoardColumnOrderController;
+use App\Web\Boards\Controllers\BoardPageController;
+use App\Web\Boards\Controllers\BoardViewController;
+use App\Web\Records\Controllers\RecordTableController;
+use App\Web\Records\Controllers\RecordTableViewController;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -39,8 +37,8 @@ use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(
-    HasSavedViews::class,
-    PersistsTableState::class,
+    RecordTableViewController::class,
+    RecordTableController::class,
     SavedViewPolicy::class,
     CreateSavedView::class,
     UpdateSavedView::class,
@@ -49,10 +47,9 @@ mutates(
     ReorderViews::class,
     EnsureSavedViewNameIsFree::class,
     SaveBoardState::class,
-    OpportunitiesBoard::class,
-    HasBoardViews::class,
-    HasBoardStageOrder::class,
-    HasViewSwitcher::class,
+    BoardPageController::class,
+    BoardViewController::class,
+    BoardColumnOrderController::class,
 );
 
 dataset('view list pages', [
@@ -67,9 +64,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::bootCurrentPanel();
 });
 
 it('applies columns, sort, filters and page size in one call', function (string $page, CrmEntity $entity): void {
@@ -1154,7 +1148,7 @@ it('writes nothing when a link names the built-in list and no view is applied', 
 
 it('links the built-in list from the board with the sentinel', function (): void {
     livewire(OpportunitiesBoard::class)
-        ->assertSeeHtml('href="'.OpportunityResource::getUrl('index', ['view' => SavedView::BUILT_IN_LIST_LINK]).'"');
+        ->assertSeeHtml('href="'.route('app.opportunities.index', ['view' => SavedView::BUILT_IN_LIST_LINK]).'"');
 });
 
 it('lists the board, the table and the views in the member\'s order on the board', function (): void {

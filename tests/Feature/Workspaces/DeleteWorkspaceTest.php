@@ -6,6 +6,7 @@ use App\Contracts\Billing;
 use App\Livewire\App\Workspaces\DeleteWorkspace;
 use App\Models\User;
 use App\Services\NoBilling;
+use App\Web\Workspaces\Controllers\WorkspaceDeletionController;
 use Filament\Actions\Action;
 use Filament\Schemas\Components\Actions;
 use Illuminate\Support\Facades\Notification;
@@ -14,7 +15,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Relaticle\Cloud\Billing\StripeBilling;
 
-mutates(DeleteWorkspace::class, NoBilling::class, StripeBilling::class);
+mutates(WorkspaceDeletionController::class, NoBilling::class, StripeBilling::class);
 
 function deleteWorkspaceModalDescription(Testable $component): string
 {

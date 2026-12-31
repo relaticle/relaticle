@@ -9,7 +9,6 @@ use App\Actions\People\UpdatePeople;
 use App\Enums\Plan;
 use App\Features\OnboardSeed;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -42,7 +41,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     Auth::guard('web')->setUser($this->user);
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 
     $this->convId = '019df900-9999-7000-8000-000000000001';
     DB::table('agent_conversations')->insert([

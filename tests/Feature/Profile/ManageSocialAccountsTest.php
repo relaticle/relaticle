@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Auth\UnlinkSocialAccount;
 use App\Enums\SocialiteProvider;
-use App\Filament\Pages\Security;
 use App\Livewire\App\Profile\ManageSocialAccounts;
 use App\Livewire\App\Profile\UpdatePassword;
 use App\Models\User;
@@ -12,20 +11,19 @@ use App\Models\UserSocialAccount;
 use App\Notifications\Auth\SignInAccountChanged;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
-use Filament\Facades\Filament;
+use App\Web\Account\Controllers\SocialAccountController;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(ManageSocialAccounts::class, UnlinkSocialAccount::class, SignInAccountChanged::class);
+mutates(SocialAccountController::class, UnlinkSocialAccount::class, SignInAccountChanged::class);
 
 beforeEach(function (): void {
     Notification::fake();
     $this->user = User::factory()->withWorkspace()->create(['email' => 'maya@agency.test']);
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
     session()->forget('auth.password_confirmed_at');
 });
 
@@ -69,7 +67,7 @@ it('returns to security with the outcome after the provider', function (string $
     Socialite::fake('google', makeSocialiteUser($providerId, 'Maya', 'maya@gmail.com'));
 
     $this->get(route('auth.socialite.link.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect(Security::getUrl(['tenant' => $this->user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $this->user->currentWorkspace));
 
     FilamentNotification::assertNotified($title);
     expect($this->user->socialAccounts()->count())->toBe($connected);
@@ -224,7 +222,7 @@ it('connects and disconnects even when the owner cannot be emailed', function ()
     Socialite::fake('google', makeSocialiteUser('fresh', 'Maya', 'maya@gmail.com'));
 
     $this->get(route('auth.socialite.link.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect(Security::getUrl(['tenant' => $this->user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $this->user->currentWorkspace));
     expect($this->user->socialAccounts()->count())->toBe(1);
 
     livewire(ManageSocialAccounts::class)

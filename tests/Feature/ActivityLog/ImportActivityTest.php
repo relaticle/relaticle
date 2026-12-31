@@ -11,7 +11,6 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
 use App\Support\ActivityLog\MergedActivityRenderer;
-use Filament\Facades\Filament;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportStatus;
@@ -27,7 +26,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 afterEach(function (): void {

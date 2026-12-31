@@ -8,7 +8,6 @@ use App\Domain\Workspaces\Actions\JoinByInvitation;
 use App\Domain\Workspaces\Actions\OpenInvitation;
 use App\Enums\DeletionReason;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\ResumeConnectorAuthorization;
 use App\Models\User;
 use App\Models\UserSocialAccount;
@@ -25,7 +24,7 @@ use App\Web\Auth\ViewModels\CodeChallengeViewModel;
 use App\Web\Auth\ViewModels\ConnectorConsentViewModel;
 use App\Web\Auth\ViewModels\IdentityViewModel;
 use App\Web\Auth\ViewModels\LinkSuggestionViewModel;
-use App\Web\Frame\Presenters\WaitingNotices;
+use App\Web\Frame\ViewModels\WaitingNoticesViewModel;
 use App\Web\Workspaces\Controllers\InvitationLinkController;
 use App\Web\Workspaces\ViewModels\InvitationLinkViewModel;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +88,7 @@ describe('the code after a password', function (): void {
             ->where('errors.recovery_code', __('auth.mfa.recovery_invalid')));
 
         $this->assertGuest();
-        ($this->answer)(['code' => resolve(Google2FA::class)->getCurrentOtp('JBSWY3DPEHPK3PXP')])->assertRedirect(Dashboard::getUrl(['tenant' => $this->user->currentWorkspace]));
+        ($this->answer)(['code' => resolve(Google2FA::class)->getCurrentOtp('JBSWY3DPEHPK3PXP')])->assertRedirect(route('app.home', $this->user->currentWorkspace));
         $this->assertAuthenticatedAs($this->user);
     });
 
@@ -165,7 +164,7 @@ describe('who is at the keyboard', function (): void {
         drawsStep($this->withHeader('Sec-Fetch-Dest', 'document')->get(route('password.confirm')), 'ConfirmIdentity', fn (AssertableInertia $page): AssertableInertia => $page
             ->where('error', __('auth.confirm.cancelled'))
             ->missingFlash('waiting'));
-        expect(resolve(WaitingNotices::class)->pull())->toBe([]);
+        expect(resolve(WaitingNoticesViewModel::class)->pull())->toBe([]);
     });
 
     it('asks for a code after the password, and tells when none is due', function (): void {
@@ -199,7 +198,7 @@ describe('who is at the keyboard', function (): void {
 describe('the account a member tried a moment ago', function (): void {
     it('offers to connect it, and moves on when there is none', function (): void {
         $user = ($this->member)();
-        $home = Dashboard::getUrl(['tenant' => $user->currentWorkspace]);
+        $home = route('app.home', $user->currentWorkspace);
         $this->actingAs($user);
 
         $this->get(route('auth.link-suggestion.show'))->assertRedirect($home);
@@ -241,11 +240,11 @@ describe('the link of an invitation', function (): void {
             ->where('invitation', null));
         expect($this->host->fresh()->hasUser($this->user))->toBeFalse();
 
-        ($this->join)($token)->assertRedirect(Dashboard::getUrl(['tenant' => $this->host]));
+        ($this->join)($token)->assertRedirect(route('app.home', $this->host));
         expect($this->host->fresh()->hasUser($this->user))->toBeTrue()
             ->and($this->user->fresh()->current_workspace_id)->toBe($this->host->id);
 
-        ($this->open)($token)->assertRedirect(Dashboard::getUrl(['tenant' => $this->host]));
+        ($this->open)($token)->assertRedirect(route('app.home', $this->host));
     });
 
     it('joins nobody it was not made for', function (Closure $spoil, string $state, int $status, ?string $route): void {
@@ -274,7 +273,7 @@ describe('the link of an invitation', function (): void {
         }
 
         ($this->open)($token)->assertTooManyRequests();
-        ($this->join)($token)->assertRedirect(Dashboard::getUrl(['tenant' => $this->host]));
+        ($this->join)($token)->assertRedirect(route('app.home', $this->host));
     });
 });
 

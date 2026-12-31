@@ -14,14 +14,7 @@ use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\SavedViewType;
 use App\Enums\WorkspaceRole;
-use App\Filament\Actions\MoveCardAction;
-use App\Filament\Actions\PreviewRecordAction;
-use App\Filament\Concerns\HasBoardCards;
-use App\Filament\Concerns\HasBoardStageOrder;
-use App\Filament\Concerns\HasBoardViews;
-use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
-use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
@@ -34,7 +27,13 @@ use App\Models\User;
 use App\Queries\Views\BoardCardAttributesQuery;
 use App\Queries\Views\BoardColumnFieldsQuery;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
-use Filament\Facades\Filament;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Boards\Controllers\BoardCardController;
+use App\Web\Boards\Controllers\BoardColumnOrderController;
+use App\Web\Boards\Controllers\BoardPageController;
+use App\Web\Boards\Controllers\BoardViewController;
+use App\Web\Records\Controllers\RecordPreviewController;
+use App\Web\Records\Controllers\RecordTableViewController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -48,14 +47,28 @@ use Relaticle\Flowforge\Services\DecimalPosition;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(SetCardAttributes::class, PlaceBoardCard::class, CreatesTableAttribute::class, BoardCardAttributesQuery::class, HasBoardCards::class, ReorderBoardStages::class, SetBoardColumnField::class, SetBoardColumnVisibility::class, BoardColumnFieldsQuery::class, OpportunitiesBoard::class, MoveCardAction::class, PreviewRecordAction::class, HasBoardViews::class, HasBoardStageOrder::class, HasViewSwitcher::class);
+mutates(
+    SetCardAttributes::class,
+    PlaceBoardCard::class,
+    AttributeController::class,
+    BoardCardAttributesQuery::class,
+    BoardPageController::class,
+    ReorderBoardStages::class,
+    SetBoardColumnField::class,
+    SetBoardColumnVisibility::class,
+    BoardColumnFieldsQuery::class,
+    BoardCardController::class,
+    RecordPreviewController::class,
+    BoardViewController::class,
+    BoardColumnOrderController::class,
+    RecordTableViewController::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
 
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->stageField = CustomAttribute::query()
         ->forEntity(Opportunity::class)

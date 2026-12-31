@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use App\Actions\Task\NotifyTaskAssignees;
 use App\Features\EmailIntegration;
-use App\Livewire\App\AppDatabaseNotifications;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Web\Inbox\Controllers\InboxController;
 use Laravel\Pennant\Feature;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
@@ -16,7 +16,7 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
-mutates(AppDatabaseNotifications::class);
+mutates(InboxController::class);
 
 const INBOX_TRIGGER = '.fi-sidebar-notifications-btn';
 const INBOX_PANEL = '.fi-inbox-panel';

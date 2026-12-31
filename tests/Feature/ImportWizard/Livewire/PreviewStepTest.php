@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Onboarding\CreateSetupConversation;
 use App\Events\WorkspaceCreated;
 use App\Features\SetupConversation;
-use App\Filament\Pages\ChatConversation;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
@@ -13,7 +12,6 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\Locales;
 use Filament\Events\TenantSet;
-use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Events\LocaleUpdated;
@@ -28,6 +26,7 @@ use Relaticle\ImportWizard\Data\RelationshipMatch;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Enums\RowMatchAction;
+use Relaticle\ImportWizard\Http\Controllers\ImportPreviewController;
 use Relaticle\ImportWizard\Jobs\ExecuteImportJob;
 use Relaticle\ImportWizard\Jobs\ValidateColumnJob;
 use Relaticle\ImportWizard\Livewire\Steps\PreviewStep;
@@ -37,7 +36,7 @@ use Relaticle\ImportWizard\Store\ImportStore;
 use Relaticle\ImportWizard\Support\MatchResolver;
 use Tests\Helpers\ImportExecutionFixture;
 
-mutates(PreviewStep::class, MatchResolver::class);
+mutates(ImportPreviewController::class, MatchResolver::class);
 
 beforeEach(function (): void {
     Event::fake()->except([WorkspaceCreated::class, Authenticated::class, TenantSet::class, LocaleUpdated::class]);
@@ -46,7 +45,6 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 
-    Filament::setTenant($this->workspace);
 });
 
 afterEach(function (): void {
@@ -855,7 +853,7 @@ it('shows continue with rela after an onboarding import completes', function ():
 
     mountPreviewStep($this)
         ->assertSee('Continue with Rela')
-        ->assertSeeHtml('href="'.ChatConversation::getUrl(['conversationId' => $conversationId, 'tenant' => $this->workspace]).'"');
+        ->assertSeeHtml('href="'.route('app.chats', ['workspace' => $this->workspace, 'conversationId' => $conversationId]).'"');
 });
 
 it('names the configured assistant on the continue button', function (): void {

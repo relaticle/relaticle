@@ -6,15 +6,14 @@ use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Relaticle\EmailIntegration\Enums\EmailCategory;
-use Relaticle\EmailIntegration\Filament\RelationManagers\BaseEmailsRelationManager;
+use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailLabel;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
 
-mutates(BaseEmailsRelationManager::class, Email::class, EmailCategory::class);
+mutates(RecordEmailController::class, Email::class, EmailCategory::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -31,7 +30,6 @@ beforeEach(function (): void {
     ]);
 
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 it('shows the system category tag on a record mailbox row', function (): void {

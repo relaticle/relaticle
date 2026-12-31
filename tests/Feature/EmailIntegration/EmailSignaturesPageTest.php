@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailProvider;
 use Relaticle\EmailIntegration\Filament\Pages\EmailSignaturesPage;
+use Relaticle\EmailIntegration\Http\Controllers\SignatureController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Services\HtmlSanitizerService;
 
-mutates(EmailSignaturesPage::class);
+mutates(SignatureController::class);
 mutates(HtmlSanitizerService::class);
 
 function foreignAccount(string $accountId, string $email): ConnectedAccount
@@ -34,7 +34,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::create([
         'workspace_id' => $this->workspace->id,

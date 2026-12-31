@@ -10,6 +10,7 @@ use App\Livewire\App\Profile\UpdatePassword as UpdatePasswordComponent;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
+use App\Web\Account\Controllers\PasswordController;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Fortify;
@@ -18,7 +19,12 @@ use Laravel\Socialite\Two\User as SocialiteUser;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
-mutates(UpdatePasswordComponent::class, UpdateUserPassword::class, IdentityConfirmationController::class, ConfirmIdentity::class);
+mutates(
+    PasswordController::class,
+    UpdateUserPassword::class,
+    IdentityConfirmationController::class,
+    ConfirmIdentity::class,
+);
 
 test('password component renders correctly', function (): void {
     $user = User::factory()->withWorkspace()->create();

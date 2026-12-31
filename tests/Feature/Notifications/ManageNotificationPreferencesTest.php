@@ -5,13 +5,13 @@ declare(strict_types=1);
 use App\Enums\Notifications\NotificationChannel;
 use App\Enums\Notifications\NotificationType;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\NotificationPreferences;
 use App\Livewire\App\Notifications\ManageNotificationPreferences;
 use App\Models\User;
+use App\Web\Account\Controllers\NotificationPreferenceController;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 
-mutates(ManageNotificationPreferences::class);
+mutates(NotificationPreferenceController::class);
 
 it('hydrates cells and the digest toggle from defaults', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -47,7 +47,7 @@ it('renders the standalone notifications page', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     $this->actingAs($user)
-        ->get(NotificationPreferences::getUrl(tenant: $user->personalWorkspace()))
+        ->get(route('app.settings.notifications', $user->personalWorkspace()))
         ->assertOk()
         ->assertSee('Daily digest')
         ->assertSee('Task Assignments');

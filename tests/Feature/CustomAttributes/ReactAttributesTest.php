@@ -22,7 +22,6 @@ use App\Web\Attributes\Presenters\AutofillChoices;
 use App\Web\Attributes\Requests\AttributeRequest;
 use App\Web\Attributes\ViewModels\AttributeFormViewModel;
 use App\Web\Attributes\ViewModels\AttributesViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -302,7 +301,7 @@ it('keeps the page and its changes from a stranger and a guest', function (): vo
     $create()->assertNotFound();
 
     auth()->logout();
-    $this->get($this->page)->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+    $this->get($this->page)->assertRedirect(route('app.login'));
     $create()->assertUnauthorized();
 
     expect(($this->find)('Made'))->toBeNull();

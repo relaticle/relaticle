@@ -13,7 +13,6 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Livewire\Livewire;
@@ -34,7 +33,6 @@ beforeEach(function (): void {
     $this->owner = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->owner->currentWorkspace;
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 });
 
 function seedChatSampleRecords(Workspace $workspace, User $owner): void

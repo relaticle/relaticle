@@ -49,7 +49,16 @@ use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Notifications\ImportFinishedNotification;
 
-mutates(CreateSetupConversation::class, CreateSetupConversationListener::class, StartSetupGreeting::class, StartDataArrivedTurn::class, StartDataArrivedTurnListener::class, CreditService::class, SelfHostedEntitlements::class, PlanEntitlements::class);
+mutates(
+    CreateSetupConversation::class,
+    CreateSetupConversationListener::class,
+    StartSetupGreeting::class,
+    StartDataArrivedTurn::class,
+    StartDataArrivedTurnListener::class,
+    CreditService::class,
+    SelfHostedEntitlements::class,
+    PlanEntitlements::class,
+);
 
 beforeEach(function (): void {
     Feature::define(SetupConversation::class, true);

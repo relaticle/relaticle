@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 use Relaticle\ImportWizard\Actions\MarkImportFailed;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
-use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
 use Relaticle\ImportWizard\Http\Controllers\ImportFailureController;
 use Relaticle\ImportWizard\Http\Controllers\ImportHistoryController;
 use Relaticle\ImportWizard\Http\Requests\ImportHistoryRequest;
@@ -26,7 +24,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
 
     $this->home = "/app/{$this->workspace->slug}";
     $this->import = fn (string $file, array $attributes = []): Import => Import::factory()
@@ -112,7 +109,7 @@ it('hands out the rows that failed', function (): void {
 });
 
 it('is a settings page for who may import, reached without a new document', function (): void {
-    expect(array_column(array_filter(($this->props)()['menu'], fn (array $link): bool => $link['isActive']), 'url'))->toBe([ImportHistory::getUrl(tenant: $this->workspace)])
+    expect(array_column(array_filter(($this->props)()['menu'], fn (array $link): bool => $link['isActive']), 'url'))->toBe([route('app.import-history', $this->workspace)])
         ->and(new Collection($this->shown['frame']['reactPages'])->contains(fn (string $pattern): bool => preg_match("~{$pattern}~", "{$this->home}/import-history") === 1))->toBeTrue();
 
     $viewer = User::factory()->create();

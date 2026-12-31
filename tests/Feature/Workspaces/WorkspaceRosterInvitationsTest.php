@@ -7,18 +7,17 @@ use App\Livewire\App\Workspaces\WorkspaceMembers;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Web\Workspaces\Controllers\MemberController;
 use Carbon\CarbonInterface;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Mail;
 
-mutates(WorkspaceMembers::class);
+mutates(MemberController::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
     $this->workspace = $this->owner->currentWorkspace;
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 });
 
 function pendingInvitation(Workspace $workspace, string $email = 'pending@example.test', ?CarbonInterface $expiresAt = null): WorkspaceInvitation

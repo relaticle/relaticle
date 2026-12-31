@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Filament\Concerns\CountsRelatedRecords;
-use App\Filament\Concerns\HasRecordPageLayout;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordPageController;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(HasRecordPageLayout::class, CountsRelatedRecords::class);
+mutates(RecordPageController::class);
 
 it('sets the details rail beside the work pane on desktop and moves it into a sheet on a phone', function (): void {
     $this->withVite();

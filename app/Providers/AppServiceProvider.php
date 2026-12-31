@@ -120,6 +120,7 @@ use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController as BaseOAuthRegi
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\ClientRepository as BaseClientRepository;
 use Laravel\Passport\Passport;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Laravel\Sanctum\Sanctum;
 use League\CommonMark\Extension\Table\TableExtension;
 use Livewire\Livewire;
@@ -281,6 +282,8 @@ final class AppServiceProvider extends ServiceProvider
 
         FilamentColor::register(['primary' => BrandColors::primary(), 'purple' => Color::Purple, 'indigo' => Color::Indigo]);
         FilamentIcon::register(PanelIcons::aliases());
+
+        EnsureFeaturesAreActive::whenInactive(static fn (): never => abort(404));
 
         Event::listen(SocialiteWasCalled::class, MicrosoftExtendSocialite::class);
 

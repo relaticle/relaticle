@@ -7,13 +7,13 @@ use App\Actions\Task\NotifyTaskAssignees;
 use App\Actions\Task\UpdateTask;
 use App\Features\OnboardSeed;
 use App\Filament\Pages\Dashboard;
-use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Models\CustomAttributeValue;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\TaskAssignedNotification;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
+use App\Web\Home\Controllers\HomeController;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +26,13 @@ use Relaticle\Chat\Services\MyTasksService;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(CompleteTask::class, Dashboard::class, MyTasksService::class, NotifyTaskAssignees::class, UpdateTask::class);
+mutates(
+    CompleteTask::class,
+    HomeController::class,
+    MyTasksService::class,
+    NotifyTaskAssignees::class,
+    UpdateTask::class,
+);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -35,7 +41,6 @@ beforeEach(function (): void {
 it('renders the empty state when the user has no qualifying tasks', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     livewire(Dashboard::class)
         ->assertSee(__('filament/pages/dashboard.tasks.heading'))
@@ -65,7 +70,6 @@ it('renders task rows and the count when the user has qualifying tasks', functio
     ]);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSee('Ship the widget')
@@ -98,7 +102,6 @@ it('shows each due date on the viewer calendar and names the year only when it i
     }
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSeeHtml('datetime="2026-09-16"')
@@ -110,7 +113,6 @@ it('shows each due date on the viewer calendar and names the year only when it i
 it('mounts the createTask action on the page', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     livewire(Dashboard::class)
         ->assertActionExists('createTask');
@@ -124,7 +126,6 @@ it('edits a task in place from the dashboard', function (): void {
     $task->assignees()->attach($user);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSeeHtml("mountAction('editTask', { task: '{$task->id}' })")
@@ -153,11 +154,11 @@ it('leaves the task link to the tasks page for a viewer who cannot edit', functi
     $task->assignees()->attach($viewer);
 
     $this->actingAs($viewer);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     livewire(Dashboard::class)
         ->assertSee('Ship the widget')
-        ->assertSeeHtml('href="'.e(TaskResource::getUrl('index', ['task' => $task->id], panel: 'app', tenant: $workspace)).'"')
+        ->assertSeeHtml('href="'.e(route('app.tasks.index', ['workspace' => $workspace, 'task' => $task->id])).'"')
         ->assertDontSeeHtml("mountAction('editTask'")
         ->mountAction('editTask', ['task' => $task->id])
         ->assertActionNotMounted('editTask');
@@ -173,7 +174,6 @@ it('notifies only the member newly assigned from the dashboard edit', function (
     $task->assignees()->attach($user);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->mountAction('editTask', ['task' => $task->id])
@@ -191,7 +191,6 @@ it('does not open a task from another workspace for editing', function (): void 
     $foreign = Task::factory()->for($stranger->currentWorkspace)->create(['title' => 'Not yours']);
 
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     livewire(Dashboard::class)
         ->mountAction('editTask', ['task' => $foreign->id])
@@ -214,7 +213,6 @@ it('notifies only the assignees submitted through the dashboard create action', 
     $workspace->users()->attach([$intendedAssignee->id, $concurrentAssignee->id], ['role' => 'member']);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     $concurrentAssignmentAdded = false;
     DB::listen(function (QueryExecuted $query) use ($concurrentAssignee, &$concurrentAssignmentAdded): void {
@@ -254,7 +252,6 @@ it('completes a task from the dashboard and drops it from the list', function ()
     $task->assignees()->attach($user);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSee('Ship the widget')
@@ -287,7 +284,6 @@ it('puts a ticked task back in the status it had when Undo is used', function (b
     }
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->call('completeTask', $task->id)
@@ -306,7 +302,6 @@ it('leaves a task from another workspace untouched', function (): void {
     $foreign = Task::factory()->for($stranger->currentWorkspace)->create(['title' => 'Not yours']);
 
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     livewire(Dashboard::class)->call('completeTask', $foreign->id);
 
@@ -317,7 +312,6 @@ it('ignores a task id that no longer resolves', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     livewire(Dashboard::class)
         ->call('completeTask', 'gone')
@@ -342,7 +336,6 @@ it('hides the completion control when the tenant has no Done status option', fun
         ->delete();
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSee('Ship the widget')
@@ -357,7 +350,6 @@ it('writes the Done option of the task workspace, not the ambient tenant, when t
     $task = Task::factory()->for($other->currentWorkspace)->create(['title' => 'Cross-workspace task']);
 
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     resolve(CompleteTask::class)->execute($user, $task);
 
@@ -396,7 +388,6 @@ it('completes a task through a renamed completed status option', function (): vo
     DB::table('custom_attribute_options')->where('id', $completedId)->update(['name' => 'Shipped']);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSee('Ship the widget')
@@ -424,7 +415,6 @@ it('hides the completion control when no status option carries the completed cat
         ->update(['settings' => json_encode(['color' => null, 'category' => null])]);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSee('Ship the widget')
@@ -495,7 +485,6 @@ it('keeps listing a finished task and warns when no status option is categorised
     Log::spy();
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSee('Ship the widget')
@@ -519,7 +508,6 @@ it('refuses to complete a task when no status option carries the completed categ
     $task->assignees()->attach($user);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     expect(fn () => resolve(CompleteTask::class)->execute($user, $task))
         ->toThrow(fn (HttpException $e) => expect($e->getStatusCode())->toBe(422));
@@ -539,7 +527,6 @@ it('hides a cancelled task from the list without completing it', function (): vo
     $open->assignees()->attach($user);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSee('Ship the widget')
@@ -561,7 +548,6 @@ it('excludes both completed statuses and completes into the first by sort order'
     $open->assignees()->attach($user);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
 
     livewire(Dashboard::class)
         ->assertSee('Ship the widget')
@@ -581,9 +567,6 @@ it('links my tasks to the task list narrowed to the tasks assigned to the member
     $theirs = Task::factory()->for($workspace)->create(['title' => 'Theirs']);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::bootCurrentPanel();
 
     $link = livewire(Dashboard::class)->instance()->getTasksIndexUrl();
     parse_str((string) parse_url($link, PHP_URL_QUERY), $query);

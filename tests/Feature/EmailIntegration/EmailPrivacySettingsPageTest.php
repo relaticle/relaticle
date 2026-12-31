@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Relaticle\EmailIntegration\Actions\AddWorkspaceEmailVisibilityEntries;
 use Relaticle\EmailIntegration\Actions\UpdateWorkspaceContactCreationSettingsAction;
@@ -13,13 +13,15 @@ use Relaticle\EmailIntegration\Data\NewAddresses;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
 use Relaticle\EmailIntegration\Enums\EmailVisibilityEnforcement;
 use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
+use Relaticle\EmailIntegration\Http\Controllers\EmailPrivacyController;
+use Relaticle\EmailIntegration\Http\Controllers\EmailVisibilityController;
 use Relaticle\EmailIntegration\Livewire\EmailVisibilityTable;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(
-    EmailPrivacySettingsPage::class,
-    EmailVisibilityTable::class,
+    EmailPrivacyController::class,
+    EmailVisibilityController::class,
     AddWorkspaceEmailVisibilityEntries::class,
     UpdateWorkspaceEmailVisibilityEntryAction::class,
     UpdateWorkspaceContactCreationSettingsAction::class,
@@ -29,7 +31,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('opens the tab named in the url and falls back to visibility for an unknown tab', function (string $requested, string $expected): void {
@@ -203,7 +204,7 @@ it('forbids a non-admin member from deleting or editing a visibility entry', fun
     $member = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->users()->attach($member, ['role' => 'member']);
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $entry = WorkspaceEmailBlocklist::factory()->protected()->domain('acme.com')->create([
         'workspace_id' => $this->workspace->id,
@@ -250,7 +251,7 @@ it('allows an admin member to change record creation settings', function (): voi
     $admin = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->users()->attach($admin, ['role' => 'admin']);
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(EmailPrivacySettingsPage::class)
         ->call('setTab', 'record_creation')
@@ -268,7 +269,7 @@ it('grants an admin member access to the workspace privacy page', function (): v
     $admin = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->users()->attach($admin, ['role' => 'admin']);
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     expect(EmailPrivacySettingsPage::canAccess())->toBeTrue();
 });
@@ -277,7 +278,7 @@ it('denies a non-admin member access to the workspace privacy page', function ()
     $member = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->users()->attach($member, ['role' => 'member']);
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     expect(EmailPrivacySettingsPage::canAccess())->toBeFalse();
 });

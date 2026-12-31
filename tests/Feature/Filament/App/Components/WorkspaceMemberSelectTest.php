@@ -6,9 +6,8 @@ use App\Filament\Components\Forms\WorkspaceMemberSelect;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
-
-mutates(WorkspaceMemberSelect::class);
 
 /**
  * Filament::setTenant() dispatches TenantSet with the authenticated user, so the
@@ -24,7 +23,7 @@ function workspaceMemberSelectWorkspace(): array
     $workspace->users()->attach($member, ['role' => 'member']);
 
     test()->actingAs($owner);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     return [$workspace, $owner, $member];
 }
@@ -91,7 +90,7 @@ it('returns no members when no tenant is bound rather than falling back to every
     $user = User::factory()->withWorkspace()->create();
 
     $this->actingAs($user);
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     expect(User::query()->tap(WorkspaceMemberSelect::currentWorkspaceMembers())->count())->toBe(0);
 });

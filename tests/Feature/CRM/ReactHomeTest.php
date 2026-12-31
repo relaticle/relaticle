@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
-use App\Filament\Pages\Dashboard;
 use App\Models\Company;
 use App\Models\Task;
 use App\Models\User;
@@ -14,7 +13,6 @@ use App\Web\Frame\Support\ReactAddresses;
 use App\Web\Home\Controllers\HomeController;
 use App\Web\Home\Presenters\Greeting;
 use App\Web\Home\ViewModels\HomeViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -43,8 +41,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Dana Reed', 'timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = Dashboard::getUrl(tenant: $this->workspace);
+    $this->url = route('app.home', $this->workspace);
     $this->meetings = "{$this->url}/frame/meetings";
 
     $this->mailbox = fn (array $attributes = []): ConnectedAccount => ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([

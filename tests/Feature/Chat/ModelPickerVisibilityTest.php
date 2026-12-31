@@ -10,7 +10,6 @@ use App\Filament\Pages\Dashboard;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\SelfHostedEntitlements;
-use Filament\Facades\Filament;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
@@ -39,7 +38,6 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 it('shows the Ollama model in the chat picker when configured', function (): void {

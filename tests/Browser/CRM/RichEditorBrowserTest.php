@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributes\TaskField;
-use App\Filament\RichEditor\SlashMenuPlugin;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\Note;
@@ -15,7 +14,7 @@ use App\Support\RichEditor\TaskItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-mutates(RichEditorFieldType::class, SlashMenuPlugin::class, ChecklistPlugin::class, TaskItem::class);
+mutates(RichEditorFieldType::class, ChecklistPlugin::class, TaskItem::class);
 
 pest()->group('webkit');
 

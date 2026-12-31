@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 use App\Enums\Notifications\NotificationChannel;
 use App\Enums\Notifications\NotificationType;
-use App\Http\Controllers\Mail\UnsubscribeController;
 use App\Models\User;
 use App\Web\Account\Controllers\UnsubscribeController as ReactUnsubscribeController;
 use App\Web\Account\ViewModels\UnsubscribeViewModel;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia;
 
-mutates(UnsubscribeController::class, ReactUnsubscribeController::class, UnsubscribeViewModel::class);
+mutates(ReactUnsubscribeController::class, UnsubscribeViewModel::class);
 
 function digestUnsubscribeUrl(User $user): string
 {
@@ -90,7 +89,7 @@ describe('in React', function (): void {
     it('asks first, and says so once the digest is off', function (): void {
         $user = User::factory()->withWorkspace()->create(['email' => 'ada@example.com']);
         $url = digestUnsubscribeUrl($user);
-        $settings = route('filament.app.settings.pages.notifications', ['tenant' => $user->currentWorkspace->slug]);
+        $settings = route('app.settings.notifications', ['workspace' => $user->currentWorkspace->slug]);
 
         $this->get($url)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Steps/Unsubscribe')

@@ -3,16 +3,14 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Filament\Tables\Concerns\HasResizableColumns;
-use App\Filament\Tables\ResizableColumns;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use App\Providers\Filament\AppPanelProvider;
 use App\Support\ColumnWidth;
+use App\Web\Records\Controllers\RecordTableController;
 
-mutates(HasResizableColumns::class, ResizableColumns::class, AppPanelProvider::class);
+mutates(RecordTableController::class);
 
 function headerSelector(string $column): string
 {

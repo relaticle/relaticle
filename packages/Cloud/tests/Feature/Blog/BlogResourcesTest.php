@@ -92,7 +92,6 @@ it('denies blog authoring to a signed-in customer', function (): void {
     // A customer request runs on the app panel, where the policy guesser falls back to
     // Laravel's default discovery. No App-side blog policy exists any more, so the gate
     // denies rather than handing the customer the company's marketing content.
-    Filament::setCurrentPanel('app');
 
     $customer = User::factory()->withPersonalWorkspace()->create();
     $post = Post::factory()->published()->create();

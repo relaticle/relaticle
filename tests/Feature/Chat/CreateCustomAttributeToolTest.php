@@ -7,7 +7,6 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\User;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -32,7 +31,6 @@ beforeEach(function (): void {
 
     Auth::guard('web')->setUser($this->owner);
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     $this->convId = '019df900-5555-7000-8000-000000000001';

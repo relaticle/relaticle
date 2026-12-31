@@ -7,7 +7,6 @@ use App\Enums\Plan;
 use App\Enums\WorkspaceRole;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
@@ -20,12 +19,11 @@ use Relaticle\EmailIntegration\Data\ConnectAccountData;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailProvider;
 use Relaticle\EmailIntegration\Enums\SyncErrorReason;
-use Relaticle\EmailIntegration\Filament\Concerns\HasConnectedAccountActions;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Filament\Pages\EmailSignaturesPage;
 use Relaticle\EmailIntegration\Filament\Resources\EmailTemplateResource;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\EmailIntegration\Jobs\IncrementalEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\InitialEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\RelinkMailboxHistoryJob;
@@ -35,13 +33,17 @@ use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
 use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
 use Relaticle\EmailIntegration\Services\ProviderGrantRevoker;
 
-mutates(EmailAccountsPage::class, ConnectedAccount::class, HasConnectedAccountActions::class, DisconnectConnectedAccountAction::class, ProviderGrantRevoker::class);
+mutates(
+    MailboxController::class,
+    ConnectedAccount::class,
+    DisconnectConnectedAccountAction::class,
+    ProviderGrantRevoker::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -157,7 +159,7 @@ it('does not expose reconnect for another user\'s account', function (): void {
 
 it('opens the mailbox settings from the account row', function (): void {
     livewire(EmailAccountsPage::class)
-        ->assertSeeHtml('href="'.e(EmailAccountSettingsPage::getUrl(['account' => $this->account->id])).'"')
+        ->assertSeeHtml('href="'.e(route('app.workspace.email.account', ['account' => $this->account->id])).'"')
         ->assertActionDoesNotExist(TestAction::make('accountSettings')->arguments(['account_id' => $this->account->id]));
 });
 
@@ -617,7 +619,7 @@ it('keeps email settings out of the sidebar', function (): void {
         ->and(EmailSignaturesPage::shouldRegisterNavigation())->toBeFalse()
         ->and(EmailAccessRequestsPage::shouldRegisterNavigation())->toBeFalse();
 
-    $this->get(EmailAccountsPage::getUrl(tenant: $this->workspace))
+    $this->get(route('app.workspace.email', $this->workspace))
         ->assertSuccessful()
         ->assertDontSee(__('filament/pages/email-access-requests.navigation_label'), false)
         ->assertDontSee(__('filament/pages/email-privacy-settings.navigation_label'), false);

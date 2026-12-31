@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Notification;
 use Relaticle\Cloud\Billing\Actions\CancelWorkspaceSubscription;
 use Relaticle\Cloud\Billing\Actions\KeepWorkspaceSubscription;
 use Relaticle\Cloud\Billing\Data\Renewal;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Stripe\Exception\ApiErrorException;
 use Tests\Helpers\StripeRecorder;
@@ -216,7 +215,7 @@ it('offers the owner to keep the subscription right after undoing a scheduled de
             ->success()
             ->body(subscriptionEndingNotice())
             ->persistent()
-            ->actions([Action::make('keepSubscription')->label($keepLabel)->url(Billing::getUrl(['action' => 'keepSubscription'], panel: 'app', tenant: $workspace))->button()]));
+            ->actions([Action::make('keepSubscription')->label($keepLabel)->url(route('app.billing', ['workspace' => $workspace, 'action' => 'keepSubscription']))->button()]));
 });
 
 it('tells the owner in the deletion-cancelled email when the subscription ends and links to keep it', function (): void {

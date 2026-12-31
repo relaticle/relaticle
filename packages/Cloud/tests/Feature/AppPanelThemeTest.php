@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\HtmlString;
@@ -29,7 +28,7 @@ it('loads the cloud theme instead of the core theme on the app panel', function 
     $user = User::factory()->withPersonalWorkspace()->create();
 
     $this->actingAs($user)
-        ->get(Dashboard::getUrl(panel: 'app', tenant: $user->currentWorkspace))
+        ->get(route('app.home', $user->currentWorkspace))
         ->assertOk()
         ->assertSee('data-entrypoint="packages/Cloud/resources/css/filament/app/theme.css"', false)
         ->assertDontSee('data-entrypoint="resources/css/filament/app/theme.css"', false);

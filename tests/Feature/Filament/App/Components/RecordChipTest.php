@@ -5,10 +5,7 @@ declare(strict_types=1);
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\MediaCollection;
-use App\Filament\Components\Forms\RecordSelect;
-use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\RecordChip;
-use App\Filament\Components\Tables\RecordChipColumn;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
@@ -27,7 +24,6 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Schemas\Schema;
@@ -36,18 +32,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Helpers\RecordFieldFixture;
 
-mutates(
-    RecordChip::class,
-    RecordChipColumn::class,
-    RecordChipEntry::class,
-    RecordSelect::class,
-);
-
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 function peoplePicker(string $name): Select

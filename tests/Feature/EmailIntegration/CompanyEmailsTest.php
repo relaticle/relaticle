@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Support\Facades\Notification;
@@ -59,7 +58,7 @@ beforeEach(function (): void {
 
         return $email;
     };
-    $this->page = CompanyResource::getUrl(panel: 'app', tenant: $this->workspace)."/{$this->company->getKey()}";
+    $this->page = route('app.companies.index', $this->workspace)."/{$this->company->getKey()}";
     $this->url = "{$this->page}/emails";
 });
 

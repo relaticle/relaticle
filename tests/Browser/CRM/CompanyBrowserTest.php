@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Filament\Concerns\HasViewSwitcher;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordPageController;
+use App\Web\Records\Controllers\RecordTableViewController;
 
-mutates(CompanyResource::class, HasViewSwitcher::class);
+mutates(RecordPageController::class, RecordTableViewController::class);
 
 it('can create a company through the browser', function (): void {
     $user = User::factory()->withWorkspace()->create();

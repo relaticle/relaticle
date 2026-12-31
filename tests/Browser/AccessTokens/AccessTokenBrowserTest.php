@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Livewire\App\AccessTokens\CreateAccessToken;
-use App\Livewire\App\AccessTokens\ManageAccessTokens;
 use App\Models\User;
+use App\Web\Account\Controllers\AccessTokenController;
 use Illuminate\Support\Str;
 
-mutates(CreateAccessToken::class, ManageAccessTokens::class);
+mutates(AccessTokenController::class);
 
 it('copies a newly created access token to the clipboard', function (): void {
     $user = User::factory()->withWorkspace()->create();

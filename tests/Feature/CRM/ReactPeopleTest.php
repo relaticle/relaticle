@@ -9,7 +9,6 @@ use App\Domain\Records\Queries\RecordTableQuery;
 use App\Domain\Records\Support\RecordColumns;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
-use App\Filament\Resources\PeopleResource;
 use App\Models\Company;
 use App\Models\Export;
 use App\Models\Note;
@@ -22,7 +21,6 @@ use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordCells;
 use App\Web\Records\Presenters\RecordPageProps;
 use App\Web\Records\Presenters\RelatedTables;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -37,8 +35,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = PeopleResource::getUrl(tenant: $this->workspace);
+    $this->url = route('app.people.index', $this->workspace);
     $this->foreign = fn (): Workspace => User::factory()->withWorkspace()->create()->currentWorkspace;
 });
 

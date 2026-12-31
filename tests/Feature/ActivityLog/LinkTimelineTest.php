@@ -8,7 +8,6 @@ use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
 use App\Support\ActivityLog\MergedActivityRenderer;
-use Filament\Facades\Filament;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
@@ -20,7 +19,6 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     $this->field = RecordFieldFixture::record($this->workspace, 'people', 'company', 'vendors', RelationshipCardinality::ManyToMany);

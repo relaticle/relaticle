@@ -8,7 +8,6 @@ use App\Enums\SavedViewType;
 use App\Models\CustomAttributeOption;
 use App\Models\SavedView;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
@@ -23,13 +22,19 @@ use Relaticle\Chat\Tools\SavedView\CreateSavedViewTool;
 use Relaticle\Chat\Tools\SavedView\ListSavedViewsTool;
 use Relaticle\Chat\Tools\SavedView\UpdateSavedViewTool;
 
-mutates(CreateSavedViewTool::class, UpdateSavedViewTool::class, ListSavedViewsTool::class, SavedViewRules::class, CreateSavedViewFromRules::class, UpdateSavedViewFromRules::class);
+mutates(
+    CreateSavedViewTool::class,
+    UpdateSavedViewTool::class,
+    ListSavedViewsTool::class,
+    SavedViewRules::class,
+    CreateSavedViewFromRules::class,
+    UpdateSavedViewFromRules::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 
     $this->conversationId = (string) Str::uuid7();
     DB::table('agent_conversations')->insert([

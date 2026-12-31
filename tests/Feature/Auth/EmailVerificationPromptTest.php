@@ -7,19 +7,20 @@ use App\Filament\Pages\Auth\Login;
 use App\Models\User;
 use App\Notifications\Auth\VerifyEmail;
 use App\Providers\FortifyServiceProvider;
+use App\Web\Auth\Controllers\EmailVerificationController;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\Notification;
 
 mutates(FortifyServiceProvider::class);
-mutates(EmailVerificationPrompt::class);
+mutates(EmailVerificationController::class);
 
 test('unverified user hitting the Fortify verification-notice route is sent to the Filament prompt', function (): void {
     $user = User::factory()->unverified()->create();
 
     $this->actingAs($user)
         ->get('/email/verify')
-        ->assertRedirect(Filament::getPanel('app')->getEmailVerificationPromptUrl());
+        ->assertRedirect(route('app.verification'));
 });
 
 test('a verified user on the Fortify verification routes lands in the app', function (string $method, string $path): void {
@@ -134,7 +135,7 @@ test('resending after the address was verified elsewhere moves the user on inste
     $user->markEmailAsVerified();
 
     $prompt->callAction('resendNotification')
-        ->assertRedirect(Filament::getUrl());
+        ->assertRedirect(route('app.entrance'));
 
     Notification::assertNothingSent();
 });
@@ -164,7 +165,7 @@ test('the prompt lets a signed-in user sign out to use another address', functio
         ->assertSee(__('auth.verify_email.sign_out'))
         ->assertSee($logoutUrl, escape: false);
 
-    $this->post($logoutUrl)->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+    $this->post($logoutUrl)->assertRedirect(route('app.login'));
 
     $this->assertGuest();
 });
@@ -190,7 +191,7 @@ test('opening a verification link without a session requires login and resumes v
     $url = Filament::getVerifyEmailUrl($user);
 
     $this->get($url)
-        ->assertRedirect(Filament::getLoginUrl())
+        ->assertRedirect(route('app.login'))
         ->assertSessionHas('url.intended', $url);
 
     expect($user->refresh()->email_verified_at)->toBeNull();
@@ -215,7 +216,7 @@ test('an expired verification link leaves the recipient unverified', function ()
     $this->travel(61)->minutes();
 
     $this->actingAs($user)->get($url)
-        ->assertRedirect(Filament::getPanel('app')->getEmailVerificationPromptUrl());
+        ->assertRedirect(route('app.verification'));
 
     FilamentNotification::assertNotified(__('auth.verify_email.link_unusable'));
 
@@ -227,7 +228,7 @@ test('a verification link cannot verify a different signed-in user', function ()
     $otherUser = User::factory()->unverified()->create();
 
     $this->actingAs($otherUser)->get(Filament::getVerifyEmailUrl($recipient))
-        ->assertRedirect(Filament::getPanel('app')->getEmailVerificationPromptUrl());
+        ->assertRedirect(route('app.verification'));
 
     expect($recipient->refresh()->email_verified_at)->toBeNull()
         ->and($otherUser->refresh()->email_verified_at)->toBeNull();

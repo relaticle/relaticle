@@ -7,12 +7,20 @@ use App\Filament\Pages\Auth\ResetPassword;
 use App\Livewire\App\Profile\LogoutOtherBrowserSessions;
 use App\Livewire\App\Profile\UpdatePassword;
 use App\Models\User;
+use App\Web\Account\Controllers\BrowserSessionController;
+use App\Web\Account\Controllers\PasswordController;
+use App\Web\Auth\Controllers\NewPasswordController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 
-mutates(RevokeUserTokens::class, UpdatePassword::class, LogoutOtherBrowserSessions::class, ResetPassword::class);
+mutates(
+    RevokeUserTokens::class,
+    PasswordController::class,
+    BrowserSessionController::class,
+    NewPasswordController::class,
+);
 
 function issueTokensFor(User $user): void
 {

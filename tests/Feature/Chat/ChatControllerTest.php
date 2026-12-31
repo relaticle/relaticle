@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Relaticle\Chat\Http\Controllers\ChatController;
@@ -17,7 +16,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $this->workspace->getKey()], [
         'workspace_id' => $this->workspace->getKey(),

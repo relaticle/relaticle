@@ -3,19 +3,19 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
+use App\Web\Chats\Controllers\ChatPanelController;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\App\Chat\ChatSidePanel;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
 
-mutates(ChatSidePanel::class);
+mutates(ChatPanelController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 function sidePanelConversation(User $user, string $id, string $title): void
@@ -103,7 +103,7 @@ it('refuses to delete a conversation belonging to another user', function (): vo
 });
 
 it('renders on a tenant-less page, where the chat routes have no url', function (): void {
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     Livewire::test(ChatSidePanel::class)
         ->set('isOpen', true)

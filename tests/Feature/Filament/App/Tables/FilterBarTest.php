@@ -8,15 +8,11 @@ use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\WorkspaceRole;
-use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Filament\Tables\Concerns\HasFilterBar;
-use App\Filament\Tables\Concerns\PersistsTableState;
-use App\Filament\Tables\FilterBar\ConditionsFilter;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -32,6 +28,7 @@ use App\Services\FilterBar\FilterRuleCompiler;
 use App\Services\FilterBar\FilterRules;
 use App\Services\FilterBar\SortList;
 use App\Support\IconPath;
+use App\Web\Records\Controllers\RecordTableController;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Support\Colors\Color;
@@ -46,15 +43,12 @@ use Tests\Helpers\WorkspaceCustomAttribute;
 use function Filament\Support\generate_icon_html;
 
 mutates(
-    ConditionsFilter::class,
+    RecordTableController::class,
     FilterCondition::class,
     FilterFieldCatalog::class,
     FilterRuleCompiler::class,
     FilterRules::class,
-    HasCustomAttributeColumns::class,
-    HasFilterBar::class,
     LogicFilter::class,
-    PersistsTableState::class,
     SortList::class,
     TreeFilter::class,
 );
@@ -63,9 +57,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::bootCurrentPanel();
 
     openOpportunitiesOnTheList($this->user, $this->workspace);
 });

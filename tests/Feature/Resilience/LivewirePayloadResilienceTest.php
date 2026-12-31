@@ -8,7 +8,6 @@ use App\Livewire\FilamentNotifications;
 use App\Models\Opportunity;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Exceptions;
@@ -200,7 +199,6 @@ function runRelease(string $version): void
 it('saves an open edit form only on the release that opened it', function (string $runningVersion, int $status, string $name): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $deal = Opportunity::factory()->recycle([$user, $user->currentWorkspace])->create(['name' => 'Before']);
 
     runRelease('3.21.4');

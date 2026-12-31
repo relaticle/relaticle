@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\AuthMethod;
 use App\Enums\SocialiteProvider;
-use App\Filament\Actions\ConfirmIdentityAction;
-use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\Security;
 use App\Http\Controllers\Auth\IdentityConfirmationRedirectController;
 use App\Http\Middleware\EnsureAuthenticationComplete;
@@ -15,7 +13,7 @@ use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
 use App\Support\Locales;
-use Filament\Facades\Filament;
+use App\Web\Account\Controllers\BrowserSessionController;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -26,7 +24,7 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Livewire\Livewire;
 
-mutates(LogoutOtherBrowserSessions::class, ConfirmIdentityAction::class, IdentityConfirmation::class);
+mutates(BrowserSessionController::class, IdentityConfirmation::class);
 mutates(AuthenticationSession::class, IdentityConfirmationRedirectController::class);
 mutates(EnsureAuthenticationComplete::class);
 
@@ -229,7 +227,7 @@ test('a restored session with enrolled MFA is suspended before reaching a protec
 
     $this->actingAs($user);
 
-    $this->get(Dashboard::getUrl(['tenant' => $user->currentWorkspace]))
+    $this->get(route('app.home', $user->currentWorkspace))
         ->assertRedirect(route('two-factor.login'));
 
     $this->assertGuest('web');
@@ -257,8 +255,8 @@ test('the recaller cookie of an incomplete session restores nothing', function (
     $hash = $user->password;
 
     $this->withCookie($recaller, "{$user->getKey()}|issued-before-the-change|{$hash}")
-        ->get(Dashboard::getUrl(['tenant' => $user->currentWorkspace]))
-        ->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+        ->get(route('app.home', $user->currentWorkspace))
+        ->assertRedirect(route('app.login'));
 
     $this->assertGuest('web');
 });
@@ -267,7 +265,7 @@ test('a restored session stays challenged across repeated requests until MFA com
     $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
     $this->actingAs($user);
 
-    $dashboard = Dashboard::getUrl(['tenant' => $user->currentWorkspace]);
+    $dashboard = route('app.home', $user->currentWorkspace);
 
     $this->get($dashboard)->assertRedirect(route('two-factor.login'));
     $this->assertGuest('web');
@@ -294,7 +292,7 @@ test('suspending a non-remembered incomplete session does not escalate into a pe
     $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
     $this->actingAs($user);
 
-    $this->get(Dashboard::getUrl(['tenant' => $user->currentWorkspace]))
+    $this->get(route('app.home', $user->currentWorkspace))
         ->assertRedirect(route('two-factor.login'));
 
     $this->assertGuest('web');
@@ -316,7 +314,7 @@ test('a restored session with enrolled MFA dispatches the same challenge event e
     $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
     $this->actingAs($user);
 
-    $this->get(Dashboard::getUrl(['tenant' => $user->currentWorkspace]))
+    $this->get(route('app.home', $user->currentWorkspace))
         ->assertRedirect(route('two-factor.login'));
 
     Event::assertDispatched(
@@ -332,7 +330,7 @@ test('a provider-only user returns from confirmation with the log-out modal alre
         'user_id' => $user->id,
         'provider_name' => SocialiteProvider::GOOGLE->value,
     ]);
-    $settingsUrl = Security::getUrl(['tenant' => $user->currentWorkspace]);
+    $settingsUrl = route('app.settings.security', $user->currentWorkspace);
 
     Livewire::test(LogoutOtherBrowserSessions::class)
         ->mountAction('deleteBrowserSessions')
@@ -408,7 +406,6 @@ test('rotates the remember token and does not claim other sessions ended when th
 it('labels the security sections in the user language for screen readers', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     Locales::apply('de');
 
     Livewire::test(Security::class)

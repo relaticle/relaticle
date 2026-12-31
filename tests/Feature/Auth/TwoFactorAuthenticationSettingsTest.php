@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\RequireIdentityConfirmation;
 use App\Livewire\App\Profile\ManageMfa;
 use App\Models\User;
@@ -81,7 +80,7 @@ test('confirming TOTP enrollment marks the session complete so the next request 
 
     expect($user->fresh()->two_factor_confirmed_at)->not->toBeNull();
 
-    $this->get(Dashboard::getUrl(['tenant' => $user->currentWorkspace]))->assertOk();
+    $this->get(route('app.home', $user->currentWorkspace))->assertOk();
     $this->assertAuthenticatedAs($user);
 })->skip(function (): bool {
     return ! Features::canManageTwoFactorAuthentication();

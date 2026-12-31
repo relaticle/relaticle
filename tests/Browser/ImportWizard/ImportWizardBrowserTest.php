@@ -5,12 +5,13 @@ declare(strict_types=1);
 use App\Models\User;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
+use Relaticle\ImportWizard\Http\Controllers\ImportController;
 use Relaticle\ImportWizard\Livewire\ImportWizard;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Store\ImportStore;
 use Tests\Helpers\ImportExecutionFixture;
 
-mutates(ImportWizard::class);
+mutates(ImportController::class);
 
 it('can navigate the import wizard and upload a CSV file', function (): void {
     $user = User::factory()->withWorkspace()->create();

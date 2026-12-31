@@ -9,17 +9,12 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Route;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
-use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingAttendeeEntry;
-use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingHeaderEntry;
-use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingLinkedRecordsEntry;
-use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingTimeEntry;
-use Relaticle\EmailIntegration\Filament\Infolists\MeetingDetailInfolist;
+use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingController;
 use Relaticle\EmailIntegration\Livewire\MeetingsHomeWidget;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -30,14 +25,17 @@ use Relaticle\EmailIntegration\Services\MailboxDisplayNameDirectory;
 use Relaticle\EmailIntegration\Services\MeetingAttendeePresenter;
 use Relaticle\EmailIntegration\Services\WorkspaceMemberDirectory;
 
-mutates(MeetingsRelationManager::class, MeetingDetailInfolist::class, MeetingAttendeeEntry::class, MeetingHeaderEntry::class, MeetingLinkedRecordsEntry::class, MeetingTimeEntry::class, MeetingAttendeePresenter::class, WorkspaceMemberDirectory::class, MailboxDisplayNameDirectory::class);
+mutates(
+    RecordMeetingController::class,
+    MeetingAttendeePresenter::class,
+    WorkspaceMemberDirectory::class,
+    MailboxDisplayNameDirectory::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $this->account = ConnectedAccount::withoutEvents(
         fn () => ConnectedAccount::factory()->create([
@@ -48,7 +46,7 @@ beforeEach(function (): void {
 });
 
 it('removes the standalone meetings route', function (): void {
-    expect(Route::has('filament.app.resources.meetings.index'))->toBeFalse();
+    expect(Route::has('app.meetings.index'))->toBeFalse();
 });
 
 it('lists meetings for the current team', function (): void {

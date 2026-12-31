@@ -11,7 +11,6 @@ use App\Mail\WorkspaceInvitationMail;
 use App\Models\User;
 use App\Models\WorkspaceInvitation;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Schemas\Components\Livewire as LivewireComponent;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Mail;
@@ -20,7 +19,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 test('the general tab owns workspace name and deletion', function (): void {

@@ -9,7 +9,6 @@ use App\Models\CustomAttributeRelationship;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Data\FieldSlotData;
@@ -26,7 +25,6 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     $this->field = CustomAttribute::query()->create([

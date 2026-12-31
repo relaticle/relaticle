@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Arr;
 use Relaticle\EmailIntegration\Actions\ApplyDefaultSharingTierToExistingEmailsAction;
 use Relaticle\EmailIntegration\Actions\SaveMailboxSharingTier;
@@ -22,7 +21,6 @@ beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
     $this->actingAs($this->owner);
     $this->workspace = $this->owner->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 /** @param  array<string, mixed>  $attributes */

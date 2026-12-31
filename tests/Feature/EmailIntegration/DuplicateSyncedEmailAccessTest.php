@@ -7,9 +7,9 @@ use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Filament\RelationManagers\BaseEmailsRelationManager;
+use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailShare;
@@ -20,7 +20,7 @@ use Relaticle\EmailIntegration\Services\PrivacyService;
 mutates(
     PreferredEmailCopyService::class,
     PrivacyService::class,
-    BaseEmailsRelationManager::class,
+    RecordEmailController::class,
     EmailVisibilityService::class,
 );
 
@@ -107,7 +107,6 @@ beforeEach(function (): void {
 
 it('shows one record mailbox row when two teammates synced the same message', function (): void {
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 
     $page = livewire(EmailsRelationManager::class, [
         'ownerRecord' => $this->person,
@@ -126,7 +125,7 @@ it('shows one record mailbox row when two teammates synced the same message', fu
 
 it('does not ask a teammate to request access when the message is already in their mailbox', function (): void {
     $this->actingAs($this->workspacemate);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $this->person,
@@ -143,7 +142,7 @@ it('still asks a teammate without a mailbox copy to request access once', functi
     $this->workspace->users()->attach($outsider, ['role' => 'member']);
 
     $this->actingAs($outsider);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $this->person,
@@ -167,7 +166,7 @@ it('shows a teammate the copy shared with them over a more open copy of the same
     ]);
 
     $this->actingAs($outsider);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $this->person,
@@ -191,7 +190,6 @@ it('keeps distinct messages as separate record mailbox rows', function (): void 
     $this->person->emails()->attach($other->getKey());
 
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $this->person,
@@ -203,14 +201,12 @@ it('keeps distinct messages as separate record mailbox rows', function (): void 
 
 it('counts a duplicated synced message once on the emails tab badge', function (): void {
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 
     expect(EmailsRelationManager::getBadge($this->person, ViewPeople::class))->toBe('1');
 });
 
 it('hides the duplicate row from the emails relation manager', function (): void {
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $this->person,
@@ -223,7 +219,6 @@ it('hides the duplicate row from the emails relation manager', function (): void
 
 it('opens the sent email on the record mailbox after compose', function (): void {
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 
     livewire(EmailsRelationManager::class, [
         'ownerRecord' => $this->person,

@@ -6,7 +6,6 @@ use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -30,7 +29,6 @@ beforeEach(function (): void {
     ]);
 
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 function linkEmailsToPerson(People $person, User $user, ConnectedAccount $account, int $count): void

@@ -8,7 +8,7 @@ use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\DB;
 
 mutates(WorkspaceRole::class, User::class);
@@ -72,7 +72,7 @@ test('renders a 25-row companies list as a member without an ownership EXISTS qu
     Company::factory()->count(25)->create(['workspace_id' => $workspace->id]);
 
     $this->actingAs($member);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     DB::enableQueryLog();
 

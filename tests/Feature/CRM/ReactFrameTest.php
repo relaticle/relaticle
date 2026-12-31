@@ -10,8 +10,6 @@ use App\Enums\WorkspaceRole;
 use App\Exceptions\ReactPageException;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\Notification;
@@ -25,7 +23,7 @@ use App\Web\Favorites\Controllers\FavoriteFolderController;
 use App\Web\Frame\Controllers\PageErrorController;
 use App\Web\Frame\Presenters\PageFrame;
 use App\Web\Frame\Presenters\SidebarFavorites;
-use App\Web\Frame\Presenters\WaitingNotices;
+use App\Web\Frame\ViewModels\WaitingNoticesViewModel;
 use App\Web\Inbox\Controllers\InboxController;
 use App\Web\Inbox\Controllers\InboxNotificationController;
 use App\Web\Inbox\Controllers\InboxRequestController;
@@ -38,7 +36,6 @@ use App\Web\Workspaces\Controllers\PendingInvitationController;
 use App\Web\Workspaces\Controllers\WorkspaceDeletionController;
 use App\Web\Workspaces\Controllers\WorkspaceInvitationController;
 use App\Web\Workspaces\Presenters\InvitationCard;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification as FilamentNotification;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +46,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 
-mutates(GuideController::class, InvitationCard::class, PendingInvitationController::class, SampleDataController::class, SidebarGuide::class, WaitingNotices::class, WorkspaceDeletionController::class, WorkspaceInvitationController::class, DecideInboxRequest::class, MarkAllNotificationsRead::class, MarkNotificationRead::class, FavoriteController::class, FavoriteFolderController::class, InboxController::class, InboxNotificationController::class, InboxRequestController::class, PageErrorController::class, SearchController::class, InboxPanel::class, PageFrame::class, SidebarChats::class, SidebarFavorites::class);
+mutates(GuideController::class, InvitationCard::class, PendingInvitationController::class, SampleDataController::class, SidebarGuide::class, WaitingNoticesViewModel::class, WorkspaceDeletionController::class, WorkspaceInvitationController::class, DecideInboxRequest::class, MarkAllNotificationsRead::class, MarkNotificationRead::class, FavoriteController::class, FavoriteFolderController::class, InboxController::class, InboxNotificationController::class, InboxRequestController::class, PageErrorController::class, SearchController::class, InboxPanel::class, PageFrame::class, SidebarChats::class, SidebarFavorites::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -58,8 +55,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->page = CompanyResource::getUrl(tenant: $this->workspace);
+    $this->page = route('app.companies.index', $this->workspace);
     $this->frame = Str::beforeLast($this->page, '/').'/frame';
 });
 
@@ -113,7 +109,7 @@ it('sends the page its menus, favorites and chats', function (): void {
         ->where('frame.user.name', $this->user->name)
         ->where('frame.canInvite', true)
         ->where('frame.navigation', fn ($groups): bool => collect($groups)->flatMap(fn (array $group): array => $group['items'])->where('isActive', true)->pluck('url')->all() === [$this->page])
-        ->where('frame.userMenu', fn ($groups): bool => collect($groups)->flatten(1)->where('isPost', true)->pluck('url')->all() === [Filament::getLogoutUrl()])
+        ->where('frame.userMenu', fn ($groups): bool => collect($groups)->flatten(1)->where('isPost', true)->pluck('url')->all() === [route('app.logout')])
         ->where('favorites.0.name', 'Renewals')
         ->where('favorites.0.items.0.name', 'Acme')
         ->where('favorites.0.items.0.url', "{$this->page}/{$company->id}")
@@ -317,7 +313,7 @@ it('removes the sample data and returns to the page it was asked from, or home f
 
     $this->get("{$this->page}/{$sample->id}")->assertOk();
 
-    $this->from('https://evil.example/x')->delete("{$this->frame}/sample-data", headers: ['X-Inertia' => 'true'])->assertHeader('X-Inertia-Location', Dashboard::getUrl(tenant: $this->workspace));
+    $this->from('https://evil.example/x')->delete("{$this->frame}/sample-data", headers: ['X-Inertia' => 'true'])->assertHeader('X-Inertia-Location', route('app.home', $this->workspace));
 });
 
 it('invites several people at once and says who could not be invited', function (): void {
@@ -407,7 +403,7 @@ it('sends the new token to a page that still holds an old one', function (): voi
 it('asks the browser for its time zone only while the member has none', function (): void {
     $asked = fn (): mixed => $this->get($this->page)->assertOk()->inertiaProps('frame.timezoneUrl');
     $this->user->forceFill(['timezone' => null])->save();
-    expect($asked())->toBe(route('filament.app.timezone.sync'));
+    expect($asked())->toBe(route('app.timezone'));
 
     $this->user->forceFill(['timezone' => 'Asia/Yerevan'])->save();
     expect($asked())->toBeNull();
@@ -417,7 +413,7 @@ it('reports an error from the script of a page, also before sign-in, and stops a
     Exceptions::fake();
     auth()->logout();
     $error = ['message' => 'TypeError: x is undefined', 'page' => 'Records/Show', 'stack' => 'TypeError: x is undefined at open (Show.js:1:2)'];
-    $tell = fn (array $changes = []): TestResponse => $this->postJson(route('filament.app.page-errors.store'), [...$error, ...$changes]);
+    $tell = fn (array $changes = []): TestResponse => $this->postJson(route('app.page-errors.store'), [...$error, ...$changes]);
 
     $tell()->assertNoContent();
     $tell(['stack' => str_repeat('a', 5001)])->assertJsonValidationErrors('stack');
@@ -446,12 +442,12 @@ it('sends a signed-out visitor and an unverified member away from the frame rout
     $this->user->forceFill(['email_verified_at' => null])->save();
 
     foreach (callFrameRoutes($this->frame) as $response) {
-        $response->assertRedirect(Filament::getPanel('app')->getEmailVerificationPromptUrl());
+        $response->assertRedirect(route('app.verification'));
     }
 
     auth()->logout();
 
     foreach (callFrameRoutes($this->frame) as $response) {
-        $response->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+        $response->assertRedirect(route('app.login'));
     }
 });

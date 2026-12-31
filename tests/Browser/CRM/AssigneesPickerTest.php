@@ -2,11 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Filament\Components\Forms\WorkspaceMemberSelect;
 use App\Models\Task;
 use App\Models\User;
-
-mutates(WorkspaceMemberSelect::class);
 
 it('assigns members from the search panel and keeps the closed field on one row', function (): void {
     $this->withVite();

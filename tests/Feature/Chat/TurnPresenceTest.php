@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Task\CreateTask;
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -20,7 +21,7 @@ use Relaticle\Chat\Services\TurnContinuationService;
 use Relaticle\Chat\Support\TurnPresence;
 use Tests\Helpers\ChatDocument;
 
-mutates(TurnPresence::class, ChatInterface::class, TurnContinuationService::class);
+mutates(TurnPresence::class, ChatPageController::class, TurnContinuationService::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();

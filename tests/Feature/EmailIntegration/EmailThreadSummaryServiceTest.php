@@ -6,7 +6,6 @@ use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Exceptions\InvalidApiKeyException;
@@ -52,7 +51,6 @@ beforeEach(function (): void {
     ]));
 
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 });
 
 function makeThreadWithEmail(): EmailThread

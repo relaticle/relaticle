@@ -8,7 +8,6 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\Locales;
 use Filament\Events\TenantSet;
-use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Bus\PendingBatch;
 use Illuminate\Database\Events\QueryExecuted;
@@ -27,6 +26,7 @@ use Relaticle\ImportWizard\Enums\ReviewFilter;
 use Relaticle\ImportWizard\Enums\SortDirection;
 use Relaticle\ImportWizard\Enums\SortField;
 use Relaticle\ImportWizard\Exceptions\ImportStoreException;
+use Relaticle\ImportWizard\Http\Controllers\ImportReviewController;
 use Relaticle\ImportWizard\Jobs\ResolveMatchesJob;
 use Relaticle\ImportWizard\Jobs\ValidateColumnJob;
 use Relaticle\ImportWizard\Livewire\Steps\PreviewStep;
@@ -34,7 +34,7 @@ use Relaticle\ImportWizard\Livewire\Steps\ReviewStep;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Store\ImportStore;
 
-mutates(ReviewStep::class, ValidateColumnJob::class);
+mutates(ImportReviewController::class, ValidateColumnJob::class);
 
 beforeEach(function (): void {
     // Override the global Event::fake() from Pest.php to allow WorkspaceCreated through,
@@ -44,8 +44,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-
-    Filament::setTenant($this->workspace);
 
     $this->import = Import::factory()->create([
         'workspace_id' => (string) $this->workspace->id,

@@ -11,7 +11,6 @@ use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\FilterBar\FilterFieldCatalog;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,6 +19,7 @@ use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ProposalConflictsQuery;
@@ -38,14 +38,13 @@ use Relaticle\Chat\Tools\Task\UpdateTaskTool;
 use Relaticle\Chat\Tools\Workspace\InviteWorkspaceMemberTool;
 use Tests\Helpers\ProposalCardFixture;
 
-mutates(ProposalCard::class, ProposalConflictsQuery::class, ProposalRepeatsQuery::class);
+mutates(ProposalDockController::class, ProposalConflictsQuery::class, ProposalRepeatsQuery::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 it('renders nothing when no active proposal id is set', function (): void {

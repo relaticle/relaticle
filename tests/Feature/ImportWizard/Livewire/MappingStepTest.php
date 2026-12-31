@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Events\WorkspaceCreated;
 use App\Models\CustomAttribute;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -19,6 +18,7 @@ use Relaticle\ImportWizard\Data\ImportField;
 use Relaticle\ImportWizard\Data\ImportFieldCollection;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
+use Relaticle\ImportWizard\Http\Controllers\ImportMappingController;
 use Relaticle\ImportWizard\Livewire\Steps\MappingStep;
 use Relaticle\ImportWizard\Livewire\Steps\UploadStep;
 use Relaticle\ImportWizard\Models\Import;
@@ -26,7 +26,12 @@ use Relaticle\ImportWizard\Store\ImportStore;
 use Tests\Helpers\ImportExecutionFixture;
 use Tests\Helpers\RecordFieldFixture;
 
-mutates(MappingStep::class, ColumnData::class, ImportField::class, ImportFieldCollection::class);
+mutates(
+    ImportMappingController::class,
+    ColumnData::class,
+    ImportField::class,
+    ImportFieldCollection::class,
+);
 
 beforeEach(function (): void {
     Event::fake()->except([WorkspaceCreated::class, LocaleUpdated::class]);
@@ -34,8 +39,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-
-    Filament::setTenant($this->workspace);
 
     $this->import = Import::factory()->create([
         'workspace_id' => (string) $this->workspace->id,

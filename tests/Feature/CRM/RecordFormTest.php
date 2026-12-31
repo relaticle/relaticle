@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\OpportunityResource;
-use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\TaskResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -21,7 +17,6 @@ use App\Web\Records\Controllers\RecordOptionController;
 use App\Web\Records\Presenters\RecordForm;
 use App\Web\Records\Presenters\RecordOptions;
 use App\Web\Records\Requests\RecordFormRequest;
-use Filament\Facades\Filament;
 use Illuminate\Testing\TestResponse;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
@@ -34,10 +29,8 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    Filament::setTenant($this->workspace);
-    $this->url = CompanyResource::getUrl(tenant: $this->workspace);
-    $this->peopleUrl = PeopleResource::getUrl(tenant: $this->workspace);
+    $this->url = route('app.companies.index', $this->workspace);
+    $this->peopleUrl = route('app.people.index', $this->workspace);
     $this->attribute = fn (string $code): CustomAttribute => CustomAttribute::query()->where('entity_type', 'company')->where('code', $code)->with('options')->firstOrFail();
     $this->stored = fn (Company $company, string $code): mixed => Company::query()->with('customAttributeValues.customAttribute')->findOrFail($company->id)->getCustomAttributeValue(($this->attribute)($code));
 });
@@ -215,7 +208,7 @@ it('gives an opportunity a company and a contact, and takes neither from another
     [$foreignCompany, $foreignContact] = [Company::factory()->for($elsewhere)->create(), People::factory()->for($elsewhere)->create()];
     $company = Company::factory()->for($this->workspace)->create();
     $contact = People::factory()->for($this->workspace)->create();
-    $url = OpportunityResource::getUrl(tenant: $this->workspace);
+    $url = route('app.opportunities.index', $this->workspace);
     $body = fn (?string $company, ?string $contact): array => ['name' => 'Enterprise Plan', 'company_id' => $company, 'contact_id' => $contact];
 
     $id = $this->postJson("{$url}/forms/opportunity", $body($company->id, $contact->id))->assertCreated()->json('id');
@@ -236,14 +229,14 @@ it('keeps the deleted company and contact of an opportunity when the form is sav
     $company->delete();
     $contact->delete();
 
-    $this->putJson(OpportunityResource::getUrl(tenant: $this->workspace)."/forms/opportunity/{$opportunity->id}", ['name' => 'Renamed', 'company_id' => $company->id, 'contact_id' => $contact->id])->assertOk();
+    $this->putJson(route('app.opportunities.index', $this->workspace)."/forms/opportunity/{$opportunity->id}", ['name' => 'Renamed', 'company_id' => $company->id, 'contact_id' => $contact->id])->assertOk();
 
     expect($opportunity->refresh())->name->toBe('Renamed')->company_id->toBe($company->id)->contact_id->toBe($contact->id);
 });
 
 it('opens the form of a deleted task to read, and refuses to save it', function (): void {
     $task = Task::factory()->for($this->workspace)->create(['title' => 'Send the quote', 'deleted_at' => now()]);
-    $url = TaskResource::getUrl(tenant: $this->workspace)."/forms/task/{$task->id}";
+    $url = route('app.tasks.index', $this->workspace)."/forms/task/{$task->id}";
 
     $form = $this->getJson($url)->assertOk()->assertJsonPath('text.heading', 'View Send the quote')->assertJsonMissingPath('text.submit');
     expect(array_unique(array_column($form->json('fields'), 'readOnly')))->toBe([true]);
@@ -257,7 +250,7 @@ it('opens the form of a task to a viewer to read only', function (): void {
     $viewer->switchWorkspace($this->workspace);
     $task = Task::factory()->for($this->workspace)->create();
 
-    $form = $this->actingAs($viewer)->getJson(TaskResource::getUrl(tenant: $this->workspace)."/forms/task/{$task->id}")->assertOk()->assertJsonMissingPath('text.submit');
+    $form = $this->actingAs($viewer)->getJson(route('app.tasks.index', $this->workspace)."/forms/task/{$task->id}")->assertOk()->assertJsonMissingPath('text.submit');
     expect(array_unique(array_column($form->json('fields'), 'readOnly')))->toBe([true]);
     $this->postJson("{$this->url}/images")->assertForbidden();
 });

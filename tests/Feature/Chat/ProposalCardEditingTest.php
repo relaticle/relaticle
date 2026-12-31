@@ -9,7 +9,6 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Field;
 use Illuminate\Support\Facades\Bus;
@@ -17,6 +16,7 @@ use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\Chat\Enums\PendingActionStatus;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
@@ -29,14 +29,13 @@ use Relaticle\CustomAttributes\Services\Relationships\CreateRelationshipDefiniti
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\ProposalCardFixture;
 
-mutates(ProposalCard::class);
+mutates(ProposalDockController::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 it('builds the real custom-attribute component for the edited field, prefilled from action_data', function (): void {

@@ -6,7 +6,6 @@ use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Models\Company;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
-use Filament\Facades\Filament;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +22,6 @@ use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
 use Relaticle\Enrichment\Kinds\CompanyProfile;
 use Relaticle\Enrichment\Models\Enrichment;
-use Relaticle\Enrichment\ProtectEnrichedEdits;
 use Relaticle\Enrichment\TregClient;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -34,7 +32,6 @@ mutates(
     WriteEnrichedValues::class,
     StoreEnrichedPhoto::class,
     EnrichmentServiceProvider::class,
-    ProtectEnrichedEdits::class,
 );
 
 beforeEach(function (): void {
@@ -45,7 +42,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config([
         'enrichment.allowance' => 500,

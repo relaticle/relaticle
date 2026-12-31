@@ -7,11 +7,8 @@ use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\RecordColumnView;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
-
-mutates(RecordColumnView::class);
 
 const CONTACTS_CELL = '[class~="fi-ta-cell-custom-attributes.contacts"]';
 

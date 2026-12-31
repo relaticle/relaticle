@@ -6,13 +6,11 @@ use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\People;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
-use Relaticle\EmailIntegration\Filament\Actions\MeetingRsvpActions;
-use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingHeaderEntry;
-use Relaticle\EmailIntegration\Filament\Infolists\MeetingDetailInfolist;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingResponseController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Models\MeetingAttendee;
@@ -21,13 +19,12 @@ use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceFactoryInterfac
 use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceInterface;
 use Relaticle\EmailIntegration\Services\MeetingRespondentResolver;
 
-mutates(MeetingRsvpActions::class, MeetingDetailInfolist::class, MeetingHeaderEntry::class, MeetingPolicy::class, MeetingRespondentResolver::class);
+mutates(MeetingResponseController::class, MeetingPolicy::class, MeetingRespondentResolver::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(
         fn () => ConnectedAccount::factory()->create([
@@ -153,7 +150,7 @@ it('hides RSVP actions for a teammate who is not listed on the guest list', func
     $this->workspace->users()->attach($teammate, ['role' => 'admin']);
     $teammate->switchWorkspace($this->workspace);
     $this->actingAs($teammate);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     meetingRsvpOnRecord($meeting)
         ->assertCanSeeTableRecords([$meeting])
@@ -193,7 +190,7 @@ it('hides RSVP actions when only the workspace email is invited but no matching 
     ]);
 
     $this->actingAs($teammate);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     meetingRsvpOnRecord($meeting)
         ->assertCanSeeTableRecords([$meeting])
@@ -226,7 +223,7 @@ it('shows RSVP actions when the workspace email is invited and the matching cale
     ]);
 
     $this->actingAs($teammate);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     meetingRsvpOnRecord($meeting)
         ->assertCanSeeTableRecords([$meeting])
@@ -265,7 +262,7 @@ it('shows RSVP actions when only the connected mailbox email is on the guest lis
     ]);
 
     $this->actingAs($teammate);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     meetingRsvpOnRecord($meeting)
         ->assertCanSeeTableRecords([$meeting])

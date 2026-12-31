@@ -60,15 +60,6 @@ parameters:
         # PHPStan fails on unmatched ignores, so stale entries can't linger.
         -
             identifier: app.architecture.eloquentWriteOutsideAction
-            path: app/Filament/Resources/OpportunityResource/Pages/OpportunitiesBoard.php
-        -
-            identifier: app.architecture.eloquentWriteOutsideAction
-            path: app/Filament/Resources/PeopleResource.php
-        -
-            identifier: app.architecture.eloquentWriteOutsideAction
-            path: app/Filament/Resources/TaskResource/Pages/TasksBoard.php
-        -
-            identifier: app.architecture.eloquentWriteOutsideAction
             path: app/Http/Controllers/Auth/CallbackController.php
     stubFiles:
         - stubs/Mailcoach.stub
@@ -115,16 +106,12 @@ services:
                 - App\Web
                 - App\Domain
                 - App\Mcp
-                - App\Livewire
                 - App\Filament
+                - Relaticle\Chat\Http
                 - Relaticle\Chat\Tools
-                - Relaticle\Chat\Livewire
-                - Relaticle\Enrichment\Filament
                 - Relaticle\Enrichment\Queries
                 - Relaticle\Cloud\Admin\Filament
                 - Relaticle\Cloud\Billing\Http
-                - Relaticle\Cloud\Billing\Filament
-                - Relaticle\Cloud\Billing\Livewire
                 - Relaticle\Cloud\Docs\Http
                 - Relaticle\Cloud\Marketing\Http
                 - Relaticle\Cloud\SelfHosted\Http
@@ -134,11 +121,10 @@ services:
                 - Relaticle\Cloud\Docs\Queries
                 - Relaticle\Documentation\Queries
                 - Relaticle\Cloud\SelfHosted\Queries
+                - Relaticle\EmailIntegration\Http
                 - Relaticle\EmailIntegration\Queries
                 - Relaticle\ImportWizard\Http
                 - Relaticle\ImportWizard\Queries
-                - Relaticle\CustomAttributes\Livewire
-                - Relaticle\CustomAttributes\Filament
             writingNamespaces:
                 - App\Domain\*\Actions
         tags:

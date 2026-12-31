@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Models\CustomAttributeValue;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Home\Controllers\HomeController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-mutates(Dashboard::class);
+mutates(HomeController::class);
 
 it('can load the dashboard with chat input', function (): void {
     $user = User::factory()->withWorkspace()->create();

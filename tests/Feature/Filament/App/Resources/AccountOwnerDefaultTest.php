@@ -2,20 +2,17 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
-use App\Filament\Resources\PeopleResource;
 use App\Models\Company;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Records\Controllers\RecordPageController;
 
-mutates(CompanyResource::class, PeopleResource::class);
+mutates(RecordPageController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('defaults the account owner to the acting user on the create form', function (): void {

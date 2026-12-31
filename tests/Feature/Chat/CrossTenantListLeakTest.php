@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -110,7 +109,7 @@ it('list companies tool points open_url at the current workspace panel, never an
     $payload = json_decode(app(ListCompaniesTool::class)->handle(new Request([])), true);
 
     expect($payload['has_more'])->toBeTrue()
-        ->and($payload['display_block']['open_url'])->toBe(CompanyResource::getUrl('index', panel: 'app', tenant: $workspaceA))
+        ->and($payload['display_block']['open_url'])->toBe(route('app.companies.index', $workspaceA))
         ->and($payload['display_block']['open_url'])->toContain($workspaceA->slug)
         ->and($payload['display_block']['open_url'])->not->toContain($workspaceB->slug);
 });

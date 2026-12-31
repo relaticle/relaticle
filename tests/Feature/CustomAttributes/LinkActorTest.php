@@ -6,7 +6,6 @@ use App\Models\Company;
 use App\Models\CustomAttributeLink;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
@@ -23,7 +22,6 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
 
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     $this->field = RecordFieldFixture::record($this->workspace, 'people', 'company', 'vendors', RelationshipCardinality::ManyToMany);

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Events\WorkspaceCreated;
 use App\Models\User;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\UploadedFile;
@@ -19,11 +18,12 @@ use Livewire\Livewire;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Exceptions\ImportStoreException;
+use Relaticle\ImportWizard\Http\Controllers\ImportFileController;
 use Relaticle\ImportWizard\Livewire\Steps\UploadStep;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Store\ImportStore;
 
-mutates(UploadStep::class);
+mutates(ImportFileController::class);
 
 function makeCsvFile(string $content, string $name = 'test.csv'): UploadedFile
 {
@@ -36,8 +36,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-
-    Filament::setTenant($this->workspace);
 
     $this->createdStoreIds = [];
 });

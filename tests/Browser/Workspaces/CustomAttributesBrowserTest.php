@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Models\CustomAttribute;
 use App\Models\User;
+use App\Web\Attributes\Controllers\AttributeController;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 
-mutates(CustomAttributes::class);
+mutates(AttributeController::class);
 
 it('picks the record type from a menu above the fields and keeps the name column and row menus on a phone screen', function (): void {
     $this->withVite();

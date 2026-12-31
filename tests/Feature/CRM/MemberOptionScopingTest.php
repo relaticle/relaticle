@@ -2,12 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\TaskResource;
 use App\Http\Middleware\ApplyTenantScopes;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
-
-mutates(ApplyTenantScopes::class);
 
 it('scopes user options to the tenant once a panel request has run', function (): void {
     $member = User::factory()->withWorkspace()->create();
@@ -17,7 +14,7 @@ it('scopes user options to the tenant once a panel request has run', function ()
     expect(User::query()->count())->toBe(4);
 
     $this->actingAs($member)->get(
-        TaskResource::getUrl('index', tenant: $member->currentWorkspace),
+        route('app.tasks.index', $member->currentWorkspace),
     );
 
     // ApplyTenantScopes is persistent tenant middleware, so the scope is now
@@ -32,7 +29,7 @@ it('hands the crm workspace scope the tenant of a panel request', function (): v
     expect(resolve(CurrentWorkspace::class)->get())->toBeNull();
 
     $this->actingAs($member)->get(
-        TaskResource::getUrl('index', tenant: $member->currentWorkspace),
+        route('app.tasks.index', $member->currentWorkspace),
     )->assertOk();
 
     expect(resolve(CurrentWorkspace::class)->get()?->is($member->currentWorkspace))->toBeTrue();

@@ -5,11 +5,12 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Livewire\App\Workspaces\WorkspaceMembers;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
+use App\Web\Workspaces\Controllers\MemberController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Laravel\Jetstream\Jetstream;
 
-mutates(User::class, WorkspaceMembers::class);
+mutates(User::class, MemberController::class);
 
 test('workspace member roles can be updated', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
@@ -17,7 +18,7 @@ test('workspace member roles can be updated', function (): void {
     $workspace = $user->currentWorkspace;
     $workspace->users()->attach($otherUser = User::factory()->create(), ['role' => 'admin']);
 
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     livewire(WorkspaceMembers::class, ['workspace' => $workspace])
         ->callAction(TestAction::make('updateWorkspaceRole')->table($otherUser->id), data: [
@@ -35,7 +36,7 @@ test('member cannot update workspace member roles', function (): void {
     $workspace->users()->attach($otherUser = User::factory()->create(), ['role' => 'member']);
 
     $this->actingAs($otherUser);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     livewire(WorkspaceMembers::class, ['workspace' => $workspace])
         ->assertTableActionHidden('updateWorkspaceRole', $otherUser->id);
@@ -54,7 +55,7 @@ test('admin cannot promote another member to admin', function (): void {
     $workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
     $this->actingAs($admin);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     livewire(WorkspaceMembers::class, ['workspace' => $workspace])
         ->callAction(TestAction::make('updateWorkspaceRole')->table($member->id), data: [
@@ -76,7 +77,7 @@ test('admin cannot demote another admin', function (): void {
     $workspace->users()->attach($adminB, ['role' => WorkspaceRole::Admin->value]);
 
     $this->actingAs($adminA);
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     livewire(WorkspaceMembers::class, ['workspace' => $workspace])
         ->assertTableActionHidden('updateWorkspaceRole', $adminB->id);

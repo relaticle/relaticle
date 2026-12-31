@@ -12,9 +12,10 @@ use App\Models\People;
 use App\Models\User;
 use App\Queries\CustomAttributes\ValueHistoryQuery;
 use App\Support\ActivityLog\MergedActivityRenderer;
+use App\Support\CurrentWorkspace;
+use App\Web\Records\Controllers\RecordValueController;
 use Dom\HTMLDocument;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -35,7 +36,7 @@ use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(
-    ValueMenu::class,
+    RecordValueController::class,
     ValueMenuTarget::class,
     ValueHistoryQuery::class,
     SetCustomAttributeValue::class,
@@ -48,7 +49,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Manuk Minasyan']);
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     $this->person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
     $this->jobTitle = enrichedAttribute($this->workspace, 'people', 'job_title');
@@ -57,7 +57,6 @@ beforeEach(function (): void {
 
 it('lists a value\'s changes newest first with who and when', function (): void {
     $this->user->update(['timezone' => 'Asia/Tokyo']);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
     $edit = fn (string $title) => livewire(ViewPeople::class, ['record' => $this->person->id])
         ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: [
             'name' => 'Nora Reyes',
@@ -216,7 +215,6 @@ it('pastes what it copied for every kind of value', function (string $type, arra
 ]);
 
 it('pastes a copied date or time back unchanged in the member\'s locale and zone', function (string $type, string $locale, string $zone, string $stored, string $shown): void {
-    Filament::setCurrentPanel(Filament::getPanel('app'));
     $this->user->update(['timezone' => $zone]);
     app()->setLocale($locale);
     $attribute = mappingAttribute($this->workspace, 'people', 'Answer', $type);
@@ -329,7 +327,7 @@ it('reads value history without a Filament tenant bound and rejects mismatched a
     livewire(ValueMenu::class)->call('paste', $this->key, $this->jobTitle->id, 'Founder')->assertReturned(true);
     $companySameCode = mappingAttribute($this->workspace, 'company', 'Job title', 'text');
 
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     $query = resolve(ValueHistoryQuery::class);
     expect($query->changes($this->user, $this->person, $this->jobTitle))->toHaveCount(1)

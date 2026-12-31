@@ -9,8 +9,8 @@ use App\Mail\WorkspaceInvitationMail;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\WorkspaceInvitation;
+use App\Support\CurrentWorkspace;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -36,7 +36,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 function pendingActionForWorkspace(User $user): PendingAction
@@ -493,7 +492,7 @@ it('refuses to propose an invitation for a member who does not own the workspace
     $member->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Member->value]],
@@ -510,7 +509,7 @@ it('keeps the invitation refusals in English for a German user', function (): vo
     $member->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = Locales::within('de', fn (): string => (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Member->value]],
@@ -536,7 +535,7 @@ it('never links the non-owner refusal to a page that would 403 for them', functi
     $member->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Member->value]],
@@ -678,7 +677,7 @@ it('lets an administrator propose an invitation', function (): void {
     $admin->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Member->value]],
@@ -694,7 +693,7 @@ it('refuses an administrator proposing another administrator', function (): void
     $admin->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Admin->value]],

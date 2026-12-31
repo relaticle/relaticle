@@ -5,13 +5,14 @@ declare(strict_types=1);
 use App\Actions\Mcp\RevokeOAuthConnector;
 use App\Livewire\App\AccessTokens\ManageOAuthConnectors;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
+use App\Web\Account\Controllers\ConnectedAppController;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
-mutates(RevokeOAuthConnector::class, ManageOAuthConnectors::class);
+mutates(RevokeOAuthConnector::class, ConnectedAppController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -19,8 +20,7 @@ beforeEach(function (): void {
 
     $this->actingAs($this->user);
 
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 });
 
 it('lists the connectors a user has authorized', function (): void {

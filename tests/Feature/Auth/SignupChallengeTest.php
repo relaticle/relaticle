@@ -12,7 +12,9 @@ use App\Models\Workspace;
 use App\Rules\TurnstileChallenge;
 use App\Services\TurnstileClient;
 use App\Support\Auth\SignupCeiling;
+use App\Support\CurrentWorkspace;
 use App\Support\Http\TorExitNodes;
+use App\Web\Auth\Controllers\SignInController;
 use Filament\Facades\Filament;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ConnectionException;
@@ -22,7 +24,16 @@ use Laravel\Pennant\Feature;
 use Livewire\Features\SupportTesting\Testable;
 use Psr\Http\Message\RequestInterface;
 
-mutates(Login::class, TurnstileChallenge::class, TurnstileClient::class, SignupChallenge::class, SignupCeiling::class, RecordSignup::class, TorExitNodes::class, UpdateTorExitNodesCommand::class);
+mutates(
+    SignInController::class,
+    TurnstileChallenge::class,
+    TurnstileClient::class,
+    SignupChallenge::class,
+    SignupCeiling::class,
+    RecordSignup::class,
+    TorExitNodes::class,
+    UpdateTorExitNodesCommand::class,
+);
 
 function enableSignupChallengeWithoutTurnstile(): void
 {
@@ -492,7 +503,7 @@ it('records where a password signup came from', function (): void {
 
 it('keeps the signup record out of every workspace activity log', function (): void {
     enableSignupChallengeWithoutTurnstile();
-    Filament::setTenant(Workspace::factory()->create(), isQuiet: true);
+    resolve(CurrentWorkspace::class)->set(Workspace::factory()->create());
 
     completeSignup('jane-hidden-'.uniqid().'@gmail.com')->assertHasNoFormErrors();
 

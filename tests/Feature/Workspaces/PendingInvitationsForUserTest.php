@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 use App\Actions\Jetstream\AcceptWorkspaceInvitation;
 use App\Actions\Jetstream\DeclineWorkspaceInvitation;
-use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\ApplyTenantScopes;
 use App\Livewire\App\Workspaces\PendingInvitationsForUser;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
-use Filament\Facades\Filament;
+use App\Web\Workspaces\Controllers\PendingInvitationController;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -20,7 +19,7 @@ use Laravel\Jetstream\Jetstream;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(PendingInvitationsForUser::class, AcceptWorkspaceInvitation::class, DeclineWorkspaceInvitation::class);
+mutates(PendingInvitationController::class, AcceptWorkspaceInvitation::class, DeclineWorkspaceInvitation::class);
 
 test('an independently registered invitee sees their pending invitation', function (): void {
     $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
@@ -88,7 +87,7 @@ test('a workspaceless invitee sees the card on the tenant-registration page', fu
     $invitee = User::factory()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
 
-    $response = $this->get(route('filament.app.tenant.registration'))->assertOk();
+    $response = $this->get(route('app.new'))->assertOk();
     $response->assertSee($workspace->name);
 
     expect(substr_count($response->getContent(), 'data-fi-modal-id="'.PendingInvitationsForUser::MODAL_ID.'"'))->toBe(1);
@@ -104,9 +103,8 @@ test('the card still renders exactly once on an ordinary panel page', function (
 
     $invitee = User::factory()->withWorkspace()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
-    Filament::setTenant($invitee->currentWorkspace);
 
-    $html = $this->get(Dashboard::getUrl(['tenant' => $invitee->currentWorkspace]))->assertOk()->getContent();
+    $html = $this->get(route('app.home', $invitee->currentWorkspace))->assertOk()->getContent();
 
     expect(substr_count($html, 'data-fi-modal-id="'.PendingInvitationsForUser::MODAL_ID.'"'))->toBe(1);
 });
@@ -125,7 +123,7 @@ test('a panel page names an inviter from another workspace and counts its member
     $invitee = User::factory()->withWorkspace()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
 
-    $this->get(Dashboard::getUrl(['tenant' => $invitee->currentWorkspace]))
+    $this->get(route('app.home', $invitee->currentWorkspace))
         ->assertOk()
         ->assertSee(__('workspaces.accept.ready.body_with_inviter', [
             'inviter' => 'Dana Okafor',
@@ -164,7 +162,7 @@ test('the emailed link for an invitation accepted from the card lands in the wor
     livewire(PendingInvitationsForUser::class)->call('accept', $invitation->id);
 
     $this->get(route('workspace-invitations.token.accept', ['token' => $raw]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+        ->assertRedirect(route('app.home', $workspace));
 });
 
 test('a cache outage does not stop the card from joining the workspace', function (): void {
@@ -185,7 +183,7 @@ test('a cache outage does not stop the card from joining the workspace', functio
     ]);
 
     $card->call('accept', $invitation->id)
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+        ->assertRedirect(route('app.home', $workspace));
 
     expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeTrue();
 });
@@ -204,7 +202,6 @@ test('accepting still joins a workspace other than the ambient panel tenant', fu
         $invitee = User::factory()->withWorkspace()->create(['email' => 'later@example.test']);
         $this->actingAs($invitee);
 
-        Filament::setTenant($invitee->currentWorkspace, isQuiet: true);
         (new ApplyTenantScopes)->handle(request(), fn (Request $request): Request => $request);
 
         livewire(PendingInvitationsForUser::class)->call('accept', $invitation->id);
@@ -231,7 +228,6 @@ test('suspending the User tenancy scope during accept does not affect other mode
         $invitee = User::factory()->withWorkspace()->create(['email' => 'later@example.test']);
         $this->actingAs($invitee);
 
-        Filament::setTenant($invitee->currentWorkspace, isQuiet: true);
         (new ApplyTenantScopes)->handle(request(), fn (Request $request): Request => $request);
 
         Event::listen(TeamMemberAdded::class, function () use ($markerScope): void {
@@ -476,7 +472,7 @@ test('an unverified account cannot accept by replaying a snapshot rendered for a
     $attacker = User::factory()->create();
     $this->actingAs($attacker);
 
-    $html = $this->get(route('filament.app.tenant.registration'))->assertOk()->getContent();
+    $html = $this->get(route('app.new'))->assertOk()->getContent();
     preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
     $snapshot = collect($matches[1])
         ->map(fn (string $value): string => html_entity_decode($value, ENT_QUOTES))

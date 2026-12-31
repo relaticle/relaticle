@@ -17,12 +17,12 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Rules\OwnedLinkTargets;
 use App\Services\Notifications\DigestService;
+use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\Locales;
 use App\Support\Media\TemporaryUploads;
 use App\Support\Workspaces\RoleOptions;
 use Carbon\CarbonInterval;
-use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Artisan;
@@ -59,7 +59,13 @@ use Relaticle\EmailIntegration\Support\EmailForAgent;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(DocFacts::class, DocsRepository::class, CoreFacts::class, McpToolCatalog::class, Plan::class);
+mutates(
+    DocFacts::class,
+    DocsRepository::class,
+    CoreFacts::class,
+    McpToolCatalog::class,
+    Plan::class,
+);
 
 beforeEach(function (): void {
     $this->fixturePath = storage_path('framework/testing/doc-facts-'.Str::random(8));
@@ -589,8 +595,6 @@ it('states the invitation batch cap and expiry the invite form enforces', functi
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
     $this->actingAs($owner);
-    Filament::setTenant($workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $facts = app(DocFacts::class);
     $limit = (int) $facts->expand('{{ fact:members.max_invites }}');
@@ -614,8 +618,6 @@ it('states the invitation rate cap the invite form enforces', function (): void 
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
     $this->actingAs($owner);
-    Filament::setTenant($workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $facts = app(DocFacts::class);
     $batch = (int) $facts->expand('{{ fact:members.max_invites }}');
@@ -663,7 +665,6 @@ it('states the hourly and daily invitation ceilings the invite form enforces', f
     $first = $owner->currentWorkspace;
     $second = Workspace::factory()->create(['user_id' => $owner->id, 'personal_workspace' => false]);
     $this->actingAs($owner);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
 
     $facts = app(DocFacts::class);
     $batch = (int) $facts->expand('{{ fact:members.max_invites }}');
@@ -672,7 +673,7 @@ it('states the hourly and daily invitation ceilings the invite form enforces', f
     $senderHour = (int) $facts->expand('{{ fact:members.sender_invites_per_hour }}');
     $sent = 0;
     $invite = function (Workspace $workspace, int $count) use (&$sent, $batch): void {
-        Filament::setTenant($workspace);
+        resolve(CurrentWorkspace::class)->set($workspace);
 
         while ($count > 0) {
             $size = min($batch, $count);

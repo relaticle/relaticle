@@ -10,7 +10,6 @@ use App\Filament\Resources\CompanyResource\RelationManagers\TasksRelationManager
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\OpportunityResource\RelationManagers\NotesRelationManager as OpportunityNotesRelationManager;
 use App\Filament\Resources\OpportunityResource\RelationManagers\TasksRelationManager as OpportunityTasksRelationManager;
-use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\NotesRelationManager as PeopleNotesRelationManager;
 use App\Filament\Resources\PeopleResource\RelationManagers\TasksRelationManager as PeopleTasksRelationManager;
@@ -23,14 +22,12 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\Locales;
 use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Tables\Columns\TextColumn;
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 /**
@@ -121,7 +118,7 @@ it('links the company people view action to the person view page', function (): 
     livewire(PeopleRelationManager::class, [
         'ownerRecord' => $company,
         'pageClass' => ViewCompany::class,
-    ])->assertActionHasUrl(TestAction::make('view')->table($person), PeopleResource::getUrl('view', ['record' => $person]));
+    ])->assertActionHasUrl(TestAction::make('view')->table($person), route('app.people.view', ['record' => $person]));
 });
 
 it('searches the company tabs by name, title and assignee', function (string $relationManager, Closure $setUp, string $search): void {

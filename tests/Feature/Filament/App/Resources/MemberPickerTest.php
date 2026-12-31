@@ -2,21 +2,16 @@
 
 declare(strict_types=1);
 
-use App\Filament\Components\Forms\WorkspaceMemberSelect;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-
-mutates(WorkspaceMemberSelect::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('still saves task assignees through the pivot after the migration', function (): void {

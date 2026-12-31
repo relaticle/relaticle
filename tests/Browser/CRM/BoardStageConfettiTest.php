@@ -3,18 +3,17 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Filament\Actions\MoveCardAction;
-use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
-use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Boards\Controllers\BoardCardController;
+use App\Web\Boards\Controllers\BoardPageController;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(TasksBoard::class, OpportunitiesBoard::class, MoveCardAction::class);
+mutates(BoardPageController::class, BoardCardController::class);
 pest()->group('webkit');
 
 const CONFETTI_PROBE = 'window.confettiProbe = { moves: [], seen: 0, gone: false }; addEventListener("kanban-card-moved", (event) => { window.confettiProbe.moves.push(JSON.parse(JSON.stringify(event.detail))); window.confettiProbe.movedAt = performance.now(); }); new MutationObserver((records) => records.forEach((record) => { record.addedNodes.forEach((node) => node.dataset?.boardConfetti !== undefined && (window.confettiProbe.seen++, window.confettiProbe.seenAt = performance.now())); record.removedNodes.forEach((node) => node.dataset?.boardConfetti !== undefined && (window.confettiProbe.gone = true, window.confettiProbe.goneAt = performance.now())); })).observe(document.body, { childList: true }); true';

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Filament\Tables\Concerns\HasColumnMenu;
 use App\Models\Company;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordTableController;
 
-mutates(HasColumnMenu::class);
+mutates(RecordTableController::class);
 
 beforeEach(function (): void {
     $this->withVite();

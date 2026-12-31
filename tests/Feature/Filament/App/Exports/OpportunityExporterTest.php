@@ -14,8 +14,8 @@ use App\Models\Export;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use Filament\Events\TenantSet;
-use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +37,7 @@ beforeEach(function (): void {
     $this->user->workspaces()->attach($this->workspace, ['role' => WorkspaceRole::Member->value]);
 
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 });
 
 test('exports opportunity records', function (): void {

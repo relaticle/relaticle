@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -29,7 +28,7 @@ use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Enums\EmailProvider;
 use Relaticle\EmailIntegration\Exceptions\CalendarSyncTokenExpired;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
+use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Jobs\IncrementalCalendarSyncJob;
 use Relaticle\EmailIntegration\Jobs\IncrementalEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\InitialCalendarSyncJob;
@@ -49,7 +48,7 @@ use Tests\Helpers\PresentedMailboxImport;
 
 mutates(
     CompleteMailboxHistoryImportAction::class,
-    EmailAccessNotificationHandler::class,
+    EmailAccessRequestController::class,
     IncrementalCalendarSyncJob::class,
     InitialCalendarSyncJob::class,
     InitialEmailSyncJob::class,
@@ -301,7 +300,7 @@ it('opens the inbox from a complete and a retry-success notice', function (strin
     expect($actions)->toHaveCount(1)
         ->and($actions[0]->getName())->toBe('openInbox')
         ->and($actions[0]->getLabel())->toBe(__('filament/notifications/mailbox-import-complete.actions.open_inbox'))
-        ->and($actions[0]->getUrl())->toBe(EmailInboxPage::getUrl(panel: 'app', tenant: $user->currentWorkspace));
+        ->and($actions[0]->getUrl())->toBe(route('app.email', $user->currentWorkspace));
 })->with(['complete' => 'complete', 'retry success' => 'retry_success']);
 
 it('offers only retry on a notice with issues', function (): void {
@@ -319,7 +318,6 @@ it('retries the import from a notification while another workspace is current', 
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, ['sync_cursor' => 'history-done']);
     $batchId = attachHistoryImportBatch($account);
 
@@ -368,7 +366,6 @@ it('notifies with persisted email counts when the import succeeds', function ():
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user);
 
     bindMailboxImportMailService(['ok-1', 'ok-2'], function (MailServiceInterface $service): void {
@@ -412,7 +409,6 @@ it('syncs new Microsoft mail after the recent pass and sends one summary after t
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, ['provider' => EmailProvider::AZURE]);
 
     $service = Mockery::mock(MailServiceInterface::class);
@@ -457,7 +453,6 @@ it('notifies with issues when some store jobs permanently fail', function (): vo
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, ['sync_cursor' => 'history-done']);
     $batchId = attachHistoryImportBatch($account);
 
@@ -514,7 +509,6 @@ it('waits for calendar store work before sending the import summary', function (
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
     ]);
@@ -560,7 +554,6 @@ it('reports calendar failures in the import summary', function (): void {
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
     ]);
@@ -595,7 +588,6 @@ it('does not send a retry-success notice while a retried job still fails', funct
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, ['sync_cursor' => 'history-done']);
     $batchId = attachHistoryImportBatch($account);
 
@@ -624,7 +616,6 @@ it('sends one recovery notice after every failed import job succeeds', function 
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, ['sync_cursor' => 'history-done']);
     $batchId = attachHistoryImportBatch($account);
 
@@ -664,7 +655,6 @@ it('counts persisted rows and ignores skipped store jobs', function (): void {
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
     ]);
@@ -743,7 +733,6 @@ it('does not send duplicate import notices from repeated completion callbacks or
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, ['sync_cursor' => 'history-done']);
     $batchId = attachHistoryImportBatch($account);
 
@@ -776,7 +765,6 @@ it('does not repeat the import summary after the notice is dismissed', function 
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
     ]);
@@ -805,7 +793,6 @@ it('sends no import summary when a mailbox is imported again', function (): void
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user);
 
     bindMailboxImportMailService(['ok-1'], function (MailServiceInterface $service): void {
@@ -835,7 +822,6 @@ it('sends no recovery notice when a repeated import repairs its calendar failure
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
     ]);
@@ -871,7 +857,6 @@ it('does not carry calendar failures from a previous import into a new import su
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
     ]);
@@ -910,7 +895,6 @@ it('clears calendar failures after a later calendar sync stores the missing even
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
         'sync_cursor' => 'history-done',
@@ -948,7 +932,6 @@ it('sends a recovery notice when a worker finishes during the retry request', fu
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, ['sync_cursor' => 'history-done']);
     $batchId = attachHistoryImportBatch($account);
 
@@ -996,7 +979,6 @@ it('does not send the import summary after the calendar progress marker expires'
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
     ]);
@@ -1037,7 +1019,6 @@ it('does not send the import summary while an expired calendar cursor rebuilds',
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
         'calendar_sync_cursor' => 'stale-token',
@@ -1087,7 +1068,6 @@ it('sends one recovery notice after a calendar-only failure is repaired', functi
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
     ]);
@@ -1130,7 +1110,6 @@ it('reports a calendar API failure on re-import when the mailbox already has a c
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
         'calendar_sync_cursor' => 'calendar-token',
@@ -1159,7 +1138,6 @@ it('retries a calendar API failure from the notification without requeueing emai
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
         'calendar_sync_cursor' => 'calendar-token',
@@ -1194,7 +1172,6 @@ it('queues calendar retry when the dispatched job is not in the database jobs ta
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
         'calendar_sync_cursor' => 'calendar-token',
@@ -1222,7 +1199,6 @@ it('does not complete a history import retry from a concurrent incremental sync'
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
         'calendar_sync_cursor' => 'calendar-token',
@@ -1256,7 +1232,6 @@ it('retries email and calendar together then recovers only after both succeed', 
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
         'calendar_sync_cursor' => 'calendar-token',
@@ -1313,7 +1288,6 @@ it('keeps retry queued when Retry is clicked again while calendar recovery is in
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
         'calendar_sync_cursor' => 'calendar-token',
@@ -1347,7 +1321,6 @@ it('does not retry calendar work when the mailbox needs reconnection', function 
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
         'calendar_sync_cursor' => 'calendar-token',
@@ -1375,7 +1348,6 @@ it('keeps the reconnect reason when a calendar sync queued before the token was 
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user, [
         'capabilities' => ['email' => true, 'calendar' => true],
     ]);
@@ -1403,7 +1375,6 @@ it('does not retry another users mailbox from the notification action', function
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $owner = mailboxImportNotificationUser();
     $account = mailboxImportNotificationAccount($owner, ['sync_cursor' => 'history-done']);
@@ -1431,7 +1402,6 @@ it('keeps delayed mail counts at the snapshot taken when the import finished', f
     config()->set('queue.default', 'database');
     $user = mailboxImportNotificationUser();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
     $account = mailboxImportNotificationAccount($user);
 
     bindMailboxImportMailService(['ok-1'], function (MailServiceInterface $service): void {

@@ -10,7 +10,7 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Services\Favicon\Drivers\LogoFinderDriver;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Http\Client\RequestException;
@@ -28,7 +28,6 @@ mutates(FetchFaviconForCompany::class);
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 
     config()->set('services.logo_finder.url', 'https://logos.example.test');
     config()->set('services.logo_finder.key', 'worker-secret');
@@ -254,7 +253,7 @@ test('ignores a domain stored against another workspace field', function (): voi
         ]);
     });
 
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     new FetchFaviconForCompany($company->fresh())->handle(resolve(LogoFinderDriver::class));
 
