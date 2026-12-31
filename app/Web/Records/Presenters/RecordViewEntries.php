@@ -19,7 +19,7 @@ final readonly class RecordViewEntries
     public function __construct(private CanonicalRecordUrl $urls) {}
 
     /**
-     * @return array{active: string, hasBoard: bool, entries: list<array{key: string, label: string, created: ?string, isBoard: bool, url: string}>}
+     * @return array{active: string, hasBoard: bool, entries: list<array{key: string, label: string, created: ?string, layout: string, url: string}>}
      */
     public function of(CrmEntity $entity, Workspace $workspace, RecordViews $views, string $active, string $zone): array
     {
@@ -28,7 +28,7 @@ final readonly class RecordViewEntries
             'hasBoard' => $views->hasBoard(),
             'entries' => array_map(function (string $key) use ($entity, $workspace, $views, $zone): array {
                 $view = $views->find($key);
-                $isBoard = $views->isBoard($key);
+                $layout = $views->layout($key);
 
                 return [
                     'key' => $key,
@@ -36,10 +36,12 @@ final readonly class RecordViewEntries
                     'created' => $view instanceof SavedView
                         ? trans()->string('filament/panel.tables.views.created_on', ['date' => $view->created_at?->setTimezone($zone)->isoFormat('ll')])
                         : null,
-                    'isBoard' => $isBoard,
-                    'url' => $isBoard
-                        ? $this->urls->boardPageUrl($entity, $workspace, array_filter(['view' => $view?->getKey()]))
-                        : $this->urls->listPageUrl($entity, $workspace, ['view' => $view?->getKey() ?? SavedView::BUILT_IN_LIST_LINK]),
+                    'layout' => $layout,
+                    'url' => match ($layout) {
+                        RecordViews::BOARD => $this->urls->boardPageUrl($entity, $workspace, array_filter(['view' => $view?->getKey()])),
+                        RecordViews::CARDS => $this->urls->recordsUrl($entity, $workspace, ['view' => RecordViews::CARDS]),
+                        RecordViews::LIST => $this->urls->listPageUrl($entity, $workspace, ['view' => $view?->getKey() ?? SavedView::BUILT_IN_LIST_LINK]),
+                    },
                 ];
             }, $views->order),
         ];

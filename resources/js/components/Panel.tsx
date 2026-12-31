@@ -24,7 +24,7 @@ export const whenChanged =
         }
     };
 
-type PanelProps = Pick<ComponentProps<typeof PopoverContent>, 'align' | 'side' | 'sideOffset' | 'anchor' | 'className'> & {
+type PanelProps = Pick<ComponentProps<typeof PopoverContent>, 'align' | 'side' | 'sideOffset' | 'anchor' | 'className' | 'initialFocus'> & {
     title: string;
     label?: string;
     role?: AriaRole;
@@ -77,7 +77,7 @@ const moveWithArrows = (event: KeyboardEvent<HTMLElement>) => {
     const focused = document.activeElement;
     const isTyping = focused instanceof HTMLInputElement;
 
-    if (event.defaultPrevented || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) || (isTyping && (focused.type !== 'search' || ['Home', 'End'].includes(event.key)))) {
+    if (event.defaultPrevented || focused instanceof HTMLSelectElement || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) || (isTyping && (focused.type !== 'search' || ['Home', 'End'].includes(event.key)))) {
         return;
     }
 

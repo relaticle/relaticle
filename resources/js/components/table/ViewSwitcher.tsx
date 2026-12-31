@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { cn } from 'cn';
-import { ArrowDown, ArrowUp, ChevronDown, Copy, EllipsisVertical, Pencil, Plus, SquareKanban, Table2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Copy, EllipsisVertical, LayoutGrid, Pencil, Plus, SquareKanban, Table2, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -13,7 +13,7 @@ import { Dialog, TextField } from '../Dialog';
 import { actionText, Panel, PanelItem, PanelNote, PanelSearch, whenChanged } from '../Panel';
 import { SheetBar } from '../SheetBar';
 import { panelFooter } from './HiddenColumns';
-import type { ViewEntry } from './types';
+import type { Layout, ViewEntry } from './types';
 import type { RecordTable } from './useRecordTable';
 
 type Step = { kind: 'create' } | { kind: 'rename' | 'delete'; view: ViewEntry };
@@ -36,7 +36,7 @@ export function ViewSwitcher({ table, isOpen, onOpen, onClose }: Props) {
         <>
             <Popover open={isOpen} onOpenChange={whenChanged({ onOpen, onClose })}>
                 <PopoverTrigger aria-haspopup="menu" aria-label={t('views.switch', { name: current?.label ?? '' })} title={current?.label} render={<Button variant="outline" className="gap-1 max-sm:hidden" />}>
-                    <Tile isBoard={table.isBoard} />
+                    <Tile layout={table.layout} />
                     <span className="max-w-56 truncate">{current?.label}</span>
                     <ChevronDown className="-mr-0.5" />
                 </PopoverTrigger>
@@ -49,18 +49,24 @@ export function ViewSwitcher({ table, isOpen, onOpen, onClose }: Props) {
     );
 }
 
-function Tile({ isBoard }: { isBoard: boolean }) {
-    const Icon = isBoard ? SquareKanban : Table2;
+const TILES = {
+    list: { icon: Table2, look: 'bg-success-500 dark:bg-success-600' },
+    board: { icon: SquareKanban, look: 'bg-orange-500 dark:bg-orange-600' },
+    cards: { icon: LayoutGrid, look: 'bg-blue-500 dark:bg-blue-600' },
+};
+
+function Tile({ layout }: { layout: Layout }) {
+    const { icon: Icon, look } = TILES[layout];
 
     return (
-        <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-md', isBoard ? 'bg-orange-500 dark:bg-orange-600' : 'bg-success-500 dark:bg-success-600')}>
+        <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-md', look)}>
             <Icon className="size-3.5 text-white" />
         </span>
     );
 }
 
 // The server answers a change of the views with the page the member has open.
-const openPage = (table: RecordTable) => (table.isBoard ? { board: true, view: table.payload().view } : {});
+const openPage = (table: RecordTable) => (table.layout === 'list' ? {} : { layout: table.layout, view: table.payload().view });
 
 type ViewsProps = { table: RecordTable; current?: ViewEntry; onClose: () => void; onStep: (step: Step) => void };
 
@@ -122,7 +128,7 @@ function Views({ table, current, onClose, onStep }: ViewsProps) {
                                 table.openView(view);
                             }}
                         >
-                            <Tile isBoard={view.isBoard} />
+                            <Tile layout={view.layout} />
                             <span className="min-w-0 truncate" title={view.label}>
                                 {view.label}
                             </span>
@@ -139,12 +145,14 @@ function Views({ table, current, onClose, onStep }: ViewsProps) {
                 ))}
                 {isSearching && matching.length === 0 && <PanelNote>{t('views.no_match')}</PanelNote>}
             </div>
-            <div className={panelFooter}>
-                <PanelItem role="menuitem" className={actionText} onClick={() => onStep({ kind: 'create' })}>
-                    <Plus />
-                    {t('views.save_current')}
-                </PanelItem>
-            </div>
+            {table.layout !== 'cards' && (
+                <div className={panelFooter}>
+                    <PanelItem role="menuitem" className={actionText} onClick={() => onStep({ kind: 'create' })}>
+                        <Plus />
+                        {t('views.save_current')}
+                    </PanelItem>
+                </div>
+            )}
         </>
     );
 }
@@ -203,7 +211,7 @@ function ViewActions({ view, canMoveUp, canMoveDown, onMove, onCopy, onStep }: A
 function ViewDialog({ table, step, onClose }: { table: RecordTable; step: Step; onClose: () => void }) {
     const t = useStrings();
     const [name, setName] = useState(step.kind === 'rename' ? step.view.label : '');
-    const [type, setType] = useState<ViewType>(table.isBoard ? 'board' : 'table');
+    const [type, setType] = useState<ViewType>(table.layout === 'board' ? 'board' : 'table');
     const [error, setError] = useState<string>();
     const { urls, views } = table.page;
     const url = `${urls.list}/views`;
@@ -231,7 +239,7 @@ function ViewDialog({ table, step, onClose }: { table: RecordTable; step: Step; 
             submit={t(isNew ? 'views.create_submit' : 'views.save')}
             width={isNew ? '3xl' : 'md'}
             busy={table.busy}
-            onSubmit={() => table.write((visit) => (isNew ? router.post(table.isBoard ? `${urls.list}/board/views` : url, { ...table.payload(), name, type }, { ...visit, ...answered }) : router.put(`${url}/${step.view.key}`, { ...openPage(table), name }, { ...visit, ...answered })))}
+            onSubmit={() => table.write((visit) => (isNew ? router.post(table.layout === 'board' ? `${urls.list}/board/views` : url, { ...table.payload(), name, type }, { ...visit, ...answered }) : router.put(`${url}/${step.view.key}`, { ...openPage(table), name }, { ...visit, ...answered })))}
             onClose={onClose}
         >
             {isNew && views.hasBoard && <TypeChoice type={type} onChange={setType} />}
@@ -254,7 +262,7 @@ function TypeChoice({ type, onChange }: { type: ViewType; onChange: (type: ViewT
             <RadioGroup aria-labelledby={id} value={type} onValueChange={(next) => onChange(next as ViewType)} className="sm:grid-cols-2">
                 {(['table', 'board'] as const).map((option) => (
                     <label key={option} className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-data-checked:border-primary-600 has-data-checked:bg-primary-50/50 dark:has-data-checked:border-primary-500 dark:has-data-checked:bg-primary-400/10">
-                        <Tile isBoard={option === 'board'} />
+                        <Tile layout={option === 'board' ? 'board' : 'list'} />
                         <span className="min-w-0 flex-1 text-sm">
                             <span className="block font-medium">{t(`views.types.${option}`)}</span>
                             <span className="block text-muted-foreground">{t(`views.type_descriptions.${option}`)}</span>

@@ -6,6 +6,7 @@ namespace App\Domain\Records\Queries;
 
 use App\Enums\CrmEntity;
 use App\Models\Company;
+use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -19,12 +20,12 @@ use Illuminate\Database\Eloquent\Collection;
 final readonly class RecordsQuery
 {
     /**
-     * A record that has a page of its own. A task opens in a form.
+     * A record that has a page of its own. Tasks and notes open in a form.
      */
     public function find(Workspace $workspace, CrmEntity $entity, string $id): Company|People|Opportunity
     {
         $record = $this->in($workspace, $entity)->findOrFail($id);
-        abort_if($record instanceof Task, 404);
+        abort_if($record instanceof Task || $record instanceof Note, 404);
 
         return $record;
     }
@@ -36,7 +37,7 @@ final readonly class RecordsQuery
 
     /**
      * @param  array<array-key, mixed>  $ids
-     * @return Collection<int, Company>|Collection<int, People>|Collection<int, Opportunity>|Collection<int, Task>
+     * @return Collection<int, Company>|Collection<int, People>|Collection<int, Opportunity>|Collection<int, Task>|Collection<int, Note>
      */
     public function findMany(Workspace $workspace, CrmEntity $entity, array $ids): Collection
     {
@@ -55,12 +56,12 @@ final readonly class RecordsQuery
             CrmEntity::People => ['media', 'company.media', 'company.domainValue', 'customAttributeValues.customAttribute.options'],
             CrmEntity::Opportunity => ['company.media', 'company.domainValue', 'contact.media', 'customAttributeValues.customAttribute.options'],
             CrmEntity::Task => ['assignees', 'companies.media', 'companies.domainValue', 'people.media', 'opportunities', 'customAttributeValues.customAttribute.options'],
-            default => abort(404),
+            CrmEntity::Note => ['companies.media', 'companies.domainValue', 'people.media', 'opportunities', 'customAttributeValues.customAttribute.options'],
         };
     }
 
     /**
-     * @return Builder<Company>|Builder<People>|Builder<Opportunity>|Builder<Task>
+     * @return Builder<Company>|Builder<People>|Builder<Opportunity>|Builder<Task>|Builder<Note>
      */
     private function in(Workspace $workspace, CrmEntity $entity): Builder
     {
@@ -69,7 +70,7 @@ final readonly class RecordsQuery
             CrmEntity::People => People::withTrashed(),
             CrmEntity::Opportunity => Opportunity::withTrashed(),
             CrmEntity::Task => Task::withTrashed(),
-            default => abort(404),
+            CrmEntity::Note => Note::withTrashed(),
         };
 
         return $query->whereBelongsTo($workspace);

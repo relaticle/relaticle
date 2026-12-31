@@ -11,6 +11,7 @@ use App\Support\CurrentWorkspace;
 use App\Web\Boards\Controllers\BoardPageController;
 use App\Web\Frame\Presenters\WaitingNotices;
 use App\Web\Frame\ViewModels\FrameViewModel;
+use App\Web\Notes\Controllers\NoteCardsController;
 use App\Web\Records\Controllers\RecordPageController;
 use App\Web\Records\Enums\RecordPage;
 use Closure;
@@ -44,7 +45,11 @@ final readonly class ServeReactPages
 
         return $this->inertia->handle($request, $page === null ? $next : fn (Request $request): Response => Router::toResponse(
             $request,
-            app()->call($page === 'board' ? BoardPageController::class.'@index' : RecordPageController::class."@{$page}", [...$request->route()->parametersWithoutNulls(), 'records' => RecordPage::from((string) $records)]),
+            app()->call(match ($page) {
+                'board' => BoardPageController::class.'@index',
+                'cards' => NoteCardsController::class.'@index',
+                default => RecordPageController::class."@{$page}",
+            }, [...$request->route()->parametersWithoutNulls(), 'records' => RecordPage::from((string) $records)]),
         ));
     }
 }

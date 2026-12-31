@@ -6,7 +6,7 @@ import { tellFailure } from '../../lib/toast';
 import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 import { hideColumn, labelColumn, moveColumn, pinColumn, showColumn, unpinColumn } from './columns';
-import { formatSorts, parseSorts, type RecordListPage, type Sort, type TableState, type ViewEntry } from './types';
+import { formatSorts, parseSorts, type Layout, type RecordListPage, type Sort, type TableState, type ViewEntry } from './types';
 
 const POLL_EVERY = 2000;
 
@@ -14,10 +14,12 @@ type Visit = { only: string[]; headers: Record<string, string>; preserveState: b
 type Write = (visit: Visit) => void;
 
 // Where a page saves what the member changes, and which part of its answer holds the records.
-type Kind = { saveTo: 'table' | 'board'; records: 'rows' | 'cards'; props: string[] };
+// Cards save nothing: their address says what they show.
+type Kind = { layout: Layout; saveTo?: 'table' | 'board'; records: 'rows' | 'cards'; props: string[] };
 
-const LIST: Kind = { saveTo: 'table', records: 'rows', props: ['table', 'fields', 'views', 'rows'] };
-export const BOARD: Kind = { saveTo: 'board', records: 'cards', props: ['table', 'fields', 'views', 'board', 'cards'] };
+const LIST: Kind = { layout: 'list', saveTo: 'table', records: 'rows', props: ['table', 'fields', 'views', 'rows'] };
+export const BOARD: Kind = { layout: 'board', saveTo: 'board', records: 'cards', props: ['table', 'fields', 'views', 'board', 'cards'] };
+export const CARDS: Kind = { layout: 'cards', records: 'cards', props: ['table', 'views', 'exportQuery', 'cards'] };
 
 const savedViewOf = ({ views }: RecordListPage) => (views.entries.find((entry) => entry.key === views.active)?.created ? views.active : null);
 
@@ -145,8 +147,8 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
     );
 
     const openView = useCallback(
-        ({ url, isBoard }: ViewEntry) => {
-            if (isBoard === (kind === BOARD)) {
+        ({ url, layout }: ViewEntry) => {
+            if (kind.saveTo && layout === kind.layout) {
                 write((visit) => router.get(url, {}, visit));
             } else {
                 router.visit(url);
@@ -193,7 +195,7 @@ export function useRecordTable(kind = LIST, headers: () => Record<string, string
 
     return {
         page,
-        isBoard: kind === BOARD,
+        layout: kind.layout,
         state,
         shown,
         sorts,

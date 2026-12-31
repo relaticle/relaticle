@@ -20,6 +20,8 @@ final class ManageNotes extends ManageRecords implements TracksPendingValues
 
     protected static string $resource = NoteResource::class;
 
+    protected static string|array $routeMiddleware = 'react.pages:notes,index';
+
     #[On('ai-write-completed')]
     public function refreshOnAiWrite(): void
     {

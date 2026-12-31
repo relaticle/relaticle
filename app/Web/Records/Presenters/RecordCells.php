@@ -203,9 +203,20 @@ final readonly class RecordCells
             'creator.name' => ['text' => $record->getAttribute('created_by')],
             'company.name' => ['records' => $this->linked(CrmEntity::Company, $record->getRelationValue('company'))],
             'contact.name' => ['records' => $this->linked(CrmEntity::People, $record->getRelationValue('contact'))],
-            'relations' => ['records' => array_merge(...array_map(fn (CrmEntity $type): array => $this->linked($type, $record->getRelationValue($type->relationName())), CrmEntity::linkable()))],
+            'relations' => ['records' => $this->related($record, CrmEntity::linkable())],
             default => $this->moment($record->getAttribute($column->name), $column->kind, $zone),
         };
+    }
+
+    /**
+     * The records a task or a note belongs to.
+     *
+     * @param  list<CrmEntity>  $types
+     * @return list<array<string, mixed>>
+     */
+    public function related(Model $record, array $types): array
+    {
+        return array_merge(...array_map(fn (CrmEntity $type): array => $this->linked($type, $record->getRelationValue($type->relationName())), $types));
     }
 
     /**

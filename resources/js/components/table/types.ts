@@ -70,8 +70,9 @@ export type Palettes = Record<string, Record<string, string>>;
 export type Rows = { data: Row[]; groups: string[] | null; ticks: { done: string[]; late: string[] } | null; palettes: Palettes; total: number; overview: string; page: number; lastPage: number; pages: string[] };
 export type BulkAction = { name: 'massSend' | 'autofillSelected' | 'export' | Change; label: string; question?: { title: string; submit: string } };
 export type AttributeType = { type: string; label: string; icon: string; hasOptions: boolean; isLink: boolean };
-// `created` is null for the two views every member has.
-export type ViewEntry = { key: string; label: string; created: string | null; isBoard: boolean; url: string };
+export type Layout = 'list' | 'board' | 'cards';
+// `created` is null for the views every member has.
+export type ViewEntry = { key: string; label: string; created: string | null; layout: Layout; url: string };
 
 export type Group = { key: string; label: string; icon: string };
 
@@ -95,6 +96,8 @@ export type RecordListPage = {
     attributeTypes: AttributeType[];
     attributeTargets: Record<string, string>;
     urls: { list: string; import: string; editAttribute: string; sortHelp: string; back: string | null };
+    // What an export holds. Without it the export follows the address of the page.
+    exportQuery?: string;
 };
 
 export const parseSorts = (sort: string | null): Sort[] =>

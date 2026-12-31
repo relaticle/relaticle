@@ -27,6 +27,7 @@ use Throwable;
  *
  * Tasks and notes have no per-record page, so their canonical URL is the index deep link that
  * opens the record's modal: `?task=<id>` for tasks, Filament's table-action parameters for notes.
+ * React keeps an open note as `?note=<id>`, so both forms are read.
  */
 final readonly class CanonicalRecordUrl
 {
@@ -50,11 +51,23 @@ final readonly class CanonicalRecordUrl
     }
 
     /**
+     * The first page of a record type. React sends every change of its records below this address.
+     *
+     * @param  array<string, mixed>  $query
+     */
+    public function recordsUrl(CrmEntity $entity, Workspace $workspace, array $query = []): string
+    {
+        return $this->resource($entity)::getUrl('index', $query, panel: 'app', tenant: $workspace);
+    }
+
+    /**
      * @param  array<string, mixed>  $query
      */
     public function listPageUrl(CrmEntity $entity, Workspace $workspace, array $query = []): string
     {
-        return $this->resource($entity)::getUrl('index', $query, panel: 'app', tenant: $workspace);
+        $resource = $this->resource($entity);
+
+        return $resource::getUrl($resource::hasPage('list') ? 'list' : 'index', $query, panel: 'app', tenant: $workspace);
     }
 
     /**
@@ -66,13 +79,13 @@ final readonly class CanonicalRecordUrl
     }
 
     /**
-     * The lists React draws, each with its record pages below it.
+     * The record types React draws, each with its other pages below it.
      *
      * @return list<string>
      */
     public function reactListUrls(Workspace $workspace): array
     {
-        return array_map(fn (RecordPage $records): string => $this->listPageUrl($records->entity(), $workspace), RecordPage::cases());
+        return array_map(fn (RecordPage $records): string => $this->recordsUrl($records->entity(), $workspace), RecordPage::cases());
     }
 
     /**
@@ -111,8 +124,7 @@ final readonly class CanonicalRecordUrl
         }
 
         if ($this->isModalManaged($entity)) {
-            $recordId = ($entity === CrmEntity::Task ? $this->queryParam($url, 'task') : null)
-                ?? $this->queryParam($url, 'tableActionRecord');
+            $recordId = $this->queryParam($url, $entity->value) ?? $this->queryParam($url, 'tableActionRecord');
 
             return $recordId === null ? null : ['entity' => $entity, 'id' => $recordId];
         }

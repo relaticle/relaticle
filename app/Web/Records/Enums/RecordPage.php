@@ -9,11 +9,13 @@ use App\Domain\Records\Enums\CellKind;
 use App\Enums\CrmEntity;
 use App\Filament\Exports\BaseExporter;
 use App\Filament\Exports\CompanyExporter;
+use App\Filament\Exports\NoteExporter;
 use App\Filament\Exports\OpportunityExporter;
 use App\Filament\Exports\PeopleExporter;
 use App\Filament\Exports\TaskExporter;
 use App\Web\Records\Presenters\RecordSummary;
 use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
+use Relaticle\ImportWizard\Filament\Pages\ImportNotes;
 use Relaticle\ImportWizard\Filament\Pages\ImportOpportunities;
 use Relaticle\ImportWizard\Filament\Pages\ImportPage;
 use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
@@ -28,6 +30,7 @@ enum RecordPage: string
     case People = 'people';
     case Opportunities = 'opportunities';
     case Tasks = 'tasks';
+    case Notes = 'notes';
 
     public function entity(): CrmEntity
     {
@@ -36,6 +39,7 @@ enum RecordPage: string
             self::People => CrmEntity::People,
             self::Opportunities => CrmEntity::Opportunity,
             self::Tasks => CrmEntity::Task,
+            self::Notes => CrmEntity::Note,
         };
     }
 
@@ -45,7 +49,7 @@ enum RecordPage: string
         return match ($this) {
             self::Companies => 'rounded',
             self::People, self::Opportunities => 'rounded-full',
-            self::Tasks => null,
+            self::Tasks, self::Notes => null,
         };
     }
 
@@ -59,7 +63,7 @@ enum RecordPage: string
         return match ($this) {
             self::Companies => [RecordTab::Activity, RecordTab::People, RecordTab::Tasks, RecordTab::Notes, RecordTab::Emails, RecordTab::Meetings],
             self::People, self::Opportunities => [RecordTab::Activity, RecordTab::Tasks, RecordTab::Notes, RecordTab::Emails, RecordTab::Meetings],
-            self::Tasks => [],
+            self::Tasks, self::Notes => [],
         };
     }
 
@@ -68,7 +72,7 @@ enum RecordPage: string
     {
         return match ($this) {
             self::Companies, self::People, self::Opportunities => false,
-            self::Tasks => true,
+            self::Tasks, self::Notes => true,
         };
     }
 
@@ -88,7 +92,7 @@ enum RecordPage: string
                 $line('company.name', 'pages.view.infolist.fields.company', CrmEntity::Company->icon(), CellKind::Records),
                 $line('contact.name', 'pages.view.infolist.fields.contact', CrmEntity::People->icon(), CellKind::Records),
             ],
-            self::Tasks => [],
+            self::Tasks, self::Notes => [],
         };
     }
 
@@ -122,7 +126,7 @@ enum RecordPage: string
                 'contact.name',
                 RecordSummary::NEXT_TASK,
             ],
-            self::Tasks => [],
+            self::Tasks, self::Notes => [],
         };
     }
 
@@ -137,7 +141,7 @@ enum RecordPage: string
             self::Companies => ['custom_attributes.domains'],
             self::People => ['custom_attributes.job_title', 'company.name'],
             self::Opportunities => ['custom_attributes.stage', 'custom_attributes.amount'],
-            self::Tasks => [],
+            self::Tasks, self::Notes => [],
         };
     }
 
@@ -146,7 +150,7 @@ enum RecordPage: string
     {
         return match ($this) {
             self::People => 'custom_attributes.phone_number',
-            self::Companies, self::Opportunities, self::Tasks => null,
+            self::Companies, self::Opportunities, self::Tasks, self::Notes => null,
         };
     }
 
@@ -165,7 +169,7 @@ enum RecordPage: string
     {
         return match ($this) {
             self::Companies, self::Opportunities => true,
-            self::People, self::Tasks => false,
+            self::People, self::Tasks, self::Notes => false,
         };
     }
 
@@ -180,7 +184,7 @@ enum RecordPage: string
     {
         return match ($this) {
             self::Companies, self::People => true,
-            self::Opportunities, self::Tasks => false,
+            self::Opportunities, self::Tasks, self::Notes => false,
         };
     }
 
@@ -194,6 +198,7 @@ enum RecordPage: string
             self::People => PeopleExporter::class,
             self::Opportunities => OpportunityExporter::class,
             self::Tasks => TaskExporter::class,
+            self::Notes => NoteExporter::class,
         };
     }
 
@@ -207,6 +212,7 @@ enum RecordPage: string
             self::People => ImportPeople::class,
             self::Opportunities => ImportOpportunities::class,
             self::Tasks => ImportTasks::class,
+            self::Notes => ImportNotes::class,
         };
     }
 }

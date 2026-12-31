@@ -361,7 +361,7 @@ it('carries only the filters between a list and a board', function (): void {
 
 it('stays on the board after a view is renamed, copied, ordered or deleted there', function (): void {
     $view = SavedView::factory()->for($this->workspace)->for($this->user)->create(['entity' => CrmEntity::Opportunity, 'type' => SavedViewType::Board, 'name' => 'Mine', 'state' => new BoardStateData]);
-    $here = ['board' => true, 'view' => $view->id];
+    $here = ['layout' => 'board', 'view' => $view->id];
     $address = "{$this->url}/board?view={$view->id}";
 
     $this->put("{$this->url}/views/{$view->id}", [...$here, 'name' => 'Ours'])->assertRedirect($address);
