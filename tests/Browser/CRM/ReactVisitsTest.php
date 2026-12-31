@@ -56,6 +56,43 @@ it('opens every link to a React page without a new document, and comes back to t
         ->assertNoJavaScriptErrors();
 });
 
+it('comes back to the open tab, also when the page before got its last numbers after the click', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
+    $home = "/app/{$workspace->slug}";
+    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Halden Solar']);
+    $person = People::factory()->recycle([$user, $workspace])->create(['name' => 'Ada Quist', 'company_id' => $company->getKey()]);
+
+    $page = visitAs($user, "{$home}/companies", 1280, 800)->assertSee('Halden Solar');
+    $page->script(<<<'JS'
+        (() => {
+            const { send, setRequestHeader } = XMLHttpRequest.prototype;
+            XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+                this.isPart ||= name.toLowerCase() === 'x-inertia-partial-data';
+                return setRequestHeader.call(this, name, value);
+            };
+            XMLHttpRequest.prototype.send = function (body) {
+                const { onload } = this;
+                this.onload = () => setTimeout(() => onload.call(this), this.isPart ? 2000 : this.responseURL.includes('/people/') ? 4000 : 0);
+                return send.call(this, body);
+            };
+        })()
+        JS);
+
+    $page->click('main td a:has-text("Halden Solar")')
+        ->click('[role=tab]:has-text("People")')
+        ->click('main a:has-text("Ada Quist")')
+        ->assertPathIs("{$home}/people/{$person->getKey()}")
+        ->back()
+        ->assertPathIs("{$home}/companies/{$company->getKey()}")
+        ->assertVisible('[role=tab][aria-selected=true]:has-text("People")')
+        ->back()
+        ->assertPathIs("{$home}/companies")
+        ->assertNoJavaScriptErrors();
+});
+
 it('starts anew for a record of another workspace, so the chat speaks for the workspace on screen', function (): void {
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
