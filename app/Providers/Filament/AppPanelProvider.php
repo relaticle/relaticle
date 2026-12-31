@@ -52,6 +52,7 @@ use App\Models\Workspace;
 use App\Support\BrandColors;
 use App\Support\Impersonation\Impersonator;
 use App\Support\SupportForms;
+use App\Web\Auth\Controllers\AccountDeletionController;
 use App\Web\Frame\Support\ReactAddresses;
 use Exception;
 use Filament\Actions\Action;
@@ -115,6 +116,8 @@ use Throwable;
 final class AppPanelProvider extends PanelProvider
 {
     public const string SIDEBAR_FOOTER_ACTIONS = 'app::sidebar.footer.actions';
+
+    public const string SIGN_IN_DOCUMENT = 'app::sign-in.document';
 
     private const int DEFAULT_PAGINATION_PAGE_OPTION = 25;
 
@@ -633,8 +636,9 @@ final class AppPanelProvider extends PanelProvider
                 Route::get('/register', fn (): RedirectResponse => redirect()->to(Filament::getLoginUrl()))
                     ->name('auth.register');
                 Route::get('/scheduled-deletion', ScheduledDeletionInterstitial::class)
-                    ->middleware($panel->getAuthMiddleware())
+                    ->middleware([...$panel->getAuthMiddleware(), 'react.pages:'.AccountDeletionController::class.',show'])
                     ->name('scheduled-deletion');
+                require base_path('routes/standalone.php');
                 Route::post('/timezone', SyncUserTimezoneController::class)
                     ->middleware($panel->getAuthMiddleware())
                     ->name('timezone.sync');

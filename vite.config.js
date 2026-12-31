@@ -112,6 +112,7 @@ export default defineConfig(({mode}) => {
                     'resources/css/app.css',
                     'resources/js/app.js',
                     'resources/js/inertia.tsx',
+                    'resources/js/standalone.tsx',
                     // Passkeys client (loaded on demand by Blade components)
                     'resources/js/passkeys.js',
                     // Chat

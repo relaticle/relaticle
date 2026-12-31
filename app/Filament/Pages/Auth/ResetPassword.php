@@ -6,6 +6,7 @@ namespace App\Filament\Pages\Auth;
 
 use App\Domain\Auth\Actions\ResetPassword as ResetPasswordAction;
 use App\Domain\Auth\Exceptions\TooManyAttempts;
+use App\Web\Auth\Controllers\NewPasswordController;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\PasswordResetResponse;
@@ -14,9 +15,11 @@ use Filament\Notifications\Notification;
 use Filament\Support\Components\Attributes\Exposed;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
+use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Facades\Password;
 use Override;
 
+#[Middleware('react.pages:'.NewPasswordController::class.',create')]
 final class ResetPassword extends \Filament\Auth\Pages\PasswordReset\ResetPassword
 {
     public function getMaxWidth(): Width

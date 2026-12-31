@@ -1,7 +1,7 @@
-import { createContext, useEffect, useState, type ReactNode } from 'react';
+import { router } from '@inertiajs/react';
+import { createContext, useState, type ReactNode } from 'react';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useFrame } from '../../lib/frame';
-import { request } from '../../lib/http';
+import { useFramePage, useTimezone } from '../../lib/frame';
 import { useInbox } from '../../lib/inbox';
 import { useSidebar } from '../../lib/sidebar';
 import { OwnStrings } from '../../lib/strings';
@@ -25,25 +25,21 @@ export const HeadingPlace = createContext<HTMLElement | null>(null);
 
 // The pages of the account leave the workspace out: no sidebar, and a top bar that leads back to the app.
 export function Frame({ isAccount, children }: { isAccount: boolean; children: ReactNode }) {
-    const { strings, hasEmail, upgrade, timezoneUrl } = useFrame();
+    const { frame, invitation } = useFramePage();
+    const { strings, hasEmail, upgrade, timezoneUrl } = frame;
     const inbox = useInbox();
     const { isWide, isOpen } = useSidebar();
     const [heading, setHeading] = useState<HTMLElement | null>(null);
     const links = useVisits();
     const isCovered = !isAccount && !isWide && isOpen;
 
-    // Only somebody who never chose a time zone has the address.
-    useEffect(() => {
-        if (timezoneUrl) {
-            void request(timezoneUrl, { method: 'POST', body: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } }).catch(() => {});
-        }
-    }, [timezoneUrl]);
+    useTimezone(timezoneUrl);
 
     return (
         <OwnStrings value={strings}>
             <TooltipProvider>
                 <div data-slot="frame" className="flex h-full flex-col overflow-hidden" {...links}>
-                    <Banners />
+                    <Banners {...frame} onKept={() => router.replaceProp('frame.deletion', null)} />
                     <div className="flex min-h-0 flex-1">
                         {!isAccount && <Sidebar inbox={inbox} />}
                         {isCovered && <div aria-hidden="true" className="fixed inset-0 z-29 animate-in bg-black/50 fade-in-0" onClick={closeDrawer} />}
@@ -69,7 +65,7 @@ export function Frame({ isAccount, children }: { isAccount: boolean; children: R
                     {hasEmail && <ComposerWindow />}
                     {hasEmail && <InboxEmails />}
                     <InviteMembers />
-                    <PendingInvitation />
+                    {invitation && <PendingInvitation invitation={invitation} />}
                     {upgrade && <Upgrade offer={upgrade} />}
                 </div>
             </TooltipProvider>

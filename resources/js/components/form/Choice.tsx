@@ -6,15 +6,7 @@ import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
 import { controlSize } from './Picker';
 import { SheetBar } from '../SheetBar';
-
-export const Required = ({ children }: { children: ReactNode }) => (
-    <span>
-        {children}
-        <sup aria-hidden="true" className="text-destructive">
-            *
-        </sup>
-    </span>
-);
+import { Required } from './Required';
 
 type Entry = { value: string; label: string; icon?: string; description?: string; disabled?: boolean };
 type Props = { label: string; value: string | null; error?: string; note?: string; hint?: ReactNode; required?: boolean; choices: Entry[]; onChange: (value: string) => void };

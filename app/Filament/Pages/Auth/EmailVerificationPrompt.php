@@ -7,6 +7,7 @@ namespace App\Filament\Pages\Auth;
 use App\Domain\Auth\Actions\ResendVerificationEmail;
 use App\Domain\Auth\Exceptions\TooManyAttempts;
 use App\Models\User;
+use App\Web\Auth\Controllers\EmailVerificationController;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -16,12 +17,14 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Livewire\Attributes\Locked;
 
 /**
  * @property-read Action $resendNotificationAction
  * @property-read Action $signOutAction
  */
+#[Middleware('react.pages:'.EmailVerificationController::class.',show')]
 final class EmailVerificationPrompt extends \Filament\Auth\Pages\EmailVerification\EmailVerificationPrompt
 {
     /**

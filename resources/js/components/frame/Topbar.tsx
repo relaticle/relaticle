@@ -3,7 +3,7 @@ import { Menu, MessagesSquare, X } from 'lucide-react';
 import type { Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
-import { useIsChat, useIsHome } from '../../lib/frame';
+import { useFrame, useIsChat, useIsHome } from '../../lib/frame';
 import type { Inbox } from '../../lib/inbox';
 import { setSidebarOpen, useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
@@ -19,6 +19,7 @@ export function Topbar({ heading, inbox }: { heading: Ref<HTMLDivElement>; inbox
     const isRail = isWide && !isOpen;
     const isHome = useIsHome();
     const isChat = useIsChat();
+    const member = useFrame();
 
     return (
         <nav
@@ -64,7 +65,7 @@ export function Topbar({ heading, inbox }: { heading: Ref<HTMLDivElement>; inbox
                         <span aria-hidden="true" className="h-5 w-px bg-gray-200 dark:bg-white/10" />
                     </>
                 )}
-                <UserMenu />
+                <UserMenu {...member} />
             </div>
         </nav>
     );

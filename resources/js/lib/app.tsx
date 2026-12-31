@@ -1,0 +1,71 @@
+import { createInertiaApp, router } from '@inertiajs/react';
+import type { ComponentType, ReactNode } from 'react';
+import '../filament/phone-screen';
+import '../filament/phone-typing';
+import '../filament/sheet-drag';
+import { csrfToken } from './http';
+import { showToast, tellFailure, type Toast } from './toast';
+import { isUnasked } from './visits';
+
+declare global {
+    interface Window {
+        relaticleAnalytics?: { refresh: () => void };
+    }
+}
+
+export type Page = { default: ComponentType & { layout?: (page: ReactNode) => ReactNode } };
+
+// Starts the pages of one document. `layout` goes around every page that brings none of its own.
+export function startApp(pages: Record<string, () => Promise<Page>>, layout: (page: ReactNode) => ReactNode) {
+    // `waiting` holds what an earlier page left to say.
+    router.on('flash', ({ detail }) => {
+        const { toast, waiting = [] } = detail.flash as { toast?: Toast; waiting?: Toast[] };
+
+        [...waiting, ...(toast ? [toast] : [])].forEach(showToast);
+    });
+
+    // A filter or a sort changes the address too, but it is no new page.
+    let countedPath = window.location.pathname;
+
+    router.on('navigate', () => {
+        if (countedPath !== window.location.pathname) {
+            countedPath = window.location.pathname;
+            window.relaticleAnalytics?.refresh();
+        }
+    });
+
+    router.on('networkError', ({ detail: { error } }) => (isUnasked(error) ? false : tellFailure()));
+    router.on('httpException', ({ detail: { response } }) => {
+        const hasLeftReact = response.status === 419 || response.status < 400;
+
+        if (hasLeftReact) {
+            window.location.reload();
+
+            return false;
+        }
+
+        return tellFailure();
+    });
+
+    void createInertiaApp({
+        title: (title) => `${title} - Relaticle`,
+        defaults: {
+            visitOptions: (_href, options) => ({
+                headers: { ...options.headers, 'X-CSRF-TOKEN': csrfToken() },
+            }),
+        },
+        resolve: async (name) => {
+            const load = pages[`./pages/${name}.tsx`];
+
+            if (!load) {
+                throw new Error(`No React page named ${name}.`);
+            }
+
+            const page = (await load()).default;
+
+            page.layout ??= layout;
+
+            return page;
+        },
+    });
+}

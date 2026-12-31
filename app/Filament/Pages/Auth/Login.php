@@ -19,6 +19,7 @@ use App\Rules\RegistrableEmail;
 use App\Rules\TurnstileChallenge;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\EmailAddress;
+use App\Web\Auth\Controllers\SignInController;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
@@ -35,6 +36,7 @@ use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -44,6 +46,7 @@ use Livewire\Attributes\Locked;
 use Spatie\Honeypot\Http\Livewire\Concerns\HoneypotData;
 use Spatie\Honeypot\Http\Livewire\Concerns\UsesSpamProtection;
 
+#[Middleware('react.pages:'.SignInController::class)]
 final class Login extends \Filament\Auth\Pages\Login
 {
     use DetectsWorkspaceInvitation;

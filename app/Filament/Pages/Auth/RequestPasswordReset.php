@@ -8,6 +8,7 @@ use App\Domain\Auth\Actions\SendPasswordResetLink;
 use App\Domain\Auth\Exceptions\TooManyAttempts;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\EmailAddress;
+use App\Web\Auth\Controllers\PasswordResetLinkController;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -19,10 +20,12 @@ use Filament\Support\Components\Attributes\Exposed;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Facades\Password;
 use Livewire\Attributes\Locked;
 use Override;
 
+#[Middleware('react.pages:'.PasswordResetLinkController::class.',create')]
 final class RequestPasswordReset extends \Filament\Auth\Pages\PasswordReset\RequestPasswordReset
 {
     #[Locked]
