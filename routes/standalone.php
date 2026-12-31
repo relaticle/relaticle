@@ -25,7 +25,7 @@ Route::get('scheduled-deletion', ScheduledDeletionInterstitial::class)
 
 Route::middleware('react.pages')->group(function () use ($panel): void {
     Route::middleware(ProtectAgainstSpam::class)->group(function (): void {
-        Route::post('login', [SignInController::class, 'store'])->name('auth.login.store');
+        Route::post('login/password', [SignInController::class, 'store'])->name('auth.login.store');
         Route::post('login/method', [SignInMethodController::class, 'store'])->name('auth.login.method');
         Route::post('register', [SignUpController::class, 'store'])->name('auth.register.store');
     });
