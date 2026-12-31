@@ -8,6 +8,8 @@
         "types": ["vite/client"],
         "strict": true,
         "noUncheckedIndexedAccess": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
         "skipLibCheck": true,
         "noEmit": true,
         "paths": { "@/*": ["./resources/js/*"] }

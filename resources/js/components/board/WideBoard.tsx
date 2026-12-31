@@ -153,7 +153,7 @@ type HeadingProps = { state: BoardState; column: BoardColumn; isMenuOpen: boolea
 
 function ColumnHeading({ state, column, isMenuOpen, onMenu, onGrab }: HeadingProps) {
     const t = useStrings();
-    const { board, cards, table } = state;
+    const { table } = state;
     const heading = useRef<HTMLElement>(null);
 
     return (

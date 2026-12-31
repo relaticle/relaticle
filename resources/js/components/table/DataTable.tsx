@@ -24,7 +24,6 @@ type Props = { table: RecordTable; rows: Rows; selection: Selection; toolbar: Re
 const messageLook = 'min-h-0 flex-1 justify-center';
 
 export function DataTable({ table, rows, selection, toolbar, onLabel }: Props) {
-    const t = useStrings();
     const isPhone = useIsPhone();
     const [menu, setMenu] = useState<OpenColumn | null>(null);
     const [settings, setSettings] = useState<OpenColumn | null>(null);
