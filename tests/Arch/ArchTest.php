@@ -146,6 +146,7 @@ arch('avoid mutation')
         // Extends tiptap-php's TaskItem; PHP forbids a readonly class extending a non-readonly one.
         'App\Support\RichEditor\TaskItem',
         // Same for the package's BaseFieldType.
+        'App\Support\CustomAttributes\DomainFieldType',
         'App\Support\CustomAttributes\RichEditorFieldType',
         // Extends spatie's AllowedFilter; PHP forbids a readonly class extending a
         // non-readonly one.
@@ -221,6 +222,7 @@ arch('avoid inheritance')
         'App\Scribe',
         'App\Support\ActivityLog\CleanActivityLogAction',
         // A field type is a subclass of the package's BaseFieldType.
+        'App\Support\CustomAttributes\DomainFieldType',
         'App\Support\CustomAttributes\RichEditorFieldType',
         // Corrects tiptap-php's own checklist item, which it must extend to be read by the editor.
         'App\Support\RichEditor\TaskItem',

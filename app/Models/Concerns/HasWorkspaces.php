@@ -26,12 +26,6 @@ use Laravel\Jetstream\Role;
  */
 trait HasWorkspaces
 {
-    public function isCurrentWorkspace(?Model $workspace): bool
-    {
-        return $workspace instanceof Workspace
-            && $workspace->getKey() === $this->currentWorkspace?->getKey();
-    }
-
     /**
      * @return BelongsTo<Workspace, $this>
      */

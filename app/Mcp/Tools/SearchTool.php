@@ -130,18 +130,12 @@ final class SearchTool extends Tool
                     continue;
                 }
 
-                $url = $this->urls->build($entity, (string) $hit->getKey(), $workspace);
-
-                if ($url === null) {
-                    continue;
-                }
-
                 $title = (string) $hit->getAttribute($field);
 
                 $results[] = [
                     'type' => $type,
                     'id' => (string) $hit->getKey(),
-                    'url' => $url,
+                    'url' => $this->urls->build($entity, (string) $hit->getKey(), $workspace),
                     'title' => $title,
                     'snippet' => $this->snippet($hit, $title, $validated['query']),
                 ];

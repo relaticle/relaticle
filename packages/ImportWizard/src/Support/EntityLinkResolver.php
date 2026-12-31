@@ -388,11 +388,6 @@ final class EntityLinkResolver
         return $this->cache[$cacheKey][$normalized] ?? null;
     }
 
-    public function clearCache(): void
-    {
-        $this->cache = [];
-    }
-
     private function getCacheKey(EntityLink $link, MatchableField $matcher): string
     {
         return "{$link->key}:{$matcher->field}";

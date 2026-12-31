@@ -19,7 +19,7 @@ use Relaticle\CustomAttributes\Models\CustomAttribute;
 final readonly class ExportColumns
 {
     /**
-     * @param  class-string<Model&HasCustomAttributes>  $model
+     * @param  class-string<Model>  $model
      * @return Collection<int, ExportColumn>
      */
     public static function of(string $model): Collection
@@ -28,7 +28,7 @@ final readonly class ExportColumns
             ->with('options')
             ->orderBy('sort_order')
             ->get()
-            ->filter(static fn (CustomAttribute $attribute): bool => $attribute->typeData !== null)
+            ->filter(static fn (CustomAttribute $attribute): bool => $attribute->hasKnownType())
             ->map(self::column(...))
             ->values();
     }

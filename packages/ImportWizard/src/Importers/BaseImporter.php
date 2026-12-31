@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\CustomAttributes as CustomAttributesWrites;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Models\CustomAttributeOption;
 use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
@@ -269,7 +270,7 @@ abstract class BaseImporter implements ImporterContract
     {
         $workspace = $this->getWorkspace();
 
-        if (! $workspace instanceof Workspace) {
+        if (! $workspace instanceof Workspace || ! $record instanceof HasCustomAttributes) {
             return;
         }
 

@@ -52,24 +52,8 @@ return [
             CustomAttributesFeature::FIELD_MULTI_VALUE,
             CustomAttributesFeature::FIELD_UNIQUE_VALUE,
             CustomAttributesFeature::FIELD_CODE_AUTO_GENERATE,
-            CustomAttributesFeature::UI_TABLE_COLUMNS,
-            CustomAttributesFeature::UI_TOGGLEABLE_COLUMNS,
             CustomAttributesFeature::SYSTEM_MULTI_TENANCY,
         ),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Management Interface
-    |--------------------------------------------------------------------------
-    |
-    | Configure the Custom Attributes management interface in Filament.
-    |
-    */
-    'management' => [
-        'slug' => 'custom-attributes',
-        'navigation_sort' => 100,
-        'cluster' => null,
-    ],
 
     /*
     |--------------------------------------------------------------------------

@@ -48,11 +48,6 @@ enum PhoneTab: string
         };
     }
 
-    public function isRoot(string $url): bool
-    {
-        return self::path($url) === self::path($this->url());
-    }
-
     public static function forUrl(string $url): self
     {
         $path = self::path($url);

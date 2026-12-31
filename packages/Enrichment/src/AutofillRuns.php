@@ -82,12 +82,6 @@ final readonly class AutofillRuns
         return ['status' => 'warning', 'title' => __('enrichment::enrichment.autofill.web_unavailable')];
     }
 
-    /** @return Cost */
-    public function columnCost(User $user, Workspace $workspace, CustomAttribute $attribute): array
-    {
-        return $this->recordsCost($user, $workspace, $attribute, $this->query->fillableRecordIds($attribute));
-    }
-
     /**
      * @param  list<string>  $recordIds
      * @return Cost

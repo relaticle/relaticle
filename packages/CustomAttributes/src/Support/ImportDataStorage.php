@@ -18,15 +18,17 @@ final class ImportDataStorage
     /**
      * WeakMap storage for custom attribute data during import.
      * Automatically cleans up when model instances are garbage collected.
+     *
+     * @var WeakMap<Model, array<string, mixed>>|null
      */
     private static ?WeakMap $storage = null;
 
     /**
-     * Initialize the WeakMap storage if not already initialized.
+     * @return WeakMap<Model, array<string, mixed>>
      */
-    private static function init(): void
+    private static function storage(): WeakMap
     {
-        self::$storage ??= new WeakMap;
+        return self::$storage ??= new WeakMap;
     }
 
     /**
@@ -37,10 +39,9 @@ final class ImportDataStorage
      */
     public static function setMultiple(Model $record, array $values): void
     {
-        self::init();
+        $storage = self::storage();
 
-        $data = self::$storage[$record] ?? [];
-        self::$storage[$record] = array_merge($data, $values);
+        $storage[$record] = array_merge($storage[$record] ?? [], $values);
     }
 
     /**
@@ -51,10 +52,10 @@ final class ImportDataStorage
      */
     public static function pull(Model $record): array
     {
-        self::init();
+        $storage = self::storage();
 
-        $data = self::$storage[$record] ?? [];
-        unset(self::$storage[$record]);
+        $data = $storage[$record] ?? [];
+        unset($storage[$record]);
 
         return $data;
     }

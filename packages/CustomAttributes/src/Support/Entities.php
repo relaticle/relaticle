@@ -16,7 +16,10 @@ final readonly class Entities
      */
     public static function all(): array
     {
-        return config()->array('custom-attributes.entities');
+        /** @var list<EntityData> $entities */
+        $entities = config()->array('custom-attributes.entities');
+
+        return $entities;
     }
 
     public static function find(string $modelOrAlias): ?EntityData

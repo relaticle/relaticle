@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes;
 
 use Closure;
-use Filament\Schemas\Components\Component;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 use Relaticle\CustomAttributes\Data\ValueChange;
@@ -254,11 +253,6 @@ final class CustomAttributes
     public static function hasSourceWhen(WriteSource $source, Closure $callback, Closure $tooltip): void
     {
         app()->instance(self::SOURCE_CHECKS, [...self::sourceChecks(), [$source, $callback, $tooltip]]);
-    }
-
-    public static function hasSource(CustomAttribute $attribute, WriteSource $source): bool
-    {
-        return self::sourceTooltip($attribute, $source) !== null;
     }
 
     public static function sourceTooltip(CustomAttribute $attribute, WriteSource $source): ?string

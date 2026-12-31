@@ -372,14 +372,6 @@ final class FieldSchema
     }
 
     /**
-     * Get the priority
-     */
-    public function getPriority(): int
-    {
-        return $this->priority;
-    }
-
-    /**
      * Get the default validation rules (always applied)
      */
     public function getDefaultValidationRules(): array
@@ -395,14 +387,6 @@ final class FieldSchema
     public function getDefaultItemValidationRules(): array
     {
         return $this->defaultItemValidationRules;
-    }
-
-    /**
-     * Check if field is searchable
-     */
-    public function isSearchable(): bool
-    {
-        return $this->searchable;
     }
 
     /**

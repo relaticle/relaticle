@@ -64,6 +64,8 @@ it('smoke: every page of a workspace is drawn by React', function (bool $hasEmai
         return $answer->getStatusCode().' '.($answer->baseResponse->headers->get('Vary') === Header::INERTIA ? 'React' : 'other').' '.$answer->baseResponse->headers->get('Cache-Control');
     });
 
+    $isOpen = fn (string $name): bool => $hasEmail || ! str_contains($name, 'email');
+
     expect($pages->count())->toBeGreaterThan(15)
-        ->and($answers->reject(fn (string $answer): bool => $answer === '200 React no-store, private')->all())->toBe([]);
+        ->and($answers->reject(fn (string $answer, string $name): bool => $answer === ($isOpen($name) ? '200' : '404').' React no-store, private')->all())->toBe([]);
 })->with(['email on' => true, 'email off, as a new self-hosted install' => false]);

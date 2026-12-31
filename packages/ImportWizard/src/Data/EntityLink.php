@@ -376,7 +376,7 @@ final class EntityLink extends Data
 
     public function icon(): string
     {
-        return Entities::find($this->targetEntity)?->icon ?? 'lucide-link';
+        return Entities::find($this->targetEntity)->icon ?? 'lucide-link';
     }
 
     public function isForeignKey(): bool

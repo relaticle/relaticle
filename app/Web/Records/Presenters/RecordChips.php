@@ -43,7 +43,7 @@ final readonly class RecordChips
     {
         $probe = $records->withRelationshipAutoloading()->first();
 
-        if (! $probe instanceof HasAvatar || ! $probe instanceof Model) {
+        if (! $probe instanceof HasAvatar) {
             return $records;
         }
 

@@ -36,7 +36,7 @@ final readonly class EntityData
 
     public function alias(): string
     {
-        return Relation::getMorphAlias($this->model);
+        return (string) Relation::getMorphAlias($this->model);
     }
 
     /** The name of one record, as it stands inside a sentence. */
