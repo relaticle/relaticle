@@ -96,7 +96,7 @@ function FormSheet({ asked, url, isNested = false, onSaved, onClose }: SheetProp
             <SheetContent
                 showCloseButton={false}
                 aria-busy={opened === null}
-                className={cn('gap-0 max-sm:top-(--visible-top,0px)! max-sm:bottom-(--keyboard-height,0px)! max-sm:h-auto! data-[side=right]:w-full', isNested ? 'data-[side=right]:sm:max-w-lg' : 'data-[side=right]:sm:max-w-4xl')}
+                className={cn('gap-0 data-[side=right]:max-sm:border-l-0 max-sm:top-(--visible-top,0px)! max-sm:bottom-(--keyboard-height,0px)! max-sm:h-auto! data-[side=right]:w-full', isNested ? 'data-[side=right]:sm:max-w-lg' : 'data-[side=right]:sm:max-w-4xl')}
             >
                 <SheetHeader className="h-12 flex-row items-center justify-between border-b py-0 pr-2 sm:px-6 sm:pr-4">
                     <SheetTitle className="truncate text-sm font-semibold max-sm:text-base">{opened?.data.text.heading}</SheetTitle>

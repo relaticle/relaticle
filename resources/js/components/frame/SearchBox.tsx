@@ -11,6 +11,7 @@ import { FrameLink } from './FrameLink';
 import { modifier } from './SidebarToggle';
 
 const TYPING_PAUSE = 300;
+export const LONGEST_QUERY = 1000;
 
 type Result = { name: string; image: string | null; icon: string | null; isRound: boolean; url: string };
 type Found = { groups: { label: string; results: Result[] }[]; message: string };
@@ -65,7 +66,7 @@ export function SearchBox({ onLeave }: { onLeave: () => void }) {
                     ref={field}
                     type="search"
                     autoComplete="off"
-                    maxLength={1000}
+                    maxLength={LONGEST_QUERY}
                     value={query}
                     placeholder={t('search.field.placeholder')}
                     aria-label={t('search.field.label')}

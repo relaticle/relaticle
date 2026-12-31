@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { cn } from 'cn';
 import { ArrowDown, ArrowUp, Check, Folder as FolderIcon, FolderInput, FolderOpen, FolderOutput, FolderPlus, SquarePen, StarOff, Trash } from 'lucide-react';
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
@@ -78,7 +78,7 @@ export function Favorites({ isRail }: { isRail: boolean }) {
                         size="icon-sm"
                         aria-label={t('favorites.actions.new_folder')}
                         title={t('favorites.actions.new_folder')}
-                        className={cn(headButton, '-mr-0.5')}
+                        className={cn(headButton, '-mr-0.5 in-data-inline:mr-0')}
                         onClick={(event) => {
                             event.stopPropagation();
                             setAsked({ kind: 'create' });
@@ -126,7 +126,7 @@ function FavoriteIcon({ favorite: { image, icon, isRound } }: { favorite: Favori
             src={image}
             alt=""
             draggable={false}
-            className={cn('size-4 max-w-none object-cover ring-1 ring-gray-950/5 dark:ring-white/10', isRound ? 'rounded-full' : 'rounded-[3px]')}
+            className={cn('size-4 max-w-none object-cover in-data-inline:size-5 ring-1 ring-gray-950/5 dark:ring-white/10', isRound ? 'rounded-full' : 'rounded-[3px]')}
             onError={() => setIsBroken(true)}
         />
     ) : (
@@ -207,7 +207,7 @@ function FavoriteRow({ favorite, siblings, folder, folders, isRail, onMove, onRe
                 href={favorite.url ?? undefined}
                 isActive={isCurrent(favorite.url)}
                 isRail={isRail}
-                className={folder !== null && !isRail ? 'pl-7' : undefined}
+                className={folder !== null && !isRail ? 'pl-7 in-data-inline:pl-8' : undefined}
                 menu={menu}
             />
         </li>
@@ -220,7 +220,7 @@ function FolderRow({ folder, isEmpty, isRail, onAsk, onPointerDown, children }: 
     const t = useStrings();
     const group = `favorites-folder:${folder.id}`;
     const isClosed = useSidebar().closedGroups.includes(group);
-    const items = `favorites-folder-${folder.id}`;
+    const items = useId();
 
     const menu = (
         <DropdownMenu>

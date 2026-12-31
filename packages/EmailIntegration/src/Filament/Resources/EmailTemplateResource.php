@@ -34,6 +34,9 @@ final class EmailTemplateResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    // A search result needs a page to open, and a template has none.
+    protected static bool $isGloballySearchable = false;
+
     public static function form(Schema $schema): Schema
     {
         return EmailTemplateForm::configure($schema);
