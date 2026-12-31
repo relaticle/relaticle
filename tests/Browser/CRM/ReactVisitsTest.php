@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceRole;
 use App\Exceptions\ReactPageException;
 use App\Models\Company;
 use App\Models\People;
@@ -77,6 +78,34 @@ it('keeps the app around a page that breaks, tells the server once, and draws th
 
     Exceptions::assertReportedCount(1);
     Exceptions::assertReported(fn (ReactPageException $error): bool => $error->getMessage() === 'Error: Broken' && $error->page === 'Boards/Index');
+});
+
+it('shows nothing of a member who signed out, neither after Back nor to the next one in the same tab', function (): void {
+    $this->withVite();
+    $first = User::factory()->withWorkspace()->create(['name' => 'Ada Quist']);
+    $next = User::factory()->create(['name' => 'Theo Lang']);
+    $workspace = $first->currentWorkspace;
+    $workspace->users()->attach($next, ['role' => WorkspaceRole::Member->value]);
+    config()->set('relaticle.features.react_pages', ['guests', $workspace->getKey()]);
+    $home = "/app/{$workspace->slug}";
+
+    $page = visitAs($first, $home, 1280, 800)
+        ->assertVisible('h1:has-text("Ada")')
+        ->click(byRole('button', 'User menu'))
+        ->click('Sign out')
+        ->assertPathIs('/app/login')
+        ->back()
+        ->assertPathIs('/app/login')
+        ->assertDontSee('Ada');
+
+    $this->actingAs($first);
+    $page->navigate($home)->assertVisible('h1:has-text("Ada")');
+    $this->actingAs($next);
+    $page->navigate("{$home}/companies")
+        ->assertVisible(byRole('heading', 'Companies'))
+        ->back()
+        ->assertPathIs($home)
+        ->assertVisible('h1:has-text("Theo")');
 });
 
 it('leads to the sign-in page when the session has ended before a click', function (): void {

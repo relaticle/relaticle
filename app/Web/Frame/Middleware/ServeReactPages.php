@@ -66,7 +66,7 @@ final readonly class ServeReactPages
             Inertia::share(resolve(FrameViewModel::class));
         }
 
-        return $this->inertia->handle($request, function (Request $request) use ($controller, $method, $records, $given, $isStandalone): Response {
+        $response = $this->inertia->handle($request, function (Request $request) use ($controller, $method, $records, $given, $isStandalone): Response {
             if ($isStandalone) {
                 Inertia::setRootView('standalone');
             }
@@ -80,5 +80,10 @@ final readonly class ServeReactPages
 
             return Router::toResponse($request, $page);
         });
+
+        // So Back asks the server, which knows that the member signed out or that a token was used.
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
     }
 }

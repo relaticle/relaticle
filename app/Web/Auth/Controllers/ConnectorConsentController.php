@@ -20,11 +20,6 @@ final readonly class ConnectorConsentController implements StandalonePage
 {
     public function show(Request $request, ConnectorConsent $consent, Client $client, string $authToken, ?string $redirectHost): Response
     {
-        $page = Inertia::render('Steps/ConnectorConsent', new ConnectorConsentViewModel($consent, $client, $authToken, $redirectHost))->toResponse($request);
-
-        // Its token counts once, so a browser that goes Back has to ask for a new page.
-        $page->headers->set('Cache-Control', 'no-store, private');
-
-        return $page;
+        return Inertia::render('Steps/ConnectorConsent', new ConnectorConsentViewModel($consent, $client, $authToken, $redirectHost))->toResponse($request);
     }
 }

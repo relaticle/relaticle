@@ -27,6 +27,10 @@ export const byName = (scripts: Scripts): Scripts => Object.fromEntries(Object.e
 export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode) {
     watchPageErrors();
 
+    // After Back into this document Inertia draws its own copy of the page, which somebody else may have left in this tab.
+    // The server just answered with what this member may see.
+    window.history.replaceState({ ...window.history.state, page: undefined }, '');
+
     // `waiting` holds what an earlier page left to say.
     router.on('flash', ({ detail }) => {
         const { toast, waiting = [] } = detail.flash as { toast?: Toast; waiting?: Toast[] };
