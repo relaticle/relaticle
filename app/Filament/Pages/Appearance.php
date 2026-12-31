@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Enums\AccentColor;
 use App\Filament\Clusters\Settings;
 use App\Support\BrandColors;
+use App\Web\Account\Controllers\AppearanceController;
 use Filament\Clusters\Cluster;
 use Filament\Enums\ThemeMode;
 use Filament\Pages\Page;
@@ -25,6 +26,8 @@ final class Appearance extends Page
 
     /** @var class-string<Cluster>|null */
     protected static ?string $cluster = Settings::class;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.AppearanceController::class;
 
     public static function getNavigationLabel(): string
     {

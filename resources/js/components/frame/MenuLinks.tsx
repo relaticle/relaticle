@@ -13,7 +13,7 @@ const postTo = (url: string) => {
     form.submit();
 };
 
-export const MenuLinks = ({ rows }: { rows: MenuRow[] }) =>
+export const MenuLinks = ({ rows, onChosen }: { rows: MenuRow[]; onChosen: () => void }) =>
     rows.map(({ name, label, icon, url, isNewTab, isPost }) =>
         isPost ? (
             <PanelItem key={name} className={actionText} onClick={() => postTo(url)}>
@@ -21,7 +21,7 @@ export const MenuLinks = ({ rows }: { rows: MenuRow[] }) =>
                 {label}
             </PanelItem>
         ) : (
-            <ButtonLink key={name} variant="ghost" href={url} target={isNewTab ? '_blank' : undefined} rel={isNewTab ? 'noopener' : undefined} data-panel-item="" className={cn(itemLook, actionText)}>
+            <ButtonLink key={name} variant="ghost" href={url} target={isNewTab ? '_blank' : undefined} rel={isNewTab ? 'noopener' : undefined} data-panel-item="" className={cn(itemLook, actionText)} onClick={onChosen}>
                 <PathIcon d={icon} />
                 {label}
             </ButtonLink>

@@ -43,7 +43,7 @@ export function WorkspaceMenu({ isRail = false, isInBar = false }: { isRail?: bo
             </Hint>
             <Panel title={workspace.name} onClose={() => change(false)} className="w-56">
                 {workspaces.length >= SEARCHED_FROM && <PanelSearch label={t('ui.find_workspace')} value={query} onSearch={setQuery} />}
-                <MenuLinks rows={workspaceMenu.before} />
+                <MenuLinks rows={workspaceMenu.before} onChosen={() => change(false)} />
                 {workspaceMenu.before.length > 0 && workspaces.length > 0 && <PanelRule className="mx-0" />}
                 {found.map((other) => (
                     <ButtonLink key={other.url} variant="ghost" href={other.url} data-panel-item="" className={cn(itemLook, actionText)}>
@@ -52,7 +52,7 @@ export function WorkspaceMenu({ isRail = false, isInBar = false }: { isRail?: bo
                     </ButtonLink>
                 ))}
                 {found.length > 0 && workspaceMenu.after.length > 0 && <PanelRule className="mx-0" />}
-                <MenuLinks rows={workspaceMenu.after} />
+                <MenuLinks rows={workspaceMenu.after} onChosen={() => change(false)} />
             </Panel>
         </Popover>
     );
