@@ -36,9 +36,15 @@ final readonly class ServeReactPages
     public function handle(Request $request, Closure $next, ?string $controller = null, string $method = 'index', ?string $records = null, array $given = []): Response
     {
         if (! Feature::for($this->current->get())->active(ReactPages::class)) {
-            abort_if($controller === null, 404);
+            // An open React page then asks for a reload.
+            abort_if($controller === null, Response::HTTP_GONE);
 
             return $next($request);
+        }
+
+        // A page of the old panel cannot hold this one. Livewire opens an answer that is no HTML as a new document.
+        if ($controller !== null && $request->hasHeader('X-Livewire-Navigate')) {
+            return response()->noContent();
         }
 
         if ($controller === null) {
@@ -61,7 +67,7 @@ final readonly class ServeReactPages
             $page = app()->call("{$controller}@{$method}", [...$request->route()->parametersWithoutNulls(), ...($records === null ? [] : ['records' => RecordPage::from($records)]), ...$given]);
 
             // A visit from inside the page, a link fetched ahead of a click and a redirect leave them for the next document.
-            if ($page instanceof Page && $request->headers->get('Sec-Fetch-Dest') === 'document' && ($waiting = $this->notices->pull()) !== []) {
+            if ($page instanceof Page && ! $request->inertia() && ! $request->prefetch() && ($waiting = $this->notices->pull()) !== []) {
                 Inertia::flash('waiting', $waiting);
             }
 

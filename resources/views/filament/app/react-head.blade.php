@@ -34,5 +34,6 @@
 <script>
     window.filamentErrorNotifications = @js(app()->hasDebugModeEnabled() ? null : filament()->getErrorNotifications());
     window.clipboardBlocked = @js(__('custom-attributes::custom-attributes.value_menu.clipboard_denied'));
+    window.outdated = @js(trans('filament/panel.page_outdated'));
     window.sessionOver = @js([...trans('auth.session_over'), 'url' => filament()->getLoginUrl()]);
 </script>

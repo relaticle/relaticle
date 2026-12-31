@@ -87,7 +87,7 @@ describe('which page a visitor gets', function (): void {
     it('answers no React call without the flag', function (string $route): void {
         config()->set('relaticle.features.react_pages', []);
 
-        $this->postJson(route("filament.app.auth.{$route}"), ['email' => 'owner@example.com', 'password' => 'password'])->assertNotFound();
+        $this->postJson(route("filament.app.auth.{$route}"), ['email' => 'owner@example.com', 'password' => 'password'])->assertGone();
         $this->assertGuest();
     })->with(['login.method', 'login.store', 'register.store', 'password-reset.request.store']);
 

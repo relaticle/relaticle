@@ -48,6 +48,7 @@ final readonly class EnsureHostedWorkspaceAccess
         'filament.app.frame.chat',
         'filament.app.frame.deletion.*',
         'filament.app.frame.inbox.*',
+        'filament.app.frame.pending-invitations.*',
         'filament.app.frame.workspace.update',
         'filament.app.frame.workspace.assistant.*',
         'filament.app.frame.workspace.logo.*',

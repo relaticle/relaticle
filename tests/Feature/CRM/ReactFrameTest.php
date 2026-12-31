@@ -377,15 +377,29 @@ it('tells every member when the workspace will be deleted and lets only the owne
     $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('frame.deletion', null));
 });
 
-it('says what another page left behind once, on a real page load', function (): void {
+it('says what another page left behind once, on a page the member opens', function (): void {
+    $version = $this->get($this->page)->inertiaPage()['version'];
     FilamentNotification::make()->title('View deleted')->success()->send();
     resolve(NotificationMailbox::class)->flush();
 
     $load = fn (): mixed => $this->get($this->page)->assertOk()->inertiaPage()['flash'] ?? [];
 
-    expect($load())->toBe([]);
-    $this->withHeader('Sec-Fetch-Dest', 'document');
+    $this->get($this->page, ['X-Inertia' => 'true', 'X-Inertia-Version' => $version])->assertOk()->assertJsonMissingPath('flash.waiting');
+    $this->get($this->page, ['Purpose' => 'prefetch'])->assertOk();
     expect($load()['waiting'][0]['title'])->toBe('View deleted')->and($load())->toBe([]);
+});
+
+it('opens as a document of its own from a page of the old panel', function (): void {
+    $this->get($this->page, ['X-Livewire-Navigate' => '1'])->assertNoContent();
+});
+
+it('sends the new token to a page that still holds an old one', function (): void {
+    $this->app->detectEnvironment(fn (): string => 'local');
+    $markRead = fn (string $token): TestResponse => $this->putJson("{$this->frame}/inbox", headers: ['X-CSRF-TOKEN' => $token]);
+
+    $token = $markRead('old')->assertStatus(419)->json('token');
+
+    $markRead($token)->assertOk();
 });
 
 it('asks the browser for its time zone only while the member has none', function (): void {
@@ -398,7 +412,9 @@ it('asks the browser for its time zone only while the member has none', function
 });
 
 it('hides the frame routes from a workspace that is not on the list and from a stranger', function (): void {
-    $this->actingAs(User::factory()->withWorkspace()->create());
+    $stranger = User::factory()->withWorkspace()->create();
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey(), $stranger->current_workspace_id]);
+    $this->actingAs($stranger);
 
     foreach (callFrameRoutes($this->frame) as $response) {
         $response->assertNotFound();
@@ -408,7 +424,7 @@ it('hides the frame routes from a workspace that is not on the list and from a s
     $this->actingAs($this->user);
 
     foreach (callFrameRoutes($this->frame) as $response) {
-        $response->assertNotFound();
+        $response->assertGone();
     }
 });
 

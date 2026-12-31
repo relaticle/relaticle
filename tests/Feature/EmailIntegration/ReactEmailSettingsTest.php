@@ -382,7 +382,7 @@ it('keeps the old settings for a workspace that is not on React', function (stri
     config()->set('relaticle.features.react_pages', []);
 
     $this->get($this->url.Str::replace('{mailbox}', $this->mailbox->getKey(), $path))->assertOk()->assertSeeLivewire($page);
-    $this->putJson("{$this->frame}/mailboxes/{$this->mailbox->getKey()}/default")->assertNotFound();
+    $this->putJson("{$this->frame}/mailboxes/{$this->mailbox->getKey()}/default")->assertGone();
 })->with([
     ['', EmailAccountsPage::class],
     ['/accounts/{mailbox}', EmailAccountSettingsPage::class],

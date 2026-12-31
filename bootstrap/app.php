@@ -43,6 +43,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -296,9 +297,14 @@ return Application::configure(basePath: dirname(__DIR__))
             return to_route('filament.app.auth.email-verification.prompt');
         });
 
+        // The React app takes the new token and sends the request once more. No other site can read this answer.
+        $exceptions->render(fn (HttpException $e, Request $request): ?JsonResponse => $e->getPrevious() instanceof TokenMismatchException && ($request->expectsJson() || $request->inertia()) && $request->routeIs('filament.app.*', 'chat.*')
+            ? response()->json(['message' => $e->getMessage(), 'token' => csrf_token()], $e->getStatusCode())
+            : null);
+
         // The React app shows the wait as a message, beside the values the member typed.
         $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($rendersJson): JsonResponse|RedirectResponse|null {
-            if (! $request->routeIs('filament.app.frame.*')) {
+            if (! $request->routeIs('filament.app.frame.*', 'filament.app.records.*')) {
                 return null;
             }
 

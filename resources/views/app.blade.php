@@ -3,6 +3,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('filament-panels::layout.direction') }}" class="fi">
     <head>
         @include('filament.app.react-head')
+        <meta name="workspace" content="{{ filament()->getTenant()?->getKey() }}">
         @include('filament.app.resizable-width-preferences')
         <style>
             :root {

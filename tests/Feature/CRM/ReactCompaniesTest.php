@@ -512,7 +512,7 @@ function callCompanyRoutes(string $url, Company $company): array
 
 it('hides the routes of the React page from a workspace that is not on the list', function (): void {
     foreach (callCompanyRoutes($this->url, Company::factory()->for($this->workspace)->create()) as $response) {
-        $response->assertNotFound();
+        $response->assertGone();
     }
 });
 

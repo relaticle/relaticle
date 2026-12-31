@@ -222,9 +222,9 @@ it('keeps the page and its changes from a stranger, a guest and a workspace that
 
     config()->set('relaticle.features.react_pages', []);
     $this->get($this->page)->assertOk()->assertSeeLivewire(EditWorkspace::class);
-    $save()->assertNotFound();
+    $save()->assertGone();
 
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey(), $this->foreign->current_workspace_id]);
     $this->actingAs($this->foreign)->get($this->page)->assertNotFound();
     $save()->assertNotFound();
 
