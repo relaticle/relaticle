@@ -23,6 +23,7 @@ use App\Models\WorkspaceInvitation;
 use App\Notifications\Auth\VerifyEmail;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
+use App\Support\Auth\PasskeyChallenge;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Auth\Events\Verified;
@@ -45,7 +46,7 @@ use Tests\Helpers\PasskeyAssertionFixture;
 
 mutates(CancelAuthentication::class, Login::class, PasswordSessionController::class, MfaChallengeController::class);
 mutates(AuthenticatePasskey::class, BeginAuthentication::class, PasskeySessionController::class);
-mutates(ConfirmIdentity::class, PasskeyConfirmationController::class);
+mutates(ConfirmIdentity::class, PasskeyConfirmationController::class, PasskeyChallenge::class);
 
 function base64UrlEncodeForPasskeyTest(string $bytes): string
 {
@@ -69,6 +70,13 @@ function storePasskeyAssertionFor(User $user, array $assertion): Passkey
         'credential_id' => base64UrlEncodeForPasskeyTest($assertion['credentialId']),
         'credential' => $assertion['storedCredential'],
     ]);
+}
+
+/** @param  array<string, mixed>  $olderCopy */
+function saveOlderSessionCopy(array $olderCopy): void
+{
+    session()->flush();
+    session()->put($olderCopy);
 }
 
 beforeEach(function (): void {
@@ -674,6 +682,71 @@ test('the passkey login endpoint rejects a submission with no prior options requ
         ->assertJsonValidationErrors(['credential']);
 
     $this->assertGuest('web');
+});
+
+test('a passkey signs in when an overlapping request saves an older copy of the session', function (): void {
+    config()->set('session.lifetime', '120');
+    $user = User::factory()->withWorkspace()->create();
+    $this->startSession();
+    $olderCopy = session()->all();
+
+    $options = $this->getJson(route('passkey.login-options'))->json('options');
+    $challenge = base64_decode(strtr((string) $options['challenge'], '-_', '+/'), true);
+    $assertion = buildRealPasskeyAssertion((string) $options['rpId'], config('fortify.passkeys.allowed_origins')[0], (string) $challenge);
+    storePasskeyAssertionFor($user, $assertion);
+    saveOlderSessionCopy($olderCopy);
+
+    $this->postJson(route('passkey.login'), $assertion['payload'])->assertOk();
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('a passkey confirms identity when an overlapping request saves an older copy of the session', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $this->actingAs($user);
+    $this->startSession();
+    $olderCopy = session()->all();
+
+    $options = $this->getJson(route('passkey.confirm-options'))->json('options');
+    $challenge = base64_decode(strtr((string) $options['challenge'], '-_', '+/'), true);
+    $assertion = buildRealPasskeyAssertion((string) $options['rpId'], config('fortify.passkeys.allowed_origins')[0], (string) $challenge);
+    storePasskeyAssertionFor($user, $assertion);
+    saveOlderSessionCopy($olderCopy);
+
+    $this->postJson(route('passkey.confirm'), $assertion['payload'])
+        ->assertOk()
+        ->assertJson(['confirmed' => true]);
+});
+
+test('a passkey answer cannot sign in from another session', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+
+    $options = $this->getJson(route('passkey.login-options'))->json('options');
+    $challenge = base64_decode(strtr((string) $options['challenge'], '-_', '+/'), true);
+    $assertion = buildRealPasskeyAssertion((string) $options['rpId'], config('fortify.passkeys.allowed_origins')[0], (string) $challenge);
+    storePasskeyAssertionFor($user, $assertion);
+    session()->invalidate();
+
+    $this->postJson(route('passkey.login'), $assertion['payload'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['credential']);
+
+    $this->assertGuest('web');
+});
+
+test('a passkey answer confirms identity only once', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $this->actingAs($user);
+
+    $options = $this->getJson(route('passkey.confirm-options'))->json('options');
+    $challenge = base64_decode(strtr((string) $options['challenge'], '-_', '+/'), true);
+    $assertion = buildRealPasskeyAssertion((string) $options['rpId'], config('fortify.passkeys.allowed_origins')[0], (string) $challenge);
+    storePasskeyAssertionFor($user, $assertion);
+
+    $this->postJson(route('passkey.confirm'), $assertion['payload'])->assertOk();
+    $this->postJson(route('passkey.confirm'), $assertion['payload'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['credential']);
 });
 
 test('a well-formed passkey assertion confirms identity through the installed verifier', function (): void {

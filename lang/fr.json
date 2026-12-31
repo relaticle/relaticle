@@ -382,6 +382,7 @@
     "Other": "Autre",
     "Overwrite": "Écraser",
     "Own approval": "Approbation séparée",
+    "Passkey verification session expired. Please try again.": "La vérification de la clé d'accès a expiré. Veuillez réessayer.",
     "Password": "Mot de passe",
     "Pending Workspace Invitations": "Invitations à l'espace de travail en attente",
     "People": "Personnes",
