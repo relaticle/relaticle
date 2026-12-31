@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Session;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -39,6 +40,9 @@ final readonly class IsolateAuthenticationSession
         }
 
         config()->set('session', $session);
+        // Sentry resolves the customer store before this runs when a request has no session cookie.
+        Session::forgetDrivers();
+        app()->forgetInstance('session.store');
         Auth::shouldUse('sysadmin');
 
         try {
