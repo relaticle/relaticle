@@ -32,20 +32,20 @@ export const ReviewRow = memo(
         return (
             <li ref={line} data-slot="import-value" className="flex items-start border-b border-gray-100 px-3 py-2 last:border-b-0 max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5 max-sm:px-4 max-sm:py-3 dark:border-gray-800">
                 <div className="flex w-1/2 min-w-0 items-center gap-2 py-1 pr-2 tablet:min-h-11.5 max-sm:w-full max-sm:justify-between max-sm:p-0">
-                    <span className={cn('truncate text-sm max-sm:text-gray-500 max-sm:dark:text-gray-400', isBlank ? 'text-gray-400 italic dark:text-gray-500' : 'text-gray-900 dark:text-white')} title={raw}>
+                    <span className={cn('truncate text-sm max-sm:text-gray-500 max-sm:dark:text-gray-400', isBlank ? 'text-gray-500 italic dark:text-gray-400' : 'text-gray-900 dark:text-white')} title={raw}>
                         {isBlank ? t('review.blank') : raw}
                     </span>
-                    <span className="shrink-0 text-xs text-gray-400 max-sm:text-sm max-sm:text-gray-500 dark:text-gray-500 max-sm:dark:text-gray-400">{row.rows}</span>
+                    <span className="shrink-0 text-xs text-gray-500 max-sm:text-sm dark:text-gray-400">{row.rows}</span>
                 </div>
                 <ArrowRight className="mx-1.5 my-2.5 size-3 shrink-0 text-gray-400 tablet:my-4.25 max-sm:hidden" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                     {isSkipped ? (
                         <Box tools={<Tool icon={Undo2} label={t('review.restore')} onClick={press('restore')} />}>
                             <Ban className={markLook} />
-                            <span className="px-2 py-1 text-sm text-gray-400 italic max-sm:text-base dark:text-gray-500">{t('review.skipped')}</span>
+                            <span className="px-2 py-1 text-sm text-gray-500 italic max-sm:text-base dark:text-gray-400">{t('review.skipped')}</span>
                         </Box>
                     ) : isBlank ? (
-                        <span className="py-1 text-sm text-gray-400 italic tablet:py-3.25 dark:text-gray-500">{t('review.blank')}</span>
+                        <span className="py-1 text-sm text-gray-500 italic tablet:py-3.25 dark:text-gray-400">{t('review.blank')}</span>
                     ) : (
                         <Box
                             tools={

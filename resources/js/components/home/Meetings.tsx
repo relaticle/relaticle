@@ -41,7 +41,7 @@ export function Meetings({ today, urls }: { today: Day; urls: HomePage['urls'] }
                         <Tool aria-label={t('home.meetings.next_day')} title={t('home.meetings.next_day')} onClick={() => step(1)}>
                             <ChevronRight />
                         </Tool>
-                        <MoreMenu settingsUrl={urls.calendarSettings} onToday={() => void show(null)} />
+                        <MoreMenu settingsUrl={shown.settingsUrl} onToday={() => void show(null)} />
                     </div>
                 )
             }
@@ -173,7 +173,7 @@ function Row({ meeting: { title, tone, at, time, isAllDay, isNow, isPast }, onOp
                 <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center">
                     <span className={cn('size-1.5 rounded-full', DOTS[tone])} />
                 </span>
-                <span title={title} className={cn('min-w-0 flex-1 truncate text-sm max-sm:text-base', isPast ? 'text-gray-400 line-through dark:text-gray-500' : 'text-gray-900 dark:text-white')}>
+                <span title={title} className={cn('min-w-0 flex-1 truncate text-sm max-sm:text-base', isPast ? 'text-gray-500 line-through dark:text-gray-400' : 'text-gray-900 dark:text-white')}>
                     {title}
                 </span>
                 <time dateTime={at} className="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500 max-sm:basis-full max-sm:pl-7 max-sm:text-sm dark:text-gray-400">

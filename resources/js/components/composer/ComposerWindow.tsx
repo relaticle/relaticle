@@ -168,7 +168,7 @@ function Opening() {
             <div className="shrink-0 divide-y divide-gray-100 border-b border-gray-100 px-4 dark:divide-white/5 dark:border-white/5">
                 {Object.entries({ from: 'w-56', to: 'w-40', subject: 'w-72' }).map(([field, width]) => (
                     <div key={field} className="flex h-10 items-center gap-3">
-                        <span className="w-14 shrink-0 text-xs font-medium tracking-wide text-gray-400 uppercase">{t(`composer.fields.${field}`)}</span>
+                        <span className="w-14 shrink-0 text-xs font-medium tracking-wide text-gray-500 dark:text-gray-400 uppercase">{t(`composer.fields.${field}`)}</span>
                         <span className={cn(bar, width)} />
                     </div>
                 ))}

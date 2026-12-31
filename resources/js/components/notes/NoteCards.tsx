@@ -99,7 +99,7 @@ function Card({ card }: { card: NoteCard }) {
             <p
                 className={cn(
                     'mt-1 line-clamp-4 min-h-0 flex-1 text-sm/6 text-gray-600 max-sm:col-span-2 max-sm:row-start-2 max-sm:mt-0 max-sm:line-clamp-2 max-sm:text-sm/5 dark:text-gray-300',
-                    card.text ? 'sm:mask-b-from-[calc(100%-1.5rem)] sm:mask-b-to-100%' : 'text-gray-400 dark:text-gray-500',
+                    card.text ? 'sm:mask-b-from-[calc(100%-1.5rem)] sm:mask-b-to-100%' : 'text-gray-500 dark:text-gray-400',
                     card.deleted && 'opacity-60',
                 )}
             >

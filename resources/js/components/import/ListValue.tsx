@@ -69,7 +69,7 @@ export function ListValue({ row, column, onSave }: ValueProps) {
             <Popover open={isOpen} onOpenChange={change}>
                 <PopoverTrigger aria-haspopup="dialog" aria-label={[t('review.manage'), ...items].join(', ')} className={cn(triggerLook, 'hover:bg-gray-50 dark:hover:bg-gray-800/50')}>
                     <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-                        {items.length === 0 && <span className="text-gray-400 dark:text-gray-500">{placeholder}</span>}
+                        {items.length === 0 && <span className="text-gray-500 dark:text-gray-400">{placeholder}</span>}
                         {items.slice(0, SHOWN).map((item) => (
                             <span key={item} title={errors[item] ?? item} className={cn(itemLook, 'max-w-30 max-sm:text-base max-sm:first:max-w-full', errors[item] ? wrongLook : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300')}>
                                 {errors[item] && <TriangleAlert className="size-3 shrink-0" />}

@@ -41,8 +41,10 @@ export function Chats({ isRail, onLeave }: { isRail: boolean; onLeave: () => voi
                     </li>
                 )}
                 {!isRail && chats.items.length === 0 && (
-                    <li role="status" className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
-                        {t('chats.empty')}
+                    <li>
+                        <p role="status" className="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
+                            {t('chats.empty')}
+                        </p>
                     </li>
                 )}
             </SidebarGroup>

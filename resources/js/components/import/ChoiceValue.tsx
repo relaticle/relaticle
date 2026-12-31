@@ -34,7 +34,7 @@ export function ChoiceValue({ row, column, onSave }: ValueProps) {
             {row.hint && <Warning text={row.hint} className="ml-2" />}
             <Popover open={isOpen} onOpenChange={change}>
                 <PopoverTrigger aria-haspopup="listbox" aria-label={[row.raw, ...chosen.map(labelOf)].join(', ')} className={triggerLook}>
-                    <span className={cn('min-w-0 flex-1 truncate', chosen.length > 0 ? 'text-gray-900 dark:text-white' : 'text-gray-400')} title={chosen.map(labelOf).join(', ')}>
+                    <span className={cn('min-w-0 flex-1 truncate', chosen.length > 0 ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400')} title={chosen.map(labelOf).join(', ')}>
                         {chosen.map(labelOf).join(', ') || t(row.hint ? 'review.select_to_fix' : 'review.select')}
                     </span>
                     <ChevronDown className={cn('size-3.5 shrink-0 text-gray-400 transition-transform duration-150', isOpen && 'rotate-180')} />

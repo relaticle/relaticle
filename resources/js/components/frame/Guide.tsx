@@ -29,12 +29,14 @@ export function Guide({ guide, isInPage = false }: { guide: GuideState; isInPage
     const id = useId();
     const { frame } = useFramePage();
     const [isOpen, setIsOpen] = useState(wasOpen);
+    const [isToggled, setIsToggled] = useState(false);
     const [isAsking, setIsAsking] = useState(false);
     const { steps, sync, hasSampleData, canRemoveSampleData } = guide;
     const completed = steps.filter(({ isDone }) => isDone).length;
 
     const open = (next: boolean) => {
         setIsOpen(next);
+        setIsToggled(true);
 
         try {
             localStorage.setItem(OPEN, String(next));
@@ -65,7 +67,7 @@ export function Guide({ guide, isInPage = false }: { guide: GuideState; isInPage
     return (
         <div className={isInPage ? 'flex flex-col-reverse gap-2' : 'relative mb-2 border-b border-gray-200/60 px-4 pb-2 dark:border-white/10'}>
             {isOpen && (
-                <section aria-labelledby={id} className={cn('animate-in rounded-xl p-3 duration-150 fade-in-0', isInPage ? 'border border-(--surface-block-border) bg-(--surface-block-bg)' : 'absolute inset-x-2 bottom-full z-20 mx-auto mb-2 max-w-80 popover-surface slide-in-from-bottom-1')}>
+                <section aria-labelledby={id} className={cn('rounded-xl p-3', isToggled && 'animate-in duration-150 fade-in-0', isInPage ? 'border border-(--surface-block-border) bg-(--surface-block-bg)' : 'absolute inset-x-2 bottom-full z-20 mx-auto mb-2 max-w-80 popover-surface slide-in-from-bottom-1')}>
                     <div className="flex items-center justify-between gap-2">
                         <h2 id={id} className="min-w-0 text-sm font-semibold text-gray-950 dark:text-white">
                             {t('guide.heading')}
@@ -156,7 +158,7 @@ function Step({ label, icon, url, isDone }: GuideState['steps'][number]) {
             >
                 {isDone ? <Check /> : <PathIcon d={icon} />}
             </span>
-            <span className={isDone ? 'min-w-0 flex-1 text-gray-400 line-through dark:text-gray-500' : openLabel}>{label}</span>
+            <span className={isDone ? 'min-w-0 flex-1 text-gray-500 line-through dark:text-gray-400' : openLabel}>{label}</span>
         </a>
     );
 }
@@ -170,7 +172,7 @@ function Syncing({ percent }: { percent: number | null }) {
                 <RefreshCw className="motion-safe:animate-spin" />
             </span>
             <span className={openLabel}>{t('guide.steps.sync_email.syncing')}</span>
-            {percent !== null && <span className="shrink-0 text-xs text-gray-400 tabular-nums dark:text-gray-500">{percent}%</span>}
+            {percent !== null && <span className="shrink-0 text-xs text-gray-500 tabular-nums dark:text-gray-400">{percent}%</span>}
         </div>
     );
 }

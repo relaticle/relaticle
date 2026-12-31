@@ -66,7 +66,7 @@ export function PreviewStep({ url, preview, onGo }: { url: string; preview: Prev
                                 >
                                     <PathIcon d={tab.icon} className="size-3.5" />
                                     {tab.label}
-                                    <span className="text-gray-400 dark:text-gray-500">{tab.count}</span>
+                                    <span className="text-gray-500 dark:text-gray-400">{tab.count}</span>
                                 </button>
                             ))}
                         </div>

@@ -244,7 +244,7 @@ function Step({ step, isPlan, dock }: { step: ProposedStep; isPlan: boolean; doc
                         </span>
                     )}
                     <span className="min-w-0 flex-1">
-                        <span className={cn('block text-sm leading-6 break-words sm:truncate', isOut && 'text-gray-400 line-through dark:text-gray-500')}>
+                        <span className={cn('block text-sm leading-6 break-words sm:truncate', isOut && 'text-gray-500 line-through dark:text-gray-400')}>
                             {step.verb && <span className={isOut ? undefined : 'text-gray-500 dark:text-gray-400'}>{`${step.verb} `}</span>}
                             <span className={cn('font-semibold', !isOut && 'text-gray-900 dark:text-white')}>{step.name}</span>
                         </span>
@@ -335,7 +335,7 @@ function BatchRow({ item, step, dock }: { item: ProposedItem; step: ProposedStep
         <div className="group/row">
             <div className="flex min-h-8 items-start gap-x-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
-                    <span data-proposal-batch-row="" className={cn('max-w-full min-w-0 text-sm font-medium break-words sm:truncate', isLeftOut ? 'text-gray-400 line-through dark:text-gray-500' : 'text-gray-900 dark:text-white')}>
+                    <span data-proposal-batch-row="" className={cn('max-w-full min-w-0 text-sm font-medium break-words sm:truncate', isLeftOut ? 'text-gray-500 line-through dark:text-gray-400' : 'text-gray-900 dark:text-white')}>
                         {label}
                     </span>
                     {!isLeftOut && hasValues && (

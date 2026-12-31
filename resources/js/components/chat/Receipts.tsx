@@ -191,7 +191,7 @@ function Line({ line, action, group }: { line: ReceiptLine; action: Action; grou
                                 </>
                             )}
                             {when && (
-                                <span data-proposal-when-inline="" className="flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-gray-400 sm:hidden dark:text-gray-500">
+                                <span data-proposal-when-inline="" className="flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-gray-500 sm:hidden dark:text-gray-400">
                                     {line.meta && <span aria-hidden="true">·</span>}
                                     <span>{when}</span>
                                 </span>
@@ -200,7 +200,7 @@ function Line({ line, action, group }: { line: ReceiptLine; action: Action; grou
                     )}
                 </span>
                 {when && (
-                    <span data-proposal-when="" className="pointer-events-none relative ms-auto hidden shrink-0 ps-3 text-xs whitespace-nowrap text-gray-400 sm:inline dark:text-gray-500">
+                    <span data-proposal-when="" className="pointer-events-none relative ms-auto hidden shrink-0 ps-3 text-xs whitespace-nowrap text-gray-500 sm:inline dark:text-gray-400">
                         {when}
                     </span>
                 )}

@@ -56,7 +56,7 @@ export function TargetPicker({ column, mapped, targets, used, onMap }: Props) {
                             )}
                         </span>
                     ) : (
-                        <span className="truncate text-gray-400">{t('mapping.select')}</span>
+                        <span className="truncate text-gray-500 dark:text-gray-400">{t('mapping.select')}</span>
                     )}
                     {!chosen && <ChevronDown className={cn('absolute right-2.5 size-3.5 transition-transform duration-150', isOpen && 'rotate-180')} />}
                 </PopoverTrigger>

@@ -64,7 +64,11 @@ export function ListTable<Row extends { id: string }>({ lists, label, columns, n
                             </TableHead>
                         ),
                     )}
-                    {tools && <TableHead className="w-px" aria-label={t('ui.actions')} />}
+                    {tools && (
+                        <TableHead className="w-px">
+                            <span className="sr-only">{t('ui.actions')}</span>
+                        </TableHead>
+                    )}
                 </TableRow>
             </TableHeader>
             <TableBody className="[&_tr:last-child]:border-b">

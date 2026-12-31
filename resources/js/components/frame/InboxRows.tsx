@@ -18,7 +18,7 @@ const pressable = 'cursor-pointer outline-none hover:bg-gray-50 focus-visible:bg
 const TONES: Record<Tone, string> = {
     primary: 'text-primary-600 dark:text-primary-400',
     success: 'text-success-600 dark:text-success-400',
-    warning: 'text-warning-600 dark:text-warning-400',
+    warning: 'text-warning-700 dark:text-warning-400',
     danger: 'text-danger-600 dark:text-danger-400',
     info: 'text-info-600 dark:text-info-400',
     gray: 'text-gray-500 dark:text-gray-400',

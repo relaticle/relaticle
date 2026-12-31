@@ -13,6 +13,7 @@ export type Day = {
     import: { title: string; description: string; counts: string[]; percent: number | null } | null;
     items: DayMeeting[] | null;
     next: string | null;
+    settingsUrl: string;
 };
 
 export type MyTask = { id: string; title: string; company: string | null; url: string; due: { date: string; full: string; text: string; isPressing: boolean } | null };
@@ -23,5 +24,5 @@ export type HomePage = {
     meetings: Day | null;
     tasks: { items: MyTask[]; canTick: boolean; canUpdate: boolean; canCreate: boolean };
     creatable: Creatable[];
-    urls: { chat: string; tasks: string; myTasks: string; calendarSettings: string };
+    urls: { chat: string; tasks: string; myTasks: string };
 };

@@ -33,7 +33,7 @@ export function Sessions() {
                                         <p className="text-sm">
                                             {platform ?? unknown} - {browser ?? unknown}
                                         </p>
-                                        <p className="text-xs text-gray-500">
+                                        <p className="text-xs text-gray-500 dark:text-gray-400">
                                             {address}, {isCurrent ? <span className="font-semibold">{t(`${words}.labels.current_device`)}</span> : `${t(`${words}.labels.last_active`)} ${lastActive}`}
                                         </p>
                                     </div>
