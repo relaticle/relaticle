@@ -5,6 +5,8 @@ paths:
   - 'packages/Chat/src/Http/**'
   - 'packages/EmailIntegration/src/Http/**'
   - 'resources/js/pages/**'
+  - 'resources/js/components/**'
+  - 'resources/js/lib/**'
 ---
 
 # Domain and web code: Laravel Beyond CRUD
@@ -64,3 +66,16 @@ query that needs it is in the wrong layer.
 Add a case to `App\Web\Records\Enums\RecordPage`. It owns the shape, tabs, highlights, exporter and
 import page. A difference between two entities is a method on that enum or on `CrmEntity`, never an
 `if` on the model class inside a presenter. No test reads for this, so a reviewer does.
+
+## A page opens at once
+
+- A plain `<a>` to a React page is enough. `useVisits()` on the frame opens it inside the open document and reads
+  it ahead while the mouse rests on it. `tests/Browser/CRM/ReactVisitsTest.php` fails when such a link loads a new
+  document.
+- A slow part of a page is a `SlowProp`. It follows the page on a click and comes along when the page is read ahead,
+  which `Inertia::defer` never does. No test reads for this, so a reviewer does.
+- A page that is read ahead changes nothing: check `$request->prefetch()` before a GET keeps a choice or uses
+  something up.
+- A part with a script of its own is `part(() => import('./RichText'))` from `resources/js/lib/part.tsx`, never
+  React's `lazy`. `part` reads the script while the page rests and then draws at once. React holds every fallback for
+  300 ms, also when the script is there. `tests/Arch/ConventionsTest.php` fails a `lazy(` anywhere else.

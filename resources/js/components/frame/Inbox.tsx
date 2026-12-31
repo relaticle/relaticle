@@ -5,13 +5,14 @@ import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Inbox as InboxState } from '../../lib/inbox';
+import { isDrawn } from '../../lib/screen';
 import { useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
 import { useWindowEvent } from '../../lib/window-event';
 import { ButtonLink } from '../ButtonLink';
 import { NotificationRow, RequestRow, type Act } from './InboxRows';
 
-const reachable = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((element) => !element.closest('[inert]') && element.checkVisibility()) ?? null;
+const reachable = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((element) => !element.closest('[inert]') && isDrawn(element)) ?? null;
 
 export function InboxButton({ inbox, onOpen }: { inbox: InboxState; onOpen: () => void }) {
     const t = useStrings();

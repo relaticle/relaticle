@@ -6,6 +6,7 @@ import './filament/sheet-drag';
 import { AppLayout } from './components/AppLayout';
 import './lib/echo';
 import { csrfToken, forgetPagesAhead } from './lib/http';
+import { whenAtRest } from './lib/rest';
 import { showToast, tellFailure, type Toast } from './lib/toast';
 import { isUnasked } from './lib/visits';
 
@@ -18,6 +19,11 @@ declare global {
 window.addEventListener('ai-write-completed', forgetPagesAhead);
 
 const pages = import.meta.glob<{ default: ComponentType & { layout?: (page: ReactNode) => ReactNode } }>('./pages/**/*.tsx');
+
+const LIKELY_NEXT = ['Home/Index', 'Records/Index', 'Records/Show', 'Boards/Index', 'Notes/Index', 'Chats/Show'];
+
+// So the next page waits for the server only.
+whenAtRest(() => void Promise.allSettled(LIKELY_NEXT.map((name) => pages[`./pages/${name}.tsx`]?.())));
 
 // `waiting` holds what an earlier page left to say.
 router.on('flash', ({ detail }) => {

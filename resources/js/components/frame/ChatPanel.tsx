@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { Copy, EllipsisVertical, Loader, Maximize2, MessageSquare, MessagesSquare, Plus, RotateCcwClock, Trash, X } from 'lucide-react';
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
@@ -8,6 +8,8 @@ import type { ChatClient, ConversationStart } from '../../lib/chat';
 import { copyText } from '../../lib/copy';
 import { useFramePage, useIsHome, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
+import { part } from '../../lib/part';
+import { whenAtRest } from '../../lib/rest';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
 import { goTo } from '../../lib/visits';
@@ -16,7 +18,7 @@ import { Dialog } from '../Dialog';
 import { Panel, PanelItem, PanelNote, PanelSearch, whenChanged } from '../Panel';
 import { ResizeHandle } from '../ResizeHandle';
 
-const Conversation = lazy(async () => ({ default: (await import('../chat/Conversation')).Conversation }));
+const Conversation = part(async () => ({ default: (await import('../chat/Conversation')).Conversation }));
 
 const CONVERSATION_ID = '__CONVERSATION_ID__';
 
@@ -45,13 +47,24 @@ export function ChatPanel() {
     const [isDeleting, setIsDeleting] = useState(false);
     const isDocked = useSyncExternalStore(watchWide, () => wide.matches) && isOpen;
     const wanted = useRef(0);
+    const reading = useRef<Promise<ChatClient> | null>(null);
     const isHome = useIsHome();
+
+    const readClient = () =>
+        (reading.current ??= request<ChatClient>(`${frame.url}/chat`).catch((failure: unknown) => {
+            reading.current = null;
+
+            throw failure;
+        }));
+
+    // Read before the first open, so the words typed right after it have an editor to land in.
+    useEffect(() => whenAtRest(() => void readClient().catch(() => {})), []);
 
     const show = async (id: string | null) => {
         const key = ++wanted.current;
 
         try {
-            const chat = client ?? (await request<ChatClient>(`${frame.url}/chat`));
+            const chat = await readClient();
             const saved = id === null ? { messages: [], hasMore: false, isTurnRunning: false, isSetup: false } : await request<Pick<ConversationStart, 'messages' | 'hasMore' | 'isTurnRunning' | 'isSetup'>>(`${chat.settings.conversationsUrl}/${id}`);
 
             if (key === wanted.current) {
