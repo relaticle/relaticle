@@ -5216,16 +5216,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.13.1",
+            "version": "2.13.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "7ea1aebc15cdaf5323cdf9986f4567880ee2946a"
+                "reference": "1c5249bb58fd1996c3d28ebcd4c3458f45d0de66"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/7ea1aebc15cdaf5323cdf9986f4567880ee2946a",
-                "reference": "7ea1aebc15cdaf5323cdf9986f4567880ee2946a",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/1c5249bb58fd1996c3d28ebcd4c3458f45d0de66",
+                "reference": "1c5249bb58fd1996c3d28ebcd4c3458f45d0de66",
                 "shasum": ""
             },
             "require": {
@@ -5315,8 +5315,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-30T21:14:48+00:00",
-            "published-time": "2026-12-30T21:23:33+00:00"
+            "time": "2026-12-31T11:53:51+00:00",
+            "published-time": "2026-12-31T12:02:37+00:00"
         },
         {
             "name": "league/config",
@@ -5749,16 +5749,16 @@
         },
         {
             "name": "league/html-to-markdown",
-            "version": "5.3.0",
+            "version": "5.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/html-to-markdown.git",
-                "reference": "b5b40a60c95594cd35b2072ffc906c37d273d2df"
+                "reference": "22ffdd8ee54a79fd2451a34179ffe4f89716321e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/b5b40a60c95594cd35b2072ffc906c37d273d2df",
-                "reference": "b5b40a60c95594cd35b2072ffc906c37d273d2df",
+                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/22ffdd8ee54a79fd2451a34179ffe4f89716321e",
+                "reference": "22ffdd8ee54a79fd2451a34179ffe4f89716321e",
                 "shasum": ""
             },
             "require": {
@@ -5815,7 +5815,7 @@
             ],
             "support": {
                 "issues": "https://github.com/thephpleague/html-to-markdown/issues",
-                "source": "https://github.com/thephpleague/html-to-markdown/tree/5.3.0"
+                "source": "https://github.com/thephpleague/html-to-markdown/tree/5.3.1"
             },
             "funding": [
                 {
@@ -5831,8 +5831,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-30T20:27:57+00:00",
-            "published-time": "2026-12-30T20:37:23+00:00"
+            "time": "2026-12-31T13:25:13+00:00",
+            "published-time": "2026-12-31T13:32:52+00:00"
         },
         {
             "name": "league/mime-type-detection",
@@ -14058,16 +14058,16 @@
         },
         {
             "name": "spomky-labs/cbor-php",
-            "version": "3.5.1",
+            "version": "3.5.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Spomky-Labs/cbor-php.git",
-                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db"
+                "reference": "803cc0592deae69340e0f1834fc60a5b1252ddc0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/0fe47ba58ebba10c7748cdcca0ec69650dc669db",
-                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db",
+                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/803cc0592deae69340e0f1834fc60a5b1252ddc0",
+                "reference": "803cc0592deae69340e0f1834fc60a5b1252ddc0",
                 "shasum": ""
             },
             "require": {
@@ -14113,7 +14113,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Spomky-Labs/cbor-php/issues",
-                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.1"
+                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.2"
             },
             "funding": [
                 {
@@ -14125,8 +14125,8 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-23T15:14:15+00:00",
-            "published-time": "2026-12-24T22:22:43+00:00"
+            "time": "2026-12-31T16:23:27+00:00",
+            "published-time": "2026-12-31T16:27:47+00:00"
         },
         {
             "name": "spomky-labs/pki-framework",

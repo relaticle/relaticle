@@ -44,7 +44,7 @@
         "dompurify": "^3.5.2",
         "laravel-echo": "^2.6.5",
         "marked": "^18.4.5",
-        "motion": "^15.0.3",
+        "motion": "^15.0.4",
         "pusher-js": "^8.6.0"
     }
 }
