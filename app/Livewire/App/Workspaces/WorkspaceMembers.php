@@ -116,7 +116,7 @@ final class WorkspaceMembers extends BaseLivewireComponent implements Tables\Con
     }
 
     /**
-     * @return LengthAwarePaginator<string, array<string, mixed>>
+     * @return LengthAwarePaginator<string, covariant array<string, mixed>>
      */
     private function roster(?string $search, int|string $page, int|string $recordsPerPage): LengthAwarePaginator
     {

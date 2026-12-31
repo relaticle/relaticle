@@ -37,7 +37,7 @@ final class AccessRequestListRequest extends FormRequest
                 default => null,
             },
             $this->page(),
-            $this->perPage('emails.requests.per_page'),
+            $this->perPage('emails.requests'),
         );
     }
 }

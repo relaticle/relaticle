@@ -28,6 +28,7 @@ use App\Web\Inbox\Controllers\InboxRequestController;
 use App\Web\Onboarding\Controllers\GuideController;
 use App\Web\Onboarding\Controllers\SampleDataController;
 use App\Web\Search\Controllers\SearchController;
+use App\Web\Workspaces\Controllers\MemberController;
 use App\Web\Workspaces\Controllers\PendingInvitationController;
 use App\Web\Workspaces\Controllers\WorkspaceAssistantController;
 use App\Web\Workspaces\Controllers\WorkspaceController;
@@ -94,6 +95,8 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
     Route::delete('sample-data', [SampleDataController::class, 'destroy'])->name('sample-data.destroy');
     Route::get('invitations/create', [WorkspaceInvitationController::class, 'create'])->name('invitations.create');
     Route::post('invitations', [WorkspaceInvitationController::class, 'store'])->name('invitations.store');
+    Route::put('invitations/{invitation}', [WorkspaceInvitationController::class, 'update'])->name('invitations.update');
+    Route::delete('invitations/{invitation}', [WorkspaceInvitationController::class, 'destroy'])->name('invitations.destroy');
     Route::put('pending-invitations/{invitation}', [PendingInvitationController::class, 'update'])->name('pending-invitations.update');
     Route::delete('pending-invitations/{invitation}', [PendingInvitationController::class, 'destroy'])->name('pending-invitations.destroy');
     Route::post('deletion', [WorkspaceDeletionController::class, 'store'])->name('deletion.store');
@@ -105,6 +108,8 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::put('logo', [WorkspaceLogoController::class, 'update'])->middleware('throttle:5,1,workspace-logo')->name('logo.update');
         Route::put('assistant', [WorkspaceAssistantController::class, 'update'])->middleware('throttle:5,1,workspace-assistant')->name('assistant.update');
         Route::delete('membership', [WorkspaceMembershipController::class, 'destroy'])->name('membership.destroy');
+        Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');
+        Route::delete('members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
     });
 
     Route::prefix('account')->name('account.')->group(function (): void {

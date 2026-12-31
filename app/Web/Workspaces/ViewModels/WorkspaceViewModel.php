@@ -6,18 +6,17 @@ namespace App\Web\Workspaces\ViewModels;
 
 use App\Attributes\ActiveWorkspace;
 use App\Contracts\Billing;
-use App\Features\EmailIntegration;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Words;
 use App\Support\WorkspaceUrlPrefix;
 use App\Web\Settings\Presenters\SettingsMenu;
+use App\Web\Workspaces\Presenters\MembershipQuestions;
 use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Support\Number;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
-use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\WebAccess;
 
 final readonly class WorkspaceViewModel implements ProvidesInertiaProperties
@@ -47,7 +46,7 @@ final readonly class WorkspaceViewModel implements ProvidesInertiaProperties
             'webSearch' => $this->webSearch(...),
             'deletion' => $this->deletion(...),
             'leaveText' => fn (): ?string => $this->user->canLeaveWorkspace($this->workspace)
-                ? __(Feature::active(EmailIntegration::class) ? 'workspaces.modals.leave_workspace.mailbox_notice' : 'workspaces.modals.leave_workspace.notice')
+                ? MembershipQuestions::leave()
                 : null,
             'strings' => $this->words(),
         ];

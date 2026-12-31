@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Http\Requests\Concerns;
 
 use App\Domain\Records\Support\RecordTable;
+use App\Web\Frame\Support\PageSize;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -38,19 +39,8 @@ trait ReadsListAddress
         return min(self::LAST_PAGE, max(1, $this->integer('page', 1)));
     }
 
-    /** The size a member picked for a list stays until they sign out. A page read ahead of the click picks nothing. */
-    private function perPage(string $key): int
+    private function perPage(string $list): int
     {
-        $asked = $this->integer('perPage');
-
-        if (! in_array($asked, RecordTable::PAGE_SIZES, true)) {
-            return (int) $this->session()->get($key, RecordTable::PAGE_SIZES[0]);
-        }
-
-        if (! $this->prefetch()) {
-            $this->session()->put($key, $asked);
-        }
-
-        return $asked;
+        return PageSize::of($this, $list, RecordTable::PAGE_SIZES);
     }
 }
