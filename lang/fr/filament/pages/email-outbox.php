@@ -8,6 +8,7 @@ return [
         'recipients' => 'Destinataires',
         'scheduled_for' => 'Programmé pour',
         'type' => 'Type',
+        'last_error' => 'Dernière erreur',
     ],
     'priorities' => [
         'priority' => 'E-mail unique',
@@ -37,6 +38,7 @@ return [
         'reschedule' => 'Reprogrammer',
         'retry' => 'Réessayer',
     ],
+    'reschedule_past' => 'Choisissez une heure à venir.',
     'cancel_confirmation' => [
         'heading' => 'Annuler cet e-mail ?',
         'description' => 'Il ne sera pas envoyé.',
@@ -47,6 +49,7 @@ return [
         'cancelled' => 'Annulé',
         'rescheduled' => 'Reprogrammé',
         'retry_queued' => 'Nouvelle tentative en file d\'attente',
+        'status_changed' => 'Le statut de cet e-mail a déjà changé',
         'bulk_cancelled' => '{1}1 e-mail annulé|[2,*]:count e-mails annulés',
         'bulk_cancelled_with_skipped' => ':cancelled annulés, :skipped ignorés car déjà en cours d\'envoi',
     ],

@@ -8,6 +8,7 @@ return [
         'recipients' => 'Destinatarios',
         'scheduled_for' => 'Programado para',
         'type' => 'Tipo',
+        'last_error' => 'Último error',
     ],
     'priorities' => [
         'priority' => 'Correo individual',
@@ -37,6 +38,7 @@ return [
         'reschedule' => 'Reprogramar',
         'retry' => 'Reintentar',
     ],
+    'reschedule_past' => 'Elija una hora futura.',
     'cancel_confirmation' => [
         'heading' => '¿Cancelar este correo?',
         'description' => 'No se enviará.',
@@ -47,6 +49,7 @@ return [
         'cancelled' => 'Cancelado',
         'rescheduled' => 'Reprogramado',
         'retry_queued' => 'Reintento en cola',
+        'status_changed' => 'El estado de este correo ya ha cambiado',
         'bulk_cancelled' => '{1}1 correo cancelado|[2,*]:count correos cancelados',
         'bulk_cancelled_with_skipped' => 'Cancelados: :cancelled. Omitidos por estar ya en envío: :skipped',
     ],

@@ -22,6 +22,8 @@ final readonly class ComposerController
 
     public function store(ComposerRequest $request, #[CurrentUser] User $user, ComposerOpener $opener): JsonResponse
     {
-        return response()->json($this->client->opened($user, $opener->compose($user, $request->draft())));
+        $start = $request->draft();
+
+        return response()->json($this->client->opened($user, $opener->compose($user, $start, $start->draftId)));
     }
 }

@@ -44,9 +44,33 @@ final readonly class ComposerNotice
         return new self('danger', __('filament/concerns/email-compose.notifications.not_found.title'));
     }
 
+    /**
+     * Another tab or the mail queue was faster than the member.
+     */
+    public static function statusChanged(): self
+    {
+        return new self('warning', __('filament/pages/email-outbox.notifications.status_changed'));
+    }
+
     public static function templateCreated(): self
     {
         return new self('success', __('filament/emails/composer.notifications.template_created.title'));
+    }
+
+    /**
+     * A member may tick the shared templates of others, which only their creators can delete.
+     */
+    public static function templatesDeleted(int $deleted, int $asked): self
+    {
+        $kept = $asked - $deleted;
+
+        if ($kept === 0) {
+            return new self('success', __('filament-actions::delete.multiple.notifications.deleted.title'));
+        }
+
+        $words = 'filament-actions::delete.multiple.notifications.'.($deleted === 0 ? 'deleted_none' : 'deleted_partial');
+
+        return new self($deleted === 0 ? 'danger' : 'warning', __("{$words}.title", ['count' => $deleted, 'total' => $asked]), __("{$words}.missing_authorization_failure_message", ['count' => $kept]));
     }
 
     public static function signatureCreated(): self

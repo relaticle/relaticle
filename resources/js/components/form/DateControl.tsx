@@ -10,7 +10,9 @@ import { DayCalendar } from '../DayCalendar';
 import { ClearButton, controlSize } from './Picker';
 import type { ControlProps } from './types';
 
-export function DateControl({ id, field, value, error, hasTime, onChange }: ControlProps<string | null> & { hasTime: boolean }) {
+type Props = ControlProps<string | null> & { hasTime: boolean; earliest?: string };
+
+export function DateControl({ id, field, value, error, hasTime, earliest, onChange }: Props) {
     const isPhone = useIsPhone();
     const [isOpen, setIsOpen] = useState(false);
     const language = document.documentElement.lang;
@@ -34,7 +36,7 @@ export function DateControl({ id, field, value, error, hasTime, onChange }: Cont
                 <Button variant="outline" tabIndex={-1} aria-hidden="true" disabled={field.readOnly} className={look}>
                     {face}
                 </Button>
-                <input id={id} type={hasTime ? 'datetime-local' : 'date'} value={value ?? ''} disabled={field.readOnly} className="absolute inset-0 size-full cursor-pointer text-base opacity-0" onChange={(event) => onChange(event.target.value || null)} {...described} />
+                <input id={id} type={hasTime ? 'datetime-local' : 'date'} min={earliest && `${earliest}${hasTime ? 'T00:00' : ''}`} value={value ?? ''} disabled={field.readOnly} className="absolute inset-0 size-full cursor-pointer text-base opacity-0" onChange={(event) => onChange(event.target.value || null)} {...described} />
                 {!isCleared && !field.readOnly && <ClearButton onClear={() => onChange(null)} />}
             </div>
         );
@@ -51,6 +53,7 @@ export function DateControl({ id, field, value, error, hasTime, onChange }: Cont
             <PopoverContent align="start" className="w-auto">
                 <DayCalendar
                     value={value}
+                    earliest={earliest}
                     onPick={(day) => {
                         onChange(day && `${day}${hasTime ? `T${time ?? toTime(new Date())}` : ''}`);
 
