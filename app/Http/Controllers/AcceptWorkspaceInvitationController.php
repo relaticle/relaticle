@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\Jetstream\AcceptWorkspaceInvitation;
+use App\Domain\Workspaces\Actions\JoinByInvitation;
+use App\Domain\Workspaces\Actions\OpenInvitation;
+use App\Domain\Workspaces\Data\OpenedInvitation;
+use App\Domain\Workspaces\Enums\InvitationState;
 use App\Enums\WorkspaceRole;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -24,81 +25,44 @@ use Illuminate\View\View;
  */
 final readonly class AcceptWorkspaceInvitationController
 {
-    public function show(Request $request, string $token): View|Response|RedirectResponse
+    public function show(#[CurrentUser] User $user, string $token, OpenInvitation $open): View|Response|RedirectResponse
     {
-        return $this->render($request, WorkspaceInvitation::findByRawToken($token));
+        return $this->render($user, $token, $open->execute($user, $token));
     }
 
-    public function store(Request $request, string $token, AcceptWorkspaceInvitation $acceptWorkspaceInvitation): RedirectResponse|Response|View
+    public function store(#[CurrentUser] User $user, string $token, JoinByInvitation $join): RedirectResponse|Response|View
     {
-        $invitation = WorkspaceInvitation::findByRawToken($token);
-        $user = $this->user($request);
-
-        if (! $invitation instanceof WorkspaceInvitation || $invitation->isExpired()) {
-            return $this->render($request, $invitation);
-        }
-
-        if (! $this->emailMatches($user, $invitation)) {
-            return $this->render($request, $invitation);
-        }
-
-        if ($invitation->workspace->isScheduledOnRequest()) {
-            return $this->render($request, $invitation);
-        }
-
-        $workspace = $acceptWorkspaceInvitation->execute($user, $invitation);
-
-        return $this->redirectToWorkspace($workspace, __('workspaces.accept.joined', ['workspace' => $workspace->name]));
+        return $this->render($user, $token, $join->execute($user, $token));
     }
 
-    private function emailMatches(User $user, WorkspaceInvitation $invitation): bool
+    private function render(User $user, string $token, OpenedInvitation $opened): View|Response|RedirectResponse
     {
-        return Str::lower($user->email) === Str::lower($invitation->email);
-    }
-
-    private function render(Request $request, ?WorkspaceInvitation $invitation): View|Response|RedirectResponse
-    {
-        $user = $this->user($request);
-
-        $joined = $invitation instanceof WorkspaceInvitation ? null : $this->workspaceJoinedThroughLink($request, $user);
-
-        if ($joined instanceof Workspace) {
-            return $this->enterWorkspace($user, $joined);
+        if ($opened->state === InvitationState::Joined && $opened->workspace instanceof Workspace) {
+            return $this->redirectToWorkspace($opened->workspace, (string) $opened->notice);
         }
 
-        if (! $invitation instanceof WorkspaceInvitation || $invitation->isExpired()) {
-            Log::warning('Invalid or expired invitation accessed', [
-                'invitation_id' => $invitation?->id,
-            ]);
-
-            return view('workspaces.accept-invitation', ['state' => 'expired']);
+        if (! $opened->invitation instanceof WorkspaceInvitation) {
+            return view('workspaces.accept-invitation', ['state' => $opened->state->value]);
         }
 
-        if (! $this->emailMatches($user, $invitation)) {
-            Log::warning('Invitation email mismatch', [
-                'invitation_id' => $invitation->id,
-                'user_id' => $user->id,
-            ]);
+        $invitation = $opened->invitation;
 
-            return view('workspaces.accept-invitation', [
-                'state' => 'wrong-account',
-                'invitedEmail' => $invitation->email,
-                'currentEmail' => $user->email,
-                'workspaceName' => $invitation->workspace->name,
-                'switchUrl' => route('workspace-invitations.token.switch', ['token' => $request->route('token')]),
-            ]);
-        }
-
-        if ($user->belongsToWorkspace($invitation->workspace)) {
-            return $this->enterWorkspace($user, $invitation->workspace);
-        }
-
-        if ($invitation->workspace->isScheduledOnRequest()) {
+        if ($opened->state === InvitationState::Deleting) {
             return response()->view('workspaces.workspace-deleting', ['workspaceName' => $invitation->workspace->name], 410);
         }
 
+        if ($opened->state === InvitationState::WrongAccount) {
+            return view('workspaces.accept-invitation', [
+                'state' => $opened->state->value,
+                'invitedEmail' => $invitation->email,
+                'currentEmail' => $user->email,
+                'workspaceName' => $invitation->workspace->name,
+                'switchUrl' => route('workspace-invitations.token.switch', ['token' => $token]),
+            ]);
+        }
+
         return view('workspaces.accept-invitation', [
-            'state' => 'ready',
+            'state' => $opened->state->value,
             'accountEmail' => $user->email,
             'workspaceName' => $invitation->workspace->name,
             'workspaceAvatarUrl' => $invitation->workspace->getFilamentAvatarUrl(),
@@ -106,30 +70,8 @@ final readonly class AcceptWorkspaceInvitationController
             'roleName' => WorkspaceRole::labelFor($invitation->role),
             'roleDescription' => WorkspaceRole::tryFrom($invitation->role)?->description(),
             'memberCount' => $invitation->workspace->memberCount(),
-            'joinUrl' => route('workspace-invitations.token.join', ['token' => $request->route('token')]),
+            'joinUrl' => route('workspace-invitations.token.join', ['token' => $token]),
         ]);
-    }
-
-    private function workspaceJoinedThroughLink(Request $request, User $user): ?Workspace
-    {
-        $workspaceId = WorkspaceInvitation::acceptedWorkspaceId((string) $request->route('token'));
-
-        return $user->belongsToWorkspaceId($workspaceId) ? Workspace::query()->find($workspaceId) : null;
-    }
-
-    private function enterWorkspace(User $user, Workspace $workspace): RedirectResponse
-    {
-        $user->switchWorkspace($workspace);
-
-        return $this->redirectToWorkspace($workspace, __('workspaces.accept.already_member', ['workspace' => $workspace->name]));
-    }
-
-    private function user(Request $request): User
-    {
-        /** @var User $user */
-        $user = $request->user();
-
-        return $user;
     }
 
     // getHomeUrl() resolves through the ambient tenant, not the request user, so

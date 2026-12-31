@@ -68,7 +68,9 @@ export default function RequestReset({ email: knownEmail, urls }: Props) {
         >
             {sent && (
                 <div role="status" className="flex flex-col items-center text-center lg:hidden">
-                    <IconDisc icon={Send} />
+                    <IconDisc>
+                        <Send />
+                    </IconDisc>
                     <h2 className="mt-4 text-lg font-semibold text-gray-950 dark:text-white">{t('check_inbox')}</h2>
                     <p className="mt-1 w-full text-sm wrap-break-word text-gray-600 dark:text-gray-300">{sent}</p>
                     <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t('spam_hint')}</p>

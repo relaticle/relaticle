@@ -52,6 +52,9 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
         return tellFailure();
     });
 
+    // A redirect may lead to a page of the other document, such as the sign-in once the session has ended.
+    let isOpen = false;
+
     void createInertiaApp({
         title: (title) => `${title} - Relaticle`,
         defaults: {
@@ -59,14 +62,22 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
                 headers: { ...options.headers, 'X-CSRF-TOKEN': csrfToken() },
             }),
         },
-        resolve: async (name) => {
+        resolve: async (name, opened) => {
             const load = pages[name];
+
+            if (!load && isOpen && opened) {
+                window.location.assign(opened.url);
+
+                return new Promise<never>(() => {});
+            }
 
             if (!load) {
                 throw new Error(`No React page named ${name}.`);
             }
 
             const page = (await load()).default;
+
+            isOpen = true;
 
             page.layout ??= layout;
 

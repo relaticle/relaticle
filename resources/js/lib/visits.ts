@@ -75,6 +75,7 @@ export function useVisits() {
         }
 
         if (isReactPage(link.href, reactPages) || isCited(link)) {
+            clearTimeout(hovered.current.timer);
             event.preventDefault();
             openPage(link.href);
         }

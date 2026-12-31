@@ -5,7 +5,7 @@ import './lib/echo';
 import { forgetPagesAhead } from './lib/http';
 import { whenAtRest } from './lib/rest';
 
-const pages = byName(import.meta.glob<Page>(['./pages/**/*.tsx', '!./pages/{Auth,Onboarding}/*.tsx', '@hosted/pages/**/*.tsx', '!@hosted/pages/Standalone/*.tsx']));
+const pages = byName(import.meta.glob<Page>(['./pages/**/*.tsx', '!./pages/{Auth,Onboarding,Steps}/*.tsx', '@hosted/pages/**/*.tsx', '!@hosted/pages/Standalone/*.tsx']));
 
 const LIKELY_NEXT = ['Home/Index', 'Records/Index', 'Records/Show', 'Boards/Index', 'Notes/Index', 'Chats/Show'];
 
