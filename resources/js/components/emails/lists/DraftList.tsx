@@ -1,17 +1,16 @@
 import { EllipsisVertical, SquarePen, Trash } from 'lucide-react';
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { ask } from '../../../lib/ask';
 import { openComposer } from '../../../lib/composer';
 import { useFrame } from '../../../lib/frame';
 import { translator, useStrings } from '../../../lib/strings';
-import { SheetBar } from '../../SheetBar';
 import { ListTable, Subject } from './ListTable';
 import { ComposeButton, ListTools } from './ListTools';
 import { NoRows } from './NoRows';
 import type { DraftRow } from './types';
 import type { EmailLists } from './useEmailLists';
+import { IconMenu } from '../../IconMenu';
 
 const open = ({ id }: DraftRow) => openComposer({ draftId: id });
 
@@ -67,7 +66,6 @@ export function DraftList({ lists }: { lists: EmailLists }) {
 
 function DraftMenu({ draft, lists }: { draft: DraftRow; lists: EmailLists }) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
     const label = t('ui.actions');
 
     const askToDelete = () =>
@@ -79,20 +77,23 @@ function DraftMenu({ draft, lists }: { draft: DraftRow; lists: EmailLists }) {
         });
 
     return (
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={label} title={label} className="text-muted-foreground max-sm:size-11" />}>
-                <EllipsisVertical className="size-5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={label} heading={<SheetBar title={label} onClose={() => setIsOpen(false)} />}>
-                <DropdownMenuItem onClick={() => open(draft)}>
-                    <SquarePen />
-                    {t('emails.drafts.actions.open')}
-                </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onClick={askToDelete}>
-                    <Trash />
-                    {t('emails.drafts.actions.delete')}
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <IconMenu
+            label={label}
+            align="end"
+            trigger={
+                <Button variant="ghost" size="icon" className="text-muted-foreground max-sm:size-11">
+                    <EllipsisVertical className="size-5" />
+                </Button>
+            }
+        >
+            <DropdownMenuItem onClick={() => open(draft)}>
+                <SquarePen />
+                {t('emails.drafts.actions.open')}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={askToDelete}>
+                <Trash />
+                {t('emails.drafts.actions.delete')}
+            </DropdownMenuItem>
+        </IconMenu>
     );
 }

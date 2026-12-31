@@ -1,31 +1,33 @@
 import { cn } from 'cn';
 import { ImagePlus, Upload } from 'lucide-react';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { FieldError } from '@/components/ui/field';
+import { useObjectUrl } from '../../lib/object-url';
 import { cutOut, WHOLE } from '../../lib/photo';
 import { useStrings } from '../../lib/strings';
 
+export type LogoRules = { types: string[]; kilobytes: number };
+
 type Props = {
     label: string;
-    saved: string | null;
+    saved?: string | null;
     // Undefined until something is picked, and null once the logo is taken away.
     logo: File | null | undefined;
-    rules: { types: string[]; kilobytes: number };
+    rules: LogoRules;
     error?: string;
     onPick: (logo: File | null) => void;
 };
 
 // A square logo. What is picked is cut to its middle.
-export function LogoField({ label, saved, logo, rules, error, onPick }: Props) {
+export function LogoField({ label, saved = null, logo, rules, error, onPick }: Props) {
     const t = useStrings();
     const id = useId();
+    const input = useRef<HTMLInputElement>(null);
     const [isOver, setIsOver] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
-    const picked = useMemo(() => logo && URL.createObjectURL(logo), [logo]);
+    const picked = useObjectUrl(logo);
     const shown = logo === undefined ? saved : picked;
     const note = problem ?? error;
-
-    useEffect(() => () => void (picked && URL.revokeObjectURL(picked)), [picked]);
 
     const pick = async (file: File | undefined) => {
         if (!file) {
@@ -68,6 +70,7 @@ export function LogoField({ label, saved, logo, rules, error, onPick }: Props) {
                 }}
             >
                 <input
+                    ref={input}
                     type="file"
                     accept={rules.types.join(',')}
                     aria-label={t(shown ? 'logo.replace' : 'logo.upload')}
@@ -104,6 +107,7 @@ export function LogoField({ label, saved, logo, rules, error, onPick }: Props) {
                         onClick={() => {
                             setProblem(null);
                             onPick(null);
+                            input.current?.focus();
                         }}
                     >
                         {t('logo.remove')}

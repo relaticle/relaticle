@@ -1,8 +1,9 @@
 import { CaretsToAxisDashedHorizontal, CaretsToAxisDashedVertical, Pencil, RotateCcw, RotateCw, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
+import { useObjectUrl } from '../../lib/object-url';
 import { cutOut, draw, moved, WHOLE, within, type Cut, type Photo } from '../../lib/photo';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
@@ -19,11 +20,9 @@ export function PhotoField({ label, saved, photo, types, error, onPick }: Props)
     const [isOver, setIsOver] = useState(false);
     const [hasNoImage, setHasNoImage] = useState(false);
     const [editing, setEditing] = useState<Photo | null>(null);
-    const picked = useMemo(() => photo && URL.createObjectURL(photo.file), [photo]);
+    const picked = useObjectUrl(photo?.file);
     const shown = picked ?? saved;
     const problem = hasNoImage ? t('photo.no_image') : error;
-
-    useEffect(() => () => void (picked && URL.revokeObjectURL(picked)), [picked]);
 
     const read = async (file: File) => cutOut(await createImageBitmap(file), WHOLE, file);
 

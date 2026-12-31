@@ -27,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useStrings } from '../../lib/strings';
 import { LinkEditor, MARKS, type Tool } from '../form/EditorToolbar';
 import { variableContent } from './email-text-extensions';
-import { ToolbarMenu } from './ToolbarMenu';
+import { IconMenu } from '../IconMenu';
 
 const heading = (level: 1 | 2 | 3, icon: Tool['icon']): Tool => ({
     name: `h${level}`,
@@ -134,7 +134,7 @@ function ToolMenu({ editor, label, tools, active }: { editor: Editor; label: str
     const Icon = (chosen ?? tools[0]!).icon;
 
     return (
-        <ToolbarMenu
+        <IconMenu
             label={label}
             className="min-w-44"
             finalFocus={toText(editor)}
@@ -153,7 +153,7 @@ function ToolMenu({ editor, label, tools, active }: { editor: Editor; label: str
                     </DropdownMenuRadioItem>
                 ))}
             </DropdownMenuRadioGroup>
-        </ToolbarMenu>
+        </IconMenu>
     );
 }
 
@@ -161,13 +161,13 @@ function VariableMenu({ editor, variables }: { editor: Editor; variables: Record
     const label = useStrings()('composer.actions.variable');
 
     return (
-        <ToolbarMenu label={label} finalFocus={toText(editor)} trigger={<button type="button" className={look} children={<Braces />} />}>
+        <IconMenu label={label} finalFocus={toText(editor)} trigger={<button type="button" className={look} children={<Braces />} />}>
             {Object.entries(variables).map(([name, title]) => (
                 <DropdownMenuItem key={name} onClick={() => editor.chain().focus().insertContent(variableContent(name)).run()}>
                     {title}
                 </DropdownMenuItem>
             ))}
-        </ToolbarMenu>
+        </IconMenu>
     );
 }
 

@@ -1,15 +1,13 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError } from '@/components/ui/field';
-import { request } from '../../lib/http';
 import type { FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
 import { Dialog } from '../Dialog';
 import { Picker } from '../form/Picker';
 import type { FormOption } from '../form/types';
-
-const TYPING_DELAY = 250;
+import { useRecordSearch } from '../form/useRecordSearch';
 
 type Props = {
     optionsUrl: string;
@@ -25,37 +23,11 @@ type Props = {
 export function AttachDialog({ optionsUrl, types, title, submit, lackedBy, onAttach, onClose }: Props) {
     const t = useStrings();
     const id = useId();
-    const [found, setFound] = useState<FormOption[]>([]);
+    const { found, status, search, forget } = useRecordSearch(optionsUrl, types, { unlinked: lackedBy ?? '' });
     const [chosen, setChosen] = useState<FormOption[]>([]);
-    const [state, setState] = useState<'loading' | 'failed' | 'no_results'>('loading');
     const [isBusy, setIsBusy] = useState(false);
     const [isMissing, setIsMissing] = useState(false);
-    const running = useRef<{ timer?: number; load?: AbortController }>({});
     const label = t('ui.attach_record');
-
-    const search = (text: string, delay = TYPING_DELAY) => {
-        clearTimeout(running.current.timer);
-        running.current.load?.abort();
-        setState('loading');
-        running.current.timer = window.setTimeout(async () => {
-            const load = (running.current.load = new AbortController());
-            const query = new URLSearchParams([
-                ...types.map((type) => ['types[]', type]),
-                ['search', text],
-                ['unlinked', lackedBy ?? ''],
-            ]);
-
-            try {
-                setFound(await request<FormOption[]>(`${optionsUrl}?${query}`, { signal: load.signal }));
-                setState('no_results');
-            } catch {
-                if (!load.signal.aborted) {
-                    setFound([]);
-                    setState('failed');
-                }
-            }
-        }, delay);
-    };
 
     const attach = async (startsAnother: boolean) => {
         const [picked] = chosen;
@@ -72,7 +44,7 @@ export function AttachDialog({ optionsUrl, types, title, submit, lackedBy, onAtt
         try {
             await onAttach(picked.id);
             setChosen([]);
-            setFound([]);
+            forget();
 
             if (!startsAnother) {
                 onClose();
@@ -109,7 +81,7 @@ export function AttachDialog({ optionsUrl, types, title, submit, lackedBy, onAtt
                     chosen={chosen}
                     placeholder={t('ui.attach_choose')}
                     searchLabel={`${label}: ${t('ui.search')}`}
-                    empty={t(`form.${state}`)}
+                    empty={t(`form.${status === 'ready' ? 'no_results' : status}`)}
                     invalid={isMissing}
                     describedBy={isMissing ? `${id}-error` : undefined}
                     onChange={(picked) => {

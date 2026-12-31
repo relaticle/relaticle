@@ -221,7 +221,6 @@ function Checking() {
 const TYPING_DELAY = 300;
 
 function Filters({ store, counts, choices }: { store: ReviewStore; counts: Record<string, number>; choices: ReviewChoices }) {
-    const t = useStrings();
     const { asked, ask } = store;
 
     return (

@@ -1,15 +1,14 @@
-import { ChevronDown, ChevronRight, EllipsisVertical, EyeOff, GripVertical, Pin, Plus, SlidersHorizontal, Tag } from 'lucide-react';
+import { ChevronDown, ChevronRight, EyeOff, GripVertical, Pin, Plus, SlidersHorizontal, Tag } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { openNewAttribute } from '../../lib/new-attribute';
 import { useDragOrder } from '../../lib/drag-order';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
-import { actionText, Panel, PanelItem, stepOverMenu, whenChanged } from '../Panel';
+import { actionText, Panel, PanelItem, RowOptions, whenChanged } from '../Panel';
 import { PathIcon } from '../PathIcon';
-import { SheetBar } from '../SheetBar';
 import { HiddenColumns, panelFooter } from './HiddenColumns';
 import type { Column } from './types';
 import type { RecordTable } from './useRecordTable';
@@ -134,35 +133,22 @@ const handle = 'flex size-6 shrink-0 items-center justify-center text-gray-400 m
 
 function ColumnOptions({ column, onLabel, onHide }: { column: Column; onLabel: () => void; onHide: () => void }) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
 
     return (
-        <DropdownMenu modal={false} open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger
-                data-panel-item=""
-                data-row-menu=""
-                onKeyDown={stepOverMenu}
-                aria-label={t('views.column_options', { column: column.label })}
-                title={t('views.column_options', { column: column.label })}
-                render={<Button variant="ghost" size="icon-xs" className="text-gray-400 group-hover/column:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/column:text-gray-200 dark:focus-visible:text-gray-200" />}
-            >
-                <EllipsisVertical className="size-menu-icon" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent aria-label={t('column_menu.options')} className="w-56" heading={<SheetBar title={column.label} onClose={() => setIsOpen(false)} />}>
-                <DropdownMenuItem onClick={onLabel}>
-                    <Tag />
-                    {t('column_menu.edit_label')}
-                </DropdownMenuItem>
-                {column.hideable && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={onHide}>
-                            <EyeOff />
-                            {t('column_menu.hide')}
-                        </DropdownMenuItem>
-                    </>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RowOptions label={t('views.column_options', { column: column.label })} heading={column.label} className="w-56">
+            <DropdownMenuItem onClick={onLabel}>
+                <Tag />
+                {t('column_menu.edit_label')}
+            </DropdownMenuItem>
+            {column.hideable && (
+                <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={onHide}>
+                        <EyeOff />
+                        {t('column_menu.hide')}
+                    </DropdownMenuItem>
+                </>
+            )}
+        </RowOptions>
     );
 }

@@ -1,11 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { LogoField, type LogoRules } from '../../components/form/LogoField';
 import { ChoiceButtons, type Choice } from '../../components/onboarding/ChoiceButtons';
 import { CrmPreview, type Pictures, type Region } from '../../components/onboarding/CrmPreview';
-import { LogoPicker, type Logo, type LogoRules } from '../../components/onboarding/LogoPicker';
 import { BackButton, CancelLink, OnboardingPage, StepActions, StepHeading } from '../../components/onboarding/OnboardingPage';
 import { FormField } from '../../components/standalone/FormField';
 import { WideButton } from '../../components/standalone/WideButton';
 import { request } from '../../lib/http';
+import { useObjectUrl } from '../../lib/object-url';
 import { useRefusedField } from '../../lib/refused-field';
 import { useStrings } from '../../lib/strings';
 import { fieldErrors } from '../../lib/toast';
@@ -15,7 +16,7 @@ type Props = {
     isFirstRun: boolean;
     userName: string | null;
     prefix: string;
-    logo: LogoRules;
+    logoRules: LogoRules;
     sources: (Choice & { details: Choice[] })[];
     preview: Pictures & { icons: { name: string; path: string }[] };
     urls: { store: string; check: string; preview: string; cancel: string | null };
@@ -27,11 +28,11 @@ const SOURCE_FIELDS = ['onboarding_referral_source', 'onboarding_referral_detail
 
 const BLUR_PAUSE = 80;
 
-export default function NewWorkspace({ isFirstRun, userName: knownName, prefix, logo: logoRules, sources, preview, urls }: Props) {
+export default function NewWorkspace({ isFirstRun, userName: knownName, prefix, logoRules, sources, preview, urls }: Props) {
     const t = useStrings();
     const [name, setName] = useState('');
     const [userName, setUserName] = useState(knownName ?? '');
-    const [logo, setLogo] = useState<Logo | null>(null);
+    const [logo, setLogo] = useState<File | null>(null);
     const [source, setSource] = useState<string | null>(null);
     const [detail, setDetail] = useState<string | null>(null);
     const [prompt, setPrompt] = useState('');
@@ -39,6 +40,7 @@ export default function NewWorkspace({ isFirstRun, userName: knownName, prefix, 
     const [hasMoved, setHasMoved] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isBusy, setIsBusy] = useState(false);
+    const logoUrl = useObjectUrl(logo);
     const { pictures, handle, write, settle } = useWorkspaceNames(urls.preview, preview, name, userName);
     const { region, follow, hover } = useSpotlight();
     const form = useRefusedField(errors);
@@ -72,7 +74,7 @@ export default function NewWorkspace({ isFirstRun, userName: knownName, prefix, 
                 ...(source && !hasMore ? { onboarding_referral_source: source } : {}),
                 ...(details.length > 0 && !hasMore ? { onboarding_referral_detail: detail ?? '', onboarding_referral_prompt: prompt } : {}),
                 // It leaves once, with the whole form.
-                ...(logo && !hasMore ? { logo: logo.file } : {}),
+                ...(logo && !hasMore ? { logo } : {}),
             };
 
             Object.entries(fields).forEach(([field, value]) => body.append(field, value));
@@ -104,7 +106,7 @@ export default function NewWorkspace({ isFirstRun, userName: knownName, prefix, 
     return (
         <OnboardingPage
             title={t('label')}
-            preview={<CrmPreview pictures={{ ...pictures, workspaceAvatarUrl: logo?.url ?? pictures.workspaceAvatarUrl }} icons={preview.icons} workspaceName={name.trim() || t('preview.company_placeholder')} spotlight={step === 'workspace' ? region : null} />}
+            preview={<CrmPreview pictures={{ ...pictures, workspaceAvatarUrl: logoUrl ?? pictures.workspaceAvatarUrl }} icons={preview.icons} workspaceName={name.trim() || t('preview.company_placeholder')} spotlight={step === 'workspace' ? region : null} />}
         >
             {step === 'source' && <BackButton onClick={() => goTo('workspace')}>{t('actions.back')}</BackButton>}
             <form ref={form} noValidate className="flex flex-1 flex-col" onSubmit={(event) => void submit(event)}>
@@ -112,7 +114,7 @@ export default function NewWorkspace({ isFirstRun, userName: knownName, prefix, 
                     <div className="flex flex-col gap-6">
                         <StepHeading title={t('headings.workspace')} isAnnounced={hasMoved} />
                         <div {...follow('workspace')} {...hover('workspace')}>
-                            <LogoPicker label={t('form.company_logo.label')} rules={logoRules} logo={logo} refusal={errors.logo} onChange={setLogo} />
+                            <LogoField label={t('form.company_logo.label')} logo={logo} rules={logoRules} error={errors.logo} onPick={setLogo} />
                         </div>
                         {knownName !== null && (
                             <div {...follow('user')}>

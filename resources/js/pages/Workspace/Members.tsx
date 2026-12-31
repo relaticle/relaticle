@@ -2,19 +2,19 @@ import { usePage } from '@inertiajs/react';
 import { CircleUser, CircleX, EllipsisVertical, LogOut, Mail, Search, Send, UserMinus, UserPlus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Field, FieldError } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { CompareRoles, type Comparison } from '../../components/CompareRoles';
 import { Dialog } from '../../components/Dialog';
 import { MEMBERS_INVITED, openInvite } from '../../components/frame/InviteMembers';
+import { IconMenu } from '../../components/IconMenu';
 import { Questions } from '../../components/Questions';
 import { Message } from '../../components/record/Message';
 import { PagedList } from '../../components/settings/PagedList';
 import { Section, SectionButton } from '../../components/settings/Section';
 import { WorkspacePage } from '../../components/settings/SettingsPage';
 import { usePagedList } from '../../components/settings/usePagedList';
-import { SheetBar } from '../../components/SheetBar';
 import type { Rows } from '../../components/table/types';
 import { ToneBadge } from '../../components/ToneBadge';
 import { ask } from '../../lib/ask';
@@ -127,7 +127,6 @@ const Person = ({ entry: { name, image, subtitle } }: { entry: Entry }) => (
 function EntryMenu({ entry: { id, name, can }, onEdit }: { entry: Entry; onEdit: () => void }) {
     const t = useStrings();
     const { url } = useFrame();
-    const [isOpen, setIsOpen] = useState(false);
 
     // The owner has nothing to choose from.
     if (!Object.values(can).includes(true)) {
@@ -146,21 +145,25 @@ function EntryMenu({ entry: { id, name, can }, onEdit }: { entry: Entry; onEdit:
     ];
 
     return (
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label={`${t('ui.actions')} ${name}`} title={t('ui.actions')} className="text-muted-foreground max-sm:size-11" />}>
-                <EllipsisVertical />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={t('ui.actions')} heading={<SheetBar title={name} onClose={() => setIsOpen(false)} />}>
-                {items
-                    .filter((item) => item.can)
-                    .map(({ Icon, label, isDanger, run }) => (
-                        <DropdownMenuItem key={label} variant={isDanger ? 'destructive' : 'default'} onClick={run}>
-                            <Icon />
-                            {label}
-                        </DropdownMenuItem>
-                    ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <IconMenu
+            label={`${t('ui.actions')} ${name}`}
+            heading={name}
+            align="end"
+            trigger={
+                <Button variant="ghost" size="icon-lg" className="text-muted-foreground max-sm:size-11">
+                    <EllipsisVertical />
+                </Button>
+            }
+        >
+            {items
+                .filter((item) => item.can)
+                .map(({ Icon, label, isDanger, run }) => (
+                    <DropdownMenuItem key={label} variant={isDanger ? 'destructive' : 'default'} onClick={run}>
+                        <Icon />
+                        {label}
+                    </DropdownMenuItem>
+                ))}
+        </IconMenu>
     );
 }
 

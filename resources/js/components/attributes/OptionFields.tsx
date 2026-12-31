@@ -1,12 +1,12 @@
 import { ArrowRightLeft, CircleHelp } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useStrings } from '../../lib/strings';
 import { Choice } from '../form/Choice';
 import { Required } from '../form/Required';
+import { IconMenu } from '../IconMenu';
 import { PathIcon } from '../PathIcon';
-import { SheetBar } from '../SheetBar';
 import { newRow, type Draft, type Row } from './draft';
 import { OptionList } from './OptionList';
 import type { AttributeFormData, AttributeType } from './types';
@@ -105,24 +105,26 @@ const SectionName = ({ icon, hint, children }: { icon: ReactNode; hint: string; 
 
 function MoveOption({ row, sections, onMove }: { row: Row; sections: AttributeFormData['sections']; onMove: (section: string) => void }) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
-    const label = t('form.options.move');
 
     return (
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`${label} ${row.name}`.trim()} title={label} className="text-muted-foreground max-sm:size-11" />}>
-                <ArrowRightLeft />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" aria-label={label} heading={<SheetBar title={t('form.options.move_heading', { name: row.name })} onClose={() => setIsOpen(false)} />}>
-                {sections
-                    .filter(({ value }) => value !== row.section)
-                    .map(({ value, label: section, icon }) => (
-                        <DropdownMenuItem key={value} onClick={() => onMove(value)}>
-                            <PathIcon d={icon} />
-                            {section}
-                        </DropdownMenuItem>
-                    ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <IconMenu
+            label={`${t('form.options.move')} ${row.name}`.trim()}
+            heading={t('form.options.move_heading', { name: row.name })}
+            align="end"
+            trigger={
+                <Button variant="ghost" size="icon" className="text-muted-foreground max-sm:size-11">
+                    <ArrowRightLeft />
+                </Button>
+            }
+        >
+            {sections
+                .filter(({ value }) => value !== row.section)
+                .map(({ value, label: section, icon }) => (
+                    <DropdownMenuItem key={value} onClick={() => onMove(value)}>
+                        <PathIcon d={icon} />
+                        {section}
+                    </DropdownMenuItem>
+                ))}
+        </IconMenu>
     );
 }

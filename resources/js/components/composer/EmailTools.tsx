@@ -8,7 +8,7 @@ import type { EmailState, OpenEmail } from '../../lib/composer';
 import { useStrings } from '../../lib/strings';
 import { NewSignature } from './NewSignature';
 import { NewTemplate } from './NewTemplate';
-import { ToolbarMenu } from './ToolbarMenu';
+import { IconMenu } from '../IconMenu';
 
 const NO_SIGNATURE = '';
 
@@ -69,7 +69,7 @@ export function EmailTools({ state, email, canMassSend, isWaiting, isFormatting,
                             event.target.value = '';
                         }}
                     />
-                    <ToolbarMenu label={action('signature')} side="top" trigger={<button type="button" className={look} children={<SquarePen />} />}>
+                    <IconMenu label={action('signature')} side="top" trigger={<button type="button" className={look} children={<SquarePen />} />}>
                         {signatures.length === 0 ? (
                             <Note>{t('composer.fields.signature_none')}</Note>
                         ) : (
@@ -86,8 +86,8 @@ export function EmailTools({ state, email, canMassSend, isWaiting, isFormatting,
                             <Plus />
                             {action('create_signature')}
                         </DropdownMenuItem>
-                    </ToolbarMenu>
-                    <ToolbarMenu label={action('template')} side="top" trigger={<button type="button" className={look} children={<FileText />} />}>
+                    </IconMenu>
+                    <IconMenu label={action('template')} side="top" trigger={<button type="button" className={look} children={<FileText />} />}>
                         {choices.templates.length === 0 && <Note>{t('composer.fields.template_none')}</Note>}
                         {choices.templates.map(({ id, name }) => (
                             <DropdownMenuItem key={id} onClick={() => void state.applyTemplate(id)}>
@@ -99,7 +99,7 @@ export function EmailTools({ state, email, canMassSend, isWaiting, isFormatting,
                             <Plus />
                             {action('create_template')}
                         </DropdownMenuItem>
-                    </ToolbarMenu>
+                    </IconMenu>
                     <ToolButton label={action('formatting')} aria-pressed={isFormatting} className="ei-composer-formatting sm:hidden" onClick={onFormat}>
                         <Type />
                     </ToolButton>

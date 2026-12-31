@@ -11,10 +11,10 @@ use App\Models\Workspace;
 use App\Support\Words;
 use App\Support\WorkspaceUrlPrefix;
 use App\Web\Settings\Presenters\SettingsMenu;
+use App\Web\Workspaces\Presenters\LogoUpload;
 use App\Web\Workspaces\Presenters\MembershipQuestions;
 use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Support\Number;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 use Relaticle\Chat\Enums\WebAccess;
@@ -42,7 +42,7 @@ final readonly class WorkspaceViewModel implements ProvidesInertiaProperties
                 'logo' => $this->workspace->getFirstMediaUrl(Workspace::LOGO_MEDIA_COLLECTION) ?: null,
             ],
             'canEdit' => $this->user->can('update', $this->workspace),
-            'logoRules' => ['types' => Workspace::LOGO_MIME_TYPES, 'kilobytes' => Workspace::LOGO_MAX_KILOBYTES],
+            'logoRules' => LogoUpload::rules(),
             'webSearch' => $this->webSearch(...),
             'deletion' => $this->deletion(...),
             'leaveText' => fn (): ?string => $this->user->canLeaveWorkspace($this->workspace)
@@ -104,12 +104,7 @@ final readonly class WorkspaceViewModel implements ProvidesInertiaProperties
             ],
             'actions' => Words::of('workspaces.actions'),
             'modals' => ['cancel_deletion' => Words::of('workspaces.modals.cancel_deletion')],
-            'logo' => [
-                ...Words::of('uploads.logo'),
-                'description' => __('uploads.logo.description', ['max' => Number::fileSize(Workspace::LOGO_MAX_KILOBYTES * 1024)]),
-                'too_large' => __('uploads.errors.too_large', ['max' => intdiv(Workspace::LOGO_MAX_KILOBYTES, 1024)]),
-                'wrong_type' => __('uploads.errors.mime_not_allowed', ['mime' => ':type', 'allowed' => 'JPEG, PNG, WEBP']),
-            ],
+            'logo' => LogoUpload::words(),
         ];
     }
 }

@@ -9,7 +9,7 @@ type Slot = { th: HTMLElement; left: number; width: number; elements: HTMLElemen
 
 const cellsOf = (table: HTMLTableElement, th: HTMLElement) => [...table.querySelectorAll<HTMLElement>(columnSelector('td', th.dataset.column))];
 
-const createGhost = ({ th, elements }: Slot, table: HTMLTableElement, box: HTMLElement) => {
+const createGhost = ({ th, elements }: Slot, box: HTMLElement) => {
     const cells = elements.slice(1);
     const { top } = th.getBoundingClientRect();
     const bottom = Math.min(window.innerHeight, box.getBoundingClientRect().bottom, (cells.at(-1) ?? th).getBoundingClientRect().bottom);
@@ -132,7 +132,7 @@ export const startColumnDrag = (event: PointerEvent, th: HTMLElement, { onStart,
 
             onStart();
             window.getSelection()?.removeAllRanges();
-            ghost = createGhost(source, table, box);
+            ghost = createGhost(source, box);
             mark(true);
             // The header that holds the pointer keeps its cursor wherever the pointer goes.
             th.setPointerCapture(event.pointerId);

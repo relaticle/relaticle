@@ -4,8 +4,8 @@ import { useId, useState } from 'react';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '../../components/Dialog';
+import { LogoField, type LogoRules } from '../../components/form/LogoField';
 import { Questions } from '../../components/Questions';
-import { LogoField } from '../../components/settings/LogoField';
 import { Section, SectionButton, SectionForm } from '../../components/settings/Section';
 import { WorkspacePage } from '../../components/settings/SettingsPage';
 import { ask } from '../../lib/ask';
@@ -19,7 +19,7 @@ import { fieldErrors, tellProblem } from '../../lib/toast';
 type Props = {
     workspace: { name: string; slug: string; prefix: string; image: string; logo: string | null };
     canEdit: boolean;
-    logoRules: { types: string[]; kilobytes: number };
+    logoRules: LogoRules;
     webSearch: { isOn: boolean; isOpen: boolean } | null;
     deletion: { scheduled: string | null; notice: string; question: string } | null;
     leaveText: string | null;
