@@ -16,4 +16,6 @@ return [
     'invalid_date_format' => 'Formato data non valido',
     'too_many_values' => '{1} Questo attributo contiene 1 valore.|[2,*] Questo attributo contiene al massimo :max valori.',
     'csv_only' => 'Sono supportati solo i file .csv. Esporta il foglio di calcolo come CSV e caricalo di nuovo.',
+    'too_large' => 'Questo file supera :size. Lo divida in file più piccoli e li carichi uno alla volta.',
+    'upload_failed' => 'Il file non è arrivato. Controlli la connessione e lo carichi di nuovo.',
 ];

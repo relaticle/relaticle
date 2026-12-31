@@ -77,6 +77,8 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
     Route::delete('inbox/{notification}', [InboxNotificationController::class, 'destroy'])->whereUuid('notification')->name('inbox.notifications.destroy');
     Route::put('requests/{kind}/{inboxRequest}', [InboxRequestController::class, 'update'])->name('inbox.requests.update');
 
+    require base_path('packages/ImportWizard/routes/frame.php');
+
     Route::delete('guide', [GuideController::class, 'destroy'])->name('guide.destroy');
     Route::delete('sample-data', [SampleDataController::class, 'destroy'])->name('sample-data.destroy');
     Route::get('invitations/create', [WorkspaceInvitationController::class, 'create'])->name('invitations.create');

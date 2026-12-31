@@ -135,6 +135,8 @@ services:
                 - Relaticle\Documentation\Queries
                 - Relaticle\Cloud\SelfHosted\Queries
                 - Relaticle\EmailIntegration\Queries
+                - Relaticle\ImportWizard\Http
+                - Relaticle\ImportWizard\Queries
                 - Relaticle\CustomAttributes\Livewire
                 - Relaticle\CustomAttributes\Filament
             writingNamespaces:

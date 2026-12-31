@@ -8,7 +8,6 @@ use App\Support\Media\LocalCopy;
 use Exception;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use finfo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
@@ -163,33 +162,14 @@ final class UploadStep extends Component implements HasForms
 
     private function isSupportedCsvFile(TemporaryUploadedFile $file): bool
     {
-        $extension = strtolower($file->getClientOriginalExtension());
-
-        if (! in_array($extension, ['csv', 'txt'], true)) {
-            return false;
-        }
-
         $stream = $file->readStream();
+        $sample = is_resource($stream) ? (string) fread($stream, ImportFileLoader::SAMPLE_BYTES) : '';
 
-        if (! is_resource($stream)) {
-            return true;
-        }
-
-        try {
-            $sample = fread($stream, 4096);
-        } finally {
+        if (is_resource($stream)) {
             fclose($stream);
         }
 
-        if ($sample === false || $sample === '') {
-            return true;
-        }
-
-        $mimeType = new finfo(FILEINFO_MIME_TYPE)->buffer($sample);
-
-        return ! is_string($mimeType)
-            || str_starts_with($mimeType, 'text/')
-            || in_array($mimeType, ['application/csv', 'application/x-csv'], true);
+        return resolve(ImportFileLoader::class)->accepts($file->getClientOriginalExtension(), $sample);
     }
 
     private function cleanupExisting(): void

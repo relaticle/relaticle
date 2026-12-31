@@ -31,7 +31,7 @@ final readonly class ReactAddresses
     {
         $path = rtrim((string) parse_url(url('/'), PHP_URL_PATH), '/').'/'.str_replace('{tenant}', $workspace->slug, $route->uri());
 
-        // The import of a section is not in React yet.
+        // `import` in the place of a record is the page that imports them, never a record.
         return '^'.preg_replace(['~/\{\w+\?\}~', '~\{\w+\}~'], ['(?:/[^/]+)?', '(?!import$)[^/]+'], $path).'$';
     }
 }

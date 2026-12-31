@@ -87,7 +87,7 @@ function Sections({ children }: { children: ReactNode }) {
     const { strings } = usePage<{ strings: Strings }>().props;
 
     return (
-        <OwnStrings value={useMemo(() => ({ ...strings, ...(ui && { ui }) }), [strings, ui])}>
+        <OwnStrings value={useMemo(() => ({ ...strings, ui: { ...(ui as Strings), ...(strings.ui as Strings) } }), [strings, ui])}>
             <div className="flex min-w-0 flex-col gap-6 max-sm:gap-9">{children}</div>
         </OwnStrings>
     );

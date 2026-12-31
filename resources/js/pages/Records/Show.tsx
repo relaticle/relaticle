@@ -1,13 +1,12 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { ChevronLeft, Ellipsis, Star } from 'lucide-react';
+import { Ellipsis, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { AutofillDialog } from '../../components/autofill/AutofillDialog';
 import { RecordForm } from '../../components/form/RecordForm';
 import { Questions } from '../../components/Questions';
-import { barButton, TopbarSlot } from '../../components/PageHeading';
-import { PathIcon } from '../../components/PathIcon';
+import { BackLink, barButton, TopbarSlot } from '../../components/PageHeading';
 import { Overview } from '../../components/record/Overview';
 import { Rail, starred } from '../../components/record/Rail';
 import { RecordMenu, useFavorite } from '../../components/record/RecordMenu';
@@ -55,14 +54,9 @@ export default function Show() {
         <div ref={root} className="px-4 sm:py-6 md:px-6 lg:px-8 record-split:p-0" onClick={compose}>
             <Head title={record.name} />
             <TopbarSlot>
-                <a href={urls.list} className={backLook}>
-                    <ChevronLeft className="size-6 sm:hidden" />
-                    <PathIcon d={icon} className="size-4 max-sm:hidden" />
-                    <span className="max-sm:sr-only">{t('ui.records')}</span>
-                </a>
-                <span className="-mr-1 -ml-2.5 text-gray-300 max-sm:hidden dark:text-gray-600" aria-hidden="true">
-                    /
-                </span>
+                <BackLink href={urls.list} icon={icon}>
+                    {t('ui.records')}
+                </BackLink>
                 {!isHeaderAway && (
                     <span className="min-w-0 truncate sm:hidden" aria-hidden="true">
                         {record.kind}
@@ -105,10 +99,6 @@ export default function Show() {
 }
 
 const besideTabs = (rail: HTMLElement) => rail.parentElement!.clientWidth - parseFloat(getComputedStyle(rail).getPropertyValue('--record-pane-min-width'));
-
-// On a phone the link is a back button, and its label stays for screen readers.
-const backLook =
-    'touch-target relative -ml-1.5 inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-normal text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:-mr-2 max-sm:-ml-3 max-sm:size-11 max-sm:justify-center max-sm:p-0';
 
 function PhoneActions({ page }: { page: RecordPage }) {
     const t = useStrings();

@@ -12,8 +12,6 @@ use Filament\Forms\Contracts\HasForms;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
 use Illuminate\View\View;
@@ -21,13 +19,16 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Relaticle\ImportWizard\Actions\StartImport;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
-use Relaticle\ImportWizard\Jobs\ExecuteImportJob;
 use Relaticle\ImportWizard\Livewire\Concerns\WithImportStore;
 use Relaticle\ImportWizard\Livewire\ImportWizard;
+use Relaticle\ImportWizard\Queries\ImportedLinksQuery;
 use Relaticle\ImportWizard\Store\ImportRow;
+use Relaticle\ImportWizard\Support\ColumnMapper;
+use Relaticle\ImportWizard\Support\ColumnValidation;
 
 final class PreviewStep extends Component implements HasActions, HasForms
 {
@@ -80,21 +81,7 @@ final class PreviewStep extends Component implements HasActions, HasForms
     #[Computed]
     public function errorCount(): int
     {
-        return $this->store()->query()
-            ->whereNotNull('validation')
-            ->where('validation', '!=', '{}')
-            ->whereRaw(
-                "EXISTS (
-                    SELECT 1
-                    FROM json_each(import_rows.validation) AS je
-                    WHERE NOT EXISTS (
-                        SELECT 1
-                        FROM json_each(COALESCE(import_rows.skipped, '{}')) AS se
-                        WHERE se.key = je.key
-                    )
-                )"
-            )
-            ->count();
+        return $this->store()->query()->withOpenErrors()->count();
     }
 
     #[Computed]
@@ -117,47 +104,25 @@ final class PreviewStep extends Component implements HasActions, HasForms
     #[Computed]
     public function continueUrl(): ?string
     {
-        if ($this->import()->status !== ImportStatus::Completed) {
-            return null;
-        }
-
-        return ImportWizard::continueUrl($this->import());
+        return $this->import()->continueUrl();
     }
 
     #[Computed]
     public function progressPercent(): int
     {
-        if ($this->isCompleted) {
-            return 100;
-        }
-
-        $processed = $this->processedCount();
-        $total = $this->import()->total_rows;
-
-        if ($processed === 0 || $total === 0) {
-            return 0;
-        }
-
-        return (int) min(round(($processed / $total) * 100), 99);
+        return $this->isCompleted ? 100 : $this->import()->progressPercent();
     }
 
     #[Computed]
     public function processedCount(): int
     {
-        return array_sum($this->results());
+        return $this->import()->processedRows();
     }
 
     #[Computed]
     public function matchField(): ?string
     {
-        $mappedFieldKeys = $this->columns()
-            ->filter(fn (ColumnData $col): bool => $col->isFieldMapping())
-            ->pluck('target')
-            ->all();
-
-        return $this->import()->getImporter()
-            ->getMatchFieldForMappedColumns($mappedFieldKeys)
-            ?->label;
+        return resolve(ColumnMapper::class)->matcher($this->import())?->label;
     }
 
     #[Computed]
@@ -180,120 +145,37 @@ final class PreviewStep extends Component implements HasActions, HasForms
         $query = $this->store()->query()->orderBy('row_number');
 
         if ($this->activeTab !== 'all') {
-            $query->whereRaw(
-                "EXISTS (SELECT 1 FROM json_each(relationships) WHERE json_extract(value, '$.relationship') = ?)",
-                [$this->activeTab]
-            );
+            $query->linkedThrough($this->activeTab);
         }
 
         return $query->paginate(25);
     }
 
     /**
-     * @return array<int, array{key: string, label: string, icon: string, count: int}>
+     * @return list<array{key: string, label: string, icon: string, count: int}>
      */
     #[Computed]
     public function relationshipTabs(): array
     {
-        $connection = $this->store()->connection();
-
-        return $this->columns()
-            ->filter(fn (ColumnData $col): bool => $col->isEntityLinkMapping())
-            ->unique(fn (ColumnData $col): string => $col->entityLink)
-            ->map(function (ColumnData $col) use ($connection): array {
-                $uniqueCount = $connection->selectOne(
-                    "SELECT COUNT(*) as total FROM ({$this->uniqueRelationshipSubquery()}) sub",
-                    [$col->entityLink],
-                );
-
-                return [
-                    'key' => $col->entityLink,
-                    'label' => $col->getLabel(),
-                    'icon' => $col->getIcon(),
-                    'count' => (int) $uniqueCount->total,
-                ];
-            })
-            ->values()
-            ->all();
+        return resolve(ImportedLinksQuery::class)->tabs($this->store(), $this->columns());
     }
 
-    /** @phpstan-ignore missingType.generics */
+    /** @return Paginator<int, array{action: string, name: string, id: string|null, count: int}> */
     #[Computed]
     public function relationshipSummary(): Paginator
     {
-        if ($this->activeTab === 'all') {
-            return new Paginator([], 0, 25);
-        }
-
-        $perPage = 25;
-        $page = $this->getPage();
-        $offset = ($page - 1) * $perPage;
-        $connection = $this->store()->connection();
-        $groupBy = $this->relationshipGroupByClause();
-
-        $rows = $connection->select("
-            SELECT
-                json_extract(je.value, '$.action') as action,
-                COALESCE(json_extract(je.value, '$.name'), 'Record #' || json_extract(je.value, '$.id')) as name,
-                json_extract(je.value, '$.id') as id,
-                COUNT(*) as count
-            FROM import_rows, json_each(import_rows.relationships) AS je
-            WHERE json_extract(je.value, '$.relationship') = ?
-            GROUP BY action, {$groupBy}
-            ORDER BY count DESC
-            LIMIT ? OFFSET ?
-        ", [$this->activeTab, $perPage, $offset]);
-
-        $total = $connection->selectOne(
-            "SELECT COUNT(*) as total FROM ({$this->uniqueRelationshipSubquery()}) sub",
-            [$this->activeTab],
-        );
-
-        /** @var list<array{action: string, name: string, id: string|null, count: int}> $items */
-        $items = array_map(fn (\stdClass $row): array => [
-            'action' => $row->action === 'update' ? 'link' : 'create',
-            'name' => $row->name,
-            'id' => $row->id,
-            'count' => (int) $row->count,
-        ], $rows);
-
-        return new Paginator(
-            $items,
-            $total->total,
-            $perPage,
-            $page,
-        );
+        return $this->activeTab === 'all'
+            ? new Paginator([], 0, 25)
+            : resolve(ImportedLinksQuery::class)->paginate($this->store(), $this->activeTab, $this->getPage());
     }
 
     /** @return array{link: int, create: int} */
     #[Computed]
     public function relationshipStats(): array
     {
-        if ($this->activeTab === 'all') {
-            return ['link' => 0, 'create' => 0];
-        }
-
-        $rows = $this->store()->connection()->select("
-            SELECT action, COUNT(*) as count FROM (
-                SELECT json_extract(je.value, '$.action') as action
-                FROM import_rows, json_each(import_rows.relationships) AS je
-                WHERE json_extract(je.value, '$.relationship') = ?
-                GROUP BY action, {$this->relationshipGroupByClause()}
-            )
-            GROUP BY action
-        ", [$this->activeTab]);
-
-        $stats = ['link' => 0, 'create' => 0];
-
-        foreach ($rows as $row) {
-            if ($row->action === 'update') {
-                $stats['link'] = (int) $row->count;
-            } else {
-                $stats['create'] = (int) $row->count;
-            }
-        }
-
-        return $stats;
+        return $this->activeTab === 'all'
+            ? ['link' => 0, 'create' => 0]
+            : resolve(ImportedLinksQuery::class)->stats($this->store(), $this->activeTab);
     }
 
     /** @return array{created: int, updated: int, skipped: int, failed: int} */
@@ -363,22 +245,17 @@ final class PreviewStep extends Component implements HasActions, HasForms
 
     public function startImport(): void
     {
-        if ($this->matchResolutionBatchId !== null || $this->hasUnresolvedMatches() || $this->batchId !== null || $this->isCompleted) {
+        if ($this->batchId !== null || $this->isCompleted) {
             return;
         }
 
-        if (! $this->import()->transitionToImporting()) {
+        $batchId = resolve(StartImport::class)->execute($this->actingUser(), $this->import());
+
+        if ($batchId === null) {
             return;
         }
 
-        $batch = Bus::batch([
-            new ExecuteImportJob(
-                importId: $this->import()->id,
-                workspaceId: $this->import()->workspace_id,
-            ),
-        ])->onQueue('imports')->dispatch();
-
-        $this->batchId = $batch->id;
+        $this->batchId = $batchId;
         $this->dispatch('import-polling-start');
         $this->dispatch('import-started')->to(ImportWizard::class);
     }
@@ -410,42 +287,6 @@ final class PreviewStep extends Component implements HasActions, HasForms
 
     private function syncMatchResolutionState(): void
     {
-        if ($this->matchResolutionBatchId !== null) {
-            $batch = Bus::findBatch($this->matchResolutionBatchId);
-
-            if ($batch === null || $batch->finished()) {
-                $this->matchResolutionBatchId = null;
-            }
-
-            return;
-        }
-
-        $batchId = Cache::get("import-{$this->storeId}-match-resolution-batch");
-
-        if ($batchId === null) {
-            return;
-        }
-
-        $batch = Bus::findBatch($batchId);
-
-        $this->matchResolutionBatchId = ($batch !== null && ! $batch->finished())
-            ? $batchId
-            : null;
-    }
-
-    private function relationshipGroupByClause(): string
-    {
-        return "CASE
-            WHEN json_extract(je.value, '$.action') = 'update' THEN json_extract(je.value, '$.id')
-            ELSE json_extract(je.value, '$.name')
-        END";
-    }
-
-    private function uniqueRelationshipSubquery(): string
-    {
-        return "SELECT 1
-            FROM import_rows, json_each(import_rows.relationships) AS je
-            WHERE json_extract(je.value, '$.relationship') = ?
-            GROUP BY json_extract(je.value, '$.action'), {$this->relationshipGroupByClause()}";
+        $this->matchResolutionBatchId = resolve(ColumnValidation::class)->runningMatches($this->import());
     }
 }

@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { openExport } from '../../lib/export';
 import { useFormInAddress } from '../../lib/form-address';
+import { useFrame } from '../../lib/frame';
 import { tellRelatedChanged } from '../../lib/related';
 import { useStrings } from '../../lib/strings';
+import { goTo } from '../../lib/visits';
 import { AutofillDialog } from '../autofill/AutofillDialog';
 import { RecordForm } from '../form/RecordForm';
 import { barButton, PageHeading } from '../PageHeading';
@@ -97,6 +99,7 @@ export function RecordsFrame({ table, panels, settings, bar, onCreate, children 
 
 function TransferMenu({ table, panels }: { table: RecordTable; panels: Panels }) {
     const t = useStrings();
+    const { reactPages } = useFrame();
     const { can, urls } = table.page;
     const label = t('resource.pages.list.actions.import_export.label');
     const close = () => panels.close('transfer');
@@ -109,7 +112,7 @@ function TransferMenu({ table, panels }: { table: RecordTable; panels: Panels })
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={8} aria-label={label} heading={<SheetBar title={label} onClose={close} onBack={panels.backToTools} />}>
                 {can.import && (
-                    <DropdownMenuItem onClick={() => window.location.assign(urls.import)}>
+                    <DropdownMenuItem onClick={() => goTo(urls.import, reactPages)}>
                         <Upload />
                         {t('resource.pages.list.actions.import.label')}
                     </DropdownMenuItem>
