@@ -19,7 +19,7 @@ it('starts the next page of a list at its top', function (): void {
     Company::factory()->count(60)->recycle([$this->user, $this->workspace])->create();
     $top = "document.querySelector('[data-table-box]').scrollTop";
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1280, 600)->assertVisible(byRole('button', 'Next'));
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1280, 600)->assertVisible(byRole('button', 'Next'))->wait(0.5);
     $page->script("document.querySelector('[data-table-box]').scrollTo(0, 9999)");
 
     expect($page->script($top))->toBeGreaterThan(0);
