@@ -31,7 +31,7 @@ export type Frame = {
     reactPages: string[];
     canInvite: boolean;
     hasEmail: boolean;
-    billing: { label: string; action: string; isUrgent: boolean; url: string | null; modal: string | null } | null;
+    billing: { label: string; action: string; isUrgent: boolean; url: string | null; opensPlans: boolean } | null;
     upgrade: UpgradeOffer | null;
     strings: Strings;
 } & MemberSession;

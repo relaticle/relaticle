@@ -9,6 +9,7 @@ use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Livewire\Notifications;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -44,6 +45,7 @@ use Relaticle\SystemAdmin\Http\Controllers\PasskeyRegistrationController;
 use Relaticle\SystemAdmin\Http\Middleware\DenySearchIndexing;
 use Relaticle\SystemAdmin\Http\Middleware\IsolateAuthenticationSession;
 use Relaticle\SystemAdmin\Http\Middleware\RequireSecondFactor;
+use Relaticle\SystemAdmin\Livewire\ResilientNotifications;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use Relaticle\SystemAdmin\Models\SystemAdministratorPasskey;
 use Relaticle\SystemAdmin\Policies\CategoryPolicy;
@@ -99,6 +101,10 @@ final class SystemAdminPanelProvider extends PanelProvider
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'system-admin');
         $this->commands([CheckForUpdatesCommand::class]);
+
+        // Livewire resolves a component by its class and by its name, so both point at the subclass.
+        Livewire::component('filament.livewire.notifications', ResilientNotifications::class);
+        Livewire::component(Notifications::class, ResilientNotifications::class);
 
         // Blog MCP requests are not Filament panel requests, so the panel-scoped
         // policy discovery in AppServiceProvider never sees them.

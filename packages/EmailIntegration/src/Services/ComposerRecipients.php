@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Services;
 
-use App\Filament\Components\RecordChip;
+use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
+use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\EmailIntegration\Queries\PersonByEmailQuery;
 use Relaticle\EmailIntegration\Support\PersonRecipientFormatter;
@@ -171,9 +172,13 @@ final readonly class ComposerRecipients
      */
     private function appearance(Model $record): array
     {
-        $chip = RecordChip::forRecord($record);
+        $entity = CrmEntity::tryFromModel($record);
 
-        return ['avatarUrl' => $chip->imageUrl, 'iconPath' => $chip->iconPath, 'circular' => $chip->circular];
+        return [
+            'avatarUrl' => $record instanceof HasAvatar ? $record->getFilamentAvatarUrl() : null,
+            'iconPath' => $entity?->iconPath(),
+            'circular' => $entity !== CrmEntity::Company,
+        ];
     }
 
     /**

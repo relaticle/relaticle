@@ -24,8 +24,8 @@ use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Filament\Integration\Factories\FieldColumnFactory;
-use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\CustomAttributes\Support\SourceMark;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 
 mutates(

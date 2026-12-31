@@ -6,9 +6,6 @@ namespace Relaticle\CustomAttributes\FieldTypeSystem\Definitions;
 
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\EmailComponent;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\EmailEntry;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\EmailColumn;
 
 final class EmailFieldType extends BaseFieldType
 {
@@ -18,9 +15,6 @@ final class EmailFieldType extends BaseFieldType
             ->key('email')
             ->label(__('custom-attributes::custom-attributes.field_types.email'))
             ->icon('lucide-mail')
-            ->formComponent(EmailComponent::class)
-            ->tableColumn(EmailColumn::class)
-            ->infolistEntry(EmailEntry::class)
             ->priority(15)
             ->searchable()
             ->sortable()

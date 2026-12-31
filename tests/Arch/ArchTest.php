@@ -557,15 +557,15 @@ foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\D
             'App\Models\CustomAttributeOption',
             'App\Models\CustomAttributeRelationship',
             'App\Models\CustomAttributeValue',
-            'App\Filament\CustomAttributes\DomainFieldType',
+            'App\Support\CustomAttributes\DomainFieldType',
             'App\Filament\CustomAttributes\RichTextColumn',
-            'App\Filament\CustomAttributes\ActionsFieldWriter',
+            'App\Web\Attributes\Support\AttributeWriter',
             // Slipped past while one check spanned all four layers and could not fail
             // (found 2026-10-04). Review each, then unlist:
             'App\Filament\CustomAttributes\DateTimeColumn',
             'App\Filament\CustomAttributes\DateTimeEntry',
             'App\Filament\CustomAttributes\RichContentEntry',
-            'App\Filament\CustomAttributes\RichEditorFieldType',
+            'App\Support\CustomAttributes\RichEditorFieldType',
             'App\Http\Resources\V1\Concerns\FormatsCustomAttributes',
             'App\Observers\CustomAttributeValueObserver',
             'App\Rules\ValidCustomAttributes',

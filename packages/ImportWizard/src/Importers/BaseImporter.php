@@ -13,13 +13,12 @@ use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\CustomAttributes as CustomAttributesWrites;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Facades\CustomAttributes;
-use Relaticle\CustomAttributes\Filament\Integration\Support\Imports\ImportDataStorage;
 use Relaticle\CustomAttributes\Models\CustomAttributeOption;
 use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 use Relaticle\CustomAttributes\Services\Relationships\LinkReader;
 use Relaticle\CustomAttributes\Services\Relationships\LinkWriter;
 use Relaticle\CustomAttributes\Services\ValidationService;
+use Relaticle\CustomAttributes\Support\ImportDataStorage;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\ImportField;
 use Relaticle\ImportWizard\Data\ImportFieldCollection;
@@ -275,9 +274,22 @@ abstract class BaseImporter implements ImporterContract
         }
 
         CustomAttributesWrites::writing(WriteSource::Import, function () use ($record, $workspace): void {
-            ImportDataStorage::setMultiple($record, $this->writeLinks($record, ImportDataStorage::pull($record)));
+            // Only the attributes the file maps. One it leaves out keeps its value.
+            $values = $this->writeLinks($record, ImportDataStorage::pull($record));
 
-            CustomAttributes::importer()->forModel($record)->saveValues($workspace);
+            if ($values === []) {
+                return;
+            }
+
+            $record->loadMissing('customAttributeValues.customAttribute.options');
+
+            CustomAttribute::query()
+                ->forMorphEntity($record::class)
+                ->whereIn('code', array_keys($values))
+                ->with('options')
+                ->orderBy('sort_order')
+                ->get()
+                ->each(static fn (CustomAttribute $attribute) => $record->saveCustomAttributeValue($attribute, $values[$attribute->code], $workspace));
         }, actor: CustomAttributesWrites::writeContext()->actor);
     }
 

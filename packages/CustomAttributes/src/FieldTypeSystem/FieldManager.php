@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\FieldTypeSystem;
 
 use Closure;
-use Filament\Support\Concerns\EvaluatesClosures;
 use Relaticle\CustomAttributes\Collections\FieldTypeCollection;
 use Relaticle\CustomAttributes\Contracts\FieldTypeDefinitionInterface;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
@@ -34,8 +33,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\ToggleFieldType;
 
 final class FieldManager
 {
-    use EvaluatesClosures;
-
     const array DEFAULT_FIELD_TYPES = [
         TextFieldType::class,
         NumberFieldType::class,
@@ -106,7 +103,7 @@ final class FieldManager
 
         $allFieldTypes = [];
         foreach ($this->fieldTypes as $fieldTypes) {
-            $fieldTypes = $this->evaluate($fieldTypes);
+            $fieldTypes = value($fieldTypes);
 
             foreach ($fieldTypes as $fieldType) {
                 $allFieldTypes[] = $fieldType;

@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributes\TaskField;
-use App\Filament\CustomAttributes\RichEditorFieldType;
-use App\Filament\RichEditor\ChecklistPlugin;
 use App\Filament\RichEditor\SlashMenuPlugin;
-use App\Filament\RichEditor\TaskItem;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CustomAttributes\RichEditorFieldType;
+use App\Support\RichEditor\ChecklistPlugin;
+use App\Support\RichEditor\TaskItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

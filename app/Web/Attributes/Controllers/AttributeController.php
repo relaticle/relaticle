@@ -11,6 +11,7 @@ use App\Models\CustomAttribute;
 use App\Models\Workspace;
 use App\Web\Attributes\Presenters\AutofillChoices;
 use App\Web\Attributes\Requests\AttributeRequest;
+use App\Web\Attributes\Support\AttributeWriter;
 use App\Web\Attributes\ViewModels\AttributeFormViewModel;
 use App\Web\Attributes\ViewModels\AttributesViewModel;
 use Illuminate\Container\Attributes\RouteParameter;
@@ -19,7 +20,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
-use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomAttributes;
 
 final readonly class AttributeController
@@ -28,7 +28,7 @@ final readonly class AttributeController
         #[ActiveWorkspace] private Workspace $workspace,
         private AttributesQuery $attributes,
         private AutofillChoices $autofill,
-        private FieldWriter $writer,
+        private AttributeWriter $writer,
     ) {}
 
     public function index(): Response

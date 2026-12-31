@@ -6,9 +6,6 @@ namespace Relaticle\CustomAttributes\FieldTypeSystem\Definitions;
 
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\PhoneComponent;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\PhoneEntry;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\PhoneColumn;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 
 final class PhoneFieldType extends BaseFieldType
@@ -19,9 +16,6 @@ final class PhoneFieldType extends BaseFieldType
             ->key('phone')
             ->label(__('custom-attributes::custom-attributes.field_types.phone'))
             ->icon('lucide-phone')
-            ->formComponent(PhoneComponent::class)
-            ->tableColumn(PhoneColumn::class)
-            ->infolistEntry(PhoneEntry::class)
             ->priority(16)
             ->searchable()
             ->sortable()

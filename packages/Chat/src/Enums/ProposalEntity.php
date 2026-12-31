@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Enums;
 
 use App\Enums\CrmEntity;
-use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Support\IconPath;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
@@ -45,7 +44,7 @@ enum ProposalEntity: string
             self::Note => CrmEntity::Note->icon(),
             self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry => 'lucide-mail',
             self::WorkspaceInvitation => 'lucide-user-plus',
-            self::CustomAttribute => CustomAttributes::NAVIGATION_ICON,
+            self::CustomAttribute => 'lucide-box',
             // A batch that mixes table and board views has no one layout to show.
             self::SavedView => 'lucide-layout-grid',
             self::SampleData => 'lucide-database',

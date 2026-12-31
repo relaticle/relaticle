@@ -19,9 +19,8 @@ use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Billing\Actions\CancelWorkspaceSubscription;
 use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\Data\Renewal;
-use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
+use Relaticle\Cloud\Billing\Http\ViewModels\BillingViewModel;
 use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
-use Relaticle\Cloud\Billing\Livewire\UpgradeModal;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
 
 final readonly class StripeBilling implements Billing
@@ -54,7 +53,7 @@ final readonly class StripeBilling implements Billing
             action: $state['action'],
             isUrgent: $state['urgent'],
             url: $state['urgent'] ? $this->url($workspace) : null,
-            modal: $state['urgent'] ? null : UpgradeModal::MODAL_ID,
+            opensPlans: ! $state['urgent'],
         );
     }
 
@@ -130,7 +129,7 @@ final readonly class StripeBilling implements Billing
             notice: __('cloud::billing.keep.ending_notice', $replace),
             keepLabel: __('cloud::billing.keep.button', $replace),
             heading: __('cloud::billing.keep.heading', $replace),
-            keepUrl: route('app.billing', ['workspace' => $workspace, 'action' => BillingPage::KEEP_SUBSCRIPTION_ACTION]),
+            keepUrl: route('app.billing', ['workspace' => $workspace, 'action' => BillingViewModel::KEEP_SUBSCRIPTION]),
             terms: __($yearly ? 'cloud::billing.keep.terms_yearly' : 'cloud::billing.keep.terms_monthly', $replace),
             keptMessage: __('cloud::billing.keep.kept', $replace),
         );

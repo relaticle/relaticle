@@ -9,7 +9,6 @@ use App\Domain\Attributes\Queries\AttributeHoldersQuery;
 use App\Domain\Attributes\Queries\AttributesQuery;
 use App\Enums\OptionColor;
 use App\Enums\WorkspaceRole;
-use App\Filament\CustomAttributes\ActionsFieldWriter;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;

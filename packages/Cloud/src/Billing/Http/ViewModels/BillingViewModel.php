@@ -21,7 +21,6 @@ use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 use Laravel\Cashier\Subscription;
 use Relaticle\Cloud\Billing\CreditPackCatalog;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Http\Presenters\CreditsCard;
 use Relaticle\Cloud\Billing\Http\Presenters\PlanCards;
 use Relaticle\Cloud\Billing\Http\Support\CheckoutReturn;
@@ -33,6 +32,8 @@ use Relaticle\Cloud\Marketing\Enums\ContactInquiry;
 
 final readonly class BillingViewModel implements ProvidesInertiaProperties
 {
+    public const string KEEP_SUBSCRIPTION = 'keepSubscription';
+
     public function __construct(
         #[CurrentUser] private User $user,
         #[ActiveWorkspace] private Workspace $workspace,
@@ -122,7 +123,7 @@ final readonly class BillingViewModel implements ProvidesInertiaProperties
             'keepLabel' => $ending->keepLabel,
             'heading' => $ending->heading,
             'terms' => $ending->terms,
-            'isAsked' => $request->query('action') === Billing::KEEP_SUBSCRIPTION_ACTION,
+            'isAsked' => $request->query('action') === self::KEEP_SUBSCRIPTION,
         ] : null;
     }
 

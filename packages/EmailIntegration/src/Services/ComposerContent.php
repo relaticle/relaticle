@@ -13,11 +13,11 @@ use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Relaticle\EmailIntegration\Data\ComposerDraft;
-use Relaticle\EmailIntegration\Filament\RichContent\SignatureBlock;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Queries\PersonByEmailQuery;
 use Relaticle\EmailIntegration\Support\ComposerInlineImage;
 use Relaticle\EmailIntegration\Support\PersonRecipientFormatter;
+use Relaticle\EmailIntegration\Support\SignatureBlock;
 use stdClass;
 use Tiptap\Editor;
 

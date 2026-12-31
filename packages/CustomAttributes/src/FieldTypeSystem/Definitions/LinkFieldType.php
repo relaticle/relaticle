@@ -6,9 +6,6 @@ namespace Relaticle\CustomAttributes\FieldTypeSystem\Definitions;
 
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\LinkComponent;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\LinkEntry;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\LinkColumn;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class LinkFieldType extends BaseFieldType
@@ -19,9 +16,6 @@ final class LinkFieldType extends BaseFieldType
             ->key('link')
             ->label(__('custom-attributes::custom-attributes.field_types.link'))
             ->icon('lucide-globe')
-            ->formComponent(LinkComponent::class)
-            ->tableColumn(LinkColumn::class)
-            ->infolistEntry(LinkEntry::class)
             ->priority(60)
             ->supportsMultiValue()
             ->supportsUniqueConstraint()

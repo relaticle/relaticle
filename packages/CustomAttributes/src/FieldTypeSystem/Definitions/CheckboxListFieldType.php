@@ -6,9 +6,6 @@ namespace Relaticle\CustomAttributes\FieldTypeSystem\Definitions;
 
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\CheckboxListComponent;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\MultiChoiceEntry;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\MultiChoiceColumn;
 
 final class CheckboxListFieldType extends BaseFieldType
 {
@@ -18,9 +15,6 @@ final class CheckboxListFieldType extends BaseFieldType
             ->key('checkbox-list')
             ->label(__('custom-attributes::custom-attributes.field_types.checkbox_list'))
             ->icon('lucide-list')
-            ->formComponent(CheckboxListComponent::class)
-            ->tableColumn(MultiChoiceColumn::class)
-            ->infolistEntry(MultiChoiceEntry::class)
             ->priority(55);
     }
 }

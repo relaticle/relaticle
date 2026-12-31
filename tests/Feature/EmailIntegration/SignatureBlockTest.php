@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Facades\Filament;
-use Relaticle\EmailIntegration\Filament\RichContent\SignatureBlock;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Services\EmailTemplateRenderService;
+use Relaticle\EmailIntegration\Support\SignatureBlock;
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();

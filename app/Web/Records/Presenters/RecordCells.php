@@ -28,12 +28,12 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\CustomAttributes;
-use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
-use Relaticle\CustomAttributes\Filament\Integration\Support\ValueMenuTarget;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupMultiValueResolver;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupSingleValueResolver;
+use Relaticle\CustomAttributes\Support\SourceMark;
+use Relaticle\CustomAttributes\Support\ValueMenuTarget;
 use Relaticle\Enrichment\Queries\AutofillQuery;
 use WeakMap;
 

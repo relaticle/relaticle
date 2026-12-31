@@ -8,6 +8,7 @@ use App\Attributes\ActiveWorkspace;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
 use App\Web\Attributes\Presenters\AutofillChoices;
+use App\Web\Attributes\Support\AttributeWriter;
 use App\Web\Records\Enums\RecordPage;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\Enrichment\AutofillRuns;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
@@ -28,7 +28,7 @@ final readonly class RecordAutofillSettingController
     public function __construct(
         private AutofillRuns $runs,
         private AutofillChoices $choices,
-        private FieldWriter $writer,
+        private AttributeWriter $writer,
     ) {}
 
     public function edit(#[RouteParameter('records')] RecordPage $records, #[RouteParameter('attribute')] string $attribute, #[ActiveWorkspace] Workspace $workspace): JsonResponse
