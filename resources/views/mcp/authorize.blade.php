@@ -47,35 +47,10 @@
     <div class="w-full max-w-md">
         <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             @php
-                $requestedScopes = collect($scopes)->pluck('id');
-                $connectsOverMcp = $requestedScopes->contains(\Laravel\Mcp\Server\Registrar::OAUTH_SCOPE);
-
-                $permissions = collect([
-                    ['abilities' => ['read'], 'label' => __('mcp.consent.permissions.read'), 'asked' => $connectsOverMcp || $requestedScopes->contains('read')],
-                    ['abilities' => ['create', 'update'], 'label' => __('mcp.consent.permissions.write'), 'asked' => $connectsOverMcp || $requestedScopes->intersect(['create', 'update'])->isNotEmpty()],
-                    ['abilities' => ['delete'], 'label' => __('mcp.consent.permissions.delete'), 'asked' => $connectsOverMcp || $requestedScopes->contains('delete')],
-                    ...collect(\App\Enums\EmailGrant::offered())->map(fn (\App\Enums\EmailGrant $grant): array => [
-                        'abilities' => [$grant->value],
-                        'label' => $grant->consentTitle(),
-                        'asked' => $connectsOverMcp,
-                    ]),
-                ])->where('asked', true);
-
-                $permissionGroups = $permissions->groupBy(
-                    fn (array $permission): string => \App\Enums\EmailGrant::fromValues($permission['abilities']) === []
-                        ? __('mcp.consent.permissions.records')
-                        : __('mcp.consent.permissions.email'),
-                );
-
-                $choosesWorkspace = $workspaces->count() > 1 || $pausedWorkspaceIds !== [];
-
-                if (! $choosesWorkspace) {
-                    $selectedWorkspaceId = $workspaces->first()->getKey();
-                }
-
                 $selectedAbilities = $abilitiesByWorkspace[$selectedWorkspaceId] ?? [];
 
-                $grantsNothingAsked = $permissions->every(fn (array $permission): bool => array_intersect($permission['abilities'], $selectedAbilities) === []);
+                $grantsNothingAsked = collect($permissionGroups)->flatten(1)
+                    ->every(fn (array $permission): bool => array_intersect($permission['abilities'], $selectedAbilities) === []);
             @endphp
 
             <!-- Header -->
@@ -164,9 +139,10 @@
                             aria-live="polite"
                         >
                             @foreach($permissionGroups as $group => $groupPermissions)
+                                @php($groupAbilities = array_merge(...array_column($groupPermissions, 'abilities')))
                                 <li
-                                    data-group-abilities="{{ $groupPermissions->pluck('abilities')->flatten()->implode(' ') }}"
-                                    @if(array_intersect($groupPermissions->pluck('abilities')->flatten()->all(), $selectedAbilities) === []) hidden @endif
+                                    data-group-abilities="{{ implode(' ', $groupAbilities) }}"
+                                    @if(array_intersect($groupAbilities, $selectedAbilities) === []) hidden @endif
                                     class="pt-2 text-sm font-medium text-gray-900 lg:hidden dark:text-white"
                                 >{{ $group }}</li>
 
