@@ -156,13 +156,14 @@ function useLiveRecord(hasCommunication: boolean) {
 }
 
 // The details stand beside the record only where both keep their smallest width.
+// The scroll box is watched, because the class changes the size of the record itself.
 function useStacking(root: React.RefObject<HTMLDivElement | null>) {
     useEffect(() => {
         const page = document.documentElement;
         const needed = window.resizableWidths['record-rail-width']!.min + parseFloat(getComputedStyle(page).getPropertyValue('--record-pane-min-width'));
-        const observer = new ResizeObserver(([entry]) => page.classList.toggle('fi-record-stacked', entry !== undefined && entry.borderBoxSize[0]!.inlineSize < needed));
+        const observer = new ResizeObserver(([entry]) => page.classList.toggle('fi-record-stacked', entry !== undefined && entry.contentRect.width < needed));
 
-        observer.observe(root.current!);
+        observer.observe(root.current!.closest('main')!);
 
         return () => {
             observer.disconnect();

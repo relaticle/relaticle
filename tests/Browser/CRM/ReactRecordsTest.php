@@ -47,3 +47,19 @@ it('keeps the assignees of a task on one row and shows the rest from the count',
         ->assertScript($chips, 5)
         ->assertNoJavaScriptErrors();
 });
+
+it('puts the details beside the record again when the window grows', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $isBeside = "document.querySelector('[role=tablist]').getBoundingClientRect().left > 500";
+
+    visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$company->getKey()}", 1440, 900)
+        ->assertVisible(byRole('tab', 'Overview'))
+        ->assertScript($isBeside, true)
+        ->resize(820, 900)
+        ->wait(0.3)
+        ->assertScript($isBeside, false)
+        ->resize(1440, 900)
+        ->wait(0.3)
+        ->assertScript($isBeside, true)
+        ->assertNoJavaScriptErrors();
+});
