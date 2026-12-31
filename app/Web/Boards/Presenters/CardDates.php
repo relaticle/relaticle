@@ -30,7 +30,7 @@ final readonly class CardDates
         $now = now($zone);
         $date = $field->isDateField() ? $value : $value->setTimezone($zone);
         $text = $this->short($date, $now);
-        $isLate = $this->isLate($record, $field, $isFinished, $zone);
+        $isLate = ! $isFinished && $this->isPast($value, $field, $zone);
 
         return ['late' => $isLate, 'text' => match (true) {
             $isFinished => $text,
@@ -41,13 +41,15 @@ final readonly class CardDates
         }];
     }
 
-    /** A close date is a calendar day. A due date is a moment. */
     public function isLate(HasCustomAttributes $record, CustomAttribute $field, bool $isFinished, string $zone): bool
     {
+        if ($isFinished) {
+            return false;
+        }
+
         $value = $record->getCustomAttributeValue($field);
 
-        return ! $isFinished && $value instanceof CarbonInterface
-            && ($field->isDateField() ? $value->toDateString() < now($zone)->toDateString() : $value->isPast());
+        return $value instanceof CarbonInterface && $this->isPast($value, $field, $zone);
     }
 
     public function overdue(OpenedBoard $board, string $date): string
@@ -80,6 +82,12 @@ final readonly class CardDates
         return $isPaired && $key !== $both[0]
             ? null
             : trans()->string('filament/pages/boards.card_attributes.'.($isPaired ? 'created_and_updated' : $key), ['date' => $text]);
+    }
+
+    /** A close date is a calendar day. A due date is a moment. */
+    private function isPast(CarbonInterface $value, CustomAttribute $field, string $zone): bool
+    {
+        return $field->isDateField() ? $value->toDateString() < now($zone)->toDateString() : $value->isPast();
     }
 
     private function short(CarbonInterface $date, CarbonInterface $now): string

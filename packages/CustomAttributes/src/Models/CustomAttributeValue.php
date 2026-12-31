@@ -127,14 +127,14 @@ class CustomAttributeValue extends Model
 
     public function getValue(): mixed
     {
+        $type = $this->getRelationValue('customAttribute')?->type;
+
         // A deactivated field resolves to null here, and a disabled type has no column.
-        if (! $this->hasResolvableFieldType()) {
+        if (! CustomAttributesType::getFieldType($type) instanceof FieldTypeData) {
             return null;
         }
 
-        $column = static::getValueColumn($this->customAttribute->type);
-
-        return $this->{$column};
+        return $this->{static::getValueColumn($type)};
     }
 
     /**
@@ -156,11 +156,5 @@ class CustomAttributeValue extends Model
         );
 
         $this->{$column} = $safeValue;
-    }
-
-    private function hasResolvableFieldType(): bool
-    {
-        return $this->customAttribute instanceof CustomAttribute
-            && CustomAttributesType::getFieldType($this->customAttribute->type) instanceof FieldTypeData;
     }
 }

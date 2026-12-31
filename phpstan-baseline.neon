@@ -1029,7 +1029,7 @@ parameters:
 		-
 			message: '#^Instanceof between Relaticle\\CustomAttributes\\Models\\CustomAttribute and Relaticle\\CustomAttributes\\Models\\CustomAttribute will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
-			count: 2
+			count: 1
 			path: packages/CustomAttributes/src/Models/CustomAttributeValue.php
 
 		-

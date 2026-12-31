@@ -99,12 +99,15 @@ final readonly class RecordSummary
      */
     public function openTasks(Company|People|Opportunity $record): array
     {
-        $fields = CustomAttribute::query()
-            ->forEntity(Task::class)
-            ->whereIn('code', [TaskField::DUE_DATE->value, TaskField::STATUS->value])
-            ->with('options')
-            ->get()
-            ->keyBy('code');
+        return once(fn (): array => $this->readOpenTasks($record));
+    }
+
+    /**
+     * @return array{count: int, items: Collection<int, OpenTask>}
+     */
+    private function readOpenTasks(Company|People|Opportunity $record): array
+    {
+        $fields = $this->attributes->forEntity($record->workspace_id, CrmEntity::Task->value)->where('active', true)->keyBy('code');
 
         $dueField = $fields->get(TaskField::DUE_DATE->value);
         $statusField = $fields->get(TaskField::STATUS->value);
@@ -198,7 +201,7 @@ final readonly class RecordSummary
      */
     private function noteItems(Company|People|Opportunity $record): array
     {
-        $bodyField = CustomAttribute::query()->forEntity(Note::class)->where('code', NoteField::BODY->value)->first();
+        $bodyField = $this->attributes->forEntity($record->workspace_id, CrmEntity::Note->value)->where('active', true)->firstWhere('code', NoteField::BODY->value);
 
         return $record->notes()
             ->with(['customAttributeValues.customAttribute', 'creator'])

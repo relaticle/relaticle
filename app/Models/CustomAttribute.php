@@ -58,11 +58,12 @@ final class CustomAttribute extends BaseCustomAttribute
 
     public function formatAmount(float $amount, bool $trimsWholeAmounts = false): string
     {
-        $decimals = $trimsWholeAmounts && floor($amount) === $amount ? 0 : $this->getDecimalPlaces();
+        $currency = $this->getCurrencySettings();
+        $decimals = $trimsWholeAmounts && floor($amount) === $amount ? 0 : $currency->decimalPlaces;
 
-        return $this->getCurrencyDisplayType() === 'code'
-            ? $this->getCurrencyCode().' '.Number::format($amount, $decimals)
-            : (string) Number::currency($amount, $this->getCurrencyCode(), precision: $decimals);
+        return $currency->displayType === 'code'
+            ? $currency->currencyCode.' '.Number::format($amount, $decimals)
+            : (string) Number::currency($amount, $currency->currencyCode, precision: $decimals);
     }
 
     /** @return list<string> */
