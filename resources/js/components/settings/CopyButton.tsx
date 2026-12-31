@@ -2,6 +2,7 @@ import { Check, Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
+import { toClipboard } from '../../lib/copy';
 
 const SAID_FOR = 2000;
 
@@ -25,7 +26,7 @@ export function CopyButton({ value, label, text, copied }: Props) {
             size="xs"
             aria-label={isCopied ? copied : label}
             className={cn('max-sm:h-11 max-sm:text-sm', isCopied ? 'text-success-600 dark:text-success-400' : 'text-muted-foreground')}
-            onClick={() => void navigator.clipboard.writeText(value).then(() => setIsCopied(true))}
+            onClick={async () => setIsCopied(await toClipboard(value))}
         >
             <Icon />
             {isCopied ? copied : text}
