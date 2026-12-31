@@ -92,6 +92,7 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
     // A redirect may lead to a page of another document: the sign-in once the session has ended, or a record a chat cites from
     // another workspace. The chat panel and every request of this one keep to the workspace it began with.
     let isOpen = false;
+    const opened = new Map<string, Page['default']>();
 
     void createInertiaApp({
         strictMode: true,
@@ -101,11 +102,12 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
                 headers: { ...options.headers, 'X-CSRF-TOKEN': csrfToken() },
             }),
         },
-        resolve: async (name, opened) => {
+        // A page that is loaded is given at once. A click while an import settles would write an address that Inertia then loses.
+        resolve: (name, answer) => {
             const load = pages[name];
 
-            if (isOpen && opened && (!load || isOfAnotherWorkspace(opened.props.frame as Frame | undefined))) {
-                window.location.assign(opened.url);
+            if (isOpen && answer && (!load || isOfAnotherWorkspace(answer.props.frame as Frame | undefined))) {
+                window.location.assign(answer.url);
 
                 return new Promise<never>(() => {});
             }
@@ -114,14 +116,19 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
                 throw new Error(`No React page named ${name}.`);
             }
 
-            const page = (await load()).default;
+            const open = (page: Page['default']) => {
+                opened.set(name, page);
+                isOpen = true;
+                nameOpeningPage(name);
 
-            isOpen = true;
-            nameOpeningPage(name);
+                page.layout ??= layout;
 
-            page.layout ??= layout;
+                return page;
+            };
 
-            return page;
+            const loaded = opened.get(name);
+
+            return loaded ? open(loaded) : load().then((script) => open(script.default));
         },
     });
 }

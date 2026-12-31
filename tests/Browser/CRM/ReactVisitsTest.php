@@ -81,6 +81,41 @@ it('comes back to the open tab, also when the page before got its last numbers a
         ->assertNoJavaScriptErrors();
 });
 
+it('comes back to the open tab, also when it was opened while an answer was on its way into the history', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
+    $home = "/app/{$workspace->slug}";
+    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Halden Solar']);
+    $person = People::factory()->recycle([$user, $workspace])->create(['name' => 'Ada Quist', 'company_id' => $company->getKey()]);
+
+    $page = visitAs($user, "{$home}/companies", 1280, 800)->assertSee('Halden Solar');
+    $page->script(<<<'JS'
+        document.addEventListener('inertia:beforeUpdate', function open({ detail: { page } }) {
+            if (new URL(page.url, location.origin).pathname === location.pathname) {
+                document.removeEventListener('inertia:beforeUpdate', open);
+
+                const { port1, port2 } = new MessageChannel();
+                port1.onmessage = () => {
+                    [...document.querySelectorAll('[role=tab]')].find(({ textContent }) => textContent.includes('People')).click();
+                    window.isTabOpened = true;
+                };
+                port2.postMessage(null);
+            }
+        });
+        JS);
+
+    $page->click('main td a:has-text("Halden Solar")')
+        ->assertScript('window.isTabOpened', true)
+        ->click('main a:has-text("Ada Quist")')
+        ->assertPathIs("{$home}/people/{$person->getKey()}")
+        ->back()
+        ->assertPathIs("{$home}/companies/{$company->getKey()}")
+        ->assertVisible('[role=tab][aria-selected=true]:has-text("People")')
+        ->assertNoJavaScriptErrors();
+});
+
 it('comes back to the page without the form that was saved, also when its answer came after the next click', function (): void {
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
