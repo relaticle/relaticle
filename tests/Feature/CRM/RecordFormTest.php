@@ -188,6 +188,29 @@ it('saves a person whose company was deleted and keeps the link, but takes no ot
     expect($person->refresh())->name->toBe('Ada Lovelace')->company_id->toBe($gone->id);
 });
 
+it('saves a company linked to a deleted person and keeps that link and the order, but takes no other deleted person', function (): void {
+    $partners = RecordFieldFixture::record($this->workspace, 'company', 'people', 'partners', RelationshipCardinality::ManyToMany);
+    [$nora, $ray, $gone, $other] = People::factory()->for($this->workspace)->count(4)->create()->all();
+    $company = Company::factory()->for($this->workspace)->create();
+    $company->saveCustomAttributeValue($partners, [$nora->id, $gone->id, $ray->id]);
+    $gone->delete();
+    $other->delete();
+    $url = "{$this->url}/forms/company/{$company->id}";
+    $save = fn (array $ids): TestResponse => $this->putJson($url, ['name' => 'Acme', 'account_owner_id' => null, 'custom_attributes' => ['partners' => $ids]]);
+    $opened = function () use ($url): array {
+        $form = $this->getJson($url)->assertOk();
+
+        return [$form->json('values.custom_attributes.partners'), array_column(collect($form->json('fields'))->firstWhere('name', 'custom_attributes.partners')['options'], 'id')];
+    };
+
+    expect($opened())->toBe([[$nora->id, $gone->id, $ray->id], [$nora->id, $ray->id]]);
+
+    $save([$nora->id, $gone->id, $other->id])->assertJsonValidationErrors('custom_attributes.partners');
+    $save([$ray->id, $nora->id, $gone->id])->assertOk();
+
+    expect($opened())->toBe([[$ray->id, $nora->id, $gone->id], [$ray->id, $nora->id]]);
+});
+
 it('gives an opportunity a company and a contact, and takes neither from another workspace', function (): void {
     $elsewhere = User::factory()->withWorkspace()->create()->currentWorkspace;
     [$foreignCompany, $foreignContact] = [Company::factory()->for($elsewhere)->create(), People::factory()->for($elsewhere)->create()];

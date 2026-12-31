@@ -339,7 +339,7 @@ final readonly class RecordForm
             'multiple' => $attribute->allowsMultipleRecords(),
             'max' => $attribute->allowsMultipleRecords() ? self::MAX_LINKED_RECORDS : 1,
             'targets' => [$target->value],
-            'options' => $record instanceof Model ? $this->records->found($target, $this->recordIds($attribute, $record)) : [],
+            'options' => $record instanceof Model ? $this->records->linkedBy($attribute, $record, $target, $this->recordIds($attribute, $record)) : [],
             'asksBeforeMoving' => $attribute->type === CustomAttributeType::RELATIONSHIP->value && $this->cardinality->canTakeFromHolder($attribute) ? $attribute->getKey() : null,
         ];
     }

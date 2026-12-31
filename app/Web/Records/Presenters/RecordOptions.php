@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Web\Records\Presenters;
 
 use App\Enums\CrmEntity;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Task;
 use App\Models\User;
@@ -21,7 +22,7 @@ use Relaticle\CustomAttributes\QueryBuilders\EntitySearchQuery;
 /**
  * The records and members a form's picker offers.
  *
- * @phpstan-type RecordOption array{id: string, label: string, image: ?string, icon: ?string, circular: bool, group?: string}
+ * @phpstan-type RecordOption array{id: string, label: string, image: ?string, icon: ?string, circular: bool, url?: ?string, title?: ?string, hint?: ?string, group?: string}
  */
 final readonly class RecordOptions
 {
@@ -65,14 +66,28 @@ final readonly class RecordOptions
 
     /**
      * @param  list<string>  $ids
+     * @param  array<string, string>  $provenance  record id => where its link came from
      * @return list<RecordOption>
      */
-    public function found(CrmEntity $type, array $ids): array
+    public function found(CrmEntity $type, array $ids, array $provenance = []): array
     {
         $order = array_flip($ids);
 
         return $ids === [] ? [] : $this->options($type, $this->entity($type)->newQuery()->whereKey($ids)->get()
-            ->sortBy(static fn (Model $record): int => $order[$record->getKey()] ?? count($order)), isGrouped: false);
+            ->sortBy(static fn (Model $record): int => $order[$record->getKey()] ?? count($order))->values(), isGrouped: false, provenance: $provenance);
+    }
+
+    /**
+     * The records an attribute links to, each with where its link came from.
+     *
+     * @param  list<string>  $ids
+     * @return list<RecordOption>
+     */
+    public function linkedBy(CustomAttribute $attribute, Model $record, CrmEntity $type, array $ids): array
+    {
+        $record->loadMissing(['outgoingLinks.createdBy', 'incomingLinks.createdBy']);
+
+        return $this->found($type, $ids, $this->chips->provenance($record, $attribute));
     }
 
     /**
@@ -105,12 +120,14 @@ final readonly class RecordOptions
      * A grouped option names its type in the id, because one picker then holds several types.
      *
      * @param  EloquentCollection<int, Model>  $records
+     * @param  array<string, string>  $provenance
      * @return list<RecordOption>
      */
-    private function options(CrmEntity $type, EloquentCollection $records, bool $isGrouped): array
+    private function options(CrmEntity $type, EloquentCollection $records, bool $isGrouped, array $provenance = []): array
     {
         $entity = $this->entity($type);
         $records = $this->chips->withAvatarRelations($entity, $records);
+        $companies = $type === CrmEntity::People ? $records->loadMissing('company')->mapWithKeys(static fn (Model $person): array => [$person->getKey() => data_get($person, 'company.name')])->all() : [];
 
         return array_map(static fn (array $chip): array => [
             'id' => $isGrouped ? "{$type->value}:{$chip['id']}" : $chip['id'],
@@ -118,8 +135,11 @@ final readonly class RecordOptions
             'image' => $chip['avatarUrl'],
             'icon' => $chip['icon'] === null ? null : IconPath::for($chip['icon']),
             'circular' => $chip['avatarShape'] === 'rounded-full',
+            'url' => $chip['url'],
+            'title' => $chip['provenance'],
+            'hint' => $companies[$chip['id']] ?? null,
             ...$isGrouped ? ['group' => __("filament/components/linked-records.groups.{$type->relationName()}")] : [],
-        ], array_values($this->chips->chips($entity, $records->all(), $records->modelKeys())));
+        ], array_values($this->chips->chips($entity, $records->all(), $records->modelKeys(), $provenance)));
     }
 
     private function entity(CrmEntity $type): EntityConfigurationData
