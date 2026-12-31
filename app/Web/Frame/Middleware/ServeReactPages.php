@@ -20,7 +20,10 @@ use Inertia\Inertia;
 use Inertia\Middleware as InertiaMiddleware;
 use Inertia\Response as Page;
 use Laravel\Pennant\Feature;
+use Sentry\State\Scope;
 use Symfony\Component\HttpFoundation\Response;
+
+use function Sentry\configureScope;
 
 /**
  * `react.pages` guards the routes only React calls. `react.pages:<controller>,<method>,<records>` on a page of the old panel
@@ -35,7 +38,11 @@ final readonly class ServeReactPages
      */
     public function handle(Request $request, Closure $next, ?string $controller = null, string $method = 'index', ?string $records = null, array $given = []): Response
     {
-        if (! Feature::for($this->current->get())->active(ReactPages::class)) {
+        $isReact = Feature::for($this->current->get())->active(ReactPages::class);
+
+        configureScope(fn (Scope $scope): Scope => $scope->setTag('ui', $isReact ? 'react' : 'filament'));
+
+        if (! $isReact) {
             // An open React page then asks for a reload.
             abort_if($controller === null, Response::HTTP_GONE);
 

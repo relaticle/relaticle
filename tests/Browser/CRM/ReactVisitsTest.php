@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Exceptions\ReactPageException;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
+use Illuminate\Support\Facades\Exceptions;
 
 pest()->group('webkit');
 
@@ -50,8 +52,9 @@ it('opens every link to a React page without a new document, and comes back to t
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps the app around a page that breaks, and draws the next one', function (): void {
+it('keeps the app around a page that breaks, tells the server once, and draws the next one', function (): void {
     $this->withVite();
+    Exceptions::fake();
     $user = User::factory()->withWorkspace()->create();
     config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
     $home = "/app/{$user->currentWorkspace->slug}";
@@ -71,6 +74,9 @@ it('keeps the app around a page that breaks, and draws the next one', function (
         ->click('aside a[href$="/opportunities"]')
         ->assertPathBeginsWith("{$home}/opportunities")
         ->assertDontSee('Something went wrong');
+
+    Exceptions::assertReportedCount(1);
+    Exceptions::assertReported(fn (ReactPageException $error): bool => $error->getMessage() === 'Error: Broken' && $error->page === 'Boards/Index');
 });
 
 it('leads to the sign-in page when the session has ended before a click', function (): void {

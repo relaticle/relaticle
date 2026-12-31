@@ -4,6 +4,7 @@ import '../filament/phone-screen';
 import '../filament/phone-typing';
 import '../filament/sheet-drag';
 import { csrfToken, renewToken } from './page-request';
+import { nameOpeningPage, watchPageErrors } from './page-errors';
 import { tellSessionOver } from './session';
 import { showToast, tellFailure, type Toast } from './toast';
 import { tellOutdated, tellOutdatedUnlessLeaving } from './version';
@@ -24,6 +25,8 @@ export const byName = (scripts: Scripts): Scripts => Object.fromEntries(Object.e
 
 // Starts the pages of one document. `layout` goes around every page that brings none of its own.
 export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode) {
+    watchPageErrors();
+
     // `waiting` holds what an earlier page left to say.
     router.on('flash', ({ detail }) => {
         const { toast, waiting = [] } = detail.flash as { toast?: Toast; waiting?: Toast[] };
@@ -105,6 +108,7 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
             const page = (await load()).default;
 
             isOpen = true;
+            nameOpeningPage(name);
 
             page.layout ??= layout;
 

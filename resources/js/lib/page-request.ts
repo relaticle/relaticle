@@ -2,7 +2,7 @@ export type Options = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: objec
 
 const SESSION_CHANGED = 419;
 
-const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+export const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
 
 export const csrfToken = () => meta('csrf-token')?.content ?? '';
 
