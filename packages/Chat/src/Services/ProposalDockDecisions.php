@@ -83,8 +83,6 @@ final readonly class ProposalDockDecisions
             return;
         }
 
-        $this->dock->ensureTenantContext();
-
         $leftOutRows = $this->dock->leftOutRowMap();
         $affectedIds = $this->leftOutAffectedIds();
 
@@ -238,8 +236,6 @@ final readonly class ProposalDockDecisions
             return;
         }
 
-        $this->dock->ensureTenantContext();
-
         try {
             $this->plan->approveStep($step, $this->dock->user);
         } catch (QueryException $exception) {
@@ -374,8 +370,6 @@ final readonly class ProposalDockDecisions
 
             return;
         }
-
-        $this->dock->ensureTenantContext();
 
         if (ProposalPayload::from($pendingAction)->isBatch) {
             $this->approveBatch($pendingAction);

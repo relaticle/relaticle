@@ -27,7 +27,6 @@ use Database\Factories\UserFactory;
 use DateTimeInterface;
 use DateTimeZone;
 use Exception;
-use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Models\Contracts\HasDefaultTenant;
@@ -52,6 +51,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -126,6 +126,9 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
     use PasskeyAuthenticatable;
     use TwoFactorAuthenticatable;
 
+    /** The global scope that keeps a request to the members of its workspace. */
+    public const string WORKSPACE_SCOPE = 'workspace';
+
     public const string PROFILE_PHOTO_DIRECTORY = 'profile-photos';
 
     public const array PROFILE_PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -172,7 +175,10 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
     {
         RateLimiter::attempt($this->verificationEmailCooldownKey(), 1, function (): void {
             $notification = resolve(VerifyEmail::class);
-            $notification->url = Filament::getVerifyEmailUrl($this);
+            $notification->url = URL::temporarySignedRoute('app.verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), [
+                'id' => $this->getKey(),
+                'hash' => sha1($this->getEmailForVerification()),
+            ]);
 
             $this->notify($notification);
         }, self::VERIFICATION_EMAIL_COOLDOWN_SECONDS);
@@ -191,7 +197,7 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
     public function sendPasswordResetNotification($token): void
     {
         $notification = resolve(ResetPassword::class, ['token' => $token]);
-        $notification->url = Filament::getResetPasswordUrl($token, $this);
+        $notification->url = URL::signedRoute('app.password.reset', ['email' => $this->getEmailForPasswordReset(), 'token' => $token]);
 
         $this->notify($notification);
     }

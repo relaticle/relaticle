@@ -16,9 +16,9 @@ use Illuminate\Http\Request;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 use Relaticle\CustomAttributes\CustomAttributes;
-use Relaticle\CustomAttributes\Data\EntityConfigurationData;
+use Relaticle\CustomAttributes\Data\EntityData;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
-use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Support\Entities;
 
 final readonly class AttributesViewModel implements ProvidesInertiaProperties
 {
@@ -36,7 +36,7 @@ final readonly class AttributesViewModel implements ProvidesInertiaProperties
         $current = $this->current($context->request);
 
         return [
-            'menu' => fn (): array => $this->menu->of($context->request),
+            'menu' => fn (): array => $this->menu->siblings(),
             'current' => $current->value,
             'recordTypes' => $this->recordTypes(...),
             'attributes' => fn (): array => $this->attributes->for($this->workspace, $current)->map($this->row(...))->all(),
@@ -48,7 +48,7 @@ final readonly class AttributesViewModel implements ProvidesInertiaProperties
     private function current(Request $request): CrmEntity
     {
         $asked = $request->query('currentEntityType');
-        $managed = Entities::globallyManaged()->sortedByPriority()->map(static fn (EntityConfigurationData $entity): string => $entity->getAlias())->all();
+        $managed = array_map(static fn (EntityData $entity): string => $entity->alias(), Entities::all());
 
         return CrmEntity::from(is_string($asked) && in_array($asked, $managed, true) ? $asked : $managed[0]);
     }
@@ -70,12 +70,12 @@ final readonly class AttributesViewModel implements ProvidesInertiaProperties
     {
         $counts = $this->attributes->counts($this->workspace);
 
-        return array_values(Entities::globallyManaged()->sortedByPriority()->toBase()->map(static fn (EntityConfigurationData $entity): array => [
-            'value' => $entity->getAlias(),
-            'label' => $entity->getLabelPlural(),
-            'icon' => IconPath::for($entity->getIcon()),
-            'count' => $counts[$entity->getAlias()] ?? 0,
-        ])->all());
+        return array_map(static fn (EntityData $entity): array => [
+            'value' => $entity->alias(),
+            'label' => $entity->heading(),
+            'icon' => IconPath::for($entity->icon),
+            'count' => $counts[$entity->alias()] ?? 0,
+        ], Entities::all());
     }
 
     /**

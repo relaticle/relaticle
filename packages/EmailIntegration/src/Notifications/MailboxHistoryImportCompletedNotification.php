@@ -12,8 +12,6 @@ use App\Notifications\InboxNotification;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Notifications\Messages\MailMessage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
-use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
 final class MailboxHistoryImportCompletedNotification extends InboxNotification
@@ -158,7 +156,7 @@ final class MailboxHistoryImportCompletedNotification extends InboxNotification
             Action::make('openInbox')
                 ->button()
                 ->label(__(self::LANG.'.actions.open_inbox'))
-                ->url(EmailInboxPage::getUrl(panel: 'app', tenant: $workspace))
+                ->url(route('app.email', $workspace))
                 ->markAsRead(),
         ];
     }
@@ -180,11 +178,7 @@ final class MailboxHistoryImportCompletedNotification extends InboxNotification
                 ->label(__(self::LANG.'.actions.retry'))
                 ->link()
                 ->color('warning')
-                ->dispatchTo(
-                    EmailAccessNotificationHandler::LIVEWIRE_ALIAS,
-                    'retry-mailbox-history-import',
-                )
-                ->eventData([
+                ->dispatch('retry-mailbox-history-import', [
                     'accountId' => (string) data_get($facts, 'account_id'),
                     'batchId' => $batchId,
                 ]),

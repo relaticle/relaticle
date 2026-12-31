@@ -33,7 +33,7 @@ final readonly class MemberSession
                 'canCancel' => $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::WorkspaceManage),
             ] : null,
             // A member who is about to go reaches no address but the one that keeps the account.
-            'timezoneUrl' => $user->timezone === null && ! $user->isScheduledForDeletion() ? route('filament.app.timezone.sync') : null,
+            'timezoneUrl' => $user->timezone === null && ! $user->isScheduledForDeletion() ? route('app.timezone') : null,
         ];
     }
 

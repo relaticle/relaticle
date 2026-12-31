@@ -8,7 +8,6 @@ use App\Data\DigestRecord;
 use App\Data\DigestTaskItem;
 use App\Data\TaskDigest;
 use App\Enums\Notifications\NotificationType;
-use App\Filament\Pages\NotificationPreferences;
 use App\Filament\Resources\TaskResource;
 use App\Models\User;
 use App\Models\Workspace;
@@ -100,7 +99,7 @@ final class TaskDigestMail extends Mailable implements ShouldQueue
                 ])),
                 'upcoming' => $this->cards($this->digest->upcoming, fn (): string => __('mail.task_digest.due_today_chip')),
                 'tasksUrl' => TaskResource::assignedToMeUrl($this->workspace),
-                'settingsUrl' => NotificationPreferences::getUrl(panel: 'app', tenant: $this->workspace),
+                'settingsUrl' => route('app.settings.notifications', $this->workspace),
                 'unsubscribeUrl' => $this->unsubscribeUrl(),
                 'workspaceName' => $this->workspaceName(),
             ],

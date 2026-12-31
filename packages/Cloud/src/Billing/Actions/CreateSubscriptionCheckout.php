@@ -11,12 +11,15 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Relaticle\Cloud\Analytics\Models\Acquisition;
-use Relaticle\Cloud\Billing\Filament\Billing;
 
 final readonly class CreateSubscriptionCheckout
 {
     /** @var list<string> */
     public const array INTERVALS = ['monthly', 'yearly'];
+
+    public const string CHECKOUT_SUCCESS = 'success';
+
+    public const string CHECKOUT_REOPENED = 'reopened';
 
     public function __construct(private Entitlements $entitlements) {}
 
@@ -63,8 +66,8 @@ final readonly class CreateSubscriptionCheckout
     /** @return array<string, mixed> */
     private function sessionOptions(Workspace $workspace, bool $reopensWorkspace): array
     {
-        $billingUrl = Billing::getUrl(panel: 'app', tenant: $workspace);
-        $outcome = $reopensWorkspace ? Billing::CHECKOUT_REOPENED : Billing::CHECKOUT_SUCCESS;
+        $billingUrl = route('app.billing', $workspace);
+        $outcome = $reopensWorkspace ? self::CHECKOUT_REOPENED : self::CHECKOUT_SUCCESS;
 
         $options = [
             'success_url' => "{$billingUrl}?checkout={$outcome}",

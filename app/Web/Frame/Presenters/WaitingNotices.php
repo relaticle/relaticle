@@ -8,13 +8,31 @@ use App\Support\PlainText;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Notifications\NotificationMailbox;
+use Inertia\Inertia;
+use Inertia\ProvidesInertiaProperties;
+use Inertia\RenderContext;
 
 /**
- * What a Livewire page or a redirect left for the next page to say.
+ * What a redirect left for the next page to say.
  */
-final readonly class WaitingNotices
+final readonly class WaitingNotices implements ProvidesInertiaProperties
 {
     public function __construct(private NotificationMailbox $mailbox) {}
+
+    /**
+     * Flash data and no prop, because Back brings props again. A visit from inside the app and a link read ahead of its click
+     * leave them for the next document.
+     *
+     * @return array<string, mixed>
+     */
+    public function toInertiaProperties(RenderContext $context): array
+    {
+        if (! $context->request->inertia() && ! $context->request->prefetch() && ($waiting = $this->pull()) !== []) {
+            Inertia::flash('waiting', $waiting);
+        }
+
+        return [];
+    }
 
     /**
      * @return list<array{status: string, title: string, body: ?string, links?: list<array{label: string, url: string}>}>

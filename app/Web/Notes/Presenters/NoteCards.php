@@ -70,7 +70,7 @@ final readonly class NoteCards
 
         return [
             'id' => $note->getKey(),
-            'url' => $this->urls->buildOrFail(CrmEntity::Note, (string) $note->getKey(), $workspace),
+            'url' => $this->urls->build(CrmEntity::Note, (string) $note->getKey(), $workspace),
             'title' => $note->title,
             'text' => is_string($text) ? Str::limit(PlainText::fromHtml($text), self::SHOWN_TEXT) : '',
             'deleted' => $note->trashed(),

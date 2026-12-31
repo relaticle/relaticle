@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Actions\CustomAttributes\SetCustomAttributeValue;
+use App\ActivityLog\AppEventPalette;
+use App\ActivityLog\AppEventRenderer;
 use App\Console\Commands\MakeFilamentUserCommand;
 use App\Contracts\AiCredits;
 use App\Contracts\Billing;
@@ -90,6 +92,7 @@ use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Support\Assets\Js;
+use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentAsset;
 use Filament\Support\Facades\FilamentColor;
 use Filament\Support\Facades\FilamentIcon;
@@ -103,6 +106,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as BasePreventRequestForgery;
 use Illuminate\Http\Request;
@@ -113,6 +117,7 @@ use Illuminate\Session\Middleware\StartSession as BaseStartSession;
 use Illuminate\Session\SessionManager;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
@@ -137,6 +142,7 @@ use Relaticle\Chat\Support\ChatTelemetry;
 use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\EmailIntegration\ActivityLog\TimelineEventRenderer;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\Ink\Filament\Resources\PostResource;
 use Relaticle\Ink\Ink;
@@ -289,11 +295,7 @@ final class AppServiceProvider extends ServiceProvider
             ]);
         }
 
-        // Panels register their own palette on boot and override this, so it only
-        // takes effect where no panel is active: the invitation, join, and
-        // scheduled-deletion interstitials, which would otherwise render
-        // Filament's default amber instead of the brand color.
-        FilamentColor::register(['primary' => BrandColors::primary()]);
+        FilamentColor::register(['primary' => BrandColors::primary(), 'purple' => Color::Purple, 'indigo' => Color::Indigo]);
         FilamentIcon::register(PanelIcons::aliases());
 
         Event::listen(SocialiteWasCalled::class, MicrosoftExtendSocialite::class);
@@ -340,13 +342,12 @@ final class AppServiceProvider extends ServiceProvider
 
             $redirectHost = $this->consentRedirectHost($parameters);
 
-            return resolve(ServeReactPages::class)->handle(
-                request(),
-                static fn (): Response => response()->view('mcp.authorize', [...$parameters, ...get_object_vars($consent), 'redirectHost' => $redirectHost]),
-                ConnectorConsentController::class,
-                'show',
-                given: ['consent' => $consent, 'client' => $parameters['client'], 'authToken' => $parameters['authToken'], 'redirectHost' => $redirectHost],
-            );
+            return resolve(ServeReactPages::class)->show(request(), ConnectorConsentController::class, given: [
+                'consent' => $consent,
+                'client' => $parameters['client'],
+                'authToken' => $parameters['authToken'],
+                'redirectHost' => $redirectHost,
+            ]);
         });
     }
 
@@ -418,6 +419,14 @@ final class AppServiceProvider extends ServiceProvider
         });
 
         Timeline::registerRenderer('merged-activity', MergedActivityRenderer::class);
+
+        foreach (AppEventPalette::cases() as $event) {
+            Timeline::registerRenderer($event->value, AppEventRenderer::class);
+        }
+
+        foreach (TimelineEventRenderer::events() as $event) {
+            Timeline::registerRenderer($event, TimelineEventRenderer::class);
+        }
     }
 
     /**
@@ -725,7 +734,16 @@ final class AppServiceProvider extends ServiceProvider
             'domain' => DomainFieldType::class,
         ]);
 
+        $this->useCustomAttributeDateFormats(app()->getLocale());
+        Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => $this->useCustomAttributeDateFormats($event->locale));
+
         $this->configureCustomAttributeSchemaInvalidation();
+    }
+
+    private function useCustomAttributeDateFormats(string $locale): void
+    {
+        CustomAttributes::useDateDisplayFormat(trans('formats.php.date', [], $locale));
+        CustomAttributes::useDateTimeDisplayFormat(trans('formats.php.date_time', [], $locale));
     }
 
     /**
@@ -809,8 +827,8 @@ final class AppServiceProvider extends ServiceProvider
         });
 
         /**
-         * Datetimes are stored in UTC; every panel renders and accepts them in the
-         * signed-in account's chosen zone. Read by both table/infolist output and
+         * Datetimes are stored in UTC; the app and every panel render and accept them in
+         * the signed-in account's chosen zone. Read by both table/infolist output and
          * DateTimePicker input, so one closure keeps display and entry symmetrical.
          *
          * TimezoneManager is a single global slot, so this must stay the only writer.
@@ -819,19 +837,15 @@ final class AppServiceProvider extends ServiceProvider
          * here rather than in a panel provider for the same reason: the resolution
          * spans every panel.
          *
-         * The account is read through the current panel's own guard and by attribute
+         * The account is read through the current panel's own guard, if any, and by attribute
          * rather than by class, so App\Models\User and SystemAdministrator are both
          * served without this layer naming the sysadmin package. Returning null falls
          * back to config('app.timezone'), which covers an unset zone, a zone that is
-         * no longer a valid identifier, an account type that has no zone at all, and
-         * any request outside a panel.
+         * no longer a valid identifier, and an account type that has no zone at all.
          */
         FilamentTimezone::set(function (): ?string {
-            if (Filament::getCurrentPanel() === null) {
-                return null;
-            }
-
-            $timezone = Filament::auth()->user()?->getAttribute('timezone');
+            $user = Filament::getCurrentPanel() === null ? Auth::user() : Filament::auth()->user();
+            $timezone = $user instanceof Model ? $user->getAttribute('timezone') : null;
 
             if (! is_string($timezone)) {
                 return null;

@@ -12,7 +12,6 @@ use Filament\Notifications\Notification;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Relaticle\Cloud\Billing\Actions\ExtendEndedTrial;
-use Relaticle\Cloud\Billing\Filament\Billing;
 
 final readonly class TrialExtensionController
 {
@@ -29,6 +28,6 @@ final readonly class TrialExtensionController
             ->success()
             ->send();
 
-        return response()->json(['url' => Billing::getUrl(panel: 'app', tenant: $workspace)]);
+        return response()->json(['url' => route('app.billing', $workspace)]);
     }
 }

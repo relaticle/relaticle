@@ -81,7 +81,7 @@ final readonly class Attribution
             $request->is('self-hosted') => 'self-hosted',
             $request->is('security') => 'security',
             $request->is('email-and-calendar') => 'email-and-calendar',
-            $request->routeIs('login', 'filament.app.auth.login') => 'login',
+            $request->routeIs('login', 'app.login') => 'login',
             default => 'other',
         };
     }

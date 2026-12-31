@@ -15,7 +15,6 @@ use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Notifications\Messages\MailMessage;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 use Relaticle\EmailIntegration\Support\MarkdownText;
@@ -74,7 +73,7 @@ final class EmailAccessRespondedNotification extends InboxNotification
 
         if ($email === null || $notifiable->cannot('view', $email)) {
             return $mail->line(__(self::LANG.'.unavailable'))
-                ->action(__(self::LANG.'.view_request'), EmailAccessRequestsPage::sentUrl($this->workspace(), $this->request->id));
+                ->action(__(self::LANG.'.view_request'), EmailAccessRequest::sentUrl($this->workspace(), $this->request->id));
         }
 
         if ($notifiable->can('viewSubject', $email)) {
@@ -89,7 +88,7 @@ final class EmailAccessRespondedNotification extends InboxNotification
             return $mail->action(__(self::LANG.'.mail.action_view'), $email->appUrl(openReader: true));
         }
 
-        return $mail->action(__(self::LANG.'.view_request'), EmailAccessRequestsPage::sentUrl($this->workspace(), $this->request->id));
+        return $mail->action(__(self::LANG.'.view_request'), EmailAccessRequest::sentUrl($this->workspace(), $this->request->id));
     }
 
     public static function present(NotificationRow $row): FilamentNotification
@@ -145,7 +144,7 @@ final class EmailAccessRespondedNotification extends InboxNotification
         }
 
         return $notification->actions([Action::make('viewRequest')->label(__(self::LANG.'.view_request'))
-            ->url(EmailAccessRequestsPage::sentUrl($row->workspace, $request->id))]);
+            ->url(EmailAccessRequest::sentUrl($row->workspace, $request->id))]);
     }
 
     private static function outcomeOf(NotificationRow $row): EmailAccessRequestStatus

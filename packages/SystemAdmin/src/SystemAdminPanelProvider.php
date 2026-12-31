@@ -156,7 +156,7 @@ final class SystemAdminPanelProvider extends PanelProvider
      */
     public function panel(Panel $panel): Panel
     {
-        $panel = $panel->id('sysadmin');
+        $panel = $panel->default()->id('sysadmin');
 
         // Configure domain or path based on environment
         if ($domain = config('app.sysadmin_domain')) {

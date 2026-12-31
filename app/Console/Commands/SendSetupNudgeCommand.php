@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Enums\ActivationStep;
-use App\Filament\Pages\ChatConversation;
-use App\Filament\Pages\Dashboard;
 use App\Mail\SetupNudgeMail;
 use App\Models\User;
 use App\Models\Workspace;
@@ -124,7 +122,7 @@ final class SendSetupNudgeCommand extends Command
         $setupConversationId = $workspace->setupConversation()->value('id');
 
         return is_string($setupConversationId)
-            ? ChatConversation::getUrl(['conversationId' => $setupConversationId, 'tenant' => $workspace], panel: 'app')
-            : Dashboard::getUrl(['tenant' => $workspace], panel: 'app');
+            ? route('app.chats', ['workspace' => $workspace, 'conversationId' => $setupConversationId])
+            : route('app.home', $workspace);
     }
 }

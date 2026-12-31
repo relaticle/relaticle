@@ -80,11 +80,11 @@ final readonly class ActivityRow
     private function url(Activity $row): ?string
     {
         if (in_array($row->subject_type, AuditLabels::attributeTypes(), true)) {
-            return route('filament.app.pages.workspace.custom-attributes', $this->workspace);
+            return route('app.workspace.custom-attributes', $this->workspace);
         }
 
         if ($row->subject_type === AuditLabels::importType()) {
-            return route('filament.app.pages.import-history', $this->workspace);
+            return route('app.import-history', $this->workspace);
         }
 
         $entity = CrmEntity::tryFrom((string) $row->subject_type);

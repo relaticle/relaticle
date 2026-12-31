@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Rules\WithoutWebLink;
 use App\Support\Auth\EmailProbeLimiter;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -42,7 +41,7 @@ final readonly class UpdateUserProfileInformation implements UpdatesUserProfileI
             'locale' => ['nullable', Rule::in(config('app.available_locales'))],
         ])->validateWithBag('updateProfileInformation');
 
-        $this->assertEmailChangeIsVerified($user, (string) $input['email']);
+        $this->assertEmailStays($user, (string) $input['email']);
 
         $newPhotoPath = $input['profile_photo_path'] ?? null;
 
@@ -50,16 +49,11 @@ final readonly class UpdateUserProfileInformation implements UpdatesUserProfileI
             $user->updateProfilePhoto($newPhotoPath);
         }
 
-        if ($input['email'] !== $user->email) {
-            $this->updateVerifiedUser($user, $input);
-        } else {
-            $user->forceFill([
-                'name' => $input['name'],
-                'email' => $input['email'],
-                ...$this->timezoneAttribute($input),
-                ...$this->localeAttribute($input),
-            ])->save();
-        }
+        $user->forceFill([
+            'name' => $input['name'],
+            ...$this->timezoneAttribute($input),
+            ...$this->localeAttribute($input),
+        ])->save();
     }
 
     // The path arrives from the client, and updateProfilePhoto() later deletes whatever the
@@ -78,38 +72,13 @@ final readonly class UpdateUserProfileInformation implements UpdatesUserProfileI
     }
 
     /**
-     * A panel that verifies email changes owns the only legitimate path to a new
-     * address: prove the mailbox, then swap. Writing the address straight through
-     * here would hand any authenticated request an account takeover, since the
-     * swap also clears email_verified_at and redirects the verification mail.
+     * RequestEmailChange owns the only legitimate path to a new address: prove the
+     * mailbox, then swap. Writing the address straight through here would hand any
+     * authenticated request an account takeover.
      */
-    private function assertEmailChangeIsVerified(User $user, string $email): void
+    private function assertEmailStays(User $user, string $email): void
     {
-        if ($email === $user->email) {
-            return;
-        }
-
-        if (! Filament::getPanel('app')->hasEmailChangeVerification()) {
-            return;
-        }
-
-        throw new HttpException(423, __('auth.confirm.required'));
-    }
-
-    /**
-     * @param  array<string, mixed>  $input
-     */
-    private function updateVerifiedUser(User $user, array $input): void
-    {
-        $user->forceFill([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'email_verified_at' => null,
-            ...$this->timezoneAttribute($input),
-            ...$this->localeAttribute($input),
-        ])->save();
-
-        $user->sendEmailVerificationNotification();
+        throw_if($email !== $user->email, new HttpException(423, __('auth.confirm.required')));
     }
 
     /**

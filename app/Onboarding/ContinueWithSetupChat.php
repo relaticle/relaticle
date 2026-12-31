@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Onboarding;
 
-use App\Filament\Pages\ChatConversation;
 use App\Models\Workspace;
 use Relaticle\ImportWizard\Models\Import;
 
@@ -23,7 +22,7 @@ final readonly class ContinueWithSetupChat
         $conversationId = $workspace->setupConversation()->value('id');
 
         return is_string($conversationId)
-            ? ChatConversation::getUrl(['conversationId' => $conversationId, 'tenant' => $workspace])
+            ? route('app.chats', ['workspace' => $workspace, 'conversationId' => $conversationId])
             : null;
     }
 }

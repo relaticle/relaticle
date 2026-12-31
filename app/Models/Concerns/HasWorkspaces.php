@@ -57,6 +57,14 @@ trait HasWorkspaces
         return true;
     }
 
+    /**
+     * The workspace a link without one opens: the one used last, else the first.
+     */
+    public function workspaceToOpen(): ?Workspace
+    {
+        return $this->currentWorkspace ?? $this->allWorkspaces()->first();
+    }
+
     /** @return Collection<int, Workspace> */
     public function allWorkspaces(): Collection
     {

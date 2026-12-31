@@ -31,8 +31,8 @@ final readonly class InvitationCard
         return [
             'id' => $invitation->id,
             'url' => $from instanceof Workspace
-                ? route('filament.app.frame.pending-invitations.update', ['tenant' => $from, 'invitation' => $invitation->id])
-                : route('filament.app.pending-invitations.update', $invitation->id),
+                ? route('app.frame.pending-invitations.update', ['workspace' => $from, 'invitation' => $invitation->id])
+                : route('app.pending-invitations.update', $invitation->id),
             ...self::describe($invitation, $user),
         ];
     }

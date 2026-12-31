@@ -7,15 +7,14 @@ namespace App\Web\Auth\ViewModels;
 use App\Models\User;
 use App\Support\Words;
 use App\Web\Auth\Presenters\AccountShell;
-use App\Web\Frame\Presenters\PanelMenu;
-use Filament\Facades\Filament;
+use App\Web\Frame\Presenters\AccountMenus;
 use Illuminate\Container\Attributes\CurrentUser;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 
 final readonly class EmailVerificationViewModel implements ProvidesInertiaProperties
 {
-    public function __construct(#[CurrentUser] private User $user, private AccountShell $shell, private PanelMenu $menu) {}
+    public function __construct(#[CurrentUser] private User $user, private AccountShell $shell, private AccountMenus $menu) {}
 
     /**
      * @return array<string, mixed>
@@ -24,10 +23,10 @@ final readonly class EmailVerificationViewModel implements ProvidesInertiaProper
     {
         return [
             'shell' => $this->shell->props(),
-            'member' => $this->menu->member($this->user),
+            'member' => $this->menu->member($this->user, null),
             'email' => $this->user->getEmailForVerification(),
             'wait' => $this->user->verificationEmailCooldown(),
-            'urls' => ['send' => route('filament.app.auth.email-verification.prompt.store'), 'signOut' => Filament::getLogoutUrl()],
+            'urls' => ['send' => route('app.verification.store'), 'signOut' => route('app.logout')],
             'strings' => [
                 ...Words::of('auth.verify_email'),
                 'title' => __('filament-panels::auth/pages/email-verification/email-verification-prompt.title'),

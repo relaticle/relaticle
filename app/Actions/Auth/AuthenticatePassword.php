@@ -7,7 +7,6 @@ namespace App\Actions\Auth;
 use App\Enums\AuthMethod;
 use App\Models\User;
 use App\Support\EmailAddress;
-use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Attempting;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\SessionGuard;
@@ -35,11 +34,7 @@ final readonly class AuthenticatePassword
 
             $user = $provider->retrieveByCredentials($credentials);
 
-            if (
-                ! $user instanceof User
-                || ! $provider->validateCredentials($user, $credentials)
-                || ! $user->canAccessPanel(Filament::getCurrentOrDefaultPanel())
-            ) {
+            if (! $user instanceof User || ! $provider->validateCredentials($user, $credentials)) {
                 event(new Failed($guardName, $user, $credentials));
 
                 throw ValidationException::withMessages([

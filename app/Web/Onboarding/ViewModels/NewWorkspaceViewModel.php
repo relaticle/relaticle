@@ -13,7 +13,6 @@ use App\Web\Onboarding\Presenters\CrmPreview;
 use App\Web\Onboarding\Presenters\OnboardingShell;
 use App\Web\Onboarding\Presenters\SetupChoices;
 use App\Web\Workspaces\Presenters\LogoUpload;
-use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
@@ -28,7 +27,7 @@ final readonly class NewWorkspaceViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         $isFirstRun = ! $this->user->ownedWorkspaces()->exists();
-        $home = Filament::getUserDefaultTenant($this->user);
+        $home = $this->user->workspaceToOpen();
 
         return [
             'shell' => $this->shell->props($this->user),
@@ -43,10 +42,10 @@ final readonly class NewWorkspaceViewModel implements ProvidesInertiaProperties
                 'icons' => CrmPreview::iconPaths(),
             ],
             'urls' => [
-                'store' => route('filament.app.new.store'),
-                'check' => route('filament.app.new.check'),
-                'preview' => route('filament.app.new.preview'),
-                'cancel' => $home instanceof Workspace ? Filament::getUrl($home) : null,
+                'store' => route('app.new.store'),
+                'check' => route('app.new.check'),
+                'preview' => route('app.new.preview'),
+                'cancel' => $home instanceof Workspace ? route('app.home', $home) : null,
             ],
             'strings' => [
                 ...Words::of('filament/pages/workspaces.create_workspace'),

@@ -28,7 +28,7 @@ use Relaticle\Chat\Tools\Concerns\WithConversationContext;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
-use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Support\Entities;
 
 final class CreateCustomAttributeTool implements Tool
 {
@@ -50,7 +50,7 @@ final class CreateCustomAttributeTool implements Tool
     public function schema(JsonSchema $schema): array
     {
         $allowedTypes = implode(', ', CustomAttributeDefinitionValidator::creatableTypes());
-        $lookupTypes = implode(', ', array_keys(Entities::getLookupOptions()));
+        $lookupTypes = implode(', ', array_keys(Entities::headings()));
 
         return [
             'records' => $schema->array()
@@ -264,7 +264,7 @@ final class CreateCustomAttributeTool implements Tool
         }
 
         if (isset($validated['lookup_type'])) {
-            $fields[] = ['label' => __('Links to'), 'value' => Entities::getLookupOptions()[$validated['lookup_type']] ?? $validated['lookup_type']];
+            $fields[] = ['label' => __('Links to'), 'value' => Entities::headings()[$validated['lookup_type']] ?? $validated['lookup_type']];
         }
 
         array_push($fields, ...$this->relationshipRows($entityType, $type, $validated));
@@ -312,8 +312,8 @@ final class CreateCustomAttributeTool implements Tool
      */
     private function relationshipRows(string $entityType, string $type, array $validated): array
     {
-        $source = Entities::getEntity($entityType);
-        $target = Entities::getEntity((string) ($validated['lookup_type'] ?? ''));
+        $source = Entities::find($entityType);
+        $target = Entities::find((string) ($validated['lookup_type'] ?? ''));
 
         if ($source === null || $target === null) {
             return [];
@@ -328,7 +328,7 @@ final class CreateCustomAttributeTool implements Tool
             $rows[] = ['label' => __('custom-attributes::custom-attributes.field.form.record.is_symmetric'), 'value' => __('Yes')];
         } elseif (CustomAttributesType::getFieldType($type)?->supportsPairing === true) {
             $rows[] = [
-                'label' => __('custom-attributes::custom-attributes.field.form.record.name_on', ['records' => $target->getSentenceLabel(plural: true)]),
+                'label' => __('custom-attributes::custom-attributes.field.form.record.name_on', ['records' => $target->plural()]),
                 'value' => filled($relationship['paired_field_name'] ?? null) ? (string) $relationship['paired_field_name'] : __('Not shown there'),
             ];
         }

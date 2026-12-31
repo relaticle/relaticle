@@ -6,15 +6,12 @@ namespace App\Web\Records\Presenters;
 
 use App\Enums\PhoneTab;
 use App\Enums\WorkspaceCapability;
-use App\Filament\Pages\Records;
-use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
 use App\Support\Words;
 use App\Web\Records\Enums\RecordPage;
-use Relaticle\CustomAttributes\CustomAttributesPlugin;
-use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Support\Entities;
 use Relaticle\Documentation\Support\DocUrl;
 
 /**
@@ -45,7 +42,7 @@ final readonly class RecordCollectionProps
             'viewerId' => $user->getKey(),
             'can' => fn (): array => $this->can($records, $user, $workspace),
             'attributeTypes' => fn (): array => $this->table->attributeTypes($user, $workspace),
-            'attributeTargets' => Entities::getLookupOptions(...),
+            'attributeTargets' => Entities::headings(...),
             'urls' => $this->urls($records, $workspace),
         ];
     }
@@ -76,9 +73,9 @@ final readonly class RecordCollectionProps
         return [
             'create' => $user->can('create', $model),
             'update' => $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::RecordsUpdate),
-            'import' => $records->importPage()::canAccess(),
+            'import' => $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::DataImport),
             'export' => $user->can('exportAny', $model),
-            'manageAttributes' => CustomAttributesPlugin::get()->isAuthorized(),
+            'manageAttributes' => $user->can('manageAttributes', $workspace),
         ];
     }
 
@@ -91,9 +88,9 @@ final readonly class RecordCollectionProps
 
         return [
             'list' => $list,
-            'import' => $records->importPage()::getUrl(),
-            'editAttribute' => CustomAttributes::getUrl(['currentEntityType' => $records->entity()->value, 'action' => 'editField', 'actionComponent' => 'fields']),
-            'back' => PhoneTab::forUrl($list) === PhoneTab::Records ? Records::getUrl() : null,
+            'import' => route("app.{$records->value}.import", $workspace),
+            'editAttribute' => route('app.workspace.custom-attributes', ['currentEntityType' => $records->entity()->value, 'action' => 'editField', 'actionComponent' => 'fields']),
+            'back' => PhoneTab::forUrl($list) === PhoneTab::Records ? route('app.records') : null,
             'sortHelp' => DocUrl::helpPage('getting-started', 'find-anything-with-search-and-filters').'#sort-and-group-a-list',
         ];
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Enums;
 
+use App\Enums\CrmEntity;
 use Relaticle\ImportWizard\Importers\BaseImporter;
 use Relaticle\ImportWizard\Importers\CompanyImporter;
 use Relaticle\ImportWizard\Importers\NoteImporter;
@@ -18,6 +19,11 @@ enum ImportEntityType: string
     case Opportunity = 'opportunity';
     case Task = 'task';
     case Note = 'note';
+
+    public static function of(CrmEntity $entity): self
+    {
+        return self::from($entity->value);
+    }
 
     public function label(): string
     {

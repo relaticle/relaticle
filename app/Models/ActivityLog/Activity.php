@@ -9,9 +9,9 @@ use App\Enums\CrmEntity;
 use App\Models\ActivityLog\Scopes\WorkspaceScope;
 use App\Models\Workspace;
 use App\Support\ActivityLog\LabelledChangeLog;
+use App\Support\CurrentWorkspace;
 use App\Support\Impersonation\Impersonator;
 use App\Support\LikePattern;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -215,6 +215,6 @@ final class Activity extends SpatieActivity
     {
         return $subject?->getAttribute('workspace_id')
             ?? $subject?->getAttribute('tenant_id')
-            ?? Filament::getTenant()?->getKey();
+            ?? resolve(CurrentWorkspace::class)->get()?->getKey();
     }
 }

@@ -22,8 +22,8 @@ use Relaticle\CustomAttributes\Data\FieldTypeData;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
-use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Rules\RequiresCompletedOption;
+use Relaticle\CustomAttributes\Support\Entities;
 
 /**
  * The single rule set for custom-attribute definitions written outside a Filament form.
@@ -56,7 +56,7 @@ final readonly class CustomAttributeDefinitionValidator
         $tenantId = $user->currentWorkspace->getKey();
         $maxOptions = self::maxOptions();
         $creatableTypes = self::creatableTypes();
-        $lookupTypes = array_keys(Entities::getLookupOptions());
+        $lookupTypes = array_keys(Entities::headings());
         $requiresLookupType = in_array($type, $creatableTypes, true) && CustomAttributesType::getFieldType($type)?->requiresRelationship === true;
         $carriesCategories = CustomAttributesType::getFieldType($type)?->carriesOptionCategories === true;
         $pairs = $requiresLookupType && CustomAttributesType::getFieldType($type)->supportsPairing;

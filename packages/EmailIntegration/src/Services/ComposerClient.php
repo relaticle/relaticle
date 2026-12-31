@@ -12,7 +12,6 @@ use App\Support\Words;
 use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Data\ComposerDraft;
 use Relaticle\EmailIntegration\Data\ComposerResult;
-use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
@@ -49,7 +48,7 @@ final readonly class ComposerClient
                 'maxTotalBytes' => ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES,
                 'downloadUrl' => route('email-attachments.download', ['attachment' => ':id']),
             ],
-            'outboxUrl' => EmailInboxPage::getUrl(['tab' => 'outbox']),
+            'outboxUrl' => route('app.email', ['tab' => 'outbox']),
             'form' => $this->textWords(),
         ];
     }

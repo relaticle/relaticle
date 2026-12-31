@@ -18,7 +18,6 @@ import { Guide } from './Guide';
 import { InboxButton } from './Inbox';
 import { openInvite } from './InviteMembers';
 import { SearchBox } from './SearchBox';
-import { SidebarGroup } from './SidebarGroup';
 import { SidebarRow } from './SidebarRow';
 import { SidebarToggle, useSidebarKey } from './SidebarToggle';
 import { WorkspaceMenu } from './WorkspaceMenu';
@@ -155,23 +154,13 @@ function Navigation({ isRail }: { isRail: boolean }) {
                 isRail ? 'px-4 [scrollbar-width:none]' : 'px-6 [scrollbar-color:var(--color-gray-300)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] dark:[scrollbar-color:var(--color-gray-700)_transparent]',
             )}
         >
-            {navigation.map(({ label, items }) => {
-                const rows = items.map((item) => (
-                    <li key={item.url}>
-                        <SidebarRow icon={<PathIcon d={item.icon} />} label={item.label} href={item.url} isActive={item.isActive} isRail={isRail} />
+            <ul className="-mx-2 flex flex-col gap-0.5">
+                {navigation.map(({ url: href, icon, label, isActive }) => (
+                    <li key={href}>
+                        <SidebarRow icon={<PathIcon d={icon} />} label={label} href={href} isActive={isActive} isRail={isRail} />
                     </li>
-                ));
-
-                return label === null ? (
-                    <ul key="" className="-mx-2 flex flex-col gap-0.5">
-                        {rows}
-                    </ul>
-                ) : (
-                    <SidebarGroup key={label} label={label} isRail={isRail}>
-                        {rows}
-                    </SidebarGroup>
-                );
-            })}
+                ))}
+            </ul>
             <Favorites isRail={isRail} />
             <Chats isRail={isRail} onLeave={leaveDrawer} />
         </nav>

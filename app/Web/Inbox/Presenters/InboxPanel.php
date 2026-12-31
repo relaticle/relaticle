@@ -6,7 +6,6 @@ namespace App\Web\Inbox\Presenters;
 
 use App\Data\InboxRequest;
 use App\Enums\Notifications\RequestOutcome;
-use App\Filament\Pages\NotificationPreferences;
 use App\Models\Notification as NotificationRow;
 use App\Models\User;
 use App\Models\Workspace;
@@ -15,7 +14,6 @@ use App\Support\Inbox\InboxRequests;
 use App\Support\PlainText;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
 
@@ -61,7 +59,7 @@ final readonly class InboxPanel
                 array_keys($links = $this->requests->historyLinks($workspace)),
                 array_values($links),
             ),
-            'settingsUrl' => NotificationPreferences::getUrl(tenant: $workspace),
+            'settingsUrl' => route('app.settings.notifications', $workspace),
             'channel' => "App.Models.User.{$user->getKey()}",
         ];
     }
@@ -76,7 +74,7 @@ final readonly class InboxPanel
             'kind' => $request->kind,
             'title' => $request->title,
             'body' => $request->body,
-            'image' => $request->requester instanceof User ? Filament::getUserAvatarUrl($request->requester) : null,
+            'image' => $request->requester instanceof User ? $request->requester->avatar : null,
             'at' => $request->createdAt->toIso8601String(),
             'age' => $request->createdAt->diffForHumans(),
             'expires' => $request->expiresAt instanceof CarbonImmutable ? (string) __('notifications.panel.requests.expires', ['when' => $request->expiresAt->diffForHumans()]) : null,
@@ -125,7 +123,7 @@ final readonly class InboxPanel
             'body' => filled($presented->getBody()) ? (string) str($presented->getBody())->sanitizeHtml() : null,
             'at' => $row->created_at?->toIso8601String(),
             'age' => $presented->getDate(),
-            'image' => $row->actor instanceof User ? Filament::getUserAvatarUrl($row->actor) : null,
+            'image' => $row->actor instanceof User ? $row->actor->avatar : null,
             'icon' => IconPath::for(is_string($icon = $presented->getIcon()) ? $icon : 'lucide-bell'),
             'tone' => is_string($color = $presented->getIconColor()) ? $color : 'gray',
             'isUnread' => $row->unread(),

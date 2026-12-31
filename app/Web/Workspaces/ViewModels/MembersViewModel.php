@@ -16,7 +16,6 @@ use App\Web\Settings\Presenters\ListWords;
 use App\Web\Settings\Presenters\SettingsMenu;
 use App\Web\Workspaces\Presenters\MembershipQuestions;
 use App\Web\Workspaces\Presenters\RoleChoices;
-use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
@@ -40,7 +39,7 @@ final readonly class MembersViewModel implements ProvidesInertiaProperties
         $asked = RequestedPage::of($context->request, 'workspace.members', self::PAGE_SIZES);
 
         return [
-            'menu' => fn (): array => $this->menu->of($context->request),
+            'menu' => fn (): array => $this->menu->siblings(),
             'canInvite' => $this->user->can('addWorkspaceMember', $this->workspace),
             'asked' => ['search' => $asked->search, 'perPage' => $asked->perPage],
             'sizes' => self::PAGE_SIZES,
@@ -72,7 +71,7 @@ final readonly class MembersViewModel implements ProvidesInertiaProperties
             'id' => $entry->id,
             'name' => $entry->member->name ?? $entry->email,
             'email' => $entry->email,
-            'image' => $isInvited ? null : Filament::getUserAvatarUrl($entry->member),
+            'image' => $isInvited ? null : $entry->member->avatar,
             'subtitle' => $entry->subtitle(),
             'role' => $entry->role,
             'roleLabel' => $entry->roleLabel(),

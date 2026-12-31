@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Frame\Support\StandalonePage;
 use App\Web\Workspaces\ViewModels\InvitationLinkViewModel;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
@@ -42,9 +41,8 @@ final readonly class InvitationLinkController implements StandalonePage
                 ->setStatusCode($opened->state === InvitationState::Deleting ? 410 : 200);
         }
 
-        Filament::setTenant($opened->workspace, isQuiet: true);
         Notification::make()->title($opened->notice)->success()->send();
 
-        return redirect()->to(Filament::getHomeUrl() ?? url()->getAppUrl());
+        return to_route('app.home', $opened->workspace);
     }
 }

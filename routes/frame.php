@@ -42,7 +42,6 @@ use App\Web\Workspaces\Controllers\WorkspaceInvitationController;
 use App\Web\Workspaces\Controllers\WorkspaceLogoController;
 use App\Web\Workspaces\Controllers\WorkspaceMembershipController;
 use App\Web\Workspaces\Controllers\WorkspaceSlugController;
-use Filament\Panel;
 use Illuminate\Support\Facades\Route;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Relaticle\Chat\Http\Controllers\AssistantSettingsController;
@@ -75,11 +74,7 @@ use Relaticle\EmailIntegration\Http\Controllers\OutboxController;
 use Relaticle\EmailIntegration\Http\Controllers\OutboxRetryController;
 use Relaticle\EmailIntegration\Http\Controllers\SignatureController;
 
-/** @var Panel $panel */
-Route::prefix('frame')->name('frame.')->middleware(array_filter([
-    $panel->isEmailVerificationRequired() ? $panel->getEmailVerifiedMiddleware() : null,
-    'react.pages',
-]))->group(function (): void {
+Route::prefix('frame')->name('frame.')->group(function (): void {
     Route::post('folders', [FavoriteFolderController::class, 'store'])->name('folders.store');
     Route::put('folders/{folder}', [FavoriteFolderController::class, 'update'])->name('folders.update');
     Route::delete('folders/{folder}', [FavoriteFolderController::class, 'destroy'])->name('folders.destroy');
@@ -206,5 +201,3 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
         Route::post('signatures', [ComposerSignatureController::class, 'store'])->name('signatures.store');
     });
 });
-
-require base_path('routes/setup.php');

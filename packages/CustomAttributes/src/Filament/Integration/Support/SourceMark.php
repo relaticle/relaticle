@@ -11,7 +11,6 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\CustomAttributes;
-use Relaticle\CustomAttributes\Data\ValueAction;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
@@ -63,20 +62,6 @@ final readonly class SourceMark
             'data-confidence-reasoning' => e(Str::limit((string) $value->reasoning, self::MAX_REASONING)),
             'data-confidence-citations' => e((string) json_encode($citations, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
         ];
-    }
-
-    public static function before(CustomAttribute $attribute): ?HtmlString
-    {
-        if (! CustomAttributes::hasSource($attribute, WriteSource::Ai)) {
-            return null;
-        }
-
-        $label = e(__('custom-attributes::custom-attributes.marker.ai_badge'));
-        $action = CustomAttributes::valueActionFor($attribute);
-        $column = $action instanceof ValueAction ? ' data-column-value-action="'.e($action->name).'"' : '';
-
-        // Drawn from an attribute, so the header's plain-text name, which menus and filters read, stays the attribute's name.
-        return new HtmlString("<span data-ai-badge{$column} data-label=\"{$label}\" aria-hidden=\"true\" class=\"shrink-0 rounded-sm bg-(--enriched) px-1 text-[10px] leading-4 font-semibold text-primary-700 before:content-[attr(data-label)] dark:text-primary-300\"></span>");
     }
 
     public static function after(CustomAttribute $attribute): ?HtmlString

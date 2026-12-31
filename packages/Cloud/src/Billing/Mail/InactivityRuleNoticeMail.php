@@ -15,7 +15,6 @@ use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\SerializesModels;
-use Relaticle\Cloud\Billing\Filament\Billing;
 
 #[DeleteWhenMissingModels]
 #[Tries(3)]
@@ -40,7 +39,7 @@ final class InactivityRuleNoticeMail extends Mailable implements ShouldQueue
             markdown: 'cloud::mail.inactivity-rule-notice',
             with: [
                 'date' => $this->deletesAt->setTimezone($this->workspace->ownerTimezone())->settings(['locale' => app()->getLocale()])->isoFormat('ll'),
-                'billingUrl' => Billing::getUrl(panel: 'app', tenant: $this->workspace),
+                'billingUrl' => route('app.billing', $this->workspace),
             ],
         );
     }

@@ -7,7 +7,7 @@ namespace Relaticle\Cloud\Billing\Http\Support;
 use App\Enums\Plan;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
-use Relaticle\Cloud\Billing\Filament\Billing;
+use Relaticle\Cloud\Billing\Actions\CreateSubscriptionCheckout;
 
 /**
  * Stripe sends the member back before it tells us about the payment.
@@ -18,7 +18,7 @@ final readonly class CheckoutReturn
     {
         $plan = $workspace->currentPlan();
 
-        return in_array($request->query('checkout'), [Billing::CHECKOUT_SUCCESS, Billing::CHECKOUT_REOPENED], true)
+        return in_array($request->query('checkout'), [CreateSubscriptionCheckout::CHECKOUT_SUCCESS, CreateSubscriptionCheckout::CHECKOUT_REOPENED], true)
             && ! $workspace->subscribed()
             && ! ($plan instanceof Plan && $plan->isManaged());
     }

@@ -10,9 +10,7 @@ use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
-use Relaticle\CustomAttributes\Contracts\TracksPendingValues;
 use Relaticle\CustomAttributes\CustomAttributes;
-use Relaticle\CustomAttributes\Data\ValueAction;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
@@ -24,7 +22,7 @@ use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 final readonly class ValueMenuTarget
 {
     /** @return array<string, string|true> */
-    public static function attributes(mixed $record, CustomAttribute $attribute, mixed $livewire = null): array
+    public static function attributes(mixed $record, CustomAttribute $attribute): array
     {
         if (! $record instanceof Model || ! $record instanceof HasCustomAttributes || ! $record->exists || $attribute->requiresRelationship()
             || ! CustomAttributes::writesValues()) {
@@ -38,25 +36,22 @@ final readonly class ValueMenuTarget
             'data-value-menu' => (string) $attribute->getKey(),
             'data-value-menu-record' => self::key($record),
             ...($copy === null ? [] : ['data-value-menu-copy' => e($copy)]),
-            ...($locked ? ['data-value-menu-locked' => true] : self::actions($record, $attribute, $livewire)),
+            ...($locked ? ['data-value-menu-locked' => true] : self::fill($record, $attribute)),
         ];
     }
 
-    /** @return array<string, string> */
-    private static function actions(Model $record, CustomAttribute $attribute, mixed $livewire): array
+    /** @return array<string, true> */
+    private static function fill(Model $record, CustomAttribute $attribute): array
     {
-        $action = CustomAttributes::valueActionFor($attribute);
-        if (! $action instanceof ValueAction) {
+        if (! CustomAttributes::canFill($attribute)) {
             return [];
         }
 
         $value = SourceMark::value($record, $attribute);
-        $pending = $livewire instanceof TracksPendingValues && $livewire->isValuePending((string) $attribute->getKey(), self::key($record));
 
         return [
-            'data-value-actions' => $action->name,
-            ...(! $value instanceof CustomAttributeValue || $value->source === WriteSource::Ai ? ['data-value-hover' => $action->name] : []),
-            ...($pending ? ['data-value-pending' => e(($action->pendingLabel)())] : []),
+            'data-value-fill' => true,
+            ...(! $value instanceof CustomAttributeValue || $value->source === WriteSource::Ai ? ['data-value-hover' => true] : []),
         ];
     }
 

@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Web\Auth\Requests\NewPasswordRequest;
 use App\Web\Auth\ViewModels\NewPasswordViewModel;
 use App\Web\Frame\Support\StandalonePage;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +24,7 @@ final readonly class NewPasswordController implements StandalonePage
     public function create(Request $request): Response|RedirectResponse
     {
         return $request->user() instanceof User
-            ? redirect()->intended(Filament::getUrl())
+            ? redirect()->intended(route('app.entrance'))
             : Inertia::render('Auth/ResetPassword', resolve(NewPasswordViewModel::class));
     }
 
@@ -48,6 +47,6 @@ final readonly class NewPasswordController implements StandalonePage
         // The sign-in page tells the visitor itself.
         Notification::make()->title(__($status))->success()->send();
 
-        return response()->json(['url' => Filament::getLoginUrl()]);
+        return response()->json(['url' => route('app.login')]);
     }
 }

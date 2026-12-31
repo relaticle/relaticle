@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Support\Words;
 use App\Web\Auth\Presenters\AccountShell;
 use Carbon\CarbonImmutable;
-use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
@@ -40,7 +39,7 @@ final readonly class AccountDeletionViewModel implements ProvidesInertiaProperti
             'workspaces' => trans_choice('profile.scheduled_deletion_interstitial.details.workspaces', $workspaces, ['count' => $workspaces]),
             'legal' => $this->shell->legalLinks(),
             'copyright' => __('auth.footer.copyright', ['year' => now()->year]),
-            'urls' => ['cancel' => route('filament.app.scheduled-deletion.destroy'), 'signOut' => Filament::getLogoutUrl()],
+            'urls' => ['cancel' => route('app.scheduled-deletion.destroy'), 'signOut' => route('app.logout')],
             'strings' => [
                 ...Words::of('profile.scheduled_deletion_interstitial'),
                 'ui' => [...$this->shell->strings(), 'cancel' => __('filament-actions::modal.actions.cancel.label')],

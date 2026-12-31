@@ -42,7 +42,7 @@ final readonly class StripeBilling implements Billing
             return null;
         }
 
-        return BillingPage::getUrl(panel: 'app', tenant: $workspace);
+        return route('app.billing', $workspace);
     }
 
     public function sidebarNotice(User $user, Workspace $workspace): ?BillingNotice
@@ -130,7 +130,7 @@ final readonly class StripeBilling implements Billing
             notice: __('cloud::billing.keep.ending_notice', $replace),
             keepLabel: __('cloud::billing.keep.button', $replace),
             heading: __('cloud::billing.keep.heading', $replace),
-            keepUrl: BillingPage::getUrl(['action' => BillingPage::KEEP_SUBSCRIPTION_ACTION], panel: 'app', tenant: $workspace),
+            keepUrl: route('app.billing', ['workspace' => $workspace, 'action' => BillingPage::KEEP_SUBSCRIPTION_ACTION]),
             terms: __($yearly ? 'cloud::billing.keep.terms_yearly' : 'cloud::billing.keep.terms_monthly', $replace),
             keptMessage: __('cloud::billing.keep.kept', $replace),
         );

@@ -8,7 +8,6 @@ use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Config;
-use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Notifications\EmailSendHeldNotification;
 
@@ -29,11 +28,7 @@ final readonly class QueuedSendNotifier
                         ->label(__('filament/concerns/email-compose.actions.undo.label'))
                         ->link()
                         ->close()
-                        ->dispatchTo(
-                            EmailAccessNotificationHandler::LIVEWIRE_ALIAS,
-                            'undo-queued-send',
-                        )
-                        ->eventData(['emailId' => (string) $email->getKey()]),
+                        ->dispatch('undo-queued-send', ['emailId' => (string) $email->getKey()]),
                 ]);
         }
 

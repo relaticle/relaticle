@@ -205,7 +205,7 @@ final class TaskResource extends Resource
             CopyToClipboardAction::make('copyTaskUrl')
                 ->label(__('filament/resources/task.actions.copy_url'))
                 ->copies(
-                    fn (Task $record): string => resolve(CanonicalRecordUrl::class)->buildOrFail(CrmEntity::Task, $record->getKey(), self::currentWorkspace()),
+                    fn (Task $record): string => resolve(CanonicalRecordUrl::class)->build(CrmEntity::Task, $record->getKey(), self::currentWorkspace()),
                     __('filament/record-page.notifications.url_copied'),
                 ),
             CopyToClipboardAction::make('copyTaskId')

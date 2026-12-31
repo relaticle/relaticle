@@ -8,7 +8,6 @@ use Closure;
 use Filament\Schemas\Components\Component;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
-use Relaticle\CustomAttributes\Data\ValueAction;
 use Relaticle\CustomAttributes\Data\ValueChange;
 use Relaticle\CustomAttributes\Data\WriteContext;
 use Relaticle\CustomAttributes\Enums\WriteSource;
@@ -21,8 +20,6 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final class CustomAttributes
 {
-    private const string FIELD_FORM_SECTIONS = 'custom-attributes.field-form-sections';
-
     private const string SOURCE_CHECKS = 'custom-attributes.source-checks';
 
     private const string BADGES = 'custom-attributes.badges';
@@ -35,7 +32,7 @@ final class CustomAttributes
 
     private const string CONFIDENCE = 'custom-attributes.confidence';
 
-    private const string VALUE_ACTIONS = 'custom-attributes.value-actions';
+    private const string FILL = 'custom-attributes.fill';
 
     /**
      * The custom attribute model that should be used by Custom Attributes.
@@ -249,23 +246,6 @@ final class CustomAttributes
     }
 
     /**
-     * Add a section to the custom attribute settings form. The package stores what it saves and never reads it.
-     *
-     * @param  Closure(): list<Component>  $callback
-     */
-    public static function registerFieldFormSection(Closure $callback): void
-    {
-        // The container dies with each application, so a provider that boots again never adds a second copy.
-        app()->instance(self::FIELD_FORM_SECTIONS, [...self::fieldFormSectionCallbacks(), $callback]);
-    }
-
-    /** @return list<Component> */
-    public static function fieldFormSections(): array
-    {
-        return array_merge(...array_map(static fn (Closure $callback): array => $callback(), self::fieldFormSectionCallbacks()));
-    }
-
-    /**
      * Declare when a source fills an attribute's values, read from settings the package stores and never interprets.
      *
      * @param  Closure(CustomAttribute): bool  $callback
@@ -348,44 +328,18 @@ final class CustomAttributes
     }
 
     /**
-     * Offer an action on the values a source fills, in the value menu, on a hovered cell and in the column menu.
+     * Declare when AI can fill an attribute's values, so the value menu and a hovered cell offer it.
+     *
+     * @param  Closure(CustomAttribute): bool  $callback
      */
-    public static function registerValueAction(ValueAction $action): void
+    public static function fillWhen(Closure $callback): void
     {
-        app()->instance(self::VALUE_ACTIONS, [...self::valueActions(), $action->name => $action]);
+        app()->instance(self::FILL, $callback);
     }
 
-    /** @return array<string, ValueAction> */
-    public static function valueActions(): array
+    public static function canFill(CustomAttribute $attribute): bool
     {
-        return app()->bound(self::VALUE_ACTIONS) ? resolve(self::VALUE_ACTIONS) : [];
-    }
-
-    public static function valueActionFor(CustomAttribute $attribute): ?ValueAction
-    {
-        return array_find(self::valueActions(), static fn (ValueAction $action): bool => ($action->applies)($attribute) === true);
-    }
-
-    /**
-     * @param  list<Model>  $records
-     * @return list<string>
-     */
-    public static function runValueAction(string $name, CustomAttribute $attribute, array $records): array
-    {
-        $action = self::valueActions()[$name] ?? null;
-
-        return $action === null || ($action->applies)($attribute) !== true ? [] : ($action->run)($attribute, $records);
-    }
-
-    /**
-     * @param  list<string>  $records
-     * @return list<string>
-     */
-    public static function pendingValues(CustomAttribute $attribute, array $records): array
-    {
-        $action = self::valueActionFor($attribute);
-
-        return ! $action instanceof ValueAction || $records === [] ? [] : ($action->pending)($attribute, $records);
+        return app()->bound(self::FILL) && resolve(self::FILL)($attribute) === true;
     }
 
     /**
@@ -513,12 +467,6 @@ final class CustomAttributes
     public static function writeContext(): WriteContext
     {
         return self::$writeContext ?? new WriteContext(WriteSource::User, self::authenticatedActor());
-    }
-
-    /** @return list<Closure(): list<Component>> */
-    private static function fieldFormSectionCallbacks(): array
-    {
-        return app()->bound(self::FIELD_FORM_SECTIONS) ? resolve(self::FIELD_FORM_SECTIONS) : [];
     }
 
     /** @return list<array{WriteSource, Closure(CustomAttribute): bool, Closure(): string}> */

@@ -38,7 +38,7 @@ final class UserDeletionReminderNotification extends Notification implements Sho
             ->markdown('mail.notifications.account-deletion-reminder', [
                 'days' => $days,
                 'date' => $date,
-                'keepUrl' => route('filament.app.scheduled-deletion'),
+                'keepUrl' => route('app.scheduled-deletion'),
             ]);
     }
 }

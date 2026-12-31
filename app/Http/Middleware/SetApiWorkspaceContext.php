@@ -19,14 +19,12 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Sets the workspace context for API/MCP requests from the token's own workspace_id.
  *
- * WARNING: the User `tenant` scope and the web guard user are process-wide state that
+ * WARNING: User::WORKSPACE_SCOPE and the web guard user are process-wide state that
  * terminate() resets. If terminate() were skipped under Octane, both would leak into the
  * next request. The CRM models' WorkspaceScope reads the request-scoped CurrentWorkspace.
  */
 final readonly class SetApiWorkspaceContext
 {
-    private const string USER_SCOPE = 'tenant';
-
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -72,7 +70,7 @@ final readonly class SetApiWorkspaceContext
         auth()->guard('web')->setUser($user);
         auth()->shouldUse('web');
 
-        User::addGlobalScope(self::USER_SCOPE, fn (Builder $query): Builder => $query->memberOf($workspace));
+        User::addGlobalScope(User::WORKSPACE_SCOPE, fn (Builder $query): Builder => $query->memberOf($workspace));
         resolve(CurrentWorkspace::class)->set($workspace);
 
         $response = $next($request);
@@ -88,7 +86,7 @@ final readonly class SetApiWorkspaceContext
         resolve(CurrentWorkspace::class)->forget();
 
         $scopes = Model::getAllGlobalScopes();
-        unset($scopes[User::class][self::USER_SCOPE]);
+        unset($scopes[User::class][User::WORKSPACE_SCOPE]);
         Model::setAllGlobalScopes($scopes);
     }
 }

@@ -8,7 +8,7 @@ function analyticsBrowserScript(bool $panel = true): string
 {
     app()['env'] = 'production';
     config(['services.fathom.site_id' => 'TESTSITE']);
-    $html = json_encode(view('filament.app.analytics', ['panel' => $panel])->render(), JSON_THROW_ON_ERROR);
+    $html = json_encode(view('document.analytics', ['panel' => $panel])->render(), JSON_THROW_ON_ERROR);
     app()['env'] = 'testing';
 
     return <<<JS

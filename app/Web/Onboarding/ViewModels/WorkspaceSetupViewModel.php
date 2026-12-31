@@ -46,7 +46,7 @@ final readonly class WorkspaceSetupViewModel implements ProvidesInertiaPropertie
                 ...CrmPreview::names($this->user, $this->workspace->name, $this->user->name, $this->workspace->getFilamentAvatarUrl()),
                 'icons' => CrmPreview::iconPaths(),
             ],
-            'urls' => fn (): array => array_map(fn (string $name): string => route("filament.app.setup.{$name}", ['tenant' => $this->workspace->slug]), [
+            'urls' => fn (): array => array_map(fn (string $name): string => route("app.setup.{$name}", ['workspace' => $this->workspace->slug]), [
                 'mailbox' => 'mailbox.store',
                 'sharing' => 'sharing.update',
                 'useCase' => 'use-case.update',

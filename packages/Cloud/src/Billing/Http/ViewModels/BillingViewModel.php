@@ -53,7 +53,7 @@ final readonly class BillingViewModel implements ProvidesInertiaProperties
         $request = $context->request;
 
         return [
-            'menu' => fn (): array => $this->menu->of($request),
+            'menu' => fn (): array => $this->menu->siblings(),
             'waiting' => fn (): array => [
                 'plan' => CheckoutReturn::isActivating($request, $this->workspace),
                 'credits' => $this->grants->isPending($this->workspace, $request->string('credits')->toString()),

@@ -16,7 +16,6 @@ use Inertia\RenderContext;
 use Relaticle\EmailIntegration\Data\EmailListState;
 use Relaticle\EmailIntegration\Enums\EmailPageTab;
 use Relaticle\EmailIntegration\Enums\OutboxTab;
-use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
 use Relaticle\EmailIntegration\Http\Presenters\EmailListRows;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Queries\ComposedEmailsQuery;
@@ -47,7 +46,7 @@ final readonly class EmailPageViewModel implements ProvidesInertiaProperties
      */
     public function toInertiaProperties(RenderContext $context): array
     {
-        $url = EmailInboxPage::getUrl();
+        $url = route('app.email');
         $page = ['icon' => IconPath::for('lucide-mail'), 'urls' => ['page' => $url, 'back' => PhoneTab::Records->url()], 'strings' => $this->strings(...)];
 
         if (! ConnectedAccount::hasConnectedFor($this->user, $this->workspace)) {

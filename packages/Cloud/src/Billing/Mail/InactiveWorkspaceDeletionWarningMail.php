@@ -15,7 +15,6 @@ use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\SerializesModels;
-use Relaticle\Cloud\Billing\Filament\Billing;
 
 #[DeleteWhenMissingModels]
 #[Tries(3)]
@@ -45,7 +44,7 @@ final class InactiveWorkspaceDeletionWarningMail extends Mailable implements Sho
             with: [
                 'date' => $this->onDate($this->deletesAt),
                 'since' => $this->onDate($this->lastActiveAt),
-                'billingUrl' => Billing::getUrl(panel: 'app', tenant: $this->workspace),
+                'billingUrl' => route('app.billing', $this->workspace),
             ],
         );
     }

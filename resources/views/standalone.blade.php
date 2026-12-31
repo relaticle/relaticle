@@ -1,4 +1,4 @@
-{{-- The document of a React page that fills the window on its own, such as sign-in. --}}
+{{-- The document of a page that fills the window on its own, such as sign-in. --}}
 @php
     $component = $page['component'];
     $isStep = str_starts_with($component, 'Steps/');
@@ -18,15 +18,13 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('filament-panels::layout.direction') }}" class="fi">
     <head>
         {{-- A step may carry a secret in its address, and its session keeps what analytics counts for the page that follows. --}}
-        @include('filament.app.react-head', ['isMeasured' => ! $isStep])
+        @include('document.head', ['isMeasured' => ! $isStep])
 
         @if ($isStep)
             <meta name="robots" content="noindex, nofollow">
         @endif
 
-        @if ($component === 'Auth/SignIn')
-            {{ \Filament\Support\Facades\FilamentView::renderHook(\App\Providers\Filament\AppPanelProvider::SIGN_IN_DOCUMENT) }}
-        @endif
+        @includeWhen($component === 'Auth/SignIn' && \Relaticle\Chat\Support\SignedOutDrafts::takeMark(), 'chat::document.clear-drafts')
 
         @viteReactRefresh
         @vite(['resources/js/standalone.tsx', \App\Web\Frame\Support\PageScript::of($component)])

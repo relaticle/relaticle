@@ -24,7 +24,7 @@ final readonly class LoginResponse implements \Filament\Auth\Http\Responses\Cont
         $user = $request->user('web');
 
         if (! $user instanceof User) {
-            return redirect()->intended(Filament::getUrl());
+            return redirect()->intended(route('app.entrance'));
         }
 
         $destination = resolve(LoginDestination::class)->resolve($user, session()->pull('url.intended'));

@@ -19,6 +19,7 @@ use Relaticle\ImportWizard\Actions\OpenImportReview;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\PreviewSelection;
 use Relaticle\ImportWizard\Data\ReviewSelection;
+use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Enums\ReviewFilter;
 use Relaticle\ImportWizard\Enums\SortDirection;
@@ -40,7 +41,7 @@ final readonly class ImportViewModel implements ProvidesInertiaProperties
      */
     public function toInertiaProperties(RenderContext $context): array
     {
-        $type = $this->records->importPage()::getEntityType();
+        $type = ImportEntityType::of($this->records->entity());
 
         return [
             'title' => __('Import :entity', ['entity' => $type->label()]),

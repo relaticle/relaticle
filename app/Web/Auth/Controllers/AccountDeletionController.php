@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Auth\ViewModels\AccountDeletionViewModel;
 use App\Web\Frame\Support\StandalonePage;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -38,14 +37,6 @@ final readonly class AccountDeletionController implements StandalonePage
 
     private function homeOf(User $user): string
     {
-        $workspace = $user->currentWorkspace;
-
-        if (! $workspace instanceof Workspace) {
-            return Filament::getLoginUrl();
-        }
-
-        Filament::setTenant($workspace, isQuiet: true);
-
-        return (string) Filament::getHomeUrl();
+        return $user->currentWorkspace instanceof Workspace ? route('app.home', $user->currentWorkspace) : route('app.entrance');
     }
 }

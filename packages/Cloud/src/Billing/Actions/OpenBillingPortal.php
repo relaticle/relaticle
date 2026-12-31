@@ -8,7 +8,6 @@ use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
-use Relaticle\Cloud\Billing\Filament\Billing;
 
 final readonly class OpenBillingPortal
 {
@@ -20,7 +19,7 @@ final readonly class OpenBillingPortal
         $configuration = $workspace->plan->isManaged() ? config('services.stripe.portal_configurations.managed') : null;
 
         return $workspace->billingPortalUrl(
-            Billing::getUrl(panel: 'app', tenant: $workspace),
+            route('app.billing', $workspace),
             $configuration === null ? [] : ['configuration' => $configuration],
         );
     }

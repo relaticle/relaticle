@@ -20,7 +20,6 @@ use App\Http\Controllers\Auth\PasswordSessionController;
 use App\Support\Auth\AuthenticationSession;
 use App\Web\Auth\Controllers\IdentityController;
 use App\Web\Auth\Controllers\TwoFactorChallengeController;
-use Filament\Facades\Filament;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,13 +65,8 @@ final class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
-        // Jetstream registers the Blade-based `auth.verify-email` prompt view for
-        // Fortify's `/email/verify` route, but this app renders all auth UI through
-        // Filament and never publishes that view. Send unverified users hitting the
-        // Fortify verification-notice route to Filament's real prompt instead.
-        Fortify::verifyEmailView(fn (): RedirectResponse => to_route(
-            Filament::getPanel('app')->getEmailVerificationPromptRouteName(),
-        ));
+        // Fortify registers a `/email/verify` prompt of its own. The app has one page for it.
+        Fortify::verifyEmailView(fn (): RedirectResponse => to_route('app.verification'));
 
         RateLimiter::for('login', function (Request $request): Limit {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
@@ -109,9 +103,14 @@ final class FortifyServiceProvider extends ServiceProvider
     private function addMiddlewareToVendorRoutes(): void
     {
         $this->app->booted(function (): void {
+            // Fortify answers these two with a Blade view. The app draws them in React.
+            $pages = [
+                'two-factor.login' => TwoFactorChallengeController::class,
+                'password.confirm' => IdentityController::class,
+            ];
+
             $middlewareByRouteName = [
-                'two-factor.login' => 'react.pages:'.TwoFactorChallengeController::class.',show',
-                'password.confirm' => 'react.pages:'.IdentityController::class.',show',
+                ...array_fill_keys(array_keys($pages), 'react.pages'),
                 'passkey.store' => 'require-operation:add_passkey',
                 'passkey.destroy' => 'require-operation:delete_passkey',
                 'two-factor.enable' => 'require-operation:manage_mfa,enable',
@@ -135,6 +134,10 @@ final class FortifyServiceProvider extends ServiceProvider
 
                 if ($middleware !== null) {
                     $route->middleware($middleware);
+                }
+
+                if (isset($pages[$route->getName()])) {
+                    $route->uses($pages[$route->getName()].'@show');
                 }
             }
         });

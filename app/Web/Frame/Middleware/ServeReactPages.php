@@ -11,37 +11,45 @@ use App\Web\Frame\Presenters\WaitingNotices;
 use App\Web\Frame\Support\StandalonePage;
 use App\Web\Frame\ViewModels\FrameViewModel;
 use App\Web\Frame\ViewModels\StandaloneViewModel;
-use App\Web\Records\Enums\RecordPage;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Inertia\Inertia;
 use Inertia\Middleware as InertiaMiddleware;
-use Inertia\Response as Page;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * `react.pages` guards the routes only React calls. `react.pages:<controller>,<method>,<records>` on a page of the old panel
- * answers with that controller instead.
+ * `react.pages` is for a route that answers with a page. What a page sends or reads goes through `inertia`.
  */
 final readonly class ServeReactPages
 {
     public function __construct(private InertiaMiddleware $inertia, private CurrentWorkspace $current, private WaitingNotices $notices) {}
 
-    /**
-     * @param  array<string, mixed>  $given  what the controller gets besides the route, from a caller that is no route
-     */
-    public function handle(Request $request, Closure $next, ?string $controller = null, string $method = 'index', ?string $records = null, array $given = []): Response
+    public function handle(Request $request, Closure $next): Response
     {
-        // A page of the old panel cannot hold this one. Livewire opens an answer that is no HTML as a new document.
-        if ($controller !== null && $request->hasHeader('X-Livewire-Navigate')) {
-            return response()->noContent();
-        }
+        $route = $request->route();
 
-        if ($controller === null) {
-            return $this->inertia->handle($request, $next);
-        }
+        return $this->answer($request, $next, (string) ($route instanceof Route ? $route->getControllerClass() : null));
+    }
 
+    /**
+     * A page in place of the one the address names.
+     *
+     * @param  class-string  $controller
+     * @param  array<string, mixed>  $given
+     */
+    public function show(Request $request, string $controller, string $method = 'show', array $given = []): Response
+    {
+        return $this->answer(
+            $request,
+            static fn (Request $request): Response => Router::toResponse($request, app()->call("{$controller}@{$method}", $given)),
+            $controller,
+        );
+    }
+
+    private function answer(Request $request, Closure $page, string $controller): Response
+    {
         $isStandalone = is_subclass_of($controller, StandalonePage::class);
 
         if ($isStandalone) {
@@ -50,19 +58,14 @@ final readonly class ServeReactPages
             Inertia::share(resolve(FrameViewModel::class));
         }
 
-        $response = $this->inertia->handle($request, function (Request $request) use ($controller, $method, $records, $given, $isStandalone): Response {
+        Inertia::share($this->notices);
+
+        $response = $this->inertia->handle($request, static function (Request $request) use ($page, $isStandalone): Response {
             if ($isStandalone) {
                 Inertia::setRootView('standalone');
             }
 
-            $page = app()->call("{$controller}@{$method}", [...($request->route()?->parametersWithoutNulls() ?? []), ...($records === null ? [] : ['records' => RecordPage::from($records)]), ...$given]);
-
-            // A visit from inside the page, a link fetched ahead of a click and a redirect leave them for the next document.
-            if ($page instanceof Page && ! $request->inertia() && ! $request->prefetch() && ($waiting = $this->notices->pull()) !== []) {
-                Inertia::flash('waiting', $waiting);
-            }
-
-            return Router::toResponse($request, $page);
+            return $page($request);
         });
 
         // So Back asks the server, which knows that the member signed out or that a token was used.

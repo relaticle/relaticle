@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Models;
 
-use App\Filament\Pages\Dashboard;
 use App\Models\Company;
 use App\Models\Concerns\HasWorkspace;
 use App\Models\Opportunity;
@@ -549,11 +548,7 @@ final class Email extends Model
 
     public function appUrl(bool $openReader): string
     {
-        return Dashboard::getUrl(
-            $openReader ? ['email' => $this->getKey()] : [],
-            panel: 'app',
-            tenant: $this->workspace,
-        );
+        return route('app.home', ['workspace' => $this->workspace, ...$openReader ? ['email' => $this->getKey()] : []]);
     }
 
     public function hasPendingAccessRequestFrom(User $viewer): bool

@@ -8,13 +8,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Relaticle\CustomAttributes\CustomAttributes;
-use Relaticle\CustomAttributes\Data\EntityConfigurationData;
+use Relaticle\CustomAttributes\Data\EntityData;
 use Relaticle\CustomAttributes\Data\LinkEnd;
 use Relaticle\CustomAttributes\Enums\LinkSide;
-use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\CustomAttributeLink;
 use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
+use Relaticle\CustomAttributes\Support\Entities;
 
 /**
  * The friendly half of cardinality enforcement: what a payload would break, in
@@ -201,20 +201,18 @@ final readonly class CardinalityGuard
      */
     private function labels(string $entityType, array $keys): array
     {
-        $entity = Entities::getEntity($entityType);
+        $entity = Entities::find($entityType);
 
-        if (! $entity instanceof EntityConfigurationData || $keys === []) {
+        if (! $entity instanceof EntityData || $keys === []) {
             return [];
         }
 
-        $attribute = $entity->getPrimaryAttribute();
-
         // A trashed record still holds its edges, so it is named like any other.
-        return $entity->newQuery()
+        return $entity->model::query()
             ->withoutGlobalScope(SoftDeletingScope::class)
             ->whereKey(array_unique($keys))
             ->get()
-            ->mapWithKeys(static fn (Model $record): array => [(string) $record->getKey() => $record->getAttribute($attribute)])
+            ->mapWithKeys(static fn (Model $record): array => [(string) $record->getKey() => $record->getAttribute($entity->titleAttribute)])
             ->filter(static fn (mixed $title): bool => is_scalar($title) && (string) $title !== '')
             ->map(static fn (mixed $title): string => (string) $title)
             ->all();

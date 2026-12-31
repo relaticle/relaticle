@@ -9,7 +9,6 @@ use App\Attributes\ActiveWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Workspaces\ViewModels\WorkspaceViewModel;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
@@ -36,7 +35,7 @@ final readonly class WorkspaceController
         if ($workspace->slug !== $slug) {
             Notification::make()->success()->title(__('Saved'))->send();
 
-            return Inertia::location((string) Filament::getTenantProfileUrl(['tenant' => $workspace]));
+            return Inertia::location((string) route('app.workspace', $workspace));
         }
 
         Inertia::flash('toast', ['status' => 'success', 'title' => __('Saved')]);

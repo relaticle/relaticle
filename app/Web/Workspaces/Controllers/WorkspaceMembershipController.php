@@ -24,6 +24,6 @@ final readonly class WorkspaceMembershipController
 
         Notification::make()->title(__('workspaces.notifications.leave_workspace.success'))->success()->send();
 
-        return Inertia::location(route('filament.app.tenant'));
+        return Inertia::location(route('app.entrance'));
     }
 }

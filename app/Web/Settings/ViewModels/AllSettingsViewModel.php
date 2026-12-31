@@ -23,7 +23,7 @@ final readonly class AllSettingsViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'groups' => fn (): array => $this->menu->groups($this->workspace),
+            'groups' => fn (): array => $this->menu->groups(),
             'strings' => ['title' => __('filament/panel.user_menu.settings')],
         ];
     }

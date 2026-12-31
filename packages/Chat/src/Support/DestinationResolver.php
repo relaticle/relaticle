@@ -7,25 +7,10 @@ namespace Relaticle\Chat\Support;
 use App\Contracts\Billing;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\AccessTokens;
-use App\Filament\Pages\Workspace\CustomAttributes;
-use App\Filament\Pages\Workspace\Members;
-use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
-use App\Filament\Resources\NoteResource\Pages\NotesCards;
-use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
-use App\Filament\Resources\PeopleResource\Pages\ListPeople;
-use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Models\Workspace;
 use Laravel\Pennant\Feature;
 use Relaticle\Documentation\Support\DocUrl;
 use Relaticle\EmailIntegration\Enums\EmailPageTab;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
-use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
-use Relaticle\ImportWizard\Filament\Pages\ImportNotes;
-use Relaticle\ImportWizard\Filament\Pages\ImportOpportunities;
-use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
-use Relaticle\ImportWizard\Filament\Pages\ImportTasks;
 use Throwable;
 
 final readonly class DestinationResolver
@@ -87,23 +72,23 @@ final readonly class DestinationResolver
     {
         try {
             return match ($destination) {
-                'custom_attributes' => CustomAttributes::getUrl(panel: 'app', tenant: $workspace),
-                'import_companies' => ImportCompanies::getUrl(panel: 'app', tenant: $workspace),
-                'import_people' => ImportPeople::getUrl(panel: 'app', tenant: $workspace),
-                'import_opportunities' => ImportOpportunities::getUrl(panel: 'app', tenant: $workspace),
-                'import_tasks' => ImportTasks::getUrl(panel: 'app', tenant: $workspace),
-                'import_notes' => ImportNotes::getUrl(panel: 'app', tenant: $workspace),
-                'export_companies' => ListCompanies::getUrl(self::EXPORT_ACTION, panel: 'app', tenant: $workspace),
-                'export_people' => ListPeople::getUrl(self::EXPORT_ACTION, panel: 'app', tenant: $workspace),
-                'export_opportunities' => ListOpportunities::getUrl(self::EXPORT_ACTION, panel: 'app', tenant: $workspace),
-                'export_tasks' => ManageTasks::getUrl(self::EXPORT_ACTION, panel: 'app', tenant: $workspace),
-                'export_notes' => NotesCards::getUrl(self::EXPORT_ACTION, panel: 'app', tenant: $workspace),
-                'workspace_members' => Members::getUrl(panel: 'app', tenant: $workspace),
-                'access_tokens' => AccessTokens::getUrl(panel: 'app', tenant: $workspace),
+                'custom_attributes' => route('app.workspace.custom-attributes', $workspace),
+                'import_companies' => route('app.companies.import', $workspace),
+                'import_people' => route('app.people.import', $workspace),
+                'import_opportunities' => route('app.opportunities.import', $workspace),
+                'import_tasks' => route('app.tasks.import', $workspace),
+                'import_notes' => route('app.notes.import', $workspace),
+                'export_companies' => route('app.companies.index', ['workspace' => $workspace, ...self::EXPORT_ACTION]),
+                'export_people' => route('app.people.index', ['workspace' => $workspace, ...self::EXPORT_ACTION]),
+                'export_opportunities' => route('app.opportunities.index', ['workspace' => $workspace, ...self::EXPORT_ACTION]),
+                'export_tasks' => route('app.tasks.index', ['workspace' => $workspace, ...self::EXPORT_ACTION]),
+                'export_notes' => route('app.notes.index', ['workspace' => $workspace, ...self::EXPORT_ACTION]),
+                'workspace_members' => route('app.workspace.members', $workspace),
+                'access_tokens' => route('app.settings.access-tokens', $workspace),
                 'connect_assistant' => DocUrl::helpPage('ai-assistant', 'connect-claude-or-chatgpt'),
-                'email_accounts' => Feature::active(EmailIntegration::class) ? EmailAccountsPage::getUrl(panel: 'app', tenant: $workspace) : null,
-                'email_drafts' => Feature::active(EmailIntegration::class) ? EmailInboxPage::getUrl(['tab' => EmailPageTab::DRAFTS->value], panel: 'app', tenant: $workspace) : null,
-                'email_outbox' => Feature::active(EmailIntegration::class) ? EmailInboxPage::getUrl(['tab' => EmailPageTab::OUTBOX->value], panel: 'app', tenant: $workspace) : null,
+                'email_accounts' => Feature::active(EmailIntegration::class) ? route('app.workspace.email', $workspace) : null,
+                'email_drafts' => Feature::active(EmailIntegration::class) ? route('app.email', ['workspace' => $workspace, 'tab' => EmailPageTab::DRAFTS->value]) : null,
+                'email_outbox' => Feature::active(EmailIntegration::class) ? route('app.email', ['workspace' => $workspace, 'tab' => EmailPageTab::OUTBOX->value]) : null,
                 'billing' => $this->billing->url($workspace),
                 default => null,
             };

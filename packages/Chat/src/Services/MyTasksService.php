@@ -76,7 +76,7 @@ final readonly class MyTasksService
                 title: (string) $row->title,
                 dueAt: $dueAt,
                 severity: $dueAt instanceof CarbonImmutable ? $this->severity($dueAt, $startOfToday, $startOfDayAfter) : null,
-                editUrl: $urls->buildOrFail(CrmEntity::Task, (string) $row->id, $workspace),
+                editUrl: $urls->build(CrmEntity::Task, (string) $row->id, $workspace),
                 companyName: $row->company_name,
             );
         })->values();

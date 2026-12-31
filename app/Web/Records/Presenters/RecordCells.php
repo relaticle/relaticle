@@ -16,7 +16,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
 use App\Support\CustomAttributes\PhoneValue;
-use App\Support\IconPath;
 use App\Support\Media\RichContentAttachments;
 use App\Support\PlainText;
 use Carbon\CarbonInterface;
@@ -29,15 +28,13 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\CustomAttributes;
-use Relaticle\CustomAttributes\Data\EntityConfigurationData;
-use Relaticle\CustomAttributes\Facades\Entities;
-use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
 use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\CustomAttributes\Filament\Integration\Support\ValueMenuTarget;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupMultiValueResolver;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupSingleValueResolver;
+use Relaticle\Enrichment\Queries\AutofillQuery;
 use WeakMap;
 
 final readonly class RecordCells
@@ -58,6 +55,7 @@ final readonly class RecordCells
         private CountryPhoneService $phones,
         private LookupSingleValueResolver $choice,
         private LookupMultiValueResolver $choices,
+        private AutofillQuery $autofill,
         private CanonicalRecordUrl $urls,
         private WeakMap $drawn,
     ) {}
@@ -76,7 +74,7 @@ final readonly class RecordCells
 
         return array_values($rows->map(fn (Model&HasCustomAttributes $record): array => [
             'id' => $record->getKey(),
-            'url' => $this->urls->buildOrFail($entity, (string) $record->getKey(), $workspace),
+            'url' => $this->urls->build($entity, (string) $record->getKey(), $workspace),
             'deleted' => $record->getAttribute('deleted_at') !== null,
             'cells' => array_column(array_map(fn (TableColumn $column): array => [
                 'name' => $column->name,
@@ -170,6 +168,8 @@ final readonly class RecordCells
     }
 
     /**
+     * The records AI is filling now, by the column's name.
+     *
      * @template TRecord of Model&HasCustomAttributes
      *
      * @param  Collection<int, TRecord>  $rows
@@ -178,11 +178,11 @@ final readonly class RecordCells
      */
     private function pending(Collection $rows, array $columns): array
     {
-        $keys = array_values($rows->map(ValueMenuTarget::key(...))->all());
+        $ids = array_values($rows->map(static fn (Model $record): string => (string) $record->getKey())->all());
 
         return collect($columns)
-            ->filter(static fn (TableColumn $column): bool => $column->attribute instanceof CustomAttribute)
-            ->mapWithKeys(static fn (TableColumn $column): array => [$column->name => CustomAttributes::pendingValues($column->attribute, $keys)])
+            ->filter(static fn (TableColumn $column): bool => $column->attribute instanceof CustomAttribute && CustomAttributes::canFill($column->attribute))
+            ->mapWithKeys(fn (TableColumn $column): array => [$column->name => $this->autofill->pendingRecordIds($column->attribute, $ids)])
             ->filter()
             ->all();
     }
@@ -202,9 +202,7 @@ final readonly class RecordCells
                 ? PhoneValue::date($record, $column->name, $attribute, $zone)
                 : null,
             'marks' => $attribute instanceof CustomAttribute ? $this->marks($record, $attribute) : null,
-            'pending' => $attribute instanceof CustomAttribute && in_array(ValueMenuTarget::key($record), $pending[$column->name] ?? [], true)
-                ? (CustomAttributes::valueActionFor($attribute)?->pendingLabel)()
-                : null,
+            'pending' => in_array((string) $record->getKey(), $pending[$column->name] ?? [], true) ? __('enrichment::enrichment.autofill.thinking') : null,
         ]);
     }
 
@@ -262,12 +260,9 @@ final readonly class RecordCells
      */
     private function linked(CrmEntity $type, mixed $related): array
     {
-        $entity = Entities::getEntity($type->value);
         $records = array_values(array_filter($related instanceof Collection ? $related->all() : [$related], static fn (mixed $record): bool => $record instanceof Model));
 
-        return $entity instanceof EntityConfigurationData
-            ? array_merge(...array_map(fn (Model $record): array => $this->drawn[$record] ??= $this->withIconPaths($this->chips->chips($entity, [$record], [])), $records))
-            : [];
+        return array_merge(...array_map(fn (Model $record): array => $this->drawn[$record] ??= $this->chips->chips($type, [$record], []), $records));
     }
 
     /**
@@ -403,23 +398,22 @@ final readonly class RecordCells
      */
     private function records(Collection $rows, CustomAttribute $attribute): array
     {
-        $entity = Entities::getEntity((string) $attribute->targetEntityType());
+        $type = CrmEntity::tryFrom((string) $attribute->targetEntityType());
 
-        if (! $entity instanceof EntityConfigurationData) {
+        if (! $type instanceof CrmEntity) {
             return [];
         }
 
         $linked = $rows->mapWithKeys(fn (Model&HasCustomAttributes $record): array => [$record->getKey() => $this->linkedIds($record, $attribute)]);
-        $keyName = $entity->createModelInstance()->getKeyName();
-        $existing = $entity->newQuery()->whereKey($linked->flatten()->unique()->values()->all())->pluck($keyName)->flip();
+        $existing = $type->model()::query()->whereKey($linked->flatten()->unique()->values()->all())->pluck('id')->flip();
         $shown = $linked->map(static fn (array $ids): array => array_values(array_filter($ids, $existing->has(...))));
-        $first = $this->chips->withAvatarRelations($entity, $entity->newQuery()->whereKey($shown->map(static fn (array $ids): ?string => $ids[0] ?? null)->filter()->unique()->values()->all())->get())->keyBy($keyName);
+        $first = $this->chips->withPictures($type->model()::query()->whereKey($shown->map(static fn (array $ids): ?string => $ids[0] ?? null)->filter()->unique()->values()->all())->get())->keyBy('id');
 
-        return $rows->mapWithKeys(function (Model&HasCustomAttributes $record) use ($attribute, $entity, $first, $shown): array {
+        return $rows->mapWithKeys(function (Model&HasCustomAttributes $record) use ($attribute, $type, $first, $shown): array {
             $ids = $shown[$record->getKey()];
 
             return [$record->getKey() => $ids === [] ? [] : [
-                'records' => $this->withIconPaths($this->chips->chips($entity, array_filter([$first->get($ids[0])]), [$ids[0]], $this->chips->provenance($record, $attribute))),
+                'records' => $this->chips->chips($type, array_filter([$first->get($ids[0])]), [$ids[0]], $this->chips->provenance($record, $attribute)),
                 'more' => count($ids) > 1 ? count($ids) - 1 : null,
             ]];
         })->all();
@@ -430,23 +424,11 @@ final readonly class RecordCells
      */
     public function linkedRecords(Model&HasCustomAttributes $record, CustomAttribute $attribute): array
     {
-        return $this->withIconPaths($this->chips->build(
-            Entities::getEntity((string) $attribute->targetEntityType()),
-            $this->linkedIds($record, $attribute),
-            $this->chips->provenance($record, $attribute),
-        ));
-    }
+        $type = CrmEntity::tryFrom((string) $attribute->targetEntityType());
 
-    /**
-     * @param  array<int, array<string, mixed>>  $chips
-     * @return list<array<string, mixed>>
-     */
-    private function withIconPaths(array $chips): array
-    {
-        return array_values(array_map(static fn (array $chip): array => [
-            ...$chip,
-            'icon' => is_string($chip['icon'] ?? null) ? IconPath::for($chip['icon']) : null,
-        ], $chips));
+        return $type instanceof CrmEntity
+            ? $this->chips->build($type, $this->linkedIds($record, $attribute), $this->chips->provenance($record, $attribute))
+            : [];
     }
 
     /**

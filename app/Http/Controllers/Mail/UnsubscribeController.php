@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Mail;
 use App\Actions\User\UpdateNotificationPreferences;
 use App\Enums\Notifications\NotificationChannel;
 use App\Enums\Notifications\NotificationType;
-use App\Filament\Pages\NotificationPreferences;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -49,6 +48,6 @@ final readonly class UnsubscribeController
 
         return $tenant === null
             ? url()->getAppUrl()
-            : NotificationPreferences::getUrl(panel: 'app', tenant: $tenant);
+            : route('app.settings.notifications', $tenant);
     }
 }

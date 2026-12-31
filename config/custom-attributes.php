@@ -2,17 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\NoteResource;
-use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\TaskResource;
-use App\Models\Company;
-use App\Models\Note;
-use App\Models\People;
-use App\Models\Task;
-use Relaticle\CustomAttributes\EntitySystem\EntityConfigurator;
-use Relaticle\CustomAttributes\EntitySystem\EntityModel;
-use Relaticle\CustomAttributes\Enums\AvatarShape;
+use App\Enums\CrmEntity;
+use Relaticle\CustomAttributes\Data\EntityData;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureConfigurator;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldTypeConfigurator;
@@ -20,44 +11,17 @@ use Relaticle\CustomAttributes\FieldTypeSystem\FieldTypeConfigurator;
 return [
     /*
     |--------------------------------------------------------------------------
-    | Entity Configuration
+    | Entities
     |--------------------------------------------------------------------------
     |
-    | Configure entities (models that can have custom attributes) using the
-    | clean, type-safe fluent builder interface.
+    | The record types that carry custom attributes, in the order the settings
+    | page lists them.
     |
     */
-    'entity_configuration' => EntityConfigurator::configure()
-        ->discover(app_path('Models'))
-        ->models([
-            EntityModel::configure(
-                modelClass: People::class,
-                labelSingular: 'Person',
-                labelPlural: 'People',
-                primaryAttribute: 'name',
-                resourceClass: PeopleResource::class,
-                avatarConfiguration: EntityModel::avatar(attribute: 'avatar'),
-            ),
-            EntityModel::configure(
-                modelClass: Company::class,
-                primaryAttribute: 'name',
-                resourceClass: CompanyResource::class,
-                avatarConfiguration: EntityModel::avatar(attribute: 'logo', shape: AvatarShape::Square),
-            ),
-            EntityModel::configure(
-                modelClass: Note::class,
-                primaryAttribute: 'title',
-                resourceClass: NoteResource::class,
-                recordPage: null,
-            ),
-            EntityModel::configure(
-                modelClass: Task::class,
-                primaryAttribute: 'title',
-                resourceClass: TaskResource::class,
-                recordPage: null,
-            ),
-        ])
-        ->cache(),
+    'entities' => array_map(
+        static fn (CrmEntity $type): EntityData => new EntityData($type->model(), $type->titleColumn(), $type->icon(), $type->words()),
+        [CrmEntity::Opportunity, CrmEntity::People, CrmEntity::Company, CrmEntity::Note, CrmEntity::Task],
+    ),
 
     /*
     |--------------------------------------------------------------------------

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Web\Search\Presenters;
 
+use App\Domain\Records\Queries\FoundRecordsQuery;
 use App\Enums\CrmEntity;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -12,8 +13,6 @@ use App\Models\Workspace;
 use App\Queries\Crm\RecentRecordsQuery;
 use App\Support\CanonicalRecordUrl;
 use App\Support\RecentRecords;
-use Filament\Facades\Filament;
-use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -28,6 +27,7 @@ final readonly class RecordRows
 {
     public function __construct(
         private RecentRecordsQuery $records,
+        private FoundRecordsQuery $matches,
         private RecentRecords $opened,
         private CanonicalRecordUrl $urls,
     ) {}
@@ -41,29 +41,14 @@ final readonly class RecordRows
     }
 
     /**
-     * A search result is a name and an address. The record behind it also has a company, which tells two people with one name apart.
-     *
      * @return list<array{label: string, rows: list<RecordRow>}>
      */
     public function found(User $user, Workspace $workspace, string $query): array
     {
-        return array_values(collect(Filament::getGlobalSearchProvider()->getResults($query)?->getCategories())
-            ->map(fn (iterable $results): Collection => $this->records->get($user, $this->references($results)))
-            ->map(fn (Collection $records, string $type): array => ['label' => Str::ucfirst($type), 'rows' => $this->rows($records, $workspace, isGrouped: true)])
-            ->all());
-    }
-
-    /**
-     * @param  iterable<int, GlobalSearchResult>  $results
-     * @return list<array{type: string, id: string}>
-     */
-    private function references(iterable $results): array
-    {
-        return array_values(collect($results)
-            ->map(fn (GlobalSearchResult $result): ?array => $this->urls->parse($result->url))
-            ->filter()
-            ->map(static fn (array $reference): array => ['type' => $reference['entity']->value, 'id' => $reference['id']])
-            ->all());
+        return array_map(fn (array $group): array => [
+            'label' => Str::ucfirst(__("{$group['type']->words()}.plural_label")),
+            'rows' => $this->rows($group['records']->toBase(), $workspace, isGrouped: true),
+        ], $this->matches->get($user, $workspace, $query));
     }
 
     /**
@@ -82,7 +67,7 @@ final readonly class RecordRows
                 'icon' => $entity->iconPath(),
                 'isRound' => $entity !== CrmEntity::Company,
                 'end' => $company ?? ($isGrouped ? null : $entity->label()),
-                'url' => $this->urls->buildOrFail($entity, (string) $record->getKey(), $workspace),
+                'url' => $this->urls->build($entity, (string) $record->getKey(), $workspace),
             ];
         })->all());
     }

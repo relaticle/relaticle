@@ -31,7 +31,7 @@ final readonly class AssistantSettingsViewModel implements ProvidesInertiaProper
         $name = config()->string('chat.assistant_name');
 
         return [
-            'menu' => fn (): array => $this->menu->of($context->request),
+            'menu' => fn (): array => $this->menu->siblings(),
             'webSearch' => fn (): array => [
                 'chosen' => WebSearchPreference::of($this->user),
                 'choices' => array_map(static fn (WebSearchPreference $preference): array => ['value' => $preference, 'label' => $preference->getLabel()], WebSearchPreference::cases()),

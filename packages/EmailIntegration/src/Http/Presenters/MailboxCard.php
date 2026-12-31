@@ -6,7 +6,6 @@ namespace Relaticle\EmailIntegration\Http\Presenters;
 
 use App\Models\Workspace;
 use Illuminate\Support\Number;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
 
@@ -31,7 +30,7 @@ final readonly class MailboxCard
             'status' => $this->status($mailbox),
             'cannotSend' => $mailbox->hasSend() ? null : __('filament/emails/composer.grant_send.heading', ['email' => $mailbox->email_address]).' '.__('filament/emails/composer.grant_send.description'),
             'urls' => [
-                'settings' => EmailAccountSettingsPage::getUrl(['account' => $mailbox->getKey()]),
+                'settings' => route('app.workspace.email.account', ['account' => $mailbox->getKey()]),
                 'reconnect' => MailboxOAuthWorkspace::redirectUrl($mailbox->provider->value, $workspace),
             ],
         ];

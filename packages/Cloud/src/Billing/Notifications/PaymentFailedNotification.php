@@ -10,7 +10,6 @@ use App\Models\Workspace;
 use App\Notifications\InboxNotification;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
-use Relaticle\Cloud\Billing\Filament\Billing;
 
 final class PaymentFailedNotification extends InboxNotification
 {
@@ -65,7 +64,7 @@ final class PaymentFailedNotification extends InboxNotification
                 Action::make('billing')
                     ->button()
                     ->label(__('cloud::billing.payment_failed.notification_action'))
-                    ->url(Billing::getUrl(panel: 'app', tenant: $workspace))
+                    ->url(route('app.billing', $workspace))
                     ->markAsRead(),
             ] : []);
     }

@@ -7,7 +7,6 @@ namespace App\Web\Auth\ViewModels;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Words;
 use App\Web\Auth\Presenters\AccountShell;
-use Filament\Facades\Filament;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 
@@ -23,7 +22,7 @@ final readonly class PasswordResetLinkViewModel implements ProvidesInertiaProper
         return [
             'shell' => $this->shell->props(),
             'email' => AuthenticationSession::signInEmail() ?? '',
-            'urls' => ['signIn' => Filament::getLoginUrl(), 'send' => route('filament.app.auth.password-reset.request.store')],
+            'urls' => ['signIn' => route('app.login'), 'send' => route('app.password.request.store')],
             'strings' => [
                 ...Words::of('filament-panels::auth/pages/password-reset/request-password-reset'),
                 'placeholder' => __('auth.login.email_placeholder'),

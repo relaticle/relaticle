@@ -78,14 +78,13 @@ final readonly class AcceptWorkspaceInvitation
     }
 
     /**
-     * ApplyTenantScopes scopes User to the tenant being browsed, which is not the
+     * OpenWorkspace scopes User to the workspace being browsed, which is not the
      * workspace being joined, so every lookup AddsTeamMembers makes would miss.
      * Suspends only that one named scope entry and restores exactly what it was.
      */
     private function addMember(User $invitee, Workspace $workspace, ?string $role): void
     {
-        $scopeName = filament()->getTenancyScopeName();
-        $originalScope = $invitee->getGlobalScopes()[$scopeName] ?? null;
+        $originalScope = $invitee->getGlobalScopes()[User::WORKSPACE_SCOPE] ?? null;
 
         if ($originalScope === null) {
             $this->attachViaOwner($invitee, $workspace, $role);
@@ -93,12 +92,12 @@ final readonly class AcceptWorkspaceInvitation
             return;
         }
 
-        User::addGlobalScope($scopeName, fn (Builder $query): Builder => $query);
+        User::addGlobalScope(User::WORKSPACE_SCOPE, fn (Builder $query): Builder => $query);
 
         try {
             $this->attachViaOwner($invitee, $workspace, $role);
         } finally {
-            User::addGlobalScope($scopeName, $originalScope);
+            User::addGlobalScope(User::WORKSPACE_SCOPE, $originalScope);
         }
     }
 

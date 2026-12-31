@@ -15,8 +15,6 @@ use Relaticle\Chat\Actions\ImportAttachment;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Support\AttachedText;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
-use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
-use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
 
 final readonly class ChatAttachmentController
 {
@@ -72,8 +70,6 @@ final readonly class ChatAttachmentController
 
         $import = $this->import->execute($user, $attachment, $entityType);
 
-        $page = $entityType === ImportEntityType::People ? ImportPeople::class : ImportCompanies::class;
-
-        return redirect()->to($page::getUrl(['import' => $import->id], panel: 'app', tenant: $user->currentWorkspace));
+        return to_route($entityType === ImportEntityType::People ? 'app.people.import' : 'app.companies.import', ['workspace' => $user->currentWorkspace, 'import' => $import->id]);
     }
 }

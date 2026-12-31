@@ -7,8 +7,8 @@ export type Toast = { status: 'success' | 'warning' | 'danger' | 'info'; title: 
 
 declare global {
     interface Window {
-        // What to say when a request fails, by its status. Filament leaves it empty while the app shows its errors.
-        filamentErrorNotifications?: Record<string, { title: string; body: string }>;
+        // What to say when a request fails. It stays empty while the app shows its errors.
+        requestFailed?: { title: string; body: string } | null;
     }
 }
 
@@ -44,7 +44,7 @@ export function tellFailure() {
         return false;
     }
 
-    const failure = window.filamentErrorNotifications?.[''];
+    const failure = window.requestFailed;
 
     if (failure) {
         showToast({ status: 'danger', title: failure.title, body: failure.body });

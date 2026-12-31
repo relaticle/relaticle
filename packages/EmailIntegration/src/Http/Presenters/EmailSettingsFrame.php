@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\Presenters;
 
+use App\Enums\WorkspaceCapability;
+use App\Models\User;
+use App\Models\Workspace;
 use App\Support\IconPath;
 use App\Web\Records\Presenters\RecordForm;
 use App\Web\Settings\Presenters\SettingsMenu;
 use Illuminate\Http\Request;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
 
 /**
  * What stands around every page of the email settings.
@@ -17,6 +18,8 @@ use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
 final readonly class EmailSettingsFrame
 {
     public const string ACCOUNTS = 'accounts';
+
+    private const array PRIVACY_TABS = ['visibility' => 'lucide-ban', 'record_creation' => 'lucide-user-plus'];
 
     public function __construct(private SettingsMenu $menu, private RecordForm $form) {}
 
@@ -26,8 +29,8 @@ final readonly class EmailSettingsFrame
     public function of(Request $request): array
     {
         return [
-            'menu' => fn (): array => $this->menu->of($request),
-            'accounts' => ['url' => EmailAccountsPage::getUrl(), 'label' => __('workspaces.tabs.email'), 'icon' => IconPath::for('lucide-mail')],
+            'menu' => fn (): array => $this->menu->siblings(),
+            'accounts' => ['url' => route('app.workspace.email'), 'label' => __('workspaces.tabs.email'), 'icon' => IconPath::for('lucide-mail')],
         ];
     }
 
@@ -36,20 +39,20 @@ final readonly class EmailSettingsFrame
      *
      * @return list<array{label: string, icon: string, url: string, isActive: bool}>
      */
-    public function sections(string $open): array
+    public function sections(User $user, Workspace $workspace, string $open): array
     {
-        if (! EmailPrivacySettingsPage::canAccess()) {
+        if (! $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::EmailManage)) {
             return [];
         }
 
         return [
-            ['label' => EmailAccountsPage::getNavigationLabel(), 'icon' => IconPath::for('lucide-at-sign'), 'url' => EmailAccountsPage::getUrl(), 'isActive' => $open === self::ACCOUNTS],
+            ['label' => __('filament/pages/email-accounts.navigation_label'), 'icon' => IconPath::for('lucide-at-sign'), 'url' => route('app.workspace.email'), 'isActive' => $open === self::ACCOUNTS],
             ...array_map(static fn (string $tab, string $icon): array => [
                 'label' => __("filament/pages/email-privacy-settings.tabs.{$tab}"),
                 'icon' => IconPath::for($icon),
-                'url' => EmailPrivacySettingsPage::getUrl(['tab' => $tab]),
+                'url' => route('app.workspace.email.privacy', ['tab' => $tab]),
                 'isActive' => $open === $tab,
-            ], array_keys(EmailPrivacySettingsPage::TABS), EmailPrivacySettingsPage::TABS),
+            ], array_keys(self::PRIVACY_TABS), self::PRIVACY_TABS),
         ];
     }
 

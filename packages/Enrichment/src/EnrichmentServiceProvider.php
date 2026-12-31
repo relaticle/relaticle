@@ -10,11 +10,7 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
-use Filament\Facades\Filament;
-use Filament\Support\Facades\FilamentView;
-use Filament\View\PanelsRenderHook;
 use Illuminate\Http\Client\Factory as HttpFactory;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Relaticle\CustomAttributes\CustomAttributes;
@@ -32,8 +28,6 @@ use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
-use Relaticle\Enrichment\Filament\AutofillActions;
-use Relaticle\Enrichment\Filament\AutofillFormSection;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
 use Relaticle\Enrichment\Models\Enrichment;
@@ -45,7 +39,6 @@ final class EnrichmentServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/enrichment.php', 'enrichment');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'enrichment');
-        ProtectEnrichedEdits::register();
 
         if (! $this->active()) {
             return;
@@ -97,12 +90,6 @@ final class EnrichmentServiceProvider extends ServiceProvider
         });
 
         $this->registerAttributeHooks();
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::HEAD_END,
-            static fn (): string => Filament::getCurrentPanel()?->getId() === 'app'
-                ? Blade::render("@vite(['packages/Enrichment/resources/js/prompt-editor.js'])")
-                : '',
-        );
         Event::listen(static function (WorkspaceCreated $event): void {
             resolve(CreateEnrichedAttributes::class)->execute($event->workspace);
         });
@@ -114,7 +101,6 @@ final class EnrichmentServiceProvider extends ServiceProvider
 
     private function registerAttributeHooks(): void
     {
-        CustomAttributes::registerFieldFormSection(AutofillFormSection::components(...));
         // The set stays enriched without an allowance, because its lock does too.
         $enriched = static fn (CustomAttribute $attribute): bool => EnrichedAttribute::inSet($attribute)
             || (EnrichedAttribute::written($attribute) && ($attribute->isSystemDefined() || EnrichmentGate::allowance((string) $attribute->tenant_id) > 0));
@@ -126,7 +112,7 @@ final class EnrichmentServiceProvider extends ServiceProvider
             static fn (): string => (string) __('enrichment::enrichment.marker.ai_autofill'),
         );
         CustomAttributes::showConfidenceWhen(static fn (CustomAttribute $attribute): bool => AutofillSetting::of($attribute)->showsConfidence());
-        CustomAttributes::registerValueAction(AutofillActions::valueAction());
+        CustomAttributes::fillWhen(static fn (CustomAttribute $attribute): bool => AttributesAutofill::fills($attribute) && AttributesAutofill::allowed((string) $attribute->tenant_id));
         CustomAttributes::registerBadge(static function (CustomAttribute $attribute) use ($enriched): ?string {
             $badge = __('enrichment::enrichment.badge');
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\Notifications\NotificationType;
 use App\Features\SocialAuth;
-use App\Http\Controllers\AcceptWorkspaceInvitationController;
 use App\Http\Controllers\Auth\CallbackController;
 use App\Http\Controllers\Auth\EmailChallengeController;
 use App\Http\Controllers\Auth\IdentityConfirmationCallbackController;
@@ -20,7 +19,6 @@ use App\Http\Controllers\Auth\VerifyEmailChallengeController;
 use App\Http\Controllers\Dev\MailPreviewController;
 use App\Http\Controllers\Impersonation\StartImpersonationController;
 use App\Http\Controllers\Impersonation\StopImpersonationController;
-use App\Http\Controllers\Mail\UnsubscribeController;
 use App\Http\Controllers\Media\ShowMediaController;
 use App\Http\Controllers\Media\ShowPersonAvatarController;
 use App\Http\Controllers\SwitchInvitationAccountController;
@@ -28,9 +26,9 @@ use App\Http\Middleware\CheckScheduledDeletion;
 use App\Http\Middleware\EnsureSocialiteProviderIsAvailable;
 use App\Http\Middleware\KeepCurrentSignIn;
 use App\Http\Middleware\ThrottleBeforeAuthentication;
-use App\Web\Account\Controllers\UnsubscribeController as ReactUnsubscribeController;
+use App\Web\Account\Controllers\UnsubscribeController;
 use App\Web\Auth\Controllers\IdentityCodeController;
-use App\Web\Auth\Controllers\LinkSuggestionController as ReactLinkSuggestionController;
+use App\Web\Auth\Controllers\LinkSuggestionController as LinkSuggestionPageController;
 use App\Web\Workspaces\Controllers\InvitationLinkController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -69,12 +67,12 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('/register', fn () => redirect()->to(url()->getAppUrl('login'))->header('Referrer-Policy', 'no-referrer-when-downgrade'))->name('register');
 
-    Route::get('/forgot-password', fn () => redirect()->to(filament()->getPanel('app')->getRequestPasswordResetUrl()))->name('password.request');
+    Route::get('/forgot-password', fn () => redirect()->route('app.password.request'))->name('password.request');
 });
 
 Route::middleware('auth')->group(function (): void {
     Route::prefix('/auth/link-suggestion')->name('auth.link-suggestion.')->middleware('throttle:10,1,link-suggestion')->group(function (): void {
-        Route::get('/', [LinkSuggestionController::class, 'show'])->middleware('react.pages:'.ReactLinkSuggestionController::class.',show')->name('show');
+        Route::get('/', [LinkSuggestionPageController::class, 'show'])->middleware('react.pages')->name('show');
         Route::post('/', [LinkSuggestionController::class, 'store'])->name('store');
         Route::delete('/', [LinkSuggestionController::class, 'destroy'])->name('destroy');
     });
@@ -102,8 +100,8 @@ Route::middleware('auth')->group(function (): void {
         });
     }
 
-    Route::get('/identity/confirm/mfa', [IdentityConfirmationMfaController::class, 'show'])
-        ->middleware('react.pages:'.IdentityCodeController::class.',show')
+    Route::get('/identity/confirm/mfa', [IdentityCodeController::class, 'show'])
+        ->middleware('react.pages')
         ->name('identity.confirm.mfa');
 
     Route::post('/identity/confirm/mfa/cancel', [IdentityConfirmationMfaController::class, 'destroy'])
@@ -142,12 +140,12 @@ Route::get('/.well-known/security.txt', function (): Response {
 Route::middleware(['signed', 'throttle:30,1,mail-unsubscribe', 'no-referrer'])->group(function (): void {
     Route::get('/mail/unsubscribe/{user}/{type}', [UnsubscribeController::class, 'show'])
         ->whereIn('type', [NotificationType::TaskDigest->value])
-        ->middleware('react.pages:'.ReactUnsubscribeController::class.',show')
+        ->middleware('react.pages')
         ->name('mail.unsubscribe');
 
     Route::post('/mail/unsubscribe/{user}/{type}', [UnsubscribeController::class, 'store'])
         ->whereIn('type', [NotificationType::TaskDigest->value])
-        ->middleware('react.pages:'.ReactUnsubscribeController::class.',store')
+        ->middleware('react.pages')
         ->name('mail.unsubscribe.store');
 });
 
@@ -180,14 +178,14 @@ Route::middleware(['auth', 'verified', 'no-referrer'])->group(function (): void 
 
     // Separate buckets: a shared one lets repeated views of the invite page
     // spend the allowance the accept POST needs.
-    Route::get('/invitations/{token}', [AcceptWorkspaceInvitationController::class, 'show'])
+    Route::get('/invitations/{token}', [InvitationLinkController::class, 'show'])
         ->where('token', '[A-Za-z0-9]{40}')
-        ->middleware([ThrottleBeforeAuthentication::class.':10,1,invitation-show', CheckScheduledDeletion::class, 'react.pages:'.InvitationLinkController::class.',show'])
+        ->middleware([ThrottleBeforeAuthentication::class.':10,1,invitation-show', CheckScheduledDeletion::class, 'react.pages'])
         ->name('workspace-invitations.token.accept');
 
-    Route::post('/invitations/{token}', [AcceptWorkspaceInvitationController::class, 'store'])
+    Route::post('/invitations/{token}', [InvitationLinkController::class, 'store'])
         ->where('token', '[A-Za-z0-9]{40}')
-        ->middleware([ThrottleBeforeAuthentication::class.':10,1,invitation-join', CheckScheduledDeletion::class, 'react.pages:'.InvitationLinkController::class.',store'])
+        ->middleware([ThrottleBeforeAuthentication::class.':10,1,invitation-join', CheckScheduledDeletion::class, 'react.pages'])
         ->name('workspace-invitations.token.join');
 
     // Signing out returns here rather than to the marketing home, so the invitee

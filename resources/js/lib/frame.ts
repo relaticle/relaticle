@@ -24,7 +24,7 @@ export type Frame = {
     workspaceMenu: { before: MenuRow[]; after: MenuRow[] };
     user: { id: string; name: string; image: string };
     userMenu: MenuRow[][];
-    navigation: { label: string | null; items: { label: string; icon: string; url: string; isActive: boolean }[] }[];
+    navigation: { label: string; icon: string; url: string; isActive: boolean }[];
     tabs: { name: string; label: string; icon: string; url: string; isActive: boolean }[];
     url: string;
     settingsUrl: string;

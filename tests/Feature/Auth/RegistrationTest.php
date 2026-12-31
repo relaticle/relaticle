@@ -94,7 +94,7 @@ it('renders the signup event once and clears the flag', function (): void {
     config(['services.fathom.site_id' => 'TESTSITE']);
     session()->put('fathom.track_signup', true);
 
-    $html = view('filament.app.analytics')->render();
+    $html = view('document.analytics')->render();
     $payload = json_decode(Str::betweenFirst($html, 'data-relaticle-analytics>', '</script>'), true, flags: JSON_THROW_ON_ERROR);
 
     expect($payload['events'])->toHaveCount(1);
@@ -102,7 +102,7 @@ it('renders the signup event once and clears the flag', function (): void {
     expect($payload['events'][0]['id'])->toBeUuid();
     expect(session()->has('fathom.track_signup'))->toBeFalse();
 
-    $again = view('filament.app.analytics')->render();
+    $again = view('document.analytics')->render();
 
     expect(json_decode(Str::betweenFirst($again, 'data-relaticle-analytics>', '</script>'), true, flags: JSON_THROW_ON_ERROR)['events'])->toBe([]);
 });
@@ -111,7 +111,7 @@ it('provides the configured panel prefix for browser URL normalization', functio
     $this->app['env'] = 'production';
     config(['services.fathom.site_id' => 'TESTSITE', 'app.app_panel_domain' => null, 'app.app_panel_path' => 'crm']);
 
-    $html = view('filament.app.analytics')->render();
+    $html = view('document.analytics')->render();
     $payload = json_decode(Str::betweenFirst($html, 'data-relaticle-analytics>', '</script>'), true, flags: JSON_THROW_ON_ERROR);
 
     expect($payload)->toMatchArray(['site' => 'TESTSITE', 'panel' => true, 'prefix' => '/crm']);
@@ -121,7 +121,7 @@ it('omits a panel prefix on a domain-routed panel', function (): void {
     $this->app['env'] = 'production';
     config(['services.fathom.site_id' => 'TESTSITE', 'app.app_panel_domain' => 'app.relaticle.test']);
 
-    $html = view('filament.app.analytics')->render();
+    $html = view('document.analytics')->render();
     $payload = json_decode(Str::betweenFirst($html, 'data-relaticle-analytics>', '</script>'), true, flags: JSON_THROW_ON_ERROR);
 
     expect($payload['prefix'])->toBe('');
@@ -411,7 +411,7 @@ it('renders the workspace created event once and clears the flag', function (): 
     config(['services.fathom.site_id' => 'TESTSITE']);
     session()->put('fathom.track_workspace_created', true);
 
-    $html = view('filament.app.analytics')->render();
+    $html = view('document.analytics')->render();
     $payload = json_decode(Str::betweenFirst($html, 'data-relaticle-analytics>', '</script>'), true, flags: JSON_THROW_ON_ERROR);
 
     expect($payload['events'])->toHaveCount(1);
@@ -419,7 +419,7 @@ it('renders the workspace created event once and clears the flag', function (): 
     expect($payload['events'][0]['id'])->toBeUuid();
     expect(session()->has('fathom.track_workspace_created'))->toBeFalse();
 
-    $again = view('filament.app.analytics')->render();
+    $again = view('document.analytics')->render();
 
     expect(json_decode(Str::betweenFirst($again, 'data-relaticle-analytics>', '</script>'), true, flags: JSON_THROW_ON_ERROR)['events'])->toBe([]);
 });
@@ -431,7 +431,7 @@ it('renders each conversion event only for its own flag', function (string $even
     session()->put('fathom.track_'.$event, $operation);
     session()->put('fathom.track_unapproved', true);
 
-    $html = view('filament.app.analytics')->render();
+    $html = view('document.analytics')->render();
     $payload = json_decode(Str::betweenFirst($html, 'data-relaticle-analytics>', '</script>'), true, flags: JSON_THROW_ON_ERROR);
 
     expect($payload['events'])->toBe([['id' => $operation, 'name' => $event]]);
@@ -444,7 +444,7 @@ it('does not consume analytics flags when tracking is disabled', function (): vo
     config(['services.fathom.site_id' => null]);
     session()->put('fathom.track_signup', true);
 
-    expect(view('filament.app.analytics')->render())->toBe('');
+    expect(view('document.analytics')->render())->toBe('');
     expect(session()->get('fathom.track_signup'))->toBeTrue();
 });
 

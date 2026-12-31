@@ -6,7 +6,6 @@ namespace App\Notifications;
 
 use App\Contracts\Billing;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -37,7 +36,7 @@ final class WorkspaceDeletionCancelledNotification extends Notification implemen
             ->subject(__('mail.workspace_deletion_cancelled.subject', ['workspace' => $this->workspace->name]))
             ->markdown('mail.notifications.workspace-deletion-cancelled', [
                 'workspaceName' => Str::squish($this->workspace->name),
-                'workspaceUrl' => Filament::getPanel('app')->getUrl($this->workspace),
+                'workspaceUrl' => route('app.home', $this->workspace),
                 'subscriptionEnding' => resolve(Billing::class)->subscriptionEnding($this->workspace),
             ]);
     }

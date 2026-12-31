@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportOutcome;
-use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
 use Relaticle\ImportWizard\Models\Import;
 
 final class ImportFinishedNotification extends InboxNotification
@@ -100,7 +99,7 @@ final class ImportFinishedNotification extends InboxNotification
             Action::make('view')
                 ->button()
                 ->label(__('import-wizard-new::notifications.finished.actions.view'))
-                ->url(ImportHistory::getUrl(panel: 'app', tenant: $workspace))
+                ->url(route('app.import-history', $workspace))
                 ->markAsRead(),
         ];
 

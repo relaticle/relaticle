@@ -13,13 +13,11 @@ use App\Actions\Jetstream\RemoveWorkspaceMember;
 use App\Actions\Jetstream\UpdateWorkspaceName;
 use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
-use App\Livewire\App\Profile\DeleteAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Jetstream\Jetstream;
-use Livewire\Livewire;
 
 final class JetstreamServiceProvider extends ServiceProvider
 {
@@ -39,8 +37,6 @@ final class JetstreamServiceProvider extends ServiceProvider
         $this->configureModels();
         $this->configurePermissions();
         $this->configureActions();
-
-        Livewire::component('profile.delete-user-form', DeleteAccount::class);
     }
 
     /**

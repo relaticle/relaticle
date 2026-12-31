@@ -9,16 +9,12 @@ use App\Data\ActivationStepData;
 use App\Enums\ActivationStep;
 use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\Workspace\Members;
-use App\Filament\Resources\PeopleResource;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\WorkspaceActivationFacts;
 use Illuminate\Support\Collection;
 use Laravel\Pennant\Feature;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
-use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
 use Spatie\Onboard\OnboardingStep;
 
 /**
@@ -94,10 +90,10 @@ final readonly class ActivationGuide
     private function stepUrl(ActivationStep $step): ?string
     {
         return match ($step) {
-            ActivationStep::FirstRecord => PeopleResource::getUrl('index'),
-            ActivationStep::SyncEmail => EmailAccountsPage::getUrl(),
-            ActivationStep::Import => ImportPeople::getUrl(),
-            ActivationStep::Invite => Members::getUrl(),
+            ActivationStep::FirstRecord => route('app.people.index'),
+            ActivationStep::SyncEmail => route('app.workspace.email'),
+            ActivationStep::Import => route('app.people.import'),
+            ActivationStep::Invite => route('app.workspace.members'),
             ActivationStep::AskRela => null,
         };
     }

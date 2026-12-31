@@ -15,7 +15,6 @@ use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as TwoUser;
 use Relaticle\EmailIntegration\Actions\ConnectAccountAction;
 use Relaticle\EmailIntegration\Data\ConnectAccountData;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
 use RuntimeException;
@@ -127,9 +126,7 @@ final readonly class CallbackController
 
         $returnUrl = $request->session()->pull(RedirectController::RETURN_URL_SESSION_KEY);
 
-        return redirect(is_string($returnUrl) ? $returnUrl : EmailAccountsPage::getUrl([
-            'tenant' => $workspace->slug,
-        ]));
+        return redirect(is_string($returnUrl) ? $returnUrl : route('app.workspace.email', $workspace->slug));
     }
 
     private function connect(User $user, Workspace $workspace, string $provider, TwoUser $socialUser): void
@@ -190,7 +187,7 @@ final readonly class CallbackController
             return redirect('/');
         }
 
-        return redirect(EmailAccountsPage::getUrl(['tenant' => $workspace->slug]));
+        return redirect(route('app.workspace.email', $workspace->slug));
     }
 
     private function redirectWithError(Request $request, User $user, string $message, ?Workspace $workspace = null): RedirectResponse
@@ -212,9 +209,7 @@ final readonly class CallbackController
             return redirect('/')->with('error', $message);
         }
 
-        return redirect(EmailAccountsPage::getUrl([
-            'tenant' => $workspace->slug,
-        ]))->with('error', $message);
+        return redirect(route('app.workspace.email', $workspace->slug))->with('error', $message);
     }
 
     /**

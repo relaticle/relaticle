@@ -59,7 +59,7 @@ it('records onboarding conversions after navigation without counting them again'
     session()->put('fathom.track_'.$event, true);
 
     try {
-        $html = json_encode(view('filament.app.analytics')->render(), JSON_THROW_ON_ERROR);
+        $html = json_encode(view('document.analytics')->render(), JSON_THROW_ON_ERROR);
     } finally {
         app()->instance('env', $environment);
     }

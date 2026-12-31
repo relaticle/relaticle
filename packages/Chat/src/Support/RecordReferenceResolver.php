@@ -6,13 +6,7 @@ namespace Relaticle\Chat\Support;
 
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
-use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\NoteResource;
-use App\Filament\Resources\OpportunityResource;
-use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\TaskResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -132,7 +126,7 @@ final readonly class RecordReferenceResolver
                 // Workspace invitations have no per-record view either. The pending invitation
                 // lives in the Members page's list, so every invitation resolves there
                 // regardless of id.
-                'workspace_invitations' => Members::getUrl(panel: 'app', tenant: $workspace),
+                'workspace_invitations' => route('app.workspace.members', $workspace),
                 default => $this->savedViewUrl($authUser, $entityType, $recordId, $workspace),
             };
         } catch (Throwable) {
@@ -167,11 +161,11 @@ final readonly class RecordReferenceResolver
 
         try {
             return match ($entityType) {
-                'company' => CompanyResource::getUrl('index', panel: 'app', tenant: $workspace),
-                'people' => PeopleResource::getUrl('index', panel: 'app', tenant: $workspace),
-                'opportunity' => OpportunityResource::getUrl('index', panel: 'app', tenant: $workspace),
-                'task' => TaskResource::getUrl('index', panel: 'app', tenant: $workspace),
-                'note' => NoteResource::getUrl('index', panel: 'app', tenant: $workspace),
+                'company' => route('app.companies.index', $workspace),
+                'people' => route('app.people.index', $workspace),
+                'opportunity' => route('app.opportunities.index', $workspace),
+                'task' => route('app.tasks.index', $workspace),
+                'note' => route('app.notes.index', $workspace),
                 default => null,
             };
         } catch (Throwable) {
@@ -197,7 +191,7 @@ final readonly class RecordReferenceResolver
             return null;
         }
 
-        return CustomAttributes::getUrl(panel: 'app', tenant: $workspace).'?'.http_build_query([
+        return route('app.workspace.custom-attributes', $workspace).'?'.http_build_query([
             'currentEntityType' => $entityType,
         ]);
     }

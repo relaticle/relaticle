@@ -5,29 +5,19 @@ declare(strict_types=1);
 namespace App\Web\Frame\Presenters;
 
 use App\Support\IconPath;
-use App\Support\PlainText;
-use Filament\Navigation\NavigationItem;
 
 /**
- * One page in a menu of the panel, the way every React menu draws it.
+ * One page in a menu, the way every menu draws it.
+ *
+ * @phpstan-type Link array{label: string, icon: string, url: string, isActive: bool}
  */
 final readonly class MenuLink
 {
     /**
-     * @return array{label: string, icon: string, url: string, isActive: bool}
+     * @return Link
      */
-    public static function of(NavigationItem $item): array
+    public static function to(string $label, string $icon, string $url, bool $isActive): array
     {
-        return [
-            'label' => PlainText::of($item->getLabel()),
-            'icon' => self::icon($item->getIcon()),
-            'url' => (string) $item->getUrl(),
-            'isActive' => $item->isActive(),
-        ];
-    }
-
-    public static function icon(mixed $icon): string
-    {
-        return IconPath::for(is_string($icon) ? $icon : 'lucide-circle');
+        return ['label' => $label, 'icon' => IconPath::for($icon), 'url' => $url, 'isActive' => $isActive];
     }
 }

@@ -32,7 +32,7 @@ final readonly class ProfileViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'menu' => fn (): array => $this->menu->of($context->request),
+            'menu' => fn (): array => $this->menu->siblings(),
             'profile' => fn (): array => [
                 ...$this->user->only(['name', 'email', 'timezone']),
                 'locale' => Locales::isListed($this->user->locale) ? $this->user->locale : null,

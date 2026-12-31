@@ -8,13 +8,10 @@ use App\Contracts\Billing;
 use App\Contracts\Entitlements;
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
-use App\Filament\Pages\ChatConversation;
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordForm;
-use Filament\Facades\Filament;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Data\SetupOption;
 use Relaticle\Chat\Enums\ProposalEntity;
@@ -24,7 +21,6 @@ use Relaticle\Chat\Support\ChatProse;
 
 /**
  * What the chat scripts need from the server: addresses, words, icons and the models this member may use.
- * The Livewire chat and the React chat both start from it.
  */
 final readonly class ChatClient
 {
@@ -45,7 +41,7 @@ final readonly class ChatClient
     public function forUser(User $user, Workspace $workspace): array
     {
         return [
-            'settings' => $this->settings(),
+            'settings' => $this->settings($workspace),
             'models' => $this->modelPicker($user),
             'attachments' => $this->attachments(),
             'voice' => $this->voice(),
@@ -54,7 +50,7 @@ final readonly class ChatClient
             'model' => $user->ai_preferences['default_model'] ?? 'auto',
             'newChatUrl' => $this->newChatUrl($workspace),
             'proposalsUrl' => route('chat.proposals'),
-            'imagesUrl' => route('filament.app.records.forms.images', ['tenant' => $workspace, 'records' => RecordPage::Companies]),
+            'imagesUrl' => route('app.records.forms.images', ['workspace' => $workspace, 'records' => RecordPage::Companies]),
             'strings' => $this->words(),
         ];
     }
@@ -62,14 +58,14 @@ final readonly class ChatClient
     /**
      * @return array<string, mixed>
      */
-    public function settings(): array
+    private function settings(Workspace $workspace): array
     {
         return [
             'transcript' => $this->transcript(),
             'send' => $this->send(),
             'stream' => $this->stream(),
             'conversationsUrl' => url('/chat/conversations'),
-            'conversationUrlTemplate' => Filament::getTenant() === null ? null : ChatConversation::getUrl(['conversationId' => self::CONVERSATION_ID]),
+            'conversationUrlTemplate' => route('app.chats', ['workspace' => $workspace, 'conversationId' => self::CONVERSATION_ID]),
             'setupButtonIcons' => array_map(static fn (string $icon): string => svg($icon, 'size-4 shrink-0')->toHtml(), array_combine(SetupOption::ICONS, SetupOption::ICONS)),
             'codeCopy' => [
                 'copy' => __('Copy code'),
@@ -181,7 +177,7 @@ final readonly class ChatClient
     /** Home is where a chat starts; the full-page chat only shows saved ones. */
     public function newChatUrl(Workspace $workspace): string
     {
-        return Dashboard::getUrl(panel: 'app', tenant: $workspace);
+        return route('app.home', $workspace);
     }
 
     /**

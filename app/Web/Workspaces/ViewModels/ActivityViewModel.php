@@ -40,7 +40,7 @@ final readonly class ActivityViewModel implements ProvidesInertiaProperties
         $part = $this->request->part();
 
         return [
-            'menu' => fn (): array => $this->menu->of($context->request),
+            'menu' => fn (): array => $this->menu->siblings(),
             'asked' => [
                 'search' => $part->search,
                 'perPage' => $part->perPage,

@@ -10,8 +10,8 @@ use App\Domain\Auth\Exceptions\TooManyAttempts;
 use App\Models\User;
 use App\Web\Auth\ViewModels\EmailVerificationViewModel;
 use App\Web\Frame\Support\StandalonePage;
-use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +23,7 @@ final readonly class EmailVerificationController implements StandalonePage
     public function show(#[CurrentUser] User $user): Response|RedirectResponse
     {
         return $user->hasVerifiedEmail()
-            ? redirect()->intended(Filament::getUrl())
+            ? redirect()->intended(route('app.entrance'))
             : Inertia::render('Auth/VerifyEmail', resolve(EmailVerificationViewModel::class));
     }
 
@@ -31,7 +31,7 @@ final readonly class EmailVerificationController implements StandalonePage
     {
         try {
             if (! $resend->execute($user, (string) $request->ip())) {
-                return response()->json(['url' => redirect()->intended(Filament::getUrl())->getTargetUrl()]);
+                return response()->json(['url' => redirect()->intended(route('app.entrance'))->getTargetUrl()]);
             }
 
             $notice = new Notice('success', __('filament-panels::auth/pages/email-verification/email-verification-prompt.notifications.notification_resent.title'));
@@ -44,5 +44,12 @@ final readonly class EmailVerificationController implements StandalonePage
         }
 
         return response()->json(['notice' => $notice, 'wait' => $user->verificationEmailCooldown()]);
+    }
+
+    public function update(EmailVerificationRequest $request): RedirectResponse
+    {
+        $request->fulfill();
+
+        return redirect()->intended(route('app.entrance'));
     }
 }

@@ -10,7 +10,6 @@ use App\Models\Workspace;
 use App\Web\Frame\Support\StandalonePage;
 use App\Web\Onboarding\Requests\WorkspaceRequest;
 use App\Web\Onboarding\ViewModels\NewWorkspaceViewModel;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -44,7 +43,7 @@ final readonly class WorkspaceController implements StandalonePage
             $request->session()->put('fathom.track_workspace_created', true);
         }
 
-        return response()->json(['url' => route('filament.app.pages.setup', ['tenant' => $workspace->slug])]);
+        return response()->json(['url' => route('app.setup', ['workspace' => $workspace->slug])]);
     }
 
     private function limitReached(User $user): string
@@ -55,6 +54,6 @@ final readonly class WorkspaceController implements StandalonePage
             ->warning()
             ->send();
 
-        return (string) Filament::getUrl(Filament::getUserDefaultTenant($user));
+        return route('app.home', $user->workspaceToOpen());
     }
 }

@@ -17,7 +17,6 @@ use App\Web\Frame\Enums\Notice;
 use App\Web\Frame\Middleware\ServeReactPages;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
@@ -97,13 +96,10 @@ final readonly class RecordRedirectController
         abort_unless($user->belongsToWorkspaceId($record->workspace_id), 404);
 
         if ($record->trashed()) {
-            return resolve(ServeReactPages::class)->handle(
-                $request,
-                static fn (): Response => response()->view('chat::record-gone', status: Response::HTTP_GONE),
-                NoticeController::class,
-                'show',
-                given: ['notice' => Notice::RecordGone, 'status' => Response::HTTP_GONE],
-            );
+            return resolve(ServeReactPages::class)->show($request, NoticeController::class, given: [
+                'notice' => Notice::RecordGone,
+                'status' => SymfonyResponse::HTTP_GONE,
+            ]);
         }
 
         $url = $resolver->urlFor($type, (string) $record->getKey(), $record->workspace);

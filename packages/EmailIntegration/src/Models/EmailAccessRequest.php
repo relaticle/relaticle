@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Http\Requests\AccessRequestListRequest;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\EmailIntegration\Services\EmailSearchService;
 
@@ -161,6 +162,17 @@ final class EmailAccessRequest extends Model
         }
 
         return self::query()->pendingIncomingFor($owner, $workspace)->count();
+    }
+
+    /**
+     * The requests a member sent, or one of them alone.
+     */
+    public static function sentUrl(Workspace $workspace, ?string $requestId = null): string
+    {
+        return route('app.workspace.email.access-requests', [
+            'workspace' => $workspace,
+            ...$requestId === null ? ['tableFilters' => ['direction' => ['value' => AccessRequestListRequest::OUTGOING]]] : ['request' => $requestId],
+        ]);
     }
 
     public function deadline(): ?CarbonImmutable

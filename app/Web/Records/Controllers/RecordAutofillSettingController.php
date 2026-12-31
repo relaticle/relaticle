@@ -13,10 +13,10 @@ use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Contracts\FieldWriter;
-use Relaticle\CustomAttributes\CustomAttributesPlugin;
 use Relaticle\Enrichment\AutofillRuns;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
@@ -60,7 +60,7 @@ final readonly class RecordAutofillSettingController
 
     private function attribute(Workspace $workspace, RecordPage $records, string $id): CustomAttribute
     {
-        abort_unless(CustomAttributesPlugin::get()->isAuthorized(), 403);
+        Gate::authorize('manageAttributes', $workspace);
 
         return $this->runs->attributes($workspace, $records->entity()->value)->findOrFail($id);
     }

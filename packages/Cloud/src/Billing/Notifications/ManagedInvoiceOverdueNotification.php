@@ -11,7 +11,6 @@ use App\Models\Workspace;
 use App\Notifications\InboxNotification;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
-use Relaticle\Cloud\Billing\Filament\Billing;
 
 final class ManagedInvoiceOverdueNotification extends InboxNotification
 {
@@ -72,7 +71,7 @@ final class ManagedInvoiceOverdueNotification extends InboxNotification
                 Action::make('billing')
                     ->button()
                     ->label(__('cloud::billing.managed.overdue_notification_action'))
-                    ->url(Billing::getUrl(panel: 'app', tenant: $workspace))
+                    ->url(route('app.billing', $workspace))
                     ->markAsRead(),
             ] : []);
     }

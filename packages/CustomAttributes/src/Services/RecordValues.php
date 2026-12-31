@@ -58,23 +58,6 @@ final readonly class RecordValues
         return null;
     }
 
-    /**
-     * @param  list<string>  $records
-     * @return list<string>|null the records the action started on, or null when the reader may change none of them
-     */
-    public function act(string $action, array $records, string $attribute): ?array
-    {
-        $field = CustomAttributes::newCustomAttributeModel()->newQuery()->whereKey($attribute)->first();
-
-        if (! $field instanceof CustomAttribute || $field->requiresRelationship() || $field->settings->read_only) {
-            return null;
-        }
-
-        $models = $this->updatableRecords($field, $records);
-
-        return $models === [] ? null : CustomAttributes::runValueAction($action, $field, $models);
-    }
-
     public function forbidden(): string
     {
         return __('custom-attributes::custom-attributes.value_menu.forbidden');

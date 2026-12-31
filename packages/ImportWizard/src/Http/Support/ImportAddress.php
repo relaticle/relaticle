@@ -9,7 +9,7 @@ use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Models\Import;
 
 /**
- * Where the wizard of a record type lives. The old page and React share the address, so an import opens on either.
+ * Where the wizard of a record type lives.
  */
 final readonly class ImportAddress
 {
@@ -25,6 +25,6 @@ final readonly class ImportAddress
     {
         $records = array_find(RecordPage::cases(), static fn (RecordPage $page): bool => $page->entity()->value === $type->value);
 
-        return ($records ?? RecordPage::Companies)->importPage()::getUrl($query);
+        return route('app.'.($records ?? RecordPage::Companies)->value.'.import', $query);
     }
 }

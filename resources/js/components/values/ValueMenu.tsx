@@ -110,7 +110,7 @@ type MenuProps = { opened: Opened; listUrl: string; onShow: (view: Opened['view'
 
 function Menu({ opened: { value, x, y }, listUrl, onShow, onClose }: MenuProps) {
     const t = useStrings();
-    const { valueActions, valueMenuCopy, valueMenuLocked } = value.dataset;
+    const { valueFill, valueMenuCopy, valueMenuLocked } = value.dataset;
     const isLocked = valueMenuLocked !== undefined;
     const url = valueUrl(listUrl, value);
     const copy = () => copyText(valueMenuCopy ?? value.innerText.trim(), t('value_menu.copied'));
@@ -146,7 +146,7 @@ function Menu({ opened: { value, x, y }, listUrl, onShow, onClose }: MenuProps) 
                     </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                {valueActions && (
+                {valueFill !== undefined && (
                     <>
                         <DropdownMenuGroup>
                             <DropdownMenuItem onClick={pick(() => fillValue(listUrl, value))}>

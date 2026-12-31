@@ -36,8 +36,8 @@ it('lists favorites with their name and entity label', function (): void {
     Livewire::test(FavoritesSidebarNav::class)
         ->assertSee(__('favorites.group'))
         ->assertSeeInOrder(['Acme Corp', CrmEntity::Company->label(), 'Dana Whitfield', CrmEntity::People->label()])
-        ->assertSeeHtml('href="'.e($urls->buildOrFail(CrmEntity::Company, $company->getKey(), $this->workspace)).'"')
-        ->assertSeeHtml('href="'.e($urls->buildOrFail(CrmEntity::People, $person->getKey(), $this->workspace)).'"');
+        ->assertSeeHtml('href="'.e($urls->build(CrmEntity::Company, $company->getKey(), $this->workspace)).'"')
+        ->assertSeeHtml('href="'.e($urls->build(CrmEntity::People, $person->getKey(), $this->workspace)).'"');
 });
 
 it('marks a company favorite with its logo and names the type for screen readers', function (): void {

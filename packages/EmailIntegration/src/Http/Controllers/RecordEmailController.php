@@ -35,7 +35,7 @@ final readonly class RecordEmailController
 
         $page = $emails->paginate($user, $found, $request->string('search')->toString(), max(1, $request->integer('page', 1)));
 
-        $tab = $urls->buildOrFail($records->entity(), $record, $workspace).'?relation='.array_search(RecordTab::Emails, $records->tabs(), true);
+        $tab = $urls->build($records->entity(), $record, $workspace).'?relation='.array_search(RecordTab::Emails, $records->tabs(), true);
 
         return response()->json(new RecordEmailsViewModel($user, $workspace, $found, $page, $emails, $presenter, $visibility, $links, $tab));
     }

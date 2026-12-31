@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Auth;
 
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
@@ -19,8 +18,8 @@ final readonly class LoginDestination
     /**
      * @var list<string>
      */
-    // Bare panel root always redirects to the caller's own tenant already.
-    private const array META_ROUTE_NAMES = ['filament.app.tenant'];
+    // The entrance always redirects to the caller's own workspace already.
+    private const array META_ROUTE_NAMES = ['app.entrance'];
 
     public function resolve(User $user, ?string $intended): string
     {
@@ -44,7 +43,7 @@ final readonly class LoginDestination
     private function fallback(User $user): string
     {
         return $user->currentWorkspace
-            ? Dashboard::getUrl(['tenant' => $user->currentWorkspace])
+            ? route('app.home', $user->currentWorkspace)
             : url()->getAppUrl();
     }
 
@@ -60,17 +59,17 @@ final readonly class LoginDestination
             return false;
         }
 
-        if (! $route->hasParameter('tenant')) {
+        if (! $route->hasParameter('workspace')) {
             return true;
         }
 
-        $tenantSlug = $route->parameter('tenant');
+        $slug = $route->parameter('workspace');
 
-        if (! is_string($tenantSlug)) {
+        if (! is_string($slug)) {
             return false;
         }
 
-        $workspace = Workspace::query()->where('slug', $tenantSlug)->first();
+        $workspace = Workspace::query()->where('slug', $slug)->first();
 
         return $workspace instanceof Workspace && $user->belongsToWorkspace($workspace);
     }

@@ -1,17 +1,17 @@
-{{-- The document of every React page. Livewire, Alpine and Filament's scripts stay out of it. --}}
+{{-- The document of every page inside a workspace. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('filament-panels::layout.direction') }}" class="fi">
     <head>
-        @include('filament.app.react-head')
-        <meta name="workspace" content="{{ filament()->getTenant()?->getKey() }}">
-        @include('filament.app.resizable-width-preferences')
+        @include('document.head')
+        <meta name="workspace" content="{{ resolve(\App\Support\CurrentWorkspace::class)->get()?->getKey() }}">
+        @include('document.widths')
         <style>
             :root {
-                --sidebar-width: {{ filament()->getSidebarWidth() }};
-                --sidebar-collapsed-width: {{ filament()->getCollapsedSidebarWidth() }};
+                --sidebar-width: 18rem;
+                --sidebar-collapsed-width: 3rem;
             }
         </style>
-        @include('chat::filament.app.record-chip-icons')
+        @include('chat::document.record-chip-icons')
         <script>
             window.echoSettings = @js(config('filament.broadcasting.echo'));
         </script>
