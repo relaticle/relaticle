@@ -26,6 +26,7 @@ return [
     ],
 
     'sidebar' => [
+        'label' => 'Seitenleiste',
         'resize' => 'Seitenleiste in der Größe ändern',
     ],
 

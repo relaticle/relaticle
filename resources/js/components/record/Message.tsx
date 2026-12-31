@@ -13,9 +13,9 @@ export function Message({ icon, heading, text, className, role, children }: Prop
     return (
         <section role={role} aria-labelledby={id} className={cn('flex flex-col items-center gap-1 px-6 py-12 text-center', className)}>
             <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-background text-primary-600 shadow-xs ring-1 ring-border dark:bg-white/5 dark:text-primary-400">{icon}</span>
-            <h3 id={id} className="text-base font-semibold">
+            <h2 id={id} className="text-base font-semibold">
                 {heading}
-            </h3>
+            </h2>
             {text && <p className="max-w-xs text-sm text-balance text-muted-foreground">{text}</p>}
             {children && <div className="mt-4">{children}</div>}
         </section>

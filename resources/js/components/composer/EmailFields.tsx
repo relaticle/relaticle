@@ -6,7 +6,7 @@ import { useCounted, useStrings } from '../../lib/strings';
 import { Recipients, useAddressees } from './Recipients';
 
 const row = 'flex min-h-10 items-start gap-3';
-const name = 'flex h-10 w-14 shrink-0 items-center text-xs font-medium tracking-wide whitespace-nowrap text-gray-400 uppercase';
+const name = 'flex h-10 w-14 shrink-0 items-center text-xs font-medium tracking-wide whitespace-nowrap text-gray-500 dark:text-gray-400 uppercase';
 
 type Props = { state: EmailState; email: OpenEmail; className?: string; onPickRecipients: () => void };
 
@@ -77,7 +77,7 @@ export function EmailFields({ state: { change, pickMailbox }, email: { draft, ch
                         <div data-composer-to="" className="min-w-0 flex-1">
                             {recipients('to')}
                         </div>
-                        <span className="ei-composer-copies flex h-10 shrink-0 items-center space-x-2 tablet:-mr-2 tablet:space-x-0 text-xs font-medium text-gray-400">
+                        <span className="ei-composer-copies flex h-10 shrink-0 items-center space-x-2 tablet:-mr-2 tablet:space-x-0 text-xs font-medium text-gray-500 dark:text-gray-400">
                             {(['cc', 'bcc'] as const).map((field) => (
                                 <button
                                     key={field}

@@ -159,7 +159,7 @@ export function ChatPanel() {
                 <div className="flex h-(--topbar-height) shrink-0 items-center justify-between gap-2 border-b border-(--border-subtle) px-4 max-sm:h-auto max-sm:pt-[calc(0.375rem+env(safe-area-inset-top))] max-sm:pb-1.5">
                     <div className="flex min-w-0 items-center gap-2">
                         <MessagesSquare className="size-4 shrink-0 text-primary-600 dark:text-primary-400" />
-                        <h3 className="truncate text-sm font-semibold text-gray-900 dark:text-white">{t('assistant')}</h3>
+                        <h2 className="truncate text-sm font-semibold text-gray-900 dark:text-white">{t('assistant')}</h2>
                     </div>
                     <div className="flex shrink-0 items-center gap-0.5 max-sm:gap-1">
                         <History current={current} onPick={(id) => void show(id)} />

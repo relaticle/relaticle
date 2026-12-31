@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useIsPhone } from '../../lib/screen';
+import { useStrings } from '../../lib/strings';
 import { Section } from './Section';
 
 export type TableColumn<Row> = { label: string; draw: (row: Row) => ReactNode };
@@ -25,6 +26,7 @@ const endRule = 'before:absolute before:inset-y-0 before:left-0 before:w-px befo
 
 // A short list inside the settings. All its rows are there from the start. On a phone a row is its name over a few lines.
 export function SettingsTable<Row extends { id: string | number; name: string }>({ heading, description, toolbar, columns, rows, empty, lines, actions }: Props<Row>) {
+    const t = useStrings();
     const isPhone = useIsPhone();
 
     return (
@@ -56,7 +58,9 @@ export function SettingsTable<Row extends { id: string | number; name: string }>
                                         {label}
                                     </TableHead>
                                 ))}
-                                <TableHead className={endCell} />
+                                <TableHead className={endCell}>
+                                    <span className="sr-only">{t('ui.actions')}</span>
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>

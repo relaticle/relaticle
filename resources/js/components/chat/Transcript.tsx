@@ -28,7 +28,7 @@ export function Transcript() {
                         <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400">
                             <Sparkles className="size-6" />
                         </div>
-                        <h3 className="text-base font-semibold text-gray-900 dark:text-white">{t('transcript.empty')}</h3>
+                        <h2 className="text-base font-semibold text-gray-900 dark:text-white">{t('transcript.empty')}</h2>
                         <p data-chat-empty-greeting="" className="mt-1 text-sm text-balance text-gray-500 dark:text-gray-400">
                             {t(chat.pageContext ? 'transcript.greeting_record' : 'transcript.greeting')}
                         </p>
@@ -43,7 +43,7 @@ export function Transcript() {
                     </span>
                 )}
             </div>
-            <div ref={chat.$ref('topSentinel')} aria-hidden="true" className="h-px" />
+            <div ref={chat.$ref('topSentinel')} aria-hidden="true" className="-mb-px h-px" />
 
             <div ref={chat.$ref('messageColumn')} className={cn('mx-auto flex max-w-3xl flex-col space-y-chat-turn', !chat.anchorKey && !isEmpty && 'min-h-full')}>
                 {chat.hasMoreMessages && (

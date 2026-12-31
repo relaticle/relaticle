@@ -59,7 +59,9 @@ export function Meetings({ record, tab, can }: Props) {
                             <TableHead className={headLook}>{t('meetings.columns.attendees_count.label')}</TableHead>
                             <TableHead className={headLook}>{t('meetings.columns.status.label')}</TableHead>
                             <TableHead className={headLook}>{t('meetings.columns.response_status.label')}</TableHead>
-                            <TableHead className="h-9 w-14" aria-label={t('ui.actions')} />
+                            <TableHead className="h-9 w-14">
+                                <span className="sr-only">{t('ui.actions')}</span>
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>

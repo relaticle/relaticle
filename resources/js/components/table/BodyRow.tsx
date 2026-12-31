@@ -5,7 +5,7 @@ import type { FormEntity } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import type { Previewed } from '../record/RecordPreview';
 import { CellTools } from '../values/CellTools';
-import { CellValue, holdsLinks } from './CellValue';
+import { CellValue, holdsLinks, isBlank } from './CellValue';
 import { pinnedLook } from './HeaderCell';
 import { RowLink } from './RowLink';
 import type { Column, Palettes, Row } from './types';
@@ -67,7 +67,7 @@ export const BodyRow = memo(function BodyRow({ row, form, columns, styles, pinne
                             {holdsLinks(column) ? (
                                 <div>{value}</div>
                             ) : (
-                                <RowLink row={row} form={form} className="block outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                                <RowLink row={row} form={form} tabIndex={column.kind === 'title' ? undefined : -1} aria-hidden={isBlank(column, cell) || undefined} className="block outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
                                     {value}
                                 </RowLink>
                             )}

@@ -21,6 +21,7 @@ return [
         'tasks' => 'Attività',
     ],
     'sidebar' => [
+        'label' => 'Barra laterale',
         'resize' => 'Ridimensiona la barra laterale',
     ],
     'tables' => [

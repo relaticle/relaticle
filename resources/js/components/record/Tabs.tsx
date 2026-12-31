@@ -71,7 +71,7 @@ export function Tabs({ record, can, tabs, lateBadges, open, onOpen, overview }: 
 }
 
 const countLook =
-    'min-w-5 rounded-md bg-gray-50 px-1.5 py-0.5 text-center text-xs/4 font-medium text-gray-600 ring-1 ring-gray-600/10 ring-inset max-sm:min-w-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-sm max-sm:font-normal max-sm:text-muted-foreground max-sm:ring-0 dark:bg-gray-400/10 dark:text-gray-200 dark:ring-gray-400/20';
+    'min-w-5 rounded-md bg-gray-50 px-1.5 py-0.5 text-center text-xs/4 font-medium text-gray-600 ring-1 ring-gray-600/10 ring-inset max-sm:min-w-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-sm max-sm:font-normal max-sm:text-muted-foreground max-sm:ring-0 dark:bg-gray-400/10 dark:text-gray-200 dark:ring-gray-400/20 max-sm:dark:bg-transparent max-sm:dark:text-muted-foreground';
 
 const panelLook = 'focus-visible:ring-2 focus-visible:ring-ring';
 

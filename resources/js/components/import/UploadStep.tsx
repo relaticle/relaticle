@@ -122,10 +122,10 @@ function DropZone({ problem, isReading, onFile }: { problem: string | null; isRe
             <div className={cn('flex flex-col items-center text-center', isReading && 'invisible')}>
                 <Upload strokeWidth={1.75} className="size-12 text-gray-400 dark:text-gray-600" />
                 <p className="mt-6 text-sm text-gray-700 max-sm:hidden dark:text-gray-400">{t('upload.drop')}</p>
-                <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">{t('upload.limits')}</p>
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t('upload.limits')}</p>
                 <div className="mt-6 flex w-full max-w-xs items-center gap-4 max-sm:hidden">
                     <div className="flex-1 border-t border-dashed border-gray-300 dark:border-gray-600" />
-                    <span className="text-sm text-gray-500">{t('upload.or')}</span>
+                    <span className="text-sm text-gray-500 dark:text-gray-400">{t('upload.or')}</span>
                     <div className="flex-1 border-t border-dashed border-gray-300 dark:border-gray-600" />
                 </div>
                 <Button variant="outline" className="mt-6 h-9 px-3 max-sm:h-12 max-sm:rounded-xl max-sm:px-6 max-sm:text-base" onClick={() => input.current?.click()}>

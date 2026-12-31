@@ -26,6 +26,7 @@ return [
     ],
 
     'sidebar' => [
+        'label' => 'Barra lateral',
         'resize' => 'Cambiar el tamaño de la barra lateral',
     ],
 

@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import { useState, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { useState } from 'react';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
 import { ToneBadge } from '../ToneBadge';
@@ -10,7 +10,7 @@ export function Timeline({ entries, isCompact = false }: { entries: ActivityEntr
         <ol className="flex flex-col">
             {entries.map((entry, index) => (
                 <li key={entry.id} className="relative">
-                    {index < entries.length - 1 && <span aria-hidden="true" className={`absolute -bottom-2 w-px bg-border ${isCompact ? 'top-7.5 left-4.5' : 'top-9 left-5.5'}`} />}
+                    {index < entries.length - 1 && <span aria-hidden="true" className={`absolute -bottom-2 w-px bg-border ${isCompact ? 'top-7.5 left-4.5 max-sm:top-9 tablet:top-9' : 'top-9 left-5.5 max-sm:top-9.5 tablet:top-9.5'}`} />}
                     <Entry entry={entry} isCompact={isCompact} />
                 </li>
             ))}
@@ -22,19 +22,22 @@ function Entry({ entry, isCompact }: { entry: ActivityEntry; isCompact: boolean 
     const [isOpen, setIsOpen] = useState(false);
     const { icon, title, text, changed, notes, changes, badge, isEvent, at } = entry;
     const isFoldable = changes.length > 0;
-    const toggle = () => setIsOpen(!isOpen);
-
-    const press = (event: KeyboardEvent) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            toggle();
-        }
-    };
+    const sentence = (
+        <>
+            <span className="font-medium text-foreground">{title}</span>
+            {text && ` ${text} `}
+            {changed && <span className="font-medium text-foreground underline decoration-gray-400 decoration-dotted underline-offset-[3px]">{changed}</span>}
+            {badge && (
+                <ToneBadge tone={badge.tone} className="h-4 px-1 text-[9px] tracking-wide uppercase">
+                    {badge.text}
+                </ToneBadge>
+            )}
+        </>
+    );
 
     return (
         <div
-            {...(isFoldable && { role: 'button', tabIndex: 0, 'aria-expanded': isOpen, onClick: toggle, onKeyDown: press })}
-            className={`grid items-start rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring ${isCompact ? 'grid-cols-[20px_minmax(0,1fr)_auto] gap-x-2.5 py-1.5' : 'grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 py-2'} ${isFoldable ? 'cursor-pointer hover:bg-muted/60' : ''}`}
+            className={`relative grid items-start rounded-md px-2 ${isCompact ? 'grid-cols-[20px_minmax(0,1fr)_auto] gap-x-2.5 py-1.5 max-sm:py-3 tablet:py-3' : 'grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 py-2 max-sm:py-2.5 tablet:py-2.5'} ${isFoldable ? 'hover:bg-muted/60 has-[button[aria-expanded]:focus-visible]:ring-2 has-[button[aria-expanded]:focus-visible]:ring-ring' : ''}`}
         >
             <span
                 className={`flex items-center justify-center justify-self-center rounded-full ring-1 ${isCompact ? 'size-5' : 'mt-0.5 size-6'} ${isEvent ? 'bg-primary-50 text-primary-600 ring-primary-100 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/20' : 'bg-gray-100 text-gray-600 ring-gray-200 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10'}`}
@@ -43,13 +46,12 @@ function Entry({ entry, isCompact }: { entry: ActivityEntry; isCompact: boolean 
             </span>
             <div className="min-w-0">
                 <p className={`text-[13px] leading-5 ${isEvent ? 'flex items-center gap-2' : 'text-gray-700 dark:text-gray-300'}`}>
-                    <span className="font-medium text-foreground">{title}</span>
-                    {text && ` ${text} `}
-                    {changed && <span className="font-medium text-foreground underline decoration-gray-400 decoration-dotted underline-offset-[3px]">{changed}</span>}
-                    {badge && (
-                        <ToneBadge tone={badge.tone} className="h-4 px-1 text-[9px] tracking-wide uppercase">
-                            {badge.text}
-                        </ToneBadge>
+                    {isFoldable ? (
+                        <button type="button" tabIndex={0} aria-expanded={isOpen} className="cursor-pointer text-left outline-none after:absolute after:inset-0" onClick={() => setIsOpen(!isOpen)}>
+                            {sentence}
+                        </button>
+                    ) : (
+                        sentence
                     )}
                 </p>
                 {notes.map((note) => (
@@ -58,7 +60,7 @@ function Entry({ entry, isCompact }: { entry: ActivityEntry; isCompact: boolean 
                     </p>
                 ))}
                 {isOpen && (
-                    <dl className="mt-2 divide-y divide-border rounded-md border border-border bg-muted/40 text-xs">
+                    <dl className="relative mt-2 divide-y divide-border rounded-md border border-border bg-muted/40 text-xs">
                         {changes.map((change, index) => (
                             <Change key={index} change={change} />
                         ))}
@@ -75,15 +77,13 @@ function Entry({ entry, isCompact }: { entry: ActivityEntry; isCompact: boolean 
     );
 }
 
-const stop = (event: SyntheticEvent) => event.stopPropagation();
-
 function Change({ change }: { change: ActivityChange }) {
     const t = useStrings();
     const [isFull, setIsFull] = useState(false);
     const { label, full } = change;
 
     return (
-        <div className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-start gap-x-3 px-3 py-2">
+        <div className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-start gap-x-3 px-3 py-2 max-sm:grid-cols-1 max-sm:gap-y-1">
             <dt className="truncate pt-px text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{label}</dt>
             {!isFull && (
                 <dd className="flex flex-wrap items-center gap-2">
@@ -97,7 +97,7 @@ function Change({ change }: { change: ActivityChange }) {
                 </dd>
             )}
             {full && (
-                <dd className="col-span-full mt-1 grid cursor-auto gap-2" onClick={stop} onKeyDown={stop}>
+                <dd className="col-span-full mt-1 grid gap-2">
                     <button type="button" tabIndex={0} aria-expanded={isFull} className="touch-target relative justify-self-start font-medium text-primary hover:underline" onClick={() => setIsFull(!isFull)}>
                         {t(isFull ? 'ui.hide_full' : 'ui.show_full')}
                     </button>

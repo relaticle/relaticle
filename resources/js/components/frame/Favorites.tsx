@@ -247,8 +247,10 @@ function FolderRow({ folder, isEmpty, isRail, onAsk, onPointerDown, children }: 
                 <ul id={items} data-favorite-folder={folder.id} className="flex flex-col gap-0.5">
                     {children}
                     {isEmpty && !isRail && (
-                        <li role="status" className="pt-1.5 pr-3 pb-2.5 pl-7 text-xs text-gray-500 dark:text-gray-400">
-                            {t('favorites.folders.empty')}
+                        <li>
+                            <p role="status" className="pt-1.5 pr-3 pb-2.5 pl-7 text-xs text-gray-500 dark:text-gray-400">
+                                {t('favorites.folders.empty')}
+                            </p>
                         </li>
                     )}
                 </ul>

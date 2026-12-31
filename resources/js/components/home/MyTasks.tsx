@@ -108,7 +108,7 @@ function Row({ task: { id, title, company, url, due }, tickUrl, opensForm }: { t
                 )}
                 <a href={url} className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-sm:py-2" onClick={open}>
                     <span className="min-w-0 flex-1">
-                        <span title={title} className={cn('block truncate text-sm transition duration-200 max-sm:text-base/6', isTicked ? 'text-gray-400 line-through dark:text-gray-500' : 'text-gray-900 dark:text-white')}>
+                        <span title={title} className={cn('block truncate text-sm transition duration-200 max-sm:text-base/6', isTicked ? 'text-gray-500 line-through dark:text-gray-400' : 'text-gray-900 dark:text-white')}>
                             {title}
                         </span>
                         {company && <span className="block truncate text-sm text-gray-500 sm:hidden dark:text-gray-400">{company}</span>}
