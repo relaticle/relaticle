@@ -96,7 +96,7 @@ function Turn({ index }: { index: number }) {
     const isNextGrouped = index + 1 < chat.messages.length && chat.decorations(index + 1).grouped;
 
     return (
-        <div data-message-id={message.id} data-client-key={message.clientKey} className={cn('group/message -mx-3 rounded-xl px-3', isNextGrouped && 'mb-1')}>
+        <div data-message-id={message.id} data-client-key={message.clientKey} className={cn('group/message -mx-3 rounded-xl px-3', isNextGrouped && 'mb-1', message.id && message.id === chat.highlightedMessageId && 'bg-primary-50 dark:bg-primary-500/10')}>
             {daySeparator && (
                 <div data-day-separator="" className="mb-4 flex justify-center">
                     <span className="rounded-full border border-(--surface-card-border) bg-(--surface-card-bg) px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">{daySeparator}</span>

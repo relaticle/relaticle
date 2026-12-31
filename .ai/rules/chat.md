@@ -110,8 +110,9 @@ panel is nested the same way and has the same defect, still unfixed: it shows
 the list as of its last full page load.
 
 ## One chat, drawn twice: Livewire on the old pages, React on the React pages
-Companies runs on React (`resources/js/components/chat`), every other page on the Livewire chat, until those
-pages move too. Behaviour has one home, so a change is made once and both drawings get it.
+A React page draws the React chat (`resources/js/components/chat`) and an old page the Livewire chat, until the old
+pages are deleted. That holds for the side panel, the all-chats panel and the chat page itself, which React draws in
+`resources/js/pages/Chats/Show.tsx`. Behaviour has one home, so a change is made once and both drawings get it.
 - The scripts in `packages/Chat/resources/js/chat` hold sending, streaming, the transcript, voice and files. The
   Livewire chat hands them to Alpine, the React chat runs the same objects through `useScript()`.
 - `Transcript` reads a conversation and `ChatClient` holds every address, word and icon a chat starts from. A word

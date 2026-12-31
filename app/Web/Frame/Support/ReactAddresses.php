@@ -29,7 +29,7 @@ final readonly class ReactAddresses
 
     private function pattern(Route $route, Workspace $workspace): string
     {
-        $path = (string) parse_url(url(str_replace('{tenant}', $workspace->slug, $route->uri())), PHP_URL_PATH);
+        $path = rtrim((string) parse_url(url('/'), PHP_URL_PATH), '/').'/'.str_replace('{tenant}', $workspace->slug, $route->uri());
 
         // The import of a section is not in React yet.
         return '^'.preg_replace(['~/\{\w+\?\}~', '~\{\w+\}~'], ['(?:/[^/]+)?', '(?!import$)[^/]+'], $path).'$';

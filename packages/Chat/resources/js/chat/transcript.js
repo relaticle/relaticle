@@ -816,20 +816,23 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return true;
     },
 
-    // Only the full-page chat reacts to sidebar navigation: the side panel is
-    // a different conversation entirely and must not have its transcript
-    // hijacked just because the user navigated the main page elsewhere.
+    // Shows the chat a page address leads to, when it was open before, while its page still loads.
     // Guarded against mid-stream state (isStreaming / an active rate-limit
     // countdown) because both hold live references into this.messages
     // (the streaming target bubble, the countdown's userMsg) that a swap out
     // from under them would silently misfile onto the new conversation.
+    leaveFor(url) {
+        if (this.isStreaming || this.rateLimit) return false;
+
+        return this.switchConversation(conversationIdFromNavigateUrl(url));
+    },
+
+    // Only the full-page chat reacts to sidebar navigation: the side panel is
+    // a different conversation entirely and must not have its transcript
+    // hijacked just because the user navigated the main page elsewhere.
     installConversationSwitchWatch() {
         if (this.context !== 'conversation') return;
-        this._conversationSwitchHandler = (event) => {
-            if (this.isStreaming || this.rateLimit) return;
-            const targetId = conversationIdFromNavigateUrl(event?.detail?.url);
-            if (targetId) this.switchConversation(targetId);
-        };
+        this._conversationSwitchHandler = (event) => this.leaveFor(event?.detail?.url);
         document.addEventListener('livewire:navigate', this._conversationSwitchHandler);
     },
 
@@ -2460,17 +2463,16 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (item) this.openSwitcherItem(item);
     },
 
-    // Navigates via Alpine's SPA transition (the same mechanism a real
-    // `wire:navigate` link click drives) rather than a hard `location.href`
-    // assignment, so the existing cache-first switchConversation() instant
-    // paint (installConversationSwitchWatch(), fired off the resulting
-    // `livewire:navigate` event) applies here for free.
+    // Navigates the way a link of the page does (`visit` in React, Alpine's SPA transition elsewhere) rather than
+    // through a hard `location.href` assignment, so the cache-first switchConversation() instant paint applies here too.
     openSwitcherItem(item) {
         this.closeSwitcher();
         if (!item?.id || !this.switcherConversationUrlTemplate) return;
         if (item.id === this.conversationId) return;
         const url = this.switcherConversationUrlTemplate.replace(CONVERSATION_ID_PLACEHOLDER, item.id);
-        if (window.Alpine?.navigate) {
+        if (this.visit) {
+            this.visit(url);
+        } else if (window.Alpine?.navigate) {
             window.Alpine.navigate(url);
         } else {
             window.location.href = url;

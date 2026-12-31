@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { chatEditor } from '../../../../packages/Chat/resources/js/chat-editor';
 import { modelPickerModule } from '../../../../packages/Chat/resources/js/chat/model-picker';
-import type { Attachment, ChatClient } from '../../lib/chat';
+import { handOver, type Attachment, type ChatClient } from '../../lib/chat';
+import { goTo, useFrame } from '../../lib/frame';
 import { useScript } from '../../lib/script';
 import { OwnStrings, useStrings } from '../../lib/strings';
 import { MessageBar } from '../chat/MessageBar';
 import { MESSAGE_LENGTH } from '../chat/TextLength';
 
 const CONTEXT = 'dashboard';
-const HANDED_OVER = 'chat:bootstrap';
 
 // The first message of a new chat. The page of the chat takes it over and sends it, so nobody waits for the server here.
 export function MessageBox({ client, chatUrl }: { client: ChatClient; chatUrl: string }) {
     const t = useStrings();
+    const { reactPages } = useFrame();
     const [hasFailed, setHasFailed] = useState(false);
 
     const chat = useScript(() => {
@@ -37,14 +38,14 @@ export function MessageBox({ client, chatUrl }: { client: ChatClient; chatUrl: s
         }
 
         try {
-            sessionStorage.setItem(HANDED_OVER, JSON.stringify({ document: editor.getDocument(), model: chat.selectedModel, attachment: chat.pendingAttachment }));
+            handOver({ document: editor.getDocument(), model: chat.selectedModel, attachment: chat.pendingAttachment });
         } catch {
             setHasFailed(true);
 
             return;
         }
 
-        window.location.assign(chatUrl);
+        goTo(chatUrl, reactPages);
     };
 
     return (

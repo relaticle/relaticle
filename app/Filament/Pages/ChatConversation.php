@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -16,6 +17,8 @@ final class ChatConversation extends Page
     protected static string|null|BackedEnum $navigationIcon = 'lucide-messages-square';
 
     protected static ?string $slug = 'chats/{conversationId?}';
+
+    protected static string|array $routeMiddleware = 'react.pages:'.ChatPageController::class.',show';
 
     protected static bool $shouldRegisterNavigation = false;
 

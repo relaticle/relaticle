@@ -3,7 +3,7 @@ import { Ellipsis, MessageSquare, SquarePen, Trash } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
-import { goTo, useFramePage, type Chat } from '../../lib/frame';
+import { goTo, isCurrent, useFramePage, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
@@ -49,10 +49,11 @@ export function Chats({ isRail, onLeave }: { isRail: boolean; onLeave: () => voi
     );
 }
 
-// One letter opens a new chat or the newest one, while nothing on the page takes the key itself.
+// One letter opens a new chat, the next one or the one before, while nothing on the page takes the key itself.
 export function useChatKeys() {
     const { frame, chats } = useFramePage();
-    const pages: Record<string, string | undefined> = { n: frame.tabs[0]?.url, j: chats.items[0]?.url, k: chats.items[0]?.url };
+    const open = chats.items.findIndex(({ url }) => isCurrent(url));
+    const pages: Record<string, string | undefined> = { n: frame.tabs[0]?.url, j: chats.items[Math.min(chats.items.length - 1, open + 1)]?.url, k: chats.items[Math.max(0, open - 1)]?.url };
 
     useWindowKey((event) => {
         const page = pages[event.key];
@@ -95,7 +96,7 @@ function ChatRow({ chat, onDelete }: { chat: Chat; onDelete: () => void }) {
 
     return (
         <li>
-            <SidebarRow isQuiet icon={<MessageSquare />} label={chat.title} href={chat.url} menu={menu} />
+            <SidebarRow isQuiet isActive={isCurrent(chat.url)} icon={<MessageSquare />} label={chat.title} href={chat.url} menu={menu} />
         </li>
     );
 }

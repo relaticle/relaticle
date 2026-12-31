@@ -106,6 +106,9 @@ export type ComposerEditor = {
     getDocument(): unknown;
 };
 
+export type SavedChat = { id: string; title: string | null };
+type KeyPress = Pick<KeyboardEvent, 'key' | 'preventDefault' | 'stopPropagation'>;
+
 export type Conversation = ModelPicker & {
     context: string;
     conversationId: string | null;
@@ -222,6 +225,33 @@ export type Conversation = ModelPicker & {
     cancelStream(): Promise<void>;
     saveDraft(): void;
 
+    onChatRootKeydown(event: KeyPress): void;
+    onChatPageKeydown(event: KeyboardEvent): void;
+    leaveFor(url: URL): boolean;
+    switchConversation(id: string | null): boolean;
+
+    switcherOpen: boolean;
+    switcherQuery: string;
+    switcherLoading: boolean;
+    switcherError: boolean;
+    switcherActiveIndex: number;
+    filteredSwitcherItems(): SavedChat[];
+    openSwitcherItem(chat: SavedChat): void;
+    closeSwitcher(): void;
+
+    searchOpen: boolean;
+    searchQuery: string;
+    searchLoading: boolean;
+    searchError: boolean;
+    searchResults: { message_id: string; snippet: string }[];
+    searchActiveIndex: number;
+    searchJumping: boolean;
+    highlightedMessageId: string | null;
+    onMessageSearchInput(): void;
+    messageSearchNotice(): string;
+    jumpToMessage(id: string): Promise<void>;
+    closeMessageSearch(): void;
+
     pageContext: PageContext | null;
     pageContextLabel: string | null;
     pageContextDismissed: boolean;
@@ -231,4 +261,4 @@ export type Conversation = ModelPicker & {
 
 export type ConversationSettings = { appName: string; conversationsUrl: string; conversationUrlTemplate: string; send: { texts: { networkError: string } }; [detail: string]: unknown };
 
-export function conversation(options: { settings: ConversationSettings; models: Models; start: ConversationStart; findEditor?: (() => ComposerEditor | null) | null }): Conversation;
+export function conversation(options: { settings: ConversationSettings; models: Models; start: ConversationStart; findEditor?: (() => ComposerEditor | null) | null; visit?: ((url: string) => void) | null }): Conversation;

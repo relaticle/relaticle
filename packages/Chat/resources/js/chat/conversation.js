@@ -8,12 +8,13 @@ import { sendModule } from './send';
 import { streamModule } from './stream';
 import { transcriptModule } from './transcript';
 
-export const conversation = ({ settings, models, start, findEditor = null }) => ({
+export const conversation = ({ settings, models, start, findEditor = null, visit = null }) => ({
     ...transcriptModule(settings.transcript),
     ...sendModule(settings.send),
     ...streamModule(settings.stream),
     ...modelPickerModule({ ...models, persistSelection: true }),
 
+    visit,
     context: start.context,
     conversationId: start.conversationId,
     userId: start.userId,

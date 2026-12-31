@@ -230,6 +230,7 @@ export function createMentionSuggestion({ texts }) {
 
                 onKeyDown: (props) => {
                     if (props.event.key === 'Escape') {
+                        props.event.stopPropagation();
                         if (popupEl?.parentNode) popupEl.parentNode.removeChild(popupEl);
                         return true;
                     }

@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { MessageSquare } from 'lucide-react';
 import { BillingNotice } from '../../components/frame/BillingNotice';
+import { FrameLink } from '../../components/frame/FrameLink';
 import { Guide } from '../../components/frame/Guide';
 import { Meetings } from '../../components/home/Meetings';
 import { MessageBox } from '../../components/home/MessageBox';
@@ -23,7 +24,7 @@ export default function Index() {
             <div className="text-center max-sm:contents">
                 <h1 className="font-display text-3xl font-semibold tracking-tight text-gray-950 max-sm:-order-2 max-sm:text-left max-sm:text-[1.625rem]/8 dark:text-white">{greeting}</h1>
                 {recentChat && (
-                    <a
+                    <FrameLink
                         href={recentChat.url}
                         className="mt-2 inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md text-sm text-gray-500 outline-none transition hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-ring max-sm:mt-1 max-sm:min-h-11 max-sm:self-start dark:text-gray-400 dark:hover:text-white"
                     >
@@ -31,7 +32,7 @@ export default function Index() {
                         <span title={recentChat.title} className="truncate">
                             {t('home.recent_chat')} &middot; {recentChat.title}
                         </span>
-                    </a>
+                    </FrameLink>
                 )}
             </div>
             <div className="mt-10 max-sm:-order-1 max-sm:mt-4">

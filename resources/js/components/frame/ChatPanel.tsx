@@ -6,7 +6,7 @@ import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { announce } from '../../../../packages/Chat/resources/js/chat/events';
 import type { ChatClient, ConversationStart } from '../../lib/chat';
 import { copyText } from '../../lib/copy';
-import { useFramePage, useIsHome, type Chat } from '../../lib/frame';
+import { goTo, useFramePage, useIsHome, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
@@ -29,6 +29,9 @@ const watchWide = (changed: () => void) => {
 };
 
 const focusEditor = () => window.dispatchEvent(new CustomEvent('chat:focus-editor', { detail: { context: 'side-panel' } }));
+
+// The editor claims every Escape as its own, also when it has nothing to close.
+const isEditor = (target: EventTarget | null) => target instanceof Element && target.matches('[data-chat-side-panel] .ProseMirror');
 
 // The assistant beside the page. It stays drawn after it is closed, so a reply that still runs is there on the next open.
 export function ChatPanel() {
@@ -81,7 +84,7 @@ export function ChatPanel() {
         if ((event.metaKey || event.ctrlKey) && event.key === 'j') {
             event.preventDefault();
             toggle();
-        } else if (event.key === 'Escape' && isOpen && !event.defaultPrevented) {
+        } else if (event.key === 'Escape' && isOpen && (!event.defaultPrevented || isEditor(event.target))) {
             event.preventDefault();
             close();
         }
@@ -152,7 +155,12 @@ export function ChatPanel() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56" data-chat-actions-menu="">
                                 {fullPage && (
-                                    <DropdownMenuItem onClick={() => window.location.assign(fullPage)}>
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            close();
+                                            goTo(fullPage, frame.reactPages);
+                                        }}
+                                    >
                                         <Maximize2 />
                                         {t('chats.full_page')}
                                     </DropdownMenuItem>
