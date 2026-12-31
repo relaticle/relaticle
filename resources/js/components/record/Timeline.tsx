@@ -45,7 +45,7 @@ function Entry({ entry, isCompact }: { entry: ActivityEntry; isCompact: boolean 
                 <PathIcon d={icon} className={isCompact ? 'size-3' : 'size-3.5'} />
             </span>
             <div className="min-w-0">
-                <p className={`text-[13px] leading-5 ${isEvent ? 'flex items-center gap-2' : 'text-gray-700 dark:text-gray-300'}`}>
+                <p className={`text-[13px] leading-5 wrap-anywhere ${isEvent ? 'flex items-center gap-2' : 'text-gray-700 dark:text-gray-300'}`}>
                     {isFoldable ? (
                         <button type="button" tabIndex={0} aria-expanded={isOpen} className="cursor-pointer text-left outline-none after:absolute after:inset-0" onClick={() => setIsOpen(!isOpen)}>
                             {sentence}
@@ -87,11 +87,11 @@ function Change({ change }: { change: ActivityChange }) {
             <dt className="truncate pt-px text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{label}</dt>
             {!isFull && (
                 <dd className="flex flex-wrap items-center gap-2">
-                    <span title={full ? undefined : change.old} className="line-clamp-2 text-muted-foreground line-through decoration-gray-400/50">
+                    <span title={full ? undefined : change.old} className="line-clamp-2 text-muted-foreground line-through decoration-gray-400/50 wrap-anywhere">
                         {change.old}
                     </span>
                     <ArrowRight className="size-3 shrink-0 text-gray-400" />
-                    <span title={full ? undefined : change.new} className="line-clamp-2 font-medium text-foreground">
+                    <span title={full ? undefined : change.new} className="line-clamp-2 font-medium wrap-anywhere text-foreground">
                         {change.new}
                     </span>
                 </dd>

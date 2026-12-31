@@ -35,7 +35,7 @@ export function CardValue({ cell, look, palettes }: Props) {
                 </span>
             );
         case 'description':
-            return <p className="line-clamp-2 text-[0.8125rem]/4.5 text-gray-600 dark:text-gray-400">{cell.text}</p>;
+            return <p className="line-clamp-2 text-[0.8125rem]/4.5 wrap-anywhere text-gray-600 dark:text-gray-400">{cell.text}</p>;
         case 'checklist':
             return (
                 <span title={cell.title} className={cn(small, cell.done ? 'text-success-600 dark:text-success-400' : quiet)}>
