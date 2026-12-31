@@ -55,7 +55,7 @@ export function AddressTable<Row extends { address: string }>({ label, heading, 
                                     <td
                                         key={name}
                                         className={cn(
-                                            'px-4 text-gray-600 @max-2xl:grid @max-2xl:min-h-6 @max-2xl:grid-cols-[8.5rem_minmax(0,1fr)] @max-2xl:items-center @2xl:py-3 dark:text-gray-300',
+                                            'px-4 text-gray-600 @max-2xl:grid @max-2xl:min-h-6 @max-2xl:grid-cols-[9.25rem_minmax(0,1fr)] @max-2xl:items-center @max-2xl:gap-x-2 @2xl:py-3 dark:text-gray-300',
                                             isEmpty?.(row) && '@max-2xl:hidden',
                                         )}
                                     >

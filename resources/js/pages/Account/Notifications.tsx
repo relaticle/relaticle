@@ -61,7 +61,7 @@ export default function Notifications() {
                             {t('collaboration.notify_me_about')}
                         </span>
                         {channels.map(({ name, label, icon }) => (
-                            <span key={name} aria-hidden="true" className="flex w-16 items-center justify-center gap-1.5 text-gray-950 dark:text-white">
+                            <span key={name} aria-hidden="true" className="flex w-16 items-center justify-center gap-1.5 whitespace-nowrap text-gray-950 dark:text-white">
                                 <PathIcon d={icon} className="size-4" />
                                 {label}
                             </span>
