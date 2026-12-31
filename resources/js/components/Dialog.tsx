@@ -1,11 +1,12 @@
 import { X } from 'lucide-react';
-import { useId, useRef, type FormEvent, type ReactNode } from 'react';
+import { useId, useRef, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Dialog as DialogRoot, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { useStrings } from '../lib/strings';
 
 const touch = 'max-sm:h-11 max-sm:text-base';
@@ -99,10 +100,39 @@ export function CornerClose() {
     );
 }
 
-type FieldProps = { label: string; value: string; onChange: (value: string) => void; hint?: string; error?: string; placeholder?: string; type?: string; autoComplete?: string; maxLength?: number; required?: boolean };
+type FieldProps = {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    onBlur?: () => void;
+    // Stands before the text and is not part of it, such as the start of an address.
+    prefix?: string;
+    hint?: string;
+    error?: string;
+    placeholder?: string;
+    type?: string;
+    autoComplete?: string;
+    maxLength?: number;
+    required?: boolean;
+    disabled?: boolean;
+};
 
-export function TextField({ label, value, onChange, hint, error, placeholder, type = 'text', autoComplete, maxLength = 255, required = false }: FieldProps) {
+export function TextField({ label, value, onChange, onBlur, prefix, hint, error, placeholder, type = 'text', autoComplete, maxLength = 255, required = false, disabled }: FieldProps) {
     const id = useId();
+    const input = {
+        id,
+        type,
+        autoComplete,
+        value,
+        required,
+        maxLength,
+        placeholder,
+        disabled,
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': error || hint ? `${id}-note` : undefined,
+        onBlur,
+        onChange: (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
+    };
 
     return (
         <Field data-invalid={error ? true : undefined}>
@@ -116,19 +146,14 @@ export function TextField({ label, value, onChange, hint, error, placeholder, ty
                     )}
                 </span>
             </FieldLabel>
-            <Input
-                id={id}
-                type={type}
-                autoComplete={autoComplete}
-                value={value}
-                required={required}
-                maxLength={maxLength}
-                placeholder={placeholder}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error || hint ? `${id}-note` : undefined}
-                className="h-9 max-sm:h-12 max-sm:text-base"
-                onChange={(event) => onChange(event.target.value)}
-            />
+            {prefix ? (
+                <InputGroup className="h-9 max-sm:h-auto max-sm:flex-col max-sm:items-start">
+                    <InputGroupAddon className="h-full border-r px-3 font-normal max-sm:h-auto max-sm:border-r-0 max-sm:pt-2 max-sm:pb-0">{prefix}</InputGroupAddon>
+                    <InputGroupInput {...input} className="px-3! disabled:opacity-100 max-sm:h-12 max-sm:w-full max-sm:flex-none max-sm:text-base" />
+                </InputGroup>
+            ) : (
+                <Input {...input} className="h-9 max-sm:h-12 max-sm:text-base" />
+            )}
             {error ? <FieldError id={`${id}-note`}>{error}</FieldError> : hint && <FieldDescription id={`${id}-note`}>{hint}</FieldDescription>}
         </Field>
     );

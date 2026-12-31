@@ -29,8 +29,13 @@ use App\Web\Onboarding\Controllers\GuideController;
 use App\Web\Onboarding\Controllers\SampleDataController;
 use App\Web\Search\Controllers\SearchController;
 use App\Web\Workspaces\Controllers\PendingInvitationController;
+use App\Web\Workspaces\Controllers\WorkspaceAssistantController;
+use App\Web\Workspaces\Controllers\WorkspaceController;
 use App\Web\Workspaces\Controllers\WorkspaceDeletionController;
 use App\Web\Workspaces\Controllers\WorkspaceInvitationController;
+use App\Web\Workspaces\Controllers\WorkspaceLogoController;
+use App\Web\Workspaces\Controllers\WorkspaceMembershipController;
+use App\Web\Workspaces\Controllers\WorkspaceSlugController;
 use Filament\Panel;
 use Illuminate\Support\Facades\Route;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
@@ -91,7 +96,16 @@ Route::prefix('frame')->name('frame.')->middleware(array_filter([
     Route::post('invitations', [WorkspaceInvitationController::class, 'store'])->name('invitations.store');
     Route::put('pending-invitations/{invitation}', [PendingInvitationController::class, 'update'])->name('pending-invitations.update');
     Route::delete('pending-invitations/{invitation}', [PendingInvitationController::class, 'destroy'])->name('pending-invitations.destroy');
+    Route::post('deletion', [WorkspaceDeletionController::class, 'store'])->name('deletion.store');
     Route::delete('deletion', [WorkspaceDeletionController::class, 'destroy'])->name('deletion.destroy');
+
+    Route::prefix('workspace')->name('workspace.')->group(function (): void {
+        Route::put('/', [WorkspaceController::class, 'update'])->middleware('throttle:5,1,workspace-name')->name('update');
+        Route::get('slug', [WorkspaceSlugController::class, 'show'])->name('slug.show');
+        Route::put('logo', [WorkspaceLogoController::class, 'update'])->middleware('throttle:5,1,workspace-logo')->name('logo.update');
+        Route::put('assistant', [WorkspaceAssistantController::class, 'update'])->middleware('throttle:5,1,workspace-assistant')->name('assistant.update');
+        Route::delete('membership', [WorkspaceMembershipController::class, 'destroy'])->name('membership.destroy');
+    });
 
     Route::prefix('account')->name('account.')->group(function (): void {
         Route::post('identity', [IdentityCheckController::class, 'store'])->name('identity.store');

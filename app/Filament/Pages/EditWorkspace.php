@@ -11,6 +11,7 @@ use App\Livewire\App\Workspaces\UpdateWorkspaceLogo;
 use App\Livewire\App\Workspaces\UpdateWorkspaceName;
 use App\Livewire\App\Workspaces\WorkspaceAssistantSettings;
 use App\Models\Workspace;
+use App\Web\Workspaces\Controllers\WorkspaceController;
 use Filament\Pages\Tenancy\EditTenantProfile;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Schema;
@@ -26,6 +27,8 @@ final class EditWorkspace extends EditTenantProfile
     protected static ?string $slug = 'workspace';
 
     protected static ?int $navigationSort = 2;
+
+    protected static string|array $routeMiddleware = 'react.pages:'.WorkspaceController::class;
 
     public function form(Schema $schema): Schema
     {
