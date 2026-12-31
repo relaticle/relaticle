@@ -103,7 +103,7 @@ final class ChatInterface extends BaseLivewireComponent
             // Lets the docked ProposalCard render WITH the page instead of
             // arriving a Livewire round trip after Alpine boots: the reloaded
             // page used to show dead air where the decision was.
-            'initialProposalId' => $this->firstPendingCardId(),
+            'initialProposalId' => Transcript::firstPendingCardId($this->messages),
         ]);
     }
 
@@ -125,23 +125,5 @@ final class ChatInterface extends BaseLivewireComponent
             'model' => $this->initialModel ?? $this->authUser()->ai_preferences['default_model'] ?? 'auto',
             'pageContext' => ['type' => $this->pageContextType, 'id' => $this->pageContextId, 'label' => $this->pageContextLabel],
         ];
-    }
-
-    /**
-     * The id the dock anchors on at first paint: the earliest still-pending
-     * card in transcript order, matching what the client's own
-     * syncActiveProposal() will dispatch a moment later.
-     */
-    private function firstPendingCardId(): ?string
-    {
-        foreach ($this->messages as $message) {
-            foreach ($message['pending_actions'] ?? [] as $action) {
-                if (is_array($action) && ($action['status'] ?? null) === 'pending' && isset($action['pending_action_id'])) {
-                    return (string) $action['pending_action_id'];
-                }
-            }
-        }
-
-        return null;
     }
 }

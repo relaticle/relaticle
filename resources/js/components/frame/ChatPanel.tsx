@@ -67,7 +67,7 @@ export function ChatPanel() {
 
         try {
             const chat = await readClient();
-            const saved = id === null ? { messages: [], hasMore: false, isTurnRunning: false, isSetup: false } : await request<Pick<ConversationStart, 'messages' | 'hasMore' | 'isTurnRunning' | 'isSetup'>>(`${chat.settings.conversationsUrl}/${id}`);
+            const saved = id === null ? { messages: [], hasMore: false, isTurnRunning: false, isSetup: false, proposal: null } : await request<Pick<ConversationStart, 'messages' | 'hasMore' | 'isTurnRunning' | 'isSetup' | 'proposal'>>(`${chat.settings.conversationsUrl}/${id}`);
 
             if (key === wanted.current) {
                 setClient(chat);

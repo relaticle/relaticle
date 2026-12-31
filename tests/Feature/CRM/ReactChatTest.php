@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Company\CreateCompany;
 use App\Enums\WorkspaceRole;
 use App\Filament\Pages\ChatConversation;
 use App\Models\User;
@@ -11,7 +12,10 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use Relaticle\Chat\Enums\PendingActionOperation;
+use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\AgentConversation;
+use Relaticle\Chat\Models\PendingAction;
 use Tests\Helpers\ChatBrowser;
 
 mutates(ChatPageController::class, ChatPageViewModel::class);
@@ -40,6 +44,31 @@ it('opens a chat with its newest messages and its name', function (): void {
         ->where('start.messages.0.content', 'Seeded message 0002')
         ->where('start.messages.49.content', 'Seeded message 0051')
         ->where('chats.items.0.id', $chat));
+});
+
+it('opens a chat with the card of the first proposal that waits', function (): void {
+    $chat = ChatBrowser::seedConversation($this->user, $this->workspace->getKey(), 'Plan');
+    [, $waiting] = array_map(fn (string $name, PendingActionStatus $status): PendingAction => PendingAction::query()->create([
+        'workspace_id' => $this->workspace->getKey(),
+        'user_id' => $this->user->getKey(),
+        'conversation_id' => $chat,
+        'action_class' => CreateCompany::class,
+        'operation' => PendingActionOperation::Create,
+        'entity_type' => 'company',
+        'action_data' => ['name' => $name],
+        'display_data' => ['title' => 'Create Company', 'summary' => $name, 'fields' => [['label' => 'Name', 'value' => $name]]],
+        'status' => $status,
+        'expires_at' => now()->addMinutes(15),
+    ]), ['Rejected Inc', 'Halden Solar'], [PendingActionStatus::Rejected, PendingActionStatus::Pending]);
+
+    $this->get("{$this->url}/{$chat}")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('start.proposal.state.pendingActionId', $waiting->getKey())
+        ->where('start.proposal.card.steps.0.name', 'Halden Solar'));
+    $this->getJson(route('chat.conversations.show', $chat))->assertOk()->assertJsonPath('proposal.card.steps.0.name', 'Halden Solar');
+
+    $waiting->update(['status' => PendingActionStatus::Rejected]);
+
+    $this->get("{$this->url}/{$chat}")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('start.proposal', null));
 });
 
 it('starts a new chat instead of one the member cannot read', function (Closure $chat): void {
