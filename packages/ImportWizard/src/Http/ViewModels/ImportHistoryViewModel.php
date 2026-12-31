@@ -15,7 +15,6 @@ use App\Web\Records\Presenters\RecordTableProps;
 use App\Web\Settings\Presenters\SettingsMenu;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
-use Illuminate\Support\Str;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 use Relaticle\ImportWizard\Data\HistorySelection;
@@ -103,7 +102,7 @@ final readonly class ImportHistoryViewModel implements ProvidesInertiaProperties
             'history' => [
                 ...Words::of('import-wizard-new::history'),
                 'status' => __('Status'),
-                'empty' => __('filament-tables::table.empty.heading', ['model' => Str::lower(__('Imports'))]),
+                'empty' => __('filament-tables::table.empty.heading', ['model' => Words::inSentence(__('Imports'))]),
                 'actions_label' => trans_choice('filament-tables::table.columns.actions.label', 2),
                 'confirm' => __('filament-actions::modal.actions.confirm.label'),
             ],

@@ -18,7 +18,7 @@ export function Steps({ current, canGoBack, onGo }: { current: Step; canGoBack: 
                     const face = (
                         <>
                             <span className={cn('inline-flex size-5 items-center justify-center rounded text-xs font-medium max-sm:hidden', isCurrent ? 'bg-primary-600 text-white' : 'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300')}>{index + 1}</span>
-                            <span className={isCurrent ? 'text-gray-950 dark:text-white' : 'text-gray-500 dark:text-gray-400'}>{t(`steps.${step}`)}</span>
+                            <span className={cn('max-sm:truncate', isCurrent ? 'text-gray-950 dark:text-white' : 'text-gray-500 dark:text-gray-400')}>{t(`steps.${step}`)}</span>
                         </>
                     );
 
@@ -26,7 +26,7 @@ export function Steps({ current, canGoBack, onGo }: { current: Step; canGoBack: 
                         <li
                             key={step}
                             aria-current={isCurrent ? 'step' : undefined}
-                            className={cn('flex items-center max-sm:border-t-3', index <= at ? 'max-sm:border-primary-600 max-sm:dark:border-primary-500' : 'max-sm:border-gray-200 max-sm:dark:border-gray-700', isCurrent && 'max-sm:font-semibold')}
+                            className={cn('flex min-w-0 items-center max-sm:border-t-3', index <= at ? 'max-sm:border-primary-600 max-sm:dark:border-primary-500' : 'max-sm:border-gray-200 max-sm:dark:border-gray-700', isCurrent && 'max-sm:font-semibold')}
                         >
                             {index < at && canGoBack ? (
                                 <button type="button" className={cn(faceLook, 'touch-target relative cursor-pointer rounded outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring')} onClick={() => onGo(step)}>
@@ -44,4 +44,4 @@ export function Steps({ current, canGoBack, onGo }: { current: Step; canGoBack: 
     );
 }
 
-const faceLook = 'flex items-center gap-2 text-sm transition-opacity max-sm:min-h-11 max-sm:w-full';
+const faceLook = 'flex items-center gap-2 text-sm transition-opacity max-sm:min-h-11 max-sm:w-full max-sm:text-xs';

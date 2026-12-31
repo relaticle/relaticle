@@ -207,6 +207,13 @@ it('previews a deleted company, hides one of another workspace and leaves the re
     expect(resolve(RecentRecords::class)->references($this->workspace->getKey()))->toBe([]);
 });
 
+it('writes the name of the records inside a sentence the way the language does', function (string $locale, string $select): void {
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    $this->user->forceFill(['locale' => $locale])->save();
+
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('strings.ui.select', $select));
+})->with([['en', 'Select companies'], ['de', 'Unternehmen auswählen']]);
+
 it('stars a company, moves it to a folder and takes the star away', function (): void {
     config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $company = Company::factory()->for($this->workspace)->create();

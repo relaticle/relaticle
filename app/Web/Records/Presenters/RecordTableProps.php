@@ -33,8 +33,8 @@ use App\Support\ColumnWidth;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\IconPath;
 use App\Support\PageLinks;
+use App\Support\Words;
 use App\Web\Records\Enums\RecordPage;
-use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\ValueAction;
@@ -210,7 +210,7 @@ final readonly class RecordTableProps
      */
     public function interfaceStrings(CrmEntity $entity): array
     {
-        return array_map(static fn (string $key): string => __($key, ['label' => __("{$entity->words()}.label"), 'records' => Str::lower(__("{$entity->words()}.plural_label"))]), [
+        return array_map(static fn (string $key): string => __($key, ['label' => __("{$entity->words()}.label"), 'records' => Words::inSentence(__("{$entity->words()}.plural_label"))]), [
             'create' => 'filament-actions::create.single.label',
             'select_page' => 'filament-tables::table.fields.bulk_select_page.label',
             'select_group' => 'filament-tables::table.fields.bulk_select_group.label',
