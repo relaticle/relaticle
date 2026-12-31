@@ -6,7 +6,7 @@
     // The logo stands where React draws it. In a card its place depends on the card, so there it only waits unseen.
     [$paper, $logoPlace, $logoSize] = match (true) {
         in_array($component, ['Auth/ScheduledDeletion', 'Steps/ConnectorConsent'], true) => ['bg-gray-50', 'invisible', 'md'],
-        $component === 'Steps/Invitation' => ['bg-white', 'px-6 pt-10', 'lg'],
+        in_array($component, ['Steps/Invitation', 'Steps/Unsubscribe'], true) => ['bg-white', 'px-6 pt-10', 'lg'],
         $isStep => ['bg-white', 'invisible px-4 max-sm:visible max-sm:pt-9.5', 'md'],
         str_starts_with($component, 'Auth/') => ['bg-gray-50', 'px-6 pt-10', 'lg'],
         str_starts_with($component, 'Standalone/') => ['bg-gray-50', 'px-6 pt-10 sm:pt-14', 'md'],
