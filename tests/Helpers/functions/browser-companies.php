@@ -188,6 +188,11 @@ function inRole(string $role, string $name, string $inner): string
     return byRole($role, $name).' >> '.$inner;
 }
 
+function viewActions(string $view): string
+{
+    return byRole(companiesUiIsReact() ? 'menuitem' : 'button', "Actions for {$view}");
+}
+
 function companyListRow(string $name, string $inner = ''): string
 {
     return 'internal:role=row >> internal:has-text='.json_encode($name).'i'.($inner === '' ? '' : " >> {$inner}");
@@ -218,7 +223,7 @@ function visibleNamesOf(string $role, ?string $within = null): string
 
 function visibleMenus(): string
 {
-    return '(() => [...document.querySelectorAll("[role=menu]")].filter((menu) => menu.checkVisibility()).map((menu) => [...menu.querySelectorAll("[role=menuitem]")].filter((item) => item.closest("[role=menu]") === menu && item.checkVisibility()).map((item) => item.innerText.trim().replace(/\s+/g, " "))))()';
+    return '(() => [...document.querySelectorAll("[role=menu]")].filter((menu) => menu.checkVisibility()).map((menu) => [...menu.querySelectorAll("[role=menuitem]")].filter((item) => item.closest("[role=menu]") === menu && item.checkVisibility()).map((item) => item.innerText.trim().replace(/\s+/g, " ")).filter((text) => text !== "")))()';
 }
 
 /**
