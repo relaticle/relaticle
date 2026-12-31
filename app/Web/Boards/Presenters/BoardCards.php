@@ -17,11 +17,11 @@ use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CanonicalRecordUrl;
 use App\Support\ChecklistHtml;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\PlainText;
 use App\Web\Records\Presenters\RecordCells;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -36,6 +36,7 @@ final readonly class BoardCards
         private CardDates $dates,
         private PhoneCards $phone,
         private RecordCells $cells,
+        private CanonicalRecordUrl $urls,
         private WorkspaceCustomAttributes $customAttributes,
     ) {}
 
@@ -96,7 +97,7 @@ final readonly class BoardCards
     private function cards(OpenedBoard $board, User $user, Workspace $workspace, Collection $records, array $shown): array
     {
         $zone = $user->effectiveTimezone();
-        $rows = array_column($this->cells->rows($board->entity, $workspace, $records, array_values($shown), $zone), null, 'id');
+        $values = $this->cells->values($records, array_values($shown), $zone);
         $finished = $this->finished($board, $workspace);
         $stage = $this->customAttributes->forEntity($workspace, $board->entity->value)->firstWhere('code', $board->entity->boardFieldCode());
         $description = $this->customAttributes->forEntity($workspace, $board->entity->value)->firstWhere('code', TaskField::DESCRIPTION->value);
@@ -105,10 +106,10 @@ final readonly class BoardCards
         foreach ($records as $record) {
             $id = (string) $record->getKey();
             $isFinished = $stage instanceof CustomAttribute && in_array((string) $record->getCustomAttributeValue($stage), $finished, true);
-            $cells = array_map(static fn (TableColumn $column): array => Arr::except($rows[$id]['cells'][$column->name] ?? [], ['marks', 'pending', 'phone']), $shown);
+            $cells = [];
 
             foreach ($shown as $key => $column) {
-                $cells[$key] = $this->cell($board, $record, $key, $column, array_keys($shown), $cells[$key], $isFinished, $zone);
+                $cells[$key] = $this->cell($board, $record, $key, $column, array_keys($shown), $values[$id][$column->name], $isFinished, $zone);
             }
 
             if ($record instanceof Task) {
@@ -118,7 +119,7 @@ final readonly class BoardCards
             $cards[$id] = [
                 'id' => $id,
                 'title' => $record->getAttribute($board->entity->titleColumn()),
-                'url' => $rows[$id]['url'],
+                'url' => $this->urls->buildOrFail($board->entity, $id, $workspace),
                 'cells' => (object) array_filter($cells),
                 'phone' => $this->phone->row($board, $record, $shown, $isFinished, $zone),
                 'canUpdate' => $user->can('update', $record),

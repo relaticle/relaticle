@@ -63,14 +63,7 @@ final readonly class RecordCells
      */
     public function rows(CrmEntity $entity, Workspace $workspace, Collection $rows, array $columns, string $zone): array
     {
-        $records = [];
-
-        foreach ($columns as $column) {
-            if ($column->kind === CellKind::Records && $column->attribute instanceof CustomAttribute) {
-                $records[$column->name] = $this->records($rows, $column->attribute);
-            }
-        }
-
+        $values = $this->values($rows, $columns, $zone);
         $pending = $this->pending($rows, $columns);
 
         return array_values($rows->map(fn (Model&HasCustomAttributes $record): array => [
@@ -79,9 +72,38 @@ final readonly class RecordCells
             'deleted' => $record->getAttribute('deleted_at') !== null,
             'cells' => array_column(array_map(fn (TableColumn $column): array => [
                 'name' => $column->name,
-                'cell' => $this->cell($record, $column, $zone, $records, $pending),
+                'cell' => $this->cell($record, $column, $zone, $values[$record->getKey()][$column->name], $pending),
             ], $columns), 'cell', 'name'),
         ])->all());
+    }
+
+    /**
+     * What each record holds in each column, by the record's id and the column's name.
+     *
+     * @template TRecord of Model&HasCustomAttributes
+     *
+     * @param  Collection<int, TRecord>  $rows
+     * @param  list<TableColumn>  $columns
+     * @return array<string, array<string, array<string, mixed>>>
+     */
+    public function values(Collection $rows, array $columns, string $zone): array
+    {
+        $records = [];
+
+        foreach ($columns as $column) {
+            if ($column->kind === CellKind::Records && $column->attribute instanceof CustomAttribute) {
+                $records[$column->name] = $this->records($rows, $column->attribute);
+            }
+        }
+
+        return $rows->mapWithKeys(fn (Model&HasCustomAttributes $record): array => [
+            $record->getKey() => array_column(array_map(fn (TableColumn $column): array => [
+                'name' => $column->name,
+                'value' => $this->filled($column->attribute instanceof CustomAttribute
+                    ? $this->attribute($record, $column, $column->attribute, $zone) + ($records[$column->name][$record->getKey()] ?? [])
+                    : $this->builtIn($record, $column, $zone)),
+            ], $columns), 'value', 'name'),
+        ])->all();
     }
 
     /**
@@ -158,18 +180,16 @@ final readonly class RecordCells
     }
 
     /**
-     * @param  array<string, array<string, array<string, mixed>>>  $records
+     * @param  array<string, mixed>  $value
      * @param  array<string, list<string>>  $pending
      * @return array<string, mixed>
      */
-    private function cell(Model&HasCustomAttributes $record, TableColumn $column, string $zone, array $records, array $pending): array
+    private function cell(Model&HasCustomAttributes $record, TableColumn $column, string $zone, array $value, array $pending): array
     {
         $attribute = $column->attribute;
 
         return $this->filled([
-            ...$attribute instanceof CustomAttribute
-                ? $this->attribute($record, $column, $attribute, $zone) + ($records[$column->name][$record->getKey()] ?? [])
-                : $this->builtIn($record, $column, $zone),
+            ...$value,
             'phone' => in_array($column->kind, [CellKind::Date, CellKind::DateTime, CellKind::Ago], true)
                 ? PhoneValue::date($record, $column->name, $attribute, $zone)
                 : null,

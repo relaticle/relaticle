@@ -24,6 +24,7 @@ use Relaticle\CustomAttributes\Exceptions\RelationshipDefinitionDoesNotExistExce
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Models\Concerns\Activable;
 use Relaticle\CustomAttributes\Models\Concerns\HasFieldType;
+use Relaticle\CustomAttributes\Models\Concerns\KeepsCachedCasts;
 use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\CustomAttributes\Observers\CustomAttributeObserver;
@@ -60,6 +61,7 @@ class CustomAttribute extends Model
 {
     use Activable;
     use HasFieldType;
+    use KeepsCachedCasts;
 
     /**
      * @param  array<string, mixed>  $attributes

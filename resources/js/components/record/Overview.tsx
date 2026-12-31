@@ -121,7 +121,7 @@ function PhoneNextTask({ task, record }: { task: NextTask; record: RecordPage['r
                     onClick={() => openTask(task.id)}
                 >
                     <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 text-base/6 font-medium">{task.title}</span>
+                        <span className="line-clamp-2 text-base/6 font-medium wrap-anywhere">{task.title}</span>
                         {task.assignee && <span className="block truncate text-sm/5 text-muted-foreground">{task.assignee}</span>}
                     </span>
                     {task.due && <DueDate due={task.due} />}
@@ -251,7 +251,7 @@ function Item({ item }: { item: RelatedItem }) {
         <>
             {item.author ? <Avatar person={item.author} /> : <PathIcon d={item.icon} className="size-4 shrink-0 text-gray-400 dark:text-gray-500" />}
             <span className="flex min-w-0 flex-1 items-baseline gap-2 max-sm:flex-col max-sm:items-stretch max-sm:gap-0">
-                <span className="shrink-0 truncate font-medium max-sm:shrink max-sm:text-base/6">{item.title}</span>
+                <span className="max-w-full shrink-0 truncate font-medium max-sm:shrink max-sm:text-base/6">{item.title}</span>
                 {item.snippet && <span className="min-w-0 truncate text-muted-foreground">{item.snippet}</span>}
             </span>
             {item.assignee && (

@@ -31,7 +31,7 @@ export function ValueHistory({ url, anchor, onClose }: Props) {
                                     <span aria-hidden="true">·</span>
                                     <span className="shrink-0 tabular-nums">{change.at}</span>
                                 </p>
-                                <p className="mt-0.5 line-clamp-3">
+                                <p className="mt-0.5 line-clamp-3 wrap-anywhere">
                                     <span className="text-muted-foreground">{t(change.value === null ? 'history.cleared' : 'history.updated')}</span> {change.value}
                                 </p>
                             </li>

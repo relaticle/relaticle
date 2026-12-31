@@ -59,7 +59,7 @@ export function SummaryDialog({ url, onClose }: { url: string; onClose: () => vo
                         </div>
                     )}
                     {summary && (
-                        <p className={`rounded-lg p-4 text-sm leading-relaxed max-sm:text-base ${summary.isFailed ? 'bg-destructive/10 text-destructive' : 'bg-muted'} ${summary.text || summary.isFailed ? '' : 'text-muted-foreground'}`}>{summary.text ?? summary.note}</p>
+                        <p className={`rounded-lg p-4 text-sm leading-relaxed max-sm:text-base ${summary.isFailed ? 'bg-destructive/10 text-danger-700 dark:text-danger-300' : 'bg-muted'} ${summary.text || summary.isFailed ? '' : 'text-muted-foreground'}`}>{summary.text ?? summary.note}</p>
                     )}
                     {summary?.text && (
                         <div className="flex items-center justify-between text-xs text-muted-foreground max-sm:text-sm">
