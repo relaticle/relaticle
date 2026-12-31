@@ -300,6 +300,11 @@ return [
         'discard_keep' => 'Weiter bearbeiten',
     ],
 
+    'page_failed' => [
+        'heading' => 'Etwas ist schiefgelaufen',
+        'description' => 'Laden Sie die Seite neu und versuchen Sie es erneut.',
+        'reload' => 'Seite neu laden',
+    ],
     'payload_too_large' => 'Diese Änderung ist zu groß zum Speichern. Kürzen Sie den Inhalt und versuchen Sie es erneut.',
 
     'selects' => [

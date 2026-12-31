@@ -300,6 +300,11 @@ return [
         'discard_keep' => 'Keep editing',
     ],
 
+    'page_failed' => [
+        'heading' => 'Something went wrong',
+        'description' => 'Reload the page and try again.',
+        'reload' => 'Reload page',
+    ],
     'payload_too_large' => 'That change is too large to save. Shorten the content and try again.',
 
     'selects' => [

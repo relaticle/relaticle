@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/toast';
 import { useTimezone, type Invitation, type MemberSession } from '../../lib/frame';
 import { part } from '../../lib/part';
 import { OwnStrings, translator, type Strings } from '../../lib/strings';
+import { Boundary } from '../Boundary';
 
 type Props = { session: Partial<MemberSession> & { url: string | null; strings: Strings }; invitation: Invitation | null };
 
@@ -28,8 +29,10 @@ export function StandaloneLayout({ children }: { children: ReactNode }) {
                         {(impersonated || deletion) && <Banners impersonated={impersonated} deletion={deletion} url={url} onKept={() => router.replaceProp('session.deletion', null)} />}
                         {invitation && <PendingInvitation invitation={invitation} />}
                     </Suspense>
+                    <Boundary retryWith={children}>
+                        <OwnStrings value={null}>{children}</OwnStrings>
+                    </Boundary>
                 </OwnStrings>
-                {children}
             </div>
         </Toaster>
     );
