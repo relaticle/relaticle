@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { continueSession, tellSessionOver } from './session';
 
 export class Refused extends Error {
     constructor(readonly errors: Record<string, string>) {
@@ -6,7 +7,7 @@ export class Refused extends Error {
     }
 }
 
-// Inertia has told the member already.
+// The member has been told already.
 export class Told extends Error {}
 
 // The server answered, but without what was asked for.
@@ -39,9 +40,17 @@ export async function request<Answer>(url: string, { method = 'GET', body, signa
         forgetPagesAhead();
     }
 
-    if (response.status === 401 || response.status === 419) {
+    if (response.status === 401) {
+        tellSessionOver();
+
+        throw new Told();
+    }
+
+    if (response.status === 419) {
         window.location.reload();
     }
+
+    continueSession();
 
     if (response.status === 422 || response.status === 429) {
         const { errors = {} } = (await response.json()) as { errors?: Record<string, string[]> };

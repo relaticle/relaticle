@@ -23,6 +23,7 @@ use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\ReadAcrossWorkspaces;
 use App\Http\Middleware\ResumeConnectorAuthorization;
 use App\Http\Middleware\SetUserLocale;
+use App\Http\Middleware\StartSession;
 use App\Http\Responses\LoginResponse;
 use App\Jobs\CompleteExport;
 use App\Livewire\FilamentNotifications;
@@ -92,6 +93,7 @@ use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Cache\RateLimiting\Unlimited;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -103,6 +105,8 @@ use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Redis\RedisManager;
+use Illuminate\Session\Middleware\StartSession as BaseStartSession;
+use Illuminate\Session\SessionManager;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades;
 use Illuminate\Support\Facades\Config;
@@ -211,6 +215,10 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, LoginResponse::class);
         $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
         $this->app->bind(BasePreventRequestForgery::class, PreventRequestForgery::class);
+        $this->app->singleton(BaseStartSession::class, fn (Application $app): StartSession => new StartSession(
+            $app->make(SessionManager::class),
+            fn (): CacheFactory => $app->make(CacheFactory::class),
+        ));
         $this->app->bind(BaseOAuthRegisterController::class, OAuthRegisterController::class);
         $this->app->bind(FieldWriter::class, ActionsFieldWriter::class);
         $this->callAfterResolving('redis', function (RedisManager $redis): void {

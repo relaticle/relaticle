@@ -137,4 +137,9 @@ return [
         'or' => 'or',
         'retry' => 'Try again',
     ],
+    'session_over' => [
+        'title' => 'Your session expired',
+        'body' => 'What you typed is still here. Sign in again in a new tab, then come back to this one.',
+        'label' => 'Sign in',
+    ],
 ];

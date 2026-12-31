@@ -137,4 +137,9 @@ return [
         'or' => 'oder',
         'retry' => 'Erneut versuchen',
     ],
+    'session_over' => [
+        'title' => 'Ihre Sitzung ist abgelaufen',
+        'body' => 'Ihre Eingaben sind noch da. Melden Sie sich in einem neuen Tab wieder an und kehren Sie dann hierher zurück.',
+        'label' => 'Anmelden',
+    ],
 ];

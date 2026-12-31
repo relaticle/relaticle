@@ -137,4 +137,9 @@ return [
         'or' => 'oppure',
         'retry' => 'Riprova',
     ],
+    'session_over' => [
+        'title' => 'La sessione è scaduta',
+        'body' => 'Quello che hai scritto è ancora qui. Accedi di nuovo in un\'altra scheda, poi torna a questa.',
+        'label' => 'Accedi',
+    ],
 ];

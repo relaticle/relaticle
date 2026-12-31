@@ -33,4 +33,6 @@
 @include('filament.app.web-app-meta')
 <script>
     window.filamentErrorNotifications = @js(app()->hasDebugModeEnabled() ? null : filament()->getErrorNotifications());
+    window.clipboardBlocked = @js(__('custom-attributes::custom-attributes.value_menu.clipboard_denied'));
+    window.sessionOver = @js([...trans('auth.session_over'), 'url' => filament()->getLoginUrl()]);
 </script>

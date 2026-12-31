@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent } from '@/components/ui/popover';
 import { fillValue } from '../../lib/autofill';
+import { copyText, tellClipboardBlocked } from '../../lib/copy';
 import { useLongPress } from '../../lib/long-press';
 import { useStrings } from '../../lib/strings';
-import { showToast } from '../../lib/toast';
 import { frameOf, valueAt, valueUrl, writeValue } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 import { Confidence, marksOf } from './Confidence';
@@ -113,10 +113,19 @@ function Menu({ opened: { value, x, y }, listUrl, onShow, onClose }: MenuProps) 
     const { valueActions, valueMenuCopy, valueMenuLocked } = value.dataset;
     const isLocked = valueMenuLocked !== undefined;
     const url = valueUrl(listUrl, value);
-    const tellDenied = () => showToast({ status: 'danger', title: t('value_menu.clipboard_denied') });
+    const copy = () => copyText(valueMenuCopy ?? value.innerText.trim(), t('value_menu.copied'));
 
-    const copy = () => navigator.clipboard.writeText(valueMenuCopy ?? value.innerText.trim()).then(() => showToast({ status: 'success', title: t('value_menu.copied') }), tellDenied);
-    const paste = () => navigator.clipboard.readText().then((text) => writeValue(url, text, t), tellDenied);
+    const paste = async () => {
+        let text: string;
+
+        try {
+            text = await navigator.clipboard.readText();
+        } catch {
+            return tellClipboardBlocked();
+        }
+
+        await writeValue(url, text, t);
+    };
 
     const pick = (run: () => unknown) => () => {
         onClose();

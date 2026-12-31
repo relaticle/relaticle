@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
+import { toClipboard } from '../../lib/copy';
 import { useStrings } from '../../lib/strings';
 import { Panel } from '../Panel';
 import { RecordChip } from './RecordChip';
@@ -174,11 +175,10 @@ export function CopyableLink({ link, isInCell = true }: { link: LinkValue; isInC
     const t = useStrings();
     const [copied, setCopied] = useState(false);
 
-    const copy = (event: MouseEvent) => {
+    const copy = async (event: MouseEvent) => {
         event.preventDefault();
         event.stopPropagation();
-        void navigator.clipboard.writeText(link.copy);
-        setCopied(true);
+        setCopied(await toClipboard(link.copy));
         setTimeout(() => setCopied(false), COPIED_FOR);
     };
 
