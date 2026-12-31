@@ -72,3 +72,16 @@ it('keeps the app around a page that breaks, and draws the next one', function (
         ->assertPathBeginsWith("{$home}/opportunities")
         ->assertDontSee('Something went wrong');
 });
+
+it('leads to the sign-in page when the session has ended before a click', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    config()->set('relaticle.features.react_pages', ['guests', $user->currentWorkspace->getKey()]);
+
+    $page = visitAs($user, "/app/{$user->currentWorkspace->slug}/companies", 1280, 800)->assertSee('Companies');
+    auth()->logout();
+
+    $page->click('aside a[href$="/tasks"]')
+        ->assertPathIs('/app/login')
+        ->assertPresent('[data-slot="standalone"]');
+});
