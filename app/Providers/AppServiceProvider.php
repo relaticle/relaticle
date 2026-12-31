@@ -74,6 +74,7 @@ use App\Support\Passport\WorkspaceBearerTokenResponse;
 use App\Support\Redis\RetryingPhpRedisConnector;
 use App\Web\Auth\Controllers\ConnectorConsentController;
 use App\Web\Frame\Middleware\ServeReactPages;
+use App\Web\Frame\Support\ErrorPages;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterval;
 use Filament\Actions\Action;
@@ -123,6 +124,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 use Knuckles\Scribe\Scribe;
 use Laravel\Cashier\Cashier;
 use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController as BaseOAuthRegisterController;
@@ -311,6 +314,7 @@ final class AppServiceProvider extends ServiceProvider
         Passport::refreshTokensExpireIn(CarbonInterval::days(90));
 
         $this->configureConsentScreen();
+        Inertia::handleExceptionsUsing(static fn (ExceptionResponse $error): Response => resolve(ErrorPages::class)($error));
 
         $this->configurePolicies();
         $this->configureSessions();

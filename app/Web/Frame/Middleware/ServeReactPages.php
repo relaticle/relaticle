@@ -58,7 +58,7 @@ final readonly class ServeReactPages
                 Inertia::setRootView('standalone');
             }
 
-            $page = app()->call("{$controller}@{$method}", [...$request->route()->parametersWithoutNulls(), ...($records === null ? [] : ['records' => RecordPage::from($records)]), ...$given]);
+            $page = app()->call("{$controller}@{$method}", [...($request->route()?->parametersWithoutNulls() ?? []), ...($records === null ? [] : ['records' => RecordPage::from($records)]), ...$given]);
 
             // A visit from inside the page, a link fetched ahead of a click and a redirect leave them for the next document.
             if ($page instanceof Page && $request->headers->get('Sec-Fetch-Dest') === 'document' && ($waiting = $this->notices->pull()) !== []) {

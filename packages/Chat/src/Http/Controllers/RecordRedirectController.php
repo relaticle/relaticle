@@ -12,8 +12,10 @@ use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Frame\Controllers\NoticeController;
+use App\Web\Frame\Enums\Notice;
+use App\Web\Frame\Middleware\ServeReactPages;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Relaticle\Chat\Enums\PendingActionOperation;
@@ -21,6 +23,7 @@ use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * The permanent adapter behind `/r/{type}/{id}` links cited in chat transcripts.
@@ -67,7 +70,7 @@ final readonly class RecordRedirectController
 
     private const string WORKSPACE_INVITATION_TYPE = 'workspace_invitations';
 
-    public function __invoke(Request $request, RecordReferenceResolver $resolver, string $type, string $id): RedirectResponse|Response
+    public function __invoke(Request $request, RecordReferenceResolver $resolver, string $type, string $id): SymfonyResponse
     {
         if (in_array($type, [self::CUSTOM_ATTRIBUTE_TYPE, self::WORKSPACE_INVITATION_TYPE], true) || RecordChipRenderer::savedViewLayout($type) instanceof SavedViewType) {
             $url = $resolver->urlFor($type, $id);
@@ -94,7 +97,13 @@ final readonly class RecordRedirectController
         abort_unless($user->belongsToWorkspaceId($record->workspace_id), 404);
 
         if ($record->trashed()) {
-            return response()->view('chat::record-gone', status: Response::HTTP_GONE);
+            return resolve(ServeReactPages::class)->handle(
+                $request,
+                static fn (): Response => response()->view('chat::record-gone', status: Response::HTTP_GONE),
+                NoticeController::class,
+                'show',
+                given: ['notice' => Notice::RecordGone, 'status' => Response::HTTP_GONE],
+            );
         }
 
         $url = $resolver->urlFor($type, (string) $record->getKey(), $record->workspace);

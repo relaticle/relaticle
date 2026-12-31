@@ -113,3 +113,29 @@ it('keeps what the member typed when the session ends, and saves it after a new 
 
     expect(Company::query()->withoutGlobalScopes()->where('workspace_id', $workspace->getKey())->pluck('name')->all())->toBe(['Halden Solar']);
 });
+
+it('opens a notice for a record that is gone, and Back, Forward and the way home still work', function (): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
+    $home = "/app/{$user->currentWorkspace->slug}";
+    $company = Company::factory()->recycle([$user, $user->currentWorkspace])->create(['name' => 'Halden Solar']);
+
+    $page = visitAs($user, "{$home}/companies", 1280, 800)->assertSee('Halden Solar');
+    $company->forceDelete();
+
+    $page->click('main td a:has-text("Halden Solar")')
+        ->assertPathIs("{$home}/companies/{$company->getKey()}")
+        ->assertSee('Page not found')
+        ->assertDontSee('Halden Solar')
+        ->assertNoAccessibilityIssues(3)
+        ->back()
+        ->assertPathIs("{$home}/companies")
+        ->assertSee('Companies')
+        ->forward()
+        ->assertSee('Page not found')
+        ->click('Back to Relaticle')
+        ->assertPathIs($home)
+        ->assertPresent('[data-slot="frame-main"]')
+        ->assertNoJavaScriptErrors();
+});
