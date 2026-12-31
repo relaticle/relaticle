@@ -209,6 +209,22 @@ it('gives staff a secure host-only cookie and separate database storage', functi
         ->and(DB::table('sessions')->where('id', $staffCookie->getValue())->exists())->toBeFalse();
 });
 
+it('keeps idle customer sessions when the session store is resolved before the staff request', function (): void {
+    config()->set('session.lottery', [1, 1]);
+    DB::table('sessions')->insert([
+        'id' => 'idle-customer',
+        'payload' => '',
+        'last_activity' => now()->subMinutes(61)->getTimestamp(),
+    ]);
+    app()->forgetInstance('session.store');
+    app('session.store');
+
+    $this->get('https://staff.example.test/login')->assertOk();
+
+    expect(DB::table('sessions')->pluck('id')->all())->toBe(['idle-customer'])
+        ->and(DB::table('system_administrator_sessions')->count())->toBe(1);
+});
+
 it('ends the staff session with the browser only when configured to', function (bool $expireOnClose): void {
     config()->set([
         'system-admin.session.expire_on_close' => $expireOnClose,
