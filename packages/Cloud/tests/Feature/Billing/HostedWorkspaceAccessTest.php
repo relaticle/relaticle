@@ -71,6 +71,8 @@ it('saves on the React pages a paused workspace may open, and on no other', func
     $this->postJson($address('frame.account.tokens.store'))->assertUnprocessable();
     $this->putJson($address('frame.workspace.update'), ['name' => '', 'slug' => ''])->assertUnprocessable();
     $this->deleteJson($address('frame.deletion.destroy'))->assertOk();
+    $this->getJson($address('frame.inbox.show'))->assertOk();
+    $this->getJson($address('frame.chat'))->assertOk();
 
     $this->getJson($address('frame.search'))->assertPaymentRequired();
     $this->getJson($address('frame.chats'))->assertPaymentRequired();

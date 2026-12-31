@@ -16,7 +16,7 @@
         </script>
 
         @viteReactRefresh
-        @vite(['resources/js/inertia.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @vite(['resources/js/inertia.tsx', \App\Web\Frame\Support\PageScript::of($page['component'])])
         @inertiaHead
     </head>
     <body class="fi-body fi-panel-app bg-(--surface-page-bg)">

@@ -1,4 +1,5 @@
 import {existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {defineConfig, loadEnv} from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from "@tailwindcss/vite";
@@ -146,6 +147,8 @@ export default defineConfig(({mode}) => {
         resolve: {
             alias: {
                 '@': '/resources/js',
+                // The React pages of the cloud package. The folder does not exist in a self-hosted build, so it adds none.
+                '@hosted': fileURLToPath(new URL(cloud ? 'packages/Cloud/resources/js' : 'resources/js/hosted', import.meta.url)),
             },
         },
     };

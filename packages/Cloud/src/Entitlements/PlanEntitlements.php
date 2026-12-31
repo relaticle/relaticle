@@ -63,6 +63,12 @@ final readonly class PlanEntitlements implements Entitlements
             ->orWhereHas('managedSubscriptions', $paid))->exists();
     }
 
+    // A paused workspace subscribes instead.
+    public function offersTrial(Workspace $workspace): bool
+    {
+        return $this->allowsAccess($workspace) && $this->canStartTrial($workspace);
+    }
+
     public function hasPremiumAi(Workspace $workspace): bool
     {
         $workspace->loadMissing('subscriptions');

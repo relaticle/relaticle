@@ -48,9 +48,11 @@ const TABLET_SCREEN_FAULTS = <<<'JS'
 JS;
 
 it('gives every control of the React pages 44px under a finger on a tablet', function (): void {
+    withHostedBilling();
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
+    $workspace->forceFill(['hosted_free_grandfathered_at' => now()->subYear()])->save();
     config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $owned = [$user, $workspace];
     $company = Company::factory()->recycle($owned)->create();
@@ -77,7 +79,7 @@ it('gives every control of the React pages 44px under a finger on a tablet', fun
     $page = $this->visit("/app/{$workspace->slug}", ['viewport' => ['width' => 820, 'height' => 1180], 'hasTouch' => true, 'isMobile' => true]);
     $faults = [];
 
-    foreach (['', 'companies', 'opportunities/board', 'tasks', 'notes', 'email', 'email?tab=outbox', 'email?tab=templates', 'chats', "companies/{$company->getKey()}", 'settings/appearance', 'settings/profile', 'settings/security', 'settings/notifications', 'settings/assistant', 'settings/access-tokens', 'workspace', 'workspace/members', 'workspace/activity', 'workspace/custom-attributes', 'workspace/email', "workspace/email/accounts/{$mailbox->getKey()}", 'workspace/email/privacy', 'workspace/email/privacy?tab=record_creation', 'workspace/email/signatures', 'workspace/email/access-requests', 'companies/import', "companies/import?import={$import->id}", 'import-history'] as $path) {
+    foreach (['', 'companies', 'opportunities/board', 'tasks', 'notes', 'email', 'email?tab=outbox', 'email?tab=templates', 'chats', "companies/{$company->getKey()}", 'settings/appearance', 'settings/profile', 'settings/security', 'settings/notifications', 'settings/assistant', 'settings/access-tokens', 'workspace', 'workspace/members', 'workspace/activity', 'workspace/custom-attributes', 'billing', 'workspace/email', "workspace/email/accounts/{$mailbox->getKey()}", 'workspace/email/privacy', 'workspace/email/privacy?tab=record_creation', 'workspace/email/signatures', 'workspace/email/access-requests', 'companies/import', "companies/import?import={$import->id}", 'import-history'] as $path) {
         $page->navigate(rtrim("/app/{$workspace->slug}/{$path}", '/'))->wait(0.4);
         $faults[$path === '' ? 'home' : $path] = $page->script(TABLET_SCREEN_FAULTS);
     }

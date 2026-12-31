@@ -9,6 +9,7 @@
         $component === 'Steps/Invitation' => ['bg-white', 'px-6 pt-10', 'lg'],
         $isStep => ['bg-white', 'invisible px-4 max-sm:visible max-sm:pt-9.5', 'md'],
         str_starts_with($component, 'Auth/') => ['bg-gray-50', 'px-6 pt-10', 'lg'],
+        str_starts_with($component, 'Standalone/') => ['bg-gray-50', 'px-6 pt-10 sm:pt-14', 'md'],
         default => ['bg-white', 'pt-22 pb-6 max-sm:justify-start max-sm:p-4', 'md'],
     };
 @endphp
@@ -28,7 +29,7 @@
         @endif
 
         @viteReactRefresh
-        @vite(['resources/js/standalone.tsx', "resources/js/pages/{$component}.tsx"])
+        @vite(['resources/js/standalone.tsx', \App\Web\Frame\Support\PageScript::of($component)])
         @inertiaHead
     </head>
     <body class="fi-body fi-panel-app {{ $paper }} dark:bg-gray-950">

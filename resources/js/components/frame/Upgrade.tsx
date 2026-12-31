@@ -1,13 +1,11 @@
 import { Calendar, Layers, Lock, type LucideIcon } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useContext, useId, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useFrame } from '../../lib/frame';
-import { request } from '../../lib/http';
+import { useLeave } from '../../lib/leave';
 import { OwnStrings, useStrings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import type { UpgradeOffer } from '../../lib/upgrade';
 import { useWindowEvent } from '../../lib/window-event';
 import { CornerClose } from '../Dialog';
@@ -20,7 +18,7 @@ type Interval = (typeof INTERVALS)[number];
 export const openUpgrade = () => window.dispatchEvent(new CustomEvent(UPGRADE_ASKED));
 
 export function Upgrade({ offer }: { offer: UpgradeOffer }) {
-    const { strings } = useFrame();
+    const strings = useContext(OwnStrings);
     const [isOpen, setIsOpen] = useState(false);
 
     useWindowEvent(UPGRADE_ASKED, () => setIsOpen(true));
@@ -38,31 +36,9 @@ function UpgradeDialog({ offer: { url, trialNotice, plans }, onClose }: { offer:
     const t = useStrings();
     const [name, setName] = useState(plans[0]!.name);
     const [interval, setInterval] = useState<Interval>('yearly');
-    const [isBusy, setIsBusy] = useState(false);
+    const { isLeaving, leave } = useLeave();
     const plan = plans.find((offered) => offered.name === name)!;
     const { amount } = plan[interval];
-
-    const pay = async () => {
-        setIsBusy(true);
-
-        try {
-            const { url: payment, notice } = await request<{ url?: string; notice?: Toast }>(url, { method: 'POST', body: { plan: name, interval } });
-
-            if (payment) {
-                window.location.assign(payment);
-
-                return;
-            }
-
-            if (notice) {
-                showToast(notice);
-            }
-        } catch {
-            tellFailure();
-        }
-
-        setIsBusy(false);
-    };
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -107,7 +83,7 @@ function UpgradeDialog({ offer: { url, trialNotice, plans }, onClose }: { offer:
                             {trialNotice && <p className="mt-4 rounded-lg bg-primary/6 p-3 text-xs text-primary-700 dark:text-primary-300">{trialNotice}</p>}
                         </div>
                         <div className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-6 max-md:-mb-6 max-md:border-t max-md:bg-popover max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:mb-0 md:mt-6">
-                            <Button size="lg" disabled={isBusy} focusableWhenDisabled className="w-full max-md:h-12 max-md:text-base" onClick={() => void pay()}>
+                            <Button size="lg" disabled={isLeaving} focusableWhenDisabled className="w-full max-md:h-12 max-md:text-base" onClick={() => void leave(url, { plan: name, interval })}>
                                 {t('upgrade.review.proceed')}
                                 <span className="md:hidden">· {amount}</span>
                             </Button>
