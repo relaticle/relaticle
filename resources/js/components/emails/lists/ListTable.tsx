@@ -8,13 +8,23 @@ import { PhoneRow, PhoneTick, rowTitleLook } from '../../PhoneRow';
 import { headLook, SortableHead } from '../../record/listing';
 import { LoadFailed } from '../../record/Message';
 import { Pagination } from '../../table/Pagination';
+import type { Sort } from '../../table/types';
+import type { ListPage } from './types';
 import type { EmailLists } from './useEmailLists';
 
 type Column<Row> = { name: string; label: string; isSortable?: boolean; className?: string; cell: (row: Row) => ReactNode };
 type PhoneParts = { lines: string[]; date: string | null; below?: ReactNode };
 
+// What the table reads of a list, and what it asks for.
+export type Listed = Pick<EmailLists, 'selection' | 'canSelect' | 'busy' | 'failed' | 'retry'> & {
+    list: ListPage<{ id: string }>;
+    shown: { sort: Sort | null; perPage: number };
+    page: { sizes: number[] };
+    ask: (change: { sort?: Sort | null; page?: number }, perPage?: number) => void;
+};
+
 type Props<Row> = {
-    lists: EmailLists;
+    lists: Listed;
     label: string;
     columns: Column<Row>[];
     // Empty when the row has no name, which is then said in grey.
@@ -22,6 +32,8 @@ type Props<Row> = {
     onOpen?: (row: Row) => void;
     tools?: (row: Row) => ReactNode;
     phone: (row: Row) => PhoneParts;
+    // A narrow place draws the rows of a phone as well.
+    isNarrow?: boolean;
     empty: ReactNode;
 };
 
@@ -31,14 +43,13 @@ const tickPlace = 'w-10 pl-4 tablet:w-12 lg:w-13 lg:pl-6';
 // A tick with Shift takes the rows in between, and the browser would mark their text.
 const keepText: ComponentProps<'td'>['onMouseDown'] = (event) => event.shiftKey && event.preventDefault();
 
-// One list of the email page: a table on a wide screen and rows of two lines on a phone.
-export function ListTable<Row extends { id: string }>({ lists, label, columns, nameOf, onOpen, tools, phone, empty }: Props<Row>) {
+// One list: a table on a wide screen and rows of two lines on a phone.
+export function ListTable<Row extends { id: string }>({ lists, label, columns, nameOf, onOpen, tools, phone, isNarrow = false, empty }: Props<Row>) {
     const t = useStrings();
     const isPhone = useIsPhone();
     const { list, shown, selection, canSelect, busy, failed, page } = lists;
     const rows = list.data as unknown as Row[];
-    const nameless = t('emails.subject.none');
-    const titleOf = (row: Row) => nameOf(row) || nameless;
+    const titleOf = (row: Row) => nameOf(row) || t('emails.subject.none');
 
     if (failed) {
         return <LoadFailed onRetry={lists.retry} />;
@@ -147,7 +158,7 @@ export function ListTable<Row extends { id: string }>({ lists, label, columns, n
         <div aria-busy={busy} className={cn('transition-opacity duration-150', busy && 'opacity-50 delay-100')}>
             {rows.length === 0 ? (
                 empty
-            ) : isPhone ? (
+            ) : isPhone || isNarrow ? (
                 <ul aria-label={label} className="flex flex-col">
                     {rows.map(phoneRow)}
                 </ul>

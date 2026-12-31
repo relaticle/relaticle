@@ -158,7 +158,7 @@ export function TagsControl({ id, field, value, error, onChange }: ControlProps<
                 id={id}
                 value={draft}
                 list={listId}
-                placeholder={t('form.new_tag')}
+                placeholder={field.placeholder ?? t('form.new_tag')}
                 disabled={field.readOnly}
                 aria-invalid={error ? true : undefined}
                 className={controlSize}

@@ -119,7 +119,7 @@ final readonly class ComposedEmailsQuery
      */
     private function withSubject(Builder $query, string $search): Builder
     {
-        foreach (Str::of($search)->squish()->explode(' ')->filter() as $word) {
+        foreach (Str::of($search)->squish()->explode(' ')->filter(filled(...)) as $word) {
             $query->whereLike('subject', '%'.LikePattern::escape($word).'%');
         }
 

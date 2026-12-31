@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 declare global {
     interface Window {
@@ -24,3 +24,27 @@ const watchPhone = (changed: () => void) => {
 };
 
 export const useIsPhone = () => useSyncExternalStore(watchPhone, isPhone, () => false);
+
+// Whether the place has less room than what should stand in it. The first picture already knows it.
+export function useIsNarrow<Place extends HTMLElement>(needed: number) {
+    const place = useRef<Place>(null);
+    const [isNarrow, setIsNarrow] = useState(false);
+
+    useLayoutEffect(() => {
+        const shown = place.current;
+
+        if (!shown) {
+            return;
+        }
+
+        const look = () => setIsNarrow(shown.clientWidth < needed);
+        const observer = new ResizeObserver(look);
+
+        look();
+        observer.observe(shown);
+
+        return () => observer.disconnect();
+    }, [needed]);
+
+    return { place, isNarrow };
+}

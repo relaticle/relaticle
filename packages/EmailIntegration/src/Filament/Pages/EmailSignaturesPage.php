@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Filament\Pages;
 
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
+use App\Models\User;
+use App\Models\Workspace;
 use Filament\Actions\Action;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -85,9 +87,12 @@ final class EmailSignaturesPage extends Page
      */
     private function ownedSignatures(): Builder
     {
-        return EmailSignature::query()
-            ->where('workspace_id', filament()->getTenant()?->getKey())
-            ->where('user_id', auth()->id());
+        /** @var User $user */
+        $user = auth()->user();
+        /** @var Workspace $workspace */
+        $workspace = filament()->getTenant();
+
+        return EmailSignature::query()->ownedBy($user, $workspace);
     }
 
     /**

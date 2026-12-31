@@ -6,9 +6,10 @@ use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
+use Relaticle\EmailIntegration\Actions\AddWorkspaceEmailVisibilityEntries;
 use Relaticle\EmailIntegration\Actions\UpdateWorkspaceContactCreationSettingsAction;
-use Relaticle\EmailIntegration\Actions\UpdateWorkspaceEmailVisibilityAction;
 use Relaticle\EmailIntegration\Actions\UpdateWorkspaceEmailVisibilityEntryAction;
+use Relaticle\EmailIntegration\Data\NewAddresses;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
 use Relaticle\EmailIntegration\Enums\EmailVisibilityEnforcement;
 use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
@@ -19,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 mutates(
     EmailPrivacySettingsPage::class,
     EmailVisibilityTable::class,
-    UpdateWorkspaceEmailVisibilityAction::class,
+    AddWorkspaceEmailVisibilityEntries::class,
     UpdateWorkspaceEmailVisibilityEntryAction::class,
     UpdateWorkspaceContactCreationSettingsAction::class,
 );
@@ -409,13 +410,9 @@ it('forbids a non-admin member from changing workspace email visibility', functi
     $member = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->users()->attach($member, ['role' => 'member']);
 
-    expect(fn () => resolve(UpdateWorkspaceEmailVisibilityAction::class)->execute(
+    expect(fn () => resolve(AddWorkspaceEmailVisibilityEntries::class)->execute(
         $this->workspace,
         $member,
-        [[
-            'type' => 'email',
-            'value' => 'blocked@example.com',
-            'enforcement_level' => EmailVisibilityEnforcement::Blocked,
-        ]],
+        new NewAddresses(['blocked@example.com'], []),
     ))->toThrow(HttpException::class);
 });
