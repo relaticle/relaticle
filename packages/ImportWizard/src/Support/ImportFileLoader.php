@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Support;
 
+use finfo;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Number;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
@@ -17,6 +18,26 @@ use Throwable;
 
 final readonly class ImportFileLoader
 {
+    public const int SAMPLE_BYTES = 4096;
+
+    /** Whether a file is a CSV by its name and by its first bytes. */
+    public function accepts(string $extension, string $sample): bool
+    {
+        if (! in_array(strtolower($extension), ['csv', 'txt'], true)) {
+            return false;
+        }
+
+        if ($sample === '') {
+            return true;
+        }
+
+        $mimeType = new finfo(FILEINFO_MIME_TYPE)->buffer($sample);
+
+        return ! is_string($mimeType)
+            || str_starts_with($mimeType, 'text/')
+            || in_array($mimeType, ['application/csv', 'application/x-csv'], true);
+    }
+
     /**
      * @return array{headers: list<string>, row_count: int}
      */

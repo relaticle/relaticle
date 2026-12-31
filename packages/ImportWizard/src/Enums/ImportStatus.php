@@ -16,6 +16,21 @@ enum ImportStatus: string implements HasLabel
     case Completed = 'completed';
     case Failed = 'failed';
 
+    /**
+     * The import runs or ran, so nothing of the file changes any more.
+     *
+     * @return list<self>
+     */
+    public static function started(): array
+    {
+        return [self::Importing, self::Completed, self::Failed];
+    }
+
+    public function isStarted(): bool
+    {
+        return in_array($this, self::started(), true);
+    }
+
     public function getLabel(): string
     {
         return __('enums/import-status.'.$this->value);

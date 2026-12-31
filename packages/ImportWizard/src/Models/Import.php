@@ -192,7 +192,7 @@ final class Import extends Model
         try {
             $this->refresh();
 
-            if (in_array($this->status, [ImportStatus::Importing, ImportStatus::Completed, ImportStatus::Failed], true)) {
+            if ($this->status->isStarted()) {
                 return false;
             }
 

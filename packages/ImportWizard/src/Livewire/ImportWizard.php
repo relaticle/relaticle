@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Livewire;
 
+use App\Models\User;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -16,10 +17,11 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Relaticle\ImportWizard\Actions\DeleteImport;
+use Relaticle\ImportWizard\Actions\MoveImportToStep;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Models\Import;
-use Relaticle\ImportWizard\Store\ImportStore;
 
 final class ImportWizard extends Component implements HasActions, HasForms
 {
@@ -149,7 +151,7 @@ final class ImportWizard extends Component implements HasActions, HasForms
     public function cancelImport(): void
     {
         if ($this->storeId !== null) {
-            $this->destroyImportAndStore($this->storeId);
+            $this->deleteCurrentImport();
         }
 
         if ($this->returnUrl !== null) {
@@ -180,7 +182,7 @@ final class ImportWizard extends Component implements HasActions, HasForms
     public function startOver(): void
     {
         if ($this->storeId !== null) {
-            $this->destroyImportAndStore($this->storeId);
+            $this->deleteCurrentImport();
         }
 
         $this->storeId = null;
@@ -203,17 +205,16 @@ final class ImportWizard extends Component implements HasActions, HasForms
         $this->rowCount = $import->total_rows;
         $this->columnCount = count($import->headers ?? []);
         $this->currentStep = $this->stepFromStatus($import->status);
-        $this->importStarted = in_array($import->status, [
-            ImportStatus::Importing,
-            ImportStatus::Completed,
-            ImportStatus::Failed,
-        ], true);
+        $this->importStarted = $import->status->isStarted();
     }
 
     private function syncStepStatus(): void
     {
-        $this->findCurrentImport()
-            ?->update(['status' => $this->statusForStep($this->currentStep)]);
+        $import = $this->findCurrentImport();
+
+        if ($import instanceof Import && ! resolve(MoveImportToStep::class)->execute($this->actingUser(), $import, $this->statusForStep($this->currentStep))) {
+            $this->restoreFromStore();
+        }
     }
 
     private function findCurrentImport(): ?Import
@@ -255,24 +256,22 @@ final class ImportWizard extends Component implements HasActions, HasForms
         };
     }
 
-    private function destroyImportAndStore(string $importId): void
+    private function deleteCurrentImport(): void
     {
-        $workspaceId = $this->getCurrentWorkspaceId();
+        $import = $this->findCurrentImport();
 
-        if ($workspaceId === null) {
-            return;
+        if ($import instanceof Import) {
+            resolve(DeleteImport::class)->execute($this->actingUser(), $import);
         }
+    }
 
-        $deleted = Import::query()
-            ->forWorkspace($workspaceId)
-            ->where('id', $importId)
-            ->delete();
+    private function actingUser(): User
+    {
+        $user = auth()->user();
 
-        if ($deleted === 0) {
-            return;
-        }
+        abort_unless($user instanceof User, 403);
 
-        ImportStore::delete($importId);
+        return $user;
     }
 
     private function sanitizeReturnUrl(?string $url): ?string

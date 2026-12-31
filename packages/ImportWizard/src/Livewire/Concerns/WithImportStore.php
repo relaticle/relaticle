@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Livewire\Concerns;
 
+use App\Models\User;
 use Closure;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
@@ -56,14 +57,21 @@ trait WithImportStore
         return $store;
     }
 
-    /** @param  Closure(ImportStore): mixed  $mutator */
-    protected function writeStore(Closure $mutator): bool
+    /**
+     * Runs an action that writes to the rows. Answers null, with a notice, when another process holds them.
+     *
+     * @template TResult of object
+     *
+     * @param  Closure(): TResult  $write
+     * @return TResult|null
+     */
+    protected function writeStore(Closure $write): ?object
     {
         $this->store?->close();
         $this->store = null;
 
         try {
-            ImportStore::withWriteLock($this->storeId, $mutator, (int) config('import-wizard.store.lock.wait.web'));
+            return $write();
         } catch (ImportStoreException $e) {
             abort_if($e->isNotFound(), 404, __('Import session not found or expired.'));
 
@@ -71,10 +79,17 @@ trait WithImportStore
 
             Notification::make()->title(__('import-wizard-new::store.busy'))->warning()->send();
 
-            return false;
+            return null;
         }
+    }
 
-        return true;
+    protected function actingUser(): User
+    {
+        $user = auth()->user();
+
+        abort_unless($user instanceof User, 403);
+
+        return $user;
     }
 
     private function getCurrentWorkspaceId(): ?string
