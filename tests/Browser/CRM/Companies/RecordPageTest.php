@@ -85,7 +85,7 @@ it('answers 404 for a company of another workspace', function (): void {
     }
 
     visitAs($stranger, "/app/{$this->slug}/companies/{$foreign->getKey()}", 1440, 900)
-        ->assertSee('404')
+        ->assertSee('Page not found')
         ->assertDontSee('Foreign Corp');
 });
 

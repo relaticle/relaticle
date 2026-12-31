@@ -27,6 +27,7 @@ use App\Support\Auth\AuthenticationSession;
 use App\Support\Http\JsonErrors;
 use App\Support\Locales;
 use App\Web\Frame\Middleware\ServeReactPages;
+use App\Web\Frame\Support\ErrorPages;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\SetUpPanel;
 use Filament\Notifications\Notification as FilamentNotification;
@@ -68,6 +69,7 @@ use Spatie\Health\Commands\ScheduleCheckHeartbeatCommand;
 use Spatie\MarkdownResponse\Actions\DetectsMarkdownRequest;
 use Spatie\MarkdownResponse\Enums\DetectionMethod;
 use Spatie\MarkdownResponse\Support\Config;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -404,6 +406,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return response()->json(['message' => __('filament/panel.payload_too_large')], 413);
         });
+
+        // Not `Inertia::handleExceptionsUsing`: it builds the handler while the app boots, and what a provider adds later is lost.
+        $exceptions->respond(fn (SymfonyResponse $response, Throwable $e, Request $request): SymfonyResponse => resolve(ErrorPages::class)($request, $response));
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('import:cleanup')->hourly()->onOneServer();

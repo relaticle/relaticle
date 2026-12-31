@@ -10,7 +10,6 @@ use App\Web\Frame\Middleware\ServeReactPages;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
-use Inertia\ExceptionResponse;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -24,22 +23,21 @@ final readonly class ErrorPages
 
     public function __construct(private ServeReactPages $pages) {}
 
-    public function __invoke(ExceptionResponse $error): Response
+    public function __invoke(Request $request, Response $error): Response
     {
-        $request = $error->request;
-        $notice = Notice::forStatus($error->statusCode());
+        $notice = Notice::forStatus($error->getStatusCode());
 
-        if (! $notice instanceof Notice || ! $this->isPage($error->response) || ! $this->isOpened($request) || ! $this->isInTheApp($request)) {
-            return $error->response;
+        if (! $notice instanceof Notice || ! $this->isPage($error) || ! $this->isOpened($request) || ! $this->isInTheApp($request)) {
+            return $error;
         }
 
         // The page that failed may have shared its frame already.
         Inertia::flushShared();
 
-        $wait = $error->response->headers->get('Retry-After', '60');
-        $page = $this->pages->handle($request, static fn (): Response => $error->response, NoticeController::class, 'show', given: [
+        $wait = $error->headers->get('Retry-After', '60');
+        $page = $this->pages->handle($request, static fn (): Response => $error, NoticeController::class, 'show', given: [
             'notice' => $notice,
-            'status' => $error->statusCode(),
+            'status' => $error->getStatusCode(),
             'seconds' => (int) $wait,
         ]);
 
