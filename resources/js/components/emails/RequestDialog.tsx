@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Refused, request } from '../../lib/http';
+import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { fieldErrors, showToast, type Toast } from '../../lib/toast';
 import { Dialog } from '../Dialog';
 import { LevelCards } from './LevelCards';
 import type { AccessForm } from './types';
@@ -22,11 +22,7 @@ export function RequestDialog({ url, form: { owner, subject, context, levels }, 
             onSent();
             onClose();
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setError(failure.errors.tier);
-            } else {
-                tellFailure();
-            }
+            setError(fieldErrors(failure, ['tier']).tier);
         } finally {
             setIsBusy(false);
         }

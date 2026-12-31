@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Refused, request } from '../../lib/http';
+import { request } from '../../lib/http';
 import { ATTRIBUTE_REQUESTED, type AttributeRequest, type CreatedAttribute } from '../../lib/new-attribute';
 import { useStrings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { fieldErrors, showToast, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { newOption, optionErrors, OptionList, type Option } from '../attributes/OptionList';
 import { Dialog, TextField } from '../Dialog';
@@ -50,12 +50,10 @@ function NewAttributeDialog({ table, asked, onClose }: { table: RecordTable; ask
 
             onClose();
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
-                setWrongOptions(optionErrors(failure.errors, options));
-            } else {
-                tellFailure();
-            }
+            const found = fieldErrors(failure, ['name', 'type', 'options', 'lookup_type']);
+
+            setErrors(found);
+            setWrongOptions(optionErrors(found, options));
 
             setBusy(false);
         }

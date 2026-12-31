@@ -18,6 +18,11 @@ export class Boundary extends Component<Props, { hasFailed: boolean }> {
         return { hasFailed: true };
     }
 
+    // React only writes a caught error to the console.
+    componentDidCatch(error: Error) {
+        window.reportError(error);
+    }
+
     componentDidUpdate({ retryWith }: Props) {
         if (this.state.hasFailed && retryWith !== this.props.retryWith) {
             this.setState({ hasFailed: false });

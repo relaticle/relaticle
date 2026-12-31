@@ -3,6 +3,7 @@
 
 <meta charset="utf-8">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="page-errors" content="{{ route('filament.app.page-errors.store') }}">
 @if ($favicon = filament()->getFavicon())
     <link rel="icon" href="{{ $favicon }}">
 @endif

@@ -3,7 +3,9 @@ import type { ComponentType, ReactNode } from 'react';
 import '../filament/phone-screen';
 import '../filament/phone-typing';
 import '../filament/sheet-drag';
-import { csrfToken, renewToken } from './page-request';
+import type { Frame } from './frame';
+import { csrfToken, meta, renewToken } from './page-request';
+import { nameOpeningPage, watchPageErrors } from './page-errors';
 import { tellSessionOver } from './session';
 import { showToast, tellFailure, type Toast } from './toast';
 import { tellOutdated, tellOutdatedUnlessLeaving } from './version';
@@ -22,8 +24,16 @@ type Scripts = Record<string, () => Promise<Page>>;
 // A page goes by its place in the folder of pages, its own or the one of a package.
 export const byName = (scripts: Scripts): Scripts => Object.fromEntries(Object.entries(scripts).map(([path, load]) => [path.replace(/^.*?\/pages\/|\.tsx$/g, ''), load]));
 
+const isOfAnotherWorkspace = (frame?: Frame) => frame !== undefined && frame.workspace.id !== meta('workspace')?.content;
+
 // Starts the pages of one document. `layout` goes around every page that brings none of its own.
 export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode) {
+    watchPageErrors();
+
+    // After Back into this document Inertia draws its own copy of the page, which somebody else may have left in this tab.
+    // The server just answered with what this member may see.
+    window.history.replaceState({ ...window.history.state, page: undefined }, '');
+
     // `waiting` holds what an earlier page left to say.
     router.on('flash', ({ detail }) => {
         const { toast, waiting = [] } = detail.flash as { toast?: Toast; waiting?: Toast[] };
@@ -79,7 +89,8 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
         },
     });
 
-    // A redirect may lead to a page of the other document, such as the sign-in once the session has ended.
+    // A redirect may lead to a page of another document: the sign-in once the session has ended, or a record a chat cites from
+    // another workspace. The chat panel and every request of this one keep to the workspace it began with.
     let isOpen = false;
 
     void createInertiaApp({
@@ -92,7 +103,7 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
         resolve: async (name, opened) => {
             const load = pages[name];
 
-            if (!load && isOpen && opened) {
+            if (isOpen && opened && (!load || isOfAnotherWorkspace(opened.props.frame as Frame | undefined))) {
                 window.location.assign(opened.url);
 
                 return new Promise<never>(() => {});
@@ -105,6 +116,7 @@ export function startApp(pages: Scripts, layout: (page: ReactNode) => ReactNode)
             const page = (await load()).default;
 
             isOpen = true;
+            nameOpeningPage(name);
 
             page.layout ??= layout;
 

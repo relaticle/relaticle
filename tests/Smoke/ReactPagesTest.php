@@ -63,11 +63,11 @@ it('smoke: every page that names a React controller is drawn by React', function
         $record = $records[Str::before(Str::after($route->uri(), '}/'), '/')] ?? null;
         $answer = $this->followingRedirects()->get(route($name, ['tenant' => $workspace, ...Arr::only(['record' => $record, 'account' => $mailbox], $route->parameterNames())]));
 
-        return $answer->getStatusCode().' '.($answer->baseResponse->headers->get('Vary') === Header::INERTIA ? 'React' : 'other');
+        return $answer->getStatusCode().' '.($answer->baseResponse->headers->get('Vary') === Header::INERTIA ? 'React' : 'other').' '.$answer->baseResponse->headers->get('Cache-Control');
     });
 
     expect($pages->count())->toBeGreaterThan(15)
-        ->and($answers->reject(fn (string $answer): bool => $answer === '200 React')->all())->toBe([]);
+        ->and($answers->reject(fn (string $answer): bool => $answer === '200 React no-store, private')->all())->toBe([]);
 })->with(['email on' => true, 'email off, as a new self-hosted install' => false]);
 
 it('smoke: every page of the app panel names a React controller', function (): void {

@@ -19,7 +19,7 @@ export type MemberSession = {
 };
 
 export type Frame = {
-    workspace: Workspace;
+    workspace: Workspace & { id: string };
     workspaces: (Workspace & { url: string })[];
     workspaceMenu: { before: MenuRow[]; after: MenuRow[] };
     user: { id: string; name: string; image: string };

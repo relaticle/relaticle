@@ -4,6 +4,7 @@ import { MessageSquare, Plus, RefreshCw, SquarePen, Trash, X } from 'lucide-reac
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, type Chat } from '../../lib/frame';
 import { request } from '../../lib/http';
+import { avoidsSearchFocus } from '../../lib/screen';
 import { useSidebar } from '../../lib/sidebar';
 import { useStrings } from '../../lib/strings';
 import { useWindowEvent } from '../../lib/window-event';
@@ -18,6 +19,7 @@ export function AllChats() {
     const t = useStrings();
     const { isWide, isOpen: isSidebarOpen } = useSidebar();
     const [isOpen, setIsOpen] = useState(false);
+    const panel = useRef<HTMLDivElement>(null);
 
     useWindowEvent('chat:open-all-chats', () => setIsOpen(true));
     useWindowEvent('chat:close-all-chats', () => setIsOpen(false));
@@ -26,8 +28,9 @@ export function AllChats() {
         <DialogPrimitive.Root open={isOpen} onOpenChange={setIsOpen}>
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Popup
+                    ref={panel}
                     data-chat-all-chats-panel=""
-                    initialFocus={(type) => type !== 'touch' && document.querySelector<HTMLElement>('[data-chat-all-chats-panel] input')}
+                    initialFocus={() => (avoidsSearchFocus() ? panel.current : panel.current?.querySelector('input'))}
                     className={cn(
                         'fixed inset-y-0 left-0 z-50 flex w-90 max-w-full flex-col overflow-hidden border-r border-(--border-default) bg-(--surface-page-bg) text-foreground shadow-(--shadow-dialog) outline-none max-sm:w-full motion-safe:transition motion-safe:duration-200 motion-safe:ease-out data-ending-style:-translate-x-full data-starting-style:-translate-x-full',
                         isWide && (isSidebarOpen ? 'left-(--sidebar-width)' : 'left-(--sidebar-collapsed-width)'),

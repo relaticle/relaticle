@@ -13,10 +13,11 @@ export type UseCaseQuestion = { canGoBack: boolean; choices: (Choice & { details
 type Props = { question: UseCaseQuestion; urls: { mailbox: string; useCase: string }; useCase: string | null; onChoose: (useCase: string) => void };
 
 const OTHER = 'other';
+const FIELDS = ['onboarding_use_case', 'onboarding_context', 'onboarding_other_use_case'];
 
 export function UseCaseStep({ question: { canGoBack, choices }, urls, useCase, onChoose }: Props) {
     const t = useStrings();
-    const { send, errors, setErrors, isBusy } = useSetupAnswer();
+    const { send, errors, setErrors, isBusy } = useSetupAnswer(FIELDS);
     const [context, setContext] = useState<string[]>([]);
     const [other, setOther] = useState('');
     const form = useRefusedField(errors);

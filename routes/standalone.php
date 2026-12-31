@@ -10,6 +10,7 @@ use App\Web\Auth\Controllers\PasswordResetLinkController;
 use App\Web\Auth\Controllers\SignInController;
 use App\Web\Auth\Controllers\SignInMethodController;
 use App\Web\Auth\Controllers\SignUpController;
+use App\Web\Frame\Controllers\PageErrorController;
 use App\Web\Onboarding\Controllers\WorkspaceCheckController;
 use App\Web\Onboarding\Controllers\WorkspaceController;
 use App\Web\Onboarding\Controllers\WorkspacePreviewController;
@@ -22,6 +23,8 @@ use Spatie\Honeypot\ProtectAgainstSpam;
 Route::get('scheduled-deletion', ScheduledDeletionInterstitial::class)
     ->middleware([...$panel->getAuthMiddleware(), 'react.pages:'.AccountDeletionController::class.',show'])
     ->name('scheduled-deletion');
+
+Route::post('page-errors', [PageErrorController::class, 'store'])->middleware('throttle:20,1,page-errors')->name('page-errors.store');
 
 Route::middleware('react.pages')->group(function () use ($panel): void {
     Route::middleware(ProtectAgainstSpam::class)->group(function (): void {

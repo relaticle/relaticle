@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { EmailState } from '../../lib/composer';
-import { Refused } from '../../lib/http';
-import { tellFailure } from '../../lib/toast';
+import { fieldErrors } from '../../lib/toast';
+
+const FIELDS = ['name', 'subject', 'body_html', 'content_html'];
 
 // Saves a signature or a template from a small form over the email.
 export function useCreate(create: EmailState['create'], kind: Parameters<EmailState['create']>[0], onClose: () => void) {
@@ -15,11 +16,7 @@ export function useCreate(create: EmailState['create'], kind: Parameters<EmailSt
             await create(kind, body);
             onClose();
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
-            } else {
-                tellFailure();
-            }
+            setErrors(fieldErrors(failure, FIELDS));
 
             setBusy(false);
         }

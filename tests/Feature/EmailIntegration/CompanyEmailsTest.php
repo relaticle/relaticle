@@ -156,6 +156,24 @@ it('lets only the owner change who sees an email', function (): void {
     expect($email->refresh()->privacy_tier)->toBe(EmailPrivacyTier::SUBJECT);
 });
 
+it('keeps the sharing of an email working after a member it was shared with left', function (): void {
+    $email = ($this->email)();
+    $sharing = "{$this->url}/{$email->getKey()}/sharing";
+    $stays = User::factory()->create(['name' => 'Theo Lang']);
+    $this->workspace->users()->attach($stays, ['role' => WorkspaceRole::Member->value]);
+    $this->putJson($sharing, ['tier' => 'subject', 'shares' => [
+        ['tier' => 'full', 'shared_with' => [$this->teammate->getKey(), $stays->getKey()]],
+    ]])->assertOk();
+
+    $this->workspace->removeUser($this->teammate);
+
+    $shares = $this->getJson($sharing)->assertOk()->json('shares');
+
+    expect($shares)->toBe([['tier' => 'full', 'shared_with' => [$stays->getKey()]]]);
+    $this->putJson($sharing, ['tier' => 'subject', 'shares' => $shares])->assertOk();
+    expect($email->shares()->pluck('shared_with')->all())->toBe([$stays->getKey()]);
+});
+
 it('sends a request to the owner once and takes it back', function (): void {
     $email = ($this->email)();
     $requests = "{$this->url}/{$email->getKey()}/requests";

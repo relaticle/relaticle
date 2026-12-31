@@ -2,9 +2,9 @@ import { useId, useState } from 'react';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useFrame } from '../../lib/frame';
-import { Refused, request } from '../../lib/http';
+import { request } from '../../lib/http';
 import { OwnStrings, useStrings, type Strings } from '../../lib/strings';
-import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { fieldErrors, showToast, tellFailure, type Toast } from '../../lib/toast';
 import { useWindowEvent } from '../../lib/window-event';
 import { CompareRoles, type Comparison } from '../CompareRoles';
 import { Dialog } from '../Dialog';
@@ -49,11 +49,7 @@ function InviteDialog({ form, url, onClose }: { form: InviteForm; url: string; o
             window.dispatchEvent(new CustomEvent(MEMBERS_INVITED));
             onClose();
         } catch (failure) {
-            if (failure instanceof Refused) {
-                setErrors(failure.errors);
-            } else {
-                tellFailure();
-            }
+            setErrors(fieldErrors(failure, ['emails', 'role']));
         } finally {
             setIsBusy(false);
         }

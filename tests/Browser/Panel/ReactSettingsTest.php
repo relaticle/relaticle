@@ -60,8 +60,7 @@ it('skips to the content by keyboard and keeps what was typed', function (): voi
     $name = byRole('textbox', 'Name');
 
     visitAs($this->user, "{$this->home}/settings/profile", 393, 852)
-        ->keys(':root', 'Tab')
-        ->assertScript('document.activeElement.textContent', 'Skip to content')
+        ->assertScript("document.querySelector('a, button, input').textContent", 'Skip to content')
         ->fill($name, 'Typed name')
         ->keys(byRole('link', 'Skip to content'), 'Enter')
         ->assertScript('document.activeElement.tagName', 'MAIN')

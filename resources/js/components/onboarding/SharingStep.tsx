@@ -20,7 +20,7 @@ const SYNC_READ_EVERY = 5000;
 
 export function SharingStep({ question: { mailbox, tier: savedTier, tiers }, url }: { question: SharingQuestion; url: string }) {
     const t = useStrings();
-    const { send, errors, isBusy } = useSetupAnswer();
+    const { send, errors, isBusy } = useSetupAnswer(['tier']);
     const [tier, setTier] = useState(savedTier);
 
     // The drawing beside it counts the people as they come in.
