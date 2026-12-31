@@ -1,4 +1,5 @@
 import type { Rows } from '../table/types';
+import type { MailProvider } from './ConnectButtons';
 
 export type Sender = { name: string; image: string | null };
 export type Level = { value: string; label: string; description: string; icon: string };
@@ -27,7 +28,7 @@ export type EmailRows = Omit<Rows, 'data' | 'palettes'> & {
     hidden: { heading: string; description: string } | null;
     canCompose: boolean;
     // Given when the reader has no mailbox and nothing to read here.
-    connect: { provider: string; label: string; icon: string; url: string }[] | null;
+    connect: MailProvider[] | null;
 };
 
 export type EmailPerson = { name: string | null; email: string | null };

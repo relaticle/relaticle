@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Services;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Relaticle\EmailIntegration\Data\ComposerDraft;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
@@ -43,7 +42,7 @@ final readonly class ComposerChoices
 
     public function template(User $user, ComposerDraft $draft, string $id): ComposerDraft
     {
-        $template = $this->templates($user)->whereKey($id)->first();
+        $template = EmailTemplate::query()->usableBy($user)->whereKey($id)->first();
 
         if (! $template instanceof EmailTemplate) {
             return $draft;
@@ -60,16 +59,6 @@ final readonly class ComposerChoices
      */
     public function templateNames(User $user): array
     {
-        return $this->templates($user)->pluck('name', 'id')->all();
-    }
-
-    /**
-     * @return Builder<EmailTemplate>
-     */
-    private function templates(User $user): Builder
-    {
-        return EmailTemplate::query()
-            ->where('workspace_id', $user->current_workspace_id)
-            ->where(fn (Builder $query): Builder => $query->where('is_shared', true)->orWhere('created_by', $user->getKey()));
+        return EmailTemplate::query()->usableBy($user)->pluck('name', 'id')->all();
     }
 }

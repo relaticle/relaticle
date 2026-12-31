@@ -13,6 +13,7 @@ import { showToast, tellFailure, type Toast } from '../../lib/toast';
 import { PathIcon } from '../PathIcon';
 import { CellValue, holdsLinks } from '../table/CellValue';
 import { Pagination } from '../table/Pagination';
+import { SelectionStrip } from '../table/SelectionStrip';
 import { useSelection } from '../table/useSelection';
 import { AttachDialog } from './AttachDialog';
 import { headLook, LoadingRows, PAGE_SIZES, SortableHead, TabBar, useListing } from './listing';
@@ -78,30 +79,18 @@ export function RelatedTable({ record, tab, info }: Props) {
                     </Button>
                 )}
             </TabBar>
-            {selection.ids.length > 0 && (
-                <div className="flex items-center gap-3 border-y bg-muted px-6 py-1.5 text-sm">
-                    <span role="status">{t('bulk_bar.selected_count', { count: selection.ids.length })}</span>
-                    {rows && selection.ids.length < rows.total && (
-                        <Button variant="link" size="sm" tabIndex={0} className="px-0" onClick={selectAll}>
-                            {t('ui.select_all', { count: rows.total })}
-                        </Button>
-                    )}
-                    <Button variant="link" size="sm" tabIndex={0} className="px-0 text-muted-foreground dark:text-muted-foreground" onClick={selection.clear}>
-                        {t('ui.deselect_all')}
+            <SelectionStrip selection={selection} total={rows?.total ?? 0} onSelectAll={selectAll}>
+                {can.detachSelected && (
+                    <Button variant="outline" size="sm" tabIndex={0} onClick={() => askForSelected('detach')}>
+                        {t('ui.detach_selected')}
                     </Button>
-                    <span className="flex-1" />
-                    {can.detachSelected && (
-                        <Button variant="outline" size="sm" tabIndex={0} onClick={() => askForSelected('detach')}>
-                            {t('ui.detach_selected')}
-                        </Button>
-                    )}
-                    {can.deleteSelected && (
-                        <Button variant="destructive" size="sm" tabIndex={0} onClick={() => askForSelected('delete')}>
-                            {t('ui.delete_selected')}
-                        </Button>
-                    )}
-                </div>
-            )}
+                )}
+                {can.deleteSelected && (
+                    <Button variant="destructive" size="sm" tabIndex={0} onClick={() => askForSelected('delete')}>
+                        {t('ui.delete_selected')}
+                    </Button>
+                )}
+            </SelectionStrip>
             {isPhone ? (
                 <RelatedList record={record} label={tab.label} icon={tab.icon} info={info} rows={rows} isLoading={status === 'loading'} menuOf={menuOf} />
             ) : (
