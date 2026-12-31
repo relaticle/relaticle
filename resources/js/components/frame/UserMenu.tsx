@@ -4,16 +4,18 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { useFrame } from '../../lib/frame';
+import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { chooseTheme, chosenTheme } from '../../lib/theme';
 import { Panel, PanelRule } from '../Panel';
 import { MenuLinks } from './MenuLinks';
 
-const THEMES = { light: Sun, dark: Moon, system: Monitor };
+export const THEMES = { light: Sun, dark: Moon, system: Monitor };
 
 export function UserMenu() {
     const t = useStrings();
-    const { user, userMenu } = useFrame();
+    const { user, userMenu, settingsUrl } = useFrame();
+    const isPhone = useIsPhone();
     const [isOpen, setIsOpen] = useState(false);
     const close = () => setIsOpen(false);
 
@@ -32,7 +34,7 @@ export function UserMenu() {
                 {userMenu.map((rows) => (
                     <div key={rows[0]?.name} className="contents">
                         <PanelRule className="mx-0" />
-                        <MenuLinks rows={rows} />
+                        <MenuLinks rows={isPhone ? rows.map((row) => (row.name === 'settings' ? { ...row, url: settingsUrl } : row)) : rows} onChosen={close} />
                     </div>
                 ))}
             </Panel>

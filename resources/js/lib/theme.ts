@@ -15,3 +15,18 @@ export const chooseTheme = (theme: string) => {
 };
 
 prefersDark.addEventListener('change', draw);
+
+const ACCENT = 'accent';
+
+// The document sets the accent before the first paint. None is the brand's own.
+export const chosenAccent = () => localStorage.getItem(ACCENT);
+
+export const chooseAccent = (accent: string | null) => {
+    if (accent === null) {
+        localStorage.removeItem(ACCENT);
+        delete document.documentElement.dataset.accent;
+    } else {
+        localStorage.setItem(ACCENT, accent);
+        document.documentElement.dataset.accent = accent;
+    }
+};

@@ -18,6 +18,7 @@ export type Frame = {
     navigation: { label: string | null; items: { label: string; icon: string; url: string; isActive: boolean }[] }[];
     tabs: { name: string; label: string; icon: string; url: string; isActive: boolean }[];
     url: string;
+    settingsUrl: string;
     reactPages: string[];
     canInvite: boolean;
     hasEmail: boolean;

@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\WorkspaceRole;
+use App\Features\EmailIntegration;
+use App\Features\OnboardSeed;
+use App\Filament\Pages\AllSettings;
+use App\Filament\Pages\Appearance;
+use App\Models\User;
+use App\Web\Account\Controllers\AppearanceController;
+use App\Web\Account\ViewModels\AppearanceViewModel;
+use App\Web\Frame\Presenters\MenuLink;
+use App\Web\Settings\Controllers\AllSettingsController;
+use App\Web\Settings\Presenters\SettingsMenu;
+use App\Web\Settings\ViewModels\AllSettingsViewModel;
+use Filament\Facades\Filament;
+use Illuminate\Support\Collection;
+use Inertia\Testing\AssertableInertia;
+use Laravel\Pennant\Feature;
+
+mutates(AllSettingsController::class, AllSettingsViewModel::class, AppearanceController::class, AppearanceViewModel::class, MenuLink::class, SettingsMenu::class);
+
+beforeEach(function (): void {
+    Feature::define(OnboardSeed::class, false);
+    Feature::for(null)->activate(EmailIntegration::class);
+
+    $this->user = User::factory()->withWorkspace()->create();
+    $this->workspace = $this->user->currentWorkspace;
+    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+    $this->actingAs($this->user);
+    Filament::setCurrentPanel('app');
+    $this->home = "/app/{$this->workspace->slug}";
+});
+
+it('lists the settings a role can open', function (WorkspaceRole $role, array $pages): void {
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => $role->value]);
+    $member->switchWorkspace($this->workspace);
+
+    $this->actingAs($member)->get("{$this->home}/settings/all")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->component('Settings/All')
+        ->where('groups.0.label', 'Your account')
+        ->where('groups.0.links', fn (Collection $links): bool => $links->pluck('label')->all() === ['Profile', 'Security', 'Notifications', 'Rela', 'Access Tokens', 'Appearance'])
+        ->where('groups.1.label', $this->workspace->name)
+        ->where('groups.1.links', fn (Collection $links): bool => $links->pluck('label')->all() === $pages));
+})->with([
+    'admin' => [WorkspaceRole::Admin, ['General', 'Members', 'Custom attributes', 'Email and Calendar', 'Import History', 'Activity']],
+    'member' => [WorkspaceRole::Member, ['General', 'Email and Calendar', 'Import History']],
+    'viewer' => [WorkspaceRole::Viewer, ['General', 'Email and Calendar']],
+]);
+
+it('leaves the access tokens out of every menu while the API is off', function (string $path, string $links): void {
+    config()->set('jetstream.features', []);
+
+    $this->get($this->home.$path)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where($links, fn (Collection $links): bool => $links->isNotEmpty() && $links->doesntContain('label', 'Access Tokens')));
+})->with([
+    'the list of all settings' => ['/settings/all', 'groups.0.links'],
+    'the menu beside a page' => ['/settings/appearance', 'menu'],
+]);
+
+it('marks the open page in the menu beside it', function (): void {
+    $this->get("{$this->home}/settings/appearance")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->component('Account/Appearance')
+        ->where('menu', fn (Collection $links): bool => $links->where('isActive', true)->pluck('url')->all() === [Appearance::getUrl(tenant: $this->workspace)])
+        ->where('frame.settingsUrl', AllSettings::getUrl(tenant: $this->workspace)));
+});
+
+it('offers each theme and accent in the language of the member', function (): void {
+    $this->user->forceFill(['locale' => 'de'])->save();
+
+    $this->get("{$this->home}/settings/appearance")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('themes', ['system', 'light', 'dark'])
+        ->has('accents', 9)
+        ->where('accents.0.name', null)
+        ->where('accents.1', ['name' => 'Blue', 'label' => 'Blau', 'color' => '#2563EB'])
+        ->where('strings.title', 'Erscheinungsbild'));
+});
+
+it('visits the settings that are in React without a new document', function (): void {
+    $this->get("{$this->home}/settings/all")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where(
+        'frame.reactPages',
+        fn (Collection $patterns): bool => collect(['/settings/all', '/settings/appearance'])->every(fn (string $path): bool => $patterns->contains(fn (string $pattern): bool => preg_match("~{$pattern}~", $this->home.$path) === 1)),
+    ));
+});
+
+it('keeps the old settings for a workspace that is not on React', function (string $path, string $page): void {
+    config()->set('relaticle.features.react_pages', []);
+
+    $this->get($this->home.$path)->assertOk()->assertSeeLivewire($page);
+})->with([
+    ['/settings/all', AllSettings::class],
+    ['/settings/appearance', Appearance::class],
+]);
+
+it('keeps the settings of a workspace from a stranger and a guest', function (string $path): void {
+    $this->actingAs(User::factory()->withWorkspace()->create())->get($this->home.$path)->assertNotFound();
+
+    auth()->logout();
+    $this->get($this->home.$path)->assertRedirect(Filament::getLoginUrl());
+})->with(['/settings/all', '/settings/appearance']);

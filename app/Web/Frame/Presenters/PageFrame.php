@@ -18,7 +18,6 @@ use App\Web\Frame\Support\ReactAddresses;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationGroup;
-use Filament\Navigation\NavigationItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Laravel\Pennant\Feature;
@@ -43,6 +42,8 @@ final readonly class PageFrame
      */
     public function props(Request $request, User $user, Workspace $workspace): array
     {
+        $home = rtrim((string) Filament::getUrl($workspace), '/');
+
         return [
             'workspace' => $this->workspace($workspace),
             'workspaces' => $this->otherWorkspaces($user, $workspace),
@@ -51,7 +52,8 @@ final readonly class PageFrame
             'userMenu' => $this->userMenu(),
             'navigation' => $this->navigation(),
             'tabs' => $this->tabs($request->fullUrl()),
-            'url' => rtrim((string) Filament::getUrl($workspace), '/').'/frame',
+            'url' => "{$home}/frame",
+            'settingsUrl' => "{$home}/settings/all",
             'reactPages' => $this->addresses->of($workspace),
             'canInvite' => $user->can('manageMembers', $workspace),
             'billing' => $this->billing->sidebarNotice($user, $workspace),
@@ -139,7 +141,7 @@ final readonly class PageFrame
         return array_values($actions->map(static fn (Action $action): array => [
             'name' => (string) $action->getName(),
             'label' => PlainText::of($action->getLabel()),
-            'icon' => IconPath::for(self::iconName($action->getIcon())),
+            'icon' => MenuLink::icon($action->getIcon()),
             'url' => (string) $action->getUrl(),
             'isNewTab' => $action->shouldOpenUrlInNewTab(),
             'isPost' => $action->shouldPostToUrl(),
@@ -153,12 +155,7 @@ final readonly class PageFrame
     {
         return array_values(array_map(static fn (NavigationGroup $group): array => [
             'label' => $group->getLabel() === null ? null : PlainText::of($group->getLabel()),
-            'items' => array_values(collect($group->getItems())->map(static fn (NavigationItem $item): array => [
-                'label' => PlainText::of($item->getLabel()),
-                'icon' => IconPath::for(self::iconName($item->getIcon())),
-                'url' => (string) $item->getUrl(),
-                'isActive' => $item->isActive(),
-            ])->all()),
+            'items' => array_values(collect($group->getItems())->map(MenuLink::of(...))->all()),
         ], Filament::getNavigation()));
     }
 
@@ -205,6 +202,8 @@ final readonly class PageFrame
                 'tabs' => 'filament/panel.bottom_navigation.label',
                 'resize' => 'filament/panel.sidebar.resize',
                 'user_menu' => 'filament-panels::layout.actions.open_user_menu.label',
+                'settings' => 'filament/panel.user_menu.settings',
+                'back_to_app' => 'filament/panel.settings_layout.back_to_app',
                 'invite' => 'filament/pages/dashboard.activation.invite_members',
                 'find_workspace' => 'filament-panels::layout.tenant_menu.search_field.placeholder',
                 'theme' => 'filament-panels::layout.actions.theme_switcher.label',
@@ -254,10 +253,5 @@ final readonly class PageFrame
             'copied' => 'Copied!',
             'remove' => 'Delete',
         ]);
-    }
-
-    private static function iconName(mixed $icon): string
-    {
-        return is_string($icon) ? $icon : 'lucide-circle';
     }
 }
