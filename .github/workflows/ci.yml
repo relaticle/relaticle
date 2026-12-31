@@ -170,6 +170,8 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: json, dom, curl, libxml, mbstring, zip, intl
+          # The architecture tests hold 1.6 GB in the worker that runs them, and it goes on with other tests.
+          ini-values: memory_limit=4G
           tools: composer:v2
           coverage: none
 
