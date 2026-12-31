@@ -59,17 +59,18 @@ const Tool = ({ className, ...button }: ComponentProps<typeof Button>) => <Butto
 function DateButton({ shown: { day, prefix, date }, today, onPick }: { shown: Day; today: string; onPick: (day: string) => void }) {
     const t = useStrings();
     const [isOpen, setIsOpen] = useState(false);
+    const label = t('home.meetings.pick_date', { date });
 
     return (
         <Popover open={isOpen} onOpenChange={setIsOpen}>
             <PopoverTrigger
-                aria-label={t('home.meetings.pick_date', { date })}
+                aria-label={label}
                 className="touch-target relative cursor-pointer rounded-sm px-1 py-0.5 text-xs text-gray-500 outline-none hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-gray-900 max-sm:min-h-11 max-sm:text-base dark:text-gray-400 dark:hover:text-white dark:aria-expanded:text-white"
             >
                 <span className="max-[22.5rem]:hidden">{prefix}</span> {date}
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-auto">
-                <SheetBar title={t('home.meetings.pick_date', { date })} onClose={() => setIsOpen(false)} className="-mx-1 -mt-1" />
+            <PopoverContent align="end" aria-label={label} className="w-auto">
+                <SheetBar title={label} onClose={() => setIsOpen(false)} className="-mx-1 -mt-1" />
                 <DayCalendar
                     value={day}
                     today={today}

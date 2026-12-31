@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
 import { avoidsSearchFocus, isDrawn } from '../lib/screen';
-import { SheetBar } from './SheetBar';
+import { SheetBar, SheetInMenu } from './SheetBar';
 
 const FIELD = 'input:not([type=hidden]), select';
 const CHOSEN = '[aria-selected=true], [aria-checked=true]';
@@ -67,7 +67,9 @@ export function Panel({ title, label, role, onClose, onBack, step, className, ch
             onKeyDown={moveWithArrows}
             {...place}
         >
-            <SheetBar title={title} onClose={onClose} onBack={onBack} className="-mx-1 -mt-1 mb-1" />
+            <SheetInMenu value={role === 'menu'}>
+                <SheetBar title={title} onClose={onClose} onBack={onBack} className="-mx-1 -mt-1 mb-1" />
+            </SheetInMenu>
             {children}
         </PopoverContent>
     );

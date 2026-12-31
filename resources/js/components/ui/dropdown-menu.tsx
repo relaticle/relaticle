@@ -4,6 +4,7 @@ import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
+import { SheetInMenu } from "../SheetBar"
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
@@ -50,7 +51,11 @@ function DropdownMenuContent({
           className={cn("z-50 max-h-[min(var(--available-height),var(--spacing-menu-max))] min-w-56 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-menu p-1 text-popover-foreground popover-surface duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95", className )}
           {...props}
         >
-          {heading && <div className="sticky top-0 z-10 -mx-1 -mt-1 mb-1 sm:hidden">{heading}</div>}
+          {heading && (
+            <div className="sticky top-0 z-10 -mx-1 -mt-1 mb-1 sm:hidden">
+              <SheetInMenu value>{heading}</SheetInMenu>
+            </div>
+          )}
           {children}
         </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
