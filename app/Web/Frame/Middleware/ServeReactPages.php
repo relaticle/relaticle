@@ -11,6 +11,7 @@ use App\Support\CurrentWorkspace;
 use App\Web\Boards\Controllers\BoardPageController;
 use App\Web\Frame\Presenters\WaitingNotices;
 use App\Web\Frame\ViewModels\FrameViewModel;
+use App\Web\Home\Controllers\HomeController;
 use App\Web\Notes\Controllers\NoteCardsController;
 use App\Web\Records\Controllers\RecordPageController;
 use App\Web\Records\Enums\RecordPage;
@@ -24,6 +25,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 final readonly class ServeReactPages
 {
+    /** The page without records of its own. */
+    private const string HOME = 'home';
+
     public function __construct(private InertiaMiddleware $inertia, private CurrentWorkspace $current, private WaitingNotices $notices) {}
 
     public function handle(Request $request, Closure $next, ?string $records = null, ?string $page = null): Response
@@ -45,11 +49,12 @@ final readonly class ServeReactPages
 
         return $this->inertia->handle($request, $page === null ? $next : fn (Request $request): Response => Router::toResponse(
             $request,
-            app()->call(match ($page) {
-                'board' => BoardPageController::class.'@index',
-                'cards' => NoteCardsController::class.'@index',
-                default => RecordPageController::class."@{$page}",
-            }, [...$request->route()->parametersWithoutNulls(), 'records' => RecordPage::from((string) $records)]),
+            app()->call(match (true) {
+                $records === self::HOME => HomeController::class,
+                $page === 'board' => BoardPageController::class,
+                $page === 'cards' => NoteCardsController::class,
+                default => RecordPageController::class,
+            }.($page === 'show' ? '@show' : '@index'), [...$request->route()->parametersWithoutNulls(), ...($records === self::HOME ? [] : ['records' => RecordPage::from((string) $records)])]),
         ));
     }
 }

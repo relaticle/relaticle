@@ -23,8 +23,9 @@ const wasOpen = () => {
     }
 };
 
-// The first steps in a new workspace. It stays open while the member works, until they close it.
-export function Guide({ guide }: { guide: GuideState }) {
+// The first steps in a new workspace. It stays open while the member works, until they close it. It opens over the
+// sidebar, or below its row on the Home of a phone.
+export function Guide({ guide, isInPage = false }: { guide: GuideState; isInPage?: boolean }) {
     const t = useStrings();
     const id = useId();
     const { frame } = useFramePage();
@@ -63,9 +64,9 @@ export function Guide({ guide }: { guide: GuideState }) {
         });
 
     return (
-        <div className="relative mb-2 border-b border-gray-200/60 px-4 pb-2 dark:border-white/10">
+        <div className={isInPage ? 'flex flex-col-reverse gap-2' : 'relative mb-2 border-b border-gray-200/60 px-4 pb-2 dark:border-white/10'}>
             {isOpen && (
-                <section aria-labelledby={id} className="absolute inset-x-2 bottom-full z-20 mx-auto mb-2 max-w-80 animate-in rounded-xl p-3 popover-surface duration-150 fade-in-0 slide-in-from-bottom-1">
+                <section aria-labelledby={id} className={cn('animate-in rounded-xl p-3 duration-150 fade-in-0', isInPage ? 'border border-(--surface-block-border) bg-(--surface-block-bg)' : 'absolute inset-x-2 bottom-full z-20 mx-auto mb-2 max-w-80 popover-surface slide-in-from-bottom-1')}>
                     <div className="flex items-center justify-between gap-2">
                         <h2 id={id} className="min-w-0 text-sm font-semibold text-gray-950 dark:text-white">
                             {t('guide.heading')}
@@ -116,7 +117,12 @@ export function Guide({ guide }: { guide: GuideState }) {
             <button
                 type="button"
                 aria-expanded={isOpen}
-                className="mx-auto flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-1.5 text-sm text-gray-700 shadow-sm transition outline-none hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-white/5"
+                className={cn(
+                    'flex items-center border transition outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isInPage
+                        ? 'h-12 justify-between rounded-xl border-(--surface-block-border) bg-(--surface-block-bg) px-4 text-base text-gray-950 active:bg-muted dark:text-white'
+                        : 'mx-auto gap-2 rounded-full border-gray-200 bg-white px-4 py-1.5 text-sm text-gray-700 shadow-sm hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-white/5',
+                )}
                 onClick={() => open(!isOpen)}
             >
                 <span className="font-medium">{t('guide.heading')}</span>

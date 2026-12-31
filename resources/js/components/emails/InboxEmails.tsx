@@ -1,4 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
+import { usePage } from '@inertiajs/react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { writeAddress } from '../../lib/address';
 import { NOTIFICATIONS_CHANGED, tellRequestsChanged } from '../../lib/emails';
 import { useFrame } from '../../lib/frame';
 import { request } from '../../lib/http';
@@ -12,19 +14,28 @@ const RequestDialog = lazy(async () => ({ default: (await import('./RequestDialo
 
 type Opened = { id: string; request?: string; form?: AccessForm; strings: Strings };
 
+const EMAIL = 'email';
+const REVIEWED = 'reviewEmail';
+
 const tellNotificationsChanged = () => window.dispatchEvent(new CustomEvent(NOTIFICATIONS_CHANGED));
 
 // What the rows of the Inbox open and do. They name their wishes with an event, as the notifications store it.
 export function InboxEmails() {
     const { url, strings } = useFrame();
+    const { url: address } = usePage();
     const [opened, setOpened] = useState<Opened | null>(null);
-    const close = () => setOpened(null);
+
+    const close = () => {
+        setOpened(null);
+        writeAddress({ [EMAIL]: null, [REVIEWED]: null });
+    };
 
     const open = async (about: 'email' | 'request' | 'access', id: string) => {
         try {
             const answer = await request<Opened | { notice: Toast }>(`${url}/inbox-emails/${about}/${id}`);
 
             if ('notice' in answer) {
+                close();
                 showToast(answer.notice);
                 tellRequestsChanged();
             } else {
@@ -43,6 +54,19 @@ export function InboxEmails() {
             tellFailure();
         }
     };
+
+    // The mail about a request links here.
+    useEffect(() => {
+        const { searchParams } = new URL(address, window.location.origin);
+        const request = searchParams.get(REVIEWED);
+        const email = searchParams.get(EMAIL);
+
+        if (request) {
+            void open('request', request);
+        } else if (email) {
+            void open('email', email);
+        }
+    }, [address]);
 
     useWindowEvent<{ emailId: string }>('open-email-from-access-request', ({ emailId }) => void open('email', emailId));
     useWindowEvent<{ requestId: string }>('review-email-access', ({ requestId }) => void open('request', requestId));

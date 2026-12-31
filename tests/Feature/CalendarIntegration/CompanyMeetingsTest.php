@@ -9,9 +9,10 @@ use App\Models\People;
 use App\Models\User;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
 use Relaticle\EmailIntegration\Exceptions\MeetingResponseFailed;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingLinkController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingResponseController;
 use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingController;
-use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingLinkController;
-use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingResponseController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Models\MeetingAttendee;
@@ -20,7 +21,7 @@ use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceFactoryInterfac
 use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceInterface;
 use Relaticle\EmailIntegration\Services\MeetingPresenter;
 
-mutates(RecordMeetingController::class, RecordMeetingLinkController::class, RecordMeetingResponseController::class, MeetingPresenter::class, RecordMeetingsQuery::class);
+mutates(RecordMeetingController::class, MeetingController::class, MeetingLinkController::class, MeetingResponseController::class, MeetingPresenter::class, RecordMeetingsQuery::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-10 10:00:00');

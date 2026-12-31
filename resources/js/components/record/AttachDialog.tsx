@@ -7,22 +7,21 @@ import { tellFailure } from '../../lib/toast';
 import { Dialog } from '../Dialog';
 import { Picker } from '../form/Picker';
 import type { FormOption } from '../form/types';
-import type { RecordPage } from './types';
 
 const TYPING_DELAY = 250;
 
 type Props = {
-    record: RecordPage['record'];
+    optionsUrl: string;
     types: FormEntity[];
     title: string;
     submit: string;
-    // Offers any record once, instead of one record after another of those the open record lacks.
-    isAnyRecord?: boolean;
+    // Offers one record after another of those this record lacks, instead of any record once.
+    lackedBy?: string;
     onAttach: (id: string) => Promise<void>;
     onClose: () => void;
 };
 
-export function AttachDialog({ record, types, title, submit, isAnyRecord = false, onAttach, onClose }: Props) {
+export function AttachDialog({ optionsUrl, types, title, submit, lackedBy, onAttach, onClose }: Props) {
     const t = useStrings();
     const id = useId();
     const [found, setFound] = useState<FormOption[]>([]);
@@ -41,11 +40,11 @@ export function AttachDialog({ record, types, title, submit, isAnyRecord = false
             const query = new URLSearchParams([
                 ...types.map((type) => ['types[]', type]),
                 ['search', text],
-                ['unlinked', isAnyRecord ? '' : record.id],
+                ['unlinked', lackedBy ?? ''],
             ]);
 
             try {
-                setFound(await request<FormOption[]>(`${record.url.slice(0, record.url.lastIndexOf('/'))}/options?${query}`, { signal: load.signal }));
+                setFound(await request<FormOption[]>(`${optionsUrl}?${query}`, { signal: load.signal }));
                 setState('no_results');
             } catch {
                 if (!load.signal.aborted) {
@@ -89,7 +88,7 @@ export function AttachDialog({ record, types, title, submit, isAnyRecord = false
             width="lg"
             busy={isBusy}
             footer={
-                !isAnyRecord && (
+                lackedBy && (
                     <Button variant="outline" disabled={isBusy} focusableWhenDisabled tabIndex={0} className="max-sm:h-11 max-sm:text-base" onClick={() => void attach(true)}>
                         {t('ui.attach_another')}
                     </Button>

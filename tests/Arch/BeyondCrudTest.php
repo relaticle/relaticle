@@ -49,8 +49,6 @@ arch('the web app is used by the pages it draws, never by the rest of the app')
     ->toOnlyBeUsedIn([
         'App\Web',
         'App\Providers',
-        // Asks which lists React draws, to send a link to the right page.
-        'App\Support\CanonicalRecordUrl',
         // The old panel draws the same data until its last page is deleted.
         'App\Filament',
         'App\Livewire',

@@ -48,7 +48,7 @@ export function Frame({ children }: { children: ReactNode }) {
                             inert={isCovered}
                             className="flex min-h-0 min-w-0 flex-1 flex-col in-[.fi-chat-docked]:pr-(--chat-panel-width) in-[.fi-resizing]:transition-none motion-safe:transition-[padding] motion-safe:duration-200 motion-safe:ease-out"
                         >
-                            <Topbar heading={setHeading} />
+                            <Topbar heading={setHeading} inbox={inbox} />
                             <HeadingPlace value={heading}>
                                 <OwnStrings value={null}>
                                     <main scroll-region="" className="min-h-0 flex-1 sm:overflow-y-auto">

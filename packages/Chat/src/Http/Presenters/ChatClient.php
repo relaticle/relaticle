@@ -269,7 +269,7 @@ final readonly class ChatClient
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|list<string>>
      */
     private function composerWords(): array
     {
@@ -284,6 +284,7 @@ final readonly class ChatClient
             'stop' => __('Stop generation'),
             'attach' => __('Attach a CSV, TXT or MD file'),
             'detach' => __('Remove attachment'),
+            'rows' => [__(':count rows'), __(':count row'), __(':count rows')],
             'dismiss' => __('Dismiss'),
         ];
     }

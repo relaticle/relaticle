@@ -11,9 +11,7 @@ import { useWindowEvent } from '../../lib/window-event';
 import { ButtonLink } from '../ButtonLink';
 import { NotificationRow, RequestRow, type Act } from './InboxRows';
 
-const TRIGGER = 'inbox-trigger';
-
-const reachable = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((element) => !element.closest('[inert]')) ?? null;
+const reachable = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((element) => !element.closest('[inert]') && element.checkVisibility()) ?? null;
 
 export function InboxButton({ inbox, onOpen }: { inbox: InboxState; onOpen: () => void }) {
     const t = useStrings();
@@ -22,7 +20,7 @@ export function InboxButton({ inbox, onOpen }: { inbox: InboxState; onOpen: () =
     return (
         <button
             type="button"
-            id={TRIGGER}
+            data-inbox-trigger=""
             aria-label={label}
             title={label}
             aria-haspopup="dialog"
@@ -100,7 +98,7 @@ export function InboxPanel({ inbox }: { inbox: InboxState }) {
                         ref={popup}
                         data-slot="inbox"
                         initialFocus={openTab}
-                        finalFocus={() => !keepsFocus.current && reachable(`#${TRIGGER}, [data-drawer-toggle]`)}
+                        finalFocus={() => !keepsFocus.current && reachable('[data-inbox-trigger], [data-drawer-toggle]')}
                         className={cn(
                             'fixed inset-0 z-50 flex flex-col overflow-hidden bg-(--surface-page-bg) text-sm text-foreground outline-none data-open:animate-in data-open:duration-150 data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-100 data-closed:fade-out-0 lg:inset-auto lg:top-2 lg:max-h-[calc(100dvh-1rem)] lg:w-96 lg:rounded-xl lg:popover-surface',
                             isRail ? 'lg:left-[calc(var(--sidebar-collapsed-width)+0.5rem)]' : 'lg:left-[calc(var(--sidebar-width)+0.5rem)]',

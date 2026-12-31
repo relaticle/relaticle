@@ -10,11 +10,11 @@ use App\Enums\WorkspaceCapability;
 use App\Features\EmailIntegration;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\CanonicalRecordUrl;
 use App\Support\IconPath;
 use App\Support\Impersonation\Impersonator;
 use App\Support\PlainText;
 use App\Support\Words;
+use App\Web\Frame\Support\ReactAddresses;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationGroup;
@@ -35,7 +35,7 @@ final readonly class PageFrame
         private Billing $billing,
         private ComposerClient $composer,
         private Impersonator $impersonator,
-        private CanonicalRecordUrl $urls,
+        private ReactAddresses $addresses,
     ) {}
 
     /**
@@ -52,7 +52,7 @@ final readonly class PageFrame
             'navigation' => $this->navigation(),
             'tabs' => $this->tabs($request->fullUrl()),
             'url' => rtrim((string) Filament::getUrl($workspace), '/').'/frame',
-            'reactUrls' => $this->urls->reactListUrls($workspace),
+            'reactUrls' => $this->addresses->of($workspace),
             'canInvite' => $user->can('manageMembers', $workspace),
             'billing' => $this->billing->sidebarNotice($user, $workspace),
             'upgrade' => $this->billing->upgradeOffer($user, $workspace),

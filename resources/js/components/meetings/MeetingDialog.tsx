@@ -14,7 +14,6 @@ import { PathIcon } from '../PathIcon';
 import { QuestionDialog } from '../Questions';
 import { Skeleton } from '../record/layout';
 import { LoadFailed } from '../record/Message';
-import type { RecordPage } from '../record/types';
 import { ToneBadge } from '../ToneBadge';
 import { Face } from './Faces';
 import { LinkDialog } from './LinkDialog';
@@ -23,9 +22,10 @@ import type { Answer, LinkedRecord, Meeting } from './types';
 const ANSWERS: Answer[] = ['accepted', 'tentative', 'declined'];
 const link = 'text-primary underline-offset-2 hover:underline';
 
-type Props = { record: RecordPage['record']; url: string; onClose: () => void };
+// Opened from the page of a record, the meeting closes once it is unlinked from that record.
+type Props = { url: string; optionsUrl: string; openRecord?: string; onClose: () => void };
 
-export function MeetingDialog({ record, url, onClose }: Props) {
+export function MeetingDialog({ url, optionsUrl, openRecord, onClose }: Props) {
     const t = useStrings();
     const { answer: meeting, status, read } = useRelated<Meeting>(url);
     const [question, setQuestion] = useState<Question | null>(null);
@@ -59,7 +59,7 @@ export function MeetingDialog({ record, url, onClose }: Props) {
             run: async () => {
                 await send('links', 'DELETE', { entity, id });
 
-                if (id === record.id) {
+                if (id === openRecord) {
                     onClose();
                 }
             },
@@ -93,7 +93,7 @@ export function MeetingDialog({ record, url, onClose }: Props) {
                     {!meeting && (status === 'failed' ? <LoadFailed onRetry={read} /> : <Skeleton rows={6} />)}
                 </div>
                 {question && <QuestionDialog question={question} onClose={() => setQuestion(null)} />}
-                {isLinking && <LinkDialog record={record} url={url} onClose={() => setIsLinking(false)} />}
+                {isLinking && <LinkDialog url={url} optionsUrl={optionsUrl} onClose={() => setIsLinking(false)} />}
             </DialogContent>
         </Dialog>
     );

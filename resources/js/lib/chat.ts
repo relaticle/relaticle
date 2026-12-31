@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
-import type { Conversation, ConversationModels, ConversationSettings } from '../../../packages/Chat/resources/js/chat/conversation';
+import type { Conversation, ConversationSettings } from '../../../packages/Chat/resources/js/chat/conversation';
+import type { Models } from '../../../packages/Chat/resources/js/chat/model-picker';
 import type { Host } from './script';
 import type { Strings } from './strings';
 
@@ -10,7 +11,7 @@ export type * from '../../../packages/Chat/resources/js/chat/conversation';
 // What every chat on the page starts from, read once when the first one opens.
 export type ChatClient = {
     settings: ConversationSettings;
-    models: ConversationModels;
+    models: Models;
     attachments: Record<string, unknown>;
     voice: Record<string, string> | null;
     messageEditor: Record<string, unknown>;

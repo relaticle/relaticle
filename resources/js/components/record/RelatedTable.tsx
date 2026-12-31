@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ask } from '../../lib/ask';
 import { request } from '../../lib/http';
 import { openForm } from '../../lib/record-form';
-import { tellRelatedChanged } from '../../lib/related';
+import { optionsUrl, tellRelatedChanged } from '../../lib/related';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, type Toast } from '../../lib/toast';
@@ -152,7 +152,7 @@ export function RelatedTable({ record, tab, info }: Props) {
             {status === 'failed' && !rows && <LoadFailed onRetry={read} />}
             {rows?.data.length === 0 && <Message icon={<PathIcon d={tab.icon} className="size-5" />} heading={words.empty} text={words.emptyHint} />}
             {rows && rows.total > 0 && <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />}
-            {isAttaching && <AttachDialog record={record} types={[entity]} title={words.attach} submit={t('ui.attach')} onAttach={(id) => save('attach', [id])} onClose={() => setIsAttaching(false)} />}
+            {isAttaching && <AttachDialog optionsUrl={optionsUrl(record.url)} lackedBy={record.id} types={[entity]} title={words.attach} submit={t('ui.attach')} onAttach={(id) => save('attach', [id])} onClose={() => setIsAttaching(false)} />}
         </div>
     );
 }
