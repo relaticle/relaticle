@@ -24,7 +24,7 @@ final readonly class NotificationsViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'menu' => fn (): array => $this->menu->siblings(),
+            'menu' => $this->menu->siblings(...),
             'digest' => ['type' => NotificationType::TaskDigest, 'channel' => NotificationChannel::Email, 'isOn' => $this->user->wantsNotification(NotificationType::TaskDigest, NotificationChannel::Email)],
             'channels' => array_map(static fn (NotificationChannel $channel): array => [
                 'name' => $channel,

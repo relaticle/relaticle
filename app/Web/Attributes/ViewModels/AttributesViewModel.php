@@ -36,7 +36,7 @@ final readonly class AttributesViewModel implements ProvidesInertiaProperties
         $current = $this->current($context->request);
 
         return [
-            'menu' => fn (): array => $this->menu->siblings(),
+            'menu' => $this->menu->siblings(...),
             'current' => $current->value,
             'recordTypes' => $this->recordTypes(...),
             'attributes' => fn (): array => $this->attributes->for($this->workspace, $current)->map($this->row(...))->all(),

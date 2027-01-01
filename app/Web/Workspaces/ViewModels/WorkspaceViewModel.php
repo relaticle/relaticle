@@ -33,7 +33,7 @@ final readonly class WorkspaceViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'menu' => fn (): array => $this->menu->siblings(),
+            'menu' => $this->menu->siblings(...),
             'workspace' => fn (): array => [
                 ...$this->workspace->only(['name', 'slug']),
                 'prefix' => WorkspaceUrlPrefix::get(),

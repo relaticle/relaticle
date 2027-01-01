@@ -6,6 +6,7 @@ namespace App\Web\Boards\Controllers;
 
 use App\Actions\Views\ReorderBoardStages;
 use App\Attributes\ActiveWorkspace;
+use App\Data\BoardStateData;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Boards\Support\RequestedBoard;
@@ -24,6 +25,6 @@ final readonly class BoardColumnOrderController
         $board = $boards->open($request, $records, $user, $workspace);
         $known = array_values(array_filter($request->array('order'), static fn (string $id): bool => $board->column($id)?->isNoValue() === false));
 
-        return $boards->changed($board, $workspace, fn () => $reorder->execute($user, $workspace, $board->entity, $known, $board->view, $board->field->code));
+        return $boards->changed($board, $workspace, fn (): BoardStateData => $reorder->execute($user, $workspace, $board->entity, $known, $board->view, $board->field->code));
     }
 }

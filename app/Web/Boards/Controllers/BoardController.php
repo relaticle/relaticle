@@ -6,6 +6,7 @@ namespace App\Web\Boards\Controllers;
 
 use App\Actions\Views\SaveBoardState;
 use App\Attributes\ActiveWorkspace;
+use App\Data\BoardStateData;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Boards\Support\RequestedBoard;
@@ -21,6 +22,6 @@ final readonly class BoardController
     {
         $board = $boards->open($request, $records, $user, $workspace);
 
-        return $boards->changed($board, $workspace, fn () => $save->execute($user, $workspace, $board->entity, ['filters' => $board->state->filters, 'sort' => $board->state->sort, 'grouping' => $board->state->grouping], $board->view));
+        return $boards->changed($board, $workspace, fn (): BoardStateData => $save->execute($user, $workspace, $board->entity, ['filters' => $board->state->filters, 'sort' => $board->state->sort, 'grouping' => $board->state->grouping], $board->view));
     }
 }

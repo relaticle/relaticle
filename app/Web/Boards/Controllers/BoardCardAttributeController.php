@@ -7,6 +7,7 @@ namespace App\Web\Boards\Controllers;
 use App\Actions\Views\SaveBoardState;
 use App\Actions\Views\SetCardAttributes;
 use App\Attributes\ActiveWorkspace;
+use App\Data\BoardStateData;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Boards\Presenters\CardAttributes;
@@ -29,13 +30,13 @@ final readonly class BoardCardAttributeController
         $board = $boards->open($request, $records, $user, $workspace);
 
         if ($request->input('attributes') === null) {
-            return $boards->changed($board, $workspace, fn () => $save->execute($user, $workspace, $board->entity, ['card_attributes' => null], $board->view));
+            return $boards->changed($board, $workspace, fn (): BoardStateData => $save->execute($user, $workspace, $board->entity, ['card_attributes' => null], $board->view));
         }
 
         $offered = array_keys($attributes->offered($board, $user, $workspace));
         $asked = array_values(array_intersect($request->array('attributes'), $offered));
 
         // An attribute the page could not draw, such as the one that makes the columns, keeps its place at the end.
-        return $boards->changed($board, $workspace, fn () => $set->execute($user, $workspace, $board->entity, static fn (array $kept): array => [...$asked, ...array_diff($kept, $offered)], $board->view, $board->grouping?->value));
+        return $boards->changed($board, $workspace, fn (): BoardStateData => $set->execute($user, $workspace, $board->entity, static fn (array $kept): array => [...$asked, ...array_diff($kept, $offered)], $board->view, $board->grouping?->value));
     }
 }

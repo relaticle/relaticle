@@ -25,6 +25,7 @@ use Relaticle\Chat\Tools\Concerns\LimitsPlanSteps;
 use Relaticle\Chat\Tools\Concerns\ReportsSkippedRecords;
 use Relaticle\Chat\Tools\Concerns\RequiresWorkspaceCapability;
 use Relaticle\Chat\Tools\Concerns\WithConversationContext;
+use Relaticle\CustomAttributes\Data\EntityData;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
@@ -315,7 +316,7 @@ final class CreateCustomAttributeTool implements Tool
         $source = Entities::find($entityType);
         $target = Entities::find((string) ($validated['lookup_type'] ?? ''));
 
-        if ($source === null || $target === null) {
+        if (! $source instanceof EntityData || ! $target instanceof EntityData) {
             return [];
         }
 

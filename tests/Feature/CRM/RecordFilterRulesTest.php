@@ -51,7 +51,7 @@ it('shows every record for a date rule that compiles to nothing', function (mixe
     $this->travelTo('2026-03-18 12:00:00');
     $records = filterBarCreatedAtRecords($this->user);
 
-    expect(filteredNames('companies', [['field' => 'created_at', 'condition' => $condition, 'value' => $value]]))->toHaveCount(count($records))
+    expect(filteredNames('companies', [['field' => 'created_at', 'condition' => $condition, 'value' => $value]]))->toHaveSameSize($records)
         ->and(tableListRules('companies'))->toBe([]);
 })->with([
     'a time of day' => ['is', '2026-03-18T10:00:00Z'],
@@ -433,7 +433,7 @@ it('returns nothing for a field that holds no records', function (string $field)
 it('drops a phone value the shared filter would reject', function (string $value): void {
     [$records, $names] = filterBarScenario('phones', $this->user);
 
-    expect(filteredNames($records, [['field' => 'custom_attributes.mobile', 'condition' => 'is', 'value' => $value]]))->toHaveCount(count($names));
+    expect(filteredNames($records, [['field' => 'custom_attributes.mobile', 'condition' => 'is', 'value' => $value]]))->toHaveSameSize($names);
 })->with(['+abc', '+1 (555)', '+', '++1415', '+1415555019x', '+1234567890123456789']);
 
 it('still narrows by a full phone number', function (): void {

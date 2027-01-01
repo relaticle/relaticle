@@ -6,6 +6,7 @@ namespace App\Web\Boards\Controllers;
 
 use App\Actions\Views\SaveBoardState;
 use App\Attributes\ActiveWorkspace;
+use App\Data\BoardStateData;
 use App\Enums\BoardCardSize;
 use App\Models\User;
 use App\Models\Workspace;
@@ -32,7 +33,7 @@ final readonly class BoardSettingController
 
         $board = $boards->open($request, $records, $user, $workspace);
 
-        return $boards->changed($board, $workspace, fn () => $save->execute($user, $workspace, $board->entity, array_filter([
+        return $boards->changed($board, $workspace, fn (): BoardStateData => $save->execute($user, $workspace, $board->entity, array_filter([
             'card_size' => $request->enum('cardSize', BoardCardSize::class),
             'show_labels' => $request->has('showLabels') ? $request->boolean('showLabels') : null,
             'hide_empty' => $request->has('hideEmpty') ? $request->boolean('hideEmpty') : null,

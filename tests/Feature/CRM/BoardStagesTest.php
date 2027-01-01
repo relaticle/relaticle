@@ -329,7 +329,7 @@ it('refuses a blank or taken name for a new stage', function (string $name): voi
 
     ($this->change)('/columns', ['name' => $asked], 'post')->assertSessionHasErrors($name === 'taken' ? 'column' : 'name');
 
-    expect(stageIds($this->stageField))->toHaveCount(count($this->ids));
+    expect(stageIds($this->stageField))->toHaveSameSize($this->ids);
 })->with(['taken', 'blank']);
 
 it('adds an option to another attribute in gray and leaves its option colors off', function (): void {

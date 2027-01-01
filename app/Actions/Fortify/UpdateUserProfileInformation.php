@@ -78,7 +78,7 @@ final readonly class UpdateUserProfileInformation implements UpdatesUserProfileI
      */
     private function assertEmailStays(User $user, string $email): void
     {
-        throw_if($email !== $user->email, new HttpException(423, __('auth.confirm.required')));
+        throw_if($email !== $user->email, HttpException::class, 423, __('auth.confirm.required'));
     }
 
     /**

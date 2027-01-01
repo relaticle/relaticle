@@ -44,7 +44,7 @@ final readonly class AccessTokensViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'menu' => fn (): array => $this->menu->siblings(),
+            'menu' => $this->menu->siblings(...),
             'fresh' => fn (): array => ['name' => '', 'workspace_id' => $this->workspace->getKey(), 'expiration' => (string) self::DEFAULT_DAYS, 'permissions' => Jetstream::$defaultPermissions],
             'workspaces' => fn (): array => array_values($this->user->allWorkspaces()->map(fn (Workspace $workspace): array => [
                 'value' => $workspace->getKey(),

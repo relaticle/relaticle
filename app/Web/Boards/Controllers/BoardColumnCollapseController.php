@@ -8,6 +8,7 @@ use App\Actions\Views\ExpandBoardColumns;
 use App\Actions\Views\SaveBoardState;
 use App\Actions\Views\SetBoardColumnCollapsed;
 use App\Attributes\ActiveWorkspace;
+use App\Data\BoardStateData;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Boards\Support\RequestedBoard;
@@ -31,7 +32,7 @@ final readonly class BoardColumnCollapseController
         $board = $boards->open($request, $records, $user, $workspace);
         $isCollapsed = $request->boolean('collapsed');
 
-        return $boards->changed($board, $workspace, fn () => match (true) {
+        return $boards->changed($board, $workspace, fn (): BoardStateData => match (true) {
             $column !== null => $this->set->execute($user, $workspace, $board->entity, $board->field->code, $column, $isCollapsed, $board->view),
             $isCollapsed => $this->save->execute($user, $workspace, $board->entity, ['columns_collapsed' => true], $board->view),
             default => $this->expand->execute($user, $workspace, $board->entity, $board->field->code, $board->view),

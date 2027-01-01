@@ -39,7 +39,7 @@ final readonly class MembersViewModel implements ProvidesInertiaProperties
         $asked = RequestedPage::of($context->request, 'workspace.members', self::PAGE_SIZES);
 
         return [
-            'menu' => fn (): array => $this->menu->siblings(),
+            'menu' => $this->menu->siblings(...),
             'canInvite' => $this->user->can('addWorkspaceMember', $this->workspace),
             'asked' => ['search' => $asked->search, 'perPage' => $asked->perPage],
             'sizes' => self::PAGE_SIZES,

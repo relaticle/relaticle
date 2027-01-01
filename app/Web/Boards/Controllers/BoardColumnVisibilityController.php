@@ -6,6 +6,7 @@ namespace App\Web\Boards\Controllers;
 
 use App\Actions\Views\SetBoardColumnVisibility;
 use App\Attributes\ActiveWorkspace;
+use App\Data\BoardStateData;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Boards\Support\RequestedBoard;
@@ -23,6 +24,6 @@ final readonly class BoardColumnVisibilityController
 
         $board = $boards->open($request, $records, $user, $workspace);
 
-        return $boards->changed($board, $workspace, fn () => $set->execute($user, $workspace, $board->entity, $board->field->code, $column, $request->boolean('shown'), $board->view));
+        return $boards->changed($board, $workspace, fn (): BoardStateData => $set->execute($user, $workspace, $board->entity, $board->field->code, $column, $request->boolean('shown'), $board->view));
     }
 }

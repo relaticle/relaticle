@@ -37,6 +37,6 @@ final readonly class AccountController
 
         Auth::guard('web')->logout();
 
-        return Inertia::location((string) route('app.login'));
+        return Inertia::location(route('app.login'));
     }
 }

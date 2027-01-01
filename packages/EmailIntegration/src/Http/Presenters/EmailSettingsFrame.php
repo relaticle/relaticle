@@ -29,7 +29,7 @@ final readonly class EmailSettingsFrame
     public function of(Request $request): array
     {
         return [
-            'menu' => fn (): array => $this->menu->siblings(),
+            'menu' => $this->menu->siblings(...),
             'accounts' => ['url' => route('app.workspace.email'), 'label' => __('workspaces.tabs.email'), 'icon' => IconPath::for('lucide-mail')],
         ];
     }

@@ -35,7 +35,7 @@ final readonly class WorkspaceController
         if ($workspace->slug !== $slug) {
             Notification::make()->success()->title(__('Saved'))->send();
 
-            return Inertia::location((string) route('app.workspace', $workspace));
+            return Inertia::location(route('app.workspace', $workspace));
         }
 
         Inertia::flash('toast', ['status' => 'success', 'title' => __('Saved')]);

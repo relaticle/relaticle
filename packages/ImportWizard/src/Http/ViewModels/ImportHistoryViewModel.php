@@ -40,7 +40,7 @@ final readonly class ImportHistoryViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'menu' => fn (): array => $this->menu->siblings(),
+            'menu' => $this->menu->siblings(...),
             'selection' => $this->selection,
             'sizes' => HistorySelection::PAGE_SIZES,
             'types' => array_map(static fn (ImportEntityType $type): array => ['id' => $type->value, 'label' => $type->label()], ImportEntityType::cases()),

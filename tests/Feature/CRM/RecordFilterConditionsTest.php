@@ -392,7 +392,7 @@ it('shows every record for a period above the maximum of its unit', function (in
     filterBarRecord($this->user, Opportunity::class, 'Soon', values: ['close_date' => '2026-03-25']);
     $value = ['amount' => $amount, 'unit' => $unit];
 
-    expect(filteredNames('companies', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]))->toHaveCount(count($records))
+    expect(filteredNames('companies', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]))->toHaveSameSize($records)
         ->and(tableListRules('companies'))->toBe([])
         ->and(filteredNames('opportunities', [['field' => 'custom_attributes.close_date', 'condition' => 'in_the_past', 'value' => $value]]))->toBe(['Soon']);
 })->with([
