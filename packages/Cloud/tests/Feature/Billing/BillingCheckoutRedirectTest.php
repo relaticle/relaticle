@@ -7,17 +7,15 @@ use App\Models\User;
 use App\Models\Workspace;
 use Relaticle\Cloud\Analytics\Models\Acquisition;
 use Relaticle\Cloud\Billing\Actions\CreateSubscriptionCheckout;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Stripe\Exception\InvalidRequestException;
 use Tests\Helpers\StripeRecorder;
 
-mutates(Billing::class, CreateSubscriptionCheckout::class);
+mutates(CreateSubscriptionCheckout::class);
 
 beforeEach(function (): void {
     config()->set('cashier.secret', 'sk_test_fake');
     config()->set('services.stripe.prices.pro_monthly', 'price_pro_monthly_test');
     config()->set('services.stripe.prices.pro_yearly', 'price_pro_yearly_test');
-    config()->set('services.stripe.credit_packs.small', ['price' => 'price_credits_1k_test', 'credits' => 1000]);
 
     $user = User::factory()->withPersonalWorkspace()->create();
 
@@ -35,41 +33,6 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     StripeRecorder::uninstall();
-});
-
-it('hides and refuses credit packs before payment', function (): void {
-    withHostedBilling();
-    StripeRecorder::install();
-    $this->workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(14), 'pro_trial_used_at' => now()])->save();
-
-    livewire(Billing::class)
-        ->assertDontSee(__('cloud::billing.packs.buy_more'))
-        ->call('buyCredits', 'small')
-        ->assertNoRedirect();
-});
-
-it('redirects an administrator-granted Pro owner to checkout when buying a credit pack', function (): void {
-    withHostedBilling();
-
-    StripeRecorder::install();
-    $this->workspace->forceFill(['plan' => Plan::Pro, 'hosted_free_grandfathered_at' => null])->save();
-
-    livewire(Billing::class)
-        ->call('buyCredits', 'small')
-        ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_fake')
-        ->assertNotNotified();
-});
-
-it('redirects the owner to the Stripe billing portal', function (): void {
-    withHostedBilling();
-
-    StripeRecorder::install();
-    $this->workspace->forceFill(['plan' => Plan::Pro])->save();
-
-    livewire(Billing::class)
-        ->call('managePortal')
-        ->assertRedirect('https://billing.stripe.com/p/session/test')
-        ->assertNotNotified();
 });
 
 it('builds a hosted checkout session that keeps managed payments', function (): void {

@@ -22,6 +22,13 @@ final readonly class SubscriptionCheckoutController
         $workspace = $current->get();
         abort_unless($workspace instanceof Workspace && $offers->isOpenTo($user, $workspace), 403);
 
-        return PaymentPage::open(fn (): string => $checkout->execute($workspace, Plan::from($request->string('plan')->toString()), $request->string('interval')->toString()));
+        $plan = Plan::tryFrom($request->string('plan')->toString());
+        $interval = $request->string('interval')->toString();
+
+        if (! $plan?->isSelfServe() || ! in_array($interval, CreateSubscriptionCheckout::INTERVALS, true)) {
+            return PaymentPage::refuse();
+        }
+
+        return PaymentPage::open(fn (): string => $checkout->execute($workspace, $plan, $interval));
     }
 }
