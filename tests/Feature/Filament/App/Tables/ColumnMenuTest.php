@@ -624,6 +624,41 @@ it('lists a hidden column in the add attribute panel and shows it again at the e
         ->and(last(columnOrder($component)))->toBe($first);
 });
 
+it('draws each column icon once in a sprite and points every cell label at it', function (): void {
+    Filament::bootCurrentPanel();
+    Company::factory()->count(2)->recycle($this->user)->create();
+
+    $component = openList(ListCompanies::class);
+    $html = $component->html();
+    $iconId = $component->instance()->getId().'-column-icon-created_at';
+    $header = new Crawler($html)->filter('thead [class~="fi-ta-header-cell-created-at"]');
+
+    $dotted = collect($component->get('tableColumns'))->first(fn (array $item): bool => $item['isToggled'] && str_contains($item['name'], '.'))['name'];
+
+    expect(substr_count($html, '<symbol id="'.$iconId.'"'))->toBe(1)
+        ->and(substr_count($html, '<svg class="lucide fi-icon fi-size-sm" aria-hidden="true"><use href="#'.$iconId.'">'))->toBe(2)
+        ->and($html)->not->toMatch('/<symbol[^>]*\\sstroke-width=/')
+        ->and($html)->toContain('<symbol id="'.$component->instance()->getId().'-column-icon-'.str_replace('.', '-', $dotted).'"')
+        ->and($html)->not->toContain('-column-icon-'.$dotted.'"')
+        ->and($header->filter('svg path')->count())->toBeGreaterThan(0)
+        ->and($header->filter('svg use')->count())->toBe(0);
+});
+
+it('draws a hidden column icon inline in the add panel after the rows render', function (): void {
+    Filament::bootCurrentPanel();
+    Company::factory()->recycle($this->user)->create();
+
+    $component = openList(ListCompanies::class)->call('toggleTableColumn', 'created_at');
+    $html = $component->html();
+    $menu = (string) $component->instance()->getAddColumnMenu()?->toHtml();
+    $label = new Crawler($menu)->filter('[data-attribute="created_at"] .fi-view-settings-label');
+
+    expect($label->count())->toBe(1)
+        ->and($label->filter('svg path')->count())->toBeGreaterThan(0)
+        ->and($label->filter('svg use')->count())->toBe(0)
+        ->and($html)->not->toContain('<symbol id="'.$component->instance()->getId().'-column-icon-created_at"');
+});
+
 it('draws no column manager trigger in the toolbar', function (): void {
     expect(livewire(ListCompanies::class)->instance()->getTable()->hasColumnManager())->toBeFalse();
 });
