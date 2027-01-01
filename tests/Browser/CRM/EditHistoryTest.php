@@ -58,7 +58,7 @@ function askForTheValueMenuFromTheKeyboard(AwaitableWebpage $page): AwaitableWeb
     $page->page()->locator(JOB_TITLE.' a')->focus();
     $page->script("document.activeElement.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }))");
 
-    return $page->assertVisible('[role=menu]');
+    return $page->assertVisible('[role=menu]')->assertScript("document.activeElement.closest('[role=menu]') !== null", true);
 }
 
 function valueMenuIsUnderItsValue(): string
