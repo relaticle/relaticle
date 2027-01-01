@@ -8,6 +8,7 @@ use App\Data\BoardStateData;
 use App\Domain\Boards\Data\BoardColumn;
 use App\Domain\Boards\Data\OpenedBoard;
 use App\Domain\Boards\Enums\BoardGrouping;
+use App\Domain\Records\Data\RecordViews;
 use App\Domain\Records\Data\TableColumn;
 use App\Domain\Records\Support\RecordColumns;
 use App\Domain\Records\Support\RecordTable;
@@ -18,7 +19,6 @@ use App\Models\SavedView;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Views\BoardColumnFieldsQuery;
-use App\Queries\Views\StoredTablePreferenceQuery;
 use App\Services\FilterBar\FilterRules;
 use App\Services\FilterBar\SortList;
 
@@ -29,7 +29,6 @@ final readonly class OpenedBoardQuery
 {
     public function __construct(
         private BoardColumnFieldsQuery $fields,
-        private StoredTablePreferenceQuery $preferences,
         private RecordTable $table,
         private RecordColumns $columns,
     ) {}
@@ -37,13 +36,13 @@ final readonly class OpenedBoardQuery
     /**
      * @param  array{filters: mixed, sort: mixed, grouping: mixed}|null  $asked
      */
-    public function get(User $user, Workspace $workspace, CrmEntity $entity, ?SavedView $view = null, ?array $asked = null): OpenedBoard
+    public function get(User $user, Workspace $workspace, CrmEntity $entity, RecordViews $views, ?SavedView $view = null, ?array $asked = null): OpenedBoard
     {
         abort_unless($user->can('viewAny', $entity->model()), 403);
 
         $stored = $view instanceof SavedView
             ? $view->boardState()
-            : $this->preferences->get($user, $workspace, $entity)->board_state ?? new BoardStateData;
+            : $views->preference->board_state ?? new BoardStateData;
         $fields = $this->fields->get($user, $workspace, $entity);
         $field = $fields->get((string) $stored->columnField) ?? $fields->first() ?? abort(404);
         $sortable = $this->sortable($entity, $workspace);

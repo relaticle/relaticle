@@ -8,7 +8,6 @@ use App\Actions\Views\SetBoardColumnVisibility;
 use App\Attributes\ActiveWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Web\Boards\Support\BoardAddress;
 use App\Web\Boards\Support\RequestedBoard;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Requests\RecordTableRequest;
@@ -18,13 +17,12 @@ use Illuminate\Http\RedirectResponse;
 
 final readonly class BoardColumnVisibilityController
 {
-    public function update(#[RouteParameter('records')] RecordPage $records, RecordTableRequest $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RequestedBoard $boards, #[RouteParameter('column')] string $column, SetBoardColumnVisibility $set, BoardAddress $address): RedirectResponse
+    public function update(#[RouteParameter('records')] RecordPage $records, RecordTableRequest $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RequestedBoard $boards, #[RouteParameter('column')] string $column, SetBoardColumnVisibility $set): RedirectResponse
     {
         $request->validate(['shown' => ['required', 'boolean']]);
 
         $board = $boards->open($request, $records, $user, $workspace);
-        $set->execute($user, $workspace, $board->entity, $board->field->code, $column, $request->boolean('shown'), $board->view);
 
-        return redirect()->to($address->of($board, $workspace));
+        return $boards->changed($board, $workspace, fn () => $set->execute($user, $workspace, $board->entity, $board->field->code, $column, $request->boolean('shown'), $board->view));
     }
 }

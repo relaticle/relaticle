@@ -8,6 +8,7 @@ use App\Attributes\ActiveWorkspace;
 use App\Domain\Boards\Data\BoardReach;
 use App\Domain\Boards\Data\OpenedBoard;
 use App\Domain\Boards\Queries\OpenedBoardQuery;
+use App\Domain\Records\Data\RecordViews;
 use App\Domain\Records\Queries\RecordViewsQuery;
 use App\Models\SavedView;
 use App\Models\User;
@@ -48,21 +49,21 @@ final readonly class BoardPageController
             return $this->elsewhere($records, $workspace, $views->table($asked));
         }
 
-        $board = $view instanceof SavedView ? $this->boards->get($user, $workspace, $entity, $view) : $this->own($request, $records, $user, $workspace);
+        $board = $view instanceof SavedView ? $this->boards->get($user, $workspace, $entity, $views, $view) : $this->own($request, $records, $user, $workspace, $views);
 
         return Inertia::render('Boards/Index', new BoardViewModel($records, $user, $workspace, $board, $props->asTable($board, $workspace, $views), $this->reach($request), $props, $cards, $table, $collection, $entries));
     }
 
     /** Filters, a sort or lanes in the address stand in for the ones the member left. */
-    private function own(Request $request, RecordPage $records, User $user, Workspace $workspace): OpenedBoard
+    private function own(Request $request, RecordPage $records, User $user, Workspace $workspace, RecordViews $views): OpenedBoard
     {
         if (! $request->anyFilled(['filters', 'sort', 'groupBy'])) {
-            return $this->boards->get($user, $workspace, $records->entity());
+            return $this->boards->get($user, $workspace, $records->entity(), $views);
         }
 
-        $asked = $this->boards->get($user, $workspace, $records->entity(), asked: ['filters' => $request->query('filters'), 'sort' => $request->query('sort'), 'grouping' => $request->query('groupBy')]);
+        $asked = $this->boards->get($user, $workspace, $records->entity(), $views, asked: ['filters' => $request->query('filters'), 'sort' => $request->query('sort'), 'grouping' => $request->query('groupBy')]);
 
-        return $asked->isArranged() ? $asked : $this->boards->get($user, $workspace, $records->entity());
+        return $asked->isArranged() ? $asked : $this->boards->get($user, $workspace, $records->entity(), $views);
     }
 
     private function elsewhere(RecordPage $records, Workspace $workspace, ?SavedView $table): RedirectResponse

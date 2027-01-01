@@ -167,7 +167,7 @@ final readonly class RecordTableProps
         return array_values(array_filter([
             $records->takesMassSend() && Feature::active(EmailIntegration::class) && ConnectedAccount::hasSendableFor($user, $workspace) ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
             $canAutofill ? ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run')] : null,
-            $user->can('exportAny', $entity->model()) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => __("{$entity->words()}.plural_label")])] : null,
+            $user->can('exportAny', $entity->model()) ? ['name' => 'export', 'label' => __("{$entity->words()}.pages.list.actions.export.label")] : null,
             $user->can('restoreAny', $entity->model()) ? $this->change($entity, 'restore', 'restore') : null,
             $user->can('deleteAny', $entity->model()) ? $this->change($entity, 'delete', 'delete') : null,
             $user->can('forceDeleteAny', $entity->model()) ? $this->change($entity, 'force-delete', 'delete') : null,

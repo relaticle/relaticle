@@ -9,7 +9,6 @@ use App\Attributes\ActiveWorkspace;
 use App\Enums\BoardCardSize;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Web\Boards\Support\BoardAddress;
 use App\Web\Boards\Support\RequestedBoard;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Requests\RecordTableRequest;
@@ -23,7 +22,7 @@ use Illuminate\Validation\Rule;
  */
 final readonly class BoardSettingController
 {
-    public function update(#[RouteParameter('records')] RecordPage $records, RecordTableRequest $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RequestedBoard $boards, SaveBoardState $save, BoardAddress $address): RedirectResponse
+    public function update(#[RouteParameter('records')] RecordPage $records, RecordTableRequest $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RequestedBoard $boards, SaveBoardState $save): RedirectResponse
     {
         $request->validate([
             'cardSize' => ['sometimes', Rule::enum(BoardCardSize::class)],
@@ -32,12 +31,11 @@ final readonly class BoardSettingController
         ]);
 
         $board = $boards->open($request, $records, $user, $workspace);
-        $save->execute($user, $workspace, $board->entity, array_filter([
+
+        return $boards->changed($board, $workspace, fn () => $save->execute($user, $workspace, $board->entity, array_filter([
             'card_size' => $request->enum('cardSize', BoardCardSize::class),
             'show_labels' => $request->has('showLabels') ? $request->boolean('showLabels') : null,
             'hide_empty' => $request->has('hideEmpty') ? $request->boolean('hideEmpty') : null,
-        ], static fn (mixed $value): bool => $value !== null), $board->view);
-
-        return redirect()->to($address->of($board, $workspace));
+        ], static fn (mixed $value): bool => $value !== null), $board->view));
     }
 }
