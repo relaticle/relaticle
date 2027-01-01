@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\SystemAdmin;
 
 use Exception;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -16,6 +18,7 @@ use Filament\PanelProvider;
 use Filament\Schemas\Schema;
 use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
@@ -112,6 +115,9 @@ final class SystemAdminPanelProvider extends PanelProvider
         foreach (self::BLOG_MODEL_POLICIES as $model => $policy) {
             Gate::policy($model, $policy);
         }
+
+        Action::configureUsing(fn (Action $action): Action => $action->size(Size::Small));
+        DeleteAction::configureUsing(fn (DeleteAction $action): DeleteAction => $action->label(__('filament/panel.actions.delete_record')));
 
         Column::configureUsing(fn (Column $column): Column => $column->toggleable());
 
