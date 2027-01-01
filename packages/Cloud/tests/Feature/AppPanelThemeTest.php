@@ -17,6 +17,11 @@ beforeEach(function (): void {
             return new HtmlString('<link rel="stylesheet" data-entrypoint="'.implode(',', (array) $entrypoints).'">');
         }
 
+        public function asset($asset, $buildDirectory = null): string
+        {
+            return '';
+        }
+
         public function __call($method, $parameters): string
         {
             return '';

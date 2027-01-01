@@ -27,7 +27,7 @@ it('explains a mailbox whose google workspace has gmail switched off', function 
         ->waitForText($account->email_address)
         ->assertSee(__('filament/pages/email-accounts.sync_error.badge'))
         ->assertDontSee(SyncErrorReason::GoogleMailDisabled->value)
-        ->hover('[aria-label="'.SyncErrorReason::GoogleMailDisabled->getLabel().'"]')
+        ->hover('[aria-label$="'.SyncErrorReason::GoogleMailDisabled->getLabel().'"]')
         ->waitForText(SyncErrorReason::GoogleMailDisabled->getLabel())
         ->assertNoJavaScriptErrors();
 

@@ -233,7 +233,7 @@ test('a round trip that returns without the proof is not reopened by a later unr
 });
 
 test('rotates the remember token and does not claim other sessions ended when the session driver cannot list them', function (): void {
-    config(['session.driver' => 'redis']);
+    config(['session.driver' => 'array']);
     session()->put('auth.password_confirmed_at', time());
 
     $this->actingAs($user = User::factory()->withWorkspace()->create());

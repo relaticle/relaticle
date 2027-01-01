@@ -102,6 +102,7 @@ describe('SocialAuth', function (): void {
         RouteServiceProvider::loadCachedRoutesUsing(null);
         LoadConfiguration::alwaysUse(null);
         $this->refreshApplication();
+        $this->withoutVite();
 
         $this->get('/auth/redirect/google')
             ->assertNotFound();
