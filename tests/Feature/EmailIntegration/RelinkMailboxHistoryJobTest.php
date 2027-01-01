@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Relaticle\EmailIntegration\Actions\LinkEmailAction;
 use Relaticle\EmailIntegration\Actions\LinkMeetingAction;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
@@ -21,7 +20,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,

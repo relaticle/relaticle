@@ -7,18 +7,16 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Tools\Request;
-use Livewire\Livewire;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Services\PlanReferenceResolver;
+use Relaticle\Chat\Services\ProposalDockView;
 use Relaticle\Chat\Services\ProposalPlanService;
 use Relaticle\Chat\Services\Tools\PlanReferenceValidator;
 use Relaticle\Chat\Support\PlanReference;
@@ -31,7 +29,13 @@ use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\EmailIntegration\Actions\SendAssistantEmail;
 
-mutates(ProposalPlanService::class, PlanReferenceValidator::class, PlanReferenceResolver::class, PlanReference::class);
+mutates(
+    ProposalPlanService::class,
+    PlanReferenceValidator::class,
+    PlanReferenceResolver::class,
+    PlanReference::class,
+    ProposalDockView::class,
+);
 
 beforeEach(function (): void {
     Bus::fake();
@@ -39,7 +43,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($this->user);
     Auth::guard('web')->setUser($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 
     $this->convId = '019dfa00-5555-7000-8000-000000000001';
     DB::table('agent_conversations')->insert([
@@ -271,10 +274,8 @@ it('saves the assignees of a batch task proposal approved from the card', functi
 
     $proposal = ($this->proposalFor)('task');
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-        ->call('approveAll')
-        ->assertNotDispatched('proposal:resolve-failed');
+    $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $proposal->getKey()])->assertOk()->json('state');
+    $this->postJson(route('chat.proposals'), ['act' => 'approveAll', 'state' => $state])->assertOk()->assertJsonPath('errors', []);
 
     $first = Task::query()->where('title', 'Draft the brief')->firstOrFail();
     $second = Task::query()->where('title', 'Send the contract')->firstOrFail();
@@ -295,11 +296,11 @@ it('approves a German plan with an owner and a linked person from the card', fun
         'records' => [['name' => 'Anna Weber', 'company_id' => PlanReference::to((string) $company->getKey())]],
     ]));
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $company->getKey(), context: 'conversation')
-        ->assertSee('Verantwortlicher')
-        ->call('approveAll')
-        ->assertNotDispatched('proposal:resolve-failed');
+    $shown = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $company->getKey()])->assertOk();
+
+    expect(array_column($shown->json('card.steps.0.line.pairs'), 'label'))->toContain('Verantwortlicher');
+
+    $this->postJson(route('chat.proposals'), ['act' => 'approveAll', 'state' => $shown->json('state')])->assertOk()->assertJsonPath('errors', []);
 
     $created = Company::query()->where('name', 'Nordwind GmbH')->firstOrFail();
 
@@ -500,9 +501,8 @@ describe('reference validation', function (): void {
 
         $person = ($this->proposalFor)('people');
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $person->getKey(), context: 'conversation')
-            ->call('approveAll');
+        $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $person->getKey()])->assertOk()->json('state');
+        $this->postJson(route('chat.proposals'), ['act' => 'approveAll', 'state' => $state])->assertOk()->assertJsonPath('errors', []);
 
         expect($result['type'] ?? null)->toBe('pending_action')
             ->and(collect($person->display_data['fields'])->firstWhere('label', 'Company')['value'])->toBe('Acme Robotics (step 1)')
@@ -521,9 +521,8 @@ describe('reference validation', function (): void {
             'records' => [['name' => 'Jane Doe', 'company_id' => PlanReference::to((string) $companies->getKey(), 1)]],
         ]));
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: ($this->proposalFor)('people')->getKey(), context: 'conversation')
-            ->call('approveAll');
+        $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => ($this->proposalFor)('people')->getKey()])->assertOk()->json('state');
+        $this->postJson(route('chat.proposals'), ['act' => 'approveAll', 'state' => $state])->assertOk()->assertJsonPath('errors', []);
 
         expect(People::query()->where('name', 'Jane Doe')->sole()->company->name)->toBe('Globex');
     });
@@ -623,40 +622,40 @@ it('does not surface driver detail when a plan step hits a database error', func
         ->and($result['failed']['message'])->not->toContain('pgsql');
 });
 
-it('renders a plan without re-reading the plan or the custom attributes once per step', function (): void {
+it('shows a plan without re-reading the plan or the custom attributes once per step', function (): void {
     ($this->tool)(CreateCompanyTool::class)->handle(new Request([
         'records' => [['name' => 'Acme Robotics']],
     ]));
     $company = ($this->proposalFor)('company');
+    $addPerson = fn (string $name): mixed => ($this->tool)(CreatePersonTool::class)->handle(new Request([
+        'records' => [['name' => $name, 'company_id' => PlanReference::to((string) $company->getKey())]],
+    ]));
+    $readsOfOneCard = function (int $steps) use ($company): array {
+        $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $company->getKey()])->assertOk()->json('state');
 
-    // Four people steps: the same entity type repeated, which is what a chained
-    // "create the company, then its contacts" request actually produces.
-    foreach (['Jane Doe', 'John Roe', 'Ada Lovelace', 'Grace Hopper'] as $name) {
-        ($this->tool)(CreatePersonTool::class)->handle(new Request([
-            'records' => [['name' => $name, 'company_id' => PlanReference::to((string) $company->getKey())]],
-        ]));
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+
+        $this->postJson(route('chat.proposals'), ['act' => 'toggleField', 'code' => 'unknown', 'state' => $state])->assertOk()->assertJsonCount($steps, 'card.steps');
+
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+
+        return [
+            'plan' => $queries->filter(fn (string $q): bool => str_contains($q, 'from "pending_actions"'))->count(),
+            'custom attributes' => $queries->filter(fn (string $q): bool => str_contains($q, 'from "custom_attributes"'))->count(),
+        ];
+    };
+
+    $addPerson('Jane Doe');
+    $twoSteps = $readsOfOneCard(2);
+
+    foreach (['John Roe', 'Ada Lovelace', 'Grace Hopper'] as $name) {
+        $addPerson($name);
     }
 
-    $card = Livewire::test(ProposalCard::class, [
-        'pendingActionId' => (string) $company->getKey(),
-        'context' => 'chat',
-    ]);
-
-    DB::enableQueryLog();
-    DB::flushQueryLog();
-
-    $card->call('$refresh');
-
-    $queries = collect(DB::getQueryLog())->pluck('query');
-    DB::disableQueryLog();
-
-    $planQueries = $queries->filter(fn (string $q): bool => str_contains($q, 'from "pending_actions"'))->count();
-    $customAttributeQueries = $queries->filter(fn (string $q): bool => str_contains($q, 'from "custom_attributes"'))->count();
-
-    // Five steps over two entity types. The plan reads, one read of the conversation's
-    // approved creates, and one custom-attribute read per distinct entity type, not per step.
-    expect($planQueries)->toBeLessThanOrEqual(4, "plan re-read per step: {$planQueries} pending_actions queries")
-        ->and($customAttributeQueries)->toBeLessThanOrEqual(4, "custom attributes re-read per step: {$customAttributeQueries} custom_attributes queries");
+    expect($readsOfOneCard(5))->toBe($twoSteps)
+        ->and($twoSteps['custom attributes'])->toBeLessThanOrEqual(4);
 });
 
 it('lists every record of a batch step the dock is not focused on before approving the plan', function (): void {
@@ -665,9 +664,6 @@ it('lists every record of a batch step the dock is not focused on before approvi
     ]));
     $company = ($this->proposalFor)('company');
 
-    // Step 2 proposes three people at once. The dock focuses step 1 on mount, so
-    // without every record listed as a row the user approves Ada and Grace sight
-    // unseen.
     ($this->tool)(CreatePersonTool::class)->handle(new Request([
         'records' => [
             ['name' => 'Jane Doe', 'company_id' => PlanReference::to((string) $company->getKey())],
@@ -677,20 +673,18 @@ it('lists every record of a batch step the dock is not focused on before approvi
     ]));
     $people = ($this->proposalFor)('people');
 
-    $card = Livewire::test(ProposalCard::class, [
-        'pendingActionId' => (string) $company->getKey(),
-        'context' => 'chat',
-    ]);
+    $shown = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $company->getKey()])
+        ->assertOk()
+        ->assertJsonPath('state.activeStepId', (string) $company->getKey())
+        ->assertJsonPath('card.steps.1.groups.0.items.*.label', ['Jane Doe', 'Ada Lovelace', 'Grace Hopper']);
 
-    $card->assertSee('Jane Doe')
-        ->assertSee('Ada Lovelace')
-        ->assertSee('Grace Hopper')
-        // The rows have to be interactive for step 2, not just visible: a step
-        // the dock never focuses would otherwise have no way to open record 2.
-        ->assertSee("toggleLeftOutRow('".$people->getKey()."', 1)", escape: false);
+    $this->postJson(route('chat.proposals'), ['act' => 'toggleLeftOutRow', 'step' => $people->getKey(), 'index' => 1, 'state' => $shown->json('state')])
+        ->assertOk()
+        ->assertJsonPath('state.leftOutRows', [(string) $people->getKey() => [1]]);
 
-    $card->call('focusItem', (string) $people->getKey(), 1)
-        ->assertSet('activeStepId', (string) $people->getKey())
-        ->assertSee('Ada Lovelace')
-        ->assertSet('cursor', 1);
+    $this->postJson(route('chat.proposals'), ['act' => 'editField', 'step' => $people->getKey(), 'index' => 1, 'code' => 'name', 'state' => $shown->json('state')])
+        ->assertOk()
+        ->assertJsonPath('state.activeStepId', (string) $people->getKey())
+        ->assertJsonPath('state.cursor', 1)
+        ->assertJsonPath('openField.value', 'Ada Lovelace');
 });

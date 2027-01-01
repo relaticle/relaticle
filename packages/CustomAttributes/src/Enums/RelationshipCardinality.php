@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Enums;
 
 use Filament\Support\Contracts\HasLabel;
-use Relaticle\CustomAttributes\Data\EntityConfigurationData;
+use Relaticle\CustomAttributes\Data\EntityData;
 
 enum RelationshipCardinality: string implements HasLabel
 {
@@ -80,15 +80,15 @@ enum RelationshipCardinality: string implements HasLabel
      * The relationship as one sentence per end, read from the source record type. A link read
      * the same both ways has one end to describe, so it gets one clause.
      */
-    public function sentence(EntityConfigurationData $source, EntityConfigurationData $target, bool $symmetric = false): string
+    public function sentence(EntityData $source, EntityData $target, bool $symmetric = false): string
     {
         $key = $symmetric && in_array($this, [self::OneToOne, self::ManyToMany], true) ? 'sentence_symmetric' : 'sentence';
 
         return __('custom-attributes::custom-attributes.field.form.record.'.$key.'.'.$this->value, [
-            'source' => $source->getSentenceLabel(),
-            'sources' => $source->getSentenceLabel(plural: true),
-            'target' => $target->getSentenceLabel(),
-            'targets' => $target->getSentenceLabel(plural: true),
+            'source' => $source->singular(),
+            'sources' => $source->plural(),
+            'target' => $target->singular(),
+            'targets' => $target->plural(),
         ]);
     }
 

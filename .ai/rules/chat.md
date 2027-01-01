@@ -55,7 +55,7 @@ invalidates the Anthropic prompt-cache prefix from that turn on), and
 against rows already in the database.
 
 ## Deciding a proposal starts the next turn; it is not the user typing
-`TurnContinuationService::resume()` runs from the dock (`ProposalCard::settleAfterResolution`)
+`TurnContinuationService::resume()` runs from the dock (`ProposalDockDecisions::settleAfterResolution`)
 and queues `ProcessChatMessage(origin: MessageOrigin::Resume)`. Without it the user had to type
 "next" after every card just to hear what happened or to get the rest of a chained
 request. Four invariants keep it bounded, and all four are load-bearing:
@@ -90,24 +90,28 @@ Prompt and UI follow from this: the assistant must never ask the user to say "co
 or "next", and a decided proposal collapses to its receipt lines (pending shows every
 value it will write, you may not approve what you were not shown).
 
-## The sidebar chat list cannot repaint itself
-`ChatSidebarNav` is mounted through a Filament render hook, so it is a Livewire
-component nested inside `Filament\Livewire\Sidebar`. A nested component's own
-re-render never reaches the DOM here: the server renders it and Livewire drops
-the html, leaving whatever the page loaded with. Only the parent's render paints
-it, which Filament exposes as the `refresh-sidebar` event. Everything that
-changes the list therefore dispatches that: `send.js` on conversation creation,
-`stream.js applyTitle()` when a generated title arrives, the row's rename, and
-`ChatSidebarNav::deleteConversation`. The component itself listens to nothing;
-`$listeners => '$refresh'` there is worse than dead, because a self-refresh
-batched with the parent's refresh takes the parent's paint down with it.
-Dispatch `refresh-sidebar` in its own tick when another Livewire event fires
-alongside it (`setTimeout(..., 0)`).
-Two traps behind this one. A row's title cannot be patched by hand: it lives in
-an `x-if` template Alpine tears down while renaming, so the write lands on a
-detached node and the stale title returns with the template. And the all-chats
-panel is nested the same way and has the same defect, still unfixed: it shows
-the list as of its last full page load.
+## The chat lists read themselves again when a chat changes
+The sidebar list (`frame/Chats.tsx`) comes with the frame of the page and reads its `chats` prop again on the
+`refresh-sidebar` window event. The all-chats panel (`frame/AllChats.tsx`) reads its own list on
+`chat:conversation-created`. A script or a part that changes a chat announces the event with `announce()` from
+`packages/Chat/resources/js/chat/events.js`: `send.js` on conversation creation and `stream.js` when a generated
+title arrives.
+
+## One chat: PHP says what it holds, plain scripts run it, React draws it
+React draws the chat (`resources/js/components/chat`) on the chat page (`resources/js/pages/Chats/Show.tsx`), in the
+side panel and on Home. Each of the three layers has one job.
+- The scripts in `packages/Chat/resources/js/chat` hold sending, streaming, the transcript, voice and files. They are
+  plain objects. `useScript()` runs one for a component and draws again when it changes. In development React's Strict
+  Mode ends each one and starts it again, so a script survives a second `init()` after `destroy()`.
+- `Transcript` reads a conversation and `ChatClient` holds every address, word and icon a chat starts from. A word
+  the chat shows is a literal `__('...')` in `ChatClient`, because `lang:extract` finds nothing else.
+- `ProposalDock` holds the approval card, `ProposalDockView` what it shows, `ProposalDockDecisions` what its buttons
+  do. `POST /chat/proposals` only calls them, and `Proposal.tsx` draws the answer. A button rule or a warning belongs
+  in PHP, never in the component.
+- `/chat/proposals` keeps nothing between two clicks: `ProposalDockState` goes to the browser and comes back, so
+  every id in it is read through the member's own proposals. `tests/Feature/Chat/ProposalDockTest.php` sends a
+  stranger's id in every place of the state and fails when one gets through.
+- Two mounted chats answer the same shortcut and the same events, so a page that is a chat shows no side panel.
 
 ## The dock lists every write; the footer decides exactly what is listed
 Since 2026-11 (user-directed redesign, spec `docs/superpowers/specs/2026-11-06-rela-approvals-redesign-design.md`)
@@ -115,14 +119,15 @@ a proposal docks as a change list: one line per write showing every value it set
 batch, standalone or inside a plan, lists every record. Paging one record at a time
 (`prevItem`/`nextItem`, 2026-08) is gone. The invariant it protected still holds in its
 other form: the footer never decides more than the card shows, and it counts what it will
-write ("Approve 7 changes" counts records, never steps; `ProposalCard::approvableRecordCount()`).
+write ("Approve 7 changes" counts records, never steps; `ProposalDock::approvableRecordCount()`).
 In 2026 the footer decided one hidden record while the card listed every record, and a user
 who clicked Discard to dismiss the card rejected a record the card reported as created.
 - Leaving a write out is card state until Approve (`$leftOutSteps`, `$leftOutRows`), the same
   way `$excludedFields` is. `ProposalPlanService::approveAll()` rejects the left-out steps first
   (with their `cancelDependentsOf` cascade), then the left-out rows, then approves the rest, so a
-  failure mid-plan never leaves a left-out step pending. Both properties are client-writable and
-  `public mixed`; read them only through `cleanLeftOutSteps()` / `cleanLeftOutRows()`.
+  failure mid-plan never leaves a left-out step pending. Both come back from the browser:
+  `ProposalDockState::rules()` fixes their shape, and `ProposalDock::leftOutRowMap()` drops a row a
+  later step links to.
 - A line whose `$ref` points at a left-out step goes with it and says so ("{Name} is left out,
   so this task is left out too"), with a Keep button that restores the left-out ancestor. A batch
   row a later step links to (`$ref:<id>#n`) has no leave-out control, because `dependencyIds()`
@@ -131,7 +136,7 @@ who clicked Discard to dismiss the card rejected a record the card reported as c
   the tab order) and always visible below `sm`: touch has no hover.
 - Cmd/Ctrl+Enter runs only a primary that carries `data-proposal-shortcut`, which the card renders
   only when `primaryIsRisky()` is false: never a delete (`ProposalEntity::deletes()`), a plan holding
-  a delete, an email send, an invitation or an overwrite. `createCurrentFromShortcut()` checks
+  a delete, an email send, an invitation or an overwrite. `approveFromKeyboard()` checks
   `primaryIsRisky()` again server side. A WebAccess Allow keeps the shortcut.
 - An edit made to a record after an update proposal for it, on a field the proposal writes, is an
   overwrite. `ProposalConflictsQuery` reads it from the activity log (proposal `created_at` against
@@ -144,11 +149,11 @@ who clicked Discard to dismiss the card rejected a record the card reported as c
   card never showed is refused once, writing nothing, so the next render shows it.
   `tests/Feature/Chat/ProposalCardLifecycleTest.php` ("an edit made after the proposal").
 - While a proposal is pending the message box is hidden and the dock sits where the input was
-  (`_composer.blade.php`). The user decides before typing again. `tests/Browser/Chat/ProposalDockLockTest.php`.
+  (`Composer.tsx`). The user decides before typing again. `tests/Browser/Chat/ProposalDockLockTest.php`.
 
 ## The x leaves a field out at approval time, never from action_data
 Each excludable field row of a single-record card carries a leave-out x
-(`ProposalCard::$excludedFields` via `toggleField`, applied by `PendingActionService::approve`/
+(`ProposalDockState::$excludedFields` via `ProposalDock::toggleField()`, applied by `PendingActionService::approve`/
 `approveItem` via `sanitizedExclusions` + `withoutExcludedFields`). Plans and batch rows leave
 out whole lines and rows, never single fields. Left-out codes are stripped from the write IN
 MEMORY at execution; the stored action_data stays frozen (replay/prompt-cache contract). The list
@@ -171,7 +176,7 @@ lie the real rule blocks later. Two load-bearing pieces:
   `CurrentWorkspace::within()`, which binds the CRM workspace and the
   custom-attributes tenant and restores both. Without it the unique rules silently
   no-op in the queued job. That is the exact bug that let chat create
-  duplicate emails while the panel form rejected them. Any new chat entry point that
+  duplicate emails while the form of the app rejected them. Any new chat entry point that
   validates or writes custom attributes needs the same binding.
 - `BaseWriteCreateTool` SKIPS a record that fails validation instead of
   aborting the call: the valid records still become one proposal, and
@@ -393,8 +398,8 @@ either changes. A job that fails persists its own failure note
 Retry button. Next steps arrive by broadcast only, so without a websocket they show after a reload.
 The marker lives in the cache, so web and workers must share one store. The Docker image defaults
 `CACHE_STORE` to redis for that reason. `tests/Browser/Chat/StreamWithoutWebsocketTest.php` is the gate.
-The Echo client is Filament's own: `config/filament.php` `broadcasting.echo` is rendered per request,
-so nothing about the websocket address is baked into the built bundle. Never read `import.meta.env`
+`app.blade.php` writes the connection from `config/filament.php` `broadcasting.echo` into `window.echoSettings` on every
+request, and `resources/js/lib/echo.ts` opens it, so nothing about the websocket address is baked into the built bundle. Never read `import.meta.env`
 for it: the published image is built once and runs on every host.
 
 ## Receipts carry no colour; ProposalOutcome owns their words and icons

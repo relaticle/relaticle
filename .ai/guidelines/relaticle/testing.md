@@ -20,9 +20,12 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
 ## Rules
 
 - Do not write isolated unit tests for action classes, services, enums, or other
-  internal code. Test them through their real entry points (API endpoints,
-  Filament resources, Livewire components). Isolated unit tests of internals
+  internal code. Test them through their real entry points (the routes of the app,
+  API endpoints, MCP tools, sysadmin resources). Isolated unit tests of internals
   create maintenance burden without catching real bugs.
+- A page of the app is tested over HTTP: `assertInertia()` or `inertiaProps()` for what it
+  shows, and a plain `post`, `patch` or `delete` for what a button does. A right needs a
+  test on the route that does the work, because a hidden button protects nothing.
 - Never weaken an assertion, delete a test, or special-case production code just
   to turn the suite green. If a test asserts a stale value, fix the assertion;
   if state leaks between tests, fix isolation in the test layer. Never push

@@ -7,27 +7,26 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
-use Livewire\Features\SupportTesting\Testable;
-use Livewire\Livewire;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Enums\EmailReach;
 use Relaticle\Chat\Enums\MessageOrigin;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
+use Relaticle\Chat\Services\ProposalDockDecisions;
 use Relaticle\Chat\Support\PlanReference;
 use Relaticle\Chat\Support\ResolvedActionText;
 use Relaticle\Chat\Tools\Email\CancelEmailTool;
@@ -57,8 +56,6 @@ use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
-use Relaticle\EmailIntegration\Filament\RichContent\SignatureBlock;
-use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
@@ -66,9 +63,32 @@ use Relaticle\EmailIntegration\Models\EmailBody;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\EmailIntegration\Models\EmailSignature;
+use Relaticle\EmailIntegration\Support\SignatureBlock;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(SendEmailDraftTool::class, UpdateEmailDraftTool::class, DeleteEmailDraftTool::class, CancelEmailTool::class, RescheduleEmailTool::class, RetryEmailTool::class, ListEmailsTool::class, GetEmailTool::class, ListEmailAccountsTool::class, CreateEmailDraftTool::class, SaveAssistantEmailDraft::class, SaveAgentEmailDraft::class, PrepareAgentEmailDraft::class, SendEmailTool::class, SendAssistantEmail::class, PrepareAgentEmail::class, SendAssistantEmailDraft::class, PrepareAgentDraftSend::class, ComposeAgentDraft::class);
+mutates(
+    SendEmailDraftTool::class,
+    UpdateEmailDraftTool::class,
+    DeleteEmailDraftTool::class,
+    CancelEmailTool::class,
+    RescheduleEmailTool::class,
+    RetryEmailTool::class,
+    ListEmailsTool::class,
+    GetEmailTool::class,
+    ListEmailAccountsTool::class,
+    CreateEmailDraftTool::class,
+    SaveAssistantEmailDraft::class,
+    SaveAgentEmailDraft::class,
+    PrepareAgentEmailDraft::class,
+    SendEmailTool::class,
+    SendAssistantEmail::class,
+    PrepareAgentEmail::class,
+    SendAssistantEmailDraft::class,
+    PrepareAgentDraftSend::class,
+    ComposeAgentDraft::class,
+    ProposalDockController::class,
+    ProposalDockDecisions::class,
+);
 
 beforeEach(function (): void {
     $this->viewer = User::factory()->withWorkspace()->create();
@@ -867,13 +887,11 @@ it('writes the whole draft when the card is told to leave fields out', function 
     $pending = pendingChatEmail(proposeChatEmails($this->viewer, CreateEmailDraftTool::class, [chatDraftRecord($this->viewerAccount, ['cc' => ['boss@acme.test']])]));
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
-    openChatEmailDock($pending)
-        ->call('toggleField', 'to')
-        ->set('excludedFields', ['to', 'cc', 'body', 'include_signature'])
-        ->call('createCurrent')
-        ->assertNotDispatched('proposal:resolve-failed');
+    $shown = chatEmailDock(openChatEmailDock($pending), 'toggleField', ['code' => 'to'])->assertJsonPath('state.excludedFields', []);
+    $approved = test()->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => [...$shown->json('state'), 'excludedFields' => ['to', 'cc', 'body', 'include_signature']]])->assertOk();
+
+    expect(chatEmailDockEvents($approved, 'proposal:resolve-failed'))->toBe([]);
 
     $draft = Email::query()->with('participants')->sole();
 
@@ -899,17 +917,13 @@ it('approves a draft card from the dock without a link or an error', function ()
     $pending = pendingChatEmail(proposeChatEmails($this->viewer, CreateEmailDraftTool::class, [chatDraftRecord($this->viewerAccount)]));
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertNotDispatched('proposal:resolve-failed')
-        ->assertDispatched('proposal:resolved', fn (string $event, array $params): bool => $params['pendingActionId'] === $pending->getKey()
-            && $params['decision'] === 'approved'
-            && $params['record'] === null);
+    $approved = chatEmailDock(openChatEmailDock($pending), 'createCurrent');
 
-    expect($pending->fresh()->status)->toBe(PendingActionStatus::Approved)
+    expect(chatEmailDockEvents($approved, 'proposal:resolve-failed'))->toBe([])
+        ->and(chatEmailDockEvents($approved, 'proposal:resolved'))->toHaveCount(1)
+        ->and(chatEmailDockEvents($approved, 'proposal:resolved')[0])->toMatchArray(['pendingActionId' => $pending->getKey(), 'decision' => 'approved', 'record' => null])
+        ->and($pending->fresh()->status)->toBe(PendingActionStatus::Approved)
         ->and(Email::query()->where('status', EmailStatus::DRAFT)->count())->toBe(1);
 });
 
@@ -1159,24 +1173,22 @@ it('approves a send card from the dock without a link or an error', function ():
     $pending = pendingChatEmail(proposeChatEmails($this->viewer, SendEmailTool::class, [chatSendRecord($this->viewerAccount)]));
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertNotDispatched('proposal:resolve-failed')
-        ->assertDispatched('proposal:resolved', fn (string $event, array $params): bool => $params['decision'] === 'approved' && $params['record'] === null);
+    $approved = chatEmailDock(openChatEmailDock($pending), 'createCurrent');
 
-    expect(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(1);
+    expect(chatEmailDockEvents($approved, 'proposal:resolve-failed'))->toBe([])
+        ->and(chatEmailDockEvents($approved, 'proposal:resolved')[0] ?? null)->toMatchArray(['decision' => 'approved', 'record' => null])
+        ->and(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(1);
 });
 
-it('marks a lone email send as a risky primary', function (): void {
+it('gives a lone email send no keyboard shortcut and holds its buttons a moment', function (): void {
     $pending = pendingChatEmail(proposeChatEmails($this->viewer, SendEmailTool::class, [chatSendRecord($this->viewerAccount)]));
 
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
 
-    expect(openChatEmailDock($pending)->instance()->primaryIsRisky())->toBeTrue();
+    openChatEmailDock($pending)
+        ->assertJsonPath('card.primary.hasShortcut', false)
+        ->assertJsonPath('card.waitsToArm', true);
 });
 
 function proposeChatPlanTask(User $user, string $conversationId, string $turnId, string $title): PendingAction
@@ -1191,16 +1203,32 @@ function proposeChatPlanTask(User $user, string $conversationId, string $turnId,
     return PendingAction::query()->where('entity_type', 'task')->where('conversation_id', $conversationId)->latest('id')->firstOrFail();
 }
 
-function openChatEmailDock(PendingAction $anchor): Testable
+function openChatEmailDock(PendingAction $anchor): TestResponse
 {
-    return Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $anchor->getKey(), context: 'conversation');
+    return test()->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $anchor->getKey()])->assertOk();
+}
+
+/** @param  array<string, mixed>  $detail */
+function chatEmailDock(TestResponse $after, string $act, array $detail = []): TestResponse
+{
+    return test()->postJson(route('chat.proposals'), ['act' => $act, 'state' => $after->json('state'), ...$detail])->assertOk();
+}
+
+/** @return list<array<string, mixed>> */
+function chatEmailDockEvents(TestResponse $response, string $name): array
+{
+    return $response->collect('events')->where('name', $name)->pluck('detail')->values()->all();
+}
+
+/** @return array<string, array<string, mixed>> */
+function chatEmailDockSteps(TestResponse $response): array
+{
+    return collect($response->json('card.steps'))->keyBy('entity_type')->all();
 }
 
 describe('a send inside a plan', function (): void {
     beforeEach(function (): void {
         $this->actingAs($this->viewer);
-        Filament::setTenant($this->workspace);
         Queue::fake();
 
         $this->conversationId = chatEmailConversation($this->viewer);
@@ -1221,14 +1249,13 @@ describe('a send inside a plan', function (): void {
         $task = ($this->planTask)();
         $send = ($this->planSend)();
 
-        openChatEmailDock($task)
-            ->call('approveAll')
-            ->assertHasNoErrors()
-            ->assertNotDispatched('proposal:resolve-failed')
-            ->assertSet('pendingActionId', (string) $send->getKey())
-            ->assertSet('activeStepId', (string) $send->getKey());
+        $approved = chatEmailDock(openChatEmailDock($task), 'approveAll')
+            ->assertJsonPath('errors', [])
+            ->assertJsonPath('state.pendingActionId', (string) $send->getKey())
+            ->assertJsonPath('state.activeStepId', (string) $send->getKey());
 
-        expect(Task::query()->where('title', 'Call Lena')->exists())->toBeTrue()
+        expect(chatEmailDockEvents($approved, 'proposal:resolve-failed'))->toBe([])
+            ->and(Task::query()->where('title', 'Call Lena')->exists())->toBeTrue()
             ->and($task->fresh()->status)->toBe(PendingActionStatus::Approved)
             ->and($send->fresh()->status)->toBe(PendingActionStatus::Pending)
             ->and(Email::query()->count())->toBe(0);
@@ -1240,15 +1267,7 @@ describe('a send inside a plan', function (): void {
         $send = ($this->planSend)();
         $task = ($this->planTask)();
 
-        $announced = [];
-
-        openChatEmailDock($send)
-            ->call('approveAll')
-            ->assertDispatched('proposal:resolved', function (string $event, array $params) use (&$announced): bool {
-                $announced[] = $params['pendingActionId'];
-
-                return true;
-            });
+        $announced = array_column(chatEmailDockEvents(chatEmailDock(openChatEmailDock($send), 'approveAll'), 'proposal:resolved'), 'pendingActionId');
 
         expect($announced)->toBe([$task->getKey()])
             ->and($send->fresh()->status)->toBe(PendingActionStatus::Pending);
@@ -1263,11 +1282,11 @@ describe('a send inside a plan', function (): void {
         $task = ($this->planTask)();
         $send = ($this->planSend)();
 
-        $dock = openChatEmailDock($task)->call('approveAll');
+        $dock = chatEmailDock(openChatEmailDock($task), 'approveAll');
 
         expect(Email::query()->count())->toBe(0);
 
-        $dock->call('approveStep', (string) $send->getKey())->assertHasNoErrors();
+        chatEmailDock($dock, 'approveStep', ['step' => (string) $send->getKey()])->assertJsonPath('errors', []);
 
         expect(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(1)
             ->and($send->fresh()->status)->toBe(PendingActionStatus::Approved);
@@ -1279,27 +1298,26 @@ describe('a send inside a plan', function (): void {
         $task = ($this->planTask)();
         ($this->planSend)('Q4 lanes', ['cc' => ['ops@acme.test'], 'bcc' => ['audit@acme.test'], 'body' => "Lane 4 is confirmed.\n\nSecond paragraph of the message."]);
 
-        openChatEmailDock($task)
-            ->assertSee('ops@acme.test')
-            ->assertSee('audit@acme.test')
-            ->assertSee('Lane 4 is confirmed.')
-            ->assertSee('Second paragraph of the message.');
+        $shown = implode(' ', array_column(chatEmailDockSteps(openChatEmailDock($task))['emails']['ownLine']['rows'], 'text'));
+
+        expect($shown)->toContain('ops@acme.test')
+            ->toContain('audit@acme.test')
+            ->toContain('Lane 4 is confirmed.')
+            ->toContain('Second paragraph of the message.');
     });
 
     it('lists a send as a follow-up line with no button of its own beside a task', function (): void {
         $task = ($this->planTask)();
         $send = ($this->planSend)();
 
-        $dock = openChatEmailDock($task);
-        $views = collect($dock->instance()->stepViews())->keyBy('entity_type');
+        $dock = openChatEmailDock($task)->assertJsonPath('card.header.ownApprovals', 1);
+        $views = chatEmailDockSteps($dock);
 
-        expect($views['emails']['needsOwnApproval'])->toBeTrue()
+        expect($views['emails']['id'])->toBe((string) $send->getKey())
+            ->and($views['emails']['needsOwnApproval'])->toBeTrue()
+            ->and($views['emails']['ownLine']['verb'])->toBe('Then email')
             ->and($views['task']['needsOwnApproval'])->toBeFalse()
-            ->and(substr_count($dock->html(), 'data-proposal-send-step'))->toBe(0);
-
-        $dock->assertSeeText('Then email')
-            ->assertSeeText('you approve it on its own, next')
-            ->assertDontSeeHtml('data-proposal-send-step="'.$send->getKey().'"');
+            ->and($views['task']['ownLine'])->toBeNull();
     });
 
     it('counts only the records approve will write, and announces the send as a follow-up', function (): void {
@@ -1307,37 +1325,38 @@ describe('a send inside a plan', function (): void {
         ($this->planTask)('Second task');
         $send = ($this->planSend)();
 
-        openChatEmailDock($send)
-            ->assertSeeText('2 changes')
-            ->assertSeeText('Approve 2 changes')
-            ->assertSeeText('Then email')
-            ->assertDontSeeText('Approved together, in order');
+        $dock = openChatEmailDock($send)
+            ->assertJsonPath('card.header.text', '2 changes')
+            ->assertJsonPath('card.primary.label', 'Approve 2 changes');
+
+        expect(chatEmailDockSteps($dock)['emails']['ownLine']['verb'])->toBe('Then email');
     });
 
     it('names a single approvable record beside a send by its entity and keeps the shortcut', function (): void {
         $task = ($this->planTask)();
         ($this->planSend)('Renewal options for Figma');
 
-        openChatEmailDock($task)
-            ->assertSeeText('Approve task')
-            ->assertSeeTextInOrder(['Then email', 'Renewal options for Figma'])
-            ->assertSeeText('you approve it on its own, next')
-            ->assertSeeHtml('data-proposal-shortcut')
-            ->assertDontSeeText('Approve all');
+        $dock = openChatEmailDock($task)
+            ->assertJsonPath('card.primary.label', 'Approve task')
+            ->assertJsonPath('card.primary.hasShortcut', true);
+        $line = chatEmailDockSteps($dock)['emails']['ownLine'];
+
+        expect($line['verb'])->toBe('Then email')
+            ->and(array_column($line['rows'], 'text'))->toContain('Renewal options for Figma');
     });
 
     it('shows the email alone with its own decision and no shortcut once the plan is approved', function (): void {
         $task = ($this->planTask)();
         ($this->planSend)('Renewal options for Figma');
 
-        openChatEmailDock($task)
-            ->call('approveAll')
-            ->assertSeeText('Renewal options for Figma')
-            ->assertSeeText('Send email')
-            ->assertSeeText("Don't send")
-            ->assertSeeText('Own approval')
-            ->assertDontSeeHtml('data-proposal-shortcut')
-            ->assertDontSeeHtml('<kbd');
+        chatEmailDock(openChatEmailDock($task), 'approveAll')
+            ->assertJsonPath('card.isPlan', false)
+            ->assertJsonPath('card.steps.0.entity_type', 'emails')
+            ->assertJsonPath('card.primary.label', 'Send email')
+            ->assertJsonPath('card.primary.hasShortcut', false)
+            ->assertJsonPath('card.discard.label', "Don't send")
+            ->assertJsonPath('card.waitsToArm', true)
+            ->assertSee('Renewal options for Figma');
     });
 
     it('docks the first send alone when a plan is made only of sends, the rest waiting', function (): void {
@@ -1345,22 +1364,20 @@ describe('a send inside a plan', function (): void {
         $second = ($this->planSend)('Second');
 
         $dock = openChatEmailDock($first)
-            ->assertSeeText('First')
-            ->assertDontSeeText('Second')
-            ->assertSeeText('Send email')
-            ->assertSeeText("Don't send")
-            ->assertSeeText('Own approval')
-            ->assertDontSeeText('Discard all')
-            ->assertDontSeeHtml('data-proposal-shortcut')
-            ->assertDontSeeHtml('<kbd')
-            ->assertSet('activeStepId', (string) $first->getKey())
-            ->dispatch('proposal:create-current', context: 'conversation');
+            ->assertJsonPath('card.steps.*.id', [(string) $first->getKey()])
+            ->assertJsonPath('card.primary.label', 'Send email')
+            ->assertJsonPath('card.primary.hasShortcut', false)
+            ->assertJsonPath('card.discard.label', "Don't send")
+            ->assertJsonPath('card.waitsToArm', true)
+            ->assertJsonPath('state.activeStepId', (string) $first->getKey());
+
+        chatEmailDock($dock, 'approveFromKeyboard');
 
         expect($first->fresh()->status)->toBe(PendingActionStatus::Pending);
 
-        $dock->call('createCurrent')
-            ->assertSeeText('Second')
-            ->assertSet('activeStepId', (string) $second->getKey());
+        chatEmailDock($dock, 'createCurrent')
+            ->assertJsonPath('card.steps.*.id', [(string) $second->getKey()])
+            ->assertJsonPath('state.activeStepId', (string) $second->getKey());
 
         expect($first->fresh()->status)->toBe(PendingActionStatus::Approved)
             ->and($second->fresh()->status)->toBe(PendingActionStatus::Pending);
@@ -1370,10 +1387,9 @@ describe('a send inside a plan', function (): void {
         $first = ($this->planSend)('First');
         $second = ($this->planSend)('Second');
 
-        openChatEmailDock($first)
-            ->call('discardCurrent')
-            ->assertSeeText('Second')
-            ->assertSet('activeStepId', (string) $second->getKey());
+        chatEmailDock(openChatEmailDock($first), 'discardCurrent')
+            ->assertJsonPath('card.steps.*.id', [(string) $second->getKey()])
+            ->assertJsonPath('state.activeStepId', (string) $second->getKey());
 
         expect($first->fresh()->status)->toBe(PendingActionStatus::Rejected)
             ->and($second->fresh()->status)->toBe(PendingActionStatus::Pending);
@@ -1384,11 +1400,10 @@ describe('a send inside a plan', function (): void {
         $send = ($this->planSend)();
         ($this->planSend)('Second email');
 
-        openChatEmailDock($task)
-            ->dispatch('proposal:create-current', context: 'conversation')
-            ->assertNotDispatched('proposal:resolve-failed');
+        $approved = chatEmailDock(openChatEmailDock($task), 'approveFromKeyboard');
 
-        expect(Task::query()->where('title', 'Call Lena')->exists())->toBeTrue()
+        expect(chatEmailDockEvents($approved, 'proposal:resolve-failed'))->toBe([])
+            ->and(Task::query()->where('title', 'Call Lena')->exists())->toBeTrue()
             ->and(Email::query()->count())->toBe(0)
             ->and($send->fresh()->status)->toBe(PendingActionStatus::Pending);
     });
@@ -1397,7 +1412,7 @@ describe('a send inside a plan', function (): void {
         $first = ($this->planSend)('First');
         ($this->planSend)('Second');
 
-        openChatEmailDock($first)->dispatch('proposal:create-current', context: 'conversation');
+        chatEmailDock(openChatEmailDock($first), 'approveFromKeyboard');
 
         expect(Email::query()->count())->toBe(0)
             ->and(PendingAction::query()->pending()->count())->toBe(2);
@@ -1425,9 +1440,9 @@ describe('a send inside a plan', function (): void {
             'expires_at' => now()->addMinutes(15),
         ]);
 
-        $dock = openChatEmailDock($row)->call('approveStep', (string) $row->getKey());
+        $dock = chatEmailDock(openChatEmailDock($row), 'approveStep', ['step' => (string) $row->getKey()]);
 
-        expect($dock->errors()->get('resolve'))->toBe([__('Each email is approved on its own.')])
+        expect($dock->json('errors.resolve'))->toBe(__('Each email is approved on its own.'))
             ->and(Email::query()->count())->toBe(0)
             ->and($row->fresh()->status)->toBe(PendingActionStatus::Pending);
     });
@@ -1437,42 +1452,44 @@ describe('a send inside a plan', function (): void {
         $task = ($this->planTask)();
         $task->update(['action_data' => [...$task->action_data, 'people_ids' => [PlanReference::to('01MISSINGMISSINGMISSINGMI')]]]);
 
-        $dock = openChatEmailDock($send)->call('approveAll');
+        $dock = chatEmailDock(openChatEmailDock($send), 'approveAll');
 
         expect($task->fresh()->result_data['last_error'] ?? null)->not->toBeNull()
             ->and($send->fresh()->result_data)->toBeNull()
-            ->and($dock->errors()->get('resolve')[0])->toContain('Call Lena')->toContain('could not be completed')->not->toContain('Step ');
+            ->and($dock->json('errors.resolve'))->toContain('Call Lena')->toContain('could not be completed')->not->toContain('Step ');
     });
 
     it('is not sent by the keyboard shortcut when it is the only step left, but by its own footer button', function (): void {
         $send = ($this->planSend)();
 
-        $dock = openChatEmailDock($send)->dispatch('proposal:create-current', context: 'conversation');
+        $dock = openChatEmailDock($send)->assertJsonPath('card.primary.hasShortcut', false);
+        chatEmailDock($dock, 'approveFromKeyboard');
 
         expect(Email::query()->count())->toBe(0)
             ->and($send->fresh()->status)->toBe(PendingActionStatus::Pending);
 
-        $dock->assertDontSeeHtml('<kbd');
-
-        $dock->call('createCurrent');
+        chatEmailDock($dock, 'createCurrent');
 
         expect(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(1);
     });
 
     it('keeps the shortcut hint on a footer that is not for a send', function (): void {
-        openChatEmailDock(($this->planTask)())->assertSeeHtml('<kbd');
+        openChatEmailDock(($this->planTask)())->assertJsonPath('card.primary.hasShortcut', true);
     });
 
     it('blocks the plan primary while a field of a step is being edited', function (): void {
         $task = ($this->planTask)();
         ($this->planSend)();
 
-        $dock = openChatEmailDock($task);
+        $dock = openChatEmailDock($task)->assertJsonPath('card.primary.isBlocked', false);
 
-        $dock->assertDontSeeHtml('Finish editing the field first');
+        $editing = chatEmailDock($dock, 'editField', ['code' => 'title', 'step' => (string) $task->getKey()])
+            ->assertJsonPath('card.primary.isBlocked', true)
+            ->assertJsonPath('card.primary.hint', 'Finish editing the field first');
 
-        $dock->call('editField', 'title', (string) $task->getKey())
-            ->assertSeeHtml('Finish editing the field first');
+        chatEmailDock($editing, 'approveAll');
+
+        expect($task->fresh()->status)->toBe(PendingActionStatus::Pending);
     });
 
     it('names its own step when a draft step fails after an earlier approval', function (): void {
@@ -1487,19 +1504,14 @@ describe('a send inside a plan', function (): void {
 
         ConnectedAccount::query()->whereKey($this->viewerAccount->id)->update(['status' => EmailAccountStatus::DISCONNECTED]);
 
-        $announced = [];
+        $dock = chatEmailDock(openChatEmailDock($task), 'approveAll');
+        $announced = array_column(chatEmailDockEvents($dock, 'proposal:resolved'), 'pendingActionId');
+        $failed = chatEmailDockEvents($dock, 'proposal:resolve-failed');
 
-        $dock = openChatEmailDock($task)
-            ->call('approveAll')
-            ->assertDispatched('proposal:resolved', function (string $event, array $params) use (&$announced): bool {
-                $announced[] = $params['pendingActionId'];
-
-                return true;
-            })
-            ->assertDispatched('proposal:resolve-failed', fn (string $event, array $params): bool => $params['pendingActionId'] === $draft->getKey()
-                && str_starts_with($params['message'], 'Save email draft to client@acme.test: Next steps could not be completed'));
-
-        expect($dock->errors()->get('resolve')[0])->toStartWith('Save email draft to client@acme.test: Next steps could not be completed')
+        expect($failed)->toHaveCount(1)
+            ->and($failed[0]['pendingActionId'])->toBe($draft->getKey())
+            ->and($failed[0]['message'])->toStartWith('Save email draft to client@acme.test: Next steps could not be completed')
+            ->and($dock->json('errors.resolve'))->toStartWith('Save email draft to client@acme.test: Next steps could not be completed')
             ->and($announced)->toBe([$task->getKey()])
             ->and(Task::query()->where('title', 'Call Lena')->exists())->toBeTrue()
             ->and($draft->fresh()->status)->toBe(PendingActionStatus::Pending)
@@ -1570,7 +1582,6 @@ it('reads a sent filter in the app timezone for a user with no timezone', functi
 describe('an email card', function (): void {
     beforeEach(function (): void {
         $this->actingAs($this->viewer);
-        Filament::setTenant($this->workspace);
 
         $this->sendCard = fn (array $overrides = []): PendingAction => pendingChatEmail(proposeChatEmails($this->viewer, SendEmailTool::class, [chatSendRecord($this->viewerAccount, $overrides)]));
         $this->draftCard = fn (array $overrides = []): PendingAction => pendingChatEmail(proposeChatEmails($this->viewer, CreateEmailDraftTool::class, [chatDraftRecord($this->viewerAccount, $overrides)]));
@@ -1583,21 +1594,28 @@ describe('an email card', function (): void {
     it('opens no edit form from its subject row', function (string $card): void {
         $pending = ($this->{$card})();
 
-        $dock = openChatEmailDock($pending)->call('editField', 'subject');
+        $shown = openChatEmailDock($pending);
+        $dock = chatEmailDock($shown, 'editField', ['code' => 'subject', 'step' => (string) $pending->getKey()]);
 
-        expect($dock->instance()->editableCodes())->toBe([])
-            ->and($dock->get('editingFieldCode'))->toBeNull()
-            ->and($dock->get('editingStepId'))->toBeNull()
+        expect(collect($shown->json('card.steps.0.rows'))->where('canEdit', true)->all())->toBe([])
+            ->and($dock->json('state.editingFieldCode'))->toBeNull()
+            ->and($dock->json('state.editingStepId'))->toBeNull()
+            ->and($dock->json('openField'))->toBeNull()
             ->and($pending->fresh()->action_data['subject'])->toBe($pending->action_data['subject']);
     })->with(['a send card' => 'sendCard', 'a draft card' => 'draftCard']);
 
-    it('shows the rows the tool proposed, unchanged, with no code to edit or exclude', function (string $card): void {
+    it('shows the rows the tool proposed, unchanged, with the subject as its name and no code to edit or exclude', function (string $card): void {
         $pending = ($this->{$card})(['cc' => ['ops@acme.test']]);
 
-        $rows = openChatEmailDock($pending)->instance()->currentRecordFields();
+        $shown = openChatEmailDock($pending);
+        $rows = collect($shown->json('card.steps.0.rows'));
+        $stored = collect($pending->display_data['fields']);
 
-        expect($rows)->toBe($pending->display_data['fields'])
-            ->and(collect($rows)->pluck('code')->filter()->all())->toBe([]);
+        expect($shown->json('card.steps.0.recordLabel'))->toBe($stored->firstWhere('label', 'Subject')['value'])
+            ->and($rows->map(fn (array $row): array => array_intersect_key($row, ['label' => true, 'value' => true]))->all())
+            ->toBe($stored->where('label', '!=', 'Subject')->values()->map(fn (array $row): array => array_intersect_key($row, ['label' => true, 'value' => true]))->all())
+            ->and($rows->pluck('code')->filter()->all())->toBe([])
+            ->and($rows->where('canLeaveOut', true)->all())->toBe([]);
     })->with(['a send card' => 'sendCard', 'a draft card' => 'draftCard']);
 
     it('shows the text of the default signature that will be added', function (string $card): void {
@@ -1655,18 +1673,16 @@ describe('an email card', function (): void {
     });
 
     it('keeps the line breaks of a multi-line message and leaves a one-line card unwrapped', function (): void {
-        $multiLine = openChatEmailDock(($this->sendCard)(['body' => "Line one.\nLine two."]));
-        $oneLine = openChatEmailDock(($this->sendCard)(['subject' => 'Other', 'body' => 'Only one line.']));
+        $message = fn (array $overrides): array => collect(openChatEmailDock(($this->sendCard)($overrides))->json('card.steps.0.rows'))->firstWhere('text', $overrides['body']);
 
-        $multiLine->assertSeeHtml('whitespace-pre-wrap');
-        $oneLine->assertDontSeeHtml('whitespace-pre-wrap');
+        expect($message(['body' => "Line one.\nLine two."])['isLong'])->toBeTrue()
+            ->and($message(['subject' => 'Other', 'body' => 'Only one line.'])['isLong'])->toBeFalse();
     });
 
     it('labels its decision with what the card does', function (string $card, string $label): void {
-        $dock = openChatEmailDock(($this->{$card})());
-
-        $dock->assertSeeHtmlInOrder(['wire:click="createCurrent"', "<span>{$label}</span>"])
-            ->assertDontSeeHtml('<span>Create</span>');
+        openChatEmailDock(($this->{$card})())
+            ->assertJsonPath('card.primary.action', 'createCurrent')
+            ->assertJsonPath('card.primary.label', $label);
     })->with([
         'a send' => ['sendCard', 'Send email'],
         'a draft' => ['draftCard', 'Approve'],
@@ -1679,8 +1695,8 @@ describe('an email card', function (): void {
         ]);
 
         openChatEmailDock(pendingChatEmail($proposal))
-            ->assertSeeHtmlInOrder(['wire:click="approveAll"', '<span>Approve 2 changes</span>'])
-            ->assertDontSeeHtml('<span>Create</span>');
+            ->assertJsonPath('card.primary.action', 'approveAll')
+            ->assertJsonPath('card.primary.label', 'Approve 2 changes');
     });
 
     it('tells the assistant in plain words what was sent or saved and what was not', function (): void {
@@ -1748,9 +1764,9 @@ describe('an email card', function (): void {
 
         ConnectedAccount::query()->whereKey($this->viewerAccount->id)->update(['status' => EmailAccountStatus::DISCONNECTED]);
 
-        $dock = openChatEmailDock($pending)->call('createCurrent');
+        $dock = chatEmailDock(openChatEmailDock($pending), 'createCurrent');
 
-        expect($dock->errors()->get('resolve'))->toBe([__('This mailbox is no longer connected, so nothing was sent or saved.')])
+        expect($dock->json('errors.resolve'))->toBe(__('This mailbox is no longer connected, so nothing was sent or saved.'))
             ->and($pending->fresh()->status)->toBe(PendingActionStatus::Pending)
             ->and(Email::query()->count())->toBe(0);
     })->with(['a send card' => 'sendCard', 'a draft card' => 'draftCard']);
@@ -1761,16 +1777,18 @@ describe('an email card', function (): void {
 
         $original->forceFill(['privacy_tier' => EmailPrivacyTier::PRIVATE])->save();
 
-        $dock = openChatEmailDock($pending)->call('createCurrent');
+        $dock = chatEmailDock(openChatEmailDock($pending), 'createCurrent');
 
-        expect($dock->errors()->get('resolve'))->toBe([__('The email this replies to is no longer visible to you.')])
+        expect($dock->json('errors.resolve'))->toBe(__('The email this replies to is no longer visible to you.'))
             ->and(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(0);
     });
 
     it('queues one email however often its card is approved', function (): void {
         $pending = ($this->sendCard)();
 
-        openChatEmailDock($pending)->call('createCurrent')->call('createCurrent');
+        $shown = openChatEmailDock($pending);
+        chatEmailDock($shown, 'createCurrent');
+        chatEmailDock($shown, 'createCurrent');
 
         expect(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(1);
     });
@@ -1792,9 +1810,7 @@ describe('an email card', function (): void {
 
         $email = Email::query()->sole();
 
-        Livewire::test(EmailAccessNotificationHandler::class)
-            ->dispatch('undo-queued-send', emailId: (string) $email->getKey())
-            ->assertDispatched('outbox:changed');
+        $this->deleteJson(route('app.frame.composer.emails.destroy', ['workspace' => $this->workspace, 'email' => $email->getKey()]))->assertOk();
 
         expect($email->fresh()->status)->toBe(EmailStatus::CANCELLED);
     });
@@ -1805,9 +1821,9 @@ describe('an email card', function (): void {
         resolve(PendingActionService::class)->approve(($this->sendCard)(), $this->viewer);
 
         $second = ($this->sendCard)(['subject' => 'Second email']);
-        $dock = openChatEmailDock($second)->call('createCurrent');
+        $dock = chatEmailDock(openChatEmailDock($second), 'createCurrent');
 
-        expect($dock->errors()->get('resolve'))->toBe(['You have 1 emails queued. Clear the outbox before queuing more.'])
+        expect($dock->json('errors.resolve'))->toBe('You have 1 emails queued. Clear the outbox before queuing more.')
             ->and($second->fresh()->status)->toBe(PendingActionStatus::Pending)
             ->and(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(1);
     });
@@ -2094,17 +2110,16 @@ describe('a saved draft or a queued email', function (): void {
         $card = pendingChatEmail(proposeChatEmails($this->viewer, DeleteEmailDraftTool::class, [['draft_id' => $draft->getKey()]]));
 
         openChatEmailDock($card)
-            ->assertSeeText('Delete draft')
-            ->assertDontSeeHtml('data-proposal-shortcut')
-            ->assertDontSeeHtml('<kbd')
-            ->assertSeeHtml('chat-button-danger');
+            ->assertJsonPath('card.primary.label', 'Delete draft')
+            ->assertJsonPath('card.primary.isDestructive', true)
+            ->assertJsonPath('card.primary.hasShortcut', false);
     });
 
-    it('deletes no draft when the shortcut event reaches the delete card', function (): void {
+    it('deletes no draft when the shortcut reaches the delete card', function (): void {
         $draft = ($this->draftOf)($this->viewer, $this->viewerAccount);
         $card = pendingChatEmail(proposeChatEmails($this->viewer, DeleteEmailDraftTool::class, [['draft_id' => $draft->getKey()]]));
 
-        openChatEmailDock($card)->dispatch('proposal:create-current', context: 'conversation');
+        chatEmailDock(openChatEmailDock($card), 'approveFromKeyboard');
 
         expect($card->fresh()->status)->toBe(PendingActionStatus::Pending)
             ->and(Email::query()->whereKey($draft->getKey())->exists())->toBeTrue();
@@ -2170,7 +2185,6 @@ describe('a saved draft or a queued email', function (): void {
 
     it('is left pending by approve all when it sends a draft or changes the outbox', function (string $class): void {
         $this->actingAs($this->viewer);
-        Filament::setTenant($this->workspace);
         Queue::fake();
 
         $record = $class === SendEmailDraftTool::class
@@ -2182,7 +2196,7 @@ describe('a saved draft or a queued email', function (): void {
         $task = proposeChatPlanTask($this->viewer, $conversationId, $turnId, 'Call Lena');
         $step = pendingChatEmail(proposeChatEmails($this->viewer, $class, [$record], $conversationId, $turnId));
 
-        openChatEmailDock($task)->call('approveAll')->assertHasNoErrors();
+        chatEmailDock(openChatEmailDock($task), 'approveAll')->assertJsonPath('errors', []);
 
         expect($task->fresh()->status)->toBe(PendingActionStatus::Approved)
             ->and($step->fresh()->status)->toBe(PendingActionStatus::Pending);

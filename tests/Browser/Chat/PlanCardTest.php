@@ -13,14 +13,6 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Tests\Helpers\ChatBrowser;
 
-/**
- * A plan card renders as soon as ANY step is decided, so its still-pending
- * siblings are drawn by the same partial. They have no items and no results, and
- * used to come out as "0 of 0 resolved. Review the rest below." above a dock the
- * user had not answered yet. The cascade sentence is the other half: the live
- * resolution bridge now carries cancelled_by, so a step cancelled with the one it
- * depended on explains itself without waiting for a reload.
- */
 it('renders a part-decided plan without a phantom progress line, and explains a cascade cancel live', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
@@ -63,8 +55,6 @@ it('renders a part-decided plan without a phantom progress line, and explains a 
         })();
     JS);
 
-    // The plan card is on screen (a decided step forces it) with its two
-    // undecided siblings, and neither of them claims any progress.
     $page->assertSee('Jane')
         ->assertVisible('[data-proposal-record-chip][data-record-type="people"]')
         ->assertSeeIn('[data-proposal-waiting-note]', '2 steps are waiting for your decision below.')
@@ -72,8 +62,6 @@ it('renders a part-decided plan without a phantom progress line, and explains a 
         ->assertDontSee('Review the rest below')
         ->assertDontSee('Cancelled with the step it depended on');
 
-    // Step 3 is cancelled because step 1 was rejected: the dock announces it
-    // through the same bridge a live decision uses.
     $page->script(<<<JS
         (() => {
             {$resolveInterface}
@@ -144,43 +132,39 @@ it('does not let the second click of a double-click send the email that replaces
         ->resize(1440, 900)
         ->assertSee('Q4 lanes');
 
-    $spot = $page->script(<<<'JS'
-        (() => {
-            const box = document.querySelector('[wire\\:click="approveAll"]').getBoundingClientRect();
+    $primary = '[data-proposal-dock] .chat-button-primary';
+    $approve = boxOf($page, $primary);
 
-            return { x: box.right - 8, y: box.top + box.height / 2 };
-        })();
-    JS);
+    $page->click($primary)
+        ->assertSeeIn($primary, 'Send email');
 
-    $page->click('[wire\:click="approveAll"]')
-        ->assertVisible('[wire\:click="createCurrent"]');
+    $x = $approve['x'] + $approve['width'] - 8;
+    $y = $approve['y'] + $approve['height'] / 2;
 
     $clicked = $page->script(<<<JS
         (() => {
-            const button = document.elementFromPoint({$spot['x']}, {$spot['y']}).closest('button');
-            const wasDisabled = button.disabled;
-            const discard = document.querySelector('[wire\\\\:click="discardCurrent"]');
-            const discardWasDisabled = discard.disabled;
-            button.click();
-            discard.click();
+            const buttons = [
+                document.elementFromPoint({$x}, {$y}).closest('button'),
+                Array.from(document.querySelectorAll('[data-proposal-dock] button')).find((button) => button.textContent === 'Don\'t send'),
+            ];
 
-            return { wasDisabled, discardWasDisabled, action: button.getAttribute('wire:click') };
+            return buttons.map((button) => {
+                const wasDisabled = button.disabled;
+                button.click();
+
+                return [button.textContent, wasDisabled];
+            });
         })();
     JS);
 
-    $page->wait(0.4);
+    expect($clicked)->toBe([['Send email', true], ["Don't send", true]]);
 
-    expect($clicked)->toBe(['wasDisabled' => true, 'discardWasDisabled' => true, 'action' => 'createCurrent'])
-        ->and(Email::query()->count())->toBe(0)
+    $page->assertEnabled($primary)
+        ->assertSeeIn($primary, 'Send email')
+        ->assertNoJavaScriptErrors();
+
+    expect(Email::query()->count())->toBe(0)
         ->and($send->fresh()->status)->toBe(PendingActionStatus::Pending);
-
-    $page->wait(1);
-
-    $armed = $page->script(<<<'JS'
-        document.querySelector('[wire\\:click="createCurrent"]').disabled === false;
-    JS);
-
-    expect($armed)->toBeTrue();
 });
 
 it('renders a streamed proposal the user already decided as a decided card and docks nothing', function (): void {
@@ -298,19 +282,22 @@ it('receipts an applied plan as check lines under one head, with no status dots'
     $receipt = $page->script(<<<'JS'
         (() => {
             const receipt = document.querySelector('[data-proposal-receipt]');
-            const transcript = document.querySelector('[x-ref="messages"]');
-            const dots = Array.from(transcript.querySelectorAll('.rounded-full'))
-                .filter((el) => /\bbg-(green|red)-|\bbg-gray-400\b/.test(el.className));
+            const lines = Array.from(receipt.querySelectorAll('[data-proposal-line][data-outcome="applied"]'));
+            const isDot = (element) => {
+                const { width, height } = element.getBoundingClientRect();
+
+                return width > 0 && width <= 12 && height <= 12 && getComputedStyle(element).backgroundColor !== 'rgba(0, 0, 0, 0)';
+            };
 
             return {
-                lines: receipt.querySelectorAll('[data-proposal-line][data-outcome="applied"]').length,
-                icons: receipt.querySelectorAll('[data-proposal-line] svg[class*="size-4"]').length,
-                dots: dots.length,
+                lines: lines.length,
+                icons: lines.map((line) => Math.round(line.querySelector('svg').getBoundingClientRect().width)),
+                dots: Array.from(receipt.querySelectorAll('*')).filter(isDot).length,
             };
         })();
     JS);
 
-    expect($receipt)->toBe(['lines' => 3, 'icons' => 3, 'dots' => 0]);
+    expect($receipt)->toBe(['lines' => 3, 'icons' => [16, 16, 16], 'dots' => 0]);
 });
 
 it('receipts a mixed outcome on lines of one height: a moved batch with a left-out row, a cleared value and an unsent email', function (): void {
@@ -412,7 +399,9 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
         'Created 2 tasks | Tom $& Jerry, Ben',
     ]);
 
-    expect($page->script("Array.from(document.querySelectorAll('[data-proposal-record-link]'), (link) => link.title).filter((title) => title.includes('Tom'))"))->toBe(['View Tom $& Jerry', 'View Tom $& Jerry']);
+    $page->script("[...document.querySelectorAll('[data-proposal-row]')].at(-1).click()");
+
+    $page->assertScript("Array.from(document.querySelectorAll('[data-proposal-record-link]'), (link) => link.title).filter((title) => title.includes('Tom'))", ['View Tom $& Jerry', 'View Tom $& Jerry']);
 });
 
 it('words a discarded, expired and replaced proposal like an applied one, outcome first', function (): void {
@@ -473,11 +462,12 @@ it('offers Propose again on the latest decided proposal only, and never while on
 
     $page->assertSee('Create task "Call Jane"');
 
-    $sent = $page->script(<<<'JS'
+    $resolveInterface = ChatBrowser::resolveInterface();
+
+    $sent = $page->script(<<<JS
         (() => {
-            const hosts = Array.from(document.querySelectorAll('[x-data^="chatInterface"]'));
-            const host = hosts.find((el) => el.offsetParent !== null) ?? hosts[0];
-            const data = Alpine.$data(host);
+            {$resolveInterface}
+
             const owner = (el) => el.closest('[data-proposal-settled]').textContent;
 
             const buttons = Array.from(document.querySelectorAll('[data-propose-again]'));
@@ -625,7 +615,8 @@ it('labels an opened batch like the pending card: by code, and by icon only wher
 
     $rows = $page->script(<<<'JS'
         (() => {
-            const read = (row) => row.textContent.replace(/\s+/g, ' ').trim() + (row.querySelector('.sr-only') ? ' [icon]' : '');
+            const hidesLabel = (row) => Array.from(row.querySelectorAll('span')).some((part) => part.textContent !== '' && part.offsetWidth <= 1);
+            const read = (row) => row.innerText.replace(/\s+/g, ' ').trim() + (hidesLabel(row) ? ' [icon]' : '');
 
             return {
                 shared: Array.from(document.querySelectorAll('[data-proposal-shared-values] [data-proposal-field-row]'), read),

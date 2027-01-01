@@ -21,11 +21,8 @@ return [
         'stop' => 'Beenden',
     ],
 
-    'navigation_groups' => [
-        'tasks' => 'Aufgaben',
-    ],
-
     'sidebar' => [
+        'label' => 'Seitenleiste',
         'resize' => 'Seitenleiste in der Größe ändern',
     ],
 
@@ -299,14 +296,20 @@ return [
         'discard_keep' => 'Weiter bearbeiten',
     ],
 
+    'page_failed' => [
+        'heading' => 'Etwas ist schiefgelaufen',
+        'description' => 'Laden Sie die Seite neu und versuchen Sie es erneut.',
+        'reload' => 'Seite neu laden',
+    ],
+    'page_outdated' => [
+        'title' => 'Diese Seite ist veraltet',
+        'body' => 'Es gibt eine neue Version von Relaticle. Speichern Sie Ihre Eingaben und laden Sie dann neu.',
+        'label' => 'Seite neu laden',
+    ],
     'payload_too_large' => 'Diese Änderung ist zu groß zum Speichern. Kürzen Sie den Inhalt und versuchen Sie es erneut.',
 
     'selects' => [
         'member_self' => ':name (Sie)',
-    ],
-
-    'record_chips' => [
-        'show_all_assignees' => 'Alle :count Zuständigen anzeigen',
     ],
 
     'restore_blocked' => [

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Tests\Helpers\ChatDocument;
@@ -14,7 +13,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 
     DB::table('agent_conversations')->insert([
         'id' => 'c-page',

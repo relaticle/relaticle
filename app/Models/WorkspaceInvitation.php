@@ -77,6 +77,11 @@ final class WorkspaceInvitation extends Model
         return $expiresAt->isPast();
     }
 
+    public function isFor(User $user): bool
+    {
+        return Str::lower($user->email) === Str::lower($this->email);
+    }
+
     // Stores the hash and a renewed expiry, returns the raw token to mail.
     // Single source of the token rules shared by the invite and resend paths.
     public function issueToken(): string

@@ -9,7 +9,6 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Observers\CompanyObserver;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
 
 mutates(CompanyObserver::class);
@@ -17,7 +16,6 @@ mutates(CompanyObserver::class);
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
     config()->set('services.logo_finder.url', 'https://logos.example.test');
     config()->set('services.logo_finder.key', 'worker-secret');
 });

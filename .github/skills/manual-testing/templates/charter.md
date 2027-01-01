@@ -11,7 +11,7 @@ Fill every <placeholder>. Definition of Done items must be machine-checkable. --
 - [ ] <DoD item 1: specific, measurable>
 - [ ] <DoD item 2>
 - [ ] <DoD item 3>
-- [ ] <DoD item 4: at least 3 items required, more if surfaces span Filament + REST + MCP>
+- [ ] <DoD item 4: at least 3 items required, more if surfaces span React app + REST + MCP>
 
 ## Personas selected
 
@@ -27,7 +27,7 @@ Fill every <placeholder>. Definition of Done items must be machine-checkable. --
 
 ## Surfaces
 
-- <Filament UI / Livewire / REST API / MCP>: <which pages/endpoints/tools>
+- <React app / sysadmin panel / REST API / MCP>: <which pages/endpoints/tools>
 
 ## Excluded (and why)
 

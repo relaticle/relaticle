@@ -10,14 +10,12 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     CustomAttribute::query()->create([
         'tenant_id' => $this->workspace->getKey(),

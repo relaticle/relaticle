@@ -46,7 +46,7 @@ The MCP server is part of this repository and ships in every install, hosted or 
 - **Agent-Native Infrastructure** - MCP server and REST API with full CRUD, schema access, activity history, and pipeline analysis
 - **Customizable Data Model** - Custom attributes for text, dates, currency, selects, and links between records, with per-field encryption. No migrations needed.
 - **Multi-Workspace Isolation** - Workspace-scoped data with role-based permissions
-- **Modern Tech Stack** - Laravel 13, Filament 5, PHP 8.5, with an automated test suite on every change
+- **Modern Tech Stack** - Laravel 13, React 19, Inertia 3, PHP 8.5, with an automated test suite on every change
 - **Privacy-First** - Self-hosted, AGPL-3.0, your data stays on your server
 
 # Connect an agent

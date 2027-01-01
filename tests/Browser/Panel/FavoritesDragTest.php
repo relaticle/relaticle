@@ -5,235 +5,234 @@ declare(strict_types=1);
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\User;
+use App\Web\Favorites\Controllers\FavoriteController;
+use App\Web\Favorites\Controllers\FavoriteFolderController;
 use Illuminate\Support\Facades\Storage;
 
+mutates(FavoriteController::class, FavoriteFolderController::class);
 pest()->group('webkit');
 
-it('drags a favorite into a folder and back out without opening the record', function (): void {
+beforeEach(function (): void {
     $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $folder = favoriteFolderFor($user, $workspace, 'Q4 renewals', 1);
-    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Corp']);
-    $favorite = favoriteFor($user, $workspace, $company, 2);
-
-    $row = '.fi-sidebar-favorites li[data-favorite-kind="record"]';
-    $folderRow = '.fi-sidebar-favorites-folder > .fi-sidebar-item';
-    $inFolder = 'document.querySelector(\'[data-favorite-folder] li[data-favorite-kind="record"]\') !== null';
-
-    $page = visitAs($user, "/app/{$workspace->slug}", 1440, 900);
-    $page->wait(0.5);
-    $page->page()->locator($row)->dragTo($page->page()->locator('[data-favorite-folder-empty]'), ['steps' => 15]);
-
-    $page->wait(1.5)->assertScript($inFolder, true)->assertPathIs("/app/{$workspace->slug}");
-
-    expect($favorite->refresh()->parent_id)->toBe($folder->getKey());
-
-    $page->page()->locator($row)->dragTo($page->page()->locator($folderRow), ['targetPosition' => ['x' => 60, 'y' => 2], 'steps' => 15]);
-
-    $page->wait(1.5)->assertScript($inFolder, false)->assertPathIs("/app/{$workspace->slug}")->assertNoJavaScriptErrors();
-
-    expect(Favorite::query()->whereKey($favorite->getKey())->value('parent_id'))->toBeNull();
+    $this->user = User::factory()->withWorkspace()->create();
+    $this->workspace = $this->user->currentWorkspace;
+    $this->home = "/app/{$this->workspace->slug}";
+    $this->company = fn (string $name): Company => Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name]);
+    $this->star = fn (Company $company, int $position, ?Favorite $folder = null): Favorite => favoriteFor($this->user, $this->workspace, $company, $position, $folder);
+    $this->folder = fn (int $position): Favorite => favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', $position);
 });
 
-it('moves a favorite from the shared row menu, past visible rows only, and into a folder', function (): void {
-    $this->withVite();
+it('drags a favorite into a folder and back out without opening the record', function (): void {
+    $folder = ($this->folder)(1);
+    $favorite = ($this->star)(($this->company)('Acme Corp'), 2);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $acme = favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Corp']), 1);
-    $trashed = Company::factory()->recycle([$user, $workspace])->create();
-    $hidden = favoriteFor($user, $workspace, $trashed, 2);
-    $trashed->delete();
-    $globex = favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Globex Inc']), 3);
-    $folder = favoriteFolderFor($user, $workspace, 'Q4 renewals', 4);
+    $row = 'li[data-favorite-kind=record]';
+    $page = visitAs($this->user, $this->home, 1440, 900)
+        ->assertVisible($row);
 
-    $menu = '.fi-sidebar-favorite-menu';
-    $disabled = fn (string $label): string => "[...document.querySelectorAll('{$menu} [role=menuitem]')].find((item) => item.textContent.includes('{$label}'))?.getAttribute('aria-disabled') ?? null";
+    $page->page()->locator($row)->dragTo($page->page()->locator('[data-favorite-folder] [role=status]'), ['steps' => 15]);
 
-    $page = visitAs($user, "/app/{$workspace->slug}", 1440, 900);
-    $page->hover('[data-favorite-key="'.$acme->getKey().'"]')
-        ->click('[data-favorite-key="'.$acme->getKey().'"] button[aria-haspopup=menu]')
-        ->assertVisible($menu)
-        ->assertScript("document.querySelectorAll('[role=menu].fi-sidebar-favorite-menu').length", 1)
-        ->assertScript($disabled(__('favorites.actions.move_up')), 'true')
-        ->assertScript($disabled(__('favorites.actions.move_down')), null)
-        ->click("{$menu} [role=menuitem]:has-text(\"".__('favorites.actions.move_down').'")')
-        ->wait(1.2)
-        ->assertMissing("{$menu}:visible");
+    $page->assertVisible("[data-favorite-folder] {$row}");
+    waitForDatabase($page, fn (): bool => $favorite->refresh()->parent_id === $folder->getKey());
 
-    expect(favoriteOrder($user, $workspace))->toBe([$hidden->getKey(), $globex->getKey(), $acme->getKey(), $folder->getKey()]);
+    expect($favorite->parent_id)->toBe($folder->getKey());
 
-    $page->hover('[data-favorite-key="'.$acme->getKey().'"]')
-        ->click('[data-favorite-key="'.$acme->getKey().'"] button[aria-haspopup=menu]')
-        ->assertScript($disabled(__('favorites.actions.move_up')), null)
-        ->click("{$menu} button[aria-haspopup=menu]")
-        ->click('.fi-sidebar-favorite-folder-picker [role=menuitem]:has-text("Q4 renewals")')
-        ->wait(1.2)
+    $page->assertPathIs($this->home)
+        ->page()->locator($row)->dragTo($page->page()->locator('li[data-favorite-kind=folder] button >> nth=0'), ['targetPosition' => ['x' => 60, 'y' => 2], 'steps' => 15]);
+
+    $page->assertMissing("[data-favorite-folder] {$row}")
+        ->assertVisible($row);
+    waitForDatabase($page, fn (): bool => $favorite->refresh()->parent_id === null);
+
+    expect($favorite->parent_id)->toBeNull();
+
+    $page->assertPathIs($this->home)
         ->assertNoJavaScriptErrors();
+});
 
-    expect($acme->refresh()->parent_id)->toBe($folder->getKey());
+it('moves a favorite from its row menu, past visible rows only, and into a folder', function (): void {
+    $acme = ($this->star)(($this->company)('Acme Corp'), 1);
+    $trashed = ($this->company)('Initech');
+    $hidden = ($this->star)($trashed, 2);
+    $trashed->delete();
+    $globex = ($this->star)(($this->company)('Globex Inc'), 3);
+    $folder = ($this->folder)(4);
+    $moved = [$hidden->getKey(), $globex->getKey(), $acme->getKey(), $folder->getKey()];
+
+    $disabled = '(() => [...document.querySelectorAll("[role=menuitem][aria-disabled=true]")].map((item) => item.innerText.trim()))()';
+
+    $page = visitAs($this->user, $this->home, 1440, 900)
+        ->hover(byRole('link', 'Acme Corp, Company'))
+        ->click(byRole('button', 'Acme Corp options'))
+        ->assertScript($disabled, ['Move up'])
+        ->click(byRole('menuitem', 'Move down'))
+        ->assertMissing('[role=menu]');
+
+    waitForDatabase($page, fn (): bool => favoriteOrder($this->user, $this->workspace) === $moved);
+
+    expect(favoriteOrder($this->user, $this->workspace))->toBe($moved);
+
+    $page->hover(byRole('link', 'Acme Corp, Company'))
+        ->click(byRole('button', 'Acme Corp options'))
+        ->assertVisible(byRole('menuitem', 'Move up'))
+        ->assertScript($disabled, [])
+        ->click(byRole('menuitem', 'Move favorite to'))
+        ->click(byRole('menuitem', 'Q4 renewals'))
+        ->assertVisible("[data-favorite-folder] li[data-favorite=\"{$acme->getKey()}\"]");
+
+    waitForDatabase($page, fn (): bool => $acme->refresh()->parent_id === $folder->getKey());
+
+    expect($acme->parent_id)->toBe($folder->getKey());
+
+    $page->assertNoJavaScriptErrors();
 });
 
 it('opens a folder menu under its button', function (): void {
-    $this->withVite();
+    ($this->star)(($this->company)('Acme Corp'), 1, ($this->folder)(1));
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $folder = favoriteFolderFor($user, $workspace, 'Q4 renewals', 1);
-    favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(), 1, $folder);
+    $gaps = '(() => {
+        const button = document.querySelector("li[data-favorite-kind=folder] [aria-label=\"Folder options\"]").getBoundingClientRect()
+        const menu = document.querySelector("[role=menu]")
+        const box = menu.getBoundingClientRect()
 
-    $panelUnderButton = <<<'JS'
-        (() => {
-            const button = document.querySelector('.fi-sidebar-favorites-folder [aria-label="Folder options"]').getBoundingClientRect();
-            const panel = [...document.querySelectorAll('.fi-dropdown-panel')].find((p) => p.textContent.includes('Rename') && getComputedStyle(p).display !== 'none');
-            const box = panel.getBoundingClientRect();
-            return Math.abs(box.top - button.bottom) < 16 && Math.abs(box.right - button.right) < 16 && document.elementFromPoint(box.left + box.width / 2, box.top + 12).closest('.fi-dropdown-panel') === panel;
-        })()
-        JS;
+        return [Math.abs(box.top - button.bottom) < 16, Math.abs(box.right - button.right) < 16, menu.contains(document.elementFromPoint(box.left + box.width / 2, box.top + 12))]
+    })()';
 
-    $page = visitAs($user, "/app/{$workspace->slug}", 1440, 900);
-    $page->hover('.fi-sidebar-favorites-folder > .fi-sidebar-item')
-        ->click('.fi-sidebar-favorites-folder [aria-label="Folder options"]')
-        ->wait(0.5)
-        ->assertScript($panelUnderButton, true)
-        ->click('Rename')
-        ->assertSee(__('favorites.folders.name'))
+    visitAs($this->user, $this->home, 1440, 900)
+        ->hover('li[data-favorite-kind=folder] button >> nth=0')
+        ->click(byRole('button', 'Folder options'))
+        ->assertScript($gaps, [true, true, true])
+        ->click(byRole('menuitem', 'Rename'))
+        ->assertValue(inRole('dialog', 'Rename', byRole('textbox', 'Name')), 'Q4 renewals')
         ->assertNoJavaScriptErrors();
 });
 
 it('marks the open record active in the sidebar once it is starred', function (): void {
-    $this->withVite();
+    $company = ($this->company)('Acme Corp');
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Corp']);
-
-    $page = visitAs($user, "/app/{$workspace->slug}/companies/{$company->getKey()}", 1440, 900);
-    $page->click('.fi-record-rail-actions [aria-label="Add to favorites"]')
-        ->wait(1.5)
-        ->assertScript('document.querySelector(\'.fi-sidebar-favorites li[data-favorite-kind="record"]\')?.classList.contains("fi-active")', true)
+    visitAs($this->user, "{$this->home}/companies/{$company->getKey()}", 1440, 900)
+        ->click(byRole('button', 'Add to favorites'))
+        ->assertAttribute(inRole('navigation', 'Sidebar navigation', byRole('link', 'Acme Corp, Company')), 'aria-current', 'page')
         ->assertNoJavaScriptErrors();
 });
 
 it('keeps the favorites list mounted while folders are created back to back', function (): void {
-    $this->withVite();
+    $company = ($this->company)('Acme Corp');
+    ($this->star)($company, 1);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Corp']);
-    favoriteFor($user, $workspace, $company, 1);
-
-    $componentId = 'document.querySelector(".fi-sidebar-favorites").closest("[wire\\\\:id]").getAttribute("wire:id")';
-
-    $page = visitAs($user, "/app/{$workspace->slug}/companies/{$company->getKey()}", 1440, 900);
-    $mounted = $page->script($componentId);
+    $page = visitAs($this->user, "{$this->home}/companies/{$company->getKey()}", 1440, 900)
+        ->assertVisible('li[data-favorite-kind=record]');
+    $page->script('void (window.firstRow = document.querySelector("li[data-favorite-kind=record]"))');
 
     foreach (['Q4 renewals', 'Key accounts'] as $name) {
-        $page->click('.fi-sidebar-favorites-new-folder-btn')
-            ->wait(0.8)
-            ->type('.fi-modal-window input[type="text"]', $name)
-            ->click('.fi-modal-window button[type="submit"]')
-            ->wait(1.2)
-            ->assertSee($name)
-            ->assertScript($componentId, $mounted);
+        $page->click(byRole('button', 'New folder'))
+            ->fill(inRole('dialog', 'New folder', byRole('textbox', 'Name')), $name)
+            ->click(inRole('dialog', 'New folder', byRole('button', 'Create')))
+            ->assertMissing('[role=dialog][data-open]')
+            ->assertVisible(inRole('navigation', 'Sidebar navigation', byRole('button', $name)))
+            ->assertScript('window.firstRow === document.querySelector("li[data-favorite-kind=record]")');
     }
 
     $page->assertNoJavaScriptErrors();
 });
 
 it('keeps a favorite logo at icon size when the sidebar collapses', function (): void {
-    $this->withVite();
     Storage::fake('local');
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $company = Company::factory()->recycle([$user, $workspace])->create();
+    $company = ($this->company)('Acme Corp');
     $company->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION, 'local');
-    favoriteFor($user, $workspace, $company, 1);
+    ($this->star)($company, 1);
 
-    $logoSize = "(() => { const box = document.querySelector('.fi-sidebar-favorites img').getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height)]; })()";
+    $logo = '(() => { const logo = document.querySelector("li[data-favorite-kind=record] img"); const box = logo.getBoundingClientRect(); return [logo.naturalWidth, Math.round(box.width), Math.round(box.height)]; })()';
 
-    $page = visitAs($user, "/app/{$workspace->slug}", 1440, 900);
-    $page->assertScript("document.querySelector('.fi-sidebar-favorites img').naturalWidth", 1);
-    $page->script("Alpine.store('sidebar').close()");
-
-    $page->assertMissing('.fi-sidebar.fi-sidebar-open')
-        ->assertScript($logoSize, [16, 16])
+    visitAs($this->user, $this->home, 1440, 900)
+        ->assertScript($logo, [1, 16, 16])
+        ->click(byRole('button', 'Collapse sidebar'))
+        ->assertScript('(() => Math.round(document.querySelector("#sidebar").getBoundingClientRect().width))()', 48)
+        ->assertScript($logo, [1, 16, 16])
         ->assertNoJavaScriptErrors();
 });
 
 it('fills only the open record inside a folder, across the full row', function (): void {
-    $this->withVite();
+    $company = ($this->company)('Globex Inc');
+    ($this->star)(($this->company)('Acme Corp'), 1);
+    ($this->star)($company, 1, ($this->folder)(2));
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $folder = favoriteFolderFor($user, $workspace, 'Q4 renewals', 2);
-    $company = Company::factory()->recycle([$user, $workspace])->create();
-    favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(), 1);
-    favoriteFor($user, $workspace, $company, 1, $folder);
+    $rows = '(() => {
+        const folder = document.querySelector("li[data-favorite-kind=folder] button")
+        const inner = document.querySelector("[data-favorite-folder] a")
+        const outer = document.querySelector("li[data-favorite-kind=record] a")
+        const fill = (row) => getComputedStyle(row).backgroundColor
+        const box = (element) => element.getBoundingClientRect()
 
-    $rows = <<<'JS'
-        (() => {
-            const box = (selector) => document.querySelector(`.fi-sidebar-favorites ${selector}`).getBoundingClientRect();
-            const fill = (selector) => getComputedStyle(document.querySelector(`.fi-sidebar-favorites ${selector}`)).backgroundColor;
-            return {
-                folderFill: fill('.fi-sidebar-favorites-folder .fi-sidebar-item-btn'),
-                sameEdges: box('[data-favorite-folder] .fi-sidebar-item-btn').left === box('.fi-sidebar-favorites-folder .fi-sidebar-item-btn').left
-                    && box('[data-favorite-folder] .fi-sidebar-item-btn').width === box('.fi-sidebar-favorites-folder .fi-sidebar-item-btn').width,
-                childIndented: box('[data-favorite-folder] .fi-sidebar-item-icon').left > box('.fi-sidebar-favorites-folder .fi-sidebar-item-icon').left,
-            };
-        })()
-        JS;
+        return {
+            folderFill: fill(folder),
+            otherFill: fill(outer),
+            openIsFilled: fill(inner) !== "rgba(0, 0, 0, 0)",
+            sameEdges: box(inner).left === box(folder).left && box(inner).width === box(folder).width,
+            childIndented: box(inner.querySelector("svg, img")).left > box(folder.querySelector("svg")).left,
+        }
+    })()';
 
-    $page = visitAs($user, "/app/{$workspace->slug}/companies/{$company->getKey()}", 1440, 900);
-    $page->hover('.fi-topbar');
-
-    expect($page->wait(0.5)->script($rows))->toBe(['folderFill' => 'rgba(0, 0, 0, 0)', 'sameEdges' => true, 'childIndented' => true]);
-    $page->assertNoJavaScriptErrors();
+    visitAs($this->user, "{$this->home}/companies/{$company->getKey()}", 1440, 900)
+        ->assertVisible('[data-favorite-folder] a[aria-current=page]')
+        ->hover(byRole('button', 'User menu'))
+        ->assertScript($rows, ['folderFill' => 'rgba(0, 0, 0, 0)', 'otherFill' => 'rgba(0, 0, 0, 0)', 'openIsFilled' => true, 'sameEdges' => true, 'childIndented' => true])
+        ->assertNoJavaScriptErrors();
 });
 
-it('keeps the docked chat panel open and restores focus when Escape closes the shared favorite menu', function (): void {
-    $this->withVite();
+it('keeps the docked chat panel open and restores focus when Escape closes the favorite menu', function (): void {
+    ($this->star)(($this->company)('Acme Corp'), 1);
+    ($this->star)(($this->company)('Globex Inc'), 2);
+    ($this->folder)(3);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $acme = favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Corp']), 1);
-    favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Globex Inc']), 2);
-    favoriteFolderFor($user, $workspace, 'Q4 renewals', 3);
+    $trigger = byRole('button', 'Acme Corp options');
+    $focused = '(() => document.activeElement?.innerText.trim())()';
+    $menus = '(() => document.querySelectorAll("[role=menu][data-open]").length)()';
 
-    $assistantName = config('chat.assistant_name');
-    $trigger = "[data-favorite-key=\"{$acme->getKey()}\"] button[aria-haspopup=menu]";
-    $menu = '.fi-sidebar-favorite-menu';
-    $picker = '.fi-sidebar-favorite-folder-picker';
-
-    $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
-        ->click("button[aria-label=\"Ask {$assistantName}\"]")
+    visitAs($this->user, "{$this->home}/people", 1440, 900)
+        ->click(byRole('button', 'Ask '.config()->string('chat.assistant_name')))
         ->assertVisible('[data-chat-side-panel]')
-        ->hover("[data-favorite-key=\"{$acme->getKey()}\"]")
+        ->assertScript('document.activeElement.closest("[data-chat-side-panel]") !== null')
+        ->hover(byRole('link', 'Acme Corp, Company'))
         ->click($trigger)
-        ->assertVisible($menu)
-        ->keys($menu, 'Escape')
-        ->assertMissing("{$menu}:visible")
+        ->assertScript($menus, 1)
+        ->keys('[role=menu][data-open]', 'Escape')
+        ->assertMissing('[role=menu]')
         ->assertVisible('[data-chat-side-panel]')
-        ->assertScript("document.activeElement === document.querySelector('{$trigger}')", true);
+        ->assertScript(focusedName(), 'Acme Corp options')
+        ->keys($trigger, 'ArrowUp')
+        ->assertScript($focused, 'Remove from favorites')
+        ->keys(':focus', 'ArrowUp')
+        ->assertScript($focused, 'Move favorite to')
+        ->keys(':focus', 'ArrowRight')
+        ->assertScript($menus, 2)
+        ->assertScript($focused, 'No folder')
+        ->keys(':focus', 'ArrowDown')
+        ->assertScript($focused, 'Q4 renewals')
+        ->keys(':focus', 'Escape')
+        ->assertScript($menus, 1)
+        ->assertScript($focused, 'Move favorite to')
+        ->keys(':focus', 'ArrowRight')
+        ->assertScript($menus, 2)
+        ->assertScript($focused, 'No folder')
+        ->keys(':focus', 'Tab')
+        ->assertScript($menus, 0)
+        ->assertVisible('[data-chat-side-panel]')
+        ->assertNoJavaScriptErrors();
+});
 
-    $page->keys($trigger, 'ArrowUp')
-        ->assertVisible($menu)
-        ->assertScript('document.activeElement?.textContent?.trim()', __('favorites.actions.remove'))
-        ->keys($menu, 'ArrowUp')
-        ->keys($menu, 'ArrowRight')
-        ->assertVisible($picker)
-        ->keys($picker, 'ArrowDown')
-        ->assertScript('document.activeElement?.textContent?.trim()', 'Q4 renewals')
-        ->keys($picker, 'Escape')
-        ->assertMissing("{$picker}:visible")
-        ->assertVisible($menu)
-        ->keys($menu, 'ArrowRight')
-        ->assertVisible($picker)
-        ->keys($picker, 'Tab')
-        ->assertMissing("{$picker}:visible")
-        ->assertMissing("{$menu}:visible")
+it('leaves the focus in the search field when the chat panel is ready only after the member went there', function (): void {
+    $search = 'document.activeElement.matches("#sidebar [role=search] input")';
+
+    $page = visitAs($this->user, "{$this->home}/people", 1440, 900);
+    $page->script('(() => { const send = window.fetch; window.fetch = async (url, options) => { if (new URL(url, location.href).pathname.endsWith("/chat")) { await new Promise((done) => setTimeout(done, 1500)); } return send(url, options); }; })()');
+
+    $page->click(byRole('button', 'Ask '.config()->string('chat.assistant_name')))
+        ->click('#sidebar [role=search] input')
+        ->assertScript($search)
+        ->assertVisible('[data-chat-side-panel] [contenteditable=true]')
+        ->wait(0.3)
+        ->assertScript($search)
         ->assertNoJavaScriptErrors();
 });

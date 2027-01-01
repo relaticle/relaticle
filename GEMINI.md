@@ -11,15 +11,17 @@ no composer.json of their own. Service providers are registered in
 
 | Location | Owns |
 |---|---|
-| `app/` | CRM domain: models, actions, Filament app panel, API, MCP server |
+| `app/` | CRM domain: models, actions, the routes of the app (`routes/app.php`), API, MCP server |
+| `app/Domain/<Area>` | What the business does for the React app: actions, data objects, queries. It knows no page, request or session |
+| `app/Web/<Area>` | What the React pages ask for and show: controllers, form requests, presenters, view models |
 | `packages/Chat` | AI assistant (agents, chat tools, credit system, streaming) |
-| `packages/SystemAdmin` | Internal admin panel (separate Filament panel) |
+| `packages/SystemAdmin` | Internal admin panel, the only Filament panel |
 | `packages/ImportWizard` | CSV import flows |
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
 | `packages/Enrichment` | Automatic lookups that fill people and companies from outside providers, the fixed set of enriched attributes, AI autofill, usage limits and opt-outs. `Entitlements::enrichmentAllowance()` gates it, and it never uses Chat or Cloud |
-| `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
+| `packages/CustomAttributes` | The custom attribute engine: field types, definitions, stored values and the record types that carry them (`entities` in `config/custom-attributes.php`). It draws nothing and never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
 
 Create a new package only for a genuinely separable subsystem with its own panel,
@@ -33,15 +35,14 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   only reach back into `App\Models`, `App\Enums`, `App\Rules`
 - `packages/EmailIntegration` owns its controllers, jobs, policies, views, config and
   timeline entries. `App\Http`, `App\Jobs`, `App\Policies`, `App\ActivityLog` and
-  `App\Console` must not use it. The app reaches it only from CRM resources, models,
-  onboarding, panel wiring and the MCP email tools in `app/Mcp/Tools/Email`, and
+  `App\Console` must not use it. The app reaches it only from `app/Web`, models,
+  onboarding, the service providers and the MCP email tools in `app/Mcp/Tools/Email`, and
   anything it exposes to them checks the feature flag
 - `Relaticle\CustomAttributes` never uses `App`, and `tests/Arch/ArchTest.php` fails it when it does. The app
   extends it: subclass models, register field types, configure it in `config/custom-attributes.php`
 - Never use the `Relaticle\CustomAttributes` models directly. Use the `App\Models\CustomAttribute*`
   subclasses (runtime model swapping is configured in `AppServiceProvider`)
-- PHPStan analyses `packages/CustomAttributes`, and `EloquentWriteOutsideActionRule` covers its
-  Livewire and Filament namespaces. The findings it carried in from the old package sit in
+- PHPStan analyses `packages/CustomAttributes`. The findings it carried in from the old package sit in
   `phpstan-baseline.neon`, and that file only shrinks: fix a finding and regenerate it, never add
   one. Its translations live in its own `resources/lang`, under the `custom-attributes::` namespace
 - `packages/SystemAdmin` is excluded from PHPStan. When adding or removing enum
@@ -51,7 +52,7 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
   like spatie/laravel-query-builder's own `src/`. A class that implements Spatie's `Filter`
   lives in `app/Queries/Filters`, and a `Sort` in `app/Queries/Sorts`. Shared traits go in
   `app/Queries/Concerns`, and registries sit at the root. `app/Queries` never uses a
-  transport: `App\Mcp`, `App\Http`, `App\Filament`, `App\Livewire`, `App\Scribe` or
+  transport: `App\Mcp`, `App\Http`, `App\Web`, `App\Filament`, `App\Scribe` or
   `Relaticle\Chat`. Enums stay in `app/Enums`, because the Pest Laravel preset fails one
   anywhere else. `.ai/rules/queries.md` holds the rules for extending it
 
@@ -88,14 +89,16 @@ repository without it.
 - Cloud reaches SystemAdmin through `CloudAdminPlugin`, which a `Panel::configureUsing` adds to the
   `sysadmin` panel. The plugin adds pages, resources, widgets and the admin theme. Its `register(Panel)`
   calls `Relaticle\SystemAdmin\Support\Extensions` for Workspace actions and relation managers, and
-  `tests/Feature/SystemAdmin/WorkspaceResourceTest.php` pins those. A second `Panel::configureUsing`
-  extends the app panel with the Billing page, render hooks and the theme
+  `tests/Feature/SystemAdmin/WorkspaceResourceTest.php` pins those
+- Cloud reaches the app through `packages/Cloud/routes/app.php`, which `CloudServiceProvider` loads with
+  `App\Support\AppRoutes` for the Billing page, and through `config('relaticle.theme')`, which names the
+  stylesheet with the classes of that page
 - Register actions and relation managers from a provider's or plugin's `register()`, never `boot()`,
   because the panel turns relation managers into Livewire components when it registers. No test reads
   for that
 - A command Cloud owns is scheduled from `CloudServiceProvider`, never `bootstrap/app.php`. The
   self-hosted build has no such class to schedule
-- Cloud is analysed by PHPStan, unlike SystemAdmin, and its Filament, Livewire and Http namespaces
+- Cloud is analysed by PHPStan, unlike SystemAdmin, and its Filament and Http namespaces
   sit under `EloquentWriteOutsideActionRule`. A literal that PHPStan's i18n rules guard goes in a
   `__('cloud::...')` key
 - relaticle.com answers the daily update check of every self-hosted install at
@@ -142,7 +145,7 @@ every workspace. `tests/Feature/Models/Scopes/WorkspaceScopeTest.php` fails when
 
 `CustomAttribute`, `CustomAttributeOption` and `CustomAttributeValue` carry the package's `TenantScope`, which
 fails closed the same way. It reads a tenant set with `TenantContextService::setTenantId()` first,
-then the bound `CurrentWorkspace`, then the Filament tenant. Their relations (`options`,
+then the bound `CurrentWorkspace`. Their relations (`options`,
 `customAttribute`, `values`, `customAttributeValues`) drop the scope, because the foreign key already pins
 the workspace, and a record saves against its own workspace's definitions
 (`CustomAttributes::resolveEntityTenantUsing` in `AppServiceProvider`). Save and restore a tenant with `TenantContextService::explicitTenantId()`, never the
@@ -150,7 +153,8 @@ resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest o
 
 | The code runs | The workspace comes from |
 |---|---|
-| in a web or panel request | `BindCurrentWorkspaceListener`: the signed-in user's workspace, then the Filament tenant |
+| in a page of the app (`routes/app.php`) | `OpenWorkspace`: the workspace the address names, or 404 for a workspace of others |
+| in any other signed-in web request | `BindCurrentWorkspaceListener`: the signed-in user's workspace |
 | in an API or MCP request | `SetApiWorkspaceContext`, from the token |
 | in a job dispatched while a workspace is bound | Laravel `Context`, which carries the id into the job |
 | in a job, command or webhook that starts unbound | `CurrentWorkspace::within($workspace, fn () => ...)`, which also sets the custom-attributes tenant |
@@ -173,15 +177,29 @@ resolved `getCurrentTenantId()`, or the restore pins the fallback for the rest o
   carried, and every job dispatched from there inherits it. A job that must act in its record's
   workspace declares `App\Support\Workspaces\BindWorkspace` as middleware with the record's own
   `workspace_id`, as `App\Jobs\CompleteExport` does.
-  `tests/Feature/Filament/App/Exports/ExportDownloadTest.php` fails when the export notice lands
+  `tests/Feature/Exports/ExportDownloadTest.php` fails when the export notice lands
   in the other workspace
+
+## The React app (Laravel Beyond CRUD)
+
+The customer app is React and Inertia. Its pages are plain Laravel routes in `routes/app.php`, named
+`app.*`, and nothing in it is Filament, Livewire or Blade. Every class of a screen goes in
+`app/Domain/<Area>` or `app/Web/<Area>`, split the way Laravel Beyond CRUD splits domain and
+application code. `.ai/rules/beyond-crud.md` holds the rules, and `tests/Arch/BeyondCrudTest.php` fails
+when one is broken. Models, enums and the actions the other surfaces share keep their place until a
+change rewrites them.
+
+Three things of Filament stay outside the sysadmin panel: the contracts our enums implement
+(`HasLabel`, `HasColor`, `HasIcon`), the CSV exporters in `app/Filament/Exports`, and its notification
+class as the format of a bell row.
 
 ## Actions (business operations)
 
 An action is one business operation: a class that takes input, does something, and gives
 output. Most are writes. Write operations (create, update, delete) that reach the domain from
-a transport surface go through action classes in `app/Actions/<Domain>/`. Never inline business
-logic in controllers, MCP tools, Livewire components, or Filament resources.
+a transport surface go through action classes in `app/Actions/<Domain>/`, or in
+`app/Domain/<Area>/Actions/` for the React app. Never inline business logic in controllers,
+MCP tools, or Filament resources.
 Actions are the single source of truth for business logic and side effects
 (notifications, syncs, etc.).
 
@@ -216,11 +234,11 @@ final readonly class CreateOpportunity
 ```
 
 - Enforced by `EloquentWriteOutsideActionRule` (PHPStan): Eloquent writes in
-  controllers, MCP tools, Livewire components, Filament classes, or chat tools
+  controllers, MCP tools, Filament classes, or chat tools
   fail analysis. Pre-existing violations are grandfathered per-file in
   `phpstan.neon`. When you refactor one, remove its ignore entry
-- Filament CRUD may use native `CreateAction`/`EditAction` when the operation is a
-  plain `Model::create()`/`->update()` with no extra logic. Side effects
+- The sysadmin panel may use Filament's native `CreateAction`/`EditAction` when the operation
+  is a plain `Model::create()`/`->update()` with no extra logic. Side effects
   (e.g., notifications) must still be triggered via `->after()` hooks calling the
   appropriate action
 - An action exists to keep business logic out of transport surfaces and to share one
@@ -229,7 +247,7 @@ final readonly class CreateOpportunity
   action when a second caller shares the write, otherwise the logic lives in `handle()`
 - When reviewing or refactoring code, extract inline business logic into action classes
 - A structured payload is a class in a `Data` folder. Use spatie/laravel-data when untyped
-  data becomes an object: a request, a stored JSON value, Livewire state
+  data becomes an object: a request, or a stored JSON value
   (`Relaticle\ImportWizard\Data\ColumnData`). Use a plain `final readonly` class when code
   builds the object with `new` (`App\Data\ListQuery`). No test tells the two apart, so a
   reviewer reads for a data object that only ever meets `new`
@@ -264,6 +282,7 @@ of the Actions folders").
 |---|---|
 | a predicate over one model's columns | a `#[Scope]` on the model |
 | one entity's list, or a read across models | `app/Queries/<Domain>/<Name>Query.php` |
+| a read only the React app needs | `app/Domain/<Area>/Queries/<Name>Query.php` |
 | a read over a package's own models | `packages/<Name>/src/Queries/<Name>Query.php` |
 | a read with one caller | inline in that caller |
 
@@ -450,12 +469,11 @@ production: message ordering, approval races, duplicate proposals.
   resume opener row the decision appends (`ResolvedActionText` owns both texts);
   auto-cancelled status in `<superseded_proposals>`. Never label a proposal by
   its card heading.
-- A field reachable in the Filament form must be settable from chat; the
+- A field reachable in a form of the app must be settable from chat; the
   assistant answering "that field isn't supported" is a bug, not a limitation
   to document.
-- Every tool registered on `CrmAssistant` needs a label in the `toolLabels` map
-  (`packages/Chat/resources/views/livewire/chat/chat-interface.blade.php`), or the
-  streaming shimmer falls back to "Running <tool name>…" and leaks the identifier.
+- Every tool registered on `CrmAssistant` needs a label in `ChatClient::readingLabels()` or
+  `proposingLabels()`, or the streaming shimmer falls back to "Running <tool name>…" and leaks the identifier.
   `tests/Browser/Chat/LoadingShimmerTest.php` is the gate. Run that one file after
   registering a tool: `php artisan test tests/Browser/Chat/LoadingShimmerTest.php`.
 - A tool whose action works on the workspace rather than on records (`RemoveSampleDataTool`
@@ -692,16 +710,15 @@ is the exception that admits the code could not.
 
 - Models using the `UsesCustomAttributes` trait handle `custom_attributes` automatically. Do NOT manually extract, strip, or call `saveCustomAttributes()` in actions
 - The trait merges `'custom_attributes'` into `$fillable`, intercepts it during `saving`, and persists values during `saved`. Just pass `custom_attributes` through in the `$data` array to `create()`/`update()`
-- Tenant context for the custom-attributes package is set in `SetApiWorkspaceContext` middleware via `TenantContextService::setTenantId()`. Actions don't need `withTenant()` wrappers
-- In Filament, the package's own `SetTenantContextMiddleware` handles tenant context. No action-level code is needed there either
+- Tenant context for the custom-attributes package follows the bound `CurrentWorkspace`: `OpenWorkspace` binds it for a page of the app, and `SetApiWorkspaceContext` sets the tenant itself for an API or MCP request. Actions don't need `withTenant()` wrappers
 - `CustomAttributeValidationService` intentionally uses explicit `where('tenant_id', ...)` with `withoutGlobalScopes()`. This is defensive and correct; don't change it to rely on ambient state
-- Every write path that is NOT a Filament panel request or behind `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom attributes. It binds the CRM workspace and the custom-attributes tenant together and restores both, also when the callback throws. Without the tenant, `TenantScope` reads no field definitions and `saveCustomAttributes` saves nothing. Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
-- Writing null/empty for a custom attribute is how a value is cleared. Never skip or filter out "empty" values on save; only keys absent from the payload are left untouched. Verify any persistence change in both directions (set a value AND clear it), through both the panel form and the chat/API path
+- Every write path that is NOT behind `OpenWorkspace` or `SetApiWorkspaceContext` (chat action approval, queued jobs, webhooks, commands) runs inside `CurrentWorkspace::within($workspace, fn () => ...)` before saving custom attributes. It binds the CRM workspace and the custom-attributes tenant together and restores both, also when the callback throws. Without the tenant, `TenantScope` reads no field definitions and `saveCustomAttributes` saves nothing. Never hand-roll the `TenantContextService::setTenantId()` try/finally in new code
+- Writing null/empty for a custom attribute is how a value is cleared. Never skip or filter out "empty" values on save; only keys absent from the payload are left untouched. Verify any persistence change in both directions (set a value AND clear it), through both the form of the app and the chat/API path
 - Retire a field type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` in `packages/CustomAttributes` and keep its `CustomAttributeType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomAttributeType::from()` throws without the case. `FILE_UPLOAD` is the precedent
 - Sections, field width, conditional visibility and validation rules were removed from `packages/CustomAttributes`, so no custom attribute is ever required. The REST API, MCP schema and chat tools still report `required` as `false` to keep their shape. The `width`, `custom_attribute_section_id` and `validation_rules` columns and the `custom_attribute_sections` table remain unread. These features are never a parity gap: do not add them back to a chat tool, an MCP tool or the API. No test reads for this, so a reviewer does
 - Deleting a field definition is permanent: the package observer deletes its options and every stored value with it. `CustomAttributeDefinitionValidator::forDelete()` owns the gate the settings form applies: never a system-defined field, and an active field only when no record holds a value. `DeleteCustomAttribute` re-checks it inside the approving transaction
 - Pass `attributeCode` to `CustomAttributes::writing()` whenever a write carries provenance (`source`, `confidence`, `reasoning`, `citations`), so sibling attributes written in the same save keep their own metadata (`AttributeAutofillTest`)
-- Custom Livewire actions outside Filament's table action wrapper (`ValueMenu::act()`) enforce `Gate::allows('update', $model)` and refuse `read_only` attributes themselves (`AttributeAutofillTest`)
+- A route that writes a value outside a record form checks the update right on that record and refuses a `read_only` attribute itself, as `RecordValues::write()` does. `EditHistoryTest` and `AttributeAutofillTest` fail when either check goes
 
 === .ai/relaticle/testing rules ===
 
@@ -727,9 +744,12 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
 ## Rules
 
 - Do not write isolated unit tests for action classes, services, enums, or other
-  internal code. Test them through their real entry points (API endpoints,
-  Filament resources, Livewire components). Isolated unit tests of internals
+  internal code. Test them through their real entry points (the routes of the app,
+  API endpoints, MCP tools, sysadmin resources). Isolated unit tests of internals
   create maintenance burden without catching real bugs.
+- A page of the app is tested over HTTP: `assertInertia()` or `inertiaProps()` for what it
+  shows, and a plain `post`, `patch` or `delete` for what a button does. A right needs a
+  test on the route that does the work, because a hidden button protects nothing.
 - Never weaken an assertion, delete a test, or special-case production code just
   to turn the suite green. If a test asserts a stale value, fix the assertion;
   if state leaks between tests, fix isolation in the test layer. Never push
@@ -869,11 +889,11 @@ finished in 150s.
 ## Verifying visual work
 
 - Verify every visual change with an agent-browser screenshot (light + dark, and
-  393px wide for any screen of the app panel) before reporting it done. Never make
+  393px wide for any screen of the app) before reporting it done. Never make
   the user act as the renderer.
-- Any change to a Blade view, Livewire component, or Filament page must be
-  clicked through with agent-browser (including empty-state data) before being
-  reported done. Tests passing is not sufficient for UI work.
+- Any change to a React page, a Blade view of the website, or a page of the sysadmin
+  panel must be clicked through with agent-browser (including empty-state data) before
+  being reported done. Tests passing is not sufficient for UI work.
 - agent-browser and the Browser suite both drive Chromium. CI runs WebKit only
   for test files tagged `pest()->group('webkit')`, in the `Browser Tests (WebKit)`
   job of `.github/workflows/ci.yml`. That job runs on pushes to main and before a
@@ -920,35 +940,37 @@ finished in 150s.
   fails a path that does not exist or that the stage cannot see.
 - Cloud's own stylesheets are exempt from that stage check, because the image never builds them. No core stylesheet may
   name `packages/Cloud`, and `tests/Arch/ConventionsTest.php` fails one that does.
-- With Cloud present, the app and sysadmin panels load `packages/Cloud/resources/css/filament/{app,admin}/theme.css` in place
-  of the core themes. Each imports its core theme and adds Cloud's `@source` directories. A class added to a Cloud billing view
-  or sysadmin page reaches CSS only through them, and `packages/Cloud/tests/Feature/AppPanelThemeTest.php` pins the swap.
+- The React app has one stylesheet, `resources/css/react/theme.css`. It loads nothing of Filament's. `theme.css` holds the
+  tokens every surface shares, and `shadcn.css` names them for the parts in `resources/js/components/ui`.
+- With Cloud present, the app loads `packages/Cloud/resources/css/react/theme.css` and the sysadmin panel
+  `packages/Cloud/resources/css/filament/admin/theme.css` in place of the core ones. Each imports its core theme and adds
+  Cloud's `@source` directories. A class added to a Cloud billing page or sysadmin page reaches CSS only through them, and
+  `packages/Cloud/tests/Feature/AppPanelThemeTest.php` pins the swap.
 
 ## Phones and tablets
 
-- The app panel has its own phone design: five tabs, two-line rows, bottom sheets and full-screen forms. A new or
-  changed panel screen ships with it in the same pull request, never as a follow-up.
-- Read `.ai/rules/phone.md` before you touch a panel screen. It names the owner of each part, the sizes, and how a
+- The app has its own phone design: five tabs, two-line rows, bottom sheets and full-screen forms. A new or
+  changed screen ships with it in the same pull request, never as a follow-up.
+- Read `.ai/rules/phone.md` before you touch a screen of the app. It names the owner of each part, the sizes, and how a
   picker becomes a sheet.
 - `tests/Browser/Panel/PhoneScreensTest.php` opens the main screens at 320px and fails a page that scrolls sideways, a
   bar button under 44px, or an input under 16px, which iOS zooms into.
-- A phone is one definition with three copies: `phoneOnItsSide()` in `vite.config.js`, `window.phoneScreen`, and the
-  inline script of the chat page. `tests/Arch/ConventionsTest.php` fails when they differ.
+- A phone is one definition with two copies: `phoneOnItsSide()` in `vite.config.js` for CSS, and
+  `resources/js/lib/phone-screen.js` for scripts. `tests/Arch/ConventionsTest.php` fails when they differ.
 
 ## Menus
 
-- Every menu in the panels draws from five tokens in `resources/css/theme.css`: `menu-row` (32px rows),
+- Every menu of the app draws from five tokens in `resources/css/theme.css`: `menu-row` (32px rows),
   `menu-icon` (16px icons), `menu-max` (the 28rem height cap), `menu` (10px panel corners) and `menu-item`
-  (6px row corners). The stock Filament
-  dropdown takes them in `resources/css/filament/app/theme.css`, and the filter bar, Views and View settings use them
-  as `h-menu-row`, `size-menu-icon`, `rounded-menu` and `rounded-menu-item`.
-- A custom menu uses those utilities and never a raw height, icon size or radius. A phone sheet keeps its taller rows.
+  (6px row corners). Two parts apply them: `DropdownMenu` (`resources/js/components/ui/dropdown-menu.tsx`) for a list of
+  actions, with `IconMenu` for one that hangs from an icon, and `Panel` with `PanelItem`
+  (`resources/js/components/Panel.tsx`) for a list or small form with a search box or steps.
+- Build a new menu from one of the two and never write a raw height, icon size or radius. A phone sheet keeps its taller rows.
   `tests/Browser/Panel/MenusTest.php` opens Views, View settings, the filter picker, Import / Export and a column menu,
   and fails when a row, an icon or a corner leaves the spec. A new menu joins its dataset.
-- A menu stops at `menu-max` (28rem) or 16px above the window edge, whichever comes first, and only its list scrolls.
-  A Filament dropdown gets the room from its `size` prop. The filter bar measures it on open into `--menu-room`.
+- A menu stops at `menu-max` (28rem) or at the room the window leaves it, whichever comes first, and only its list scrolls.
   `tests/Browser/Panel/MenusLayoutTest.php` fails a menu that runs past the window at 320px tall.
-- A menu marks its current item with `fi-menu-check`, a 16px check at the row's end, and never with a fill or a text
+- A menu marks its current item with a 16px check at the row's end (`PanelItem isChosen`), and never with a fill or a text
   color. A fill on a row means hover or keyboard focus. `MenusLayoutTest.php` fails a current row that is filled, recolored
   or missing its check in Views, the sort chooser and a column menu.
 
@@ -956,24 +978,21 @@ finished in 150s.
 
 - The chat draws every control from one set in `resources/css/theme.css`, sized by the `chat-*` radius and spacing
   tokens: `chat-icon-button`, `chat-button` (with `chat-button-primary` and `chat-button-danger`), `chat-composer-button`,
-  `chat-link`, `chat-line`, `chat-menu-row`, `chat-chip` and `chat-notice`. The anonymous Blade components in
-  `packages/Chat/resources/views/components` wrap the common ones: `x-chat::icon-button`, `x-chat::button`, `x-chat::line`,
-  `x-chat::chip` and `x-chat::notice`.
+  `chat-link`, `chat-line`, `chat-menu-row`, `chat-chip` and `chat-notice`. The parts in
+  `resources/js/components/chat/parts.tsx` wrap the common ones.
 - The classes sit in `@layer components`, so a utility on the element still wins for one use. `chat-chip` stays unlayered
   because the reply renderers emit it as bare HTML, so a utility cannot resize it.
 - A new chat control uses one of them, and a new kind of control is added to the set first.
-  `tests/Arch/ConventionsTest.php` fails a `<button>` under `packages/Chat/resources/views/livewire` that carries no
-  `chat-` or Filament `fi-` class.
+  `tests/Arch/ConventionsTest.php` fails a `<button>` under `resources/js/components/chat` that carries no `chat-` class.
 - A record field draws from one row set wherever the chat shows it: `chat-field`, `chat-field-label`, `chat-field-value`,
-  `chat-value-old`, `chat-value-arrow`, and `chat-chip-old` for a replaced option. The pending card renders it in Blade
-  (`_dock-field`, `_dock-value`) and receipts and record cards in Alpine (`_proposal-field`), so a change to one is made to
-  the other. The arrow and the new value wrap as one group, never by a character count. No test reads for this, so a
-  reviewer reads for a field row that leaves the set.
+  `chat-value-old`, `chat-value-arrow`, and `chat-chip-old` for a replaced option. `ProposalValues.tsx` draws it for the
+  pending card, and `Receipts.tsx` and `Blocks.tsx` use the same classes. The arrow and the new value wrap as one group,
+  never by a character count. No test reads for this, so a reviewer reads for a field row that leaves the set.
 - Every bordered block in a reply or the dock (records table, record card, plan, feedback box) is a `chat-block`, and
   its top row is a `chat-block-header` holding a `chat-block-icon`, a `chat-block-title` and an optional
   `chat-block-meta`. Decision buttons sit in a `chat-block-footer`. User bubbles, the composer and the inline edit box
   round with `rounded-chat-bubble`. `tests/Arch/ConventionsTest.php` fails `rounded-chat-block` or `rounded-2xl` written
-  in a chat view or script.
+  in a chat component or script.
 - A reply keeps one rhythm and one left edge. Turns sit `chat-turn` apart and the parts of one reply (tool caption,
   text, blocks, sources, receipts, actions) `chat-part` apart. Prose, captions, line icons and blocks start on the same
   x: `chat-line` bleeds its hover padding outward, and `chat-actions` pulls the first icon button onto the text edge.
@@ -986,17 +1005,15 @@ finished in 150s.
 - `vite.config.js` builds every script that imports a package. Never add a second bundler, a build script in `bin/`, or a
   committed `dist/` file: a committed bundle drifts from its source, and only an extra CI check catches it.
   `tests/Arch/ConventionsTest.php` fails a `dist/` directory under `resources/` and a `bin/` script that imports a bundler.
-- A script with no imports that Filament loads through `FilamentAsset` stays unbuilt in `resources/js/filament/`, as
-  `slash-menu.js` and `payload-guard.js` do. `php artisan filament:assets` publishes it to `public/js/app/`.
-- A rich editor plugin that imports TipTap is a Vite input in `resources/js/filament/rich-content-plugins/`, and its
-  `getTipTapJsExtensions()` returns `Vite::asset()` for it. Filament's docs build one with esbuild from `bin/`. Do not
-  follow them here.
-- The `filament-rich-editor-modules` plugin in `vite.config.js` resolves `@tiptap/core` and `@tiptap/pm/{state,model,view}`
-  to `window.FilamentRichEditor.tiptap`, for those plugin files and the packages listed in `richEditorPackages`. The chat
-  composer keeps its own TipTap. A second ProseMirror copy breaks the editor's `instanceof` checks.
-- A TipTap package a plugin imports goes in `richEditorPackages`, which also keeps it out of Vite's dev pre-bundling. The
-  build fails when a plugin imports an unlisted `@tiptap/` package or another ProseMirror module, when code outside the
-  plugins imports a listed package, and when a plugin's chunk loses the default export Filament imports.
+- A script with no imports that the sysadmin panel loads through Filament's `Js::make()` stays unbuilt in
+  `packages/SystemAdmin/resources/js`, as `payload-guard.js` does. `php artisan filament:assets` publishes it to `public/js/`.
+- The app has two documents. `resources/views/app.blade.php` holds the pages with the menu, and
+  `resources/views/standalone.blade.php` the ones without it, such as sign-in and an invitation. Both load no Livewire,
+  Alpine or Filament script, and `tests/Feature/CRM/ReactFrameTest.php` fails when Livewire or Alpine comes back. What every
+  page shows (a banner, a window) is drawn in `resources/js/components/frame/Frame.tsx`, and what the head needs is an
+  include from `resources/views/document`.
+- A script that both documents or the chat share and that needs no React sits in `resources/js/lib` or
+  `packages/Chat/resources/js/chat` as plain JavaScript.
 
 ## Icons (Lucide)
 
@@ -1005,8 +1022,10 @@ finished in 150s.
   `circle-check`.
 - Every Lucide icon carries the `lucide` class from `config/blade-lucide-icons.php`, and `resources/css/theme.css`
   draws it at a 1.75 stroke. A raw `<svg>` that draws `IconPath` data sets `stroke-width="1.75"` itself.
-- Filament's own icons map to Lucide in `App\Support\PanelIcons`, registered for every panel in
-  `AppServiceProvider`. `tests/Feature/Filament/PanelIconsTest.php` fails when a panel draws Filament's default set.
+- A React component imports its icon from `lucide-react`. An icon the server chooses, such as that of a record type or a
+  settings page, arrives as path data from `IconPath` and is drawn by `PathIcon.tsx`.
+- Filament's own icons map to Lucide in `App\Support\PanelIcons` for the sysadmin panel, registered in
+  `AppServiceProvider`. `tests/Feature/SystemAdmin/PanelIconsTest.php` fails when the panel draws Filament's default set.
 - Brand logos (GitHub, Discord, Claude, OpenAI, Google) stay Remix Icon `fill`, because Lucide draws no brand logos.
 - `App\Support\IconPath::for()` turns an icon into one `d` for chat chips and record glyphs. It throws on an SVG
   element it cannot convert.
@@ -1051,8 +1070,8 @@ finished in 150s.
 - A release that fixes a vulnerability also raises `RELATICLE_MINIMUM_SAFE_VERSION` on relaticle.com,
   so self-hosted installs below it show the red notice. Release notes cannot carry this, because
   they are generated and `fix(security)` also covers CSP tweaks. No test reads for it
-- A pull request that renames or removes Livewire state an open tab still sends, such as a form's
-  state path or a public property, also moves the default of `release_token` in `config/livewire.php`
+- A pull request that renames or removes Livewire state an open tab of the sysadmin panel still sends, such as
+  a form's state path or a public property, also moves the default of `release_token` in `config/livewire.php`
   to the next letter (`'a'` to `'b'`). relaticle.com and manual installs set no `APP_VERSION`, so that
   default is their token. Without the change, a tab opened before the deploy can save empty values over
   a record. Leave the letter alone otherwise, because each change makes every open tab ask for a
@@ -1280,6 +1299,29 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Test the changed behavior and its important failure modes, but do not add tests beyond them.
 - Read the `testing-best-practices` skill before writing tests.
 
+=== inertia-laravel/core rules ===
+
+# Inertia
+
+- Inertia creates fully client-side rendered SPAs without modern SPA complexity, leveraging existing server-side patterns.
+- Components live in `resources/js/pages` (unless specified in `vite.config.js`). Use `Inertia::render()` for server-side routing instead of Blade views.
+- ALWAYS use `search-docs` tool for version-specific Inertia documentation and updated code examples.
+- IMPORTANT: Activate `inertia-react-development` when working with Inertia client-side patterns.
+
+# Inertia v3
+
+- Use all Inertia features from v1, v2, and v3. Check the documentation before making changes to ensure the correct approach.
+- New v3 features: standalone HTTP requests (`useHttp` hook), optimistic updates with automatic rollback, layout props (`useLayoutProps` hook), instant visits, simplified SSR via `@inertiajs/vite` plugin, custom exception handling for error pages.
+- Carried over from v2: deferred props, infinite scroll, merging props, polling, prefetching, once props, flash data.
+- When using deferred props, add an empty state with a pulsing or animated skeleton.
+- Axios has been removed. Use the built-in XHR client with interceptors, or install Axios separately if needed.
+- `Inertia::lazy()` / `LazyProp` has been removed. Use `Inertia::optional()` instead.
+- Prop types (`Inertia::optional()`, `Inertia::defer()`, `Inertia::merge()`) work inside nested arrays with dot-notation paths.
+- SSR works automatically in Vite dev mode with `@inertiajs/vite` - no separate Node.js server needed during development.
+- Event renames: `invalid` is now `httpException`, `exception` is now `networkError`.
+- `router.cancel()` replaced by `router.cancelAll()`.
+- The `future` configuration namespace has been removed - all v2 future options are now always enabled.
+
 === laravel/core rules ===
 
 # Do Things the Laravel Way
@@ -1305,6 +1347,12 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - If you have modified any PHP files, you must run `vendor/bin/pint --dirty --format agent` before finalizing changes to ensure your code matches the project's expected style.
 - Do not run `vendor/bin/pint --test --format agent`, simply run `vendor/bin/pint --format agent` to fix any formatting issues.
+
+=== inertia-react/core rules ===
+
+# Inertia + React
+
+- IMPORTANT: Activate `inertia-react-development` when working with Inertia React client-side patterns.
 
 === spatie/laravel-activitylog/core rules ===
 

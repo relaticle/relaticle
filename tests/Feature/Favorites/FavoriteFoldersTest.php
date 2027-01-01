@@ -6,24 +6,31 @@ use App\Actions\Favorites\CreateFavoriteFolder;
 use App\Actions\Favorites\DeleteFavoriteFolder;
 use App\Actions\Favorites\RenameFavoriteFolder;
 use App\Enums\FavoriteKind;
-use App\Livewire\App\FavoritesSidebarNav;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
+use App\Web\Favorites\Controllers\FavoriteFolderController;
 use Illuminate\Validation\ValidationException;
-use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(CreateFavoriteFolder::class, RenameFavoriteFolder::class, DeleteFavoriteFolder::class, FavoritesSidebarNav::class);
+mutates(
+    CreateFavoriteFolder::class,
+    RenameFavoriteFolder::class,
+    DeleteFavoriteFolder::class,
+    FavoriteFolderController::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
+
+/** @return list<array<string, mixed>> */
+function sidebarFavorites(): array
+{
+    return test()->get(route('app.companies.index', test()->workspace))->assertOk()->inertiaProps('favorites');
+}
 
 function folderCompany(string $name): Company
 {
@@ -33,25 +40,12 @@ function folderCompany(string $name): Company
 it('creates an empty folder after the first favorite', function (): void {
     $first = favoriteFor($this->user, $this->workspace, folderCompany('Acme Corp'), 1);
 
-    Livewire::test(FavoritesSidebarNav::class)
-        ->callAction('createFolder', data: ['name' => '  Q4 renewals  '])
-        ->assertHasNoFormErrors()
-        ->assertDispatched('favorites-updated')
-        ->assertNotDispatched('refresh-sidebar')
-        ->assertSee('Q4 renewals');
+    $this->post(route('app.frame.folders.store', $this->workspace), ['name' => '  Q4 renewals  '])->assertRedirect()->assertSessionHasNoErrors();
 
     $folder = Favorite::query()->folders()->sole();
     expect($folder->name)->toBe('Q4 renewals')
-        ->and(favoriteOrder($this->user, $this->workspace))->toBe([$first->getKey(), $folder->getKey()]);
-});
-
-it('labels the folder modal button Create and offers no create another', function (): void {
-    favoriteFor($this->user, $this->workspace, folderCompany('Acme Corp'), 1);
-
-    Livewire::test(FavoritesSidebarNav::class)
-        ->mountAction('createFolder')
-        ->assertMountedActionModalSee(__('filament-actions::create.single.modal.actions.create.label'))
-        ->assertMountedActionModalDontSee(__('filament-actions::create.single.modal.actions.create_another.label'));
+        ->and(favoriteOrder($this->user, $this->workspace))->toBe([$first->getKey(), $folder->getKey()])
+        ->and(collect(sidebarFavorites())->pluck('name')->all())->toBe(['Acme Corp', 'Q4 renewals']);
 });
 
 it('refuses a folder once the member has the most folders allowed', function (): void {
@@ -59,17 +53,13 @@ it('refuses a folder once the member has the most folders allowed', function ():
         favoriteFolderFor($this->user, $this->workspace, "Folder {$position}", $position);
     }
 
-    Livewire::test(FavoritesSidebarNav::class)
-        ->callAction('createFolder', data: ['name' => 'One more'])
-        ->assertHasFormErrors(['name']);
+    $this->post(route('app.frame.folders.store', $this->workspace), ['name' => 'One more'])->assertSessionHasErrors('name');
 
     expect(Favorite::query()->folders()->count())->toBe(Favorite::MAX_FOLDERS);
 });
 
 it('refuses a blank or too long folder name', function (string $name): void {
-    Livewire::test(FavoritesSidebarNav::class)
-        ->callAction('createFolder', data: ['name' => $name])
-        ->assertHasFormErrors(['name']);
+    $this->post(route('app.frame.folders.store', $this->workspace), ['name' => $name])->assertSessionHasErrors('name');
 
     expect(fn (): mixed => resolve(CreateFavoriteFolder::class)->execute($this->user, $this->workspace, $name))->toThrow(ValidationException::class);
 
@@ -79,10 +69,7 @@ it('refuses a blank or too long folder name', function (string $name): void {
 it('renames a folder', function (): void {
     $folder = favoriteFolderFor($this->user, $this->workspace, 'Old', 1);
 
-    Livewire::test(FavoritesSidebarNav::class)
-        ->callAction(TestAction::make('renameFolder')->arguments(['folder' => $folder->getKey()]), data: ['name' => 'New'])
-        ->assertHasNoFormErrors()
-        ->assertDispatched('favorites-updated');
+    $this->put(route('app.frame.folders.update', ['workspace' => $this->workspace, 'folder' => $folder]), ['name' => 'New'])->assertRedirect()->assertSessionHasNoErrors();
 
     expect($folder->refresh()->name)->toBe('New');
 });
@@ -93,9 +80,7 @@ it('deletes a folder and moves its favorites to the end of the top level', funct
     $b = favoriteFor($this->user, $this->workspace, folderCompany('B'), 1, $folder);
     $c = favoriteFor($this->user, $this->workspace, folderCompany('C'), 2, $folder);
 
-    Livewire::test(FavoritesSidebarNav::class)
-        ->callAction(TestAction::make('deleteFolder')->arguments(['folder' => $folder->getKey()]))
-        ->assertDispatched('favorites-updated');
+    $this->delete(route('app.frame.folders.destroy', ['workspace' => $this->workspace, 'folder' => $folder]))->assertRedirect();
 
     expect(Favorite::query()->folders()->count())->toBe(0)
         ->and(favoriteOrder($this->user, $this->workspace))->toBe([$a->getKey(), $b->getKey(), $c->getKey()])
@@ -108,14 +93,13 @@ it('moves a trashed favorite out of a deleted folder too', function (): void {
     $favorite = favoriteFor($this->user, $this->workspace, $company, 1, $folder);
     $company->delete();
 
-    Livewire::test(FavoritesSidebarNav::class)
-        ->callAction(TestAction::make('deleteFolder')->arguments(['folder' => $folder->getKey()]));
+    $this->delete(route('app.frame.folders.destroy', ['workspace' => $this->workspace, 'folder' => $folder]))->assertRedirect();
 
     expect($favorite->refresh()->parent_id)->toBeNull();
 
     $company->restore();
 
-    Livewire::test(FavoritesSidebarNav::class)->assertSee('Gone');
+    expect(collect(sidebarFavorites())->pluck('name')->all())->toBe(['Gone']);
 });
 
 it('refuses renaming or deleting another member\'s folder', function (): void {
@@ -131,11 +115,9 @@ it('refuses renaming or deleting another member\'s folder', function (): void {
 
 it('refuses a folder in a workspace the member does not belong to', function (): void {
     $otherWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    Filament::setTenant($otherWorkspace);
 
-    Livewire::test(FavoritesSidebarNav::class)
-        ->callAction('createFolder', data: ['name' => 'Theirs'])
-        ->assertForbidden();
+    $this->post(route('app.frame.folders.store', $otherWorkspace), ['name' => 'Theirs'])->assertNotFound();
+    expect(fn (): mixed => resolve(CreateFavoriteFolder::class)->execute($this->user, $otherWorkspace, 'Theirs'))->toThrow(HttpException::class);
 
     expect(Favorite::query()->withoutGlobalScopes()->folders()->exists())->toBeFalse();
 });

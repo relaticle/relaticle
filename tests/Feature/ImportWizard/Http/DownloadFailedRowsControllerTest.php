@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\URL;
-use Livewire\Livewire;
 use Relaticle\ImportWizard\Actions\MarkImportFailed;
 use Relaticle\ImportWizard\Enums\ImportOutcome;
 use Relaticle\ImportWizard\Enums\ImportStatus;
-use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
 use Relaticle\ImportWizard\Http\Controllers\DownloadFailedRowsController;
+use Relaticle\ImportWizard\Http\Controllers\ImportFailureController;
+use Relaticle\ImportWizard\Http\Controllers\ImportHistoryController;
 use Relaticle\ImportWizard\Models\FailedImportRow;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Notifications\ImportFinishedNotification;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(DownloadFailedRowsController::class, ImportHistory::class, MarkImportFailed::class);
+mutates(DownloadFailedRowsController::class, ImportHistoryController::class, ImportFailureController::class, MarkImportFailed::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -93,13 +92,13 @@ function stalledImportIn(object $context): Import
 
 it('opens the import history page to a user who can import', function (string $who): void {
     $this->actingAs(importerOf($this, $who))
-        ->get(ImportHistory::getUrl(tenant: $this->workspaceA))
+        ->get(route('app.import-history', $this->workspaceA))
         ->assertOk();
 })->with(['owner', 'member']);
 
 it('refuses the import history page to a viewer', function (): void {
     $this->actingAs(viewerOf($this))
-        ->get(ImportHistory::getUrl(tenant: $this->workspaceA))
+        ->get(route('app.import-history', $this->workspaceA))
         ->assertForbidden();
 });
 
@@ -118,33 +117,22 @@ it('refuses the failed rows download to a viewer', function (): void {
     $this->actingAs(viewerOf($this))->get($url)->assertForbidden();
 });
 
-it('refuses the mark failed action on the page once the member is demoted to viewer', function (): void {
+it('refuses to end a stalled import for a member demoted to viewer', function (): void {
     $stalled = stalledImportIn($this);
-
-    $member = User::factory()->withPersonalWorkspace()->create();
-    $this->workspaceA->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
-    $member->switchWorkspace($this->workspaceA);
-
-    $this->actingAs($member);
-    Filament::setTenant($this->workspaceA);
-    $page = Livewire::test(ImportHistory::class);
-
+    $member = importWorkspaceMemberWithRole($this, WorkspaceRole::Member);
     $this->workspaceA->users()->updateExistingPivot($member->id, ['role' => WorkspaceRole::Viewer->value]);
-    $member->unsetRelation('workspaces');
 
-    $page->call('mountAction', [['name' => 'markFailed', 'context' => ['table' => true, 'recordKey' => (string) $stalled->getKey()]]])
-        ->assertForbidden();
+    $this->actingAs($member->fresh())->postJson(route('app.frame.imports.failure', ['workspace' => $this->workspaceA, 'import' => $stalled]))->assertForbidden();
 
     expect($stalled->fresh()->status)->toBe(ImportStatus::Importing);
 });
 
-it('marks a stalled import failed for a user who can import', function (string $who): void {
+it('ends a stalled import for a user who can import', function (string $who): void {
     $stalled = stalledImportIn($this);
 
-    $this->actingAs(importerOf($this, $who));
-    Filament::setTenant($this->workspaceA);
-
-    Livewire::test(ImportHistory::class)->callTableAction('markFailed', $stalled);
+    $this->actingAs(importerOf($this, $who))
+        ->post(route('app.frame.imports.failure', ['workspace' => $this->workspaceA, 'import' => $stalled]))
+        ->assertRedirect();
 
     expect($stalled->fresh()->status)->toBe(ImportStatus::Failed);
 })->with(['owner', 'member']);

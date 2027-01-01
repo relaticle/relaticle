@@ -12,7 +12,6 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Arr;
@@ -41,7 +40,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -942,7 +940,7 @@ it('queues a logo fetch for an auto-created company', function (): void {
 it('writes only its own workspace fields on an auto-created company when no tenant is set', function (): void {
     Bus::fake([FetchFaviconForCompany::class]);
     User::factory()->withWorkspace()->create();
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
     resolve(CurrentWorkspace::class)->forget();
 
     $company = app(AutoCreateCompanyAction::class)->execute('brandnewcorp.com', $this->workspace->id);

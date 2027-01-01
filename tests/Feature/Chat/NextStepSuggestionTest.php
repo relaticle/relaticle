@@ -18,16 +18,16 @@ use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Events\NextStepsSuggested;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Jobs\SuggestNextSteps;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\Chat\Support\NextSteps;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Tests\Helpers\OpenAiResponses;
 
-mutates(SuggestNextSteps::class, NextSteps::class);
+mutates(SuggestNextSteps::class, NextSteps::class, NextStepSuggester::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -384,6 +384,49 @@ it('dispatches the suggester at the end of a turn with what the turn produced', 
     );
 });
 
+it('offers email steps only to a member whose mailbox can send', function (?string $mailbox, bool $offersEmail): void {
+    Queue::fake();
+    Company::factory()->create(['workspace_id' => $this->workspace->getKey(), 'name' => 'Acme Corp', 'creation_source' => CreationSource::WEB]);
+    CrmAssistant::fake(['Acme Corp has gone quiet since March.']);
+    NextStepSuggester::fake([['suggestions' => []]]);
+
+    if ($mailbox !== null) {
+        ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->{$mailbox}()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $this->user->getKey(),
+        ]));
+    }
+
+    (new ProcessChatMessage(
+        user: $this->user,
+        workspace: $this->workspace,
+        message: 'how is acme doing',
+        conversationId: $this->conversationId,
+        resolved: ['provider' => 'anthropic', 'model' => 'claude-sonnet-4-6', 'id' => 'claude-sonnet-4-6', 'source' => 'auto'],
+    ))->handle(resolve(CreditService::class));
+
+    Queue::pushed(SuggestNextSteps::class)->sole()->handle();
+
+    NextStepSuggester::assertPrompted(function (AgentPrompt $prompt) use ($offersEmail): bool {
+        $instructions = (string) $prompt->agent->instructions();
+
+        return str_contains($instructions, "draft an email or propose sending one from the user's mailbox") === $offersEmail
+            && str_contains($instructions, 'Never suggest emailing anyone') === ! $offersEmail;
+    });
+})->with([
+    'a sendable mailbox' => ['default', true],
+    'a receive-only mailbox' => ['withoutSend', false],
+    'no mailbox' => [null, false],
+]);
+
+it('tells the suggester about every area the assistant covers', function (): void {
+    expect(resolve(NextStepSuggester::class)->instructions())
+        ->toContain('create and change custom attributes')
+        ->toContain('create and update saved views')
+        ->toContain('show what changed on a record in the last 30 days')
+        ->toContain('answer questions about the data and about how Relaticle works');
+});
+
 it('offers no steps on a turn that ends waiting for a decision', function (): void {
     Queue::fake();
 
@@ -418,8 +461,7 @@ it('paints the persisted steps back onto a reloading page', function (): void {
         'next_steps' => [['label' => 'Import your companies', 'prompt' => 'Help me import my companies']],
     ]);
 
-    $messages = Livewire::test(ChatInterface::class, ['conversationId' => $this->conversationId])
-        ->get('messages');
+    $messages = $this->getJson(route('chat.conversations.show', $this->conversationId))->assertOk()->json('messages');
 
     expect($messages[0]['next_steps'])->toBe([])
         ->and($messages[1]['next_steps'])->toBe([
@@ -432,12 +474,9 @@ it('hands the persisted steps to the turn-end reconcile', function (): void {
         'next_steps' => [['label' => 'Import your companies', 'prompt' => 'Help me import my companies']],
     ]);
 
-    Livewire::test(ChatInterface::class)
-        ->call('latestAssistantMessage', $this->conversationId)
-        ->assertReturned(fn (array $payload): bool => $payload['id'] === $messageId
-            && $payload['next_steps'] === [
-                promptStep('Import your companies', 'Help me import my companies'),
-            ]);
+    $this->getJson(route('chat.conversations.reply', $this->conversationId))
+        ->assertJsonPath('reply.id', $messageId)
+        ->assertJsonPath('reply.next_steps', [promptStep('Import your companies', 'Help me import my companies')]);
 });
 
 it('reads no steps off a message that predates the feature', function (): void {

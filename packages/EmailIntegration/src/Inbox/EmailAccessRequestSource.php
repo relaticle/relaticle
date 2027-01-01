@@ -15,8 +15,6 @@ use Relaticle\EmailIntegration\Actions\ApproveEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
-use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
 final readonly class EmailAccessRequestSource implements RequestSource
@@ -36,7 +34,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
     public function historyLinks(Workspace $workspace): array
     {
         return EmailIntegrationServiceProvider::enabled()
-            ? [EmailAccessRequestsPage::sentUrl($workspace) => __('filament/notifications/email-access-requested.sent')]
+            ? [EmailAccessRequest::sentUrl($workspace) => __('filament/notifications/email-access-requested.sent')]
             : [];
     }
 
@@ -138,7 +136,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
                 $blocked ? __('filament/pages/record-emails.notifications.sharing_unavailable.title') : null,
             ])->filter()->implode("\n") : '',
             primaryLabel: $available && $requester !== null && ! $blocked ? $request->approvalLabel() : null,
-            reviewEvent: $request->requiresReview() ? EmailAccessNotificationHandler::REVIEW_EVENT : null,
+            reviewEvent: $request->requiresReview() ? 'review-email-access' : null,
         );
     }
 }

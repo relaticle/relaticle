@@ -9,4 +9,6 @@ return [
     'start_import_warning_description' => '{1} :count row still has an invalid or unmatched value that will be left blank during import. Do you want to continue?|[2,*] :count rows still have invalid or unmatched values that will be left blank during import. Do you want to continue?',
     'no_match_field_warning' => 'No unique matching column is mapped. Every row will create a new record, so re-importing the same file will create duplicates.',
     'timestamp_timezone' => 'Timestamps without an offset use :timezone',
+    'failed' => 'Import failed',
+    'failed_description' => 'This import stopped before the end. The rows counted here are saved.',
 ];

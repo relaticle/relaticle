@@ -7,7 +7,6 @@ use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Date;
 use Relaticle\EmailIntegration\Actions\LinkMeetingAction;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
@@ -40,7 +39,6 @@ it('matches an existing person when the stored address differs only by case', fu
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -83,7 +81,6 @@ it('matches an existing person by email custom-attribute value', function (): vo
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -126,7 +123,6 @@ it('auto-creates a person when contact_creation_mode=All', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -184,7 +180,6 @@ it('does not auto-create a company when the person already exists', function ():
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -219,7 +214,6 @@ it('does not auto-create a person or company for an automated attendee', functio
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -250,7 +244,6 @@ it('does not auto-create a company for a www-prefixed public domain', function (
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -282,7 +275,6 @@ it('does not auto-create a company for a www-prefixed configured public domain',
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -321,7 +313,6 @@ it('does not auto-create a company for a www-prefixed team public domain', funct
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -360,7 +351,6 @@ it('does not auto-create a person or company when the connected account is soft-
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -413,7 +403,6 @@ it('increments meeting_count metrics on matched records', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -445,7 +434,6 @@ it('does not double-count metrics when a meeting is re-linked on re-sync', funct
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -478,7 +466,6 @@ it('never regresses last_meeting_at when an older meeting is linked after a newe
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -526,7 +513,6 @@ it('does not auto-create a person for a workspace-blocked attendee', function ()
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -562,7 +548,6 @@ it('does not auto-create a person or company for a colleague attendee on the wor
     $user = User::factory()->withWorkspace()->create(['email' => 'owner@ownco.com']);
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -593,7 +578,6 @@ it('advances the meeting count of an opportunity whose point of contact attended
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $workspace = $user->currentWorkspace;
-    Filament::setTenant($workspace);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $workspace->id,

@@ -8,6 +8,8 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Relaticle\Chat\Actions\ClearMessageRating;
+use Relaticle\Chat\Actions\RateMessage;
 use Relaticle\Chat\Models\AgentConversationMessage;
 use Relaticle\Chat\Models\ChatMessageFeedback;
 use Relaticle\Chat\Support\ChatTelemetry;
@@ -19,11 +21,12 @@ final class MessageFeedbackController
      * with the same rating refreshes category/comment; switching rating
      * replaces it, so there is always one row per (user, message).
      */
-    public function store(Request $request, string $messageId): JsonResponse
+    public function store(Request $request, string $messageId, RateMessage $rate): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
+        /** @var array{rating: string, category?: ?string, comment?: ?string} $validated */
         $validated = $request->validate([
             'rating' => ['required', 'string', Rule::in([ChatMessageFeedback::RATING_UP, ChatMessageFeedback::RATING_DOWN])],
             'category' => ['nullable', 'string', Rule::in(ChatMessageFeedback::CATEGORIES)],
@@ -34,24 +37,7 @@ final class MessageFeedbackController
 
         abort_if(! $message instanceof \stdClass, 404);
 
-        $meta = json_decode((string) ($message->meta ?? '{}'), true);
-
-        $feedback = ChatMessageFeedback::query()->updateOrCreate(
-            [
-                'user_id' => $user->getKey(),
-                'message_id' => $messageId,
-            ],
-            [
-                'workspace_id' => $user->current_workspace_id,
-                'conversation_id' => (string) $message->conversation_id,
-                'rating' => $validated['rating'],
-                'category' => $validated['category'] ?? null,
-                'comment' => isset($validated['comment']) && trim((string) $validated['comment']) !== ''
-                    ? trim((string) $validated['comment'])
-                    : null,
-                'model' => is_array($meta) && is_string($meta['model'] ?? null) ? $meta['model'] : null,
-            ],
-        );
+        $feedback = $rate->execute($user, $message, $validated);
 
         ChatTelemetry::breadcrumb('feedback.recorded', [
             'rating' => $feedback->rating,
@@ -68,17 +54,14 @@ final class MessageFeedbackController
     /**
      * Retract the current user's rating (clicking the active thumb again).
      */
-    public function destroy(Request $request, string $messageId): JsonResponse
+    public function destroy(Request $request, string $messageId, ClearMessageRating $clear): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
         abort_if(! $this->ownAssistantMessage($user, $messageId) instanceof \stdClass, 404);
 
-        ChatMessageFeedback::query()
-            ->where('user_id', $user->getKey())
-            ->where('message_id', $messageId)
-            ->delete();
+        $clear->execute($user, $messageId);
 
         return response()->json(['rating' => null]);
     }

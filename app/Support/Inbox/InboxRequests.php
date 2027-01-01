@@ -36,12 +36,6 @@ final readonly class InboxRequests
         return $this->source($kind)->find($user, $workspace, $id);
     }
 
-    public function countFor(User $user, Workspace $workspace): int
-    {
-        return collect($this->sources)
-            ->sum(fn (RequestSource $source): int => $source->countPendingFor($user, $workspace));
-    }
-
     public function approve(User $user, Workspace $workspace, string $kind, string $id): bool
     {
         return $this->source($kind)->approve($user, $workspace, $id);

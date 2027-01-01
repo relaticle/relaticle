@@ -6,7 +6,6 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
-use Filament\Facades\Filament;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
@@ -64,7 +63,6 @@ it('does not downgrade an existing manual company link to auto', function (): vo
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $team = $user->currentWorkspace;
-    Filament::setTenant($team);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $team->id,
@@ -113,7 +111,6 @@ it('advances the meeting counters of linked companies in id order whatever the a
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $workspace = $user->currentWorkspace;
-    Filament::setTenant($workspace);
 
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $workspace->id,

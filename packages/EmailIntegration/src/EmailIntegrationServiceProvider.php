@@ -6,15 +6,10 @@ namespace Relaticle\EmailIntegration;
 
 use App\Contracts\Inbox\RequestSource;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\Dashboard;
 use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Support\Facades\FilamentView;
-use Filament\View\PanelsRenderHook;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Jetstream\Events\TeamMemberRemoved;
@@ -22,7 +17,6 @@ use Laravel\Pennant\Feature;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Laravel\Socialite\Two\GoogleProvider;
-use Livewire\Livewire;
 use Relaticle\EmailIntegration\Actions\PurgeStoredMailboxData;
 use Relaticle\EmailIntegration\Console\Commands\BackfillEmailThreadsCommand;
 use Relaticle\EmailIntegration\Console\Commands\DisconnectFormerMemberMailboxesCommand;
@@ -35,15 +29,6 @@ use Relaticle\EmailIntegration\Console\Commands\RenewCalendarPushChannelsCommand
 use Relaticle\EmailIntegration\Inbox\EmailAccessRequestSource;
 use Relaticle\EmailIntegration\Listeners\CancelRemovedMemberAccessRequestsListener;
 use Relaticle\EmailIntegration\Listeners\DisconnectRemovedMemberMailboxesListener;
-use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
-use Relaticle\EmailIntegration\Livewire\CommunicationIntelligence;
-use Relaticle\EmailIntegration\Livewire\DraftsTable;
-use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
-use Relaticle\EmailIntegration\Livewire\EmailComposer;
-use Relaticle\EmailIntegration\Livewire\EmailVisibilityTable;
-use Relaticle\EmailIntegration\Livewire\MeetingsHomeWidget;
-use Relaticle\EmailIntegration\Livewire\OutboxTable;
-use Relaticle\EmailIntegration\Livewire\TemplatesTable;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
@@ -57,7 +42,6 @@ use Relaticle\EmailIntegration\Services\Factories\CalendarServiceFactory;
 use Relaticle\EmailIntegration\Services\Factories\MailServiceFactory;
 use Relaticle\EmailIntegration\Services\MailboxDisplayNameDirectory;
 use Relaticle\EmailIntegration\Services\WorkspaceMemberDirectory;
-use Relaticle\EmailIntegration\Support\ComposerPageTo;
 use Relaticle\EmailIntegration\Support\PublicSuffixList;
 use Relaticle\EmailIntegration\Support\QueueRecordHistoryRelink;
 use Relaticle\ImportWizard\Events\CustomAttributeValuesImported;
@@ -84,8 +68,6 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
         // Not gated by the feature flag: these are inert while the feature is off, and
         // static analysis (which runs with it off) can only resolve
         // `email-integration::` view strings when they are always registered.
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'email-integration');
-        Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'email-integration');
     }
 
     public function boot(): void
@@ -121,35 +103,7 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
         // Incremental email + calendar sync are scheduled in bootstrap/app.php (all
         // scheduled work lives there); do not re-register them here.
 
-        FilamentView::registerRenderHook(
-            Dashboard::AFTER_COMPOSER_RENDER_HOOK,
-            fn (): string => Feature::active(EmailIntegration::class)
-                ? Blade::render("@livewire('email-integration.meetings-home-widget')")
-                : '',
-        );
-
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
-
-        $this->registerLivewireComponents();
-
-        // The feature flag is already checked above (config-based, stable for the
-        // request), so the closure only needs to gate on per-request context: the
-        // active panel, an authenticated user, and a resolved tenant.
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::BODY_END,
-            function (): string {
-                if (filament()->getId() !== 'app' || ! auth()->check() || ! filament()->getTenant() instanceof Model) {
-                    return '';
-                }
-
-                return view('email-integration::composer-dock', [
-                    'pageTo' => ComposerPageTo::email(),
-                    'pageRecordType' => ComposerPageTo::recordType(),
-                    'pageRecordId' => ComposerPageTo::recordId(),
-                    'workspaceId' => filament()->getTenant()->getKey(),
-                ])->render().Blade::render('@livewire(\''.EmailAccessNotificationHandler::LIVEWIRE_ALIAS.'\')');
-            },
-        );
 
         $this->registerCommands();
     }
@@ -198,18 +152,5 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
                 RemoveOwnDomainRecordsCommand::class,
             ]);
         }
-    }
-
-    private function registerLivewireComponents(): void
-    {
-        Livewire::component('email-integration.composer', EmailComposer::class);
-        Livewire::component('email-integration.email-visibility-table', EmailVisibilityTable::class);
-        Livewire::component('email-integration.drafts-table', DraftsTable::class);
-        Livewire::component('email-integration.access-requests-table', AccessRequestsTable::class);
-        Livewire::component(EmailAccessNotificationHandler::LIVEWIRE_ALIAS, EmailAccessNotificationHandler::class);
-        Livewire::component('email-integration.outbox-table', OutboxTable::class);
-        Livewire::component('email-integration.templates-table', TemplatesTable::class);
-        Livewire::component('email-integration.meetings-home-widget', MeetingsHomeWidget::class);
-        Livewire::component('email-integration.communication-intelligence', CommunicationIntelligence::class);
     }
 }

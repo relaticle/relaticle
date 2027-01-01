@@ -4,39 +4,37 @@ declare(strict_types=1);
 
 use App\Actions\Workspace\CreateWorkspaceInvitation;
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\Workspace\Members;
 use App\Mail\WorkspaceInvitationMail;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\WorkspaceInvitation;
+use App\Support\CurrentWorkspace;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
-use Livewire\Features\SupportTesting\Testable;
-use Livewire\Livewire;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
+use Relaticle\Chat\Services\ProposalDockDecisions;
 use Relaticle\Chat\Support\DestinationResolver;
 use Relaticle\Chat\Support\ResolvedActionText;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Workspace\InviteWorkspaceMemberTool;
 use Symfony\Component\Mailer\Exception\TransportException;
 
-mutates(InviteWorkspaceMemberTool::class);
+mutates(InviteWorkspaceMemberTool::class, ProposalDockController::class, ProposalDockDecisions::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 function pendingActionForWorkspace(User $user): PendingAction
@@ -88,10 +86,27 @@ function proposeInvitationsInConversation(User $user, array $emails, ?string $co
         ->firstOrFail();
 }
 
-function openInvitationDock(PendingAction $anchor): Testable
+function openInvitationDock(PendingAction $anchor): TestResponse
 {
-    return Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $anchor->getKey(), context: 'conversation');
+    return test()->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $anchor->getKey()])->assertOk();
+}
+
+/** @param  array<string, mixed>  $detail */
+function invitationDock(TestResponse $after, string $act, array $detail = []): TestResponse
+{
+    return test()->postJson(route('chat.proposals'), ['act' => $act, 'state' => $after->json('state'), ...$detail])->assertOk();
+}
+
+/** @return list<string> */
+function invitationDockEvents(TestResponse $response): array
+{
+    return $response->collect('events')->pluck('name')->all();
+}
+
+/** @return array<int, string> */
+function invitationDockRows(TestResponse $response): array
+{
+    return collect($response->json('card.steps.0.groups'))->flatMap(static fn (array $group): array => $group['items'])->pluck('label', 'index')->all();
 }
 
 function resolvedInvitationText(PendingAction $pending): string
@@ -156,16 +171,12 @@ it('keeps the mail transport failure off the card when the invite email cannot b
 
     $pending = pendingActionForWorkspace($this->user);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolve-failed')
-        ->assertNotDispatched('proposal:resolved')
-        ->assertHasErrors('resolve');
+    $failed = invitationDock(openInvitationDock($pending), 'createCurrent');
+    $shown = $failed->json('errors.resolve');
 
-    $shown = $component->errors()->first('resolve');
-
-    expect($shown)->toBe('The email could not be sent, so nothing was saved. Please try again in a moment.')
+    expect(invitationDockEvents($failed))->toContain('proposal:resolve-failed')->not->toContain('proposal:resolved')
+        ->and($failed->getContent())->not->toContain('smtp.internal.test')
+        ->and($shown)->toBe('The email could not be sent, so nothing was saved. Please try again in a moment.')
         ->and($shown)->not->toContain('smtp.internal.test')
         ->and($shown)->not->toContain('postmaster@relaticle');
 
@@ -201,12 +212,10 @@ describe('an invitation proposal', function (): void {
         $task = ($this->planTask)();
         $invite = ($this->planInvite)();
 
-        openInvitationDock($task)
-            ->call('approveAll')
-            ->assertHasNoErrors()
-            ->assertNotDispatched('proposal:resolve-failed');
+        $approved = invitationDock(openInvitationDock($task), 'approveAll')->assertJsonPath('errors', []);
 
-        expect(Task::query()->where('title', 'Call Lena')->exists())->toBeTrue()
+        expect(invitationDockEvents($approved))->not->toContain('proposal:resolve-failed')
+            ->and(Task::query()->where('title', 'Call Lena')->exists())->toBeTrue()
             ->and($task->fresh()->status)->toBe(PendingActionStatus::Approved)
             ->and($invite->fresh()->status)->toBe(PendingActionStatus::Pending)
             ->and(WorkspaceInvitation::query()->count())->toBe(0);
@@ -219,9 +228,7 @@ describe('an invitation proposal', function (): void {
         $task = ($this->planTask)();
         $invite = ($this->planInvite)(['alex@example.com', 'jamie@example.com']);
 
-        openInvitationDock($task)
-            ->call('approveStep', (string) $invite->getKey())
-            ->assertHasNoErrors();
+        invitationDock(openInvitationDock($task), 'approveStep', ['step' => (string) $invite->getKey()])->assertJsonPath('errors', []);
 
         expect(WorkspaceInvitation::query()->orderBy('email')->pluck('email')->all())->toBe(['alex@example.com', 'jamie@example.com'])
             ->and($invite->fresh()->status)->toBe(PendingActionStatus::Approved)
@@ -234,37 +241,34 @@ describe('an invitation proposal', function (): void {
         $invite = ($this->planInvite)(['alex@example.com', 'jamie@example.com', 'sam@example.com']);
 
         $dock = openInvitationDock($invite)
-            ->assertSee('alex@example.com')
-            ->assertSee('jamie@example.com')
-            ->assertSee('sam@example.com')
-            ->assertSeeHtmlInOrder(['wire:click="createCurrent"', '<span>Send 3 invitations</span>'])
-            ->assertSee("Don't send")
-            ->assertDontSee('3 records')
-            ->assertDontSeeHtml('data-proposal-shortcut')
-            ->call('toggleLeftOutRow', (string) $invite->getKey(), 0)
-            ->assertSeeHtml('<span>Send 2 invitations</span>');
+            ->assertJsonPath('card.primary.action', 'createCurrent')
+            ->assertJsonPath('card.primary.label', 'Send 3 invitations')
+            ->assertJsonPath('card.primary.hasShortcut', false)
+            ->assertJsonPath('card.discard.label', "Don't send")
+            ->assertDontSee('3 records');
 
-        expect(substr_count($dock->html(), 'data-proposal-batch-row'))->toBe(3);
+        expect(invitationDockRows($dock))->toBe(['alex@example.com', 'jamie@example.com', 'sam@example.com']);
+
+        invitationDock($dock, 'toggleLeftOutRow', ['step' => (string) $invite->getKey(), 'index' => 0])
+            ->assertJsonPath('card.primary.label', 'Send 2 invitations');
     });
 
     it('lists an invitation step inside a plan as a follow-up line with no button of its own', function (): void {
         $task = ($this->planTask)();
         $invite = ($this->planInvite)(['alex@example.com', 'jamie@example.com']);
 
-        openInvitationDock($task)
-            ->assertSeeText('Then invite')
-            ->assertSeeText('you approve it on its own, next')
-            ->assertDontSeeHtml('data-proposal-send-step="'.$invite->getKey().'"');
+        $steps = collect(openInvitationDock($task)->assertJsonPath('card.header.ownApprovals', 1)->json('card.steps'))->keyBy('id');
+
+        expect($steps[(string) $invite->getKey()]['ownLine']['verb'])->toBe('Then invite')
+            ->and($steps[(string) $invite->getKey()]['needsOwnApproval'])->toBeTrue()
+            ->and($steps[(string) $task->getKey()]['ownLine'])->toBeNull();
     });
 
     it('sends every address of a standalone card with its footer button', function (): void {
         Mail::fake();
         $invite = ($this->planInvite)(['alex@example.com', 'jamie@example.com']);
 
-        openInvitationDock($invite)
-            ->assertDontSeeHtml('wire:click="nextItem"')
-            ->call('createCurrent')
-            ->assertHasNoErrors();
+        invitationDock(openInvitationDock($invite), 'createCurrent')->assertJsonPath('errors', []);
 
         expect(WorkspaceInvitation::query()->orderBy('email')->pluck('email')->all())->toBe(['alex@example.com', 'jamie@example.com'])
             ->and($invite->fresh()->status)->toBe(PendingActionStatus::Approved);
@@ -276,11 +280,9 @@ describe('an invitation proposal', function (): void {
         Mail::fake();
         $invite = ($this->planInvite)(['alex@example.com', 'jamie@example.com']);
 
-        openInvitationDock($invite)
-            ->call('toggleLeftOutRow', (string) $invite->getKey(), 1)
-            ->assertSet('leftOutRows', [(string) $invite->getKey() => [1]])
-            ->call('createCurrent')
-            ->assertHasNoErrors();
+        $without = invitationDock(openInvitationDock($invite), 'toggleLeftOutRow', ['step' => (string) $invite->getKey(), 'index' => 1])
+            ->assertJsonPath('state.leftOutRows', [(string) $invite->getKey() => [1]]);
+        invitationDock($without, 'createCurrent')->assertJsonPath('errors', []);
 
         expect(WorkspaceInvitation::query()->pluck('email')->all())->toBe(['alex@example.com'])
             ->and($invite->fresh()->status)->toBe(PendingActionStatus::Approved)
@@ -293,11 +295,9 @@ describe('an invitation proposal', function (): void {
         Mail::fake();
         $invite = ($this->planInvite)(['alex@example.com', 'jamie@example.com']);
 
-        openInvitationDock($invite)
-            ->call('toggleLeftOutRow', (string) $invite->getKey(), 0)
-            ->call('toggleLeftOutRow', (string) $invite->getKey(), 1)
-            ->call('createCurrent')
-            ->assertSet('pendingActionId', null);
+        $first = invitationDock(openInvitationDock($invite), 'toggleLeftOutRow', ['step' => (string) $invite->getKey(), 'index' => 0]);
+        $both = invitationDock($first, 'toggleLeftOutRow', ['step' => (string) $invite->getKey(), 'index' => 1])->assertJsonPath('card.primary', null);
+        invitationDock($both, 'createCurrent')->assertJsonPath('state.pendingActionId', null);
 
         expect($invite->fresh()->status)->toBe(PendingActionStatus::Rejected);
 
@@ -308,9 +308,12 @@ describe('an invitation proposal', function (): void {
         $task = ($this->planTask)();
         $invite = ($this->planInvite)(['alex@example.com', 'jamie@example.com']);
 
-        openInvitationDock($task)
-            ->call('toggleLeftOutRow', (string) $invite->getKey(), 1)
-            ->assertSet('leftOutRows', []);
+        $refused = invitationDock(openInvitationDock($task), 'toggleLeftOutRow', ['step' => (string) $invite->getKey(), 'index' => 1])
+            ->assertJsonPath('state.leftOutRows', []);
+
+        invitationDock($refused, 'approveStep', ['step' => (string) $invite->getKey()]);
+
+        expect(WorkspaceInvitation::query()->orderBy('email')->pluck('email')->all())->toBe(['alex@example.com', 'jamie@example.com']);
     });
 
     it('names the invitation that could not be sent when a later one in its step fails', function (): void {
@@ -324,13 +327,11 @@ describe('an invitation proposal', function (): void {
 
         $invite = ($this->planInvite)(['alex@example.com', 'jamie@example.com']);
 
-        $component = openInvitationDock($invite)
-            ->call('createCurrent')
-            ->assertDispatched('proposal:resolve-failed');
+        $failed = invitationDock(openInvitationDock($invite), 'createCurrent');
+        $shown = $failed->json('errors.resolve');
 
-        expect($component->errors()->first('resolve'))->toContain('jamie@example.com')
-            ->and($component->errors()->first('resolve'))->not->toContain('alex@example.com')
-            ->and($component->errors()->first('resolve'))->not->toContain('smtp.internal.test')
+        expect(invitationDockEvents($failed))->toContain('proposal:resolve-failed')
+            ->and($shown)->toContain('jamie@example.com')->not->toContain('alex@example.com')->not->toContain('smtp.internal.test')
             ->and(WorkspaceInvitation::query()->pluck('email')->all())->toBe(['alex@example.com']);
     });
 
@@ -339,25 +340,25 @@ describe('an invitation proposal', function (): void {
         ($this->planTask)('Second task');
         $invite = ($this->planInvite)();
 
-        openInvitationDock($invite)
-            ->assertSee('2 changes')
-            ->assertSee('Approve 2 changes')
-            ->assertSee('Then invite')
-            ->assertSee('you approve it on its own, next')
-            ->assertDontSee(__('Approved together, in order'));
+        $dock = openInvitationDock($invite)
+            ->assertJsonPath('card.header.text', '2 changes')
+            ->assertJsonPath('card.primary.label', 'Approve 2 changes');
+
+        expect(collect($dock->json('card.steps'))->firstWhere('id', (string) $invite->getKey())['ownLine']['verb'])->toBe('Then invite');
     });
 
     it('is not sent by the keyboard shortcut when it is the only step left, but by its own footer button', function (): void {
         Mail::fake();
         $invite = ($this->planInvite)();
 
-        $dock = openInvitationDock($invite)->dispatch('proposal:create-current', context: 'conversation');
+        $dock = openInvitationDock($invite)->assertJsonPath('card.primary.hasShortcut', false);
+        invitationDock($dock, 'approveFromKeyboard');
 
         expect($invite->fresh()->status)->toBe(PendingActionStatus::Pending);
 
         Mail::assertNothingQueued();
 
-        $dock->assertDontSeeHtml('<kbd')->call('createCurrent');
+        invitationDock($dock, 'createCurrent');
 
         expect($invite->fresh()->status)->toBe(PendingActionStatus::Approved);
 
@@ -372,12 +373,11 @@ describe('an invitation proposal', function (): void {
         $member = User::factory()->create(['email' => 'jamie@example.com']);
         $this->workspace->users()->attach($member->getKey(), ['role' => WorkspaceRole::Member->value]);
 
-        openInvitationDock($task)
-            ->call('approveStep', (string) $invite->getKey())
-            ->assertDispatched('proposal:resolve-failed')
-            ->assertHasErrors('resolve');
+        $failed = invitationDock(openInvitationDock($task), 'approveStep', ['step' => (string) $invite->getKey()]);
 
-        expect(WorkspaceInvitation::query()->pluck('email')->all())->toBe(['alex@example.com'])
+        expect(invitationDockEvents($failed))->toContain('proposal:resolve-failed')
+            ->and($failed->json('errors.resolve'))->toBeString()
+            ->and(WorkspaceInvitation::query()->pluck('email')->all())->toBe(['alex@example.com'])
             ->and($invite->fresh()->status)->toBe(PendingActionStatus::Pending)
             ->and($invite->fresh()->result_data['items'][0]['status'] ?? null)->toBe('approved');
 
@@ -393,14 +393,12 @@ describe('an invitation proposal', function (): void {
         ($this->planTask)('Follow up');
         $invite = ($this->planInvite)(['undeliverable@example.com']);
 
-        $component = openInvitationDock($invite)
-            ->call('approveStep', (string) $invite->getKey())
-            ->assertDispatched('proposal:resolve-failed')
-            ->assertHasErrors('resolve');
+        $failed = invitationDock(openInvitationDock($invite), 'approveStep', ['step' => (string) $invite->getKey()]);
+        $shown = $failed->json('errors.resolve');
 
-        $shown = $component->errors()->first('resolve');
-
-        expect($shown)->toContain('The email could not be sent, so nothing was saved. Please try again in a moment.')
+        expect(invitationDockEvents($failed))->toContain('proposal:resolve-failed')
+            ->and($failed->getContent())->not->toContain('smtp.internal.test')
+            ->and($shown)->toContain('The email could not be sent, so nothing was saved. Please try again in a moment.')
             ->and($shown)->not->toContain('smtp.internal.test')
             ->and($shown)->not->toContain('postmaster@relaticle')
             ->and($invite->fresh()->status)->toBe(PendingActionStatus::Pending);
@@ -493,7 +491,7 @@ it('refuses to propose an invitation for a member who does not own the workspace
     $member->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Member->value]],
@@ -510,7 +508,7 @@ it('keeps the invitation refusals in English for a German user', function (): vo
     $member->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = Locales::within('de', fn (): string => (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Member->value]],
@@ -536,7 +534,7 @@ it('never links the non-owner refusal to a page that would 403 for them', functi
     $member->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Member->value]],
@@ -544,8 +542,9 @@ it('never links the non-owner refusal to a page that would 403 for them', functi
 
     $membersUrl = resolve(DestinationResolver::class)->resolve('workspace_members', $this->workspace);
 
-    expect(Members::canAccess())->toBeFalse()
-        ->and($result)->toContain('Only workspace owners and admins can invite teammates')
+    $this->get($membersUrl)->assertForbidden();
+
+    expect($result)->toContain('Only workspace owners and admins can invite teammates')
         ->and($result)->toContain('ask one')
         ->and($result)->not->toContain($membersUrl)
         ->and($result)->not->toContain('http');
@@ -610,10 +609,9 @@ it('names the entity in plain words on a batch card', function (): void {
 it('labels its decision with the invitation it sends', function (): void {
     $pending = proposeInvitationsInConversation($this->user, ['alex@example.com']);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')
-        ->assertSeeHtmlInOrder(['wire:click="createCurrent"', '<span>Send invitation</span>'])
-        ->assertDontSeeHtml('<span>Create</span>');
+    openInvitationDock($pending)
+        ->assertJsonPath('card.primary.action', 'createCurrent')
+        ->assertJsonPath('card.primary.label', 'Send invitation');
 });
 
 it('tells the assistant in plain words who was invited and who was not', function (): void {
@@ -658,14 +656,12 @@ it('keeps the mail transport failure off the card on the batch path too', functi
 
     $pending = pendingActionForWorkspace($this->user);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertHasErrors('resolve');
+    $failed = invitationDock(openInvitationDock($pending), 'createCurrent');
+    $shown = (string) $failed->json('errors.resolve');
 
-    $shown = $component->errors()->first('resolve');
-
-    expect($shown)->not->toContain('smtp.internal.test')
+    expect($shown)->not->toBe('')
+        ->and($failed->getContent())->not->toContain('smtp.internal.test')
+        ->and($shown)->not->toContain('smtp.internal.test')
         ->and($shown)->not->toContain('postmaster@relaticle')
         ->and($shown)->not->toContain('587');
 
@@ -678,7 +674,7 @@ it('lets an administrator propose an invitation', function (): void {
     $admin->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Member->value]],
@@ -694,7 +690,7 @@ it('refuses an administrator proposing another administrator', function (): void
     $admin->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
     $this->actingAs($admin);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $result = (new InviteWorkspaceMemberTool)->handle(new Request([
         'records' => [['email' => 'alex@example.com', 'role' => WorkspaceRole::Admin->value]],

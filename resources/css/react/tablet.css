@@ -1,0 +1,23 @@
+/* A tablet keeps the menu drawer, the tables and the board, because it has the room. Under a finger every control gets
+   44px: it grows where there is space, and where there is none its tap area grows past its edge. */
+@media (width >= 40rem) and (width < 64rem) and (pointer: coarse) {
+    :root {
+        --spacing-menu-row: 2.75rem;
+    }
+
+    body {
+        --topbar-height: 3.5rem;
+
+        & :is(.chat-composer-button, .chat-button) {
+            min-height: 2.75rem;
+        }
+
+        & .chat-composer-button {
+            min-width: 2.75rem;
+        }
+
+        & button[role='checkbox'] {
+            @apply relative after:absolute after:-inset-3.25 after:content-[''];
+        }
+    }
+}

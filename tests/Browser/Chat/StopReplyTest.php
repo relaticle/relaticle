@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\Queue;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Support\TurnPresence;
 use Tests\Helpers\ChatBrowser;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 it('stops the reply when Stop is pressed before the server has the message', function (): void {
     Queue::fake();

@@ -20,7 +20,6 @@ use Relaticle\EmailIntegration\Controllers\RedirectController;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailProvider;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Jobs\InitialCalendarSyncJob;
 use Relaticle\EmailIntegration\Jobs\InitialEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\RelinkMailboxHistoryJob;
@@ -601,9 +600,7 @@ it('connects the mailbox to the workspace where authorization started after the 
     Socialite::fake('gmail', $social);
 
     $this->get(route('email-accounts.callback', ['provider' => 'gmail']))
-        ->assertRedirect(EmailAccountsPage::getUrl([
-            'tenant' => $initiatingTeam->slug,
-        ], panel: 'app'));
+        ->assertRedirect(route('app.workspace.email', $initiatingTeam->slug));
 
     $this->assertDatabaseHas(ConnectedAccount::class, [
         'email_address' => 'bind@example.com',

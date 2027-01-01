@@ -49,12 +49,12 @@
         & .ei-composer-send {
             @apply absolute end-2 top-[calc(env(safe-area-inset-top)+0.375rem)] h-11 w-(--composer-send-width) px-2;
 
-            & > .fi-icon:not(.fi-loading-indicator) {
+            & > [data-send-icon] {
                 @apply hidden;
             }
         }
 
-        & > .ei-composer-tools {
+        & .ei-composer-tools {
             @apply h-auto px-1 py-0.5 pb-[calc(env(safe-area-inset-bottom)+0.125rem)];
 
             & > p {
@@ -81,25 +81,21 @@
         }
     }
 
-    html[data-typing] :is([data-composer-window='open'] > .ei-composer-tools, [data-inline-composer] .ei-composer-tools) {
+    html[data-typing] :is([data-composer-window='open'] .ei-composer-tools, [data-inline-composer] .ei-composer-tools) {
         @apply pb-0.5;
     }
 
     /* One row of tools until text formatting is asked for, and then its own row sits right above them. */
-    .email-composer-body .fi-fo-rich-editor-toolbar {
+    [data-formatting='false'] .ei-composer-format {
         @apply hidden;
     }
 
-    [data-formatting='true'] .email-composer-body .fi-fo-rich-editor-toolbar {
+    [data-formatting='true'] .ei-composer-format {
         @apply sticky bottom-0 z-10 order-last -mx-4 flex flex-nowrap overflow-x-auto border-t border-b-0 bg-white px-1 py-0.5 dark:bg-gray-900;
         scrollbar-width: none;
 
         & > * {
             @apply shrink-0;
-        }
-
-        & .fi-fo-rich-editor-dropdown-tool-trigger {
-            @apply min-h-11;
         }
     }
 
@@ -155,7 +151,7 @@
     }
 
     /* The bar of an email in progress floats, so the page ends above it. */
-    .fi-body:has([data-composer-window='minimized']) .fi-main {
+    body:has([data-composer-window='minimized']) [data-slot='frame'] main {
         @apply pb-16;
     }
 
@@ -216,7 +212,7 @@
     .ei-reader {
         @apply top-(--visible-top,0px) bottom-(--keyboard-height,0px) p-0;
 
-        & .fi-email-reader-panel {
+        & .email-reader {
             @apply h-full rounded-none pt-[env(safe-area-inset-top)] ring-0;
 
             & > div:first-child {
@@ -238,14 +234,6 @@
                 }
             }
         }
-
-        & .fi-email-reader-action.fi-icon-btn {
-            @apply size-11;
-
-            & .fi-icon {
-                @apply size-5;
-            }
-        }
     }
 
     .ei-reader-replies:has(> button) {
@@ -254,10 +242,6 @@
 
     .ei-reader-replies > button {
         @apply absolute bottom-0 z-20 h-[calc(env(safe-area-inset-bottom)+3.5rem)] w-1/3 gap-1.5 rounded-none border-t border-gray-200 bg-white px-1 pb-[env(safe-area-inset-bottom)] text-sm font-medium text-gray-700 dark:border-white/10 dark:bg-gray-900 dark:text-gray-200;
-
-        & > .fi-icon {
-            @apply size-5 shrink-0;
-        }
 
         &:nth-of-type(1) {
             @apply start-0 text-primary-600 dark:text-primary-400;
@@ -280,164 +264,7 @@
         }
     }
 
-    [data-inline-composer] [data-formatting='true'] .email-composer-body .fi-fo-rich-editor-toolbar {
+    [data-inline-composer] [data-formatting='true'] .ei-composer-format {
         @apply bottom-13;
-    }
-
-    /* A draft, an email waiting to go and a template have no page of their own, so what can be done to one stays on its row. */
-    .ei-mail-table .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title]) {
-        @apply grid-cols-[fit-content(60%)_minmax(0,1fr)_auto_auto];
-
-        /* A long list of recipients gives way to the status after it, never the other way round. */
-        &:has(> td.fi-ta-cell-status) {
-            @apply grid-cols-[fit-content(calc(100%-11rem))_minmax(0,1fr)_auto_auto];
-
-            & > td.fi-ta-cell-status .fi-badge {
-                @apply block truncate;
-            }
-        }
-
-        & > td[data-column-title]:not(:has(~ td[class*='fi-ta-cell-']:not([data-column-trailing], [class*=':fi-visible']))) {
-            @apply row-span-2;
-        }
-
-        & .fi-ta-text-description {
-            @apply line-clamp-1 text-sm/5;
-        }
-
-        & > td:has(.fi-ta-actions) {
-            @apply col-start-4 row-span-2 row-start-1 -me-3 ms-1 block overflow-visible!;
-
-            & .fi-ta-actions {
-                @apply static z-1 -my-1 flex-nowrap gap-0 p-0;
-            }
-
-            /* Actions with a name get a line of their own under the email. */
-            &:has(.fi-link-label) {
-                @apply col-span-full col-start-1 row-span-1 row-start-4 mx-0 -mb-1.5;
-
-                & .fi-ta-actions {
-                    @apply my-0 justify-start gap-5;
-                }
-
-                & .fi-link {
-                    @apply relative z-1 flex min-h-11 items-center;
-
-                    & > * {
-                        @apply self-center;
-                    }
-                }
-            }
-
-            & :is(.fi-icon-btn, .fi-link:not(:has(.fi-link-label))) {
-                @apply relative z-1 m-0 flex size-11 items-center justify-center;
-
-                & > .fi-icon {
-                    @apply size-5;
-                }
-            }
-        }
-
-        & .fi-badge {
-            @apply justify-start;
-        }
-
-        & > td.fi-ta-cell-last-error {
-            @apply col-span-full row-start-3 block pt-1! text-sm/5 text-danger-600! dark:text-danger-400!;
-
-            & .fi-ta-text-item {
-                @apply whitespace-normal;
-            }
-        }
-    }
-
-    .ei-mail-table {
-        & :is(.fi-ta-header, .fi-ta-header-toolbar) .fi-btn {
-            @apply min-h-11;
-        }
-
-        & .fi-ta-filter-indicators :is(.fi-badge-delete-btn, .fi-icon-btn) {
-            @apply relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''];
-        }
-    }
-}
-
-/* Email settings on a phone. A request is who asked, for which email and how much of it, then the answers with their names. */
-@media (width < 40rem) {
-    .ei-access-requests .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title]) {
-        & > td.fi-ta-cell-email\.subject {
-            @apply col-span-full! col-start-1! row-start-2! block! pt-0.5!;
-
-            & :is(.fi-ta-text-item, .fi-ta-text-description) {
-                @apply whitespace-normal;
-            }
-        }
-
-        & > td:is(.fi-ta-cell-tier-requested, .fi-ta-cell-status) {
-            @apply row-start-3! block! pt-1! text-sm/5 text-gray-500 dark:text-gray-400;
-        }
-
-        & > td.fi-ta-cell-tier-requested {
-            @apply col-start-1!;
-
-            & .fi-ta-cell-content::before {
-                content: none !important;
-            }
-        }
-
-        & > td[data-column-trailing] {
-            @apply row-span-1!;
-        }
-
-        & > td.fi-ta-cell-status {
-            @apply col-start-2! col-end-[-1]!;
-
-            & .fi-ta-cell-content::before {
-                @apply mx-1.5 content-['·'];
-            }
-        }
-
-        & > td:has(.fi-ta-actions) {
-            @apply col-span-full col-start-1 row-span-1 row-start-4 mx-0;
-
-            & .fi-ta-actions {
-                @apply flex-wrap justify-start gap-x-5;
-            }
-
-            & :is(.fi-link, .fi-btn) {
-                @apply relative z-1 flex min-h-11 items-center;
-
-                & > .fi-link-label {
-                    @apply self-center;
-                }
-            }
-        }
-    }
-
-    /* The addresses run edge to edge like every other list. */
-    :has(> .ei-stacked-table) {
-        @apply -mx-4 rounded-none border-x-0;
-    }
-
-    .ei-visibility-search .fi-input-wrp,
-    .ei-visibility-search .fi-input {
-        @apply h-11;
-    }
-
-    .ei-stacked-table .ei-stacked-table-heading {
-        @apply text-base/6;
-    }
-
-    .ei-stacked-table .ei-stacked-table-actions :is(.fi-icon-btn, .fi-link) {
-        @apply m-0 flex size-11 items-center justify-center;
-    }
-
-    .ei-stacked-table label,
-    .ei-enforcement-picker-trigger {
-        @apply min-h-11;
-    }
-
-    .ei-email-settings .fi-icon-btn:not(.fi-modal *) {
-        @apply -m-1.5 size-11;
     }
 }

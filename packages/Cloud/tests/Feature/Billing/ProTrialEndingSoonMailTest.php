@@ -18,7 +18,6 @@ use Laravel\Passport\Client;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Enums\MessageOrigin;
 use Relaticle\Chat\Models\AiCreditTransaction;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Mail\ProTrialEndingSoonMail;
 
 mutates(ProTrialEndingSoonMail::class);
@@ -128,7 +127,7 @@ it('renders the trial end time in the owner timezone with the paused-access outc
     $mail->assertDontSeeInHtml('returns to its Cloud Free plan then');
     $mail->assertDontSeeInHtml(__('mail.trial_ending.grandfathered', ['workspace' => 'Acme']));
     $mail->assertSeeInHtml(__('mail.footer.reason.owner', ['workspace' => 'Acme']));
-    $mail->assertSeeInText('Choose a plan: '.Billing::getUrl(panel: 'app', tenant: $workspace));
+    $mail->assertSeeInText('Choose a plan: '.route('app.billing', $workspace));
 });
 
 it('states no 60-day rule to a workspace that bought a credit pack or owes a managed invoice', function (Closure $arrange): void {

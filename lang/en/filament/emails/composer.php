@@ -68,7 +68,6 @@ return [
     ],
     'grant_send' => [
         'heading' => "Relaticle can't send from :email yet.",
-        'heading_generic' => "Relaticle can't send from this account yet.",
         'description' => 'Grant send permission to fix this.',
     ],
     'notifications' => [

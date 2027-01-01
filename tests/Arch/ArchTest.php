@@ -3,13 +3,9 @@
 declare(strict_types=1);
 
 use App\Filament\Exports\BaseExporter;
-use App\Filament\Imports\BaseImporter;
-use App\Filament\Pages\Import\ImportPage;
-use App\Filament\RelationManagers\BaseActivityTimelineRelationManager;
 use App\Http\Requests\Api\V1\BaseCrmEntityRequest;
 use App\Http\Requests\Api\V1\IndexCustomAttributesRequest;
 use App\Http\Requests\Api\V1\IndexRequest;
-use App\Livewire\BaseLivewireComponent;
 use App\Mcp\Tools\BaseAttachTool;
 use App\Mcp\Tools\BaseCreateTool;
 use App\Mcp\Tools\BaseDeleteTool;
@@ -24,10 +20,24 @@ use App\Rules\ArrayExistsForWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Livewire\Component;
-use Relaticle\EmailIntegration\Filament\RelationManagers\BaseEmailsRelationManager;
-use Relaticle\EmailIntegration\Filament\RelationManagers\BaseMeetingsRelationManager;
 use Spatie\QueryBuilder\Filters\Filter;
 use Spatie\QueryBuilder\Sorts\Sort;
+
+$domainQueryLayers = [];
+$webRequestLayers = [];
+$domainExceptionLayers = [];
+
+foreach (glob(dirname(__DIR__, 2).'/app/Domain/*/Queries', GLOB_ONLYDIR) ?: [] as $queryFolder) {
+    $domainQueryLayers[] = 'App\Domain\\'.basename(dirname($queryFolder)).'\Queries';
+}
+
+foreach (glob(dirname(__DIR__, 2).'/app/Web/*/Requests', GLOB_ONLYDIR) ?: [] as $requestFolder) {
+    $webRequestLayers[] = 'App\Web\\'.basename(dirname($requestFolder)).'\Requests';
+}
+
+foreach (glob(dirname(__DIR__, 2).'/app/Domain/*/Exceptions', GLOB_ONLYDIR) ?: [] as $exceptionFolder) {
+    $domainExceptionLayers[] = 'App\Domain\\'.basename(dirname($exceptionFolder)).'\Exceptions';
+}
 
 arch()->preset()->php();
 
@@ -39,14 +49,14 @@ arch()->preset()->php();
 arch()->preset()->security()->ignoring([
     'assert',
     'Relaticle\EmailIntegration\Jobs\StoreMeetingJob',
+    // Laravel's EmailVerificationRequest compares the link with a sha1 of the address.
+    'App\Models\User',
 ]);
 
 arch()->preset()
     ->laravel()
     ->ignoring([
         'App\Providers\AppServiceProvider',
-        'App\Providers\Filament\AppPanelProvider',
-        'Relaticle\Admin\AdminPanelProvider',
         'App\Enums\EnumValues',
         'App\Enums\CustomAttributes\CustomAttributeTrait',
         'App\Mcp',
@@ -54,6 +64,9 @@ arch()->preset()
         'App\ActivityLog',
         'App\Models\ActivityLog\Scopes\WorkspaceScope',
         'App\Notifications\Channels\\',
+        // One folder per business area. BeyondCrudTest holds their own rules.
+        'App\Domain',
+        'App\Web',
         // Chat tools intentionally reuse App\Http\Resources (consistent
         // LLM-facing payloads); the preset forbids resources outside Http.
         'Relaticle\Chat',
@@ -68,11 +81,6 @@ arch('avoid open for extension')
     ->classes()
     ->toBeFinal()
     ->ignoring([
-        BaseActivityTimelineRelationManager::class,
-        BaseEmailsRelationManager::class,
-        BaseMeetingsRelationManager::class,
-        BaseLivewireComponent::class,
-        BaseImporter::class,
         BaseExporter::class,
         BaseListTool::class,
         BaseShowTool::class,
@@ -83,7 +91,6 @@ arch('avoid open for extension')
         BaseDetachTool::class,
         BaseRelationshipTool::class,
         BaseCrmEntityRequest::class,
-        ImportPage::class,
         InboxNotification::class,
         PersonalAccessToken::class,
     ]);
@@ -94,11 +101,6 @@ arch('ensure no extends')
     ->not
     ->toBeAbstract()
     ->ignoring([
-        BaseActivityTimelineRelationManager::class,
-        BaseEmailsRelationManager::class,
-        BaseMeetingsRelationManager::class,
-        BaseLivewireComponent::class,
-        BaseImporter::class,
         BaseExporter::class,
         BaseListTool::class,
         BaseShowTool::class,
@@ -109,7 +111,6 @@ arch('ensure no extends')
         BaseDetachTool::class,
         BaseRelationshipTool::class,
         BaseCrmEntityRequest::class,
-        ImportPage::class,
         InboxNotification::class,
     ]);
 
@@ -124,15 +125,16 @@ arch('avoid mutation')
         'App\Actions\Passkeys\VerifyPasskey',
         'App\Console\Commands',
         'App\Exceptions',
+        ...$domainExceptionLayers,
         'App\Filament',
         'App\Health',
         'App\Http\Controllers\Chat',
         'App\Http\Controllers\Mcp',
         'App\Http\Requests',
+        ...$webRequestLayers,
         'App\Http\Resources',
         'App\Jobs',
         'App\Listeners',
-        'App\Livewire',
         'App\Mail',
         'App\Mcp',
         'App\Models',
@@ -141,6 +143,11 @@ arch('avoid mutation')
         'App\Notifications',
         'App\Providers',
         'App\Support\ActivityLog\CleanActivityLogAction',
+        // Extends tiptap-php's TaskItem; PHP forbids a readonly class extending a non-readonly one.
+        'App\Support\RichEditor\TaskItem',
+        // Same for the package's BaseFieldType.
+        'App\Support\CustomAttributes\DomainFieldType',
+        'App\Support\CustomAttributes\RichEditorFieldType',
         // Extends spatie's AllowedFilter; PHP forbids a readonly class extending a
         // non-readonly one.
         'App\Queries\TreeAllowedFilter',
@@ -181,8 +188,8 @@ arch('avoid mutation')
         'App\Support\Impersonation\ImpersonationSessionHandler',
         // Rebound over the framework's CSRF middleware to drop the readable XSRF-TOKEN cookie; PHP forbids a readonly class extending a non-readonly one.
         'App\Http\Middleware\PreventRequestForgery',
-        'App\View',
-        'App\Providers\Filament',
+        // Same for the session middleware, whose saveSession() is the framework's only hook for what a request writes back.
+        'App\Http\Middleware\StartSession',
         'App\Scribe',
         ArrayExistsForWorkspace::class,
     ]);
@@ -198,13 +205,14 @@ arch('avoid inheritance')
         'App\Actions\Passkeys\VerifyPasskey',
         'App\Console\Commands',
         'App\Exceptions',
+        ...$domainExceptionLayers,
         'App\Filament',
         'App\Http\Controllers\Mcp',
         'App\Http\Requests',
+        ...$webRequestLayers,
         'App\Http\Resources',
         'App\Jobs',
         'App\Data',
-        'App\Livewire',
         'App\Mail',
         'App\Health',
         'App\Mcp',
@@ -212,8 +220,12 @@ arch('avoid inheritance')
         'App\Notifications',
         'App\Providers',
         'App\Scribe',
-        'App\View',
         'App\Support\ActivityLog\CleanActivityLogAction',
+        // A field type is a subclass of the package's BaseFieldType.
+        'App\Support\CustomAttributes\DomainFieldType',
+        'App\Support\CustomAttributes\RichEditorFieldType',
+        // Corrects tiptap-php's own checklist item, which it must extend to be read by the editor.
+        'App\Support\RichEditor\TaskItem',
         // Subclasses spatie's AllowedFilter, the query builder's extension point.
         'App\Queries\TreeAllowedFilter',
         // Hooks slug uniqueness by extending sluggable's GenerateSlugAction,
@@ -236,6 +248,8 @@ arch('avoid inheritance')
         'App\Support\Impersonation\ImpersonationSessionHandler',
         // $addHttpCookie is the framework's only switch for the XSRF-TOKEN cookie.
         'App\Http\Middleware\PreventRequestForgery',
+        // saveSession() is the framework's only hook for what a request writes back to its session.
+        'App\Http\Middleware\StartSession',
     ]);
 
 // Packages are kept final by pint (final_class, repo-wide) and strict-typed by
@@ -267,7 +281,6 @@ $packageServiceLayers = [
     'Relaticle\Cloud\Admin\Actions',
     'Relaticle\Cloud\Billing\Actions',
     'Relaticle\Cloud\Billing\CreditPackCatalog',
-    'Relaticle\Cloud\Billing\Filament\BillingPanelHooks',
     'Relaticle\Cloud\Billing\Listeners',
     'Relaticle\Cloud\Billing\SidebarBillingState',
     'Relaticle\Cloud\Billing\StripeBilling',
@@ -421,7 +434,7 @@ arch('a query sort lives in the sorts folder')
 arch('the query language uses no transport')
     ->expect('App\Queries')
     ->not
-    ->toUse(['App\Mcp', 'App\Http', 'App\Filament', 'App\Livewire', 'App\Scribe', 'Relaticle\Chat']);
+    ->toUse(['App\Mcp', 'App\Http', 'App\Web', 'App\Filament', 'App\Scribe', 'Relaticle\Chat']);
 
 foreach ($packageQueryLayers as $packageQueryLayer) {
     $transportRoot = Str::beforeLast($packageQueryLayer, '\\');
@@ -429,10 +442,10 @@ foreach ($packageQueryLayers as $packageQueryLayer) {
     arch("{$packageQueryLayer} uses no transport of its package")
         ->expect($packageQueryLayer)
         ->not
-        ->toUse(["{$transportRoot}\Http", "{$transportRoot}\Livewire", "{$transportRoot}\Filament", "{$transportRoot}\Tools", "{$transportRoot}\Jobs"]);
+        ->toUse(["{$transportRoot}\Http", "{$transportRoot}\Tools", "{$transportRoot}\Jobs"]);
 }
 
-foreach (['App\Queries', ...$packageQueryLayers] as $queryRoot) {
+foreach (['App\Queries', ...$domainQueryLayers, ...$packageQueryLayers] as $queryRoot) {
     arch("{$queryRoot} takes the acting user and reads no ambient user, request or workspace")
         ->expect($queryRoot)
         ->not
@@ -452,7 +465,7 @@ foreach (['App', ...$packageRoots] as $codeRoot) {
         ->expect($codeRoot)
         ->not
         ->toUse('Spatie\QueryBuilder\QueryBuilder')
-        ->ignoring(['App\Queries', ...$packageQueryLayers]);
+        ->ignoring(['App\Queries', ...$domainQueryLayers, ...$packageQueryLayers]);
 }
 
 arch('CRM API write requests share the custom attribute contract')
@@ -493,7 +506,7 @@ arch('MCP tools must not use DB facade directly')
         'Illuminate\Support\Facades\DB',
     ]);
 
-foreach (['App\Filament', 'App\Livewire', 'Relaticle\Chat\Livewire', 'Relaticle\Chat\Tools'] as $uiLayer) {
+foreach (['App\Filament', 'Relaticle\Chat\Tools'] as $uiLayer) {
     arch("{$uiLayer} must not use the DB facade directly")
         ->expect($uiLayer)
         ->not
@@ -501,18 +514,6 @@ foreach (['App\Filament', 'App\Livewire', 'Relaticle\Chat\Livewire', 'Relaticle\
             'Illuminate\Support\Facades\DB',
         ])
         ->ignoring([
-            // Grandfathered (2026-06-12). Move these writes into actions, then unlist:
-            'App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard',
-            'App\Filament\Resources\TaskResource\Pages\TasksBoard',
-            'App\Livewire\App\AccessTokens\CreateAccessToken',
-            // Session-table infrastructure (no Eloquent model), a legitimate DB facade use:
-            'App\Livewire\App\Profile\LogoutOtherBrowserSessions',
-            // Slipped past while one check spanned all four layers and could not fail
-            // (found 2026-10-04). Review each, then unlist:
-            'App\Filament\Pages\Workspace\ActivityLog',
-            'App\Livewire\App\AccessTokens\ManageOAuthConnectors',
-            'App\Livewire\App\Profile\ManageMfa',
-            'App\Livewire\App\Workspaces\WorkspaceMembers',
             // One recursive CTE walks the link ledger; no Eloquent relation expresses it.
             'Relaticle\Chat\Tools\GetRelatedRecordsTool',
         ]);
@@ -535,15 +536,11 @@ foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\D
             'App\Models\CustomAttributeOption',
             'App\Models\CustomAttributeRelationship',
             'App\Models\CustomAttributeValue',
-            'App\Filament\CustomAttributes\DomainFieldType',
-            'App\Filament\CustomAttributes\RichTextColumn',
-            'App\Filament\CustomAttributes\ActionsFieldWriter',
+            'App\Support\CustomAttributes\DomainFieldType',
+            'App\Web\Attributes\Support\AttributeWriter',
             // Slipped past while one check spanned all four layers and could not fail
             // (found 2026-10-04). Review each, then unlist:
-            'App\Filament\CustomAttributes\DateTimeColumn',
-            'App\Filament\CustomAttributes\DateTimeEntry',
-            'App\Filament\CustomAttributes\RichContentEntry',
-            'App\Filament\CustomAttributes\RichEditorFieldType',
+            'App\Support\CustomAttributes\RichEditorFieldType',
             'App\Http\Resources\V1\Concerns\FormatsCustomAttributes',
             'App\Observers\CustomAttributeValueObserver',
             'App\Rules\ValidCustomAttributes',
@@ -569,17 +566,6 @@ foreach (['App', 'Relaticle\ImportWizard', 'Relaticle\OnboardSeed', 'Relaticle\D
 // DirectlyCallingLifecycleHooksNotAllowedException before the call allowlist runs,
 // so mount() and friends are not client-callable.
 it('keeps Eloquent models off the client-callable surface of Livewire components', function (): void {
-    // Verified safe (2026-08-25): each passes the client-supplied workspace straight to an
-    // action that authorizes the ACTING user against THAT workspace, and returns void.
-    $grandfathered = [
-        'App\Livewire\App\Workspaces\DeleteWorkspace::cancelWorkspaceDeletion',
-        'App\Livewire\App\Workspaces\DeleteWorkspace::deleteWorkspace',
-        'App\Livewire\App\Workspaces\WorkspaceMembers::leaveWorkspace',
-        'App\Livewire\App\Workspaces\WorkspaceMembers::removeWorkspaceMember',
-        'App\Livewire\App\Workspaces\WorkspaceMembers::updateWorkspaceRole',
-        'App\Livewire\App\Workspaces\UpdateWorkspaceName::updateWorkspaceName',
-    ];
-
     $lifecycle = ['mount', 'boot', 'booted', 'exception', 'rendering', 'rendered', 'scriptSrc', 'hydrate', 'dehydrate', 'updating', 'updated', 'render'];
 
     // The Arch suite runs without a booted application, so base_path() is unavailable.
@@ -635,10 +621,6 @@ it('keeps Eloquent models off the client-callable surface of Livewire components
                     }
 
                     $signature = $class.'::'.$method->getName();
-
-                    if (in_array($signature, $grandfathered, true)) {
-                        continue;
-                    }
 
                     $offenders[] = $signature.'('.class_basename($type->getName()).' $'.$parameter->getName().')';
                 }

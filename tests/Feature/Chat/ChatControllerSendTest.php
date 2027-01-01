@@ -72,7 +72,7 @@ it('sends an account scheduled for deletion to the deletion page instead of star
     $this->user->forceFill(['scheduled_deletion_at' => now()->addDays(30)])->save();
 
     $this->postJson(route('chat.conversations.create'), ['document' => ChatDocument::fromText('hi')])
-        ->assertRedirect(route('filament.app.scheduled-deletion'));
+        ->assertRedirect(route('app.scheduled-deletion'));
 
     expect(DB::table('agent_conversations')->where('participant_id', $this->user->getKey())->exists())->toBeFalse();
 });

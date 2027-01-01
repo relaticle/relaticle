@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domain\Auth\Queries\ConnectorConsentQuery;
 use App\Enums\SocialiteProvider;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\CreateWorkspace;
 use App\Http\Controllers\Mcp\ApproveAuthorizationController;
 use App\Http\Middleware\RequireConsent;
 use App\Http\Middleware\ResumeConnectorAuthorization;
@@ -17,11 +17,14 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
+use App\Web\Auth\Controllers\ConnectorConsentController;
+use App\Web\Auth\ViewModels\ConnectorConsentViewModel;
 use Defuse\Crypto\Crypto;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
@@ -32,6 +35,9 @@ use Relaticle\SystemAdmin\Models\SystemAdministrator;
 
 mutates(
     ApproveAuthorizationController::class,
+    ConnectorConsentController::class,
+    ConnectorConsentViewModel::class,
+    ConnectorConsentQuery::class,
     RequireConsent::class,
     ResumeConnectorAuthorization::class,
     AuthCode::class,
@@ -57,26 +63,6 @@ beforeEach(function (): void {
         'owner_id' => $this->user->getKey(),
     ]);
 });
-
-/**
- * The authorize endpoint with a valid PKCE challenge, so each test only has to
- * name the parameters it actually cares about.
- *
- * @param  array<string, string>  $overrides
- */
-function authorizeUrl(Client $client, array $overrides = []): string
-{
-    return '/oauth/authorize?'.http_build_query([
-        'client_id' => $client->getKey(),
-        'redirect_uri' => 'https://example.com/callback',
-        'response_type' => 'code',
-        'scope' => '',
-        'state' => 'test-state',
-        'code_challenge' => str_repeat('a', 43),
-        'code_challenge_method' => 'S256',
-        ...$overrides,
-    ]);
-}
 
 it('refuses an authorization request meant for another server with an oauth invalid_target error', function (): void {
     $this->actingAs($this->user);
@@ -113,15 +99,55 @@ it('authorizes the resource production MCP clients send', function (): void {
         ->assertOk();
 });
 
+/**
+ * @return array<string, mixed>
+ */
+function consentScreen(object $test, Client $client, array $overrides = []): array
+{
+    return $test->get(authorizeUrl($client, $overrides))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/ConnectorConsent'))->inertiaProps();
+}
+
+/**
+ * @param  array<string, mixed>  $screen
+ * @return list<string>
+ */
+function askedConsentLines(array $screen): array
+{
+    return collect($screen['permissions'])->flatMap(fn (array $group): array => $group['lines'])->map(fn (array $line): string => implode(' ', $line['abilities']))->values()->all();
+}
+
+/**
+ * @param  array<string, mixed>  $screen
+ * @return list<string>
+ */
+function grantedConsentLines(array $screen): array
+{
+    $held = collect($screen['workspaces'])->firstWhere('id', $screen['selected'])['abilities'] ?? [];
+
+    return collect($screen['permissions'])->flatMap(fn (array $group): array => $group['lines'])
+        ->filter(fn (array $line): bool => array_intersect($line['abilities'], $held) !== [])
+        ->map(fn (array $line): string => implode(' ', $line['abilities']))->values()->all();
+}
+
+/**
+ * @param  array<string, mixed>  $screen
+ * @return array<string, list<string>>
+ */
+function consentAbilities(array $screen): array
+{
+    return collect($screen['workspaces'])->pluck('abilities', 'id')->all();
+}
+
 it('lists the email access the role allows on the consent screen', function (): void {
     $this->actingAs($this->user);
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))
-        ->assertOk()
-        ->assertSee('Read the email you can see in this workspace')
-        ->assertSee('Save email drafts for you to review')
-        ->assertSee('Send email as you, after a hold you can cancel')
-        ->assertSee('data-abilities="read create update delete email:read email:draft email:send"', false);
+    $screen = consentScreen($this, $this->client, ['scope' => 'mcp:use']);
+
+    expect(collect($screen['permissions'])->firstWhere('name', 'Email')['lines'])->toBe([
+        ['label' => 'Read the email you can see in this workspace', 'abilities' => ['email:read']],
+        ['label' => 'Save email drafts for you to review', 'abilities' => ['email:draft']],
+        ['label' => 'Send email as you, after a hold you can cancel', 'abilities' => ['email:send']],
+    ])->and(consentAbilities($screen)[$this->personalWorkspace->getKey()])->toBe(['read', 'create', 'update', 'delete', 'email:read', 'email:draft', 'email:send']);
 });
 
 it('lists no sending and no writing for a workspace where the user is a viewer', function (): void {
@@ -129,21 +155,8 @@ it('lists no sending and no writing for a workspace where the user is a viewer',
 
     $this->actingAs($this->user->refresh());
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))
-        ->assertOk()
-        ->assertSee('data-abilities="read email:read email:draft"', false);
+    expect(consentAbilities(consentScreen($this, $this->client, ['scope' => 'mcp:use']))[$this->otherWorkspace->getKey()])->toBe(['read', 'email:read', 'email:draft']);
 });
-
-/** @return list<string> */
-function shownConsentLines(string $content): array
-{
-    preg_match_all('/data-abilities-any="([^"]+)"(\s+hidden)?/', $content, $lines, PREG_SET_ORDER);
-
-    return array_values(array_map(
-        fn (array $line): string => $line[1],
-        array_filter($lines, fn (array $line): bool => ! isset($line[2])),
-    ));
-}
 
 it('lists every record line a viewer\'s MCP connector gets, though the request names one record scope', function (): void {
     $this->otherWorkspace->users()->updateExistingPivot($this->user->getKey(), ['role' => 'viewer']);
@@ -151,25 +164,19 @@ it('lists every record line a viewer\'s MCP connector gets, though the request n
 
     $this->actingAs($this->user);
 
-    $content = (string) $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use delete']))->assertOk()->getContent();
-
-    expect(shownConsentLines($content))->toBe(['read', 'email:read', 'email:draft']);
+    expect(grantedConsentLines(consentScreen($this, $this->client, ['scope' => 'mcp:use delete'])))->toBe(['read', 'email:read', 'email:draft']);
 });
 
 it('lists every line to an owner whose MCP connector names one record scope', function (): void {
     $this->actingAs($this->user);
 
-    $content = (string) $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use delete']))->assertOk()->getContent();
-
-    expect(shownConsentLines($content))->toBe(['read', 'create update', 'delete', 'email:read', 'email:draft', 'email:send']);
+    expect(grantedConsentLines(consentScreen($this, $this->client, ['scope' => 'mcp:use delete'])))->toBe(['read', 'create update', 'delete', 'email:read', 'email:draft', 'email:send']);
 });
 
 it('lists only the named record lines to an owner whose REST client names two record scopes', function (): void {
     $this->actingAs($this->user);
 
-    $content = (string) $this->get(authorizeUrl($this->client, ['scope' => 'read delete']))->assertOk()->getContent();
-
-    expect(shownConsentLines($content))->toBe(['read', 'delete']);
+    expect(grantedConsentLines(consentScreen($this, $this->client, ['scope' => 'read delete'])))->toBe(['read', 'delete']);
 });
 
 it('hides the permissions the role lacks in the preselected workspace', function (): void {
@@ -178,13 +185,11 @@ it('hides the permissions the role lacks in the preselected workspace', function
 
     $this->actingAs($this->user);
 
-    $content = (string) $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))->assertOk()->getContent();
+    $screen = consentScreen($this, $this->client, ['scope' => 'mcp:use']);
 
-    expect($content)
-        ->toMatch('/data-abilities-any="email:send"\s+hidden/')
-        ->toMatch('/data-abilities-any="delete"\s+hidden/')
-        ->not->toMatch('/data-abilities-any="email:read"\s+hidden/')
-        ->not->toMatch('/data-abilities-any="read"\s+hidden/');
+    expect($screen['selected'])->toBe($this->otherWorkspace->getKey())
+        ->and(askedConsentLines($screen))->toContain('delete', 'email:send')
+        ->and(grantedConsentLines($screen))->toBe(['read', 'email:read', 'email:draft']);
 });
 
 it('lists no email access while the email feature is off', function (): void {
@@ -192,39 +197,36 @@ it('lists no email access while the email feature is off', function (): void {
 
     $this->actingAs($this->user);
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))
-        ->assertOk()
-        ->assertDontSee('Read the email you can see in this workspace')
-        ->assertSee('data-abilities="read create update delete"', false);
+    $screen = consentScreen($this, $this->client, ['scope' => 'mcp:use']);
+
+    expect(askedConsentLines($screen))->toBe(['read', 'create update', 'delete'])
+        ->and(consentAbilities($screen)[$this->personalWorkspace->getKey()])->toBe(['read', 'create', 'update', 'delete']);
 });
 
 it('lists no email access for a REST client', function (): void {
     $this->actingAs($this->user);
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'read']))
-        ->assertOk()
-        ->assertSee('Read and search your records')
-        ->assertDontSee('Read the email you can see in this workspace');
+    expect(askedConsentLines(consentScreen($this, $this->client, ['scope' => 'read'])))->toBe(['read']);
 });
 
-it('renders the consent view with the user\'s workspaces', function (): void {
+it('offers every workspace of the user on the consent screen', function (): void {
     $this->actingAs($this->user);
 
-    $response = $this->get(authorizeUrl($this->client));
+    $screen = consentScreen($this, $this->client);
 
-    $response->assertOk();
-    $response->assertSee($this->personalWorkspace->name);
-    $response->assertSee($this->otherWorkspace->name);
-    $response->assertSee('name="workspace_id"', false);
+    expect(collect($screen['workspaces'])->pluck('name')->all())->toEqualCanonicalizing([$this->personalWorkspace->name, $this->otherWorkspace->name])
+        ->and($screen['choosesWorkspace'])->toBeTrue()
+        ->and($screen['proof']['state'])->toBe('test-state');
 });
 
 function urlAfterFirstWorkspace(): string
 {
-    return livewire(CreateWorkspace::class)
-        ->fillForm(['name' => 'Harbor Lane Studio'])
-        ->call('register')
-        ->assertHasNoFormErrors()
-        ->effects['redirect'];
+    return test()->postJson(route('app.new.store'), [
+        'name' => 'Harbor Lane Studio',
+        'slug' => 'harbor-lane-studio',
+        'is_slug_derived' => true,
+        'is_first_run' => true,
+    ])->assertOk()->json('url');
 }
 
 it('returns a person with no workspace to the consent page once they create one', function (): void {
@@ -238,11 +240,10 @@ it('returns a person with no workspace to the consent page once they create one'
         ->assertRedirectContains('/oauth/authorize?')
         ->headers->get('Location');
 
-    $this->actingAs($newcomer->fresh())
-        ->get($consentUrl)
-        ->assertOk()
-        ->assertSee('Harbor Lane Studio')
-        ->assertSee('value="test-state"', false);
+    $screen = $this->actingAs($newcomer->fresh())->get($consentUrl)->assertOk()->inertiaProps();
+
+    expect(collect($screen['workspaces'])->pluck('name')->all())->toBe(['Harbor Lane Studio'])
+        ->and($screen['proof']['state'])->toBe('test-state');
 
     $this->get($setupUrl)->assertOk();
 });
@@ -283,10 +284,9 @@ it('asks a person who signs up from a prompt=login request to sign in only once'
         ->assertRedirectContains('/oauth/authorize?')
         ->headers->get('Location');
 
-    $this->actingAs(User::query()->where('email', 'ana@example.com')->sole())
-        ->get($consentUrl)
-        ->assertOk()
-        ->assertSee('Harbor Lane Studio');
+    $this->actingAs(User::query()->where('email', 'ana@example.com')->sole());
+
+    expect(collect($this->get($consentUrl)->assertOk()->inertiaProps('workspaces'))->pluck('name')->all())->toBe(['Harbor Lane Studio']);
 });
 
 it('does not return a person to a request the authorization server refused', function (): void {
@@ -302,9 +302,7 @@ it('names the host the connector sends the authorization back to', function (): 
 
     $this->client->forceFill(['redirect_uris' => ['https://attacker.example.net/cb']])->save();
 
-    $this->get(authorizeUrl($this->client, ['redirect_uri' => 'https://attacker.example.net/cb']))
-        ->assertOk()
-        ->assertSee('attacker.example.net');
+    expect(consentScreen($this, $this->client, ['redirect_uri' => 'https://attacker.example.net/cb'])['redirectHost'])->toBe('attacker.example.net');
 });
 
 it('names the registered host when the client omits the redirect uri', function (): void {
@@ -312,54 +310,28 @@ it('names the registered host when the client omits the redirect uri', function 
 
     $this->client->forceFill(['redirect_uris' => ['https://only-registered.example.net/cb']])->save();
 
-    $this->get(authorizeUrl($this->client, ['redirect_uri' => null]))
-        ->assertOk()
-        ->assertSee('only-registered.example.net');
+    expect(consentScreen($this, $this->client, ['redirect_uri' => null])['redirectHost'])->toBe('only-registered.example.net');
 });
 
 it('spells out what the connector will be able to do, including deletion', function (): void {
     $this->actingAs($this->user);
 
-    $response = $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']));
-
-    $response->assertOk();
-    $response->assertSee('Read and search your records');
-    $response->assertSee('Create and update them');
-    $response->assertSee('Delete them. You can restore deleted records.');
+    expect(collect(consentScreen($this, $this->client, ['scope' => 'mcp:use'])['permissions'])->firstWhere('name', 'Records')['lines'])->toBe([
+        ['label' => 'Read and search your records', 'abilities' => ['read']],
+        ['label' => 'Create and update them', 'abilities' => ['create', 'update']],
+        ['label' => 'Delete them. You can restore deleted records.', 'abilities' => ['delete']],
+    ]);
 });
 
-it('lists only the permissions a REST client asks for', function (): void {
+it('lists only the permissions a REST client asks for', function (string $scope, array $lines): void {
     $this->actingAs($this->user);
 
-    $response = $this->get(authorizeUrl($this->client, ['scope' => 'read create update']));
-
-    $response->assertOk();
-    $response->assertSee('Read and search your records');
-    $response->assertSee('Create and update them');
-    $response->assertDontSee('Delete them');
-});
-
-it('lists only the write permission for a create-only REST client', function (): void {
-    $this->actingAs($this->user);
-
-    $response = $this->get(authorizeUrl($this->client, ['scope' => 'create']));
-
-    $response->assertOk();
-    $response->assertDontSee('Read and search your records');
-    $response->assertSee('Create and update them');
-    $response->assertDontSee('Delete them');
-});
-
-it('lists every permission for an MCP client', function (): void {
-    $this->actingAs($this->user);
-
-    $response = $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']));
-
-    $response->assertOk();
-    $response->assertSee('Read and search your records');
-    $response->assertSee('Create and update them');
-    $response->assertSee('Delete them');
-});
+    expect(askedConsentLines(consentScreen($this, $this->client, ['scope' => $scope])))->toBe($lines);
+})->with([
+    'read and write' => ['read create update', ['read', 'create update']],
+    'create only' => ['create', ['create update']],
+    'an MCP client' => ['mcp:use', ['read', 'create update', 'delete', 'email:read', 'email:draft', 'email:send']],
+]);
 
 it('rejects the approve POST without a workspace_id', function (): void {
     $this->actingAs($this->user);
@@ -429,10 +401,10 @@ it('marks a billing-paused workspace as unselectable on the consent screen', fun
 
     $this->actingAs($this->user);
 
-    $response = $this->get(authorizeUrl($this->client));
+    $workspaces = collect(consentScreen($this, $this->client)['workspaces'])->keyBy('id');
 
-    $response->assertOk();
-    $response->assertSee('Paused. Subscribe to connect', false);
+    expect($workspaces[$this->otherWorkspace->getKey()]['isPaused'])->toBeTrue()
+        ->and($workspaces[$this->otherWorkspace->getKey()]['note'])->toBe(__('mcp.consent.workspace.paused'));
 });
 
 it('refuses to approve a connector for a billing-paused workspace', function (): void {
@@ -442,8 +414,6 @@ it('refuses to approve a connector for a billing-paused workspace', function ():
 
     $this->get(authorizeUrl($this->client));
 
-    // The picker disables this option; a tampered submit must not mint a token that
-    // would answer 402 on every subsequent MCP call.
     $response = $this->post('/oauth/authorize', [
         'state' => 'test-state',
         'client_id' => $this->client->getKey(),
@@ -1071,32 +1041,22 @@ it('redirects the client with access_denied and mints nothing when the role gran
         ->and(DB::table('oauth_access_tokens')->count())->toBe(0);
 });
 
-it('swaps the list for one sentence and disables Authorize when the role grants nothing the client asked for', function (): void {
+it('grants nothing on the screen when the role allows nothing the client asked for', function (): void {
     $this->otherWorkspace->users()->updateExistingPivot($this->user->getKey(), ['role' => 'viewer']);
     $this->user->refresh()->switchWorkspace($this->otherWorkspace);
 
     $this->actingAs($this->user);
 
-    $content = (string) $this->get(authorizeUrl($this->client, ['scope' => 'delete']))->assertOk()->getContent();
+    $screen = consentScreen($this, $this->client, ['scope' => 'delete']);
 
-    expect($content)
-        ->toContain('Your role in this workspace allows nothing Test MCP Client asked for.')
-        ->toMatch('/id="permissionList"\s+hidden/')
-        ->not->toMatch('/id="consentNone"\s+hidden/')
-        ->toMatch('/<button type="submit"\s+disabled\s+class=/');
+    expect(askedConsentLines($screen))->toBe(['delete'])
+        ->and(grantedConsentLines($screen))->toBe([]);
 });
 
 it('shows the sentence and refuses the approval when the request names nothing an owner could grant', function (string $scope): void {
     $this->actingAs($this->user);
 
-    $content = (string) $this->get(authorizeUrl($this->client, ['scope' => $scope]))->assertOk()->getContent();
-
-    expect($content)
-        ->toContain('Your role in this workspace allows nothing Test MCP Client asked for.')
-        ->toMatch('/id="permissionList"\s+hidden/')
-        ->not->toMatch('/id="consentNone"\s+hidden/')
-        ->not->toMatch('/data-abilities-any="/')
-        ->toMatch('/<button type="submit"\s+disabled\s+class=/');
+    expect(consentScreen($this, $this->client, ['scope' => $scope])['permissions'])->toBe([]);
 
     $location = (string) $this->post('/oauth/authorize', [
         'state' => 'test-state',
@@ -1114,16 +1074,10 @@ it('shows the sentence and refuses the approval when the request names nothing a
     'no scope at all' => '',
 ]);
 
-it('keeps the list and an enabled Authorize when the role grants what the client asked for', function (): void {
+it('keeps the list when the role grants what the client asked for', function (): void {
     $this->actingAs($this->user);
 
-    $content = (string) $this->get(authorizeUrl($this->client, ['scope' => 'delete']))->assertOk()->getContent();
-
-    expect($content)
-        ->not->toMatch('/id="permissionList"\s+hidden/')
-        ->toMatch('/id="consentNone"\s+hidden/')
-        ->not->toMatch('/<button type="submit"\s+disabled/')
-        ->and(shownConsentLines($content))->toBe(['delete']);
+    expect(grantedConsentLines(consentScreen($this, $this->client, ['scope' => 'delete'])))->toBe(['delete']);
 });
 
 function reportedAbilities(string $accessToken): array
@@ -1166,9 +1120,7 @@ it('shows consent again on a re-authorization, so the token always holds what th
 
     $this->actingAs($this->user);
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))
-        ->assertOk()
-        ->assertSee('name="workspace_id"', false);
+    consentScreen($this, $this->client, ['scope' => 'mcp:use']);
 });
 
 it('asks the user to sign in again when a client sends prompt=login', function (): void {
@@ -1181,9 +1133,7 @@ it('asks the user to sign in again when a client sends prompt=login', function (
 
     $this->actingAs($this->user);
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use', 'prompt' => 'login']))
-        ->assertOk()
-        ->assertSee('name="workspace_id"', false);
+    consentScreen($this, $this->client, ['scope' => 'mcp:use', 'prompt' => 'login']);
 });
 
 it('shows consent on a re-authorization that sends prompt=none', function (): void {
@@ -1191,9 +1141,7 @@ it('shows consent on a re-authorization that sends prompt=none', function (): vo
 
     $this->actingAs($this->user);
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use', 'prompt' => 'none']))
-        ->assertOk()
-        ->assertSee('name="workspace_id"', false);
+    consentScreen($this, $this->client, ['scope' => 'mcp:use', 'prompt' => 'none']);
 });
 
 it('shows consent when a client names an email scope while the email feature is off', function (): void {
@@ -1203,9 +1151,7 @@ it('shows consent when a client names an email scope while the email feature is 
 
     $this->actingAs($this->user);
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use email:send']))
-        ->assertOk()
-        ->assertSee('name="workspace_id"', false);
+    consentScreen($this, $this->client, ['scope' => 'mcp:use email:send']);
 });
 
 it('shows consent again on a re-authorization while the email feature is off', function (): void {
@@ -1215,9 +1161,7 @@ it('shows consent again on a re-authorization while the email feature is off', f
 
     $this->actingAs($this->user);
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))
-        ->assertOk()
-        ->assertSee('name="workspace_id"', false);
+    consentScreen($this, $this->client, ['scope' => 'mcp:use']);
 });
 
 it('shows consent again for a REST client that already holds its scopes', function (): void {
@@ -1225,9 +1169,7 @@ it('shows consent again for a REST client that already holds its scopes', functi
 
     $this->actingAs($this->user);
 
-    $this->get(authorizeUrl($this->client, ['scope' => 'read']))
-        ->assertOk()
-        ->assertSee('name="workspace_id"', false);
+    consentScreen($this, $this->client, ['scope' => 'read']);
 });
 
 it('trims the record scope a demoted member lost when the REST client re-authorizes', function (): void {
@@ -1257,9 +1199,9 @@ it('reads the requested scope from the query string, as the authorization server
 
     $this->actingAs($this->user);
 
-    $this->json('GET', authorizeUrl($this->client, ['scope' => 'mcp:use']), ['scope' => 'read'])
-        ->assertOk()
-        ->assertSee('name="workspace_id"', false);
+    $screen = $this->json('GET', authorizeUrl($this->client, ['scope' => 'mcp:use']), ['scope' => 'read'])->assertOk()->inertiaProps();
+
+    expect(askedConsentLines($screen))->toBe(['read', 'create update', 'delete', 'email:read', 'email:draft', 'email:send']);
 });
 
 it('leaves a malformed scope parameter to the authorization server', function (): void {

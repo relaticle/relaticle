@@ -61,6 +61,7 @@ final readonly class AuthenticationSession
         'change_email',
         'email_sign_in',
         'manage_mfa',
+        'delete_account',
     ];
 
     public static function begin(User $user, AuthMethod $method, ?string $credentialId): void
@@ -148,6 +149,26 @@ final readonly class AuthenticationSession
         ]);
 
         return $id;
+    }
+
+    /**
+     * A provider-only account proves itself out of band, so a fresh attempt
+     * would discard the grant the OAuth round trip just proved.
+     */
+    public static function startOrKeepOperation(User $user, string $operation, ?string $targetId): string
+    {
+        $pending = self::pendingOperation();
+
+        if ($pending !== [] && ! $user->hasPassword() && ! $user->hasPasskey()) {
+            try {
+                self::requireOperation($user, $operation, $targetId);
+
+                return $pending['id'];
+            } catch (ValidationException) {
+            }
+        }
+
+        return self::startOperation($user, $operation, $targetId);
     }
 
     /**
@@ -262,8 +283,8 @@ final readonly class AuthenticationSession
     }
 
     /**
-     * The provider round trip is a full page load, so the Livewire component
-     * holding the modal is destroyed before the user returns.
+     * The provider round trip is a full page load, so the dialog that
+     * asked is gone before the user returns.
      *
      * @param  array<string, mixed>  $arguments
      */
@@ -536,41 +557,6 @@ final readonly class AuthenticationSession
         ]), $key);
     }
 
-    /**
-     * Mint a server-bound genesis marker for an always-confirm action that has no
-     * allowlisted operation of its own (account deletion, session logout). The
-     * client only ever sees the opaque id; the timestamp it names never leaves
-     * the server, so it cannot be lowered to make a stale confirmation look fresh.
-     */
-    public static function beginAttempt(): string
-    {
-        self::forgetExpiredOperation();
-
-        $id = (string) Str::ulid();
-
-        session()->put(self::ATTEMPT_KEY, [
-            'id' => $id,
-            'started_at' => now()->getTimestamp(),
-        ]);
-
-        return $id;
-    }
-
-    /**
-     * The attempt's genesis timestamp, or PHP_INT_MAX for a missing or forged id
-     * so a caller comparing "confirmed after this started" always fails safe.
-     */
-    public static function attemptStartedAt(string $id): int
-    {
-        $attempt = session()->get(self::ATTEMPT_KEY);
-
-        if (! is_array($attempt) || ($attempt['id'] ?? null) !== $id || ! is_int($attempt['started_at'] ?? null)) {
-            return PHP_INT_MAX;
-        }
-
-        return $attempt['started_at'];
-    }
-
     public static function isValidFor(User $user): bool
     {
         $pending = self::pending();
@@ -631,6 +617,12 @@ final readonly class AuthenticationSession
         }
 
         return hash_equals($marker['fingerprint'], self::completionFingerprint($user));
+    }
+
+    // The session holds the password it was opened with, and any other one signs it out.
+    public static function keepAfterPasswordChange(User $user): void
+    {
+        session()->put('password_hash_web', $user->getAuthPassword());
     }
 
     public static function markStarted(?int $at = null): void

@@ -67,7 +67,6 @@ return [
     ],
     'grant_send' => [
         'heading' => 'Relaticle non può ancora inviare da :email.',
-        'heading_generic' => 'Relaticle non può ancora inviare da questo account.',
         'description' => 'Concedi l\'autorizzazione all\'invio per risolvere il problema.',
     ],
     'notifications' => [

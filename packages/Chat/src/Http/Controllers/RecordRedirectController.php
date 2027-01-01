@@ -12,15 +12,17 @@ use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
+use App\Web\Frame\Controllers\NoticeController;
+use App\Web\Frame\Enums\Notice;
+use App\Web\Frame\Middleware\ServeReactPages;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * The permanent adapter behind `/r/{type}/{id}` links cited in chat transcripts.
@@ -29,7 +31,7 @@ use Relaticle\Chat\Support\RecordReferenceResolver;
  * here, and a new reference kind gets a new type segment rather than a new
  * scheme.
  *
- * `RecordReferenceResolver::urlFor()` builds panel URLs for the five CRM types
+ * `RecordReferenceResolver::urlFor()` builds app URLs for the five CRM types
  * in CHIP_TYPES with no database query, so on its own it would happily return a URL
  * for a record belonging to another workspace or one that does not exist at all.
  * The ownership check for those five types therefore lives here, before the
@@ -38,7 +40,7 @@ use Relaticle\Chat\Support\RecordReferenceResolver;
  * be used to probe whether a record exists in a tenant the caller does not
  * belong to. The URL is then built against the record's OWN workspace, not the
  * caller's current workspace, so a citation to a record in a non-current (but
- * still accessible) workspace lands on that workspace's panel.
+ * still accessible) workspace lands in that workspace.
  *
  * A record can also be soft-deleted after a chat transcript cited it: the
  * lookup is `withTrashed()` and, for a workspace member, a trashed record renders
@@ -67,7 +69,7 @@ final readonly class RecordRedirectController
 
     private const string WORKSPACE_INVITATION_TYPE = 'workspace_invitations';
 
-    public function __invoke(Request $request, RecordReferenceResolver $resolver, string $type, string $id): RedirectResponse|Response
+    public function __invoke(Request $request, RecordReferenceResolver $resolver, string $type, string $id): SymfonyResponse
     {
         if (in_array($type, [self::CUSTOM_ATTRIBUTE_TYPE, self::WORKSPACE_INVITATION_TYPE], true) || RecordChipRenderer::savedViewLayout($type) instanceof SavedViewType) {
             $url = $resolver->urlFor($type, $id);
@@ -94,7 +96,10 @@ final readonly class RecordRedirectController
         abort_unless($user->belongsToWorkspaceId($record->workspace_id), 404);
 
         if ($record->trashed()) {
-            return response()->view('chat::record-gone', status: Response::HTTP_GONE);
+            return resolve(ServeReactPages::class)->show($request, NoticeController::class, given: [
+                'notice' => Notice::RecordGone,
+                'status' => SymfonyResponse::HTTP_GONE,
+            ]);
         }
 
         $url = $resolver->urlFor($type, (string) $record->getKey(), $record->workspace);

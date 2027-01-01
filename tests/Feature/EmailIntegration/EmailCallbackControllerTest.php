@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Enums\Plan;
 use App\Features\Billing;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -15,7 +14,6 @@ use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Relaticle\EmailIntegration\Controllers\CallbackController;
 use Relaticle\EmailIntegration\Controllers\RedirectController;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
 mutates(CallbackController::class);
@@ -23,7 +21,6 @@ mutates(CallbackController::class);
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 it('redirects with a flashed error when Socialite throws InvalidStateException', function (): void {
@@ -32,9 +29,7 @@ it('redirects with a flashed error when Socialite throws InvalidStateException',
 
     $response = $this->get(route('email-accounts.callback', ['provider' => 'gmail']));
 
-    $response->assertRedirect(EmailAccountsPage::getUrl([
-        'tenant' => $this->user->currentWorkspace->slug,
-    ], panel: 'app'));
+    $response->assertRedirect(route('app.workspace.email', $this->user->currentWorkspace->slug));
     $response->assertSessionHas('error', 'Your sign-in session expired. Please reconnect the account.');
 });
 
@@ -56,9 +51,7 @@ it('does not connect a mailbox when the authorizing workspace is missing from th
     Socialite::fake('gmail', $social);
 
     $this->get(route('email-accounts.callback', ['provider' => 'gmail']))
-        ->assertRedirect(EmailAccountsPage::getUrl([
-            'tenant' => $this->user->currentWorkspace->slug,
-        ], panel: 'app'))
+        ->assertRedirect(route('app.workspace.email', $this->user->currentWorkspace->slug))
         ->assertSessionHas('error', 'Your sign-in session expired. Please reconnect the account.');
 
     $this->assertDatabaseMissing(ConnectedAccount::class, [
@@ -152,9 +145,7 @@ it('lands on the account settings after a connect with no return page', function
     bindMailboxOAuthWorkspace($this->user);
 
     $this->get(route('email-accounts.callback', ['provider' => 'gmail']))
-        ->assertRedirect(EmailAccountsPage::getUrl([
-            'tenant' => $this->user->currentWorkspace->slug,
-        ], panel: 'app'));
+        ->assertRedirect(route('app.workspace.email', $this->user->currentWorkspace->slug));
 
     Notification::assertNotified(__('filament/pages/email-accounts.notifications.connected.title'));
 });
@@ -173,9 +164,7 @@ it('does not connect a gmail mailbox when the mail read permission was not grant
     bindMailboxOAuthWorkspace($this->user);
 
     $this->get(route('email-accounts.callback', ['provider' => 'gmail']))
-        ->assertRedirect(EmailAccountsPage::getUrl([
-            'tenant' => $this->user->currentWorkspace->slug,
-        ], panel: 'app'))
+        ->assertRedirect(route('app.workspace.email', $this->user->currentWorkspace->slug))
         ->assertSessionHas('error', 'Relaticle needs permission to read your mail. Reconnect and allow every permission.');
 
     $this->assertDatabaseMissing(ConnectedAccount::class, [
@@ -200,7 +189,7 @@ it('does not connect a new mailbox when the workspace has reached its limit', fu
     bindMailboxOAuthWorkspace($this->user);
 
     $this->get(route('email-accounts.callback', ['provider' => 'gmail']))
-        ->assertRedirect(EmailAccountsPage::getUrl(['tenant' => $workspace->slug], panel: 'app'))
+        ->assertRedirect(route('app.workspace.email', $workspace->slug))
         ->assertSessionHas('error', 'Mailbox limit reached. This workspace can connect 10 mailboxes. Upgrade to connect more.');
 
     $this->assertDatabaseMissing(ConnectedAccount::class, [
@@ -225,7 +214,7 @@ it('connects a mailbox past every plan limit on a self-hosted install', function
     bindMailboxOAuthWorkspace($this->user);
 
     $this->get(route('email-accounts.callback', ['provider' => 'gmail']))
-        ->assertRedirect(EmailAccountsPage::getUrl(['tenant' => $workspace->slug], panel: 'app'))
+        ->assertRedirect(route('app.workspace.email', $workspace->slug))
         ->assertSessionMissing('error');
 
     $this->assertDatabaseHas(ConnectedAccount::class, [
@@ -255,7 +244,7 @@ it('reconnects an existing mailbox when the workspace has reached its limit', fu
     bindMailboxOAuthWorkspace($this->user);
 
     $this->get(route('email-accounts.callback', ['provider' => 'gmail']))
-        ->assertRedirect(EmailAccountsPage::getUrl(['tenant' => $workspace->slug], panel: 'app'))
+        ->assertRedirect(route('app.workspace.email', $workspace->slug))
         ->assertSessionMissing('error');
 
     Notification::assertNotified(__('filament/pages/email-accounts.notifications.connected.title'));

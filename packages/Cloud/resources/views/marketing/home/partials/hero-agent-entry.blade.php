@@ -46,8 +46,8 @@
             </div>
         </div>
 
-        {{-- My Tasks. Mirrors chat::filament.pages.partials.my-tasks, which the
-             real dashboard renders below the composer. Shown POPULATED: a
+        {{-- My Tasks. Mirrors resources/js/components/home/MyTasks.tsx, which
+             Home draws below the message box. Shown POPULATED: a
              marketing frame selling an AI CRM should not depict an empty CRM,
              and the real thing puts overdue dates in red with a header count
              and a create action. Presentational only; the preview is inert. --}}

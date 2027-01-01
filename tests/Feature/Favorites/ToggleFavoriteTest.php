@@ -5,45 +5,60 @@ declare(strict_types=1);
 use App\Actions\Favorites\AddFavoriteRecord;
 use App\Actions\Favorites\MoveFavorite;
 use App\Actions\Favorites\RemoveFavoriteRecord;
-use App\Filament\Actions\FavoriteMenuActions;
-use App\Filament\Actions\ToggleFavoriteAction;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
-use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
+use App\Web\Records\Controllers\RecordFavoriteController;
+use App\Web\Records\Presenters\RecordPageProps;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(AddFavoriteRecord::class, RemoveFavoriteRecord::class, ToggleFavoriteAction::class, FavoriteMenuActions::class, MoveFavorite::class, Favorite::class);
+mutates(
+    AddFavoriteRecord::class,
+    RemoveFavoriteRecord::class,
+    RecordFavoriteController::class,
+    RecordPageProps::class,
+    MoveFavorite::class,
+    Favorite::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
-    $this->star = TestAction::make('toggleFavorite')->schemaComponent('recordActions', schema: 'infolist');
-    $this->menu = fn (string $name): TestAction => TestAction::make($name)->schemaComponent('recordActions', schema: 'infolist');
 });
 
 dataset('favoritable pages', [
-    'company' => [ViewCompany::class, fn (User $user, Workspace $workspace): Company => Company::factory()->recycle([$user, $workspace])->create()],
-    'person' => [ViewPeople::class, fn (User $user, Workspace $workspace): People => People::factory()->recycle([$user, $workspace])->create()],
-    'opportunity' => [ViewOpportunity::class, fn (User $user, Workspace $workspace): Opportunity => Opportunity::factory()->recycle([$user, $workspace])->create()],
+    'company' => ['companies', fn (User $user, Workspace $workspace): Company => Company::factory()->recycle([$user, $workspace])->create()],
+    'person' => ['people', fn (User $user, Workspace $workspace): People => People::factory()->recycle([$user, $workspace])->create()],
+    'opportunity' => ['opportunities', fn (User $user, Workspace $workspace): Opportunity => Opportunity::factory()->recycle([$user, $workspace])->create()],
 ]);
 
-it('stars a :dataset from its record page', function (string $page, Closure $make): void {
+function starRecord(string $records, Model $record, ?Favorite $folder = null): TestResponse
+{
+    return test()->put(route('app.records.favorite.update', ['workspace' => test()->workspace, 'records' => $records, 'record' => $record]), ['folder' => $folder?->getKey()]);
+}
+
+function unstarRecord(string $records, Model $record): TestResponse
+{
+    return test()->delete(route('app.records.favorite.destroy', ['workspace' => test()->workspace, 'records' => $records, 'record' => $record]));
+}
+
+/** @return array{isStarred: bool, folder: ?string, folders: list<array{id: string, name: string}>} */
+function favoriteProp(Company $company): array
+{
+    return test()->get(route('app.companies.view', ['workspace' => test()->workspace, 'record' => $company]))->assertOk()->inertiaProps('favorite');
+}
+
+it('stars a :dataset from its record page', function (string $records, Closure $make): void {
     $record = $make($this->user, $this->workspace);
 
-    livewire($page, ['record' => $record->getKey()])
-        ->callAction($this->star)
-        ->assertDispatched('refresh-favorites');
+    starRecord($records, $record)->assertRedirect();
 
     $favorite = Favorite::query()->ownedBy($this->user, $this->workspace->getKey())->sole();
 
@@ -52,35 +67,31 @@ it('stars a :dataset from its record page', function (string $page, Closure $mak
         ->and($favorite->parent_id)->toBeNull();
 })->with('favoritable pages');
 
-it('offers no favorite actions on a trashed :dataset', function (string $page, Closure $make): void {
+it('refuses a star on a trashed :dataset', function (string $records, Closure $make): void {
     $record = $make($this->user, $this->workspace);
     $record->delete();
 
-    livewire($page, ['record' => $record->getKey()])
-        ->assertActionDoesNotExist($this->star)
-        ->assertActionHidden(($this->menu)('addFavorite'));
+    starRecord($records, $record)->assertNotFound();
 
     expect(fn (): mixed => resolve(AddFavoriteRecord::class)->execute($this->user, $record))->toThrow(HttpException::class)
         ->and(Favorite::query()->ownedBy($this->user, $this->workspace->getKey())->exists())->toBeFalse();
 })->with('favoritable pages');
 
-it('labels the action by state', function (): void {
+it('tells the page whether the record is starred', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->assertActionHasLabel($this->star, __('favorites.actions.add'))
-        ->assertSeeHtml('aria-pressed="false"')
-        ->callAction($this->star)
-        ->assertActionHasLabel($this->star, __('favorites.actions.remove'))
-        ->assertSeeHtml('aria-pressed="true"');
+    expect(favoriteProp($company)['isStarred'])->toBeFalse();
+
+    starRecord('companies', $company)->assertRedirect();
+
+    expect(favoriteProp($company)['isStarred'])->toBeTrue();
 });
 
 it('un-stars a record', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->callAction($this->star)
-        ->callAction($this->star);
+    starRecord('companies', $company)->assertRedirect();
+    unstarRecord('companies', $company)->assertRedirect();
 
     expect(Favorite::query()->ownedBy($this->user, $this->workspace->getKey())->count())->toBe(0);
 });
@@ -90,6 +101,7 @@ it('does not duplicate a favorite starred twice', function (): void {
 
     resolve(AddFavoriteRecord::class)->execute($this->user, $company);
     resolve(AddFavoriteRecord::class)->execute($this->user, $company);
+    starRecord('companies', $company)->assertRedirect();
 
     expect(Favorite::query()->ownedBy($this->user, $this->workspace->getKey())->count())->toBe(1);
 });
@@ -104,44 +116,17 @@ it('puts a new favorite above existing items', function (): void {
     expect(favoriteOrder($this->user, $this->workspace))->toBe([$favorite->getKey(), $folder->getKey(), $existing->getKey()]);
 });
 
-it('adds and removes a favorite from the record menu', function (): void {
-    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-
-    $page = livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->assertActionVisible(($this->menu)('addFavorite'))
-        ->assertActionHidden(($this->menu)('removeFavorite'))
-        ->callAction(($this->menu)('addFavorite'))
-        ->assertDispatched('refresh-favorites')
-        ->assertActionHidden(($this->menu)('addFavorite'))
-        ->assertActionVisible(($this->menu)('removeFavorite'));
-
-    expect(Favorite::ownedFor($this->user, $company))->not->toBeNull();
-
-    $page->callAction(($this->menu)('removeFavorite'));
-
-    expect(Favorite::ownedFor($this->user, $company))->toBeNull();
-});
-
-it('offers moving a favorite once a folder exists, without a reload', function (): void {
+it('sends the folders a favorite can move to and the folder it sits in', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     favoriteFor($this->user, $this->workspace, $company, 1);
 
-    $page = livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->assertActionHidden(($this->menu)('moveFavoriteToTop'));
+    expect(favoriteProp($company)['folders'])->toBe([]);
 
     $folder = favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 2);
+    favoriteFolderFor(User::factory()->withWorkspace()->create(), $this->workspace, 'Theirs', 1);
+    starRecord('companies', $company, $folder)->assertRedirect();
 
-    $page->dispatch('favorites-updated')
-        ->assertActionVisible(($this->menu)('moveFavoriteToTop'))
-        ->assertActionVisible(($this->menu)('moveFavoriteTo'.$folder->getKey()));
-});
-
-it('hides moving a record that is not a favorite', function (): void {
-    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
-
-    livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->assertActionHidden(($this->menu)('moveFavoriteToTop'));
+    expect(favoriteProp($company))->toBe(['isStarred' => true, 'folder' => $folder->getKey(), 'folders' => [['id' => (string) $folder->getKey(), 'name' => 'Q4 renewals']]]);
 });
 
 it('moves a favorite to the end of a folder and back to the end of the top level', function (): void {
@@ -151,13 +136,11 @@ it('moves a favorite to the end of a folder and back to the end of the top level
     $favorite = favoriteFor($this->user, $this->workspace, $company, 2);
     $last = favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(), 3);
 
-    $page = livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->callAction(($this->menu)('moveFavoriteTo'.$folder->getKey()))
-        ->assertDispatched('refresh-favorites');
+    starRecord('companies', $company, $folder)->assertRedirect();
 
     expect(favoriteOrder($this->user, $this->workspace, $folder))->toBe([$inFolder->getKey(), $favorite->getKey()]);
 
-    $page->callAction(($this->menu)('moveFavoriteToTop'));
+    starRecord('companies', $company)->assertRedirect();
 
     expect(favoriteOrder($this->user, $this->workspace))->toBe([$folder->getKey(), $last->getKey(), $favorite->getKey()]);
 });
@@ -169,6 +152,7 @@ it("refuses moving a favorite into another member's folder", function (): void {
 
     expect(fn (): mixed => resolve(MoveFavorite::class)->execute($this->user, $favorite, $foreign))
         ->toThrow(HttpException::class);
+    starRecord('companies', $company, $foreign)->assertNotFound();
 
     expect($favorite->refresh()->parent_id)->toBeNull();
 });
@@ -178,14 +162,7 @@ it('adds a favorite straight into a chosen folder once a folder exists', functio
     $inFolder = favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(), 1, $folder);
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->assertActionHidden(($this->menu)('addFavorite'))
-        ->assertActionVisible(($this->menu)('addFavoriteToTop'))
-        ->assertActionHidden(($this->menu)('moveFavoriteToTop'))
-        ->callAction(($this->menu)('addFavoriteTo'.$folder->getKey()))
-        ->assertDispatched('refresh-favorites')
-        ->assertActionHidden(($this->menu)('addFavoriteToTop'))
-        ->assertActionVisible(($this->menu)('moveFavoriteToTop'));
+    starRecord('companies', $company, $folder)->assertRedirect();
 
     expect(favoriteOrder($this->user, $this->workspace, $folder))->toBe([Favorite::ownedFor($this->user, $company)->getKey(), $inFolder->getKey()]);
 });
@@ -194,8 +171,7 @@ it('adds a favorite to the top level from the folder picker', function (): void 
     $folder = favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->callAction(($this->menu)('addFavoriteToTop'));
+    starRecord('companies', $company)->assertRedirect();
 
     expect(favoriteOrder($this->user, $this->workspace))->toBe([Favorite::ownedFor($this->user, $company)->getKey(), $folder->getKey()]);
 });
@@ -210,34 +186,40 @@ it("refuses adding a favorite into another member's folder", function (): void {
     expect(Favorite::ownedFor($this->user, $company))->toBeNull();
 });
 
-it('stars straight to the top level and un-stars from a folder, without a folder picker', function (): void {
+it('un-stars a favorite that sits in a folder', function (): void {
     $folder = favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    $page = livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->callAction($this->star)
-        ->assertActionHasLabel($this->star, __('favorites.actions.remove'));
-
+    starRecord('companies', $company)->assertRedirect();
     expect(Favorite::ownedFor($this->user, $company)->parent_id)->toBeNull();
 
-    $page->callAction(($this->menu)('moveFavoriteTo'.$folder->getKey()))
-        ->callAction($this->star)
-        ->assertActionHasLabel($this->star, __('favorites.actions.add'));
+    starRecord('companies', $company, $folder)->assertRedirect();
+    unstarRecord('companies', $company)->assertRedirect();
 
     expect(Favorite::ownedFor($this->user, $company))->toBeNull();
 });
 
 it('reads the favorites table a fixed number of times per record page render', function (): void {
-    foreach (range(1, 5) as $position) {
-        favoriteFolderFor($this->user, $this->workspace, "Folder {$position}", $position);
-    }
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    favoriteFor($this->user, $this->workspace, $company, 6);
+    favoriteFor($this->user, $this->workspace, $company, 0);
+    $reads = function () use ($company): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get(route('app.companies.view', ['workspace' => $this->workspace, 'record' => $company]))->assertOk();
+        DB::disableQueryLog();
 
-    DB::enableQueryLog();
-    livewire(ViewCompany::class, ['record' => $company->getKey()]);
+        return collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], '"favorites"'))->count();
+    };
 
-    expect(collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], '"favorites"'))->count())->toBe(2);
+    favoriteFolderFor($this->user, $this->workspace, 'Folder 1', 1);
+    $withOne = $reads();
+
+    foreach (range(2, 6) as $position) {
+        favoriteFolderFor($this->user, $this->workspace, "Folder {$position}", $position);
+        favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(), $position + 10);
+    }
+
+    expect($reads())->toBe($withOne)->toBeLessThanOrEqual(4);
 });
 
 it("refuses starring another workspace's record", function (): void {

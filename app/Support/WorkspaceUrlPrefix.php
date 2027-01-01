@@ -4,20 +4,16 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use Filament\Facades\Filament;
 use Illuminate\Support\Uri;
 
 final readonly class WorkspaceUrlPrefix
 {
     public static function get(): string
     {
-        $panel = Filament::getPanel('app');
-        $domains = $panel->getDomains();
+        $domain = config('app.app_panel_domain');
 
-        if ($domains !== []) {
-            return reset($domains).'/';
-        }
-
-        return Uri::of((string) config('app.url'))->host().'/'.$panel->getPath().'/';
+        return filled($domain)
+            ? "{$domain}/"
+            : Uri::of((string) config('app.url'))->host().'/'.config()->string('app.app_panel_path').'/';
     }
 }

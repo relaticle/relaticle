@@ -5,18 +5,16 @@ declare(strict_types=1);
 use App\Enums\Plan;
 use App\Models\Note;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Providers\Tools\ProviderTool;
 use Laravel\Ai\Providers\Tools\WebFetch;
 use Laravel\Ai\Providers\Tools\WebSearch;
 use Laravel\Ai\Tools\Request as ToolRequest;
-use Livewire\Features\SupportTesting\Testable;
-use Livewire\Livewire;
 use Relaticle\Chat\Actions\GrantWebAccess;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Enums\MessageOrigin;
@@ -24,8 +22,8 @@ use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Enums\WebAccess;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\CreditService;
@@ -34,7 +32,14 @@ use Relaticle\Chat\Tools\Note\CreateNoteTool;
 use Relaticle\Chat\Tools\Web\RequestWebAccessTool;
 use Tests\Helpers\AnthropicSse;
 
-mutates(WebAccess::class, CrmAssistant::class, RequestWebAccessTool::class, GrantWebAccess::class, ProposalCard::class, ProposalEntity::class);
+mutates(
+    WebAccess::class,
+    CrmAssistant::class,
+    RequestWebAccessTool::class,
+    GrantWebAccess::class,
+    ProposalDockController::class,
+    ProposalEntity::class,
+);
 
 beforeEach(function (): void {
     config()->set('chat.self_hosted.url', 'http://127.0.0.1:11434/v1');
@@ -199,7 +204,6 @@ function webAccessUser(array $preferences = []): User
     );
 
     test()->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     return $user;
 }
@@ -216,10 +220,19 @@ function requestWebAccess(User $user, string $turnId, string $query = 'filaforms
     return PendingAction::query()->where('entity_type', ProposalEntity::WebAccess)->where('turn_id', $turnId)->sole();
 }
 
-function openWebAccessDock(PendingAction $anchor): Testable
+function openWebAccessDock(PendingAction $anchor): TestResponse
 {
-    return Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: (string) $anchor->getKey(), context: 'conversation');
+    return test()->postJson(route('chat.proposals'), ['act' => 'show', 'id' => (string) $anchor->getKey()])->assertOk();
+}
+
+function decideWebAccess(PendingAction $anchor, string $act, ?PendingAction $step = null): TestResponse
+{
+    return test()->postJson(route('chat.proposals'), ['act' => $act, 'step' => $step?->getKey(), 'state' => openWebAccessDock($anchor)->json('state')])->assertOk();
+}
+
+function webAccessFailure(TestResponse $response): ?string
+{
+    return $response->collect('events')->firstWhere('name', 'proposal:resolve-failed')['detail']['message'] ?? null;
 }
 
 function runQueuedResume(): CrmAssistant
@@ -311,9 +324,7 @@ it('grants web access to the resumed turn only', function (): void {
     Queue::fake();
     $request = requestWebAccess($user, (string) str()->ulid());
 
-    openWebAccessDock($request)
-        ->call('approveStep', (string) $request->getKey())
-        ->assertHasNoErrors();
+    decideWebAccess($request, 'approveStep', $request)->assertJsonPath('errors', []);
 
     $resumed = runQueuedResume();
 
@@ -327,9 +338,7 @@ it('remembers Always allow', function (): void {
     Queue::fake();
     $request = requestWebAccess($user, (string) str()->ulid());
 
-    openWebAccessDock($request)
-        ->call('approveAlways', (string) $request->getKey())
-        ->assertHasNoErrors();
+    decideWebAccess($request, 'approveAlways', $request)->assertJsonPath('errors', []);
 
     expect($user->fresh()->ai_preferences)->toEqual(['default_model' => 'claude-sonnet-5', 'web_search' => 'allow'])
         ->and($request->fresh()->status)->toBe(PendingActionStatus::Approved);
@@ -342,9 +351,7 @@ it('answers without the web after Deny', function (): void {
     Queue::fake();
     $request = requestWebAccess($user, (string) str()->ulid());
 
-    openWebAccessDock($request)
-        ->call('rejectStep', (string) $request->getKey())
-        ->assertHasNoErrors();
+    decideWebAccess($request, 'rejectStep', $request)->assertJsonPath('errors', []);
 
     $resumed = runQueuedResume();
 
@@ -360,12 +367,11 @@ it('refuses the grant when the workspace turned web search off between request a
 
     $user->currentWorkspace->update(['ai_settings' => ['web_search' => false]]);
 
-    openWebAccessDock($request)
-        ->call('approveAlways', (string) $request->getKey())
-        ->assertHasErrors('resolve')
-        ->assertDispatched('proposal:resolve-failed', fn (string $event, array $params): bool => $params['message'] === 'Your workspace owner turned web search off.');
+    $refused = decideWebAccess($request, 'approveAlways', $request);
 
-    expect($request->fresh()->status)->toBe(PendingActionStatus::Pending)
+    expect($refused->json('errors.resolve'))->toBe('Your workspace owner turned web search off.')
+        ->and(webAccessFailure($refused))->toBe('Your workspace owner turned web search off.')
+        ->and($request->fresh()->status)->toBe(PendingActionStatus::Pending)
         ->and($user->fresh()->ai_preferences)->toBeNull();
 
     Queue::assertNotPushed(ProcessChatMessage::class);
@@ -383,12 +389,9 @@ it('never approves web access through approve all or the plan shortcut', functio
     $request = requestWebAccess($user, $turnId);
     $noteStep = PendingAction::query()->where('entity_type', ProposalEntity::Note)->sole();
 
-    $dock = openWebAccessDock($noteStep);
-    $decide === 'approve all'
-        ? $dock->call('approveAll')
-        : $dock->dispatch('proposal:create-current', context: 'conversation');
-
-    $dock->assertHasNoErrors()->assertSet('pendingActionId', (string) $request->getKey());
+    decideWebAccess($noteStep, $decide === 'approve all' ? 'approveAll' : 'approveFromKeyboard')
+        ->assertJsonPath('errors', [])
+        ->assertJsonPath('state.pendingActionId', (string) $request->getKey());
 
     expect($noteStep->fresh()->status)->toBe(PendingActionStatus::Approved)
         ->and(Note::query()->where('title', 'Filaforms brief')->exists())->toBeTrue()
@@ -403,12 +406,13 @@ it('never names the search price on the request', function (bool $metered): void
     }
 
     $user = webAccessUser();
+    $user->currentWorkspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(7)])->save();
     Queue::fake();
     $request = requestWebAccess($user, (string) str()->ulid());
 
     openWebAccessDock($request)
-        ->assertSee('Rela wants to search the web for this.')
-        ->assertDontSee('credits');
+        ->assertJsonPath('card.webAccess.note', 'Rela wants to search the web for this.')
+        ->assertDontSee('credit');
 })->with(['metered' => true, 'unmetered' => false]);
 
 it('allows a lone web access request from the keyboard shortcut', function (): void {
@@ -416,18 +420,18 @@ it('allows a lone web access request from the keyboard shortcut', function (): v
     Queue::fake();
     $request = requestWebAccess($user, (string) str()->ulid());
 
-    openWebAccessDock($request)->dispatch('proposal:create-current', context: 'conversation');
+    decideWebAccess($request, 'approveFromKeyboard');
 
     expect($request->fresh()->status)->toBe(PendingActionStatus::Approved);
     Queue::assertPushed(ProcessChatMessage::class);
 });
 
-it('does not mark a lone web access request as a risky primary', function (): void {
+it('offers the keyboard shortcut on a lone web access request', function (): void {
     $user = webAccessUser();
     Queue::fake();
     $request = requestWebAccess($user, (string) str()->ulid());
 
-    expect(openWebAccessDock($request)->instance()->primaryIsRisky())->toBeFalse();
+    openWebAccessDock($request)->assertJsonPath('card.primary.hasShortcut', true);
 });
 
 it('keeps asking for the web on a later typed turn after an allowed request', function (): void {
@@ -435,7 +439,7 @@ it('keeps asking for the web on a later typed turn after an allowed request', fu
     Queue::fake();
     $request = requestWebAccess($user, (string) str()->ulid());
 
-    openWebAccessDock($request)->call('approveStep', (string) $request->getKey())->assertHasNoErrors();
+    decideWebAccess($request, 'approveStep', $request)->assertJsonPath('errors', []);
     runQueuedResume();
 
     $later = typedWebTurn($user);
@@ -458,7 +462,7 @@ it('does not open the web for a resume whose only approval was a note', function
     $note->handle(new ToolRequest(['records' => [['title' => 'Filaforms brief']]]));
     $noteStep = PendingAction::query()->where('entity_type', ProposalEntity::Note)->sole();
 
-    openWebAccessDock($noteStep)->call('createCurrent')->assertHasNoErrors();
+    decideWebAccess($noteStep, 'createCurrent')->assertJsonPath('errors', []);
 
     expect(webToolClasses(runQueuedResume()))->toBe([RequestWebAccessTool::class]);
 });
@@ -489,7 +493,7 @@ it('does not open the web from another user\'s allowed request on the same turn'
         'expires_at' => now()->addMinutes(15),
     ]);
 
-    openWebAccessDock($noteStep)->call('createCurrent')->assertHasNoErrors();
+    decideWebAccess($noteStep, 'createCurrent')->assertJsonPath('errors', []);
 
     expect(webToolClasses(runQueuedResume()))->toBe([RequestWebAccessTool::class]);
 });
@@ -501,12 +505,11 @@ it('refuses the grant when the user turned web search off between request and ap
 
     $user->update(['ai_preferences' => ['web_search' => 'deny']]);
 
-    openWebAccessDock($request)
-        ->call('approveStep', (string) $request->getKey())
-        ->assertHasErrors('resolve')
-        ->assertDispatched('proposal:resolve-failed', fn (string $event, array $params): bool => $params['message'] === 'You turned web search off in your settings.');
+    $refused = decideWebAccess($request, 'approveStep', $request);
 
-    expect($request->fresh()->status)->toBe(PendingActionStatus::Pending);
+    expect($refused->json('errors.resolve'))->toBe('You turned web search off in your settings.')
+        ->and(webAccessFailure($refused))->toBe('You turned web search off in your settings.')
+        ->and($request->fresh()->status)->toBe(PendingActionStatus::Pending);
 
     Queue::assertNotPushed(ProcessChatMessage::class);
 });
@@ -516,11 +519,10 @@ it('grants the web only to the turn whose request was allowed, not a later resum
     Queue::fake();
     $request = requestWebAccess($user, (string) str()->ulid());
 
-    openWebAccessDock($request)->call('approveStep', (string) $request->getKey())->assertHasNoErrors();
+    decideWebAccess($request, 'approveStep', $request)->assertJsonPath('errors', []);
     runQueuedResume();
     Queue::fake();
     test()->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $note = resolve(CreateNoteTool::class);
     $note->setConversationId('conv-web');
@@ -528,7 +530,7 @@ it('grants the web only to the turn whose request was allowed, not a later resum
     $note->handle(new ToolRequest(['records' => [['title' => 'Filaforms brief']]]));
     $noteStep = PendingAction::query()->where('entity_type', ProposalEntity::Note)->sole();
 
-    openWebAccessDock($noteStep)->call('createCurrent')->assertHasNoErrors();
+    decideWebAccess($noteStep, 'createCurrent')->assertJsonPath('errors', []);
 
     expect(webToolClasses(runQueuedResume()))->toBe([RequestWebAccessTool::class]);
 });

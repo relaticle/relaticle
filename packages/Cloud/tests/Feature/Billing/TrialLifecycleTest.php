@@ -596,6 +596,7 @@ it('grants no second pro allowance when the hourly reset runs before the downgra
 });
 
 it('keeps the pro allowance for an expired trial that converted to a subscription', function (): void {
+    $this->travelTo('2026-11-13 10:00:00');
     withHostedBilling();
     DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_live', 'invoice_id' => 'in_paid', 'paid_at' => now()]);
 

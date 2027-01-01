@@ -6,7 +6,6 @@ use App\Actions\Auth\CancelIdentityConfirmation;
 use App\Actions\Auth\CompleteIdentityMfa;
 use App\Actions\Auth\VerifyTotpCode;
 use App\Enums\SocialiteProvider;
-use App\Filament\Pages\Security;
 use App\Http\Controllers\Auth\IdentityConfirmationController;
 use App\Http\Controllers\Auth\IdentityConfirmationMfaController;
 use App\Http\Controllers\Auth\IdentityConfirmationRedirectController;
@@ -15,6 +14,7 @@ use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Passkey;
 use Laravel\Socialite\Facades\Socialite;
@@ -88,15 +88,13 @@ test('the confirm-identity mfa page renders', function (): void {
     $this->actingAs($user);
     IdentityConfirmation::markMfaPending($user, null);
 
-    $this->get(route('identity.confirm.mfa'))
-        ->assertOk()
-        ->assertSee(__('auth.confirm.heading'))
-        ->assertSee('autocomplete="one-time-code"', false)
-        ->assertDontSee('name="recovery_code"', false);
+    $this->get(route('identity.confirm.mfa'))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->component('Steps/CodeChallenge')
+        ->where('heading', __('auth.confirm.heading'))
+        ->where('action', route('identity.confirm.mfa.store'))
+        ->where('asksRecoveryCode', false));
 
-    $this->get(route('identity.confirm.mfa', ['recovery' => 1]))
-        ->assertOk()
-        ->assertSee('name="recovery_code"', false);
+    expect($this->get(route('identity.confirm.mfa', ['recovery' => 1]))->inertiaProps('asksRecoveryCode'))->toBeTrue();
 });
 
 test('redirecting to google for a fresh provider confirmation requests account selection', function (): void {
@@ -120,7 +118,7 @@ test('redirecting to microsoft for a fresh provider confirmation forces re-authe
 test('provider confirmation preserves the settings page for a scoped operation', function (): void {
     $user = User::factory()->withWorkspace()->socialOnly()->create();
     $this->actingAs($user);
-    $settingsUrl = Security::getUrl(['tenant' => $user->currentWorkspace]);
+    $settingsUrl = route('app.settings.security', $user->currentWorkspace);
     AuthenticationSession::startOperation($user, 'add_passkey', null);
 
     $this->from($settingsUrl)
@@ -132,7 +130,7 @@ test('provider confirmation preserves the settings page for a scoped operation',
 test('provider confirmation preserves the settings page for an action with no scoped operation', function (): void {
     $user = User::factory()->withWorkspace()->socialOnly()->create();
     $this->actingAs($user);
-    $settingsUrl = Security::getUrl(['tenant' => $user->currentWorkspace]);
+    $settingsUrl = route('app.settings.security', $user->currentWorkspace);
 
     $this->from($settingsUrl)
         ->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))
@@ -262,7 +260,7 @@ test('cancelling identity MFA preserves authentication and revokes its operation
     IdentityConfirmation::markMfaPending($user, $grant);
 
     $this->post(route('identity.confirm.mfa.cancel'))
-        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $user->currentWorkspace));
 
     $this->assertAuthenticatedAs($user);
     expect(AuthenticationSession::pendingOperation())->toBe([])
@@ -338,7 +336,7 @@ test('an abandoned step that expired no longer blocks a provider confirmation', 
     $this->travel(16)->minutes();
     session()->forget('auth.password_confirmed_at');
     Socialite::fake('google', makeSocialiteUser('maya-id', 'Maya', 'maya@example.com'));
-    $security = Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app');
+    $security = route('app.settings.security', $user->currentWorkspace);
 
     $this->from($security)->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']));
     $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))

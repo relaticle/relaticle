@@ -6,7 +6,6 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\CustomAttributes;
@@ -20,7 +19,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     foreach (['lead_source' => 'Lead source', 'segment' => 'Segment'] as $code => $name) {

@@ -7,7 +7,7 @@ namespace App\Filament\Exports;
 use App\Models\Company;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Models\Export;
-use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Support\ExportColumns;
 
 final class CompanyExporter extends BaseExporter
 {
@@ -39,7 +39,7 @@ final class CompanyExporter extends BaseExporter
                 ->formatStateUsing(fn (mixed $state): string => $state->value ?? (string) $state),
 
             // Add all custom attributes automatically
-            ...self::customAttributeColumns(CustomAttributes::exporter()->forModel(self::getModel())->columns()),
+            ...self::customAttributeColumns(ExportColumns::of(self::getModel())),
         ];
     }
 

@@ -21,7 +21,7 @@ beforeEach(function (): void {
 it('does not require hosted billing on self-hosted installations', function (): void {
     Feature::define(BillingFeature::class, false);
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertOk();
 });
 
@@ -30,6 +30,6 @@ it('answers 402 when billing is on but no provider offers a billing page', funct
     app()->instance(BillingContract::class, new NoBilling);
     $this->workspace->forceFill(['trial_ends_at' => now()->subDay()])->save();
 
-    $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
+    $this->get(route('app.home', ['workspace' => $this->workspace->slug]))
         ->assertStatus(402);
 });

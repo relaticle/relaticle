@@ -68,7 +68,6 @@ return [
     ],
     'grant_send' => [
         'heading' => 'Relaticle kann noch nicht von :email senden.',
-        'heading_generic' => 'Relaticle kann von diesem Postfach noch nicht senden.',
         'description' => 'Erteilen Sie die Sendeberechtigung, um das zu beheben.',
     ],
     'notifications' => [

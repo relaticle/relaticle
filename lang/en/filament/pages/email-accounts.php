@@ -14,16 +14,6 @@ return [
         'set_default' => 'Set as default',
         'retry_sync' => 'Retry sync',
         'disconnect' => 'Disconnect account',
-        'sync_calendar' => [
-            'enable_label' => 'Sync calendar',
-            'disable_label' => 'Disable calendar sync',
-            'enable_heading' => 'Enable calendar sync',
-            'disable_heading' => 'Disable calendar sync',
-            'disable_description' => 'This will stop syncing calendar events for this account.',
-            'enable_description' => 'You will be redirected to :provider to grant calendar access.',
-            'fallback_provider' => 'the provider',
-        ],
-        'sync_calendar_now' => 'Sync now',
         'reimport_history' => [
             'label' => 'Re-import history',
             'heading' => 'Re-import account history?',
@@ -67,10 +57,6 @@ return [
             'title' => '{1}Mailbox limit reached. This workspace can connect 1 mailbox. Upgrade to connect more.|[2,*]Mailbox limit reached. This workspace can connect :count mailboxes. Upgrade to connect more.',
             'trial' => 'Free trial account limit reached. Upgrade now to sync more accounts.',
             'upgrade' => 'Upgrade',
-        ],
-        'calendar_sync_queued' => [
-            'title' => 'Calendar sync started.',
-            'body' => 'Your meetings will update on this page as the sync finishes.',
         ],
         'disconnected' => [
             'title' => 'Account disconnected.',

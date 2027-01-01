@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Company\CreateCompany;
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\Opportunity\CreateOpportunity;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Task;
@@ -16,8 +15,6 @@ use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Messages\ToolResultMessage;
 use Laravel\Ai\Tools\Request;
-use Livewire\Livewire;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
 use Relaticle\Chat\Services\Tools\DisplayFieldSelector;
@@ -354,7 +351,7 @@ it('carries open_url on the block only when has_more is true', function (): void
     $lastPage = json_decode(app(ListCompaniesTool::class)->handle(new Request(['page' => 2])), true);
 
     expect($firstPage['display_block'])->toHaveKey('open_url')
-        ->and($firstPage['display_block']['open_url'])->toBe(CompanyResource::getUrl('index', panel: 'app', tenant: $workspace))
+        ->and($firstPage['display_block']['open_url'])->toBe(route('app.companies.index', $workspace))
         ->and($lastPage['display_block'])->not->toHaveKey('open_url');
 });
 
@@ -690,8 +687,7 @@ it('returns display_blocks on the latest assistant message for stream-end reconc
 
     $conversationId = seedBlockConversation($user, blockToolResults());
 
-    $latest = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->instance()->latestAssistantMessage();
+    $latest = $this->getJson(route('chat.conversations.reply', $conversationId))->assertOk()->json('reply');
 
     expect($latest['display_blocks'])->toHaveCount(1)
         ->and($latest['display_blocks'][0]['block'])->toBe('records_table');

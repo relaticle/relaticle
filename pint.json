@@ -5,8 +5,6 @@
         "packages/CustomAttributes/src/Data/CustomAttributeOptionSettingsData.php",
         "packages/CustomAttributes/src/FieldTypeSystem/Definitions/DateFieldType.php",
         "packages/CustomAttributes/src/FieldTypeSystem/Definitions/DateTimeFieldType.php",
-        "packages/CustomAttributes/src/Filament/Integration/Components/Tables/Columns/DateTimeColumn.php",
-        "packages/CustomAttributes/src/Filament/Management/Pages/CustomAttributesManagementPage.php",
         "packages/CustomAttributes/src/Models/CustomAttribute.php",
         "packages/CustomAttributes/src/Models/CustomAttributeLink.php",
         "packages/CustomAttributes/src/Models/CustomAttributeOption.php",

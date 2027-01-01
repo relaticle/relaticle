@@ -2,443 +2,132 @@
 
 declare(strict_types=1);
 
+use App\Enums\Plan;
+use App\Enums\WorkspaceRole;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
-use Illuminate\Support\Facades\DB;
-use Relaticle\Cloud\Billing\StripeBilling;
-use Relaticle\EmailIntegration\Enums\EmailBlocklistType;
+use Illuminate\Support\Collection;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
+use Relaticle\EmailIntegration\Http\Controllers\SignatureController;
+use Relaticle\EmailIntegration\Http\Presenters\MailboxCard;
+use Relaticle\EmailIntegration\Http\Requests\MailboxSettingsRequest;
+use Relaticle\EmailIntegration\Http\ViewModels\MailboxViewModel;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
-use Relaticle\EmailIntegration\Models\EmailBlocklist;
 use Relaticle\EmailIntegration\Models\EmailSignature;
-use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
+use Relaticle\EmailIntegration\Services\PrivacyService;
+use Relaticle\EmailIntegration\Support\SharingTierChangeConfirmation;
 
-mutates(EmailAccountSettingsPage::class, StripeBilling::class);
+mutates(MailboxController::class, MailboxViewModel::class, MailboxCard::class, MailboxSettingsRequest::class, PrivacyService::class, SignatureController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
+    $this->frame = "/app/{$this->workspace->slug}/frame";
+    $this->settings = ['sync_inbox' => true, 'sync_sent' => true, 'hourly_send_limit' => null, 'daily_send_limit' => null];
 
-    $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-    ]));
+    $this->account = settingsMailbox($this->user, $this->workspace);
 });
 
-it('loads the account form and existing blocklist entries on mount', function (): void {
-    $this->account->forceFill(['sharing_tier' => EmailPrivacyTier::SUBJECT])->save();
+function saveMailbox(ConnectedAccount $mailbox, array $values): TestResponse
+{
+    return test()->putJson(test()->frame."/mailboxes/{$mailbox->getKey()}", [...test()->settings, ...$values]);
+}
 
-    EmailBlocklist::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $this->workspace->id,
-        'connected_account_id' => $this->account->id,
-        'type' => EmailBlocklistType::DOMAIN,
-        'value' => 'spammy.com',
-    ]);
+function mailboxPage(ConnectedAccount $mailbox): TestResponse
+{
+    return test()->get(route('app.workspace.email.account', ['workspace' => $mailbox->workspace_id === test()->workspace->id ? test()->workspace : $mailbox->workspace, 'account' => $mailbox->getKey()]));
+}
 
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->assertSet('data.sync_inbox', $this->account->fresh()->sync_inbox)
-        ->assertSet('data.sharing_tier', EmailPrivacyTier::SUBJECT->value)
-        ->assertCount('blocklistEntries', 1);
-});
+it('shows the level of the mailbox, or the level of the workspace it inherits', function (?EmailPrivacyTier $own, EmailPrivacyTier $shown): void {
+    $this->workspace->update(['default_email_sharing_tier' => EmailPrivacyTier::SUBJECT]);
+    $this->account->forceFill(['sharing_tier' => $own])->save();
 
-it('loads the account form and existing blocklist entries on mount while billing is on', function (): void {
+    mailboxPage($this->account)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('settings.sharing_tier', $shown->value)
+        ->where('levels', fn (Collection $levels): bool => $levels->pluck('value')->all() === array_column(EmailPrivacyTier::cases(), 'value')));
+})->with([
+    'its own level' => [EmailPrivacyTier::FULL, EmailPrivacyTier::FULL],
+    'the level of the workspace' => [null, EmailPrivacyTier::SUBJECT],
+]);
+
+it('opens the settings of a mailbox while billing is on', function (): void {
     withHostedBilling();
 
-    $this->account->forceFill(['sharing_tier' => EmailPrivacyTier::SUBJECT])->save();
+    $this->workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(7)])->save();
 
-    EmailBlocklist::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $this->workspace->id,
-        'connected_account_id' => $this->account->id,
-        'type' => EmailBlocklistType::DOMAIN,
-        'value' => 'spammy.com',
-    ]);
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->assertSet('data.sharing_tier', EmailPrivacyTier::SUBJECT->value)
-        ->assertCount('blocklistEntries', 1)
-        ->assertSee(__('workspaces.tabs.billing'));
+    mailboxPage($this->account)->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('EmailSettings/Mailbox'));
 });
 
-it('does not expose workspace record creation controls on a personal account', function (): void {
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->assertDontSee(__('filament/pages/email-privacy-settings.record_creation.modes.selective.label'))
-        ->assertDontSee(__('filament/pages/email-privacy-settings.record_creation.companies.label'));
-});
+it('saves the level on this mailbox and leaves the other mailbox of the owner alone', function (): void {
+    $other = settingsMailbox($this->user, $this->workspace, ['email_address' => 'second@northwind.test']);
 
-it('saves account settings and the sharing tier from the save action', function (): void {
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->fillForm([
-            'sync_inbox' => false,
-            'sync_sent' => true,
-            'hourly_send_limit' => 25,
-            'daily_send_limit' => 100,
-            'sharing_tier' => EmailPrivacyTier::FULL->value,
-        ])
-        ->callAction('save', data: [
-            'full_access_confirmation' => 'I understand',
-        ])
-        ->assertNotified();
-
-    expect($this->account->fresh())
-        ->sync_inbox->toBeFalse()
-        ->sync_sent->toBeTrue()
-        ->hourly_send_limit->toBe(25)
-        ->daily_send_limit->toBe(100);
-
-    expect($this->account->fresh()->sharing_tier)->toBe(EmailPrivacyTier::FULL);
-});
-
-it('saves the level on this mailbox and leaves the owner other mailbox alone', function (): void {
-    $other = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-        'email_address' => 'second@northwind.test',
-    ]));
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->getKey()])
-        ->fillForm(['sharing_tier' => EmailPrivacyTier::SUBJECT->value])
-        ->callAction('save')
-        ->assertHasNoFormErrors();
+    saveMailbox($this->account, ['sharing_tier' => 'subject', 'is_confirmed' => true])->assertOk();
 
     expect($this->account->fresh()->sharing_tier)->toBe(EmailPrivacyTier::SUBJECT)
         ->and($other->fresh()->sharing_tier)->toBeNull();
 });
 
-it('lets a plain member open the page and set the level of their own mailbox', function (): void {
+it('lets a plain member set the level of their own mailbox', function (): void {
     $member = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
-    $this->workspace->users()->attach($member, ['role' => 'member']);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $mailbox = settingsMailbox($member, $this->workspace);
     $this->actingAs($member);
-    Filament::setTenant($this->workspace);
-    $mailbox = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $member->id,
-    ]));
 
-    expect(EmailAccountSettingsPage::canAccess())->toBeTrue();
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $mailbox->getKey()])
-        ->fillForm(['sharing_tier' => EmailPrivacyTier::FULL->value])
-        ->callAction('save', data: ['full_access_confirmation' => 'I understand'])
-        ->assertNotified();
+    mailboxPage($mailbox)->assertOk();
+    saveMailbox($mailbox, ['sharing_tier' => 'full', 'is_confirmed' => true, 'phrase' => SharingTierChangeConfirmation::phrase()])->assertOk();
 
     expect($mailbox->fresh()->sharing_tier)->toBe(EmailPrivacyTier::FULL);
 });
 
-it('re-stamps synced mail of this mailbox and keeps hand-set mail when the level changes', function (): void {
-    $email = Email::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->getKey(),
-        'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
-        'privacy_tier_customized' => false,
-    ]);
-    $customized = Email::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->getKey(),
-        'privacy_tier' => EmailPrivacyTier::PRIVATE,
-        'privacy_tier_customized' => true,
-    ]);
+it('stamps the new level on the synced mail of this mailbox and keeps mail whose level was set by hand', function (): void {
+    $email = Email::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'connected_account_id' => $this->account->getKey(), 'privacy_tier' => EmailPrivacyTier::METADATA_ONLY, 'privacy_tier_customized' => false]);
+    $customized = Email::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'connected_account_id' => $this->account->getKey(), 'privacy_tier' => EmailPrivacyTier::PRIVATE, 'privacy_tier_customized' => true]);
 
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->getKey()])
-        ->fillForm(['sharing_tier' => EmailPrivacyTier::FULL->value])
-        ->callAction('save', data: ['full_access_confirmation' => 'I understand']);
+    saveMailbox($this->account, ['sharing_tier' => 'full', 'is_confirmed' => true, 'phrase' => SharingTierChangeConfirmation::phrase()])->assertOk();
 
     expect($email->fresh()->privacy_tier)->toBe(EmailPrivacyTier::FULL)
         ->and($customized->fresh()->privacy_tier)->toBe(EmailPrivacyTier::PRIVATE);
 });
 
-it('selects the inherited level when the mailbox has no level of its own', function (): void {
-    $this->workspace->update(['default_email_sharing_tier' => EmailPrivacyTier::SUBJECT]);
+it('changes no mail of the member in another workspace', function (): void {
+    $elsewhere = Workspace::factory()->create(['user_id' => $this->user->getKey(), 'default_email_sharing_tier' => EmailPrivacyTier::METADATA_ONLY]);
+    $this->user->workspaces()->attach($elsewhere, ['role' => 'admin']);
+    $elsewhereEmail = Email::factory()->create(['workspace_id' => $elsewhere->getKey(), 'user_id' => $this->user->id, 'connected_account_id' => settingsMailbox($this->user, $elsewhere)->getKey(), 'privacy_tier' => EmailPrivacyTier::METADATA_ONLY, 'privacy_tier_customized' => false]);
 
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->getKey()])
-        ->assertSet('data.sharing_tier', EmailPrivacyTier::SUBJECT->value)
-        ->assertDontSee('Use workspace default');
-});
-
-it('leaves an inherited level alone when another setting is saved', function (): void {
-    $this->workspace->update(['default_email_sharing_tier' => EmailPrivacyTier::SUBJECT]);
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->getKey()])
-        ->set('data.hourly_send_limit', 5)
-        ->callAction('save')
-        ->assertNotified();
-
-    expect($this->account->fresh())
-        ->sharing_tier->toBeNull()
-        ->hourly_send_limit->toBe(5);
-});
-
-it('requires confirmation when changing the account sharing tier to private', function (): void {
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->fillForm([
-            'sharing_tier' => EmailPrivacyTier::PRIVATE->value,
-        ])
-        ->mountAction('save')
-        ->assertActionMounted('save');
-});
-
-it('rejects an incorrect full access confirmation phrase on account settings', function (): void {
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->fillForm([
-            'sharing_tier' => EmailPrivacyTier::FULL->value,
-        ])
-        ->callAction('save', data: [
-            'full_access_confirmation' => 'not the phrase',
-        ])
-        ->assertHasActionErrors(['full_access_confirmation']);
-
-    expect($this->account->fresh()->sharing_tier)->toBeNull();
-});
-
-it('saves account settings without confirmation when the sharing tier is unchanged', function (): void {
-    $this->account->forceFill(['sharing_tier' => EmailPrivacyTier::SUBJECT])->save();
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->fillForm([
-            'sync_inbox' => false,
-            'sharing_tier' => EmailPrivacyTier::SUBJECT->value,
-        ])
-        ->callAction('save')
-        ->assertNotified();
-
-    expect($this->account->fresh()->sync_inbox)->toBeFalse()
-        ->and($this->account->fresh()->sharing_tier)->toBe(EmailPrivacyTier::SUBJECT);
-});
-
-it('stores a newly chosen level on this mailbox without touching other workspaces', function (): void {
-    $metadataTeam = Workspace::factory()->create([
-        'user_id' => $this->user->getKey(),
-        'default_email_sharing_tier' => EmailPrivacyTier::METADATA_ONLY,
-    ]);
-    $this->user->workspaces()->attach($metadataTeam, ['role' => 'admin']);
-    $this->workspace->update(['default_email_sharing_tier' => EmailPrivacyTier::SUBJECT]);
-
-    $metadataAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $metadataTeam->getKey(),
-        'user_id' => $this->user->id,
-    ]));
-    $metadataWorkspaceEmail = Email::factory()->create([
-        'workspace_id' => $metadataTeam->getKey(),
-        'user_id' => $this->user->id,
-        'connected_account_id' => $metadataAccount->getKey(),
-        'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
-        'privacy_tier_customized' => false,
-    ]);
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->set('data.sharing_tier', EmailPrivacyTier::PRIVATE->value)
-        ->callAction('save')
-        ->assertNotified();
+    saveMailbox($this->account, ['sharing_tier' => 'private', 'is_confirmed' => true])->assertOk();
 
     expect($this->account->fresh()->sharing_tier)->toBe(EmailPrivacyTier::PRIVATE)
-        ->and($metadataWorkspaceEmail->fresh()->privacy_tier)->toBe(EmailPrivacyTier::METADATA_ONLY);
+        ->and($elsewhereEmail->fresh()->privacy_tier)->toBe(EmailPrivacyTier::METADATA_ONLY);
 });
 
-it('offers full access to a mailbox owner', function (): void {
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->assertSeeHtml('value="'.EmailPrivacyTier::FULL->value.'"');
+it('words the question before a level change for this mailbox', function (): void {
+    mailboxPage($this->account)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('confirmation.levels.subject.description', __('email/privacy-settings.sharing_confirmation.mailbox_description', ['tier' => EmailPrivacyTier::SUBJECT->getLabel()]))
+        ->where('confirmation.levels.full.asksForPhrase', true)
+        ->where('confirmation.levels.subject.asksForPhrase', false));
 });
 
-it('adds blocklist entries from the blocklist modal', function (): void {
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->callAction('addBlocklist', data: [
-            'blocklist_emails' => ['NOISY@Example.com'],
-            'blocklist_domains' => ['Spammy.com'],
-        ])
-        ->assertNotified();
+it('stamps a new signature with the workspace and the owner of the mailbox', function (): void {
+    $this->postJson("{$this->frame}/signatures", ['mailbox' => $this->account->getKey(), 'name' => 'Brand new', 'content_html' => '<p>Cheers</p>', 'is_default' => true])->assertOk();
 
-    $this->assertDatabaseHas(EmailBlocklist::class, [
-        'connected_account_id' => $this->account->id,
-        'type' => EmailBlocklistType::EMAIL->value,
-        'value' => 'noisy@example.com',
-    ]);
-
-    $this->assertDatabaseHas(EmailBlocklist::class, [
-        'connected_account_id' => $this->account->id,
-        'type' => EmailBlocklistType::DOMAIN->value,
-        'value' => 'spammy.com',
-    ]);
-});
-
-it('persists include subdomains from the blocklist modal onto new domain entries', function (): void {
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->callAction('addBlocklist', data: [
-            'blocklist_emails' => [],
-            'blocklist_domains' => ['spammy.com'],
-            'blocklist_include_subdomains' => true,
-        ])
-        ->assertNotified();
-
-    $this->assertDatabaseHas(EmailBlocklist::class, [
-        'connected_account_id' => $this->account->id,
-        'type' => EmailBlocklistType::DOMAIN->value,
-        'value' => 'spammy.com',
-        'include_subdomains' => true,
-    ]);
-});
-
-it('does not load another account\'s blocklist on this settings page', function (): void {
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-    ]));
-
-    EmailBlocklist::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $this->workspace->id,
-        'connected_account_id' => $otherAccount->id,
-        'type' => EmailBlocklistType::EMAIL,
-        'value' => 'other@example.com',
-    ]);
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->assertCount('blocklistEntries', 0);
-});
-
-it('creates a signature for this account from the signatures tab', function (): void {
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->callAction('createSignature', data: [
-            'name' => 'Brand new',
-            'content_html' => '<p>Cheers</p>',
-            'is_default' => true,
-        ])
-        ->assertNotified();
-
-    $this->assertDatabaseHas(EmailSignature::class, [
-        'connected_account_id' => $this->account->id,
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
+    expect(EmailSignature::query()->sole()->only(['connected_account_id', 'workspace_id', 'user_id', 'name', 'is_default']))->toBe([
+        'connected_account_id' => $this->account->getKey(),
+        'workspace_id' => $this->workspace->getKey(),
+        'user_id' => $this->user->getKey(),
         'name' => 'Brand new',
         'is_default' => true,
     ]);
 });
 
-it('edits and deletes a signature from its card', function (): void {
-    $signature = EmailSignature::withoutEvents(fn () => EmailSignature::factory()->create([
-        'connected_account_id' => $this->account->id,
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-        'name' => 'Old name',
-        'is_default' => true,
-    ]));
+it('counts the emails that came in while the size of the mailbox is unknown', function (): void {
+    $this->account->update(['sync_cursor' => null, 'initial_sync_imported' => 57, 'initial_sync_estimated' => 100]);
 
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->callAction('editSignature', data: [
-            'name' => 'Renamed',
-            'content_html' => '<p>Regards</p>',
-            'is_default' => false,
-        ], arguments: ['signature_id' => $signature->id])
-        ->assertNotified();
-
-    expect($signature->fresh())
-        ->name->toBe('Renamed')
-        ->is_default->toBeFalse();
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->callAction('deleteSignature', arguments: ['signature_id' => $signature->id]);
-
-    $this->assertDatabaseMissing(EmailSignature::class, ['id' => $signature->id]);
-});
-
-it('does not touch another account\'s signature', function (): void {
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-    ]));
-
-    $signature = EmailSignature::withoutEvents(fn () => EmailSignature::factory()->create([
-        'connected_account_id' => $otherAccount->id,
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-    ]));
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->callAction('deleteSignature', arguments: ['signature_id' => $signature->id])
-        ->assertNotFound();
-
-    $this->assertDatabaseHas(EmailSignature::class, ['id' => $signature->id]);
-});
-
-it('does not show history import failure recovery on account settings', function (): void {
-    $batch = resolve(MailboxHistoryImportService::class)->startBatch($this->account);
-
-    $this->account->update([
-        'sync_cursor' => 'history-done',
-        'history_import_batch_id' => $batch->id,
-    ]);
-
-    DB::table('job_batches')->where('id', $batch->id)->update([
-        'total_jobs' => 5,
-        'pending_jobs' => 0,
-        'failed_jobs' => 2,
-        'failed_job_ids' => json_encode(['failed-1', 'failed-2']),
-        'finished_at' => now()->getTimestamp(),
-    ]);
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->assertDontSeeText(__('filament/pages/email-accounts.actions.retry_failed_import.label'));
-});
-
-it('shows the synced count while mailbox history is still being listed', function (): void {
-    $this->account->update([
-        'sync_cursor' => null,
-        'initial_sync_imported' => 57,
-        'initial_sync_estimated' => 100,
-    ]);
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->assertSee(__('filament/pages/email-accounts.importing'))
-        ->assertSee(trans_choice('filament/pages/email-accounts.importing_count', 57, ['count' => 57]))
-        ->assertDontSee(__('filament/pages/email-accounts.importing_percent', ['percent' => 57]));
-});
-
-it('does not open the settings page for another user\'s account', function (): void {
-    $otherUser = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $otherUser->id,
-    ]));
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $otherAccount->id])
-        ->assertNotFound();
-});
-
-it('shows account actions for the mailbox of this page only', function (): void {
-    $otherMailbox = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-    ]));
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->assertActionVisible(TestAction::make('setDefault')->arguments(['account_id' => $this->account->id]))
-        ->assertActionHidden(TestAction::make('setDefault')->arguments(['account_id' => $otherMailbox->id]));
-});
-
-it('words the confirmation for this mailbox', function (): void {
-    livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->fillForm(['sharing_tier' => EmailPrivacyTier::SUBJECT->value])
-        ->mountAction('save')
-        ->assertMountedActionModalSee(__('email/privacy-settings.sharing_confirmation.mailbox_description', [
-            'tier' => EmailPrivacyTier::SUBJECT->getLabel(),
-        ]));
-});
-
-it('does not open the settings page for the owner mailbox in another workspace', function (): void {
-    $elsewhere = Workspace::factory()->create(['user_id' => $this->user->id]);
-    $otherWorkspaceAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $elsewhere->id,
-        'user_id' => $this->user->id,
-    ]));
-
-    livewire(EmailAccountSettingsPage::class, ['account' => $otherWorkspaceAccount->id])
-        ->assertNotFound();
+    mailboxPage($this->account)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('mailbox.isSyncing', true)
+        ->where('mailbox.progress.text', trans_choice('filament/pages/email-accounts.importing_count', 57, ['count' => 57])));
 });

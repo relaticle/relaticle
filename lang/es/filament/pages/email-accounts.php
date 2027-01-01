@@ -14,16 +14,6 @@ return [
         'set_default' => 'Establecer como predeterminado',
         'retry_sync' => 'Reintentar sincronización',
         'disconnect' => 'Desconectar buzón',
-        'sync_calendar' => [
-            'enable_label' => 'Sincronizar calendario',
-            'disable_label' => 'Desactivar sincronización del calendario',
-            'enable_heading' => 'Activar sincronización del calendario',
-            'disable_heading' => 'Desactivar sincronización del calendario',
-            'disable_description' => 'Se dejarán de sincronizar los eventos del calendario de este buzón.',
-            'enable_description' => 'Será redirigido a :provider para conceder acceso al calendario.',
-            'fallback_provider' => 'el proveedor',
-        ],
-        'sync_calendar_now' => 'Sincronizar ahora',
         'reimport_history' => [
             'label' => 'Volver a importar el historial',
             'heading' => '¿Volver a importar el historial del buzón?',
@@ -67,10 +57,6 @@ return [
             'title' => '{1}Se alcanzó el límite de buzones. Este espacio de trabajo puede conectar 1 buzón. Mejore su plan para conectar más.|[2,*]Se alcanzó el límite de buzones. Este espacio de trabajo puede conectar :count buzones. Mejore su plan para conectar más.',
             'trial' => 'Se alcanzó el límite de buzones de la prueba gratuita. Mejore su plan ahora para sincronizar más buzones.',
             'upgrade' => 'Mejorar plan',
-        ],
-        'calendar_sync_queued' => [
-            'title' => 'Se inició la sincronización del calendario.',
-            'body' => 'Sus reuniones se actualizarán en esta página cuando termine la sincronización.',
         ],
         'disconnected' => [
             'title' => 'Buzón desconectado.',

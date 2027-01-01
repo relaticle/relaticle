@@ -16,7 +16,6 @@ use App\Policies\NotePolicy;
 use App\Policies\OpportunityPolicy;
 use App\Policies\PeoplePolicy;
 use App\Policies\TaskPolicy;
-use Filament\Facades\Filament;
 
 mutates(CompanyPolicy::class, NotePolicy::class, OpportunityPolicy::class, PeoplePolicy::class, TaskPolicy::class, User::class);
 
@@ -24,7 +23,6 @@ it('authorizes :dataset by workspace membership and role', function (string $mod
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
     $this->actingAs($owner);
-    Filament::setTenant($workspace);
 
     $admin = User::factory()->create();
     $workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);

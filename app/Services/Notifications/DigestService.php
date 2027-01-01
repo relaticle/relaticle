@@ -65,7 +65,7 @@ final readonly class DigestService
             $item = new DigestTaskItem(
                 title: (string) $row->title,
                 dueAt: $dueAt,
-                editUrl: $this->urls->buildOrFail(CrmEntity::Task, (string) $row->id, $workspace),
+                editUrl: $this->urls->build(CrmEntity::Task, (string) $row->id, $workspace),
                 records: $records[(string) $row->id] ?? [],
                 priority: $priority?->name,
                 priorityColor: $priority?->color,

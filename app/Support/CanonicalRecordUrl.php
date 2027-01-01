@@ -5,15 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\CrmEntity;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\NoteResource;
-use App\Filament\Resources\OpportunityResource;
-use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\TaskResource;
 use App\Models\Workspace;
-use Filament\Actions\EditAction;
-use Filament\Resources\Resource as FilamentResource;
-use Throwable;
 
 /**
  * Builds and parses the canonical, browser-openable URL for a CRM record.
@@ -25,48 +17,42 @@ use Throwable;
  * address bar.
  *
  * Tasks and notes have no per-record page, so their canonical URL is the index deep link that
- * opens the record's modal: `?task=<id>` for tasks, Filament's table-action parameters for notes.
+ * opens the record's form: `?task=<id>` and `?note=<id>`.
+ * Links from before version 3.26 name a note in `tableActionRecord`, so both forms are read.
  */
 final readonly class CanonicalRecordUrl
 {
-    public function build(CrmEntity $entity, string $recordId, Workspace $workspace): ?string
+    public function build(CrmEntity $entity, string $recordId, Workspace $workspace): string
     {
-        // The match sits outside the try on purpose: catching Throwable there would
-        // swallow the UnhandledMatchError a newly added entity raises, turning a
-        // missing case into a silently null URL. Only the route lookup is guarded.
-        $resource = $this->resource($entity);
-
-        try {
-            return $this->routeTo($resource, $entity, $recordId, $workspace);
-        } catch (Throwable) {
-            return null;
-        }
-    }
-
-    public function buildOrFail(CrmEntity $entity, string $recordId, Workspace $workspace): string
-    {
-        return $this->routeTo($this->resource($entity), $entity, $recordId, $workspace);
-    }
-
-    public function listPageUrl(CrmEntity $entity, Workspace $workspace): ?string
-    {
-        $resource = $this->resource($entity);
-
-        try {
-            return $resource::getUrl('index', panel: 'app', tenant: $workspace);
-        } catch (Throwable) {
-            return null;
-        }
+        return $this->isModalManaged($entity)
+            ? $this->recordsUrl($entity, $workspace, [$entity->value => $recordId])
+            : route("app.{$entity->relationName()}.view", [$workspace, $recordId]);
     }
 
     /**
-     * @param  class-string<FilamentResource>  $resource
+     * The first page of a record type. React sends every change of its records below this address.
+     *
+     * @param  array<string, mixed>  $query
      */
-    private function routeTo(string $resource, CrmEntity $entity, string $recordId, Workspace $workspace): string
+    public function recordsUrl(CrmEntity $entity, Workspace $workspace, array $query = []): string
     {
-        return $this->isModalManaged($entity)
-            ? $resource::getUrl('index', $this->modalQuery($entity, $recordId), panel: 'app', tenant: $workspace)
-            : $resource::getUrl('view', ['record' => $recordId], panel: 'app', tenant: $workspace);
+        return route("app.{$entity->relationName()}.index", [$workspace, ...$query]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     */
+    public function listPageUrl(CrmEntity $entity, Workspace $workspace, array $query = []): string
+    {
+        return $entity === CrmEntity::Note ? route('app.notes.list', [$workspace, ...$query]) : $this->recordsUrl($entity, $workspace, $query);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     */
+    public function boardPageUrl(CrmEntity $entity, Workspace $workspace, array $query = []): string
+    {
+        return route("app.{$entity->relationName()}.board", [$workspace, ...$query]);
     }
 
     /**
@@ -86,17 +72,16 @@ final readonly class CanonicalRecordUrl
             array_shift($segments);
         }
 
-        // Past the tenant slug: [{tenant}, {segment}, {record?}]
+        // Past the workspace: [{workspace}, {segment}, {record?}]
         $segment = $segments[1] ?? null;
-        $entity = $segment === null ? null : $this->entityForSegment($segment);
+        $entity = array_find(CrmEntity::cases(), static fn (CrmEntity $entity): bool => $entity->relationName() === $segment);
 
         if (! $entity instanceof CrmEntity) {
             return null;
         }
 
         if ($this->isModalManaged($entity)) {
-            $recordId = ($entity === CrmEntity::Task ? $this->queryParam($url, 'task') : null)
-                ?? $this->queryParam($url, 'tableActionRecord');
+            $recordId = $this->queryParam($url, $entity->value) ?? $this->queryParam($url, 'tableActionRecord');
 
             return $recordId === null ? null : ['entity' => $entity, 'id' => $recordId];
         }
@@ -108,59 +93,12 @@ final readonly class CanonicalRecordUrl
             : null;
     }
 
-    private function entityForSegment(string $segment): ?CrmEntity
-    {
-        foreach (CrmEntity::cases() as $entity) {
-            if ($this->segment($entity) === $segment) {
-                return $entity;
-            }
-        }
-
-        return null;
-    }
-
-    /** @return class-string<FilamentResource> */
-    private function resource(CrmEntity $entity): string
-    {
-        return match ($entity) {
-            CrmEntity::Company => CompanyResource::class,
-            CrmEntity::People => PeopleResource::class,
-            CrmEntity::Opportunity => OpportunityResource::class,
-            CrmEntity::Task => TaskResource::class,
-            CrmEntity::Note => NoteResource::class,
-        };
-    }
-
-    /**
-     * Read from the resource rather than restated here, so a resource that sets its
-     * own $slug stays parseable by the same class that emitted the URL.
-     */
-    private function segment(CrmEntity $entity): string
-    {
-        return $this->resource($entity)::getSlug();
-    }
-
     private function isModalManaged(CrmEntity $entity): bool
     {
         return match ($entity) {
             CrmEntity::Task, CrmEntity::Note => true,
             CrmEntity::Company, CrmEntity::People, CrmEntity::Opportunity => false,
         };
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function modalQuery(CrmEntity $entity, string $recordId): array
-    {
-        if ($entity === CrmEntity::Task) {
-            return ['task' => $recordId];
-        }
-
-        return [
-            'tableAction' => EditAction::getDefaultName(),
-            'tableActionRecord' => $recordId,
-        ];
     }
 
     private function queryParam(string $url, string $key): ?string

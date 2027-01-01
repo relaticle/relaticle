@@ -23,13 +23,6 @@ final class FieldSchema
 
     private string $icon = '';
 
-    // Component definitions
-    private string|Closure|null $formComponent = null;
-
-    private string|Closure|null $tableColumn = null;
-
-    private string|Closure|null $infolistEntry = null;
-
     // Field properties
     private int $priority = 500;
 
@@ -64,8 +57,6 @@ final class FieldSchema
     private bool $carriesOptionCategories = false;
 
     private ?string $settingsDataClass = null;
-
-    private string|Closure|null $settingsSchema = null;
 
     private ?Closure $exportTransformer = null;
 
@@ -191,38 +182,6 @@ final class FieldSchema
     public function icon(string $icon): self
     {
         $this->icon = $icon;
-
-        return $this;
-    }
-
-    // ========== Component Configuration Methods ==========
-
-    /**
-     * Set the form component for this field type
-     */
-    public function formComponent(string|Closure $component): self
-    {
-        $this->formComponent = $component;
-
-        return $this;
-    }
-
-    /**
-     * Set the table column for this field type
-     */
-    public function tableColumn(string|Closure $column): self
-    {
-        $this->tableColumn = $column;
-
-        return $this;
-    }
-
-    /**
-     * Set the infolist entry for this field type
-     */
-    public function infolistEntry(string|Closure $entry): self
-    {
-        $this->infolistEntry = $entry;
 
         return $this;
     }
@@ -413,22 +372,6 @@ final class FieldSchema
     }
 
     /**
-     * Get the form component
-     */
-    public function getFormComponent(): string|Closure|null
-    {
-        return $this->formComponent;
-    }
-
-    /**
-     * Get the priority
-     */
-    public function getPriority(): int
-    {
-        return $this->priority;
-    }
-
-    /**
      * Get the default validation rules (always applied)
      */
     public function getDefaultValidationRules(): array
@@ -447,14 +390,6 @@ final class FieldSchema
     }
 
     /**
-     * Check if field is searchable
-     */
-    public function isSearchable(): bool
-    {
-        return $this->searchable;
-    }
-
-    /**
      * Check if field is sortable
      */
     public function isSortable(): bool
@@ -470,12 +405,11 @@ final class FieldSchema
         return $this->acceptsArbitraryValues;
     }
 
-    public function withSettings(string $dataClass, string|Closure $schema): self
+    public function withSettings(string $dataClass): self
     {
         throw_unless(is_subclass_of($dataClass, Data::class), InvalidArgumentException::class, 'Settings data class must extend '.Data::class);
 
         $this->settingsDataClass = $dataClass;
-        $this->settingsSchema = $schema;
 
         return $this;
     }
@@ -506,9 +440,6 @@ final class FieldSchema
             icon: $this->icon,
             priority: $this->priority,
             dataType: $this->dataType,
-            tableColumn: $this->tableColumn,
-            formComponent: $this->formComponent,
-            infolistEntry: $this->infolistEntry,
             searchable: $this->searchable,
             sortable: $this->sortable,
             withoutUserOptions: $this->withoutUserOptions,
@@ -520,7 +451,6 @@ final class FieldSchema
             supportsUniqueConstraint: $this->supportsUniqueConstraint,
             supportsOptionColors: $this->supportsOptionColors,
             settingsDataClass: $this->settingsDataClass,
-            settingsSchema: $this->settingsSchema,
             systemOnly: $this->systemOnly
         );
     }

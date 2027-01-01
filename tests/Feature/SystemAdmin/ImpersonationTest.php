@@ -2,20 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Domain\Account\Queries\BrowserSessionsQuery;
 use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SuperviseImpersonation;
-use App\Livewire\App\Profile\LogoutOtherBrowserSessions;
-use App\Livewire\App\Profile\ScheduledDeletionInterstitial;
 use App\Models\ActivityLog\Activity;
 use App\Models\ActivityLog\Scopes\WorkspaceScope;
 use App\Models\Company;
 use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
+use App\Support\CurrentWorkspace;
 use App\Support\Impersonation\ImpersonationSessionHandler;
 use App\Support\Impersonation\Impersonator;
-use Filament\Facades\Filament;
-use Illuminate\Foundation\Application;
-use Illuminate\Http\Request;
+use App\Web\Auth\Controllers\AccountDeletionController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Context;
@@ -29,7 +27,13 @@ use Relaticle\SystemAdmin\Models\SystemAdministrator;
 
 use function Pest\Laravel\actingAs;
 
-mutates(Impersonator::class, ImpersonationSessionHandler::class, SuperviseImpersonation::class, StopImpersonationOnLogout::class, ScheduledDeletionInterstitial::class);
+mutates(
+    Impersonator::class,
+    ImpersonationSessionHandler::class,
+    SuperviseImpersonation::class,
+    StopImpersonationOnLogout::class,
+    AccountDeletionController::class,
+);
 
 function impersonationLink(User $target, array $parameters = [], ?SystemAdministrator $administrator = null): string
 {
@@ -84,20 +88,18 @@ it('keeps the customer signed in when the session held the administrators own pa
     expect(Auth::guard('web')->id())->toBe($this->customer->getKey());
 });
 
-it('shows the impersonation banner only while impersonating', function (): void {
-    $workspacePath = url()->getAppUrl($this->customer->currentWorkspace->slug);
+it('says on a React page who support is signed in as', function (): void {
+    $workspace = $this->customer->currentWorkspace;
+    $banner = fn (): mixed => $this->get(url()->getAppUrl("{$workspace->slug}/companies"))->assertOk()->inertiaProps('frame.impersonated');
 
-    actingAs($this->customer, 'web')
-        ->get($workspacePath)
-        ->assertSuccessful()
-        ->assertDontSee(route('impersonation.stop'));
+    actingAs($this->customer, 'web');
+    expect($banner())->toBeNull();
 
     $this->get(impersonationLink($this->customer));
-
-    $this->get($workspacePath)
-        ->assertSuccessful()
-        ->assertSee(__('filament/panel.impersonation.banner', ['name' => $this->customer->name, 'email' => $this->customer->email]))
-        ->assertSee(route('impersonation.stop'));
+    expect($banner())->toBe([
+        'text' => __('filament/panel.impersonation.banner', ['name' => $this->customer->name, 'email' => $this->customer->email]),
+        'stopUrl' => route('impersonation.stop'),
+    ]);
 });
 
 it('lands in the named workspace', function (): void {
@@ -174,7 +176,7 @@ it('keeps the support session out of the customers browser sessions', function (
         ->assertSuccessful();
 
     expect(DB::table('sessions')->pluck('user_id')->all())->toBe([null])
-        ->and(Livewire::test(LogoutOtherBrowserSessions::class)->instance()->browserSessions())->toBeEmpty();
+        ->and(resolve(BrowserSessionsQuery::class)->of($this->customer, session()->getId()))->toBeEmpty();
 });
 
 it('lists the session again for the account the administrator returns to', function (): void {
@@ -366,9 +368,18 @@ it('answers a livewire request with page expired once the impersonation has laps
         ->assertStatus(419);
 
     $this->get(url()->getAppUrl($this->customer->currentWorkspace->slug))
-        ->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+        ->assertRedirect(route('app.login'));
 
     expect(session('impersonation.target_id'))->toBeNull();
+});
+
+it('answers a request of a React page with page expired once the impersonation has lapsed', function (): void {
+    $this->get(impersonationLink($this->customer));
+
+    $this->travel(30)->minutes();
+
+    $this->get(url()->getAppUrl("{$this->customer->currentWorkspace->slug}/companies"), ['X-Inertia' => 'true'])
+        ->assertStatus(419);
 });
 
 it('answers a script request with page expired once the impersonation has lapsed', function (): void {
@@ -376,7 +387,7 @@ it('answers a script request with page expired once the impersonation has lapsed
 
     $this->travel(30)->minutes();
 
-    $this->postJson(route('filament.app.timezone.sync'), ['timezone' => 'Europe/Paris'])
+    $this->postJson(route('app.timezone'), ['timezone' => 'Europe/Paris'])
         ->assertStatus(419);
 });
 
@@ -395,7 +406,7 @@ it('starts a new impersonation from a link opened after the last one lapsed', fu
 it('records a write request made during impersonation against the administrator', function (): void {
     $this->get(impersonationLink($this->customer));
 
-    $this->post(route('filament.app.timezone.sync'), ['timezone' => 'Europe/Paris']);
+    $this->post(route('app.timezone'), ['timezone' => 'Europe/Paris']);
 
     $record = Activity::withoutGlobalScope(WorkspaceScope::class)
         ->where('event', 'impersonation_request')
@@ -404,7 +415,7 @@ it('records a write request made during impersonation against the administrator'
     expect($record->causer_id)->toBe($this->administrator->getKey())
         ->and($record->subject_id)->toBe($this->customer->getKey())
         ->and($record->properties->get('method'))->toBe('POST')
-        ->and($record->properties->get('route'))->toBe('filament.app.timezone.sync');
+        ->and($record->properties->get('route'))->toBe('app.timezone');
 });
 
 it('records the livewire actions a request calls during impersonation', function (): void {
@@ -433,8 +444,8 @@ it('records the livewire actions a request calls during impersonation', function
 it('keeps the request record out of the customers workspace activity', function (): void {
     $this->get(impersonationLink($this->customer));
 
-    Filament::setTenant($this->customer->currentWorkspace);
-    $this->post(route('filament.app.timezone.sync'), ['timezone' => 'Europe/Paris']);
+    resolve(CurrentWorkspace::class)->set($this->customer->currentWorkspace);
+    $this->post(route('app.timezone'), ['timezone' => 'Europe/Paris']);
 
     $record = Activity::withoutGlobalScope(WorkspaceScope::class)
         ->where('event', 'impersonation_request')
@@ -489,7 +500,7 @@ it('records a write that only claims to be a livewire request', function (): voi
     $this->get(impersonationLink($this->customer));
 
     $this->withHeaders(['X-Livewire' => 'true'])
-        ->post(route('filament.app.timezone.sync'), ['timezone' => 'Europe/Paris']);
+        ->post(route('app.timezone'), ['timezone' => 'Europe/Paris']);
 
     expect(Activity::withoutGlobalScope(WorkspaceScope::class)->where('event', 'impersonation_request')->count())->toBe(1);
 });
@@ -503,13 +514,13 @@ it('records no request for the stop or the sign out that ends the impersonation'
         ->toBe(['impersonation_started', 'impersonation_stopped']);
 })->with([
     'stop' => ['DELETE', 'impersonation.stop'],
-    'panel sign out' => ['POST', 'filament.app.auth.logout'],
+    'app sign out' => ['POST', 'app.logout'],
     'fortify sign out' => ['POST', 'logout'],
 ]);
 
 it('records no request the customer makes on their own', function (): void {
     actingAs($this->customer, 'web')
-        ->post(route('filament.app.timezone.sync'), ['timezone' => 'Europe/Paris']);
+        ->post(route('app.timezone'), ['timezone' => 'Europe/Paris']);
 
     expect(Activity::withoutGlobalScope(WorkspaceScope::class)->where('event', 'impersonation_request')->exists())->toBeFalse();
 });
@@ -589,21 +600,19 @@ it('ends the impersonation instead of signing the customer out', function (strin
         ->and(Auth::guard('web')->check())->toBeFalse()
         ->and(session('impersonation.target_id'))->toBeNull();
 })->with([
-    'panel sign out' => ['filament.app.auth.logout', []],
+    'app sign out' => ['app.logout', []],
     'fortify sign out' => ['logout', []],
     'invitation account switch' => ['workspace-invitations.token.switch', ['token' => str_repeat('a', 40)]],
 ]);
 
-it('ends the impersonation from the scheduled deletion interstitial instead of signing the customer out', function (): void {
+it('ends the impersonation from the scheduled deletion page instead of signing the customer out', function (): void {
     $customer = User::factory()->withPersonalWorkspace()->scheduledForDeletion()->create();
     $customer->forceFill(['remember_token' => 'keep-me-signed-in'])->saveQuietly();
 
     $this->get(impersonationLink($customer));
-    app()->rebinding('request', fn (Application $app, Request $request) => $request->setLaravelSession($app['session.store']));
+    $signOut = $this->get(route('app.scheduled-deletion'))->assertOk()->inertiaProps('urls.signOut');
 
-    livewire(ScheduledDeletionInterstitial::class)
-        ->callAction('logout')
-        ->assertRedirect(route('filament.sysadmin.resources.users.index'));
+    $this->post($signOut)->assertRedirect(route('filament.sysadmin.resources.users.index'));
 
     expect($customer->refresh()->remember_token)->toBe('keep-me-signed-in')
         ->and(Auth::guard('web')->check())->toBeFalse();

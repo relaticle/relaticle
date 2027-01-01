@@ -2,18 +2,17 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
+use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
+use Relaticle\EmailIntegration\Queries\RecordEmailsQuery;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
-mutates(EmailVisibilityService::class);
+mutates(EmailVisibilityService::class, RecordEmailController::class, RecordEmailsQuery::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -30,7 +29,6 @@ beforeEach(function (): void {
     ]);
 
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
 });
 
 function linkEmailsToPerson(People $person, User $user, ConnectedAccount $account, int $count): void
@@ -61,10 +59,8 @@ function queriesToRenderPeopleEmails(People $person): int
         $queries++;
     });
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $person,
-        'pageClass' => ViewPeople::class,
-    ])
+    test()->getJson(route('app.records.emails.index', ['workspace' => $person->workspace, 'records' => 'people', 'record' => $person]))
+        ->assertOk()
         ->assertSee('Pipeline update 1');
 
     return $queries;

@@ -6,17 +6,15 @@ use App\Data\DigestRecord;
 use App\Data\DigestTaskItem;
 use App\Data\TaskDigest;
 use App\Enums\CrmEntity;
-use App\Filament\Resources\TaskResource;
-use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Mail\TaskDigestMail;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
+use Inertia\Testing\AssertableInertia;
 
 function digestWorkspace(User $user, string $name = 'Acme'): Workspace
 {
@@ -70,8 +68,8 @@ it('points the button and settings link at the digest workspace, not the current
     $mail = new TaskDigestMail($user, $other, new TaskDigest([], [new DigestTaskItem('Send proposal', now(), 'https://app.test/tasks?b')]));
 
     $mail->assertHasSubject('[Globex] 1 task due today, '.now($user->effectiveTimezone())->format('M j'));
-    $mail->assertSeeInHtml(TaskResource::getUrl('index', ['tenant' => $other], panel: 'app'));
-    $mail->assertDontSeeInHtml(TaskResource::getUrl('index', ['tenant' => $user->currentWorkspace], panel: 'app'));
+    $mail->assertSeeInHtml(route('app.tasks.index', $other));
+    $mail->assertDontSeeInHtml(route('app.tasks.index', $user->currentWorkspace));
 });
 
 it('shows priority with the board badge colors and one linked record plus a count', function (): void {
@@ -118,7 +116,7 @@ it('shows five cards per column, keeps the full count and links the rest to the 
         overdue: array_map($item, ['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7']),
         upcoming: array_map($item, ['t1', 't2']),
     ));
-    $tasksUrl = TaskResource::assignedToMeUrl($workspace);
+    $tasksUrl = $mail->content()->with['tasksUrl'];
 
     expect(substr_count($mail->render(), 'class="task-card"'))->toBe(7);
     $mail->assertDontSeeInHtml('task=o6');
@@ -225,16 +223,13 @@ it('links the digest to the task list narrowed to the tasks assigned to the memb
     parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
 
     $this->actingAs($user);
-    Filament::setTenant($workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::bootCurrentPanel();
 
-    expect($query)->toHaveKey('filters')->not->toHaveKey('tableFilters');
+    expect($query)->toHaveKey('filters')->not->toHaveKey('tableFilters')
+        ->and($link)->toStartWith(route('app.tasks.index', $workspace));
 
-    Livewire::withQueryParams($query)->test(ManageTasks::class)
-        ->loadTable()
-        ->assertCanSeeTableRecords([$mine])
-        ->assertCanNotSeeTableRecords([$theirs]);
+    $this->get($link)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->component('Records/Index')
+        ->where('rows', fn (Collection $rows): bool => array_map(fn (array $row): string => $row['cells']['title']['text'], $rows['data']) === ['Mine']));
 });
 
 it('writes the digest dates in the language of the recipient', function (): void {

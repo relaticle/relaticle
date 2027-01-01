@@ -6,10 +6,8 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\UserSocialAccount;
-use App\Models\Workspace;
 use App\Notifications\Auth\VerifyEmail;
 use App\Services\AvatarService;
-use Filament\Panel;
 use Illuminate\Support\Facades\Notification;
 
 mutates(User::class, AvatarService::class);
@@ -32,27 +30,6 @@ test('user belongs to many tasks', function (): void {
 
     expect($user->tasks()->withoutGlobalScope(WorkspaceScope::class)->first())->toBeInstanceOf(Task::class)
         ->and($user->tasks()->withoutGlobalScope(WorkspaceScope::class)->first()->id)->toBe($task->id);
-});
-
-test('user can access tenants', function (): void {
-    $user = User::factory()->create();
-    $workspace = Workspace::factory()->create(['user_id' => $user->id]);
-    $user->ownedWorkspaces()->save($workspace);
-
-    $tenants = $user->getTenants(app(Panel::class)->id('app'));
-
-    expect($tenants->count())->toBe(1)
-        ->and($tenants->first()->id)->toBe($workspace->id);
-});
-
-test('user can access tenant', function (): void {
-    $user = User::factory()->create();
-    $workspace = Workspace::factory()->create(['user_id' => $user->id]);
-    $user->ownedWorkspaces()->save($workspace);
-    $user->currentWorkspace()->associate($workspace);
-    $user->save();
-
-    expect($user->canAccessTenant($workspace))->toBeTrue();
 });
 
 test('user has a consistent local initial avatar', function (): void {

@@ -31,9 +31,8 @@ final readonly class ChatContextService
     /**
      * Resolve CRM record context from an explicit URL.
      *
-     * Takes a URL rather than reading the ambient request: this runs inside
-     * Livewire XHRs, where request()->route() is Livewire's own update
-     * endpoint and never the record page the user is looking at.
+     * Takes a URL rather than reading the ambient request, whose route is
+     * the chat's own and never the record page the user is looking at.
      *
      * The URL is client-supplied, so the resolved record is workspace-scoped and
      * policy-checked here. The send path re-validates independently.
@@ -73,10 +72,9 @@ final readonly class ChatContextService
                 continue;
             }
 
-            // Task and Note records open as Filament modals on index routes, so the id
-            // rides in the query string rather than as a route parameter.
+            // Tasks and notes open over their list, so the id rides in the query string.
             $recordId = $this->extractRecordId($route->parameter('record'))
-                ?? $this->extractRecordId($request->query('task', $request->query('tableActionRecord')));
+                ?? $this->extractRecordId($request->query('task', $request->query('note', $request->query('tableActionRecord'))));
 
             if ($recordId === null) {
                 return $context;

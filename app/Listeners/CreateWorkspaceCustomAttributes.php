@@ -20,7 +20,6 @@ use App\Support\Locales;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
-use Relaticle\CustomAttributes\Facades\Entities;
 
 final readonly class CreateWorkspaceCustomAttributes
 {
@@ -39,10 +38,8 @@ final readonly class CreateWorkspaceCustomAttributes
         $options = [];
 
         foreach (CrmEntity::cases() as $entity) {
-            $entityType = Entities::getEntity($entity->model())?->getAlias() ?? $entity->model();
-
             foreach ($entity->customAttributeFields()::cases() as $enum) {
-                $field = $this->fieldRow($workspace, $entityType, $enum, $now);
+                $field = $this->fieldRow($workspace, $entity->value, $enum, $now);
                 $fields[] = $field;
 
                 array_push($options, ...FieldOptionRows::build(

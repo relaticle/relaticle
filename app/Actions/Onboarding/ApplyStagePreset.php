@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Onboarding;
 
+use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
@@ -12,7 +13,6 @@ use App\Models\Workspace;
 use App\Onboarding\FieldOptionRows;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
-use Relaticle\CustomAttributes\Facades\Entities;
 
 final readonly class ApplyStagePreset
 {
@@ -22,12 +22,10 @@ final readonly class ApplyStagePreset
      */
     public function execute(Workspace $workspace, array $preset, array $categories): void
     {
-        $entityType = Entities::getEntity(Opportunity::class)?->getAlias() ?? Opportunity::class;
-
         $stage = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspace->getKey())
-            ->where('entity_type', $entityType)
+            ->where('entity_type', CrmEntity::Opportunity->value)
             ->where('code', OpportunityField::STAGE->value)
             ->first();
 

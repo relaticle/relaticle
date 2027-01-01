@@ -1,15 +1,7 @@
-// Model picker helpers shared by every composer surface (full-page chat,
-// side panel, dashboard). Each caller supplies its own `providerIcons` map
-// (the SVG markup is server-rendered via Blade's svg() helper, so it can't
-// live in a static JS module): everything else here is pure logic that used
-// to be copy-pasted per Alpine root, including the hardcoded Anthropic brand
-// color. Spread into an Alpine.data() factory alongside `modelOptions`:
-//
-//   ...window.ChatModules.modelPickerModule({ providerIcons: @js([...]) }),
-//   modelOptions: @js(...),
-export function modelPickerModule({ providerIcons, persistSelection = false }) {
+// Model picker helpers shared by every composer surface. `models` is ChatClient::modelPicker().
+export function modelPickerModule({ persistSelection = false, ...models }) {
     return {
-        providerIcons,
+        ...models,
         selectedModel: 'auto',
         // Set when a plan-locked option is clicked; the picker renders an
         // inline upgrade hint (a silent no-op taught users the row was broken).

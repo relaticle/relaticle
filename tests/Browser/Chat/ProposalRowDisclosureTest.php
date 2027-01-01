@@ -13,12 +13,6 @@ use Relaticle\Chat\Models\PendingAction;
 use Tests\Helpers\ChatBrowser;
 use Tests\Helpers\ChatDocument;
 
-/**
- * A decided proposal in the transcript is an audit line whose whole row is the
- * disclosure: clicking anywhere on it opens the fields. The record keeps its own
- * small link at the end of the title, so reaching the record stays one click but
- * is never what an imprecise click on the row does.
- */
 function seedDecidedProposal(User $user, int|string $workspaceId, string $conversationId, People $person): void
 {
     $pending = PendingAction::query()->create([
@@ -86,8 +80,6 @@ it('opens the fields from anywhere on the row and reaches the record only from t
         ->assertVisible('[data-proposal-record-chip]')
         ->assertVisible('[data-proposal-record-link]');
 
-    // The toggle covers the row, and the record chip is the only interactive
-    // element the pointer can reach on top of it.
     $hitTest = $page->script(<<<'JS'
         (() => {
             const row = document.querySelector('[data-proposal-row]');
@@ -138,7 +130,6 @@ it('opens the fields from anywhere on the row and reaches the record only from t
         ->and($hitTest['atChevron'])->toBe('row')
         ->and($hitTest['rowWidth'])->toBeGreaterThan($hitTest['linkWidth'] * 5);
 
-    // Clicking the row opens the fields and stays in the conversation.
     $page->click('[data-proposal-row]')
         ->assertVisible('[data-proposal-details]')
         ->assertAriaAttribute('[data-proposal-row]', 'expanded', 'true')
@@ -148,7 +139,6 @@ it('opens the fields from anywhere on the row and reaches the record only from t
     $page->click('[data-proposal-row]')
         ->assertMissing('[data-proposal-details]');
 
-    // The link, and only the link, leaves for the record.
     $page->click('[data-proposal-record-link]')
         ->assertPathIs("/app/{$workspace->slug}/people/{$person->id}");
 });
@@ -227,7 +217,7 @@ it('names each record of a decided batch, links the written one and marks the le
 
     $items = $page->script(<<<'JS'
         (() => Array.from(document.querySelectorAll('[data-proposal-details] [data-proposal-item]')).map((item) => ({
-            text: item.textContent.replace(/\s+/g, ' ').trim(),
+            text: item.innerText.replace(/\s+/g, ' ').trim(),
             link: item.querySelector('[data-proposal-record-link]')?.getAttribute('href') ?? null,
             leftOut: item.dataset.leftOut,
         })))();
@@ -243,11 +233,6 @@ it('names each record of a decided batch, links the written one and marks the le
 });
 
 /**
- * A partially-skipped batch finalizes as Approved, so the header cannot echo
- * that status: it reports the per-item counts instead. A batch that wrote
- * nothing finalizes as Rejected and keeps the plain chip, which says more than
- * "0 created" would.
- *
  * @param  list<array<string, mixed>>  $resultItems
  * @param  list<array<string, mixed>>|null  $items
  */
@@ -352,8 +337,8 @@ it('says a value every record of a decided batch shares once, above the records'
 
     $details = $page->script(<<<'JS'
         (() => ({
-            shared: Array.from(document.querySelectorAll('[data-proposal-shared-values] [data-proposal-field-row]')).map((row) => row.textContent.replace(/\s+/g, ' ').trim()),
-            items: Array.from(document.querySelectorAll('[data-proposal-item]')).map((item) => item.textContent.replace(/\s+/g, ' ').trim()),
+            shared: Array.from(document.querySelectorAll('[data-proposal-shared-values] [data-proposal-field-row]')).map((row) => row.innerText.replace(/\s+/g, ' ').trim()),
+            items: Array.from(document.querySelectorAll('[data-proposal-item]')).map((item) => item.innerText.replace(/\s+/g, ' ').trim()),
         }))();
     JS);
 

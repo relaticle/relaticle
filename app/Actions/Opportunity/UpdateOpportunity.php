@@ -22,10 +22,11 @@ final readonly class UpdateOpportunity
     {
         abort_unless($user->can('update', $opportunity), 403);
 
-        TenantFkValidator::assertOwned($user, $data, [
+        // A deleted company or contact stays on the opportunity, so only a new one is checked.
+        TenantFkValidator::assertOwned($user, $data, array_filter([
             'company_id' => Company::class,
             'contact_id' => People::class,
-        ]);
+        ], static fn (string $column): bool => ($data[$column] ?? null) !== $opportunity->getAttribute($column), ARRAY_FILTER_USE_KEY));
 
         $attributes = Arr::only($data, ['name', 'company_id', 'contact_id', 'custom_attributes']);
 

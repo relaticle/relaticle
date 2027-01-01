@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace Relaticle\SystemAdmin;
 
 use Exception;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Livewire\Notifications;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Schemas\Schema;
+use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
@@ -44,6 +49,7 @@ use Relaticle\SystemAdmin\Http\Controllers\PasskeyRegistrationController;
 use Relaticle\SystemAdmin\Http\Middleware\DenySearchIndexing;
 use Relaticle\SystemAdmin\Http\Middleware\IsolateAuthenticationSession;
 use Relaticle\SystemAdmin\Http\Middleware\RequireSecondFactor;
+use Relaticle\SystemAdmin\Livewire\ResilientNotifications;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use Relaticle\SystemAdmin\Models\SystemAdministratorPasskey;
 use Relaticle\SystemAdmin\Policies\CategoryPolicy;
@@ -100,27 +106,26 @@ final class SystemAdminPanelProvider extends PanelProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'system-admin');
         $this->commands([CheckForUpdatesCommand::class]);
 
+        // Livewire resolves a component by its class and by its name, so both point at the subclass.
+        Livewire::component('filament.livewire.notifications', ResilientNotifications::class);
+        Livewire::component(Notifications::class, ResilientNotifications::class);
+
         // Blog MCP requests are not Filament panel requests, so the panel-scoped
         // policy discovery in AppServiceProvider never sees them.
         foreach (self::BLOG_MODEL_POLICIES as $model => $policy) {
             Gate::policy($model, $policy);
         }
 
-        Column::configureUsing(fn (Column $column): Column => $this->isCurrentPanel()
-            ? $column->toggleable()
-            : $column);
+        Action::configureUsing(fn (Action $action): Action => $action->size(Size::Small));
+        DeleteAction::configureUsing(fn (DeleteAction $action): DeleteAction => $action->label(__('filament/panel.actions.delete_record')));
 
-        // Filament configuration is global, so panel-specific callbacks must guard
-        // against changing customer-facing components.
-        Table::configureUsing(fn (Table $table): Table => $this->isCurrentPanel()
-            ? $table
-                ->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT)
-                ->reorderableColumns()
-            : $table);
+        Column::configureUsing(fn (Column $column): Column => $column->toggleable());
 
-        Schema::configureUsing(fn (Schema $schema): Schema => $this->isCurrentPanel()
-            ? $schema->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT)
-            : $schema);
+        Table::configureUsing(fn (Table $table): Table => $table
+            ->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT)
+            ->reorderableColumns());
+
+        Schema::configureUsing(fn (Schema $schema): Schema => $schema->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT));
 
         // Every policy in this package answers for staff only, but Gate never checks a
         // policy method's parameter type, so a caller of any other type (a customer's
@@ -156,7 +161,7 @@ final class SystemAdminPanelProvider extends PanelProvider
      */
     public function panel(Panel $panel): Panel
     {
-        $panel = $panel->id('sysadmin');
+        $panel = $panel->default()->id('sysadmin');
 
         // Configure domain or path based on environment
         if ($domain = config('app.sysadmin_domain')) {
@@ -271,6 +276,8 @@ final class SystemAdminPanelProvider extends PanelProvider
                     ])
                     : '',
             )
+            // The browser loads the published copy: run `php artisan filament:assets` after editing it.
+            ->assets([Js::make('payload-guard', __DIR__.'/../resources/js/payload-guard.js')], 'relaticle/system-admin')
             ->viteTheme('resources/css/filament/admin/theme.css');
     }
 

@@ -1,24 +1,21 @@
 {{-- Static twin of the real chat transcript. Every surface below is copied from
-     packages/Chat/resources/views/livewire/chat/partials/, which is the ONLY
+     resources/js/components/chat/, which is the ONLY
      source of truth for how a message, a result block or a proposal looks:
 
-       user bubble      _transcript.blade.php  (neutral gray, never brand)
-       assistant reply  _transcript.blade.php  (flat prose, no bubble)
-       records table    _block-records-table.blade.php
-       record card      _block-record-card.blade.php
-       proposal row     _proposal-card-body.blade.php (decided = ONE line)
-       plan card        _proposal-plan-card.blade.php
-       next steps       _transcript.blade.php  (the strip at the floor)
+       user bubble      UserMessage.tsx  (neutral gray, never brand)
+       assistant reply  Reply.tsx  (flat prose, no bubble)
+       records table    Blocks.tsx
+       record card      Blocks.tsx
+       proposal row     Receipts.tsx (decided = ONE line)
+       plan card        Proposal.tsx
+       next steps       Transcript.tsx  (the strip at the floor)
 
-     Those partials are Alpine-driven; this file is their rendered shape frozen
-     as markup. When one of them changes, this file changes with it -- a hero
-     tab that mirrors a version of the product we no longer ship is a bug
+     This file is their rendered shape frozen as markup. When one of them
+     changes, this file changes with it. A hero tab that mirrors a version of
+     the product we no longer ship is a bug
      (.ai/guidelines/relaticle/ui.md: mockups mirror the real app UI 1:1). --}}
 
 @php
-    // Same paths chat.js feeds to _block-records-table / _block-record-card via
-    // window.ChatModules.recordChipIcon(). Kept in the two shapes the real chip
-    // markup needs so a glyph here can never drift from a glyph there.
     $heroChipIcons = [
         'task' => 'M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0 1 18 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375m-8.25-3 1.5 1.5 3-3.75',
         'people' => 'M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z',

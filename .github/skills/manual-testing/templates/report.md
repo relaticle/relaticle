@@ -28,13 +28,13 @@ Save filled to: .context/testing/reports/YYYY-MM-DD-HHMM-<task-slug>.md -->
 
 | Cell | Persona | Surface | Tour | Data-state | Outcome |
 |------|---------|---------|------|------------|---------|
-| 1 | Default | Filament UI | Garbage Collector | typical | OK |
+| 1 | Default | React app | Garbage Collector | typical | OK |
 | 2 | Cross-Tenant Spy | REST API | (n/a) | other-team-id | F1 (Critical) |
 | 3 | ... | | | | |
 
 ## Visual sweep
 
-(Only when a Filament UI / Livewire surface is in the matrix. One block per page touched.)
+(Only when the React app or the sysadmin panel is in the matrix. One block per page touched.)
 
 ### Page: <route> (<viewport>)
 

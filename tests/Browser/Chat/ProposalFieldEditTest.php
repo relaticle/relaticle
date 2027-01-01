@@ -7,11 +7,16 @@ use App\Models\User;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Tests\Helpers\ChatBrowser;
 use Tests\Helpers\ProposalCardFixture;
+
+mutates(ProposalDockController::class);
+
+const PROPOSAL_IS_AT_REST = "document.querySelector('[data-proposal-dock]').getAnimations({ subtree: true }).length === 0";
 
 it('keeps a rich-text field being edited, and its save button, inside the docked card', function (): void {
     $user = User::factory()->withWorkspace()->create();
@@ -42,25 +47,16 @@ it('keeps a rich-text field being edited, and its save button, inside the docked
     $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
         ->resize(1440, 900)
         ->assertSee('Call HQ about invoice')
-        ->click('[aria-label="Edit Body"]')
-        ->assertVisible('.fi-fo-rich-editor .ProseMirror');
+        ->click(byRole('button', 'Edit Body'))
+        ->assertSeeIn('[data-proposal-dock] form [contenteditable="true"]', 'Call HQ about the overdue invoice.')
+        ->assertScript(PROPOSAL_IS_AT_REST, true);
 
-    $layout = $page->script(<<<'JS'
-        (() => {
-            const buttons = Array.from(document.querySelectorAll('button'));
-            const save = buttons.find((el) => el.textContent.trim() === 'Save').getBoundingClientRect();
-            const footer = buttons.find((el) => el.textContent.trim() === 'Discard').parentElement.getBoundingClientRect();
-            const editor = document.querySelector('.fi-fo-rich-editor').getBoundingClientRect();
+    $editor = boxOf($page, '[data-proposal-dock] form [contenteditable="true"]');
+    $save = boxOf($page, '[data-proposal-dock] >> '.byRole('button', 'Save'));
+    $footer = boxOf($page, '[data-proposal-dock] .chat-block-footer');
 
-            return {
-                editorAboveFooter: editor.bottom <= footer.top,
-                saveAboveFooter: save.bottom <= footer.top,
-            };
-        })();
-    JS);
-
-    expect($layout['editorAboveFooter'])->toBeTrue()
-        ->and($layout['saveAboveFooter'])->toBeTrue();
+    expect($editor['y'] + $editor['height'])->toBeLessThanOrEqual($footer['y'])
+        ->and($save['y'] + $save['height'])->toBeLessThanOrEqual($footer['y']);
 
     $page->assertNoJavaScriptErrors();
 });
@@ -77,7 +73,8 @@ it('keeps every value of a plan line where it is while the mouse shows its edit 
 
     $page = ChatBrowser::logIn($user, $user->currentWorkspace->slug, $conversationId)
         ->resize(1440, 900)
-        ->assertSee('Head of Customer Operations');
+        ->assertSee('Head of Customer Operations')
+        ->assertScript(PROPOSAL_IS_AT_REST, true);
 
     $layout = "JSON.stringify([...document.querySelectorAll('[data-proposal-field-row]')].map((pair) => { const { x, y, width, height } = pair.getBoundingClientRect(); return [x, y, width, height].map(Math.round); }))";
     $atRest = $page->script($layout);
@@ -91,7 +88,7 @@ it('keeps every value of a plan line where it is while the mouse shows its edit 
             ->and($page->script("getComputedStyle(document.querySelector('{$pair} button')).opacity"))->toBe('1');
     }
 
-    $page->click('[aria-label="Edit Job Title"]')
-        ->assertVisible('.chat-field-editor')
+    $page->click(byRole('button', 'Edit Job Title'))
+        ->assertValue('[data-proposal-dock] form input', 'Head of Customer Operations')
         ->assertNoJavaScriptErrors();
 });

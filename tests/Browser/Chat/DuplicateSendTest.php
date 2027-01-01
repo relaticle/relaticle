@@ -18,11 +18,8 @@ it('does not push two user messages when sendMessage is called twice in the same
         (async () => {
             {$resolveInterface}
 
-            // sendMessage() reads the composer via localEditor().getText().
             data.localEditor().setText('race test');
 
-            // Stub fetch so the test never hits the real /chat endpoint, but keep
-            // sendMessage's flow up through the await on conversation creation.
             window.fetch = () => new Promise(() => {});
 
             data.sendMessage();

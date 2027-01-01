@@ -10,21 +10,12 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
-use Closure;
-use Filament\Facades\Filament;
-use Filament\Support\Facades\FilamentView;
-use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\Events\Logout;
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Js;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Events\AgentFailed;
@@ -32,7 +23,6 @@ use Laravel\Ai\Events\InvokingTool;
 use Laravel\Ai\Events\ProviderFailedOver;
 use Laravel\Ai\Events\StepFailed;
 use Laravel\Ai\Events\ToolFailed;
-use Livewire\Livewire;
 use Relaticle\Chat\Commands\ChatHealthCommand;
 use Relaticle\Chat\Commands\ChatModelsCommand;
 use Relaticle\Chat\Commands\ExpirePendingActionsCommand;
@@ -40,27 +30,17 @@ use Relaticle\Chat\Commands\PurgeUnsentAttachmentsCommand;
 use Relaticle\Chat\Commands\ReleaseOrphanedReservationsCommand;
 use Relaticle\Chat\Commands\ResetCreditsCommand;
 use Relaticle\Chat\Listeners\EnsureMemberOnToolCallListener;
-use Relaticle\Chat\Livewire\App\Chat\ChatAllChatsPanel;
-use Relaticle\Chat\Livewire\App\Chat\ChatSidebarNav;
-use Relaticle\Chat\Livewire\App\Chat\ChatSidePanel;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Services\MeteredAiCredits;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Settings\ChatSettings;
 use Relaticle\Chat\Storage\SupersededAwareConversationStore;
 use Relaticle\Chat\Support\AgentRunTelemetry;
-use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\ChatTelemetry;
-use Relaticle\Chat\Support\RecordChipRenderer;
+use Relaticle\Chat\Support\SignedOutDrafts;
 
 final class ChatServiceProvider extends ServiceProvider
 {
-    private const string CLEAR_DRAFTS_COOKIE = 'chat_clear_drafts';
-
-    private const int CLEAR_DRAFTS_COOKIE_MINUTES = 60 * 24;
-
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/chat.php', 'chat');
@@ -85,9 +65,8 @@ final class ChatServiceProvider extends ServiceProvider
         $this->registerCommands();
         $this->registerChannels();
         $this->registerViews();
-        $this->registerLivewireComponents();
         $this->registerMigrations();
-        $this->registerRenderHooks();
+        Event::listen(Logout::class, static fn () => SignedOutDrafts::mark());
         $this->registerInsightsCacheInvalidation();
         $this->registerRunTelemetry();
     }
@@ -135,19 +114,13 @@ final class ChatServiceProvider extends ServiceProvider
     }
 
     /**
-     * Registered from register(), not boot(), and pinned to the app panel's own
-     * domain when there is one. Both halves are load-bearing in production,
-     * where the panel is subdomain-routed (APP_PANEL_DOMAIN) and its tenant
-     * routes lose the "/app" prefix: `{tenant:slug}/{resource}/{record}` then
-     * reads `/r/people/{id}` as tenant "r" plus the People resource, and every
-     * chip in a transcript 404s.
-     *
-     * - RouteCollection::get() returns every domain route ahead of every
-     *   domainless one, so an unqualified chat route loses to the panel no
-     *   matter which provider registered first.
-     * - Filament registers panel routes from its own vendor provider's boot(),
-     *   which runs before every app provider's boot(), so a chat route added
-     *   during boot is always the later of the two.
+     * Registered from register(), not boot(), and pinned to the app's own domain
+     * when there is one. Both halves are load-bearing in production, where the app
+     * is subdomain-routed (APP_PANEL_DOMAIN) and its pages lose the "/app" prefix:
+     * `{workspace}/people/{record}` then reads `/r/people/{id}` as workspace "r",
+     * and every chip in a transcript 404s. RouteCollection::get() returns every
+     * domain route ahead of every domainless one, so an unqualified chat route
+     * loses to the app no matter which was registered first.
      *
      * Both "r" and "chat" are reserved workspace slugs, so no legitimate tenant URL
      * can live under either prefix and winning the match here is correct.
@@ -174,16 +147,6 @@ final class ChatServiceProvider extends ServiceProvider
     private function registerViews(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'chat');
-        Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'chat');
-    }
-
-    private function registerLivewireComponents(): void
-    {
-        Livewire::component('chat.chat-interface', ChatInterface::class);
-        Livewire::component('chat.proposal-card', ProposalCard::class);
-        Livewire::component('app.chat.chat-side-panel', ChatSidePanel::class);
-        Livewire::component('app.chat.chat-sidebar-nav', ChatSidebarNav::class);
-        Livewire::component('app.chat.chat-all-chats-panel', ChatAllChatsPanel::class);
     }
 
     private function registerMigrations(): void
@@ -204,77 +167,5 @@ final class ChatServiceProvider extends ServiceProvider
             $model::saved($invalidate);
             $model::deleted($invalidate);
         }
-    }
-
-    /**
-     * Hands the client half of the chip renderer the same icon set the server
-     * half uses. Without this the path data would live twice, once in PHP and
-     * once in chat.js, and a new record type could chip on reload while a
-     * streamed reply showed a plain link.
-     */
-    private function recordChipIconScript(): string
-    {
-        return sprintf(
-            '<script>window.RECORD_CHIP_ICONS = %s; window.PROPOSAL_ICONS = %s; window.ATTRIBUTE_ICONS = %s;</script>',
-            Js::from(RecordChipRenderer::chipIcons())->toHtml(),
-            Js::from(RecordChipRenderer::icons())->toHtml(),
-            Js::from(AttributeIcon::paths())->toHtml(),
-        );
-    }
-
-    private function registerRenderHooks(): void
-    {
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::HEAD_END,
-            $this->inAppPanel(fn (): string => $this->recordChipIconScript()
-                .Blade::render("@vite(['packages/Chat/resources/js/chat.js'])")),
-        );
-
-        // A session that merely expired keeps its drafts: the composer restores them after sign-in.
-        Event::listen(Logout::class, static function (): void {
-            Cookie::queue(self::CLEAR_DRAFTS_COOKIE, '1', self::CLEAR_DRAFTS_COOKIE_MINUTES);
-        });
-
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-            $this->inAppPanel(function (): View|Factory|string {
-                if (request()->cookie(self::CLEAR_DRAFTS_COOKIE) === null) {
-                    return '';
-                }
-
-                Cookie::queue(Cookie::forget(self::CLEAR_DRAFTS_COOKIE));
-
-                return view('chat::filament.app.clear-drafts-hook');
-            }),
-        );
-
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::SIDEBAR_NAV_END,
-            $this->inAppPanel(fn (): View|Factory => view('chat::filament.app.chat-sidebar-nav-hook')),
-        );
-
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
-            $this->inAppPanel(fn (): View|Factory => view('chat::filament.app.chat-topbar-toggle-hook')),
-        );
-
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::BODY_END,
-            $this->inAppPanel(fn (): View|Factory => view('chat::filament.app.chat-side-panel-hook')),
-        );
-
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::BODY_END,
-            $this->inAppPanel(fn (): View|Factory => view('chat::filament.app.chat-all-chats-panel-hook')),
-        );
-    }
-
-    /**
-     * @param  Closure(): (View|Factory|string)  $render
-     * @return Closure(): (View|Factory|string)
-     */
-    private function inAppPanel(Closure $render): Closure
-    {
-        return fn (): View|Factory|string => Filament::getCurrentPanel()?->getId() === 'app' ? $render() : '';
     }
 }

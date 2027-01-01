@@ -17,10 +17,8 @@ return [
         'banner' => 'Accesso effettuato come :name (:email) per assistenza.',
         'stop' => 'Interrompi',
     ],
-    'navigation_groups' => [
-        'tasks' => 'Attività',
-    ],
     'sidebar' => [
+        'label' => 'Barra laterale',
         'resize' => 'Ridimensiona la barra laterale',
     ],
     'tables' => [
@@ -295,12 +293,19 @@ return [
         'discard_keep' => 'Continua a modificare',
     ],
 
+    'page_failed' => [
+        'heading' => 'Qualcosa è andato storto',
+        'description' => 'Ricarica la pagina e riprova.',
+        'reload' => 'Ricarica la pagina',
+    ],
+    'page_outdated' => [
+        'title' => 'Questa pagina non è aggiornata',
+        'body' => 'È disponibile una nuova versione di Relaticle. Salva quello che hai scritto, poi ricarica.',
+        'label' => 'Ricarica la pagina',
+    ],
     'payload_too_large' => 'La modifica è troppo grande per essere salvata. Accorcia il contenuto e riprova.',
     'selects' => [
         'member_self' => ':name (tu)',
-    ],
-    'record_chips' => [
-        'show_all_assignees' => 'Mostra tutti i :count assegnatari',
     ],
     'restore_blocked' => [
         'conflict' => ':value nel campo :field ora appartiene a :holder.',

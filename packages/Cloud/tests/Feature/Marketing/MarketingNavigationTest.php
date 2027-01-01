@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
@@ -251,7 +250,7 @@ it('renders the homepage without the product hunt launch badge', function (): vo
 
 it('swaps the sign in buttons for an open app link to the current workspace once signed in', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
-    $dashboard = Dashboard::getUrl(['tenant' => $user->currentWorkspace]);
+    $dashboard = route('app.home', $user->currentWorkspace);
 
     $guestHtml = $this->get('/')->assertOk()->getContent();
 

@@ -14,16 +14,15 @@ use App\Features\Billing;
 use App\Features\Documentation;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Providers\Filament\AppPanelProvider;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
+use App\Support\AppRoutes;
 use App\Support\Http\JsonErrors;
 use App\Support\Locales;
 use App\Support\Mail\MailPreview;
 use Carbon\CarbonImmutable;
 use Filament\Auth\Events\Registered;
 use Filament\Panel;
-use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -45,7 +44,6 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Events\WebhookHandled;
 use Laravel\Pennant\Feature;
-use Livewire\Livewire;
 use Relaticle\Cloud\Admin\CloudAdminPlugin;
 use Relaticle\Cloud\Admin\Mail\ManagedPlanInvoiceMail;
 use Relaticle\Cloud\Analytics\Actions\AssociateAcquisitionWorkspace;
@@ -58,13 +56,10 @@ use Relaticle\Cloud\Billing\Commands\AnnounceInactivityRuleCommand;
 use Relaticle\Cloud\Billing\Commands\ProcessTrialsCommand;
 use Relaticle\Cloud\Billing\Commands\ReconcileSubscriptionPaymentsCommand;
 use Relaticle\Cloud\Billing\Commands\ScheduleInactiveTrialDeletionsCommand;
-use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
-use Relaticle\Cloud\Billing\Filament\BillingPanelHooks;
 use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
 use Relaticle\Cloud\Billing\Listeners\CancelInactivityDeletionOnLogin;
 use Relaticle\Cloud\Billing\Listeners\SendInactiveWorkspaceDeletedMail;
 use Relaticle\Cloud\Billing\Listeners\SyncPlanOnStripeSubscriptionChange;
-use Relaticle\Cloud\Billing\Livewire\UpgradeModal;
 use Relaticle\Cloud\Billing\Mail\InactiveWorkspaceDeletedMail;
 use Relaticle\Cloud\Billing\Mail\InactiveWorkspaceDeletionReminderMail;
 use Relaticle\Cloud\Billing\Mail\InactiveWorkspaceDeletionWarningMail;
@@ -106,8 +101,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class CloudServiceProvider extends ServiceProvider
 {
-    private const string APP_THEME = 'packages/Cloud/resources/css/filament/app/theme.css';
-
     public function register(): void
     {
         $this->app->bind(BlogMcpStreams::class, static fn (): BlogMcpStreams => new BlogMcpStreams(STDIN, STDOUT));
@@ -127,13 +120,17 @@ final class CloudServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/self_hosted.php', 'self_hosted');
         $this->mergeConfigFrom(__DIR__.'/../config/hq.php', 'hq');
 
+        // The app's own theme, plus the classes only the billing pages use.
+        config(['relaticle.theme' => 'packages/Cloud/resources/css/react/theme.css']);
+
         $this->configureBlog();
 
         // Laravel finds errors::404 under each view path, so this root holds error pages only.
         config(['view.paths' => array_values(array_unique([...config('view.paths', []), __DIR__.'/../resources/views/overrides']))]);
 
+        config(['inertia.pages.paths' => array_values(array_unique([...config('inertia.pages.paths', []), base_path('packages/Cloud/resources/js/pages')]))]);
+
         $this->aliasPreMoveClassNames();
-        $this->extendAppPanel();
         $this->extendSystemAdminPanel();
     }
 
@@ -147,14 +144,12 @@ final class CloudServiceProvider extends ServiceProvider
 
         $this->loadRoutesFrom(__DIR__.'/../routes/webhooks.php');
         $this->loadRoutesFrom(__DIR__.'/../routes/self-hosted.php');
+        $this->registerAppRoutes();
         $this->registerMarketingRoutes();
         $this->registerDocsRoutes();
 
         Blade::componentNamespace('Relaticle\\Cloud\\Marketing\\View\\Components', 'cloud');
         $this->speakTheLanguageOfALocalizedNotFound();
-
-        Livewire::component('app.billing.upgrade-modal', UpgradeModal::class);
-        Livewire::component('App\\Filament\\Pages\\Billing', BillingPage::class);
 
         Event::listen(WebhookHandled::class, [SyncPlanOnStripeSubscriptionChange::class, 'handle']);
         Event::listen(WebhookHandled::class, [CaptureSubscriptionOutcome::class, 'handle']);
@@ -333,18 +328,10 @@ final class CloudServiceProvider extends ServiceProvider
         ]);
     }
 
-    private function extendAppPanel(): void
+    private function registerAppRoutes(): void
     {
-        Panel::configureUsing(static function (Panel $panel): void {
-            if ($panel->getId() !== 'app') {
-                return;
-            }
-
-            $panel
-                ->pages([BillingPage::class])
-                ->bootUsing(static fn (Panel $panel): Panel => $panel->viteTheme(self::APP_THEME))
-                ->renderHook(PanelsRenderHook::BODY_END, static fn (): string => resolve(BillingPanelHooks::class)->upgradeModal())
-                ->renderHook(AppPanelProvider::SIDEBAR_FOOTER_ACTIONS, static fn (): string => resolve(BillingPanelHooks::class)->sidebarBilling());
+        AppRoutes::load(function (): void {
+            $this->loadRoutesFrom(__DIR__.'/../routes/app.php');
         });
     }
 

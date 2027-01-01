@@ -1,10 +1,9 @@
-// Push-to-talk dictation for the composer. Registered as an Alpine component
-// (see chat.js) and mounted as its own island inside the composer bar, so the
-// full-page chat, the side panel and the dashboard all get it from the one
-// shared partial without any of their Alpine roots knowing about it.
+// Push-to-talk dictation for the composer bar, which the full-page chat, the side panel and Home share.
 //
 // It only ever puts text in the editor. Nothing here sends a message: the user
 // reviews what came back and presses send like any other message.
+
+import { pageRequest } from '@/lib/page-request';
 
 // Ordered by preference. Chrome/Edge/Firefox take the first, Safari the last.
 // Every entry must be covered by the server's mimetypes allowlist. A type the
@@ -26,7 +25,7 @@ const MIN_RECORDING_MS = 500;
 // against. See the cap comment in TranscribeController.
 const AUDIO_BITS_PER_SECOND = 32_000;
 
-export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, failedText, silentText }) {
+export function voiceRecorder({ findEditor, transcribeUrl, unsupportedText, deniedText, failedText, silentText }) {
     return {
         recording: false,
         transcribing: false,
@@ -42,23 +41,19 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
             return `${m}:${s}`;
         },
 
-        // Kept off the reactive surface deliberately: a MediaRecorder wrapped
-        // in Alpine's proxy loses its native `this` on the event callbacks.
         _recorder: null,
         _stopTimer: null,
-        _root: null,
         _destroyed: false,
 
         init() {
-            this._root = this.$el;
-
-            this.$watch('recording || transcribing', (busy) => {
-                const editor = this.editorScope();
+            this._destroyed = false;
+            this.$watch(() => this.recording || this.transcribing, (busy) => {
+                const editor = findEditor();
                 if (editor) editor.dictating = busy;
             });
         },
 
-        // wire:navigate tears this component down without firing onstop, so a
+        // Leaving the page tears this script down without firing onstop, so a
         // navigation mid-recording would leave the tab's recording indicator
         // lit and the mic hot. The tracks are released directly rather than via
         // stop(): stop() runs the full onstop handler, which would upload and
@@ -71,15 +66,6 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
             clearInterval(this._elapsedTimer);
             this._recorder?.stream?.getTracks().forEach((track) => track.stop());
             this._recorder = null;
-        },
-
-        // The composer bar is shared, so the editor is found by walking up from
-        // this island rather than by a context name. This lands on the same
-        // wrapper chatInterface.localEditor() and the dashboard's own helper
-        // resolve, scoped to this instance by DOM ancestry instead of a selector.
-        editorScope() {
-            const wrapper = this._root?.closest('[x-data*="chatEditor"]');
-            return wrapper && window.Alpine ? window.Alpine.$data(wrapper) : null;
         },
 
         async toggleRecording() {
@@ -106,6 +92,12 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
                 stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             } catch {
                 this.voiceError = deniedText;
+                return;
+            }
+
+            // The page was left while the browser asked for the microphone.
+            if (this._destroyed) {
+                stream.getTracks().forEach((track) => track.stop());
                 return;
             }
 
@@ -181,14 +173,7 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
             body.append('audio', blob, 'recording');
 
             try {
-                const response = await fetch(transcribeUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': window.document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                    },
-                    body,
-                });
+                const response = await pageRequest(transcribeUrl, { method: 'POST', body });
 
                 if (! response.ok) {
                     const serverMessage = [422, 503].includes(response.status)
@@ -206,7 +191,7 @@ export function voiceRecorder({ transcribeUrl, unsupportedText, deniedText, fail
                     return;
                 }
 
-                this.editorScope()?.insertText(text);
+                findEditor()?.insertText(text);
             } catch {
                 this.voiceError = failedText;
             } finally {

@@ -16,4 +16,6 @@ return [
     'invalid_date_format' => 'Invalid date format',
     'too_many_values' => '{1} This attribute holds 1 value.|[2,*] This attribute holds at most :max values.',
     'csv_only' => 'Only .csv files are supported. Export your spreadsheet as CSV and upload it again.',
+    'too_large' => 'This file is larger than :size. Split it into smaller files and upload them one by one.',
+    'upload_failed' => 'The file did not arrive. Check your connection and upload it again.',
 ];

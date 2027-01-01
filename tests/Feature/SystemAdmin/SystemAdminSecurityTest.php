@@ -16,6 +16,7 @@ use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Laravel\Cashier\Subscription;
@@ -76,12 +77,14 @@ describe('SystemAdmin Security', function (): void {
         $admin = SystemAdministrator::factory()->create();
         $user = User::factory()->create();
 
-        expect($admin->canAccessPanel(Filament::getPanel('app')))->toBeFalse()
-            ->and($user->canAccessPanel(Filament::getPanel('sysadmin')))->toBeFalse();
+        expect($user->canAccessPanel(Filament::getPanel('sysadmin')))->toBeFalse();
 
         $this->actingAs($admin, 'sysadmin');
         $this->assertAuthenticatedAs($admin, 'sysadmin');
         $this->assertGuest('web');
+
+        Auth::shouldUse('web');
+        $this->get(url()->getAppUrl())->assertRedirect(route('app.login'));
     });
 
     it('enforces role-based authorization', function (): void {

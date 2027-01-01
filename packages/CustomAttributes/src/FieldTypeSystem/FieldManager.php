@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\FieldTypeSystem;
 
 use Closure;
-use Filament\Support\Concerns\EvaluatesClosures;
 use Relaticle\CustomAttributes\Collections\FieldTypeCollection;
 use Relaticle\CustomAttributes\Contracts\FieldTypeDefinitionInterface;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
@@ -34,8 +33,6 @@ use Relaticle\CustomAttributes\FieldTypeSystem\Definitions\ToggleFieldType;
 
 final class FieldManager
 {
-    use EvaluatesClosures;
-
     const array DEFAULT_FIELD_TYPES = [
         TextFieldType::class,
         NumberFieldType::class,
@@ -79,6 +76,11 @@ final class FieldManager
     private FieldTypeCollection $cachedCollection;
 
     /**
+     * @var array<string, FieldTypeData>
+     */
+    private array $cachedData = [];
+
+    /**
      * @param  array<int|string, class-string<FieldTypeDefinitionInterface>> | Closure  $fieldTypes
      */
     public function register(array|Closure $fieldTypes): static
@@ -101,7 +103,7 @@ final class FieldManager
 
         $allFieldTypes = [];
         foreach ($this->fieldTypes as $fieldTypes) {
-            $fieldTypes = $this->evaluate($fieldTypes);
+            $fieldTypes = value($fieldTypes);
 
             foreach ($fieldTypes as $fieldType) {
                 $allFieldTypes[] = $fieldType;
@@ -134,7 +136,9 @@ final class FieldManager
             return null;
         }
 
-        return $this->toCollection()->firstWhere('key', $fieldType);
+        $this->toCollection();
+
+        return $this->cachedData[$fieldType] ?? null;
     }
 
     /**
@@ -158,8 +162,6 @@ final class FieldManager
             return $this->cachedCollection;
         }
 
-        $fieldTypes = [];
-
         foreach ($this->getFieldTypes() as $fieldTypeClass) {
             /** @var FieldTypeDefinitionInterface $fieldType */
             $fieldType = new $fieldTypeClass;
@@ -167,12 +169,12 @@ final class FieldManager
 
             $data = $config->data();
 
-            $fieldTypes[$data->key] = $data;
+            $this->cachedData[$data->key] = $data;
 
             // Cache the instance
             $this->cachedInstances[$data->key] = $fieldType;
         }
 
-        return $this->cachedCollection = FieldTypeCollection::make($fieldTypes)->sortBy('priority', SORT_NATURAL)->values();
+        return $this->cachedCollection = FieldTypeCollection::make($this->cachedData)->sortBy('priority', SORT_NATURAL)->values();
     }
 }

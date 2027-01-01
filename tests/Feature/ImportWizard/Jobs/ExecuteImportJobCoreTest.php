@@ -14,7 +14,6 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\Locales;
 use Filament\Events\TenantSet;
-use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Events\QueryExecuted;
@@ -34,7 +33,6 @@ use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Enums\MatchBehavior;
 use Relaticle\ImportWizard\Enums\RowMatchAction;
 use Relaticle\ImportWizard\Exceptions\ImportStoreException;
-use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
 use Relaticle\ImportWizard\Jobs\ExecuteImportJob;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Notifications\ImportFinishedNotification;
@@ -51,7 +49,6 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 
-    Filament::setTenant($this->workspace);
 });
 
 afterEach(function (): void {
@@ -777,7 +774,7 @@ it('sends success notification to user on import completion', function (): void 
         ->and($row->subject_id)->toBe($this->import->getKey())
         ->and($row->group_key)->toBe("import:{$this->import->getKey()}")
         ->and($notification->getActions())->toHaveCount(1)
-        ->and($notification->getActions()[0]->getUrl())->toBe(ImportHistory::getUrl(panel: 'app', tenant: $this->workspace));
+        ->and($notification->getActions()[0]->getUrl())->toBe(route('app.import-history', $this->workspace));
 });
 
 it('includes result counts in completion notification body', function (): void {

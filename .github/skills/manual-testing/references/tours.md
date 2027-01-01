@@ -8,8 +8,8 @@ The skill picks tours by surface. Always-include rules trump risk tier:
 
 | Surface in matrix | Tours added |
 |---|---|
-| Filament UI | Garbage Collector, Landmark, Supermodel |
-| Livewire | Interrupt, Supermodel |
+| React app | Garbage Collector, Landmark, Interrupt, Supermodel |
+| Sysadmin panel | Garbage Collector, Supermodel |
 | REST API | Data Flow, Stress |
 | MCP server | Data Flow |
 | Migration in diff | Stress (record-count boundary) |
@@ -26,7 +26,7 @@ Risk tier caps the *count* of tours run per surface (smoke: 1, light: 2, medium:
 Visit every menu, dropdown, error message, and empty state on the changed surface, **once**. Don't pursue depth; touch breadth.
 
 **Relaticle steps:**
-1. Open the changed Filament resource list view.
+1. Open the changed list.
 2. Click every header column to sort.
 3. Open the filter panel; toggle each filter once.
 4. Open the action menu; click each action (cancel modals immediately).
@@ -57,7 +57,7 @@ Companies → People → Opportunities → Tasks → Notes in random order. Catc
 Follow data through every front door. Same data must round-trip identical.
 
 **Relaticle steps:**
-1. Create a record via Filament UI (capture all custom-attribute values).
+1. Create a record in the React app (capture all custom-attribute values).
 2. `GET /v1/<resource>/<id>` via REST, then assert the payload matches.
 3. Call `Show<Resource>Tool` via MCP, then assert the payload matches.
 4. Export to CSV (if the resource supports it), then assert columns and values.
@@ -140,4 +140,4 @@ For every page the diff plausibly touched:
 
 **Bug class hunted:** Visual inconsistency, mobile/tablet layout breakage, content overflow, low contrast, missing focus rings, undersized tap targets, broken images, layout shift, AI-slop alignment, inconsistent typography.
 
-**Always-include rule:** Supermodel is **mandatory** for any matrix that contains a Filament UI or Livewire surface, regardless of risk tier. The tier-cap on tour count (smoke=1, light=2, …) does not apply, because Supermodel does not count against that cap. Reason: the diffs most likely to ship visual bugs (CSS, Blade, Tailwind config, view-component changes) score smoke or light on the risk rubric, and skipping the only visual tour at those tiers is exactly when bugs slip through.
+**Always-include rule:** Supermodel is **mandatory** for any matrix that contains the React app or the sysadmin panel, regardless of risk tier. The tier-cap on tour count (smoke=1, light=2, …) does not apply, because Supermodel does not count against that cap. Reason: the diffs most likely to ship visual bugs (CSS, theme tokens, component changes) score smoke or light on the risk rubric, and skipping the only visual tour at those tiers is exactly when bugs slip through.

@@ -1,6 +1,6 @@
 {{-- Static twin of the real composer. Every control below mirrors
-     packages/Chat/resources/views/livewire/chat/partials/_composer-bar.blade.php
-     and _composer.blade.php: rounded-2xl container, attach on the lead side,
+     resources/js/components/chat/MessageBar.tsx and Composer.tsx:
+     rounded-2xl container, attach on the lead side,
      model picker with a chevron-up-down, and the push-to-talk mic, filled while the
      box is empty. The send button replaces that fill once a prompt is typed. --}}
 

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\ActivityLog;
 
+use App\Contracts\DescribesActivity;
+use App\Data\ActivityEntry;
 use App\Enums\CreationSource;
 use App\Models\ActivityLog\Activity;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
-use Relaticle\ActivityLog\Contracts\TimelineRenderer;
 use Relaticle\ActivityLog\Support\ActivityLogOperation;
 use Relaticle\ActivityLog\Support\ActivityLogSummary;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
@@ -22,24 +23,38 @@ use Relaticle\ActivityLog\Timeline\TimelineEntry;
  * both the native `attributes`/`old` maps and the `custom_attribute_changes` list
  * arrive here together.
  */
-final readonly class MergedActivityRenderer implements TimelineRenderer
+final readonly class MergedActivityRenderer implements DescribesActivity
 {
     public function render(TimelineEntry $entry): View
     {
-        $summary = ActivityLogSummary::from($entry);
+        return view('activity-log.merged-activity', ['entry' => $entry, 'drawn' => $this->describe($entry)]);
+    }
 
+    // A create, delete or restore keeps its own verb and lists no changes. On a create that would be
+    // every logged column, system fields the reader never touched included.
+    public function describe(TimelineEntry $entry): ActivityEntry
+    {
+        $summary = ActivityLogSummary::from($entry);
+        $rows = $this->rows($entry, $summary);
+        $isChange = $summary->operation === ActivityLogOperation::Updated || (! $summary->operation instanceof ActivityLogOperation && $rows !== []);
         $importFile = $entry->properties['import_file'] ?? null;
         $source = Activity::sourceFrom($entry->properties);
 
-        return view('activity-log.merged-activity', [
-            'entry' => $entry,
-            'summary' => $summary,
-            'actor' => $source?->namesActor() === true ? $source->getLabel() : $summary->causerName,
-            'outcome' => $this->outcome($summary, $entry),
-            'rows' => $this->rows($entry, $summary),
-            'importFile' => is_string($importFile) ? $importFile : null,
-            'viaSource' => $this->viaSource($source),
-        ]);
+        return new ActivityEntry(
+            icon: $summary->operation?->icon() ?? 'lucide-sliders-horizontal',
+            title: $source?->namesActor() === true ? $source->getLabel() : $summary->causerName,
+            text: $isChange ? trans()->string('activity-log::messages.entry.changed') : $this->outcome($summary, $entry),
+            changed: match (true) {
+                ! $isChange => null,
+                count($rows) === 1 => $rows[0]['label'],
+                default => trans()->string('activity-log::messages.entry.attributes', ['count' => count($rows)]),
+            },
+            notes: array_values(array_filter([
+                is_string($importFile) && $importFile !== '' ? trans()->string('workspaces.activity.via_import', ['file' => $importFile]) : null,
+                $this->viaSource($source),
+            ])),
+            changes: $isChange ? $rows : [],
+        );
     }
 
     private function outcome(ActivityLogSummary $summary, TimelineEntry $entry): ?string

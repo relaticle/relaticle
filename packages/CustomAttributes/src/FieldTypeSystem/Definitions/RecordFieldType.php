@@ -6,9 +6,6 @@ namespace Relaticle\CustomAttributes\FieldTypeSystem\Definitions;
 
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RecordSelectComponent;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\RecordEntry;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\RecordColumn;
 
 final class RecordFieldType extends BaseFieldType
 {
@@ -20,9 +17,6 @@ final class RecordFieldType extends BaseFieldType
             ->key(self::KEY)
             ->label(__('custom-attributes::custom-attributes.field_types.record'))
             ->icon('lucide-link')
-            ->formComponent(RecordSelectComponent::class)
-            ->tableColumn(RecordColumn::class)
-            ->infolistEntry(RecordEntry::class)
             ->withoutUserOptions()
             ->requiresRelationship()
             ->sortable(false)

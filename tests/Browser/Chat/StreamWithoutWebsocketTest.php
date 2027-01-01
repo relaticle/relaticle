@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Pest\Browser\Api\AwaitableWebpage;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Support\TurnPresence;
 use Tests\Helpers\ChatBrowser;
 use Tests\Helpers\ChatDocument;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 function sendWithoutWebsocket(AwaitableWebpage $page, string $text): void
 {
@@ -266,7 +266,7 @@ it('shows the reply to a turn resumed by an approval', function (): void {
             {$resolveInterface}
             window.Echo = null;
             data.turnPollMs = 200;
-            window.Livewire.dispatch('chat:resuming', { context: data.context });
+            window.dispatchEvent(new CustomEvent('chat:resuming', { detail: { context: data.context } }));
             return true;
         })();
     JS);

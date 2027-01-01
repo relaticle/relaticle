@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Enums\Notifications;
 
+use App\Features\EmailIntegration;
+use Laravel\Pennant\Feature;
+
 enum NotificationType: string
 {
     case TaskAssigned = 'task_assigned';
@@ -60,6 +63,17 @@ enum NotificationType: string
         return array_values(array_filter(
             self::cases(),
             fn (self $type): bool => $type->group() === NotificationGroup::Collaboration,
+        ));
+    }
+
+    /** @return list<self> what a member can choose about, without the emails while they are off */
+    public static function offered(): array
+    {
+        $hasEmail = Feature::for(null)->active(EmailIntegration::class);
+
+        return array_values(array_filter(
+            self::collaboration(),
+            fn (self $type): bool => $hasEmail || ! $type->requiresEmailIntegration(),
         ));
     }
 

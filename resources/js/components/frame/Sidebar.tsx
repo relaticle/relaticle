@@ -1,0 +1,198 @@
+import { usePage } from '@inertiajs/react';
+import { cn } from 'cn';
+import { UserPlus, X } from 'lucide-react';
+import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
+import { Button } from '@/components/ui/button';
+import { useFrame, useFramePage } from '../../lib/frame';
+import type { Inbox } from '../../lib/inbox';
+import { focusSoon, isDrawn, useIsPhone } from '../../lib/screen';
+import { setSidebarOpen, useSidebar } from '../../lib/sidebar';
+import { useStrings } from '../../lib/strings';
+import { useWindowKey } from '../../lib/window-event';
+import { PathIcon } from '../PathIcon';
+import { ResizeHandle } from '../ResizeHandle';
+import { BillingNotice } from './BillingNotice';
+import { Chats, useChatKeys } from './Chats';
+import { Favorites } from './Favorites';
+import { Guide } from './Guide';
+import { InboxButton } from './Inbox';
+import { openInvite } from './InviteMembers';
+import { SearchBox } from './SearchBox';
+import { SidebarRow } from './SidebarRow';
+import { SidebarToggle, useSidebarKey } from './SidebarToggle';
+import { WorkspaceMenu } from './WorkspaceMenu';
+
+const STOPS = 'a[href], button:not(:disabled), input, [tabindex="0"]';
+const RAIL_WIDTH = 48;
+
+// Beside the page on a wide screen, where it folds to a rail of icons. On a tablet it is a drawer, and the top bar
+// covers its first row, so the X there is the picture of the button under it.
+export function Sidebar({ inbox }: { inbox: Inbox }) {
+    const t = useStrings();
+    const root = useRef<HTMLElement>(null);
+    const { isWide, isOpen } = useSidebar();
+    const isRail = isWide && !isOpen;
+    const keepFocus = useDrawer(root, !isWide && isOpen);
+    const shutBelow = (RAIL_WIDTH + window.resizableWidths['sidebar-width']!.min) / 2;
+
+    useSidebarKey();
+    useChatKeys();
+
+    return (
+        <aside
+            ref={root}
+            id="sidebar"
+            data-slot="sidebar"
+            aria-label={t('ui.sidebar')}
+            inert={!isWide && !isOpen}
+            className={cn(
+                'fixed inset-y-0 left-0 z-30 flex h-dvh w-[min(90vw,18rem)] flex-col border-r border-gray-200/60 bg-(--surface-sidebar-bg) in-[.resizing]:transition-none max-lg:transition-transform max-lg:duration-200 lg:sticky lg:z-31 lg:h-full lg:shrink-0 lg:transition-[width] lg:duration-(--sidebar-motion-duration) lg:ease-(--sidebar-motion-easing) dark:border-white/10',
+                isOpen ? 'max-lg:shadow-xl max-lg:ring-1 max-lg:ring-gray-950/5 lg:w-(--sidebar-width) dark:max-lg:ring-white/10' : 'max-lg:-translate-x-full lg:w-(--sidebar-collapsed-width)',
+            )}
+            onKeyDown={keepFocus}
+        >
+            <ResizeHandle storageKey="sidebar-width" label={t('ui.resize')} shut={{ below: shutBelow, onChange: (isShut) => setSidebarOpen(!isShut) }} className="lg:block" />
+            <div className="flex h-(--topbar-height) shrink-0 items-center px-4 lg:hidden">
+                <Button variant="ghost" size="icon-lg" aria-label={t('ui.collapse')} className="pointer-coarse:size-11" onClick={closeDrawer}>
+                    <X />
+                </Button>
+            </div>
+            <div className={cn('mt-2 flex shrink-0 transition-[margin-left] duration-(--sidebar-motion-duration) ease-(--sidebar-motion-easing) in-[.resizing]:transition-none', isRail ? 'mx-1' : 'mx-4 lg:mr-14')}>
+                <WorkspaceMenu isRail={isRail} />
+            </div>
+            {isWide && isOpen && <SidebarToggle opens={false} />}
+            <div className={cn('mt-2 flex h-13.75 shrink-0 items-start justify-end gap-2 border-t border-gray-200/60 pt-3 dark:border-white/10', isRail ? 'px-2' : 'px-6')}>
+                {!isRail && <SearchBox onLeave={leaveDrawer} />}
+                <InboxButton
+                    inbox={inbox}
+                    onOpen={() => {
+                        leaveDrawer();
+                        inbox.open();
+                    }}
+                />
+            </div>
+            <Navigation isRail={isRail} />
+            <Footer isRail={isRail} />
+        </aside>
+    );
+}
+
+const leaveDrawer = () => {
+    if (!window.matchMedia('(min-width: 64rem)').matches) {
+        setSidebarOpen(false);
+    }
+};
+
+export const closeDrawer = () => {
+    setSidebarOpen(false);
+    focusSoon('[data-drawer-toggle]');
+};
+
+// The page behind the drawer takes no focus, so Tab goes round inside it. Safari's own Tab skips links and plain buttons.
+function useDrawer(root: RefObject<HTMLElement | null>, isDrawer: boolean) {
+    const { url } = usePage();
+    const path = url.split('?')[0];
+
+    useEffect(leaveDrawer, [path]);
+
+    useEffect(() => {
+        if (isDrawer) {
+            root.current?.querySelector<HTMLElement>('nav a')?.focus({ preventScroll: true });
+        }
+    }, [root, isDrawer]);
+
+    useWindowKey((event) => {
+        const focused = document.activeElement;
+
+        if (isDrawer && event.key === 'Escape' && !event.defaultPrevented && (focused === document.body || root.current?.contains(focused))) {
+            closeDrawer();
+        }
+    });
+
+    return (event: KeyboardEvent<HTMLElement>) => {
+        if (!isDrawer || event.key !== 'Tab' || !(event.target instanceof Node) || !event.currentTarget.contains(event.target)) {
+            return;
+        }
+
+        const stops = [...event.currentTarget.querySelectorAll<HTMLElement>(STOPS)].filter((stop) => stop.tabIndex >= 0 && isDrawn(stop));
+        const focused = stops.findIndex((stop) => stop === document.activeElement);
+
+        event.preventDefault();
+        stops.at((focused + (event.shiftKey ? -1 : 1)) % stops.length)?.focus();
+    };
+}
+
+function Navigation({ isRail }: { isRail: boolean }) {
+    const t = useStrings();
+    const { navigation } = useFrame();
+    const { url } = usePage();
+    const root = useRef<HTMLElement>(null);
+
+    // The row of the open page may lie far below the fold.
+    useEffect(() => {
+        const nav = root.current;
+        const row = nav?.querySelector('[aria-current=page]');
+
+        if (!nav || !row) {
+            return;
+        }
+
+        const place = nav.getBoundingClientRect();
+        const { top, bottom, height } = row.getBoundingClientRect();
+
+        if (top < place.top || bottom > place.bottom) {
+            nav.scrollTop += top - place.top - (place.height - height) / 2;
+        }
+    }, [url]);
+
+    return (
+        <nav
+            ref={root}
+            aria-label={t('ui.navigation')}
+            className={cn(
+                'flex min-h-0 grow flex-col gap-5 overflow-x-hidden overflow-y-auto pt-2.5 pb-8 transition-[padding] duration-(--sidebar-motion-duration) ease-(--sidebar-motion-easing)',
+                isRail ? 'px-4 [scrollbar-width:none]' : 'px-6 [scrollbar-color:var(--color-gray-300)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] dark:[scrollbar-color:var(--color-gray-700)_transparent]',
+            )}
+        >
+            <ul className="-mx-2 flex flex-col gap-0.5">
+                {navigation.map(({ url: href, icon, label, isActive }) => (
+                    <li key={href}>
+                        <SidebarRow icon={<PathIcon d={icon} />} label={label} href={href} isActive={isActive} isRail={isRail} />
+                    </li>
+                ))}
+            </ul>
+            <Favorites isRail={isRail} />
+            <Chats isRail={isRail} onLeave={leaveDrawer} />
+        </nav>
+    );
+}
+
+function Footer({ isRail }: { isRail: boolean }) {
+    const t = useStrings();
+    const { frame, guide } = useFramePage();
+    const { canInvite, billing } = frame;
+    // A phone shows the first steps on Home.
+    const isPhone = useIsPhone();
+
+    if (!canInvite && !billing && !guide) {
+        return null;
+    }
+
+    return (
+        <div className={cn('shrink-0 border-t border-gray-200/60 py-2 dark:border-white/10', isRail && 'hidden')}>
+            {guide && !isRail && !isPhone && <Guide guide={guide} />}
+            {canInvite && (
+                <div className="mx-4">
+                    <SidebarRow icon={<UserPlus />} label={t('ui.invite')} onClick={openInvite} />
+                </div>
+            )}
+            {billing && (
+                <div className="mt-2 border-t border-gray-200/60 pt-2 dark:border-white/10">
+                    <div className="mx-4">
+                        <BillingNotice {...billing} />
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

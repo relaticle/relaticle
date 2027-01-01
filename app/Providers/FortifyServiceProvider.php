@@ -18,7 +18,8 @@ use App\Http\Controllers\Auth\PasskeyConfirmationController;
 use App\Http\Controllers\Auth\PasskeySessionController;
 use App\Http\Controllers\Auth\PasswordSessionController;
 use App\Support\Auth\AuthenticationSession;
-use Filament\Facades\Filament;
+use App\Web\Auth\Controllers\IdentityController;
+use App\Web\Auth\Controllers\TwoFactorChallengeController;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,13 +65,8 @@ final class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
-        // Jetstream registers the Blade-based `auth.verify-email` prompt view for
-        // Fortify's `/email/verify` route, but this app renders all auth UI through
-        // Filament and never publishes that view. Send unverified users hitting the
-        // Fortify verification-notice route to Filament's real prompt instead.
-        Fortify::verifyEmailView(fn (): RedirectResponse => to_route(
-            Filament::getPanel('app')->getEmailVerificationPromptRouteName(),
-        ));
+        // Fortify registers a `/email/verify` prompt of its own. The app has one page for it.
+        Fortify::verifyEmailView(fn (): RedirectResponse => to_route('app.verification'));
 
         RateLimiter::for('login', function (Request $request): Limit {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
@@ -94,7 +90,7 @@ final class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('passkeys', fn (Request $request): Limit => Limit::perMinute(30)
             ->by($request->user()?->getAuthIdentifier() ?? (string) $request->ip()));
 
-        $this->requireOperationGrantsOnVendorRoutes();
+        $this->addMiddlewareToVendorRoutes();
     }
 
     /**
@@ -104,22 +100,29 @@ final class FortifyServiceProvider extends ServiceProvider
      * reliable here. Appending directly to the final, already-registered route
      * objects inside a booted() callback works regardless of that ordering.
      */
-    private function requireOperationGrantsOnVendorRoutes(): void
+    private function addMiddlewareToVendorRoutes(): void
     {
         $this->app->booted(function (): void {
-            $grantParametersByRouteName = [
-                'passkey.store' => 'add_passkey',
-                'passkey.destroy' => 'delete_passkey',
-                'two-factor.enable' => 'manage_mfa,enable',
-                'two-factor.disable' => 'manage_mfa,disable',
+            // Fortify answers these two with a Blade view. The app draws them in React.
+            $pages = [
+                'two-factor.login' => TwoFactorChallengeController::class,
+                'password.confirm' => IdentityController::class,
+            ];
+
+            $middlewareByRouteName = [
+                ...array_fill_keys(array_keys($pages), 'react.pages'),
+                'passkey.store' => 'require-operation:add_passkey',
+                'passkey.destroy' => 'require-operation:delete_passkey',
+                'two-factor.enable' => 'require-operation:manage_mfa,enable',
+                'two-factor.disable' => 'require-operation:manage_mfa,disable',
                 // Reading the secret or the recovery codes hands over a durable
                 // second factor, and regenerating them locks the owner out, so
                 // each needs the same grant as enabling or disabling.
-                'two-factor.confirm' => 'manage_mfa,confirm',
-                'two-factor.qr-code' => 'manage_mfa,show_qr_code',
-                'two-factor.secret-key' => 'manage_mfa,show_secret_key',
-                'two-factor.recovery-codes' => 'manage_mfa,show_recovery_codes',
-                'two-factor.regenerate-recovery-codes' => 'manage_mfa,regenerate_recovery_codes',
+                'two-factor.confirm' => 'require-operation:manage_mfa,confirm',
+                'two-factor.qr-code' => 'require-operation:manage_mfa,show_qr_code',
+                'two-factor.secret-key' => 'require-operation:manage_mfa,show_secret_key',
+                'two-factor.recovery-codes' => 'require-operation:manage_mfa,show_recovery_codes',
+                'two-factor.regenerate-recovery-codes' => 'require-operation:manage_mfa,regenerate_recovery_codes',
             ];
 
             // Route::name() is fluent, applied after the route is first added to
@@ -127,16 +130,14 @@ final class FortifyServiceProvider extends ServiceProvider
             // populated for a route registered inside another provider's own
             // boot(). Matching each route's own getName() sidesteps that cache.
             foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
-                $name = $route->getName();
+                $name = (string) $route->getName();
 
-                if ($name === null) {
-                    continue;
+                if (isset($middlewareByRouteName[$name])) {
+                    $route->middleware($middlewareByRouteName[$name]);
                 }
 
-                $operation = $grantParametersByRouteName[$name] ?? null;
-
-                if ($operation !== null) {
-                    $route->middleware("require-operation:{$operation}");
+                if (isset($pages[$name])) {
+                    $route->uses("{$pages[$name]}@show");
                 }
             }
         });

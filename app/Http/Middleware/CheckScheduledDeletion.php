@@ -16,8 +16,8 @@ final readonly class CheckScheduledDeletion
         /** @var User|null $user */
         $user = $request->user();
 
-        if ($user?->isScheduledForDeletion() && ! $request->routeIs('*.scheduled-deletion', 'scheduled-deletion', 'logout', '*.auth.logout')) {
-            return to_route('filament.app.scheduled-deletion');
+        if ($user?->isScheduledForDeletion() && ! $request->routeIs('app.scheduled-deletion', 'app.scheduled-deletion.destroy', 'app.logout')) {
+            return to_route('app.scheduled-deletion');
         }
 
         return $next($request);

@@ -6,13 +6,7 @@ namespace Relaticle\Chat\Support;
 
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
-use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\NoteResource;
-use App\Filament\Resources\OpportunityResource;
-use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\TaskResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -35,7 +29,7 @@ final readonly class RecordReferenceResolver
      * Entity types the render-time chip sweep will style as chips, and the
      * only types `referenceUrl()` is ever asked for. Every other type
      * (e.g. custom_attribute, which has no per-record route) is reached through
-     * `urlFor()`'s absolute panel URL instead.
+     * `urlFor()`'s absolute app URL instead.
      *
      * Public because it is the list both render pipelines are held to: every
      * type here needs an icon in `RecordChipRenderer` and in the matching JS
@@ -98,11 +92,11 @@ final readonly class RecordReferenceResolver
     }
 
     /**
-     * @param  Workspace|null  $workspace  The tenant to build the panel URL against. Defaults to the
+     * @param  Workspace|null  $workspace  The workspace to build the URL against. Defaults to the
      *                                     authenticated user's current workspace. Pass the record's own workspace
      *                                     explicitly when the caller already resolved a specific record
      *                                     (e.g. the `/r/{type}/{id}` redirect) so a citation for a record
-     *                                     in a non-current workspace still lands on that workspace's panel.
+     *                                     in a non-current workspace still lands in that workspace.
      */
     public function urlFor(string $entityType, string $recordId, ?Workspace $workspace = null): ?string
     {
@@ -132,7 +126,7 @@ final readonly class RecordReferenceResolver
                 // Workspace invitations have no per-record view either. The pending invitation
                 // lives in the Members page's list, so every invitation resolves there
                 // regardless of id.
-                'workspace_invitations' => Members::getUrl(panel: 'app', tenant: $workspace),
+                'workspace_invitations' => route('app.workspace.members', $workspace),
                 default => $this->savedViewUrl($authUser, $entityType, $recordId, $workspace),
             };
         } catch (Throwable) {
@@ -141,14 +135,14 @@ final readonly class RecordReferenceResolver
     }
 
     /**
-     * The entity's Filament list page: where a display block's `open_url`
+     * The entity's list page: where a display block's `open_url`
      * sends the user when a list tool page has more rows than it returned.
      * Tier 1 only (the unfiltered list), not the chat call's own filters:
-     * mapping a chat filter to a Filament table filter, including custom
-     * fields, is deferred. Restricted to CHIP_TYPES; every other citation type
+     * mapping a chat filter to a list filter, including custom attributes,
+     * is deferred. Restricted to CHIP_TYPES; every other citation type
      * (e.g. custom_attribute) has no standalone list page.
      *
-     * @param  Workspace|null  $workspace  The tenant to build the panel URL against. Defaults to the
+     * @param  Workspace|null  $workspace  The workspace to build the URL against. Defaults to the
      *                                     authenticated user's current workspace, mirroring urlFor().
      */
     public function indexUrlFor(string $entityType, ?Workspace $workspace = null): ?string
@@ -167,11 +161,11 @@ final readonly class RecordReferenceResolver
 
         try {
             return match ($entityType) {
-                'company' => CompanyResource::getUrl('index', panel: 'app', tenant: $workspace),
-                'people' => PeopleResource::getUrl('index', panel: 'app', tenant: $workspace),
-                'opportunity' => OpportunityResource::getUrl('index', panel: 'app', tenant: $workspace),
-                'task' => TaskResource::getUrl('index', panel: 'app', tenant: $workspace),
-                'note' => NoteResource::getUrl('index', panel: 'app', tenant: $workspace),
+                'company' => route('app.companies.index', $workspace),
+                'people' => route('app.people.index', $workspace),
+                'opportunity' => route('app.opportunities.index', $workspace),
+                'task' => route('app.tasks.index', $workspace),
+                'note' => route('app.notes.index', $workspace),
                 default => null,
             };
         } catch (Throwable) {
@@ -197,7 +191,7 @@ final readonly class RecordReferenceResolver
             return null;
         }
 
-        return CustomAttributes::getUrl(panel: 'app', tenant: $workspace).'?'.http_build_query([
+        return route('app.workspace.custom-attributes', $workspace).'?'.http_build_query([
             'currentEntityType' => $entityType,
         ]);
     }

@@ -3,101 +3,31 @@
 declare(strict_types=1);
 
 use App\Actions\Mcp\RevokeOAuthConnector;
-use App\Livewire\App\AccessTokens\ManageOAuthConnectors;
 use App\Models\User;
-use App\Models\Workspace;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
+use App\Web\Account\Controllers\ConnectedAppController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Laravel\Passport\Client;
-use Livewire\Livewire;
+use Inertia\Testing\AssertableInertia;
 
-mutates(RevokeOAuthConnector::class, ManageOAuthConnectors::class);
+mutates(RevokeOAuthConnector::class, ConnectedAppController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
-
     $this->actingAs($this->user);
-
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($this->workspace);
+    $this->page = route('app.settings.access-tokens', $this->workspace);
+    $this->revoke = fn (string $app): string => route('app.frame.account.apps.destroy', ['workspace' => $this->workspace, 'app' => $app]);
+    $this->apps = fn (): array => $this->get($this->page)->assertOk()->inertiaProps('apps');
 });
 
-function connectorFor(User $user, Workspace $workspace, string $name = 'Claude'): Client
-{
-    $client = Client::query()->forceCreate([
-        'id' => (string) Str::uuid(),
-        'name' => $name,
-        'redirect_uris' => ['https://claude.ai/api/mcp/auth_callback'],
-        'grant_types' => ['authorization_code', 'refresh_token'],
-        'revoked' => false,
-        'owner_type' => $user->getMorphClass(),
-        'owner_id' => $user->getKey(),
-    ]);
-
-    $accessTokenId = Str::random(80);
-
-    DB::table('oauth_access_tokens')->insert([
-        'id' => $accessTokenId,
-        'user_id' => $user->getKey(),
-        'client_id' => $client->getKey(),
-        'workspace_id' => $workspace->getKey(),
-        'name' => $name,
-        'scopes' => '["mcp:use"]',
-        'revoked' => false,
-        'created_at' => now(),
-        'updated_at' => now(),
-        'expires_at' => now()->addDays(30),
-    ]);
-
-    DB::table('oauth_refresh_tokens')->insert([
-        'id' => Str::random(80),
-        'access_token_id' => $accessTokenId,
-        'revoked' => false,
-        'expires_at' => now()->addDays(90),
-    ]);
-
-    return $client;
-}
-
-it('lists the connectors a user has authorized', function (): void {
+it('revokes both the access token and its refresh token, and drops the connector from the list', function (): void {
     $connector = connectorFor($this->user, $this->workspace);
 
-    Livewire::test(ManageOAuthConnectors::class)
-        ->loadTable()
-        ->assertCanSeeTableRecords([$connector]);
-});
+    $this->delete(($this->revoke)((string) $connector->getKey()))->assertInertiaFlash('toast.status', 'success');
 
-it('does not list another user\'s connectors', function (): void {
-    $otherUser = User::factory()->withPersonalWorkspace()->create();
-    $theirs = connectorFor($otherUser, $otherUser->personalWorkspace(), 'Someone else ChatGPT');
-
-    Livewire::test(ManageOAuthConnectors::class)
-        ->loadTable()
-        ->assertCanNotSeeTableRecords([$theirs]);
-});
-
-it('revokes both the access token and its refresh token', function (): void {
-    $connector = connectorFor($this->user, $this->workspace);
-
-    Livewire::test(ManageOAuthConnectors::class)
-        ->loadTable()
-        ->callAction(TestAction::make('revoke')->table($connector))
-        ->assertNotified();
-
-    expect(DB::table('oauth_access_tokens')->where('client_id', $connector->getKey())->value('revoked'))->toBeTrue();
-    expect(DB::table('oauth_refresh_tokens')->value('revoked'))->toBeTrue();
-});
-
-it('drops the connector from the list once revoked', function (): void {
-    $connector = connectorFor($this->user, $this->workspace);
-
-    Livewire::test(ManageOAuthConnectors::class)
-        ->loadTable()
-        ->callAction(TestAction::make('revoke')->table($connector))
-        ->assertCanNotSeeTableRecords([$connector]);
+    expect(DB::table('oauth_access_tokens')->where('client_id', $connector->getKey())->value('revoked'))->toBeTrue()
+        ->and(DB::table('oauth_refresh_tokens')->value('revoked'))->toBeTrue()
+        ->and(($this->apps)())->toBe([]);
 });
 
 it('leaves other users tokens for the same client untouched', function (): void {
@@ -119,7 +49,7 @@ it('leaves other users tokens for the same client untouched', function (): void 
         'expires_at' => now()->addDays(30),
     ]);
 
-    resolve(RevokeOAuthConnector::class)->execute($this->user, (string) $connector->getKey());
+    $this->delete(($this->revoke)((string) $connector->getKey()))->assertInertiaFlash('toast.status', 'success');
 
     expect(DB::table('oauth_access_tokens')->where('id', $otherTokenId)->value('revoked'))->toBeFalse();
 });
@@ -128,12 +58,12 @@ it('keeps listing a dormant connector whose refresh token still works, and revok
     $connector = connectorFor($this->user, $this->workspace);
     DB::table('oauth_access_tokens')->where('client_id', $connector->getKey())->update(['expires_at' => now()->subDay()]);
 
-    Livewire::test(ManageOAuthConnectors::class)
-        ->loadTable()
-        ->assertCanSeeTableRecords([$connector])
-        ->assertTableColumnStateSet('active_tokens_count', 1, $connector)
-        ->callAction(TestAction::make('revoke')->table($connector))
-        ->assertNotified();
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->has('apps', 1)
+        ->where('apps.0.name', 'Claude')
+        ->where('apps.0.tokens', 1));
+
+    $this->delete(($this->revoke)((string) $connector->getKey()))->assertInertiaFlash('toast.status', 'success');
 
     expect(DB::table('oauth_refresh_tokens')->value('revoked'))->toBeTrue();
 });
@@ -143,7 +73,5 @@ it('drops a connector once its refresh token has expired too', function (): void
     DB::table('oauth_access_tokens')->where('client_id', $connector->getKey())->update(['expires_at' => now()->subDay()]);
     DB::table('oauth_refresh_tokens')->update(['expires_at' => now()->subDay()]);
 
-    Livewire::test(ManageOAuthConnectors::class)
-        ->loadTable()
-        ->assertCanNotSeeTableRecords([$connector]);
+    expect(($this->apps)())->toBe([]);
 });

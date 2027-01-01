@@ -1,6 +1,6 @@
 ---
 name: custom-attributes-development
-description: Works with Relaticle's custom attributes engine in packages/CustomAttributes (Relaticle\CustomAttributes). Use when adding the UsesCustomAttributes trait to a model, rendering custom attributes in Filament forms, tables, infolists, importers or exporters, adding or registering a field type, reading or saving values, or changing the custom-attributes feature flags and tenant context.
+description: Works with Relaticle's custom attributes engine in packages/CustomAttributes (Relaticle\CustomAttributes). Use when adding the UsesCustomAttributes trait to a model, giving a record type custom attributes, showing or editing them on a page of the app, importing or exporting them, adding or registering a field type, reading or saving values, or changing the custom-attributes feature flags and tenant context.
 ---
 
 # Custom Attributes Development
@@ -8,16 +8,16 @@ description: Works with Relaticle's custom attributes engine in packages/CustomA
 The engine lives in this repository as `packages/CustomAttributes`, namespace
 `Relaticle\CustomAttributes`. It has no composer.json, no publishable config, no
 migrations to publish and no `make:*` stubs. Config is `config/custom-attributes.php`,
-the view and lang namespace is `custom-attributes::`, and the tables keep their
-`custom_attribute*` names. Users see the word "custom attribute". Code keeps "custom attribute".
+the lang namespace is `custom-attributes::`, and the tables keep their `custom_attribute*`
+names. The engine draws nothing: the pages of the app do.
 
-Read `.ai/relaticle/custom-attributes.md` (compiled into AGENTS.md) first. It holds the
+Read `.ai/guidelines/relaticle/custom-attributes.md` (compiled into AGENTS.md) first. It holds the
 rules this skill does not repeat: tenant context, clearing values, retiring a type.
 
 ## When to Use This Skill
 
 - Adding custom attributes to an Eloquent model
-- Rendering custom attributes in a Filament form, table, infolist, importer or exporter
+- Showing, editing, importing or exporting custom attributes
 - Adding or registering a field type
 - Reading or saving values in code
 - Changing a feature flag in `config/custom-attributes.php`
@@ -60,33 +60,26 @@ The trait merges `custom_attributes` into `$fillable` and saves the values after
 saves. Pass `custom_attributes` through the data array to `create()` or `update()`. Never call
 `saveCustomAttributes()` or strip the key in an action.
 
-## Filament Integration
+## Record types
 
-The `Relaticle\CustomAttributes\Facades\CustomAttributes` facade returns a builder per surface:
-`form()`, `table()`, `infolist()`, `importer()` and `exporter()`. Each builder returns one
-flat field list.
+`entities` in `config/custom-attributes.php` lists the record types that carry custom attributes, one
+`EntityData` each, in the order the settings page shows them. `Relaticle\CustomAttributes\Support\Entities`
+reads the list.
 
-Builder methods (`BaseBuilder`):
-- `forSchema(Schema $schema)`: take the model from the form or infolist
-- `forModel(Model|string $model)`: bind the model explicitly
-- `only(['code1', 'code2'])`: include only these fields
-- `except(['code1'])`: leave these fields out
+## Where each part is drawn
 
-```php
-use Relaticle\CustomAttributes\Facades\CustomAttributes;
+| Part | PHP | React |
+|------|-----|-------|
+| A cell of a list or a value of a record | `App\Web\Records\Presenters\RecordCells` | `table/CellValue.tsx` |
+| A field of a record form | `App\Web\Records\Presenters\RecordForm` | `form/Control.tsx` |
+| The history and the menu of a value | `Relaticle\CustomAttributes\Services\RecordValues` | `values/*` |
+| The settings page | `App\Web\Attributes` | `pages/Workspace/Attributes.tsx` |
+| Export columns | `Relaticle\CustomAttributes\Support\ExportColumns` | |
+| Import columns | `packages/ImportWizard/src/Importers` | |
 
-CustomAttributes::form()->forSchema($schema)->build();
-CustomAttributes::infolist()->forSchema($schema)->build();
-
-$table = CustomAttributes::table()->forModel(Company::class);
-$table->columns();
-$table->filters();
-
-CustomAttributes::importer()->forModel(Company::class)->columns();
-CustomAttributes::exporter()->forModel(Company::class)->columns();
-```
-
-`CustomAttributesPlugin` is registered on the app panel in `AppPanelProvider`.
+The React paths are below `resources/js/components`, the last page below `resources/js`. A new field type
+needs a case in `RecordCells`, `RecordForm`, `CellValue.tsx` and `Control.tsx`, unless it draws like one that
+is there.
 
 ## Field Types
 
@@ -139,15 +132,13 @@ per record type", and select, multi-select and tags input offer "Color the optio
 | `FIELD_MULTI_VALUE` | Several values per record for types that support it |
 | `FIELD_UNIQUE_VALUE` | Unique per record type |
 | `FIELD_CODE_AUTO_GENERATE` | Generate the code from the name |
-| `UI_TABLE_COLUMNS` | Custom attributes as table columns |
-| `UI_TOGGLEABLE_COLUMNS` | Columns a user can hide and show |
 | `SYSTEM_MULTI_TENANCY` | Tenant isolation |
 
 ## Tenant Context
 
 `Relaticle\CustomAttributes\Services\TenantContextService` holds the custom-attributes tenant.
-`SetApiWorkspaceContext` sets it for API and MCP requests, and the package middleware sets
-it in Filament. Every other write path (chat approval, jobs, webhooks, commands) runs inside
+`SetApiWorkspaceContext` sets it for API and MCP requests, and a page of the app follows the
+workspace that `OpenWorkspace` binds. Every other write path (chat approval, jobs, webhooks, commands) runs inside
 `resolve(App\Support\CurrentWorkspace::class)->within($workspace, fn () => ...)`, which binds
 the workspace and the tenant together. Never hand-roll `setTenantId()` with a try/finally.
 

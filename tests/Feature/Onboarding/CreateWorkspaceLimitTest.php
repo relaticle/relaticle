@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\CreateWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Policies\WorkspacePolicy;
+use App\Web\Onboarding\Controllers\WorkspaceController;
 
-mutates(CreateWorkspace::class, WorkspacePolicy::class);
+mutates(WorkspaceController::class, WorkspacePolicy::class);
 
 it('allows a fourth workspace under the default cap', function (): void {
     $user = User::factory()->create();
@@ -16,7 +16,7 @@ it('allows a fourth workspace under the default cap', function (): void {
 
     $this->actingAs($user);
 
-    $this->get(route('filament.app.tenant.registration'))->assertSuccessful();
+    $this->get(route('app.new'))->assertSuccessful();
 });
 
 it('explains the workspace limit instead of returning a bare 404', function (): void {
@@ -32,7 +32,7 @@ it('explains the workspace limit instead of returning a bare 404', function (): 
 
     expect($user->refresh()->ownedWorkspaces()->count())->toBe(3);
 
-    $this->get(route('filament.app.tenant.registration'))
+    $this->get(route('app.new'))
         ->assertRedirect();
 
     expect(flashedNotifications()->pluck('title')->all())

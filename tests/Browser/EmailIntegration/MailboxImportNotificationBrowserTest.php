@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
 
-mutates(EmailAccountsPage::class, MailboxHistoryImportService::class);
+mutates(MailboxController::class, MailboxHistoryImportService::class);
 
 it('stays in sync on the accounts page after history import store failures', function (string $theme): void {
     $user = User::factory()->withWorkspace()->create();

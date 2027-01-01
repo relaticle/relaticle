@@ -19,14 +19,12 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Sets the workspace context for API/MCP requests from the token's own workspace_id.
  *
- * WARNING: the User `tenant` scope and the web guard user are process-wide state that
+ * WARNING: User::WORKSPACE_SCOPE and the web guard user are process-wide state that
  * terminate() resets. If terminate() were skipped under Octane, both would leak into the
  * next request. The CRM models' WorkspaceScope reads the request-scoped CurrentWorkspace.
  */
 final readonly class SetApiWorkspaceContext
 {
-    private const string USER_SCOPE = 'tenant';
-
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -59,20 +57,20 @@ final readonly class SetApiWorkspaceContext
         }
 
         // Set workspace in memory only. Do NOT call switchWorkspace(), which persists
-        // current_workspace_id to the database, corrupting the web panel's workspace state
+        // current_workspace_id to the database, corrupting the web app's workspace state
         // when API calls target a different workspace than the active web session.
         $user->forceFill(['current_workspace_id' => $workspace->getKey()]);
         $user->setRelation('currentWorkspace', $workspace);
 
         TenantContextService::setTenantId($workspace->getKey());
 
-        // Override to web guard because Filament policies and observers check
+        // Override to web guard because policies and observers check
         // auth('web')->user(). Without this, API requests through Sanctum would not be
         // recognized by the existing authorization layer.
         auth()->guard('web')->setUser($user);
         auth()->shouldUse('web');
 
-        User::addGlobalScope(self::USER_SCOPE, fn (Builder $query): Builder => $query->memberOf($workspace));
+        User::addGlobalScope(User::WORKSPACE_SCOPE, fn (Builder $query): Builder => $query->memberOf($workspace));
         resolve(CurrentWorkspace::class)->set($workspace);
 
         $response = $next($request);
@@ -88,7 +86,7 @@ final readonly class SetApiWorkspaceContext
         resolve(CurrentWorkspace::class)->forget();
 
         $scopes = Model::getAllGlobalScopes();
-        unset($scopes[User::class][self::USER_SCOPE]);
+        unset($scopes[User::class][User::WORKSPACE_SCOPE]);
         Model::setAllGlobalScopes($scopes);
     }
 }

@@ -2,13 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Workspace\CustomAttributes;
-use App\Filament\Pages\Workspace\Members;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\NoteResource;
-use App\Filament\Resources\OpportunityResource;
-use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\TaskResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -17,10 +10,9 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Actions\EditAction;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Http\Controllers\RecordRedirectController;
@@ -46,14 +38,11 @@ it('redirects to the exact panel url for each mapped type', function (string $ty
     $record = $modelClass::factory()->for($workspace)->create();
 
     $expectedUrl = match ($type) {
-        'company' => CompanyResource::getUrl('view', ['record' => $record->getKey()], panel: 'app', tenant: $workspace),
-        'people' => PeopleResource::getUrl('view', ['record' => $record->getKey()], panel: 'app', tenant: $workspace),
-        'opportunity' => OpportunityResource::getUrl('view', ['record' => $record->getKey()], panel: 'app', tenant: $workspace),
-        'task' => TaskResource::getUrl('index', ['task' => $record->getKey()], panel: 'app', tenant: $workspace),
-        'note' => NoteResource::getUrl('index', [
-            'tableAction' => EditAction::getDefaultName(),
-            'tableActionRecord' => $record->getKey(),
-        ], panel: 'app', tenant: $workspace),
+        'company' => route('app.companies.view', ['workspace' => $workspace, 'record' => $record->getKey()]),
+        'people' => route('app.people.view', ['workspace' => $workspace, 'record' => $record->getKey()]),
+        'opportunity' => route('app.opportunities.view', ['workspace' => $workspace, 'record' => $record->getKey()]),
+        'task' => route('app.tasks.index', ['workspace' => $workspace, 'task' => $record->getKey()]),
+        'note' => route('app.notes.index', ['workspace' => $workspace, 'note' => $record->getKey()]),
     };
 
     $this->actingAs($user)
@@ -70,7 +59,7 @@ it("redirects to the record's own workspace panel when the record belongs to a n
 
     $company = Company::factory()->for($otherWorkspace)->create();
 
-    $expectedUrl = CompanyResource::getUrl('view', ['record' => $company->getKey()], panel: 'app', tenant: $otherWorkspace);
+    $expectedUrl = route('app.companies.view', ['workspace' => $otherWorkspace, 'record' => $company->getKey()]);
 
     $this->actingAs($user)
         ->get("/r/company/{$company->getKey()}")
@@ -86,22 +75,24 @@ it('shows a gone page for a soft deleted record in the user workspace', function
     $company = Company::factory()->for($workspace)->create();
     $company->delete();
 
-    $this->actingAs($user)
-        ->get("/r/company/{$company->getKey()}")
+    $this->actingAs($user)->get("/r/company/{$company->getKey()}")
         ->assertStatus(410)
-        ->assertSee(__('This record no longer exists'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->component('Steps/Notice')
+            ->where('notice', 'record_gone')
+            ->where('strings.heading', __('This record no longer exists')));
 });
 
 it('404s for a record outside every workspace the user belongs to', function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $other = Company::factory()->create(); // unrelated workspace
+    $other = Company::factory()->create();
 
     $this->actingAs($user)->get("/r/company/{$other->getKey()}")->assertNotFound();
 });
 
 it('still 404s a soft deleted record outside every workspace the user belongs to', function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $other = Company::factory()->create(); // unrelated workspace
+    $other = Company::factory()->create();
     $other->delete();
 
     $this->actingAs($user)->get("/r/company/{$other->getKey()}")->assertNotFound();
@@ -134,7 +125,7 @@ it('redirects to the management page for an own custom attribute', function (): 
 
     TenantContextService::setTenantId(null);
 
-    $expectedUrl = CustomAttributes::getUrl(panel: 'app', tenant: $user->currentWorkspace).'?'.http_build_query([
+    $expectedUrl = route('app.workspace.custom-attributes', $user->currentWorkspace).'?'.http_build_query([
         'currentEntityType' => 'people',
     ]);
 
@@ -147,7 +138,7 @@ it('redirects a workspace invitation reference straight to the Members page', fu
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
 
-    $expectedUrl = Members::getUrl(panel: 'app', tenant: $workspace);
+    $expectedUrl = route('app.workspace.members', $workspace);
 
     $this->actingAs($user)
         ->get('/r/workspace_invitations/'.(string) Str::ulid())
@@ -183,7 +174,6 @@ it('404s for a custom attribute belonging to another workspace', function (): vo
 function proposeTasksForRedirect(User $user, array $titles): PendingAction
 {
     test()->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $conversationId = (string) Str::uuid7();
 
@@ -213,7 +203,7 @@ it('opens the record an approved proposal created when the link carries the prop
 
     $this->actingAs($user)
         ->get("/r/task/{$proposal->getKey()}")
-        ->assertRedirect(TaskResource::getUrl('index', ['task' => $task->getKey()], panel: 'app', tenant: $user->currentWorkspace));
+        ->assertRedirect(route('app.tasks.index', ['workspace' => $user->currentWorkspace, 'task' => $task->getKey()]));
 });
 
 it('shows the gone page when the record a proposal created was deleted since', function (): void {

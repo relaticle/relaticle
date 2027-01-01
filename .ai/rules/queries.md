@@ -1,6 +1,7 @@
 ---
 paths:
   - 'app/Queries/**'
+  - 'app/Domain/*/Queries/**'
   - 'app/Data/ListQuery.php'
   - 'app/Mcp/Tools/BaseListTool.php'
   - 'packages/Chat/src/Tools/BaseReadListTool.php'
@@ -104,15 +105,14 @@ own input to `App\Data\ListQuery`, a plain readonly class, and calls `paginate()
 
 ## The language imports no transport
 
-`app/Queries` never uses `App\Mcp`, `App\Http`, `App\Filament`, `App\Livewire`, `App\Scribe`
+`app/Queries` never uses `App\Mcp`, `App\Http`, `App\Web`, `App\Filament`, `App\Scribe`
 or `Relaticle\Chat`. The surfaces import it. The arch test `the query language uses no
 transport` fails the reverse.
 
-A new surface gets its adapter on its own side. A panel filter lives under `app/Filament` and
-imports `App\Queries`.
+A new surface gets its adapter on its own side and imports `App\Queries`.
 
-`App\Queries\Filters\TreeFilter` is the entry point for a transport that owns the Eloquent builder, as a
-Filament table does. It validates a tree with `FilterTree` and applies it with the `EntityFilters` registry.
+`App\Queries\Filters\TreeFilter` is the entry point for a caller that owns the Eloquent builder. It
+validates a tree with `FilterTree` and applies it with the `EntityFilters` registry.
 
 ## One owner per fact
 
@@ -195,7 +195,7 @@ the REST guide. Update those by hand.
   records with an empty value under $not").
   The inner matched set reads deleted rows when the model soft-deletes. The outer query alone
   decides which rows are listed.
-  `FilterBarTest` "lists neither the live nor the deleted record when a negated name rule matches
+  `RecordFilterBarTest` "lists neither the live nor the deleted record when a negated title rule matches
   both" is the gate.
 - A record custom attribute counts an id only when it names a live record of its lookup type in the
   field's workspace. A link to a deleted record is no link. Restoring the record brings the link back.

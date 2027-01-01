@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Tools\CustomAttribute\DeleteCustomAttributeTool;
 use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
@@ -277,12 +276,6 @@ function mappingAttribute(Model $workspace, string $entity, string $name, string
         'tenant_id' => $workspace->getKey(), 'entity_type' => $entity, 'name' => $name, 'code' => str($name)->snake()->toString(),
         'type' => $type, 'active' => true, 'system_defined' => false,
     ]);
-}
-
-function mappingForm(CustomAttribute $attribute): Testable
-{
-    return livewire('manage-fields-table', ['entityType' => $attribute->entity_type])
-        ->mountAction('editField', ['fieldId' => $attribute->id]);
 }
 
 function enrichedAttribute(Model $workspace, string $entity, string $code): CustomAttribute

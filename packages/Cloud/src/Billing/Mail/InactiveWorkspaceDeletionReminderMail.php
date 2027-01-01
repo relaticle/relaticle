@@ -15,7 +15,6 @@ use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\SerializesModels;
-use Relaticle\Cloud\Billing\Filament\Billing;
 
 #[DeleteWhenMissingModels]
 #[Tries(3)]
@@ -43,7 +42,7 @@ final class InactiveWorkspaceDeletionReminderMail extends Mailable implements Sh
             markdown: 'cloud::mail.inactive-workspace-deletion-reminder',
             with: [
                 'date' => $this->deletionDate(),
-                'billingUrl' => Billing::getUrl(panel: 'app', tenant: $this->workspace),
+                'billingUrl' => route('app.billing', $this->workspace),
             ],
         );
     }

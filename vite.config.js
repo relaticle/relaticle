@@ -1,7 +1,9 @@
 import {existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {defineConfig, loadEnv} from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from "@tailwindcss/vite";
+import react from '@vitejs/plugin-react';
 
 const cloudInputs = [
     'packages/Cloud/resources/css/cloud.css',
@@ -9,79 +11,11 @@ const cloudInputs = [
     'packages/Cloud/resources/css/documentation.css',
     'packages/Cloud/resources/js/documentation.js',
     'packages/Cloud/resources/js/api-reference.js',
-    'packages/Cloud/resources/css/filament/app/theme.css',
+    'packages/Cloud/resources/css/react/theme.css',
     'packages/Cloud/resources/css/filament/admin/theme.css',
 ];
 
-const richEditorPlugins = '/resources/js/filament/rich-content-plugins/';
-const richEditorPackages = ['@tiptap/extension-list'];
-const richEditorModules = {
-    '@tiptap/core': 'core',
-    '@tiptap/pm/state': 'pmState',
-    '@tiptap/pm/model': 'pmModel',
-    '@tiptap/pm/view': 'pmView',
-};
-const richEditorModulePrefix = '\0filament-tiptap:';
-
-function filamentRichEditorModules() {
-    const isRichEditorPackage = (id) => richEditorPackages.some((name) => id === name || id.startsWith(`${name}/`));
-    const insideRichEditorPlugin = (importer) => importer.includes(richEditorPlugins)
-        || richEditorPackages.some((name) => importer.includes(`/node_modules/${name}/`));
-
-    return {
-        name: 'filament-rich-editor-modules',
-        enforce: 'pre',
-        resolveId(id, importer) {
-            if (!importer) {
-                return null;
-            }
-
-            if (!insideRichEditorPlugin(importer)) {
-                if (isRichEditorPackage(id)) {
-                    this.error(`${importer} imports ${id}, which is built against Filament's editor. Import it only from ${richEditorPlugins}.`);
-                }
-
-                return null;
-            }
-
-            if (id in richEditorModules) {
-                return richEditorModulePrefix + id;
-            }
-
-            if (/^(@tiptap\/(core|pm)|prosemirror-)/.test(id)) {
-                this.error(`${importer} imports ${id}, a second TipTap or ProseMirror copy. Only ${Object.keys(richEditorModules).join(', ')} resolve to Filament's editor.`);
-            }
-
-            if (id.startsWith('@tiptap/') && !isRichEditorPackage(id)) {
-                this.error(`${importer} imports ${id}. List it in richEditorPackages in vite.config.js, or it bundles its own TipTap.`);
-            }
-
-            return null;
-        },
-        async load(id) {
-            if (!id.startsWith(richEditorModulePrefix)) {
-                return null;
-            }
-
-            const specifier = id.slice(richEditorModulePrefix.length);
-            const names = Object.keys(await import(specifier)).filter((name) => name !== 'default');
-
-            return [
-                `const pick = (name) => window.FilamentRichEditor.tiptap.${richEditorModules[specifier]}[name];`,
-                ...names.map((name) => `export const ${name} = /* @__PURE__ */ pick(${JSON.stringify(name)});`),
-            ].join('\n');
-        },
-        generateBundle(_options, bundle) {
-            for (const chunk of Object.values(bundle)) {
-                if (chunk.type === 'chunk' && chunk.facadeModuleId?.includes(richEditorPlugins) && !chunk.exports.includes('default')) {
-                    this.error(`${chunk.fileName} has no default export, which Filament needs to load it as a rich editor plugin.`);
-                }
-            }
-        },
-    };
-}
-
-// A phone on its side is wider than `sm`, so the app panel's breakpoints read it as a phone by its height too.
+// A phone on its side is wider than `sm`, so the app's breakpoints read it as a phone by its height too.
 // A custom `max-sm` variant would sort after `dark:`, so this rewrites the queries Tailwind has already ordered.
 function phoneOnItsSide() {
     const side = '((width < 64rem) and (height < 30rem))';
@@ -90,7 +24,7 @@ function phoneOnItsSide() {
         name: 'phone-on-its-side',
         enforce: 'pre',
         transform(code, id) {
-            if (!/\/resources\/css\/filament\/app\/theme\.css$/.test(id.split('?')[0])) {
+            if (!/\/resources\/css\/react\/theme\.css$/.test(id.split('?')[0])) {
                 return null;
             }
 
@@ -114,38 +48,26 @@ export default defineConfig(({mode}) => {
                 input: [
                     'resources/css/app.css',
                     'resources/js/app.js',
-                    // Passkeys client (loaded on demand by Blade components)
+                    'resources/js/inertia.tsx',
+                    'resources/js/standalone.tsx',
+                    'resources/css/react/theme.css',
+                    // The system admin panel
                     'resources/js/passkeys.js',
-                    // Chat
-                    'packages/Chat/resources/js/chat.js',
-                    // AI autofill prompt editor
-                    'packages/Enrichment/resources/js/prompt-editor.js',
-                    // Filament
-                    'resources/css/filament/app/theme.css',
                     'resources/css/filament/admin/theme.css',
-                    'resources/js/filament/rich-content-plugins/checklist.js',
                     // The cloud package is absent from self-hosted builds
                     ...(cloud ? cloudInputs : []),
                 ],
                 refresh: true,
             }),
+            react(),
             tailwindcss(),
             phoneOnItsSide(),
-            filamentRichEditorModules(),
         ],
-        build: {
-            rolldownOptions: {
-                // Filament imports a rich editor plugin's default export, which an app build strips by default.
-                preserveEntrySignatures: 'exports-only',
-            },
-        },
-        // A pre-bundled copy would pull in its own TipTap instead of Filament's.
-        optimizeDeps: {
-            exclude: richEditorPackages,
-        },
         resolve: {
             alias: {
                 '@': '/resources/js',
+                // The React pages of the cloud package. The folder does not exist in a self-hosted build, so it adds none.
+                '@hosted': fileURLToPath(new URL(cloud ? 'packages/Cloud/resources/js' : 'resources/js/hosted', import.meta.url)),
             },
         },
     };

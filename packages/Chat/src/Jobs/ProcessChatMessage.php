@@ -359,7 +359,7 @@ final class ProcessChatMessage implements ShouldQueue
                 $this->persistUserMeta($streamedResponse->userMessageId);
                 $this->materializeAssistantDocument($streamedResponse, $startedAt);
                 $this->maybeTitleFromTurn($streamedResponse);
-                $this->suggestNextSteps($streamedResponse, $agent->awaitsFirstRecord());
+                $this->suggestNextSteps($streamedResponse, $agent);
 
                 // Both rows are persisted by now (RememberConversation's own
                 // then() ran before this one), so a reload can rebuild the turn
@@ -1263,7 +1263,7 @@ final class ProcessChatMessage implements ShouldQueue
      * its reply. That is the moment suggestions are worth the most: the record
      * was just written and what follows it is genuinely open.
      */
-    private function suggestNextSteps(StreamedAgentResponse $streamedResponse, bool $askedForFirstRecord): void
+    private function suggestNextSteps(StreamedAgentResponse $streamedResponse, CrmAssistant $agent): void
     {
         $reply = AssistantText::finalReply($streamedResponse->text, $this->textAfterLastToolCall, $this->sawToolCall);
 
@@ -1287,7 +1287,7 @@ final class ProcessChatMessage implements ShouldQueue
             return;
         }
 
-        if ($askedForFirstRecord && $this->origin->isTyped()) {
+        if ($agent->awaitsFirstRecord() && $this->origin->isTyped()) {
             $this->offerWaysInBesideTheAsk($messageId);
 
             return;
@@ -1305,6 +1305,7 @@ final class ProcessChatMessage implements ShouldQueue
                     ->all()
             )),
             model: $this->backgroundModel(),
+            canEmail: $agent->emailReach === EmailReach::Ready,
         ));
     }
 

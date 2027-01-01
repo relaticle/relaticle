@@ -72,6 +72,24 @@ jobs:
       - name: Run Static Analysis
         run: composer test:types
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.x'
+          cache: pnpm
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check TypeScript types
+        run: pnpm exec tsc -p .
+
+      - name: Check the React hooks
+        run: pnpm exec oxlint
+
       # Architecture tests are not run here: tests/Arch is a testsuite in
       # phpunit.ci.xml, so the sharded `tests` job already executes all of them.
 
@@ -170,6 +188,8 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: json, dom, curl, libxml, mbstring, zip, intl
+          # The architecture tests hold 1.6 GB in the worker that runs them, and it goes on with other tests.
+          ini-values: memory_limit=4G
           tools: composer:v2
           coverage: none
 
@@ -398,7 +418,7 @@ jobs:
           restore-keys: pest-timings-
 
       - name: Browser Tests
-        run: vendor/bin/pest tests/Browser/ --configuration phpunit.ci.xml ${{ matrix.browser == 'webkit' && '--group=webkit --browser safari' || format('--shard={0}/8 --parallel --processes=3', matrix.shard) }} --log-junit junit.xml
+        run: vendor/bin/pest tests/Browser --configuration phpunit.ci.xml ${{ matrix.browser == 'webkit' && '--group=webkit --browser safari' || format('--shard={0}/8 --parallel --processes=3', matrix.shard) }} --log-junit junit.xml
 
       # The WebKit job reruns classes the Chromium shards already time, so it records nothing.
       - name: Upload timings

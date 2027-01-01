@@ -9,10 +9,7 @@ use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Actions\Action;
-use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
-use Relaticle\Documentation\Support\DocUrl;
 
 final readonly class RoleOptions
 {
@@ -57,33 +54,6 @@ final readonly class RoleOptions
                     ->all(),
             ])
             ->all();
-    }
-
-    public static function compareAction(): Action
-    {
-        return Action::make('compareRoles')
-            ->label(__('workspaces.actions.compare_roles'))
-            ->icon('lucide-table')
-            ->link()
-            ->modalHeading(__('workspaces.actions.compare_roles'))
-            ->modalWidth('2xl')
-            ->modalContent(fn (): View => view('livewire.app.workspaces.role-matrix', [
-                'matrix' => self::matrix(),
-            ]))
-            ->modalSubmitAction(false)
-            ->modalCancelAction(fn (Action $action): Action => $action
-                ->label(__('workspaces.actions.close'))
-                ->extraAttributes(['autofocus' => true]))
-            ->extraModalFooterActions([
-                Action::make('readRolesHelp')
-                    ->label(__('workspaces.actions.compare_roles_help_link'))
-                    ->icon('lucide-external-link')
-                    ->iconPosition('after')
-                    ->link()
-                    ->url(DocUrl::helpPage('workspace', 'manage-members-and-roles'))
-                    ->openUrlInNewTab()
-                    ->extraAttributes(['aria-label' => __('workspaces.actions.compare_roles_help_link').' '.__('workspaces.role_matrix.opens_in_new_tab')]),
-            ]);
     }
 
     /**

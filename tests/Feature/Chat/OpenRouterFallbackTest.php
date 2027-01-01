@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\Plan;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -198,7 +197,6 @@ it('transcribes a recording through OpenRouter when OpenAI has no credit', funct
         'openrouter.ai/*' => Http::response(['text' => 'Call Anna tomorrow']),
     ]);
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 
     $this->postJson(route('chat.transcribe'), ['audio' => new UploadedFile(base_path("tests/fixtures/audio/{$fixture}"), $fixture, null, null, true)])
         ->assertOk()
@@ -220,7 +218,6 @@ it('calls a recording unreadable when OpenRouter passes on that OpenAI could not
         'openrouter.ai/*' => Http::response(['error' => ['message' => 'HTTP 400: Audio file might be corrupted or unsupported', 'code' => 400]], 400),
     ]);
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 
     $this->postJson(route('chat.transcribe'), ['audio' => new UploadedFile(base_path('tests/fixtures/audio/recording.webm'), 'recording.webm', null, null, true)])
         ->assertStatus(422)

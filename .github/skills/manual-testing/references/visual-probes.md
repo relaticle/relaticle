@@ -108,11 +108,11 @@ Interactive elements smaller than 44×44 CSS pixels (WCAG 2.5.5 AA). False posit
 
 ## P4: Stuck loading indicators
 
-Spinners, progressbars, or `wire:loading` elements still visible after the page has settled. Run after `agent-browser wait --load networkidle` plus a 1s pause.
+Spinners or progressbars still visible after the page has settled. Run after `agent-browser wait --load networkidle` plus a 1s pause.
 
 ```javascript
 (() => {
-  const sel = '[role="progressbar"], .fi-loading-indicator, [wire\\:loading], .spinner, .animate-spin';
+  const sel = '[role="progressbar"], .fi-loading-indicator, .spinner, .animate-spin';
   const out = [];
   for (const el of document.querySelectorAll(sel)) {
     const r = el.getBoundingClientRect();
@@ -123,7 +123,6 @@ Spinners, progressbars, or `wire:loading` elements still visible after the page 
       tag: el.tagName.toLowerCase(),
       cls: (el.className.baseVal ?? el.className).toString().slice(0, 80),
       role: el.getAttribute('role'),
-      wire_loading: el.hasAttribute('wire:loading'),
     });
   }
   return { type: 'stuck-loading', count: out.length, offenders: out };
@@ -291,7 +290,7 @@ For every page that the diff plausibly touched, exercise each state and capture 
 | State | How to reach it | What to verify |
 |---|---|---|
 | **Empty** | Filter to nothing (`?search=zzzzzz`) or use a freshly-seeded second team with no records | Empty-state copy renders; CTA visible; no broken layout from missing thumbnails |
-| **One row** | Single record (Filament filter to one ID) | Single-item layout doesn't break (e.g. table headers still aligned) |
+| **One row** | Single record (filter the list to one) | Single-item layout doesn't break (e.g. table headers still aligned) |
 | **Many rows** | 100+ records (use existing seed or `>>` a factory) | Pagination renders; row height consistent; no horizontal scroll on default viewport |
 | **Loading** | Throttle network in `agent-browser` (`browser_network_request` or DevTools), reload, screenshot mid-load | Skeleton/spinner present; not a blank flash |
 | **Error** | Visit `/<resource>/0` or trigger validation error | Error copy is human, not stack trace; recovery path obvious |
@@ -310,7 +309,7 @@ Each probe runs at all five viewports unless the diff is desktop-only:
 |---|---|
 | 320×568 (small phone) | Skip if diff is admin-only / `/sysadmin/*` |
 | 375×812 (standard phone) | Never skip. Covers iPhone SE through 14 |
-| 768×1024 (tablet portrait) | Skip if Filament panel doesn't ship a tablet layout |
+| 768×1024 (tablet portrait) | Never skip. The app has its own tablet layout |
 | 1024×768 (tablet landscape / small laptop) | Never skip |
 | 1440×900 (laptop) | Default. Assume this is what was developed against |
 

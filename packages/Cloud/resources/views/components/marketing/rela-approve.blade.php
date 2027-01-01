@@ -1,5 +1,5 @@
 {{-- Static twin of the dock's primary button with its keyboard hint
-     (packages/Chat/resources/views/livewire/chat/proposal-card.blade.php). --}}
+     (resources/js/components/chat/Proposal.tsx). --}}
 @props(['label' => '', 'shortcut' => true, 'danger' => false])
 
 <button

@@ -14,10 +14,9 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->user->switchWorkspace($this->user->ownedWorkspaces()->first());
     $this->actingAs($this->user);
-    // Deliberately do NOT call Filament::setTenant(); this mirrors the queued job context
 });
 
-it('resolves a company URL without Filament tenant bound, using auth user currentWorkspace', function (): void {
+it('resolves a company URL without a workspace bound to the request, using the current workspace of the member', function (): void {
     $company = Company::factory()->for($this->user->currentWorkspace)->create(['name' => 'Acme Corp']);
 
     $resolver = resolve(RecordReferenceResolver::class);
@@ -29,7 +28,7 @@ it('resolves a company URL without Filament tenant bound, using auth user curren
         ->and($ref['label'])->toBe('Acme Corp');
 });
 
-it('resolves a people URL without Filament tenant bound', function (): void {
+it('resolves a people URL without a workspace bound to the request', function (): void {
     $person = People::factory()->for($this->user->currentWorkspace)->create(['name' => 'Jane Smith']);
 
     $ref = resolve(RecordReferenceResolver::class)->resolve('people', (string) $person->getKey());
@@ -38,7 +37,7 @@ it('resolves a people URL without Filament tenant bound', function (): void {
         ->and($ref['url'])->toContain('/people/');
 });
 
-it('resolves an opportunity URL without Filament tenant bound', function (): void {
+it('resolves an opportunity URL without a workspace bound to the request', function (): void {
     $opportunity = Opportunity::factory()->for($this->user->currentWorkspace)->create(['name' => 'Big Deal']);
 
     $ref = resolve(RecordReferenceResolver::class)->resolve('opportunity', (string) $opportunity->getKey());
@@ -47,7 +46,7 @@ it('resolves an opportunity URL without Filament tenant bound', function (): voi
         ->and($ref['url'])->toContain('/opportunities/');
 });
 
-it('resolves task to a record edit deep-link without Filament tenant bound', function (): void {
+it('resolves task to a record edit deep-link without a workspace bound to the request', function (): void {
     $ref = resolve(RecordReferenceResolver::class)->resolve('task', 'any-id');
 
     expect($ref)->not->toBeNull()
@@ -55,18 +54,16 @@ it('resolves task to a record edit deep-link without Filament tenant bound', fun
         ->and($ref['url'])->toEndWith('/tasks?task=any-id');
 });
 
-it('resolves note to a record edit deep-link without Filament tenant bound', function (): void {
+it('resolves note to a deep link that opens it without a workspace bound to the request', function (): void {
     $ref = resolve(RecordReferenceResolver::class)->resolve('note', 'any-id');
 
     expect($ref)->not->toBeNull()
         ->and($ref['url'])->toBeString()
         ->and($ref['url'])->toContain('/notes')
-        ->and($ref['url'])->toContain('tableAction=edit')
-        ->and($ref['url'])->toContain('tableActionRecord=any-id');
+        ->and($ref['url'])->toContain('note=any-id');
 });
 
 it('returns null when the user has no current workspace', function (): void {
-    // Remove from session so currentWorkspace is null
     auth()->logout();
 
     $resolver = resolve(RecordReferenceResolver::class);

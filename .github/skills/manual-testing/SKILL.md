@@ -1,6 +1,6 @@
 ---
 name: manual-testing
-description: "Use immediately after finishing any code change in Relaticle (implementation, fix, refactor, migration) before reporting work as complete. The skill itself decides whether to run; do not skip on 'small' changes. Triggers an adversarial post-task QA pass: reads the diff, scores risk, generates an SBTM charter, drives a real browser through a pairwise-reduced test matrix across Filament/Livewire/REST/MCP surfaces, classifies findings by severity, auto-fixes High findings within strict guardrails, and promotes High+ findings to permanent Pest browser regression tests. Reports land in .context/testing/reports/. Skip with [skip-qa] in the user message or MANUAL_TESTING_SKIP=1."
+description: "Use immediately after finishing any code change in Relaticle (implementation, fix, refactor, migration) before reporting work as complete. The skill itself decides whether to run; do not skip on 'small' changes. Triggers an adversarial post-task QA pass: reads the diff, scores risk, generates an SBTM charter, drives a real browser through a pairwise-reduced test matrix across React app/sysadmin panel/REST/MCP surfaces, classifies findings by severity, auto-fixes High findings within strict guardrails, and promotes High+ findings to permanent Pest browser regression tests. Reports land in .context/testing/reports/. Skip with [skip-qa] in the user message or MANUAL_TESTING_SKIP=1."
 license: MIT
 metadata:
   author: relaticle
@@ -46,9 +46,9 @@ Print the classification at the top of the working notes:
 
 ```
 Risk: 4×5=20 → deep
-- Likelihood 4: cross-cutting refactor of TaskPolicy + 2 callers in Filament and MCP.
+- Likelihood 4: cross-cutting refactor of TaskPolicy + 2 callers in the React app and MCP.
 - Impact 5: high-impact tag matched (`app/Policies/TaskPolicy.php`).
-- Surfaces: Filament UI, REST API, MCP.
+- Surfaces: React app, REST API, MCP.
 - Auto-fix ceiling: High only, never in auth/tenancy/migration code.
 ```
 
@@ -59,7 +59,7 @@ Load `references/personas.md`, `references/oracles.md`, `references/tours.md`. C
 > **Explore** `<changed area>` **with** `<personas, tours, surfaces, time budget>` **to discover** `<information goal>`.
 > **Definition of Done:** machine-checkable list of assertions.
 
-Definition of Done items must be **measurable**. Bad: "form looks good." Good: "Filament Tasks list view loads in <2s for 1000 records."
+Definition of Done items must be **measurable**. Bad: "form looks good." Good: "The Tasks list loads in <2s for 1000 records."
 
 Use `templates/charter.md` as the structural starting point and fill in all `<placeholders>`.
 
@@ -113,7 +113,7 @@ For each cell in the matrix (in order; the multi-tenant checklist runs **first**
 2. Log in as the persona via login-link.
 3. Drive the surface through the tour's steps.
 4. Apply the data-nasty payload (if the cell is a boundary-value cell).
-5. **Visual sweep (Filament UI / Livewire surfaces only):** if the cell's tour is Supermodel, or if any browser-touching cell has not yet been visually swept, run the probes from `references/visual-probes.md` (P1–P8) at the viewports listed there, plus the state-explosion checklist. Take an annotated screenshot per state and per viewport. Then answer the Image-oracle rubric in `references/oracles.md` against the captured screenshots.
+5. **Visual sweep (React app and sysadmin panel only):** if the cell's tour is Supermodel, or if any browser-touching cell has not yet been visually swept, run the probes from `references/visual-probes.md` (P1–P8) at the viewports listed there, plus the state-explosion checklist. Take an annotated screenshot per state and per viewport. Then answer the Image-oracle rubric in `references/oracles.md` against the captured screenshots.
 6. Observe.
 7. Cite an oracle (`references/oracles.md`) if anything went wrong. If no oracle applies, log a "neutral note" and move on.
 8. Capture: screenshot, console output, page errors, network 4xx/5xx, DB state if mutation was attempted.
@@ -174,10 +174,10 @@ When a High finding is fixed and the matrix is clean (re-run produced no regress
 
 **Test placement (decide at runtime, matching existing convention):**
 
-1. Search recursively for related test files: `find tests -iname '*<resource>*' -type f` and `find tests -path '*<feature-keyword>*' -type f`. Real Relaticle layout puts Filament tests under `tests/Feature/Filament/...` and `tests/Browser/CRM/...` (subdirectories), not flat.
-2. Default to a **Pest Livewire feature test** for Filament/Livewire validation/action bugs (uses `livewire()` helper). Use a **Pest browser test** only when the bug genuinely requires a real browser (JS, CSS, multi-page).
+1. Search recursively for related test files: `find tests -iname '*<resource>*' -type f` and `find tests -path '*<feature-keyword>*' -type f`. Real Relaticle layout puts page tests under `tests/Feature/CRM/...` and `tests/Browser/CRM/...` (subdirectories), not flat.
+2. Default to a **Pest feature test** that calls the page's route for validation and action bugs. A sysadmin page uses the `livewire()` helper. Use a **Pest browser test** only when the bug genuinely requires a real browser (JS, CSS, multi-page).
 3. Examples (paths are illustrative, so verify at runtime):
-   - Bug in a Filament Resource form-field validation → likely target: `tests/Feature/Filament/App/Resources/<Name>ResourceTest.php`
+   - Bug in the validation of a record form → likely target: `tests/Feature/CRM/React<Name>Test.php`
    - Bug in MCP tool → likely target: `tests/Feature/Mcp/<Name>Test.php`
    - Bug requiring real browser → likely target: `tests/Browser/CRM/<Name>BrowserTest.php`
 
@@ -250,7 +250,7 @@ The skill loads references conditionally based on the current charter. The full 
 - `references/personas.md`: 8 personas (Default + 7 archetypes) and tier → persona-set mapping
 - `references/oracles.md`: FEW HICCUPPS oracle catalogue + Image-oracle 12-item rubric
 - `references/tours.md`: 8 Whittaker-style exploration tours and surface → tour mapping; Supermodel is mandatory on browser surfaces and uncapped by tier
-- `references/surfaces.md`: Filament UI / Livewire / REST API / MCP playbooks
+- `references/surfaces.md`: React app / sysadmin panel / REST API / MCP playbooks
 - `references/visual-probes.md`: 8 deterministic `agent-browser eval` probes (overflow, clipping, tap-target, stuck-loading, image hygiene, focus, contrast, layout shift) + viewport sweep + state-explosion checklist (loaded in EXECUTE on browser surfaces)
 - `references/multi-tenant-checklist.md`: Cross-Tenant Spy 5-check protocol (non-negotiable when policy/model/scope path touched)
 - `references/data-nasties.md`: boundary/garbage payload library, including 22-custom-attribute-type sub-sections
@@ -259,7 +259,7 @@ Templates:
 
 - `templates/charter.md`: SBTM charter template (loaded at CHARTER phase)
 - `templates/report.md`: PROOF debrief + RIMGEA finding template (loaded at REPORT phase)
-- `templates/regression-test.php.stub`: Pest 4 regression test stub with Livewire/Browser dual-template (loaded at PROMOTE phase)
+- `templates/regression-test.php.stub`: Pest 4 regression test stub with a route and a browser template (loaded at PROMOTE phase)
 
 Helper script:
 

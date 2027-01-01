@@ -79,7 +79,10 @@ final readonly class SaveBoardState
         }
 
         $state = BoardStateData::from([...$stored->toArray(), ...$changes]);
-        $store->update([$column => $state]);
+
+        if ($state->hash() !== $stored->hash()) {
+            $store->update([$column => $state]);
+        }
 
         return $state;
     }

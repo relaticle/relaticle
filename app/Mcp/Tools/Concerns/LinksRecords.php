@@ -33,12 +33,6 @@ trait LinksRecords
             return;
         }
 
-        $url = resolve(CanonicalRecordUrl::class)->build($entity, (string) $record->getKey(), $workspace);
-
-        if ($url === null) {
-            return;
-        }
-
-        $data->url = $url;
+        $data->url = resolve(CanonicalRecordUrl::class)->build($entity, (string) $record->getKey(), $workspace);
     }
 }

@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Actions\Profile\RequestEmailChange;
-use App\Enums\SocialiteProvider;
-use App\Filament\Pages\EditProfile;
-use App\Livewire\App\Profile\UpdateProfileInformation as UpdateProfileInformationComponent;
 use App\Models\User;
-use App\Models\UserSocialAccount;
 use App\Notifications\Auth\NoticeOfEmailChangeRequest;
 use App\Notifications\Auth\VerifyEmailChange;
-use App\Rules\WithoutWebLink;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Locales;
 use App\Support\SameOriginUrl;
-use Filament\Facades\Filament;
-use Filament\Forms\Components\FileUpload;
+use App\Web\Account\Controllers\EmailChangeController;
+use App\Web\Account\Controllers\ProfileController;
+use App\Web\Account\ViewModels\ProfileViewModel;
+use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -24,14 +21,12 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
-use Laravel\Passkeys\Passkey;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as SocialiteUser;
-use Livewire\Livewire;
+use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(UpdateUserProfileInformation::class, UpdateProfileInformationComponent::class, RequestEmailChange::class);
+mutates(UpdateUserProfileInformation::class, ProfileController::class, EmailChangeController::class, ProfileViewModel::class, RequestEmailChange::class);
 
 beforeEach(function (): void {
     $this->action = new UpdateUserProfileInformation;
@@ -40,58 +35,6 @@ beforeEach(function (): void {
         'email' => 'john@example.com',
         'email_verified_at' => now(),
     ]);
-});
-
-describe('profile component functionality', function (): void {
-    test('profile information component renders correctly', function (): void {
-        $user = User::factory()->withWorkspace()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
-        $this->actingAs($user);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->assertSuccessful()
-            ->assertSee('Profile Information')
-            ->assertFormSet([
-                'name' => 'Test User',
-                'email' => 'test@example.com',
-            ]);
-    });
-
-    test('can update name without changing email', function (): void {
-        $user = User::factory()->withWorkspace()->create([
-            'email' => 'stable@example.com',
-            'email_verified_at' => now(),
-        ]);
-        $this->actingAs($user);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => 'Updated Name',
-                'email' => 'stable@example.com',
-            ])
-            ->call('updateProfile')
-            ->assertHasNoFormErrors()
-            ->assertNotified();
-
-        expect($user->fresh())
-            ->name->toBe('Updated Name')
-            ->email->toBe('stable@example.com')
-            ->email_verified_at->not->toBeNull();
-    });
-
-    test('a name with a web link is refused', function (): void {
-        $user = User::factory()->withWorkspace()->create(['name' => 'Jane Doe']);
-        $this->actingAs($user);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['name' => 'Claim your bonus bit.ly/bonus'])
-            ->call('updateProfile')
-            ->assertHasFormErrors(['name' => WithoutWebLink::class]);
-
-        expect($user->fresh()->name)->toBe('Jane Doe');
-    });
 });
 
 describe('email change verification', function (): void {
@@ -103,217 +46,67 @@ describe('email change verification', function (): void {
             'email_verified_at' => now(),
         ]);
         $this->actingAs($this->verifiedUser);
+        $this->page = route('app.settings.profile', $this->verifiedUser->currentWorkspace);
+        $this->save = fn (User $user, array $changes): TestResponse => $this->from($this->page)->put(route('app.frame.account.profile.update', $user->currentWorkspace), [...$user->fresh()->only(['name', 'email', 'timezone', 'locale']), ...$changes]);
+        $this->requestChange = function (User $user, string $email, array $proof = ['password' => 'password']): TestResponse {
+            $this->postJson(route('app.frame.account.identity.store', $user->currentWorkspace), ['change' => 'change_email', 'target' => $email, ...$proof]);
+
+            return $this->from($this->page)->post(route('app.frame.account.email.store', $user->currentWorkspace), ['email' => $email]);
+        };
     });
 
-    test('a direct profile submission cannot issue an email change without fresh identity proof', function (): void {
-        session()->put('auth.password_confirmed_at', time() - 60);
+    test('a new email is verified at the new address and announced to the old one', function (): void {
+        ($this->requestChange)($this->verifiedUser, 'new@example.com')->assertRedirect($this->page);
 
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['email' => 'new@example.com'])
-            ->call('updateProfile');
-
-        Notification::assertNothingSent();
-        expect($this->verifiedUser->fresh()->email)->toBe('original@example.com');
-    });
-
-    test('email change does not update email immediately', function (): void {
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => $this->verifiedUser->name,
-                'email' => 'new@example.com',
-            ])
-            ->call('updateProfile')
-            ->setActionData(['password' => 'password'])
-            ->callMountedAction()
-            ->assertHasNoFormErrors()
-            ->assertNotified();
-
+        Notification::assertSentOnDemand(VerifyEmailChange::class, fn (VerifyEmailChange $notification, array $channels, AnonymousNotifiable $to): bool => $to->routes['mail'] === 'new@example.com');
+        Notification::assertSentTo($this->verifiedUser, NoticeOfEmailChangeRequest::class);
         expect($this->verifiedUser->fresh())
             ->email->toBe('original@example.com')
-            ->email_verified_at->not->toBeNull();
+            ->email_verified_at->not->toBeNull()
+            ->and(AuthenticationSession::pendingOperation())->toBe([]);
     });
 
-    test('email change sends verification to new email', function (): void {
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => $this->verifiedUser->name,
-                'email' => 'new@example.com',
-            ])
-            ->call('updateProfile')
-            ->setActionData(['password' => 'password'])
-            ->callMountedAction()
-            ->assertHasNoFormErrors();
+    test('saving the same email sends no verification', function (): void {
+        ($this->save)($this->verifiedUser, ['name' => 'New Name'])->assertSessionHasNoErrors();
 
-        Notification::assertSentOnDemand(VerifyEmailChange::class);
+        expect($this->verifiedUser->fresh()->name)->toBe('New Name');
+        Notification::assertNothingSent();
     });
 
-    test('email change sends notice to old email with block link', function (): void {
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => $this->verifiedUser->name,
-                'email' => 'new@example.com',
-            ])
-            ->call('updateProfile')
-            ->setActionData(['password' => 'password'])
-            ->callMountedAction()
-            ->assertHasNoFormErrors();
-
-        Notification::assertSentTo($this->verifiedUser, NoticeOfEmailChangeRequest::class);
-    });
-
-    test('same email does not trigger verification', function (): void {
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => 'New Name',
-                'email' => 'original@example.com',
-            ])
-            ->call('updateProfile')
-            ->assertHasNoFormErrors();
-
-        Notification::assertNotSentTo($this->verifiedUser, NoticeOfEmailChangeRequest::class);
-        Notification::assertSentOnDemandTimes(VerifyEmailChange::class, 0);
-    });
-
-    test('email change resets form email to current value', function (): void {
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => $this->verifiedUser->name,
-                'email' => 'new@example.com',
-            ])
-            ->call('updateProfile')
-            ->setActionData(['password' => 'password'])
-            ->callMountedAction()
-            ->assertFormSet([
-                'email' => 'original@example.com',
-            ]);
-    });
-
-    test('name change is saved even when email change is deferred', function (): void {
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => 'Updated Name',
-                'email' => 'new@example.com',
-            ])
-            ->call('updateProfile')
-            ->setActionData(['password' => 'password'])
-            ->callMountedAction()
-            ->assertHasNoFormErrors()
-            ->assertNotified();
-
-        expect($this->verifiedUser->fresh())
-            ->name->toBe('Updated Name')
-            ->email->toBe('original@example.com');
-    });
-
-    test('email confirmation names the accounts that keep signing in', function (): void {
-        $this->verifiedUser->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'g-1', 'email' => 'signs-in@gmail.com']);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['email' => 'new@example.com'])
-            ->call('updateProfile')
-            ->assertMountedActionModalSee('signs-in@gmail.com');
-    });
-
-    test('email confirmation keeps the normalized target when the form changes afterward', function (): void {
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['email' => '  New@Example.com  '])
-            ->call('updateProfile')
-            ->assertActionMounted('confirmEmailChange')
-            ->assertMountedActionModalSee('new@example.com')
-            ->set('data.email', 'different@example.com')
-            ->setActionData(['password' => 'password'])
-            ->callMountedAction()
-            ->assertHasNoActionErrors();
-
-        Notification::assertSentOnDemand(VerifyEmailChange::class,
-            fn (VerifyEmailChange $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'new@example.com');
-        expect(AuthenticationSession::pendingOperation())->toBe([]);
-    });
-
-    test('an enrolled user must prove MFA before requesting an email change', function (): void {
+    test('a member with two-factor gives a code before requesting an email change, and a recovery code is spent', function (): void {
         $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
         $this->actingAs($user);
         AuthenticationSession::markComplete($user);
-        $component = Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['email' => 'new@example.com'])
-            ->call('updateProfile')
-            ->setActionData(['password' => 'password'])
-            ->callMountedAction()
-            ->assertHasActionErrors(['code']);
 
+        $this->postJson(route('app.frame.account.identity.store', $user->currentWorkspace), ['change' => 'change_email', 'target' => 'new@example.com', 'password' => 'password'])
+            ->assertJsonValidationErrorFor('code');
+        $this->postJson(route('app.frame.account.email.store', $user->currentWorkspace), ['email' => 'new@example.com'])->assertJsonValidationErrorFor('identity');
         Notification::assertNothingSent();
 
-        $component->setActionData([
-            'password' => 'password',
-            'use_recovery_code' => true,
-            'recovery_code' => 'recovery-code-one',
-        ])
-            ->callMountedAction()
-            ->assertHasNoActionErrors();
+        ($this->requestChange)($user, 'new@example.com', ['password' => 'password', 'recovery_code' => 'recovery-code-one'])->assertSessionHasNoErrors();
 
         Notification::assertSentOnDemand(VerifyEmailChange::class);
         expect($user->fresh()->recoveryCodes())->not->toContain('recovery-code-one');
     });
 
-    test('a passkey user requests the email change after completing the confirmation ceremony', function (): void {
+    test('a passkey member requests the email change after the passkey ceremony', function (): void {
         $user = User::factory()->withWorkspace()->create(['password' => null]);
         $this->actingAs($user);
-        Passkey::create([
-            'user_id' => $user->id,
-            'name' => 'MacBook Pro',
-            'credential_id' => 'email-change-passkey',
-            'credential' => [],
-        ]);
-        $component = Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['email' => 'new@example.com'])
-            ->call('updateProfile')
-            ->callMountedAction()
-            ->assertDispatched('confirm-identity-ceremony');
+        createPasskey($user, 'MacBook Pro');
 
+        $this->postJson(route('app.frame.account.identity.store', $user->currentWorkspace), ['change' => 'change_email', 'target' => 'new@example.com'])
+            ->assertExactJson(['isProven' => false]);
+        $this->postJson(route('app.frame.account.email.store', $user->currentWorkspace), ['email' => 'new@example.com'])->assertJsonValidationErrorFor('identity');
         Notification::assertNothingSent();
+
         AuthenticationSession::proveOperation($user, 'change_email', 'new@example.com');
-
-        $component->callMountedAction()->assertHasNoActionErrors();
-
-        Notification::assertSentOnDemand(VerifyEmailChange::class);
-    });
-
-    test('a provider-only user resumes the email change after returning from confirmation', function (): void {
-        $user = User::factory()->withWorkspace()->socialOnly()->create();
-        $this->actingAs($user);
-        $account = UserSocialAccount::factory()->create([
-            'user_id' => $user->id,
-            'provider_name' => SocialiteProvider::GOOGLE->value,
-        ]);
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['email' => 'new@example.com'])
-            ->call('updateProfile');
-        $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
-        Socialite::fake('google', (new SocialiteUser)->map([
-            'id' => $account->provider_id,
-            'email' => $user->email,
-        ]));
-        $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))
-            ->assertRedirect();
-
-        Livewire::test(UpdateProfileInformationComponent::class)->assertActionNotMounted();
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->assertFormSet(['email' => 'new@example.com'])
-            ->call('updateProfile')
-            ->callMountedAction()
-            ->assertHasNoActionErrors();
+        $this->post(route('app.frame.account.email.store', $user->currentWorkspace), ['email' => 'new@example.com'])->assertSessionHasNoErrors();
 
         Notification::assertSentOnDemand(VerifyEmailChange::class);
-        expect(AuthenticationSession::pendingOperation())->toBe([]);
     });
 
     test('the verified email link applies the confirmed change only once', function (): void {
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['email' => 'new@example.com'])
-            ->call('updateProfile')
-            ->setActionData(['password' => 'password'])
-            ->callMountedAction();
+        ($this->requestChange)($this->verifiedUser, 'new@example.com');
         /** @var VerifyEmailChange $verification */
         $verification = Notification::sent(new AnonymousNotifiable, VerifyEmailChange::class)->sole();
 
@@ -325,11 +118,7 @@ describe('email change verification', function (): void {
     });
 
     test('the old address can block a confirmed email change', function (): void {
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['email' => 'new@example.com'])
-            ->call('updateProfile')
-            ->setActionData(['password' => 'password'])
-            ->callMountedAction();
+        ($this->requestChange)($this->verifiedUser, 'new@example.com');
         /** @var NoticeOfEmailChangeRequest $notice */
         $notice = Notification::sent($this->verifiedUser, NoticeOfEmailChangeRequest::class)->sole();
         /** @var VerifyEmailChange $verification */
@@ -339,6 +128,25 @@ describe('email change verification', function (): void {
         $this->get($verification->url)->assertForbidden();
 
         expect($this->verifiedUser->fresh()->email)->toBe('original@example.com');
+    });
+
+    test('the timezone is saved while the email change waits', function (): void {
+        ($this->save)($this->verifiedUser, ['email' => 'changed@example.com', 'timezone' => 'Europe/Lisbon'])->assertInertiaFlash('emailChange.email', 'changed@example.com');
+
+        expect($this->verifiedUser->fresh())
+            ->timezone->toBe('Europe/Lisbon')
+            ->email->toBe('original@example.com');
+    });
+
+    test('a new language with a new email reloads the page once the change is requested', function (): void {
+        ($this->save)($this->verifiedUser, ['email' => 'both-new@example.com', 'locale' => 'es'])
+            ->assertInertiaFlash('emailChange.isNewLanguage', true);
+        expect($this->verifiedUser->fresh()->only(['locale', 'email']))->toBe(['locale' => 'es', 'email' => 'original@example.com']);
+
+        $this->postJson(route('app.frame.account.identity.store', $this->verifiedUser->currentWorkspace), ['change' => 'change_email', 'target' => 'both-new@example.com', 'password' => 'password']);
+        $this->withHeaders(['X-Inertia' => 'true'])->from($this->page)->post(route('app.frame.account.email.store', $this->verifiedUser->currentWorkspace), ['email' => 'both-new@example.com'])
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', $this->page);
     });
 });
 
@@ -490,124 +298,6 @@ describe('photo upload', function (): void {
         expect($this->user->fresh()->profile_photo_path)->toBe($photoPath)
             ->and(Storage::disk('public')->exists($photoPath))->toBeTrue();
     });
-
-    test('removeProfilePhoto livewire method deletes photo and file', function (): void {
-        Storage::fake('public');
-        $user = User::factory()->withWorkspace()->create([
-            'email' => 'remove-photo@example.com',
-        ]);
-        $this->actingAs($user);
-
-        $photo = UploadedFile::fake()->image('avatar.png', 300, 300);
-        $photoPath = $photo->storePublicly('profile-photos', ['disk' => 'public']);
-
-        $user->forceFill(['profile_photo_path' => $photoPath])->save();
-        expect(Storage::disk('public')->exists($photoPath))->toBeTrue();
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->call('removeProfilePhoto')
-            ->assertNotified();
-
-        expect($user->fresh()->profile_photo_path)->toBeNull()
-            ->and(Storage::disk('public')->exists($photoPath))->toBeFalse();
-    });
-
-    test('removeProfilePhoto also clears pending FileUpload state', function (): void {
-        $user = User::factory()->withWorkspace()->create([
-            'email' => 'pending-photo@example.com',
-        ]);
-        $this->actingAs($user);
-
-        $photo = UploadedFile::fake()->image('avatar.png', 300, 300);
-        $photoPath = $photo->storePublicly('profile-photos', ['disk' => 'public']);
-        $user->forceFill(['profile_photo_path' => $photoPath])->save();
-
-        $component = Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['profile_photo_path' => UploadedFile::fake()->image('pending.png', 200, 200)])
-            ->call('removeProfilePhoto')
-            ->assertNotified();
-
-        $state = $component->get('data.profile_photo_path');
-
-        expect($state)->toBeIn([null, []])
-            ->and($user->fresh()->profile_photo_path)->toBeNull();
-    });
-
-    test('can update profile through livewire component with photo', function (): void {
-        Storage::fake('public');
-        $user = User::factory()->withWorkspace()->create([
-            'email' => 'photo-test@example.com',
-        ]);
-        $this->actingAs($user);
-
-        $photo = UploadedFile::fake()->image('avatar.jpg', 200, 200);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => 'Updated Name',
-                'email' => 'photo-test@example.com',
-                'profile_photo_path' => $photo,
-            ])
-            ->call('updateProfile')
-            ->assertHasNoFormErrors()
-            ->assertNotified();
-
-        expect($user->fresh())
-            ->name->toBe('Updated Name')
-            ->email->toBe('photo-test@example.com')
-            ->profile_photo_path->not->toBeNull();
-    });
-
-    test('refuses an svg profile photo', function (): void {
-        Storage::fake('public');
-        $user = User::factory()->withWorkspace()->create(['email' => 'svg-photo@example.com']);
-        $this->actingAs($user);
-
-        $svg = UploadedFile::fake()->createWithContent(
-            'avatar.svg',
-            '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(document.domain)</script></svg>',
-        );
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => 'Updated Name',
-                'email' => 'svg-photo@example.com',
-                'profile_photo_path' => $svg,
-            ])
-            ->call('updateProfile')
-            ->assertHasFormErrors(['profile_photo_path']);
-
-        expect($user->fresh()->profile_photo_path)->toBeNull();
-    });
-});
-
-describe('validation', function (): void {
-    test('validates required fields through livewire component', function (): void {
-        $user = User::factory()->withWorkspace()->create();
-        $this->actingAs($user);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => '',
-                'email' => 'invalid-email',
-            ])
-            ->call('updateProfile')
-            ->assertHasFormErrors(['name', 'email']);
-    });
-
-    test('rejects duplicate email through livewire component', function (): void {
-        User::factory()->create(['email' => 'existing@example.com']);
-        $user = User::factory()->withWorkspace()->create();
-        $this->actingAs($user);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => 'Valid Name',
-                'email' => 'existing@example.com',
-            ])
-            ->call('updateProfile')
-            ->assertHasFormErrors(['email']);
-    });
 });
 
 describe('photo url generation', function (): void {
@@ -704,76 +394,6 @@ describe('photo url generation', function (): void {
 });
 
 describe('timezone', function (): void {
-    test('form is prefilled with the stored timezone', function (): void {
-        $user = User::factory()->withWorkspace()->create(['timezone' => 'Asia/Tokyo']);
-        $this->actingAs($user);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->assertFormSet(['timezone' => 'Asia/Tokyo']);
-    });
-
-    test('can set a timezone through the component', function (): void {
-        $user = User::factory()->withWorkspace()->create([
-            'email' => 'tz@example.com',
-            'timezone' => null,
-        ]);
-        $this->actingAs($user);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => $user->name,
-                'email' => 'tz@example.com',
-                'timezone' => 'America/New_York',
-            ])
-            ->call('updateProfile')
-            ->assertHasNoFormErrors();
-
-        expect($user->fresh()->timezone)->toBe('America/New_York');
-    });
-
-    test('clearing the select writes null so the app default applies again', function (): void {
-        $user = User::factory()->withWorkspace()->create([
-            'email' => 'tz-clear@example.com',
-            'timezone' => 'Asia/Tokyo',
-        ]);
-        $this->actingAs($user);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => $user->name,
-                'email' => 'tz-clear@example.com',
-                'timezone' => null,
-            ])
-            ->call('updateProfile')
-            ->assertHasNoFormErrors();
-
-        expect($user->fresh()->timezone)->toBeNull();
-    });
-
-    test('timezone survives a deferred email change', function (): void {
-        Notification::fake();
-
-        $user = User::factory()->withWorkspace()->create([
-            'email' => 'tz-email@example.com',
-            'email_verified_at' => now(),
-            'timezone' => null,
-        ]);
-        $this->actingAs($user);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm([
-                'name' => $user->name,
-                'email' => 'tz-changed@example.com',
-                'timezone' => 'Europe/Lisbon',
-            ])
-            ->call('updateProfile')
-            ->assertHasNoFormErrors();
-
-        expect($user->fresh())
-            ->timezone->toBe('Europe/Lisbon')
-            ->email->toBe('tz-email@example.com');
-    });
-
     test('rejects an identifier that is not a real timezone', function (): void {
         $user = User::factory()->withWorkspace()->create(['timezone' => 'Asia/Tokyo']);
 
@@ -852,52 +472,6 @@ describe('the raw profile-information route', function (): void {
 describe('language', function (): void {
     afterEach(fn () => Locales::apply(config('app.default_locale')));
 
-    test('saves and clears the language from the profile', function (): void {
-        $user = User::factory()->withPersonalWorkspace()->create(['email' => 'lang@example.com', 'locale' => null]);
-        $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['name' => $user->name, 'email' => 'lang@example.com', 'locale' => 'de'])
-            ->call('updateProfile')
-            ->assertHasNoFormErrors();
-
-        expect($user->fresh()->locale)->toBe('de');
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->assertFormSet(['locale' => 'de'])
-            ->fillForm(['name' => $user->name, 'email' => 'lang@example.com', 'locale' => null])
-            ->call('updateProfile')
-            ->assertHasNoFormErrors();
-
-        expect($user->fresh()->locale)->toBeNull();
-    });
-
-    test('reloads the page in the new language after a change', function (): void {
-        $user = User::factory()->withPersonalWorkspace()->create(['email' => 'reload@example.com', 'locale' => 'en']);
-        $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['name' => $user->name, 'email' => 'reload@example.com', 'locale' => 'fr'])
-            ->call('updateProfile')
-            ->assertRedirect(EditProfile::getUrl(tenant: $user->currentWorkspace));
-
-        $this->get(EditProfile::getUrl(tenant: $user->currentWorkspace))->assertSeeHtml('lang="fr"');
-    });
-
-    test('stays on the page when the language is unchanged', function (): void {
-        $user = User::factory()->withPersonalWorkspace()->create(['email' => 'same@example.com', 'locale' => 'de']);
-        $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
-        Locales::apply('de');
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['name' => 'Renamed', 'email' => 'same@example.com', 'locale' => 'de'])
-            ->call('updateProfile')
-            ->assertNoRedirect();
-    });
-
     test('rejects a language outside the list', function (): void {
         $user = User::factory()->withWorkspace()->create(['locale' => 'de']);
 
@@ -918,81 +492,43 @@ describe('language', function (): void {
         expect($user->fresh()->locale)->toBe('es');
     });
 
+    test('saves and clears the language, and keeps the page while it stays the same', function (): void {
+        $user = User::factory()->withPersonalWorkspace()->create(['email' => 'lang@example.com', 'locale' => null]);
+        $this->actingAs($user);
+        $page = route('app.settings.profile', $user->currentWorkspace);
+        $save = fn (?string $locale): TestResponse => $this->from($page)->put(route('app.frame.account.profile.update', $user->currentWorkspace), ['name' => $user->name, 'email' => 'lang@example.com', 'locale' => $locale], ['X-Inertia' => 'true']);
+
+        $save('de')->assertStatus(409);
+        expect($user->fresh()->locale)->toBe('de');
+        Locales::apply('de');
+
+        $save('de')->assertRedirect($page);
+        $this->get($page)->assertInertia(fn (AssertableInertia $inertia): AssertableInertia => $inertia->where('profile.locale', 'de'));
+
+        $save(null)->assertStatus(409);
+        expect($user->fresh()->locale)->toBeNull();
+    });
+
     test('sends the saved notice in the new language', function (): void {
         app('translator')->addLines(['*.Saved' => 'Gespeichert'], 'de');
         $user = User::factory()->withPersonalWorkspace()->create(['email' => 'notice@example.com', 'locale' => 'en']);
         $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
 
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['name' => $user->name, 'email' => 'notice@example.com', 'locale' => 'de'])
-            ->call('updateProfile')
-            ->assertNotified('Gespeichert');
-    });
+        $this->withHeaders(['X-Inertia' => 'true'])->put(route('app.frame.account.profile.update', $user->currentWorkspace), ['name' => $user->name, 'email' => 'notice@example.com', 'locale' => 'de'])
+            ->assertStatus(409);
 
-    test('reloads in the new language once a combined email change is confirmed', function (): void {
-        Notification::fake();
-
-        $user = User::factory()->withPersonalWorkspace()->create([
-            'email' => 'both@example.com',
-            'email_verified_at' => now(),
-            'locale' => 'en',
-        ]);
-        $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
-
-        $component = Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['name' => $user->name, 'email' => 'both-new@example.com', 'locale' => 'es'])
-            ->call('updateProfile')
-            ->assertNoRedirect();
-
-        expect($user->fresh()->locale)->toBe('es');
-
-        $component->setActionData(['password' => 'password'])
-            ->callMountedAction()
-            ->assertRedirect(EditProfile::getUrl(tenant: $user->currentWorkspace));
-    });
-
-    test('reloads in the new language when the email confirmation is dismissed', function (): void {
-        Notification::fake();
-
-        $user = User::factory()->withPersonalWorkspace()->create([
-            'email' => 'dismiss@example.com',
-            'email_verified_at' => now(),
-            'locale' => 'en',
-        ]);
-        $this->actingAs($user);
-        Filament::setTenant($user->currentWorkspace);
-
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->fillForm(['name' => $user->name, 'email' => 'dismiss-new@example.com', 'locale' => 'es'])
-            ->call('updateProfile')
-            ->assertActionMounted('confirmEmailChange')
-            ->assertNoRedirect()
-            ->unmountAction()
-            ->assertRedirect(EditProfile::getUrl(tenant: $user->currentWorkspace));
-
-        expect($user->fresh())->locale->toBe('es')->email->toBe('dismiss@example.com');
+        FilamentNotification::assertNotified('Gespeichert');
     });
 
     test('a stored language that is no longer listed does not block saving', function (): void {
         $user = User::factory()->withWorkspace()->create(['email' => 'stale@example.com', 'locale' => 'xx']);
         $this->actingAs($user);
+        $page = route('app.settings.profile', $user->currentWorkspace);
 
-        Livewire::test(UpdateProfileInformationComponent::class)
-            ->assertFormSet(['locale' => null])
-            ->fillForm(['name' => 'Renamed', 'email' => 'stale@example.com'])
-            ->call('updateProfile')
-            ->assertHasNoFormErrors();
+        $this->get($page)->assertInertia(fn (AssertableInertia $inertia): AssertableInertia => $inertia->where('profile.locale', null));
+        $this->from($page)->put(route('app.frame.account.profile.update', $user->currentWorkspace), ['name' => 'Renamed', 'email' => 'stale@example.com', 'locale' => null])
+            ->assertSessionHasNoErrors();
 
         expect($user->fresh()->name)->toBe('Renamed');
     });
-});
-
-it('addresses the photo upload with usted in Spanish', function (): void {
-    $this->actingAs(User::factory()->withWorkspace()->create());
-    Locales::apply('es');
-
-    Livewire::test(UpdateProfileInformationComponent::class)
-        ->assertFormFieldExists('profile_photo_path', fn (FileUpload $field): bool => str_contains((string) $field->getPlaceholder(), 'Arrastre y suelte sus archivos'));
 });

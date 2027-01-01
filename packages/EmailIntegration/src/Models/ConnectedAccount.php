@@ -323,18 +323,6 @@ final class ConnectedAccount extends Model
     }
 
     /**
-     * Whether the user has at least one account that is safe to sync or send through.
-     */
-    public static function hasActiveFor(User $user, ?Workspace $workspace): bool
-    {
-        if (! $workspace instanceof Workspace) {
-            return false;
-        }
-
-        return self::query()->ownedBy($user, $workspace)->active()->exists();
-    }
-
-    /**
      * Whether the user has at least one active mailbox that can send from Relaticle.
      * Accounts connected before send was tracked are treated as sendable.
      */

@@ -368,7 +368,7 @@ it('rejects page numbers that could overflow database offsets', function (string
 
 it('links every listed record to its page in the app', function (string $toolClass, string $modelClass, CrmEntity $entity): void {
     $record = $modelClass::factory()->recycle([$this->user, $this->workspace])->create();
-    $url = resolve(CanonicalRecordUrl::class)->buildOrFail($entity, (string) $record->getKey(), $this->workspace);
+    $url = resolve(CanonicalRecordUrl::class)->build($entity, (string) $record->getKey(), $this->workspace);
 
     RelaticleServer::actingAs($this->user)
         ->tool($toolClass, ['filter' => ['created_at' => ['$gte' => $record->created_at->toDateString()]], 'per_page' => 25])

@@ -23,7 +23,6 @@ return [
                 'label' => 'Postfach synchronisieren',
                 'description' => 'Verbinden Sie Ihr Postfach, um Unterhaltungen und Meetings ins CRM zu holen',
                 'syncing' => 'E-Mails werden synchronisiert…',
-                'syncing_percent' => 'E-Mails werden synchronisiert (:percent%)',
             ],
             'import' => [
                 'label' => 'Bestehende Einträge importieren',
@@ -70,7 +69,6 @@ return [
         'expand_participants' => 'Teilnehmer von :title anzeigen',
         'collapse_participants' => 'Teilnehmer von :title ausblenden',
         'all_day' => 'Ganztägig',
-        'more_participants' => '+:count',
         'happening_now' => 'Jetzt',
         'time_range' => ':start bis :end',
         'load_more' => 'Mehr laden',

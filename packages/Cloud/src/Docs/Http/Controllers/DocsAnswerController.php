@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Cloud\Docs\Http\Controllers;
 
-use App\Filament\Pages\ChatConversation;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
@@ -97,6 +96,6 @@ final readonly class DocsAnswerController
 
     private function continueUrl(string $conversationId, Workspace $workspace): string
     {
-        return ChatConversation::getUrl(['conversationId' => $conversationId, 'tenant' => $workspace], panel: 'app');
+        return route('app.chats', ['workspace' => $workspace, 'conversationId' => $conversationId]);
     }
 }

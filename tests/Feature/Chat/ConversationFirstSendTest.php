@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Models\AiCreditBalance;
@@ -23,16 +24,9 @@ beforeEach(function (): void {
     ]);
 });
 
-it('chat-interface view embeds the new chat.conversations.create route', function (): void {
-    $response = $this->get("/app/{$this->workspace->slug}/chats");
-    $response->assertOk();
-
-    // The route is emitted via @js() inside @script @endscript, which Livewire
-    // packs into a wire:effect attribute, so slashes are JSON-escaped (\/) AND
-    // the result lives inside an HTML attribute, so each backslash is doubled.
-    $createPath = parse_url(route('chat.conversations.create'), PHP_URL_PATH);
-    $escapedPath = str_replace('/', '\\\\\\/', $createPath);
-    $response->assertSee($escapedPath, false);
+it('gives the chat the address that creates a conversation', function (): void {
+    $this->get(route('app.chats', $this->workspace))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('client.settings.send.createConversationUrl', route('chat.conversations.create')));
 });
 
 it('chat-interface view does not POST {message, mentions} on subsequent sends anymore', function (): void {

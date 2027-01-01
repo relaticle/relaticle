@@ -25,9 +25,9 @@ For each element type, the table lists checks worth considering, how to verify, 
 - [CRM Record (Company / People / Opportunity / Task / Note)](#crm-record)
 - [Custom Attribute](#custom-attribute)
 - [Pipeline / Kanban](#pipeline--kanban)
-- [Filament Table](#filament-table)
-- [Filament Modal](#filament-modal)
-- [Filament Action](#filament-action)
+- [Record List](#record-list)
+- [Dialog](#dialog)
+- [Row and Bulk Action](#row-and-bulk-action)
 - [Toast Notification](#toast-notification)
 - [Form Field](#form-field)
 - [Multi-tenant (Team) Scope](#multi-tenant-team-scope)
@@ -41,13 +41,13 @@ For each element type, the table lists checks worth considering, how to verify, 
 
 ### CRM Record
 
-Companies, People, Opportunities, Tasks, Notes. Resources live under `app/Filament/Resources/`.
+Companies, People, Opportunities, Tasks, Notes. Pages live in `resources/js/pages/Records`, their controllers in `app/Web/Records`.
 
 When `change_types` includes `mutation`, `form`, or `table` on a resource path, consider:
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
-| Create record | Open Create page, fill required fields, submit | Row persists in DB scoped to current team; redirect to view page | deterministic |
+| Create record | Press "New company", fill required fields, press "Create" | Row persists in DB scoped to current team; dialog closes and a toast says "Created" | deterministic |
 | Required-field block | Submit with `name` empty | Validation error visible, no DB write | deterministic |
 | Edit record | Open record, change a field, save | DB row updated; `updated_at` advances | deterministic |
 | Edit doesn't leak across teams | Switch tenant, try to access the original record's URL | 403/redirect; record not visible | deterministic |
@@ -94,9 +94,9 @@ Opportunity stages, drag-and-drop pipeline boards.
 
 ---
 
-### Filament Table
+### Record List
 
-Selectors: `.fi-ta`. Used across all CRM resource lists.
+The React list of every CRM record. Find the table and its headers by role.
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
@@ -104,7 +104,7 @@ Selectors: `.fi-ta`. Used across all CRM resource lists.
 | Single row | View table with one row | Renders correctly, no plural-only copy | snapshot_diff |
 | Many rows / pagination | View table > page-size | Pagination controls visible, total count correct | deterministic |
 | Sort column | Click sortable header | Rows reorder, sort indicator updates | a11y_ref |
-| Filter (Spatie QueryBuilder) | Apply filter via URL `?filter[name]=foo` | Rows reduce to matching; works in both UI + REST API | deterministic |
+| Filter | Apply a filter in the filter bar, then the same one through the REST API | Rows reduce to matching; works in both UI + REST API | deterministic |
 | Search | Type in search input | Rows filter in real-time | deterministic |
 | Bulk action | Select multiple, trigger bulk action | Action applies to selected rows only | deterministic |
 | Row action | Click row action button | Modal/action triggers for that row's data | deterministic |
@@ -113,50 +113,44 @@ Selectors: `.fi-ta`. Used across all CRM resource lists.
 
 ---
 
-### Filament Modal
+### Dialog
 
-Selectors: `.fi-modal`, `<x-filament::modal>`.
+Find it with `[role=dialog]` and count only visible ones: the closed chat side panel and a toast carry the same role.
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
-| Opens on trigger | Click trigger button | `.fi-modal` exists & visible in DOM | a11y_ref |
-| X icon closes | Click `.fi-modal-close-action` | `.fi-modal` removed from DOM within 500ms | snapshot_diff |
-| Escape closes | `keyboard.press('Escape')` | `.fi-modal` removed from DOM | snapshot_diff |
-| Backdrop closes | Click `.fi-modal-window` outside `.fi-modal-content` | `.fi-modal` removed | snapshot_diff |
-| Focus trapped | Tab cycles within modal | Active element stays within `.fi-modal` | a11y_ref |
-| Restore focus on close | Close modal | Focus returns to original trigger | a11y_ref |
+| Opens on trigger | Click trigger button | A visible dialog with its title | a11y_ref |
+| Close button closes | Click "Close" | Dialog gone within 500ms | snapshot_diff |
+| Escape closes | `agent-browser press Escape` | Dialog gone | snapshot_diff |
+| Backdrop closes | Click outside the dialog | Dialog gone, or a question first when the form holds changes | snapshot_diff |
+| Focus trapped | Tab through the dialog | Focus stays inside | a11y_ref |
+| Restore focus on close | Close the dialog | Focus returns to the trigger | a11y_ref |
 | State preserved (or cleared) on reopen | Open → fill → close → reopen | Per intent: persisted or empty | DOM read |
-| Stacked modal sanity | Open modal A → open modal B → close B | Modal A still rendered, focus returns to it | a11y_ref |
-
-Filament-specific gotcha: modal fade animation runs ~300ms, so assert removal with `setTimeout(..., 500)` or `waitForElementHidden`. `wire:click="mountAction()"` may dispatch toast notifications; verify both modal close AND toast appearance.
+| Stacked dialogs | Open A → open B → close B | A still open, focus returns to it | a11y_ref |
 
 ---
 
-### Filament Action
-
-Selectors: `[wire\\:click^="mountAction"]`, `.fi-ac-`.
+### Row and Bulk Action
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
-| Action opens correctly | Click action trigger | Modal/redirect/notification per action type | snapshot_diff |
-| Action form filled & submitted | Fill nested form, submit | Action's body runs, side effect verified | deterministic |
-| Action cancel | Click cancel inside action | No side effect, modal closes | DOM read |
-| Action permission denied | Trigger as unauthorized user / different team | Action button not visible OR explicit denial message | deterministic |
-| Action confirmation modal | If action has confirmation | Confirm/Cancel both wired up | a11y_ref |
-| Action calls correct action class | If using `app/Actions/` per CLAUDE.md | Action class invoked; side effects (notifications, syncs) fire | deterministic |
-| `->after()` hook fires | After native CRUD action | Hooked actions (notifications, etc.) execute | deterministic |
+| Action opens correctly | Click the action | Dialog, page or toast per action | snapshot_diff |
+| Form filled and submitted | Fill the dialog, submit | Side effect verified | deterministic |
+| Cancel | Click Cancel | No side effect, dialog closes | DOM read |
+| Permission denied | Try it as a viewer or from another team | Action not shown, and its route answers 403 or 404 | deterministic |
+| Confirmation | If the action asks first | Confirm and Cancel both work | a11y_ref |
+| Calls the action class | If it writes through `app/Actions/` | Side effects (notifications, syncs) happen | deterministic |
 
 ---
 
 ### Toast Notification
 
-Selectors: `.fi-no-notification`, Livewire-emitted toasts.
+Toasts sit in `[role=region][aria-live=polite]`.
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
-| Appears on action | Trigger action | `.fi-no-notification` in DOM | snapshot_diff |
-| Message text correct | Inspect `.fi-no-notification-title` | Matches expected text exactly | deterministic |
-| Body text correct | Inspect `.fi-no-notification-body` | Matches expected | deterministic |
+| Appears on action | Trigger action | The region holds a toast | snapshot_diff |
+| Text correct | Read the region | Title and body match exactly | deterministic |
 | Auto-dismisses | Wait 6 seconds | Removed from DOM | snapshot_diff |
 | Manual dismiss | Click X inside toast | Removed from DOM | snapshot_diff |
 | Stacking | Trigger 3 actions in 200ms | All 3 appear, oldest dismisses first | DOM count |
@@ -165,7 +159,7 @@ Selectors: `.fi-no-notification`, Livewire-emitted toasts.
 
 ### Form Field
 
-Filament `TextInput`, `Select`, `Textarea`, `Checkbox`, custom attribute renderers in CRM resources.
+The controls in `resources/js/components/form`, the custom attribute controls included.
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
@@ -185,14 +179,14 @@ Filament `TextInput`, `Select`, `Textarea`, `Checkbox`, custom attribute rendere
 
 ### Multi-tenant (Team) Scope
 
-Filament tenancy via `Team::class`, slug-based, ownership relationship `team`.
+The workspace comes from the slug in the address. `OpenWorkspace` binds it and refuses a stranger.
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
 | Team switch persists | Switch tenant via menu | URL slug updates; subsequent records scoped to new team | deterministic |
 | Cross-team data leak | As Team A user, GET URL of Team B's record | 403/redirect; record not visible | deterministic |
 | Tenant context in tinker queries | Run query without tenant context | Throws or returns empty depending on scope; never leaks all teams | deterministic |
-| Tenant menu items render | Open tenant menu | Custom attributes + import history links visible | snapshot_diff |
+| Workspace menu items render | Open the workspace menu | Workspace settings, billing and create workspace visible per role | snapshot_diff |
 | Invite team member | Send invite, accept via link | New `Membership` row; new user can access team's records | deterministic |
 | Remove team member | Remove user from team | Membership gone; their tokens for that team revoked | deterministic |
 
@@ -206,13 +200,13 @@ Filament tenancy via `Team::class`, slug-based, ownership relationship `team`.
 |---|---|---|---|
 | Upload CSV | Drop a small valid CSV | File accepted, preview renders first N rows | snapshot_diff |
 | Column mapping | Map CSV columns to record fields | Mapping persists across wizard steps | deterministic |
-| Multi-value input | Use multi-value component (e.g. tags) | x-teleport panel renders, wire:ignore prevents Livewire morph | snapshot_diff |
+| Multi-value input | Use multi-value component (e.g. tags) | The panel opens over the dialog and keeps its value after a step change | snapshot_diff |
 | Invalid CSV row | Include row with empty `name` | **Known bug** (project memory): empty-name rows currently accepted; flag for fix | deterministic |
 | Type coercion | CSV column declared as Date with string value | Row rejected with clear error; not silently coerced to null | deterministic |
 | Dry-run preview | Run dry-run | Preview shows what WOULD be created; no DB writes | deterministic |
 | Commit import | Run commit | All valid rows inserted; invalid rows surfaced in error list | deterministic |
 | Resume interrupted import | Close wizard mid-flow, reopen | State preserved OR wizard restarts cleanly per spec | deterministic |
-| Import history | Open team menu → Import History | Past imports listed with row counts + status | snapshot_diff |
+| Import history | Open Import / Export on a list, then the history | Past imports listed with row counts + status | snapshot_diff |
 | Custom attributes in import | CSV column maps to a custom attribute | Value round-trips into `CustomAttributeValue` correctly per type | deterministic |
 
 ---
@@ -304,14 +298,14 @@ Cross-reference with the [Per-element checks](#per-element-checks) section above
 
 | change_type | What it means | Suggested scenarios |
 |---|---|---|
-| `modal` | A Filament modal or custom `<x-filament::modal>` was touched | Modal close paths (X, Escape, backdrop) · focus trap · state preserved on reopen |
-| `form` | Filament form schemas (`->schema(`, `TextInput::make`), form components, or any Filament Resource form() changed | Required-empty submit · long input · special chars · emoji · double-submit · cancel button · paste handling |
+| `modal` | A React dialog, or a Filament modal of the sysadmin panel, was touched | Modal close paths (X, Escape, backdrop) · focus trap · state preserved on reopen |
+| `form` | A React form control, a form request, or a Filament form of the sysadmin panel changed | Required-empty submit · long input · special chars · emoji · double-submit · cancel button · paste handling |
 | `validation` | A `Rule`, `FormRequest@rules`, or validation array changed | Required-field error · format error · server-side error · error clears on fix · field highlight |
-| `table` | `*Table.php`, `.fi-table-`, table components, or Filament Resource table() changed | Empty state · single row · pagination · sort · filter · search · bulk action · row action · mobile layout · multi-tenant scope |
+| `table` | A React list component, its presenter, or a Filament table of the sysadmin panel changed | Empty state · single row · pagination · sort · filter · search · bulk action · row action · mobile layout · multi-tenant scope |
 | `feature_flag` | `config/pennant.php` or `Feature::define` / `Feature::active` / `@feature` changed | Off state · on state · mid-session toggle · API vs UI consistency |
 | `mutation` | Controller `store/update/destroy` body changed, action class in `app/Actions/` changed, or model `creating/updating/deleting` hooks changed | Success state · server-error path · audit-log entry created · tenant scope honored |
 | `blade` | Any `*.blade.php` touched | Mobile viewport (375×667) of touched surface · console-clean check on touched route |
-| `livewire` | `*.php` Livewire components or `wire:` directives changed | `wire:loading` not stuck · validation feedback · component re-render after action |
+| `livewire` | A Livewire component of the sysadmin panel changed | `wire:loading` not stuck · validation feedback · component re-render after action |
 | `custom_attributes` | `app/Models/CustomAttribute*`, `UsesCustomAttributes` trait, or custom-attribute renderers touched | Per-type round-trip · select option label shape · tenant isolation · API write-ignore behavior |
 | `import_wizard` | Anything under `packages/ImportWizard/` | CSV upload · column mapping · invalid rows · dry-run vs commit · import history |
 | `ai_chat` | Anything under `packages/Chat/` | Credit debit · tool call execution · cross-tenant isolation · conversation persistence |

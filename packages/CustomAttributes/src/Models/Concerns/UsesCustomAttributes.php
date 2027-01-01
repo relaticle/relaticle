@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Models\Concerns;
 
 use Carbon\CarbonImmutable;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -364,8 +363,9 @@ trait UsesCustomAttributes
             return resolve(LinkReader::class)->orderedIdsFor($this, $customAttribute);
         }
 
-        $fieldValue = $this->customAttributeValues
-            ->firstWhere('custom_attribute_id', $customAttribute->getKey())
+        $key = $customAttribute->getKey();
+        $fieldValue = $this->getRelationValue('customAttributeValues')
+            ->first(static fn (CustomAttributeValue $value): bool => $value->custom_attribute_id === $key)
             ?->getValue();
 
         if ($fieldValue instanceof Collection) {
@@ -475,21 +475,9 @@ trait UsesCustomAttributes
      */
     protected function resolveTenantId(?Model $tenant, CustomAttribute $customAttribute): mixed
     {
-        // First priority: Explicitly provided tenant
-        if ($tenant instanceof Model) {
-            return $tenant->getKey();
-        }
-
-        // Second priority: Current Filament tenant
-        $filamentTenant = Filament::getTenant();
-        if ($filamentTenant !== null) {
-            return $filamentTenant->getKey();
-        }
-
-        // Fallback: Use the tenant from the custom attribute
-        $tenantColumn = config('custom-attributes.database.column_names.tenant_foreign_key');
-
-        return $customAttribute->{$tenantColumn};
+        return $tenant instanceof Model
+            ? $tenant->getKey()
+            : $customAttribute->getAttribute(config('custom-attributes.database.column_names.tenant_foreign_key'));
     }
 
     /**

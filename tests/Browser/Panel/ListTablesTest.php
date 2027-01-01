@@ -2,530 +2,311 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
-use App\Enums\CustomAttributeType;
-use App\Filament\Components\Tables\RecordChipColumn;
 use App\Models\Company;
-use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use App\Providers\Filament\AppPanelProvider;
-use Relaticle\CustomAttributes\Services\TenantContextService;
+use App\Support\CurrentWorkspace;
+use App\Web\Records\Controllers\RecordPageController;
+use App\Web\Workspaces\Controllers\ActivityController;
+use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\ImportWizard\Enums\ImportStatus;
+use Relaticle\ImportWizard\Http\Controllers\ImportHistoryController;
 use Relaticle\ImportWizard\Models\Import;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(AppPanelProvider::class, RecordChipColumn::class);
+mutates(RecordPageController::class, ActivityController::class, ImportHistoryController::class);
 
-const ROWS_ARE_TWO_LINES = '[...document.querySelectorAll(".fi-ta-row")].every((row) => row.getBoundingClientRect().height >= 64 && row.getBoundingClientRect().height <= 72)';
+const LONG_COMPANY_NAME = 'Northwind Traders International Holdings Group';
 
-const ROWS_STACKED = '[...document.querySelectorAll(".fi-ta-row")].every((row) => getComputedStyle(row).display !== "table-row")';
+const TEXT_CUT_OFF = <<<'JS'
+((text) => {
+    const texts = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT)
+    const range = document.createRange()
+    const clips = []
 
-const SEARCH_FILLS_TOOLBAR = '(() => { const toolbar = document.querySelector(".fi-ta-header-toolbar"); const style = getComputedStyle(toolbar); const start = toolbar.getBoundingClientRect().left + parseFloat(style.paddingLeft); const width = toolbar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight); const group = toolbar.querySelector(":scope > :has(> .fi-ta-search-field)"); const used = [...toolbar.children].filter((child) => child.getBoundingClientRect().width > 0).reduce((sum, child) => sum + child.getBoundingClientRect().width + parseFloat(getComputedStyle(child).marginInlineStart) + parseFloat(getComputedStyle(child).marginInlineEnd), 0); return Math.round(group.getBoundingClientRect().left) === Math.round(start) && Math.round(used) === Math.round(width); })()';
+    while (texts.nextNode() && texts.currentNode.data.trim() !== text) {}
 
-const TABLE_SCROLLS_SIDEWAYS = '(() => { const content = document.querySelector(".fi-ta-content-ctn"); return content.scrollWidth > content.clientWidth; })()';
+    range.selectNodeContents(texts.currentNode)
 
-function seedListRows(User $user): void
+    for (let box = texts.currentNode.parentElement; box; box = box.parentElement) {
+        if (getComputedStyle(box).overflowX !== 'visible') {
+            clips.push(box.getBoundingClientRect())
+        }
+    }
+
+    const word = range.getBoundingClientRect()
+
+    return { left: Math.round(Math.max(0, ...clips.map((clip) => clip.left - word.left))), right: Math.round(Math.max(0, word.right - innerWidth, ...clips.map((clip) => word.right - clip.right))) }
+})
+JS;
+
+beforeEach(function (): void {
+    $this->withVite();
+    $this->user = User::factory()->withWorkspace()->create(['name' => 'Alexandra Whitfield-Montgomery']);
+    $this->workspace = $this->user->currentWorkspace;
+    $this->owned = [$this->user, $this->workspace];
+    $this->home = "/app/{$this->workspace->slug}";
+    $this->inWorkspace = fn (Closure $seed): mixed => resolve(CurrentWorkspace::class)->within($this->workspace, $seed);
+});
+
+function lastOptionOf(AwaitableWebpage $page, string $list): array
 {
-    $workspace = $user->ownedWorkspaces()->first();
+    return $page->script(<<<JS
+        (() => {
+            const list = [...document.querySelectorAll('[role=listbox]')].find((element) => element.checkVisibility() && element.getAttribute('aria-label') === '{$list}');
+            const options = [...list.querySelectorAll('[role=option]')];
+            const last = options.at(-1);
+            const isScrolled = last.getBoundingClientRect().bottom > innerHeight;
 
-    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Northwind Traders International Holdings Group']);
-    People::factory()->recycle([$user, $workspace])->create(['company_id' => $company->getKey()]);
-    $opportunity = Opportunity::factory()->recycle([$user, $workspace])->create();
-    $task = Task::factory()->recycle([$user, $workspace])->create();
-    $task->companies()->attach($company);
+            last.scrollIntoView({ block: 'nearest' });
 
-    TenantContextService::setTenantId($workspace->getKey());
-    $amount = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::AMOUNT->value)->firstOrFail();
-    $opportunity->saveCustomAttributeValue($amount, 5000);
-    TenantContextService::setTenantId(null);
+            const box = last.getBoundingClientRect();
 
-    Import::factory()->create([
-        'workspace_id' => (string) $workspace->getKey(),
-        'user_id' => (string) $user->getKey(),
-        'status' => ImportStatus::Completed,
-    ]);
+            return {
+                options: options.length,
+                startsBelowTheScreen: isScrolled,
+                isReachable: box.top >= 0 && box.bottom <= innerHeight && last.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)),
+            };
+        })()
+        JS);
 }
 
-it('shows each list row as two lines so no column sits off a phone screen', function (string $path, string $filledColumn, bool $searchable): void {
-    $this->withVite();
+it('shows each list row as two lines so no column sits off a phone screen', function (): void {
+    $company = Company::factory()->recycle($this->owned)->create(['name' => LONG_COMPANY_NAME]);
+    People::factory()->recycle($this->owned)->create(['company_id' => $company->getKey()]);
+    Task::factory()->recycle($this->owned)->create()->companies()->attach($company);
+    ($this->inWorkspace)(fn (): Opportunity => Opportunity::factory()->recycle($this->owned)->create(['custom_attributes' => [OpportunityField::AMOUNT->value => 5000]]));
+    Import::factory()->create(['workspace_id' => $this->workspace->getKey(), 'user_id' => $this->user->getKey(), 'status' => ImportStatus::Completed]);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    seedListRows($user);
+    $page = visitAs($this->user, $this->home, 390, 844);
+    $rows = '(() => { const rows = [...document.querySelectorAll("main ul[aria-label] > li")]; return { areTwoLines: rows.length > 0 && rows.every((row) => row.offsetHeight >= 64 && row.offsetHeight <= 72), areInside: rows.every((row) => [...row.querySelectorAll("*")].every((part) => part.getBoundingClientRect().right <= innerWidth)), sideways: document.documentElement.scrollWidth - innerWidth }; })()';
+    $shown = [];
 
-    visitAs($user, "/app/{$workspace->slug}/{$path}", 390, 844)
-        ->assertVisible('.fi-ta-row')
-        ->assertScript(ROWS_STACKED, true)
-        ->assertScript(ROWS_ARE_TWO_LINES, true)
-        ->assertScript("(() => { const cell = document.querySelector('.fi-ta-row [class~=\"fi-ta-cell-{$filledColumn}\"]'); const box = cell.getBoundingClientRect(); return cell.checkVisibility() && box.width > 0 && box.right <= innerWidth; })()", true)
-        ->assertScript(TABLE_SCROLLS_SIDEWAYS, false)
-        ->assertScript($searchable ? SEARCH_FILLS_TOOLBAR : 'document.querySelector(".fi-ta-search-field") === null', true)
-        ->assertNoJavaScriptErrors();
-})->with([
-    'tasks' => ['tasks', 'relations', false],
-    'companies' => ['companies', 'updated-at', false],
-    'people' => ['people', 'company.name', false],
-    'opportunities' => ['opportunities?view=all', 'custom-attributes.amount', false],
-    'import-history' => ['import-history', 'status', true],
-]);
+    foreach (['tasks' => LONG_COMPANY_NAME, 'companies' => 'ago', 'people' => LONG_COMPANY_NAME, 'opportunities?view=all' => '$5,000.00', 'import-history' => 'Completed'] as $path => $value) {
+        $page->navigate("{$this->home}/{$path}")->assertSeeIn('main ul[aria-label] > li', $value);
+        $shown[$path] = $page->script($rows);
+    }
+
+    expect($shown)->each->toBe(['areTwoLines' => true, 'areInside' => true, 'sideways' => 0]);
+
+    $search = boxOf($page, 'main [data-slot=input-group]');
+    $filter = boxOf($page, 'main >> '.byRole('button', 'Filter'));
+
+    expect($search['x'])->toBe(16.0)
+        ->and($filter['x'] - $search['x'] - $search['width'])->toBeLessThanOrEqual(8.0)
+        ->and($filter['x'] + $filter['width'])->toBeGreaterThanOrEqual(374.0);
+    $page->assertNoJavaScriptErrors();
+});
 
 it('shows the bulk bar only while a record is selected, and the rows stay put', function (): void {
-    $this->withVite();
+    Company::factory()->recycle($this->owned)->create();
+    $bar = byRole('toolbar', 'Actions for the selected records');
+    $row = 'table tbody > tr';
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    seedListRows($user);
+    $page = visitAs($this->user, "{$this->home}/companies", 1440, 900)
+        ->assertVisible($row)
+        ->assertMissing($bar);
+    $top = boxOf($page, $row)['y'];
 
-    $firstRowTop = 'Math.round(document.querySelector(".fi-ta-row").getBoundingClientRect().top)';
+    $page->click("{$row} >> [role=checkbox]")
+        ->assertVisible("{$bar} >> ".byRole('button', '1 selected. Clear selection'));
 
-    $page = visitAs($user, "/app/{$workspace->slug}/companies", 1440, 900)
-        ->assertVisible('[data-filter-bar]')
-        ->assertMissing('.fi-bulk-bar');
+    expect(boxOf($page, $row)['y'])->toBe($top);
 
-    $before = $page->script($firstRowTop);
+    $page->click("{$bar} >> ".byRole('button', 'More'))
+        ->assertVisible(byRole('menuitem', 'Delete selected'))
+        ->wait(0.3);
+    $menu = boxOf($page, byRole('menu', 'More'));
 
-    $page->click('.fi-ta-record-checkbox')
-        ->assertVisible('.fi-bulk-bar')
-        ->assertSeeIn('.fi-bulk-bar-count', '1')
-        ->assertSeeIn('.fi-bulk-bar-selection', 'Selected')
-        ->assertMissing('.fi-ta-selection-indicator')
-        ->assertScript($firstRowTop, $before)
-        ->click('.fi-bulk-bar-selection')
-        ->assertMissing('.fi-bulk-bar')
+    expect($menu['y'] + $menu['height'])->toBeLessThanOrEqual(boxOf($page, $bar)['y']);
+
+    $page->keys(':focus', 'Escape')
+        ->assertMissing(byRole('menu', 'More'))
+        ->click("{$bar} >> ".byRole('button', '1 selected. Clear selection'))
+        ->assertMissing($bar)
+        ->assertScript('document.activeElement.matches("thead [data-page-checkbox]")')
         ->assertNoJavaScriptErrors();
 });
 
-it('moves focus to the select all checkbox when the selection is cleared from the bulk bar', function (): void {
-    $this->withVite();
+it('stays on the page of the second link when the list of the first one answers later', function (): void {
+    Company::factory()->recycle($this->owned)->create();
+    Task::factory()->recycle($this->owned)->create(['title' => 'Send the proposal']);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    seedListRows($user);
+    $page = visitAs($this->user, "{$this->home}/people", 1440, 900);
+    $page->script(slowRequest('GET', '/companies', answerAfter: 1500));
 
-    visitAs($user, "/app/{$workspace->slug}/companies", 1440, 900)
-        ->click('.fi-ta-record-checkbox')
-        ->assertVisible('.fi-bulk-bar')
-        ->click('.fi-bulk-bar-selection')
-        ->assertMissing('.fi-bulk-bar')
-        ->assertScript('document.activeElement === document.querySelector(".fi-ta-table thead .fi-ta-selection-cell input[type=checkbox]")', true)
+    $page->click('#sidebar >> '.byRole('link', 'Companies'))
+        ->click('#sidebar >> '.byRole('link', 'Tasks'))
+        ->assertPathIs("{$this->home}/tasks")
+        ->assertSee('Send the proposal')
+        ->wait(2)
+        ->assertPathIs("{$this->home}/tasks")
+        ->assertSee('Send the proposal')
         ->assertNoJavaScriptErrors();
 });
 
-it('deletes a selected record from the bulk bar\'s More menu, which opens above the bar', function (): void {
-    $this->withVite();
+it('says so when the connection drops on the way to a list, and opens it on the next click', function (string $drop): void {
+    config(['app.debug' => false]);
+    Company::factory()->recycle($this->owned)->create(['name' => 'Atlas Freight']);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Atlas Freight']);
-
-    $menuAboveBar = <<<'JS'
-        (() => {
-            const panel = [...document.querySelectorAll('.fi-dropdown-panel')].find((candidate) => candidate.style.display === 'block');
-
-            return Math.round(panel.getBoundingClientRect().bottom) <= Math.round(document.querySelector('.fi-bulk-bar').getBoundingClientRect().top);
-        })();
-    JS;
-
-    visitAs($user, "/app/{$workspace->slug}/companies", 1440, 900)
-        ->click('.fi-ta-record-checkbox')
-        ->click('.fi-bulk-bar .fi-dropdown-trigger')
-        ->assertScript($menuAboveBar, true)
-        ->click('Delete selected')
-        ->click('.fi-modal-open .fi-modal-footer-actions button.fi-color-danger')
-        ->assertDontSee('Atlas Freight')
-        ->assertMissing('.fi-bulk-bar')
-        ->assertNoJavaScriptErrors();
-
-    expect($company->fresh()->trashed())->toBeTrue();
-});
-
-it('keeps the list table header row on desktop', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    seedListRows($user);
-
-    visitAs($user, "/app/{$workspace->slug}/tasks", 1440, 900)
-        ->assertVisible('.fi-ta-header-cell.fi-ta-header-cell-title')
-        ->assertScript('[...document.querySelectorAll(".fi-ta-row .fi-ta-cell-label")].some((label) => label.offsetParent !== null)', false)
-        ->assertNoJavaScriptErrors();
-});
-
-it('drops a table load that is still running when the member opens another page', function (string $hold): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    seedListRows($user);
-
-    $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
-        ->assertVisible('.fi-ta-row');
-
+    $page = visitAs($this->user, "{$this->home}/people", 1440, 900);
     $page->script(<<<JS
         (() => {
-            const held = [];
-            const send = window.fetch;
-            const hold = (start, signal) => new Promise((resolve, reject) => {
-                signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-                const release = () => start().then(resolve, reject);
-                window.fetch === send ? release() : held.push(release);
-            });
-            const holdBody = async (url, options) => {
-                const response = await send(url, options);
-                const text = response.text.bind(response);
-                response.text = () => hold(text, options.signal);
-                return response;
+            const { open, send } = XMLHttpRequest.prototype;
+            const text = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'responseText').get;
+            window.isDown = true;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                this.isList = new URL(url, location.href).pathname.endsWith('/companies');
+                return open.call(this, method, url, ...rest);
             };
-            window.fetch = (url, options = {}) => {
-                if (! String(options.body ?? '').includes('"loadTable"')) return send(url, options);
-                return '{$hold}' === 'body' ? holdBody(url, options) : hold(() => send(url, options), options.signal);
+            XMLHttpRequest.prototype.send = function (body) {
+                if (!window.isDown || !this.isList) { return send.call(this, body); }
+                if ('{$drop}' === 'refused') { return setTimeout(() => this.onerror(), 50); }
+                const { onload } = this;
+                this.onload = () => {
+                    const whole = text.call(this);
+                    Object.defineProperty(this, 'responseText', { value: whole.slice(0, whole.length / 2) });
+                    onload.call(this);
+                };
+                return send.call(this, body);
             };
-            window.tableLoadsHeld = () => held.length;
-            window.releaseTableLoads = () => {
-                window.fetch = send;
-                held.splice(0).forEach((release) => release());
-            };
-        })();
-    JS);
+        })()
+        JS);
 
-    $page->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/companies']")
-        ->assertPathIs("/app/{$workspace->slug}/companies")
-        ->assertVisible('.fi-ta-skeleton')
-        ->assertScript('window.tableLoadsHeld()', 1)
-        ->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/tasks']")
-        ->assertPathIs("/app/{$workspace->slug}/tasks");
+    $page->click('#sidebar >> '.byRole('link', 'Companies'))
+        ->assertSee(__('filament-panels::error-notifications.title'))
+        ->assertPathIs("{$this->home}/people");
+    $page->script('window.isDown = false');
 
-    $page->script('window.releaseTableLoads()');
-
-    $page->wait(1)
-        ->assertMissing('.fi-ta-skeleton')
-        ->assertNoJavaScriptErrors();
-})->with(['before its answer' => 'answer', 'while its answer arrives' => 'body']);
-
-it('offers to load a table again when the connection drops', function (string $drop): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    seedListRows($user);
-
-    $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
-        ->assertVisible('.fi-ta-row');
-
-    $page->script(<<<JS
-        (() => {
-            const send = window.fetch;
-            const drop = () => Promise.reject(new TypeError('Failed to fetch'));
-            window.fetch = async (url, options = {}) => {
-                if (! String(options.body ?? '').includes('"loadTable"')) return send(url, options);
-                window.fetch = send;
-                if ('{$drop}' === 'refused') return drop();
-                const response = await send(url, options);
-                const answer = await response.text();
-                response.text = () => '{$drop}' === 'cut' ? drop() : Promise.resolve(answer.slice(0, answer.length / 2));
-                return response;
-            };
-        })();
-    JS);
-
-    $page->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/companies']")
-        ->assertPathIs("/app/{$workspace->slug}/companies")
-        ->assertSee('This list could not be loaded')
-        ->assertMissing('.fi-ta-skeleton')
-        ->click('Try again')
-        ->assertVisible('.fi-ta-record-checkbox')
-        ->assertDontSee('This list could not be loaded');
-})->with([
-    'before its answer' => 'refused',
-    'while its answer arrives' => 'cut',
-    'and the browser accepts half an answer' => 'half',
-]);
-
-it('keeps a linked company chip inside its cell link', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    seedListRows($user);
-
-    visitAs($user, "/app/{$workspace->slug}/people")
-        ->assertScript('document.querySelector(\'[class~="fi-ta-cell-company.name"] a.fi-ta-col .fi-record-chip\') !== null', true)
-        ->assertNoJavaScriptErrors();
-});
+    $page->click('#sidebar >> '.byRole('link', 'Companies'))
+        ->assertPathIs("{$this->home}/companies")
+        ->assertSee('Atlas Freight');
+})->with(['before its answer' => 'refused', 'and the browser accepts half an answer' => 'half']);
 
 it('keeps a long record name inside its phone row, clear of its checkbox', function (): void {
-    $this->withVite();
+    $name = 'Long Name Industries International Holdings Limited';
+    Company::factory()->recycle($this->owned)->create(['name' => $name]);
+    $row = inRole('list', 'companies', 'li');
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    Company::factory()->recycle([$user, $workspace])->create(['name' => 'Long Name Industries International Holdings Limited']);
+    $page = visitAs($this->user, "{$this->home}/companies", 320, 568)->assertVisible($row);
+    openPhoneTool($page, 'select')->assertVisible("{$row} >> [role=checkbox]");
 
-    $titleClearOfCheckbox = <<<'JS'
-        (() => {
-            const row = document.querySelector('.fi-ta-row');
-            const range = document.createRange();
-            range.selectNodeContents(row.querySelector('.fi-ta-cell-content .fi-record-chip, .fi-ta-cell-content .fi-ta-text-item'));
+    $tick = boxOf($page, "{$row} >> [role=checkbox]");
+    $title = boxOf($page, "{$row} >> ".byRole('button', $name));
 
-            return Math.floor(range.getBoundingClientRect().left) >= Math.ceil(row.querySelector('.fi-ta-record-checkbox').getBoundingClientRect().right)
-                && row.querySelector('td[data-column-title]').getBoundingClientRect().right <= innerWidth;
-        })();
-    JS;
-
-    $page = visitAs($user, "/app/{$workspace->slug}/companies", 320, 568)
-        ->assertVisible('.fi-ta-row');
-
-    openPhoneTool($page, 'select')
-        ->assertVisible('.fi-ta-record-checkbox')
-        ->assertScript($titleClearOfCheckbox, true)
-        ->assertNoJavaScriptErrors();
+    expect($title['x'])->toBeGreaterThanOrEqual($tick['x'] + $tick['width'])
+        ->and($title['x'] + $title['width'])->toBeLessThanOrEqual(320.0);
+    $page->assertNoJavaScriptErrors();
 });
 
 it('shortens a long company name before the status beside it on a narrow phone', function (): void {
-    $this->withVite();
+    $company = Company::factory()->recycle($this->owned)->create(['name' => LONG_COMPANY_NAME]);
+    $status = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'task', TaskField::STATUS->value);
+    $options = $status->options()->withoutGlobalScopes()->get();
+    $waiting = 'Waiting for the customer to answer';
+    $options->firstWhere('name', 'In progress')->update(['name' => $waiting]);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Northwind Traders International Holdings Group']);
-
-    TenantContextService::setTenantId($workspace->getKey());
-    $fields = CustomAttribute::query()->with('options')->forEntity(Task::class)->get()->keyBy('code');
-    $status = $fields[TaskField::STATUS->value];
-    $status->options->firstWhere('name', 'In progress')->update(['name' => 'Waiting for the customer to answer']);
-
-    foreach (['To do', 'Waiting for the customer to answer'] as $label) {
-        $task = Task::factory()->recycle([$user, $workspace])->create();
-        $task->companies()->attach($company);
-        $task->saveCustomAttributeValue($status, $status->options->firstWhere('name', $label)->getKey());
-        $task->saveCustomAttributeValue($fields[TaskField::DUE_DATE->value], now()->addYear());
+    foreach (['To do', $waiting] as $name) {
+        ($this->inWorkspace)(fn (): Task => Task::factory()->recycle($this->owned)->create([
+            'custom_attributes' => [TaskField::STATUS->value => $options->firstWhere('name', $name)->getKey(), TaskField::DUE_DATE->value => now()->addYear()->toDateTimeString()],
+        ]))->companies()->attach($company);
     }
-    TenantContextService::setTenantId(null);
 
-    $cutFromStatus = <<<'JS'
-        ((status, side) => {
-            const badge = [...document.querySelectorAll('.fi-ta-row [class~="fi-ta-cell-custom-attributes.status"] .fi-badge')].find((badge) => badge.textContent.trim() === status);
-            const word = document.createRange();
-            word.selectNodeContents(badge);
-            const cut = word.getBoundingClientRect()[side] - badge.getBoundingClientRect()[side];
-
-            return Math.round(Math.max(0, side === 'left' ? -cut : cut));
-        })
-    JS;
-
-    visitAs($user, "/app/{$workspace->slug}/tasks", 360, 780)
-        ->assertVisible('.fi-ta-row >> nth=0')
-        ->assertScript("{$cutFromStatus}('To do', 'left')", 0)
-        ->assertScript("{$cutFromStatus}('To do', 'right')", 0)
-        ->assertScript("{$cutFromStatus}('Waiting for the customer to answer', 'left')", 0)
+    visitAs($this->user, "{$this->home}/tasks", 360, 780)
+        ->assertVisible(inRole('list', 'tasks', 'li >> nth=0'))
+        ->assertScript(TEXT_CUT_OFF.'("To do")', ['left' => 0, 'right' => 0])
+        ->assertScript(TEXT_CUT_OFF."('{$waiting}').left", 0)
+        ->assertScript(TEXT_CUT_OFF."('".LONG_COMPANY_NAME."').right > 0")
         ->assertNoJavaScriptErrors();
 });
 
-it('gives a stage with no second field beside it the whole line on a narrow phone', function (): void {
-    $this->withVite();
+it('gives a stage with no second field beside it the whole line, and a record without values none, on a narrow phone', function (): void {
+    $stage = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', OpportunityField::STAGE->value);
+    $name = 'Proposal/Price Quote';
+    ($this->inWorkspace)(fn (): Opportunity => Opportunity::factory()->recycle($this->owned)->create([
+        'custom_attributes' => [OpportunityField::STAGE->value => $stage->options()->withoutGlobalScopes()->firstWhere('name', $name)->getKey(), OpportunityField::AMOUNT->value => 19800],
+    ]));
+    People::factory()->recycle($this->owned)->create(['name' => 'Dana Reyes', 'company_id' => null]);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $opportunity = Opportunity::factory()->recycle([$user, $workspace])->create();
-
-    TenantContextService::setTenantId($workspace->getKey());
-    $fields = CustomAttribute::query()->with('options')->forEntity(Opportunity::class)->get()->keyBy('code');
-    $stage = $fields[OpportunityField::STAGE->value];
-    $opportunity->saveCustomAttributeValue($stage, $stage->options->firstWhere('name', 'Proposal/Price Quote')->getKey());
-    $opportunity->saveCustomAttributeValue($fields[OpportunityField::AMOUNT->value], 19800);
-    TenantContextService::setTenantId(null);
-
-    visitAs($user, "/app/{$workspace->slug}/opportunities?view=all", 320, 568)
-        ->assertVisible('.fi-ta-row')
-        ->assertScript('((badge) => badge.scrollWidth - badge.clientWidth)(document.querySelector(\'.fi-ta-row [class~="fi-ta-cell-custom-attributes.stage"] .fi-badge\'))', 0)
+    visitAs($this->user, "{$this->home}/opportunities?view=all", 320, 568)
+        ->assertSeeIn(inRole('list', 'opportunities', 'li'), '$19,800.00')
+        ->assertScript(TEXT_CUT_OFF."('{$name}')", ['left' => 0, 'right' => 0])
+        ->navigate("{$this->home}/people")
+        ->assertVisible(inRole('list', 'people', 'li'))
+        ->assertScript('document.querySelector("ul[aria-label=people] > li").innerText.trim()', 'Dana Reyes')
         ->assertNoJavaScriptErrors();
 });
 
 it('shortens a long member name before the event beside it in the phone activity log', function (): void {
-    $this->withVite();
+    $this->actingAs($this->user);
+    Company::factory()->recycle($this->owned)->create(['name' => 'Zoom'])->update(['name' => LONG_COMPANY_NAME]);
 
-    $user = User::factory()->withWorkspace()->create(['name' => 'Alexandra Whitfield-Montgomery']);
-    $workspace = $user->ownedWorkspaces()->first();
-    $this->actingAs($user);
-    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Zoom']);
-    $company->update(['name' => 'Northwind Traders International Holdings Group']);
-
-    $cutFromEvent = <<<'JS'
-        ((event) => {
-            const badge = [...document.querySelectorAll('.fi-ta-row .fi-ta-cell-event .fi-badge')].find((badge) => badge.textContent.trim() === event);
-
-            return badge.scrollWidth - badge.clientWidth;
-        })
-    JS;
-
-    $changeEndsInEllipsis = <<<'JS'
-        (() => {
-            const text = [...document.querySelectorAll('.fi-ta-row [data-phone-line] .fi-ta-text-item')].find((text) => text.scrollWidth > text.clientWidth);
-            const style = getComputedStyle(text);
-
-            return style.display === 'block' && style.textOverflow === 'ellipsis';
-        })()
-    JS;
-
-    visitAs($user, "/app/{$workspace->slug}/workspace/activity", 360, 780)
-        ->assertVisible('.fi-ta-row >> nth=0')
-        ->assertScript("{$cutFromEvent}('Created')", 0)
-        ->assertScript("{$cutFromEvent}('Updated')", 0)
-        ->assertScript($changeEndsInEllipsis, true)
+    visitAs($this->user, "{$this->home}/workspace/activity", 360, 780)
+        ->assertVisible('main li[data-row] >> nth=0')
+        ->assertScript(TEXT_CUT_OFF.'("Created")', ['left' => 0, 'right' => 0])
+        ->assertScript(TEXT_CUT_OFF.'("Updated")', ['left' => 0, 'right' => 0])
+        ->assertScript('[...document.querySelectorAll("main li[data-row] span[title]")].some((change) => change.scrollWidth > change.clientWidth && getComputedStyle(change).textOverflow === "ellipsis")')
         ->assertNoJavaScriptErrors();
 });
 
-it('hides a column set visibleFrom sm in a phone card and shows it from sm up', function (): void {
-    $this->withVite();
+it('leaves the creation date out of a phone row and shows its column from sm up', function (): void {
+    $this->travelTo('2026-11-13 10:00:00');
+    Company::factory()->recycle($this->owned)->create(['created_at' => now()->subMonths(3)]);
+    rememberCompaniesTable($this->user, ['columns' => array_map(static fn (string $name): array => ['type' => 'column', 'name' => $name, 'isToggled' => true], ['name', 'created_at'])]);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    Company::factory()->recycle([$user, $workspace])->create();
-
-    $createdAtDisplayed = 'getComputedStyle(document.querySelector(\'.fi-ta-row [class~="fi-ta-cell-created-at"]\')).display !== "none"';
-
-    $page = visitAs($user, "/app/{$workspace->slug}/companies", 390, 844)
-        ->assertVisible('.fi-ta-row')
-        ->assertScript($createdAtDisplayed, false);
-
-    $page->resize(1440, 900)
-        ->assertScript($createdAtDisplayed, true)
+    visitAs($this->user, "{$this->home}/companies", 390, 844)
+        ->assertVisible(inRole('list', 'companies', 'li'))
+        ->assertDontSeeIn(inRole('list', 'companies', 'li'), 'Aug')
+        ->resize(1440, 900)
+        ->assertVisible('th[data-column=created_at]')
+        ->assertSeeIn('td[data-column=created_at]', 'Aug')
         ->assertNoJavaScriptErrors();
 });
 
-it('hides a phone card row whose value is empty', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    People::factory()->recycle([$user, $workspace])->create(['company_id' => null]);
-
-    $emptyRowShown = 'getComputedStyle(document.querySelector(\'.fi-ta-row [class~="fi-ta-cell-company.name"]\')).display !== "none"';
-
-    visitAs($user, "/app/{$workspace->slug}/people", 390, 844)
-        ->assertVisible('.fi-ta-row')
-        ->assertScript($emptyRowShown, false)
-        ->assertNoJavaScriptErrors();
-});
-
-it('keeps every filter field option inside the phone filter sheet', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    Company::factory()->recycle([$user, $workspace])->create();
+it('keeps the last field and the last option of long lists inside the phone filter sheet', function (): void {
+    Company::factory()->recycle($this->owned)->create();
+    companyAttribute($this->user, 'tier', 'Tier', 'select', array_map(static fn (int $number): string => "Tier {$number}", range(1, 14)));
 
     foreach (range(1, 12) as $number) {
-        resolve(CreateCustomAttribute::class)->execute($user, [
-            'entity_type' => 'company',
-            'name' => "Note {$number}",
-            'code' => "note_{$number}",
-            'type' => CustomAttributeType::TEXT->value,
-        ]);
+        companyAttribute($this->user, "note_{$number}", "Note {$number}", 'text');
     }
 
-    $page = visitAs($user, "/app/{$workspace->slug}/companies", 390, 664)
-        ->assertVisible('.fi-ta-row');
-
+    $page = visitAs($this->user, "{$this->home}/companies", 390, 664);
     openPhoneTool($page, 'filter')
-        ->assertVisible('[data-filter-bar] [data-pop-item] >> nth=0')
-        ->assertNoJavaScriptErrors();
+        ->assertVisible(inRole('listbox', 'Add filter', byRole('option', 'Tier')));
 
-    $lastOptionReachable = <<<'JS'
-        (() => {
-            const sheet = [...document.querySelectorAll('[data-filter-bar] [data-pop]')].find((pop) => pop.checkVisibility());
-            const options = [...sheet.querySelectorAll('[data-pop-item]')];
-            const last = options.at(-1);
+    $fields = lastOptionOf($page, 'Add filter');
 
-            last.scrollIntoView({ block: 'nearest' });
+    $page->click(inRole('listbox', 'Add filter', byRole('option', 'Tier')))
+        ->click(inRole('listbox', 'Conditions for Tier', byRole('option', 'is any of')))
+        ->assertVisible(inRole('listbox', 'Value for Tier is any of', byRole('option', 'Tier 1')))
+        ->wait(0.3);
 
-            const box = last.getBoundingClientRect();
-            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-
-            return {
-                listsEveryField: options.length >= 13,
-                insideScreen: box.bottom <= innerHeight && box.top >= 0,
-                reachable: last.contains(hit),
-            };
-        })();
-    JS;
-
-    expect($page->script($lastOptionReachable))->toBe(['listsEveryField' => true, 'insideScreen' => true, 'reachable' => true]);
+    expect($fields['options'])->toBeGreaterThanOrEqual(13)
+        ->and($fields)->toMatchArray(['startsBelowTheScreen' => true, 'isReachable' => true])
+        ->and(lastOptionOf($page, 'Value for Tier is any of'))->toBe(['options' => 14, 'startsBelowTheScreen' => true, 'isReachable' => true]);
+    $page->assertNoJavaScriptErrors();
 });
 
 it('keeps the bulk bar on screen on a phone while rows are ticked', function (): void {
-    $this->withVite();
+    Company::factory()->count(15)->recycle($this->owned)->create();
+    $last = inRole('list', 'companies', 'li >> nth=14');
+    $bar = byRole('toolbar', 'Actions for the selected records');
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    Company::factory()->count(15)->recycle([$user, $workspace])->create();
+    $page = visitAs($this->user, "{$this->home}/companies", 390, 664)->assertVisible($last);
+    openPhoneTool($page, 'select')
+        ->click("{$last} >> [role=checkbox]")
+        ->assertVisible($bar);
 
-    $barOnScreen = <<<'JS'
-        (() => {
-            const bar = document.querySelector('.fi-bulk-bar').getBoundingClientRect();
-            const more = document.querySelector('.fi-bulk-bar .fi-dropdown-trigger button').getBoundingClientRect();
+    expect($page->script('scrollY'))->toBeGreaterThan(0)
+        ->and($box = boxOf($page, $bar))->toMatchArray(['x' => 0.0, 'width' => 390.0])
+        ->and($box['y'] + $box['height'])->toBe(664.0);
 
-            return Math.round(bar.bottom) <= innerHeight
-                && bar.left >= 0 && bar.right <= innerWidth
-                && document.querySelector('.fi-bulk-bar').contains(document.elementFromPoint(more.left + more.width / 2, more.top + more.height / 2));
-        })();
-    JS;
-
-    $page = visitAs($user, "/app/{$workspace->slug}/companies", 390, 664)
-        ->assertVisible('.fi-ta-row >> nth=14');
-
-    openPhoneTool($page, 'select')->script('window.scrollTo(0, document.documentElement.scrollHeight)');
-
-    $page->click('.fi-ta-row >> nth=14')
-        ->assertVisible('.fi-bulk-bar')
-        ->assertScript($barOnScreen, true)
+    $page->click("{$bar} >> ".byRole('button', 'More'))
+        ->assertVisible(byRole('menuitem', 'Delete selected'))
         ->assertNoJavaScriptErrors();
-});
-
-it('keeps the last option of a long choice list inside the phone filter sheet', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    Company::factory()->recycle([$user, $workspace])->create();
-
-    resolve(CreateCustomAttribute::class)->execute($user, [
-        'entity_type' => 'company',
-        'name' => 'Tier',
-        'code' => 'tier',
-        'type' => CustomAttributeType::SELECT->value,
-        'options' => array_map(static fn (int $number): array => ['name' => "Tier {$number}"], range(1, 14)),
-    ]);
-
-    $page = visitAs($user, "/app/{$workspace->slug}/companies", 390, 664)
-        ->assertVisible('.fi-ta-row');
-
-    openPhoneTool($page, 'filter')
-        ->click('[data-pop-item][data-field="custom_attributes.tier"]')
-        ->assertVisible('[data-filter-option] >> nth=0')
-        ->assertNoJavaScriptErrors();
-
-    $lastOptionReachable = <<<'JS'
-        (() => {
-            const sheet = [...document.querySelectorAll('[data-filter-bar] [data-pop]')].find((pop) => pop.checkVisibility());
-            const options = [...sheet.querySelectorAll('[data-filter-option]')];
-            const last = options.at(-1);
-
-            last.scrollIntoView({ block: 'nearest' });
-
-            const box = last.getBoundingClientRect();
-            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-
-            return {
-                listsEveryOption: options.length === 14,
-                insideScreen: box.bottom <= innerHeight && box.top >= 0,
-                reachable: last.contains(hit),
-            };
-        })();
-    JS;
-
-    expect($page->script($lastOptionReachable))->toBe(['listsEveryOption' => true, 'insideScreen' => true, 'reachable' => true]);
 });

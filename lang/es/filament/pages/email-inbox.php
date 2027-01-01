@@ -79,22 +79,6 @@ return [
             ],
         ],
     ],
-    'privacy_gate' => [
-        'metadata_only' => [
-            'heading' => 'El cuerpo y el asunto del correo están restringidos',
-            'description' => 'Puede ver los participantes y la fecha. Solicite acceso para ver el asunto y el cuerpo.',
-        ],
-        'subject_only' => [
-            'heading' => 'El cuerpo del correo está restringido',
-            'description' => 'Puede ver el asunto. El cuerpo completo del correo está oculto. Solicite acceso para ver más.',
-        ],
-        'private' => [
-            'heading' => 'Este correo es privado',
-            'description' => 'Solo el propietario del correo puede ver este contenido.',
-        ],
-        'request_hint' => 'Seleccione :action arriba para pedir más acceso.',
-        'request_pending' => 'Su solicitud de acceso está pendiente.',
-    ],
     'reader' => [
         'heading' => 'Ver correo',
         'internal' => 'Correo interno. Solo los miembros del espacio de trabajo pueden verlo.',
@@ -105,7 +89,6 @@ return [
             'processing' => 'procesando…',
         ],
     ],
-    'back_to_list' => 'Volver a la lista',
     'recipients' => [
         'from' => 'De',
         'to' => 'para',

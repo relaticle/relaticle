@@ -7,7 +7,6 @@ namespace Relaticle\EmailIntegration\Enums;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
-use InvalidArgumentException;
 
 enum MeetingLinkedRecordType: string implements HasColor, HasIcon, HasLabel
 {
@@ -40,44 +39,5 @@ enum MeetingLinkedRecordType: string implements HasColor, HasIcon, HasLabel
             self::Company => 'warning',
             self::Opportunity => 'success',
         };
-    }
-
-    public function linkTargetType(): string
-    {
-        return match ($this) {
-            self::People => 'People',
-            self::Company => 'Company',
-            self::Opportunity => 'Opportunity',
-        };
-    }
-
-    public static function tryFromLinkTargetType(string $type): ?self
-    {
-        return match ($type) {
-            'People' => self::People,
-            'Company' => self::Company,
-            'Opportunity' => self::Opportunity,
-            default => null,
-        };
-    }
-
-    public static function fromLinkTargetType(string $type): self
-    {
-        return self::tryFromLinkTargetType($type)
-            ?? throw new InvalidArgumentException('Unsupported type: '.$type);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function linkTargetTypeOptions(): array
-    {
-        $options = [];
-
-        foreach (self::cases() as $type) {
-            $options[$type->linkTargetType()] = $type->getLabel();
-        }
-
-        return $options;
     }
 }

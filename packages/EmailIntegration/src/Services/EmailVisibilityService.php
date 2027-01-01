@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Services;
 
 use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\CustomAttributes\PeopleField;
+use App\Features\EmailIntegration;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
@@ -22,6 +23,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Data\VisibleCommunicationIntelligence;
 use Relaticle\EmailIntegration\Enums\ConnectionStrength;
 use Relaticle\EmailIntegration\Enums\EmailBlocklistType;
@@ -223,6 +225,18 @@ final class EmailVisibilityService
     }
 
     /**
+     * Linking a coming meeting stores its start as the last interaction. Until it starts, read the real one.
+     */
+    public function lastInteractionAt(Company|Opportunity|People $record, User $viewer): ?CarbonInterface
+    {
+        if (! $record->last_interaction_at?->isFuture()) {
+            return $record->last_interaction_at;
+        }
+
+        return Feature::active(EmailIntegration::class) ? $this->visibleCommunicationIntelligence($record, $viewer)->lastInteractionAt() : null;
+    }
+
+    /**
      * Protected people and companies keep their mailbox empty on the record page,
      * even when mixed threads with unprotected contacts stay visible elsewhere.
      */
@@ -328,9 +342,9 @@ final class EmailVisibilityService
     /**
      * @return array{heading: string, description: string}|null
      */
-    public function recordMailboxHiddenCopy(People|Company $record): ?array
+    public function recordMailboxHiddenCopy(People|Company|Opportunity $record): ?array
     {
-        $enforcement = $this->recordMailboxHiddenEnforcement($record);
+        $enforcement = $record instanceof Opportunity ? null : $this->recordMailboxHiddenEnforcement($record);
 
         if (! $enforcement instanceof EmailVisibilityEnforcement) {
             return null;
@@ -416,7 +430,7 @@ final class EmailVisibilityService
 
     /**
      * @param  Collection<int, WorkspaceEmailBlocklist>  $customEntries
-     * @return array<int, array{key: string, address: string, enforcement: string, enforcement_value: string, source: string, is_system: bool, entry_id?: string, updated_at?: string}>
+     * @return array<int, array{key: string, address: string, enforcement: string, enforcement_value: string, source: string, is_system: bool, type?: string, include_subdomains?: bool, entry_id?: string, updated_at?: string}>
      */
     public function visibilityTableRows(Workspace $workspace, Collection $customEntries): array
     {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Models;
 
-use App\Filament\Pages\Dashboard;
 use App\Models\Company;
 use App\Models\Concerns\HasWorkspace;
 use App\Models\Opportunity;
@@ -30,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Config;
 use Relaticle\EmailIntegration\Enums\EmailCategory;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
@@ -38,6 +38,7 @@ use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPriority;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Enums\OutboxTab;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\EmailIntegration\Observers\EmailObserver;
 use Relaticle\EmailIntegration\Policies\EmailPolicy;
@@ -179,6 +180,46 @@ final class Email extends Model
             ->where($query->qualifyColumn('workspace_id'), $user->current_workspace_id)
             ->where($query->qualifyColumn('direction'), EmailDirection::OUTBOUND)
             ->whereNot($query->qualifyColumn('status'), EmailStatus::SYNCED);
+    }
+
+    /**
+     * @param  Builder<Email>  $query
+     * @return Builder<Email>
+     */
+    #[Scope]
+    protected function draftedBy(Builder $query, User $user): Builder
+    {
+        return $query
+            ->where($query->qualifyColumn('user_id'), $user->getKey())
+            ->where($query->qualifyColumn('workspace_id'), $user->current_workspace_id)
+            ->where($query->qualifyColumn('status'), EmailStatus::DRAFT);
+    }
+
+    /**
+     * An undo window and an assistant's hold are not scheduled sends, so the queued tab shows both at once, matching the
+     * outbox badge.
+     *
+     * @param  Builder<Email>  $query
+     * @return Builder<Email>
+     */
+    #[Scope]
+    protected function inOutboxTab(Builder $query, OutboxTab $tab): Builder
+    {
+        $dueCutoff = now()->addSeconds(Config::integer('email-integration.outbox.undo_send_window_seconds'));
+
+        return match ($tab) {
+            OutboxTab::SCHEDULED => $query->where('status', EmailStatus::QUEUED)
+                ->where('scheduled_for', '>', $dueCutoff)
+                ->whereNot(fn (Builder $held): Builder => $held->createdOverMcp()),
+            OutboxTab::QUEUED => $query->where('status', EmailStatus::QUEUED)
+                ->where(fn (Builder $due): Builder => $due
+                    ->whereNull('scheduled_for')
+                    ->orWhere('scheduled_for', '<=', $dueCutoff)
+                    ->orWhere(fn (Builder $held): Builder => $held->createdOverMcp())),
+            OutboxTab::SENDING => $query->where('status', EmailStatus::SENDING),
+            OutboxTab::FAILED => $query->where('status', EmailStatus::FAILED),
+            OutboxTab::SENT => $query->where('status', EmailStatus::SENT)->where('sent_at', '>=', now()->subDay()),
+        };
     }
 
     /**
@@ -507,11 +548,7 @@ final class Email extends Model
 
     public function appUrl(bool $openReader): string
     {
-        return Dashboard::getUrl(
-            $openReader ? ['email' => $this->getKey()] : [],
-            panel: 'app',
-            tenant: $this->workspace,
-        );
+        return route('app.home', ['workspace' => $this->workspace, ...$openReader ? ['email' => $this->getKey()] : []]);
     }
 
     public function hasPendingAccessRequestFrom(User $viewer): bool

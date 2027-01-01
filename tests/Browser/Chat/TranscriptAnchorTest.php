@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Pest\Browser\Api\AwaitableWebpage;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Tests\Helpers\ChatBrowser;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 /**
  * @return array{top: ?int, scrollTop: int, jumpVisible: bool, anchorKey: ?string, replyHeight: int, belowFold: int}
@@ -456,7 +456,7 @@ it('keeps the transcript still while a resent turn replaces the anchored one', f
         const scroller = document.querySelector('[data-chat-context="conversation"] [role="log"]');
         window.paintedScrollTops = [Math.round(scroller.scrollTop)];
         const painted = new ResizeObserver(() => window.paintedScrollTops.push(Math.round(scroller.scrollTop)));
-        [scroller, scroller.querySelector('[x-ref="messageColumn"]')].forEach((el) => painted.observe(el));
+        [scroller, data.\$refs.messageColumn].forEach((el) => painted.observe(el));
 
         {$resend}
 

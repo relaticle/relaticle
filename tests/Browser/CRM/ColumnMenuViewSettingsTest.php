@@ -2,336 +2,270 @@
 
 declare(strict_types=1);
 
-use App\Filament\Tables\Concerns\HasColumnMenu;
-use App\Models\Company;
-use App\Models\User;
+use App\Web\Records\Controllers\RecordAttributeController;
+use App\Web\Records\Controllers\RecordTableController;
 use Pest\Browser\Api\AwaitableWebpage;
 
-mutates(HasColumnMenu::class);
+mutates(RecordTableController::class, RecordAttributeController::class);
 
 beforeEach(function (): void {
-    $this->withVite();
-
-    $this->user = User::factory()->withWorkspace()->create();
-    $this->workspace = $this->user->ownedWorkspaces()->first();
-    Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
+    $this->travelTo('2026-11-13 10:00:00');
+    $this->owner = companiesOwner();
+    $this->slug = $this->owner->currentWorkspace->slug;
+    seedCompanies($this->owner, ['Acme Robotics', 'Globex', 'Initech']);
 });
+
+function openPhoneViewSettings(object $test): AwaitableWebpage
+{
+    return openViewSettings(openOn($test->owner, $test->owner->currentWorkspace, 'companies', 390, 844)->wait(0.3));
+}
+
+function settingsButton(string $name): string
+{
+    return inRole('group', 'View settings', byRole('button', $name));
+}
+
+function rowMenuItems(string $row): string
+{
+    return "(() => [...document.querySelectorAll('[role=menu]')].filter((menu) => menu.checkVisibility() && menu.getAttribute('aria-label') === ".json_encode("Options for {$row}").").flatMap((menu) => [...menu.querySelectorAll('[role=menuitem]')]).filter((item) => item.checkVisibility()).map((item) => item.innerText.trim()))()";
+}
 
 it('keeps the view settings order in step with the headers', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug);
+    $page = companiesTable($this->owner, $this->slug);
+    $order = $page->script(headerOrder());
+    $at = array_search('created_at', $order, true);
+    [$order[$at - 1], $order[$at]] = [$order[$at], $order[$at - 1]];
 
     $page->script(openColumnMenu('created_at'));
-    $page->click(columnMenuItem('moveLeft'));
-    $page->wait(1);
-    openViewSettings($page);
+    $page->click(columnMenuItem('moveLeft'))
+        ->assertScript(headerOrder(), $order);
 
-    $headers = $page->script(headerOrder());
-
-    expect($page->script(settingsOrder()))->toBe($headers);
-    $page->assertNoJavaScriptErrors();
+    openViewSettings($page)
+        ->assertScript(settingsOrder(), $order)
+        ->assertNoJavaScriptErrors();
 });
 
-it('hides a column from view settings and shows it again from the add attribute panel', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
+it('hides a column from view settings and shows it again from the add attribute panel, in rows of one height', function (): void {
+    $page = openViewSettings(companiesTable($this->owner, $this->slug))->wait(0.3);
+    $row = boxOf($page, settingsRow('accountOwner.name'));
 
     removeFromSettings($page, 'accountOwner.name')
         ->assertMissing(columnHeader('accountOwner.name'))
         ->assertMissing(settingsRow('accountOwner.name'))
-        ->assertVisible('.fi-view-settings-panel');
+        ->assertVisible(byRole('group', 'View settings'))
+        ->click(settingsButton('Add attribute to view'))
+        ->assertVisible(settingsButton('Show Account Owner'));
 
-    $page->click('[data-view-settings-add]')
-        ->click('[aria-label="Show Account Owner"]')
-        ->assertVisible(columnHeader('accountOwner.name'));
+    expect(round(boxOf($page, settingsButton('Show Account Owner'))['height']))->toBe(round($row['height']));
 
-    waitUntil($page, headerOrder().'.at(-1) === "accountOwner.name"')
+    $page->click(settingsButton('Show Account Owner'))
+        ->assertVisible(columnHeader('accountOwner.name'))
+        ->assertScript(headerOrder().'.at(-1)', 'accountOwner.name')
+        ->click(settingsButton('Back'))
         ->assertScript(settingsOrder().'.at(-1)', 'accountOwner.name')
         ->assertNoJavaScriptErrors();
 });
 
 it('reorders a column by dragging it in view settings and keeps the order after a reload', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
+    $page = openViewSettings(companiesTable($this->owner, $this->slug));
     $order = $page->script(headerOrder());
-    $moved = $order[3];
-    $target = $order[1];
+    [$moved, $target] = [$order[3], $order[1]];
+    $expected = [$order[0], $moved, $target, $order[2], ...array_slice($order, 4)];
 
-    $page->drag(settingsRow($moved, '.fi-view-settings-grip'), settingsRow($target, '.fi-view-settings-grip'));
-
-    waitUntil($page, headerOrder().'.indexOf('.json_encode($moved).') < '.headerOrder().'.indexOf('.json_encode($target).')')
-        ->assertScript(settingsOrder(), $page->script(headerOrder()))
-        ->wait(1)
+    $page->drag(settingsRow($moved, 'button[aria-hidden=true]'), settingsRow($target, 'button[aria-hidden=true]'))
+        ->assertScript(headerOrder(), $expected)
+        ->assertScript(settingsOrder(), $expected)
+        ->assertScript('document.querySelector("table").closest("[aria-busy=true]") === null', true)
         ->refresh()
-        ->assertPresent(columnHeader('created_at').' [data-column-menu-trigger]')
-        ->assertScript(headerOrder().'.indexOf('.json_encode($moved).') < '.headerOrder().'.indexOf('.json_encode($target).')', true)
+        ->assertPresent(columnHeader('created_at'))
+        ->assertScript(headerOrder(), $expected)
         ->assertNoJavaScriptErrors();
 });
-
-function companiesTableSort(): string
-{
-    return 'Livewire.all().find((component) => component.name.includes("ListCompanies")).$wire.tableSort';
-}
-
-function sortedCompaniesTable(object $test): AwaitableWebpage
-{
-    $page = openViewSettings(companiesTable($test->user, $test->workspace->slug));
-    $page->script('Livewire.all().find((component) => component.name.includes("ListCompanies")).$wire.sortTable("name", "asc")');
-    waitUntil($page, '('.companiesTableSort().') === "name:asc"');
-    removeFromSettings($page, 'accountOwner.name')->assertMissing(columnHeader('accountOwner.name'));
-
-    return $page;
-}
 
 it('reaches every row menu from the keyboard and returns focus to the trigger on Escape', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug);
+    $trigger = byRole('button', 'View settings');
+    $page = companiesTable($this->owner, $this->slug)
+        ->keys($trigger, 'Enter')
+        ->assertVisible(byRole('group', 'View settings'))
+        ->assertScript(focusedName(), 'Options for Company');
 
-    $page->keys('.fi-view-settings-trigger', 'Enter')->assertVisible('.fi-view-settings-panel');
-    $page->keys('.fi-view-settings-trigger', 'Tab');
+    $labels = $page->script('[...document.querySelectorAll(`[role=group][aria-label="View settings"] [data-row-menu]`)].map((button) => button.getAttribute("aria-label"))');
+    expect(count($labels))->toBeGreaterThan(3);
 
-    foreach (range(1, 20) as $attempt) {
-        if ($page->script('document.activeElement.matches("[data-view-settings-menu]") && !document.activeElement.closest("[data-column-locked]")') === true) {
-            break;
-        }
-
-        $page->keys(':focus', 'Tab');
+    foreach ([...array_slice($labels, 1), 'Add attribute to view'] as $name) {
+        $page->keys(':focus', 'Tab')->assertScript(focusedName(), $name);
     }
 
-    $column = $page->script('document.activeElement.closest("[data-column]").dataset.column');
-
-    expect($column)->toBeString();
-
-    $page->keys(':focus', 'Enter');
-    waitUntil($page, 'document.activeElement.matches(`[data-view-settings-menu-item="label"]`)')
-        ->assertVisible('.fi-view-settings-row-menu');
-
-    $page->keys(':focus', 'ArrowDown');
-    waitUntil($page, 'document.activeElement.matches(`[data-view-settings-menu-item="remove"]`)');
-
-    $page->keys(':focus', 'Escape');
-    waitUntil($page, sprintf('document.activeElement === document.querySelector(`%s`)', settingsRow($column, '[data-view-settings-menu]')))
-        ->assertMissing('.fi-view-settings-row-menu')
-        ->assertVisible('.fi-view-settings-panel')
-        ->assertPresent(columnHeader($column));
-
-    $page->keys(':focus', 'Enter');
-    waitUntil($page, 'document.activeElement.matches(`[data-view-settings-menu-item="label"]`)');
-    $page->keys(':focus', 'ArrowDown')->keys(':focus', 'Enter');
-    waitUntil($page, sprintf('document.querySelector(`%s`) === null', columnHeader($column)));
-
-    $page->keys(':focus', 'Escape');
-
-    waitUntil($page, 'document.activeElement === document.querySelector(".fi-view-settings-trigger")')
-        ->assertScript('document.querySelector(".fi-view-settings-panel").checkVisibility()', false)
+    $page->keys(settingsRow('created_at', '[data-row-menu]'), 'Enter')
+        ->assertScript(focusedName(), 'Edit column label')
+        ->keys(settingsMenuItem('label'), 'ArrowDown')
+        ->assertScript(focusedName(), 'Hide from view')
+        ->keys(settingsMenuItem('remove'), 'Escape')
+        ->assertFocused(settingsRow('created_at', '[data-row-menu]'))
+        ->assertMissing(settingsMenuItem('remove'))
+        ->assertVisible(byRole('group', 'View settings'))
+        ->assertPresent(columnHeader('created_at'))
+        ->keys(settingsRow('created_at', '[data-row-menu]'), 'Enter')
+        ->assertScript(focusedName(), 'Edit column label')
+        ->keys(settingsMenuItem('label'), 'ArrowDown')
+        ->keys(settingsMenuItem('remove'), 'Enter')
+        ->assertMissing(columnHeader('created_at'))
+        ->keys(':focus', 'Escape')
+        ->assertMissing(byRole('group', 'View settings'))
+        ->assertFocused($trigger)
         ->assertNoJavaScriptErrors();
 });
 
-it('focuses the first row when view settings opens from the keyboard and steps with the arrow keys', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug);
+it('focuses the first row when view settings opens from the keyboard, steps with the arrow keys and clears the add panel search with Escape', function (): void {
+    $add = settingsButton('Add attribute to view');
+    $search = byPlaceholder('Search company attributes…');
 
-    $page->keys('.fi-view-settings-trigger', 'Enter')->assertVisible('.fi-view-settings-panel');
-    $first = 'document.activeElement === document.querySelector(".fi-view-settings-row [data-view-settings-menu]")';
-    waitUntil($page, $first);
-
-    $page->keys(':focus', 'ArrowDown');
-    waitUntil($page, 'document.activeElement.matches("[data-view-settings-menu]") && document.activeElement !== document.querySelector(".fi-view-settings-row [data-view-settings-menu]")');
-
-    $page->keys(':focus', 'ArrowUp');
-    waitUntil($page, $first);
-
-    $page->keys(':focus', 'ArrowUp');
-    waitUntil($page, 'document.activeElement.matches("[data-view-settings-add]")');
-
-    $page->keys(':focus', 'Escape');
-    waitUntil($page, 'document.activeElement === document.querySelector(".fi-view-settings-trigger")')
-        ->assertNoJavaScriptErrors();
-});
-
-it('reaches add attribute from the keyboard', function (): void {
-    $page = sortedCompaniesTable($this);
-    $page->keys('.fi-view-settings-trigger', 'Tab');
-
-    foreach (range(1, 40) as $attempt) {
-        if ($page->script('document.activeElement.matches("[data-view-settings-add]")') === true) {
-            break;
-        }
-
-        $page->keys(':focus', 'Tab');
-    }
-
-    $page->assertScript('document.activeElement.matches("[data-view-settings-add]")', true)
-        ->keys(':focus', 'Enter');
-    waitUntil($page, 'document.activeElement.matches("[data-view-settings-search]")');
-    $page->keys(':focus', 'Escape');
-    waitUntil($page, 'document.activeElement.matches("[data-view-settings-add]")');
-
-    $page->assertNoJavaScriptErrors();
-});
-
-it('offers only a label change in the title column menu of view settings', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-
-    $page->click(settingsRow('name', '[data-view-settings-menu]'));
-    waitUntil($page, 'document.querySelector(".fi-view-settings-row-menu").checkVisibility()')
-        ->assertScript('[...document.querySelectorAll(".fi-view-settings-row-menu [role=menuitem]")].filter((item) => item.offsetParent !== null).map((item) => item.textContent.trim())', ['Edit column label'])
-        ->assertNoJavaScriptErrors();
-});
-
-it('draws every view settings row with an icon and a menu button and no eye button', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-
-    $page->assertScript('[...document.querySelectorAll(".fi-view-settings-row")].every((row) => row.querySelector(".fi-view-settings-label svg") && row.querySelector("[data-view-settings-menu]"))', true)
-        ->assertMissing('[data-view-settings-toggle]')
+    companiesTable($this->owner, $this->slug)
+        ->keys(byRole('button', 'View settings'), 'Enter')
+        ->assertFocused(settingsRow('name', '[data-row-menu]'))
+        ->keys(':focus', 'ArrowDown')
+        ->assertFocused('[role=group][aria-label="View settings"] :nth-child(2 of [data-drag-key]) [data-row-menu]')
+        ->keys(':focus', 'ArrowUp')
+        ->assertFocused(settingsRow('name', '[data-row-menu]'))
+        ->keys(':focus', 'ArrowUp')
+        ->assertFocused($add)
+        ->keys($add, 'Enter')
+        ->assertFocused($search)
+        ->type($search, 'zzz')
+        ->keys($search, 'Escape')
+        ->assertFocused($add)
+        ->keys($add, 'Enter')
+        ->assertValue($search, '')
+        ->keys($search, 'Escape')
+        ->assertFocused($add)
+        ->keys($add, 'Escape')
+        ->assertMissing($add)
+        ->assertFocused(byRole('button', 'View settings'))
         ->assertNoJavaScriptErrors();
 });
 
 it('opens the row menu beside its button, aligned to its start edge and inside the viewport', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-    $trigger = settingsRow('created_at', '[data-view-settings-menu]');
+    $trigger = settingsRow('created_at', '[data-row-menu]');
+    $menu = byRole('menu', 'Options for Creation Date');
 
-    $page->click($trigger);
-    waitUntil($page, 'document.querySelector(".fi-view-settings-row-menu").checkVisibility() && getComputedStyle(document.querySelector(".fi-view-settings-row-menu")).visibility === "visible"')
-        ->assertScript('[...document.querySelectorAll(".fi-view-settings-row-menu [role=menuitem]")].filter((item) => item.offsetParent !== null).map((item) => item.textContent.trim())', ['Edit column label', 'Hide from view'])
-        ->assertScript(sprintf('(() => { const t = document.querySelector(`%s`).getBoundingClientRect(); const m = document.querySelector(".fi-view-settings-row-menu").getBoundingClientRect(); return Math.abs(m.left - t.left) <= 1 && m.top >= t.bottom && m.right <= document.documentElement.clientWidth && m.bottom <= document.documentElement.clientHeight; })()', $trigger), true)
-        ->assertScript(sprintf('document.querySelector(`%s`).getAttribute("aria-expanded")', $trigger), 'true')
-        ->assertNoJavaScriptErrors();
-});
+    $page = openViewSettings(companiesTable($this->owner, $this->slug))
+        ->click(settingsRow('name', '[data-row-menu]'))
+        ->assertScript(rowMenuItems('Company'), ['Edit column label'])
+        ->click($trigger)
+        ->assertScript(rowMenuItems('Creation Date'), ['Edit column label', 'Hide from view'])
+        ->assertAttribute($trigger, 'aria-expanded', 'true')
+        ->wait(0.3);
 
-it('removes a column from its row menu and offers it again in the add attribute panel', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
+    $button = boxOf($page, $trigger);
+    $box = boxOf($page, $menu);
 
-    removeFromSettings($page, 'accountOwner.name')
-        ->assertMissing(columnHeader('accountOwner.name'))
-        ->assertMissing(settingsRow('accountOwner.name'))
-        ->assertVisible('.fi-view-settings-panel');
-
-    $page->click('[data-view-settings-add]')
-        ->assertVisible('[aria-label="Show Account Owner"]')
-        ->assertNoJavaScriptErrors();
+    expect(abs($box['x'] - $button['x']))->toBeLessThanOrEqual(1.0)
+        ->and($box['y'])->toBeGreaterThanOrEqual($button['y'] + $button['height'])
+        ->and($box['x'] + $box['width'])->toBeLessThanOrEqual(1440.0)
+        ->and($box['y'] + $box['height'])->toBeLessThanOrEqual(900.0);
+    $page->assertNoJavaScriptErrors();
 });
 
 it('changes a column label from its row menu and shows it in the row and the header', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-
-    $page->click(settingsRow('created_at', '[data-view-settings-menu]'))
+    $page = openViewSettings(companiesTable($this->owner, $this->slug))
+        ->click(settingsRow('created_at', '[data-row-menu]'))
         ->click(settingsMenuItem('label'))
-        ->assertVisible('.fi-modal-window input')
-        ->type('.fi-modal-window input', 'Added on')
-        ->click('.fi-modal-window button[type="submit"]');
+        ->type('[role=dialog] input', 'Added on')
+        ->click('internal:role=dialog >> '.byRole('button', 'Save'))
+        ->assertMissing('[role=dialog] input')
+        ->assertSeeIn(columnHeader('created_at'), 'Added on');
 
-    waitUntil($page, sprintf('document.querySelector(`%s .fi-ta-header-cell-field`).textContent.trim() === "Added on"', columnHeader('created_at')))
-        ->assertScript(sprintf('document.querySelector(`%s .fi-view-settings-label`).textContent.trim()', settingsRow('created_at')), 'Added on')
+    openViewSettings($page)
+        ->assertSeeIn(settingsRow('created_at'), 'Added on')
         ->assertNoJavaScriptErrors();
 });
 
 it('creates an attribute from the add panel and shows it as a column, with focus back on view settings', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
+    $dialog = byRole('dialog', 'Create new attribute');
 
-    $page->click('[data-view-settings-add]')
-        ->assertVisible('[data-view-settings-create]')
-        ->click('[data-view-settings-create]')
-        ->assertVisible('.fi-modal-window input')
-        ->type('.fi-modal-window input', 'Lead score')
-        ->click('.fi-modal-window .fi-select-input-btn')
-        ->assertScript('document.querySelectorAll(".fi-modal-window .fi-select-input-option .lucide").length > 10', true)
-        ->click('.fi-modal-window .fi-select-input-option:nth-child(2)');
-
-    $page->click('.fi-modal-window button[type="submit"]');
-
-    waitUntil($page, 'document.querySelector(`th[x-data^="resizableColumn(\'custom_attributes.lead_score\'"]`) !== null')
+    $page = removeFromSettings(openViewSettings(companiesTable($this->owner, $this->slug)), 'created_at')
+        ->assertMissing(columnHeader('created_at'))
+        ->click(settingsButton('Add attribute to view'))
+        ->click(settingsButton('Create new attribute'))
+        ->type("{$dialog} >> internal:role=textbox >> nth=0", 'Lead score')
+        ->click("{$dialog} >> internal:role=combobox")
+        ->assertScript('[...document.querySelectorAll("[role=option]")].filter((option) => option.checkVisibility() && option.querySelector("svg")).length > 10', true)
+        ->click(byRole('option', 'Select'))
+        ->assertVisible("{$dialog} >> ".byPlaceholder('Option name'))
+        ->click("{$dialog} >> internal:role=combobox")
+        ->click(byRole('option', 'Number'))
+        ->assertMissing("{$dialog} >> ".byPlaceholder('Option name'))
+        ->click("{$dialog} >> ".byRole('button', 'Create attribute'))
+        ->assertMissing($dialog)
+        ->assertPresent(columnHeader('custom_attributes.lead_score'))
         ->assertScript(headerOrder().'.at(-1)', 'custom_attributes.lead_score')
-        ->assertScript('document.activeElement.matches(".fi-view-settings-trigger")', true)
-        ->assertNoJavaScriptErrors();
+        ->assertFocused(byRole('button', 'View settings'));
 
     openViewSettings($page)
         ->assertScript(settingsOrder().'.at(-1)', 'custom_attributes.lead_score')
         ->assertNoJavaScriptErrors();
 });
 
-it('shows the row menu button on every row without a hover, also on a phone', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug)->resize(390, 844)->wait(0.5);
+it('puts a created attribute last in a table the member never changed', function (): void {
+    $dialog = byRole('dialog', 'Create new attribute');
 
-    openViewSettings($page)
-        ->assertScript('[...document.querySelectorAll(".fi-view-settings-row [data-view-settings-menu]")].every((button) => button.checkVisibility({ opacityProperty: true }) && Number(getComputedStyle(button).opacity) > 0)', true)
+    openViewSettings(companiesTable($this->owner, $this->slug))
+        ->click(settingsButton('Add attribute to view'))
+        ->click(settingsButton('Create new attribute'))
+        ->type("{$dialog} >> internal:role=textbox >> nth=0", 'Lead score')
+        ->click("{$dialog} >> ".byRole('button', 'Create attribute'))
+        ->assertMissing($dialog)
+        ->assertPresent(columnHeader('custom_attributes.lead_score'))
+        ->assertScript(headerOrder().'.at(-1)', 'custom_attributes.lead_score')
         ->assertNoJavaScriptErrors();
 });
 
-it('darkens the row menu button and fills the row on hover', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-    $button = settingsRow('created_at', '[data-view-settings-menu]');
-    $color = sprintf('getComputedStyle(document.querySelector(`%s`).querySelector(".fi-icon")).color', $button);
-    $resting = $page->script($color);
+it('opens view settings as a sheet on a phone without overflowing the header and shows every row menu button', function (): void {
+    $page = openPhoneViewSettings($this)
+        ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+        ->assertScript('(() => { const buttons = [...document.querySelectorAll(`[role=group][aria-label="View settings"] [data-row-menu]`)]; return buttons.length > 1 && buttons.every((button) => button.checkVisibility({ opacityProperty: true }) && Number(getComputedStyle(button).opacity) > 0); })()', true);
 
-    $page->hover(settingsRow('created_at', '.fi-view-settings-label'))
-        ->assertScript(sprintf('getComputedStyle(document.querySelector(`%s`)).backgroundColor', settingsRow('created_at')), $page->script('(() => { const probe = document.createElement("div"); probe.style.backgroundColor = "var(--gray-50)"; document.body.append(probe); const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color; })()'));
+    $sheet = boxOf($page, byRole('group', 'View settings'));
+    $tools = boxOf($page, 'internal:role=button[name="View and filter"s][include-hidden=true]');
 
-    expect($page->script($color))->not->toBe($resting);
-});
-
-it('draws the add panel items as tall as the view settings rows', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-    $rowHeight = $page->script('Math.round(document.querySelector(".fi-view-settings-row").getBoundingClientRect().height)');
-    $page->click(settingsRow('created_at', '[data-view-settings-menu]'))
-        ->click(settingsMenuItem('remove'))
-        ->click('[data-view-settings-add]')
-        ->assertVisible('[data-view-settings-add-item][data-attribute="created_at"]');
-
-    $page->assertScript('Math.round(document.querySelector("[data-view-settings-add-item][data-attribute=created_at]").getBoundingClientRect().height)', $rowHeight)
-        ->assertNoJavaScriptErrors();
-});
-
-it('clears the add panel search with Escape', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-
-    $page->click('[data-view-settings-add]')
-        ->type('[data-view-settings-search]', 'zzz')
-        ->keys('[data-view-settings-search]', 'Escape')
-        ->assertScript('document.querySelector("[data-view-settings-search]").value', '')
-        ->assertNoJavaScriptErrors();
-});
-
-it('offers the required type of a new attribute with no clear button and names the option input', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-
-    $page->click('[data-view-settings-add]')
-        ->click('[data-view-settings-create]')
-        ->assertVisible('.fi-modal-window .fi-select-input-btn')
-        ->assertMissing('.fi-modal-window .fi-select-input-value-remove-btn')
-        ->click('.fi-modal-window .fi-select-input-btn')
-        ->click('.fi-modal-window .fi-select-input-option[data-value="select"]')
-        ->assertVisible('.fi-modal-window .fi-fo-repeater input')
-        ->assertScript('document.querySelector(".fi-modal-window .fi-fo-repeater input").placeholder', 'Option name')
-        ->assertNoJavaScriptErrors();
+    expect([round($sheet['x']), round($sheet['width']), round($sheet['y'] + $sheet['height'])])->toBe([0.0, 390.0, 844.0])
+        ->and($tools['x'] + $tools['width'])->toBeLessThanOrEqual(390.0);
+    $page->assertNoJavaScriptErrors();
 });
 
 it('opens the attribute type list as a sheet on a phone', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug)->resize(390, 844)->wait(0.5);
+    $page = openPhoneViewSettings($this)
+        ->click(settingsButton('Add attribute to view'))
+        ->click(settingsButton('Create new attribute'))
+        ->click(byRole('dialog', 'Create new attribute').' >> internal:role=combobox')
+        ->assertVisible(byRole('option', 'Text'))
+        ->wait(0.5);
 
-    openViewSettings($page)->click('[data-view-settings-add]')
-        ->click('[data-view-settings-create]')
-        ->assertVisible('.fi-modal-window .fi-select-input-btn')
-        ->click('.fi-modal-window .fi-select-input-btn')
-        ->assertVisible('.fi-modal-window .fi-select-input-option[data-value="text"]')
-        ->wait(0.5)
-        ->assertScript('(() => { const box = document.querySelector(".fi-modal-window .fi-select-input-option").closest(".fi-dropdown-panel").getBoundingClientRect(); return box.left === 0 && box.right === innerWidth && Math.round(box.bottom) === innerHeight; })()', true)
-        ->assertNoJavaScriptErrors();
+    expect($page->script('(() => { const box = [...document.querySelectorAll("[role=option]")].find((option) => option.checkVisibility()).closest("[data-react-sheet]").getBoundingClientRect(); return [Math.round(box.left), Math.round(box.right), Math.round(box.bottom)]; })()'))->toBe([0, 390, 844]);
+    $page->assertNoJavaScriptErrors();
+});
+
+it('shows the row menu button without a hover and darkens it and fills the row on hover', function (): void {
+    $look = sprintf('(() => { const row = document.querySelector(`%s`); const button = row.querySelector("[data-row-menu]"); return [getComputedStyle(row).backgroundColor, getComputedStyle(button).color, button.checkVisibility({ opacityProperty: true })]; })()', settingsRow('created_at'));
+
+    $page = openViewSettings(companiesTable($this->owner, $this->slug))->wait(0.3);
+    $rest = $page->script($look);
+    $page->hover(settingsRow('created_at'))->wait(0.3);
+    $hover = $page->script($look);
+
+    expect($rest[2])->toBeTrue()
+        ->and($hover[0])->not->toBe($rest[0])
+        ->and($hover[1])->not->toBe($rest[1]);
+    $page->assertNoJavaScriptErrors();
 });
 
 it('never starts a drag from the row menu button', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
+    $page = openViewSettings(companiesTable($this->owner, $this->slug));
     $order = $page->script(settingsOrder());
 
-    $page->drag(settingsRow($order[3], '[data-view-settings-menu]'), settingsRow($order[1], '.fi-view-settings-grip'));
-    $page->wait(1)->assertScript(settingsOrder(), $order)
+    $page->drag(settingsRow($order[3], '[data-row-menu]'), settingsRow($order[1], 'button[aria-hidden=true]'))
+        ->wait(1)
+        ->assertScript(settingsOrder(), $order)
         ->assertScript(headerOrder(), $order)
-        ->assertNoJavaScriptErrors();
-});
-
-it('opens view settings as a sheet on a phone without overflowing the header', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug)->resize(390, 844)->wait(0.5);
-
-    $page->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
-        ->assertScript('document.querySelector("[data-phone-tools]").getBoundingClientRect().right <= document.documentElement.clientWidth', true);
-
-    openViewSettings($page)
-        ->assertScript('getComputedStyle(document.querySelector(".fi-view-settings-panel").closest(".fi-dropdown-panel")).position', 'fixed')
-        ->assertScript('Math.round(document.querySelector(".fi-view-settings-panel").closest(".fi-dropdown-panel").getBoundingClientRect().bottom) === window.innerHeight', true)
         ->assertNoJavaScriptErrors();
 });

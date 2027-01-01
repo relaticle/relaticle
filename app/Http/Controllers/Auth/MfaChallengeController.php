@@ -6,11 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\CancelAuthentication;
 use App\Actions\Auth\VerifyMfa;
-use App\Models\User;
-use App\Support\Auth\AuthenticationSession;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,24 +14,6 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class MfaChallengeController
 {
     public function __construct(private VerifyMfa $verifyMfa) {}
-
-    public function create(Request $request): View|RedirectResponse
-    {
-        $pending = AuthenticationSession::pending();
-        $user = $pending === [] ? null : User::query()->find($pending['user_id']);
-
-        if (! $request->hasSession() || ! $user instanceof User || ! AuthenticationSession::isValidFor($user) || ! $user->hasEnabledTwoFactorAuthentication()) {
-            AuthenticationSession::clear();
-
-            if ($pending !== [] || session('errors')?->hasAny(['code', 'recovery_code'])) {
-                return view('auth.mfa-challenge', ['account' => null, 'expired' => true]);
-            }
-
-            return to_route('login');
-        }
-
-        return view('auth.mfa-challenge', ['account' => $user->email, 'expired' => false]);
-    }
 
     public function destroy(CancelAuthentication $cancelAuthentication): RedirectResponse
     {

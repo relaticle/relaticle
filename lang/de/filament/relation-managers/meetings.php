@@ -25,6 +25,15 @@ return [
         ],
     ],
 
+    'filters' => [
+        'upcoming' => [
+            'label' => 'Anstehend',
+        ],
+        'past' => [
+            'label' => 'Vergangen',
+        ],
+    ],
+
     'actions' => [
         'link_to_record' => [
             'label' => 'Mit Eintrag verknüpfen',

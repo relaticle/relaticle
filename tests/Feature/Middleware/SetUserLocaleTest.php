@@ -3,12 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\Notifications\NotificationType;
-use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\SetUserLocale;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use App\Support\Locales;
-use Filament\Facades\Filament;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +16,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
+use Inertia\Testing\AssertableInertia;
 use Livewire\Livewire;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 
@@ -51,12 +50,12 @@ afterEach(function (): void {
     Locales::apply(config('app.default_locale'));
 });
 
-it('renders the panel in the user language', function (): void {
+it('renders the app in the user language', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create(['locale' => 'de']);
     $workspace = $user->currentWorkspace;
 
     $this->actingAs($user)
-        ->get(Dashboard::getUrl(tenant: $workspace))
+        ->get(route('app.home', $workspace))
         ->assertOk()
         ->assertSeeHtml('lang="de"');
 });
@@ -184,18 +183,16 @@ it('restores the previous locale when the callback throws', function (): void {
         ->and(Number::format(1234.5))->toBe(Number::withLocale(Locales::numberLocale('es'), fn () => Number::format(1234.5)));
 });
 
-it('labels the panel navigation group in the user language', function (): void {
-    app('translator')->addLines(['filament/panel.navigation_groups.tasks' => 'Aufgabengruppe'], 'de');
+it('labels the app navigation in the user language', function (): void {
+    app('translator')->addLines(['filament/resources/task.navigation_label' => 'Aufgabenliste'], 'de');
     $user = User::factory()->withPersonalWorkspace()->create(['locale' => 'de']);
 
-    $this->actingAs($user)->get(Dashboard::getUrl(tenant: $user->currentWorkspace))->assertOk();
+    $navigation = $this->actingAs($user)->get(route('app.home', $user->currentWorkspace))->assertOk()->inertiaProps('frame.navigation');
 
-    expect(Filament::getPanel('app')->getNavigationGroups())->each(
-        fn ($group) => $group->getLabel()->toBe('Aufgabengruppe'),
-    );
+    expect(json_encode($navigation, JSON_UNESCAPED_UNICODE))->toContain('"label":"Aufgabenliste"');
 });
 
-it('keeps a path-mounted admin Livewire update in the install default', function (): void {
+it('keeps a path-mounted sysadmin panel update in the install default', function (): void {
     config(['app.sysadmin_domain' => null]);
     $admin = SystemAdministrator::factory()->create();
     $this->actingAs($admin, 'sysadmin');
@@ -230,28 +227,28 @@ it('restores the outer job language after a nested synchronous job', function ()
     expect(Cache::get('after-inner'))->toBe('de');
 });
 
-it('renders the panel script data in the user language', function (): void {
+it('sends the page strings in the user language', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create(['locale' => 'de']);
-    $this->actingAs($user)
-        ->get(Dashboard::getUrl(tenant: $user->currentWorkspace))
-        ->assertOk()
-        ->assertSee('Spaltengröße ändern', false)
-        ->assertDontSee('Resize column', false);
+
+    $props = json_encode($this->actingAs($user)->get(route('app.companies.index', $user->currentWorkspace))->assertOk()->inertiaProps(), JSON_UNESCAPED_UNICODE);
+
+    expect($props)->toContain('Spaltengröße ändern')->not->toContain('Resize column');
 });
 
-it('renders the panel script data in the guest language on a standalone page', function (): void {
+it('sends the strings of a standalone page in the guest language', function (): void {
     $user = User::factory()->create();
     $url = URL::signedRoute('mail.unsubscribe', ['user' => $user->id, 'type' => NotificationType::TaskDigest->value]);
 
     $this->withUnencryptedCookies([Locales::COOKIE => 'de'])
         ->get($url)
         ->assertOk()
-        ->assertSee('resizeColumnLabel', false)
-        ->assertSee('Spaltengr', false)
-        ->assertDontSee('Resize column', false);
+        ->assertSeeHtml('lang="de"')
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('strings.title', __('mail.unsubscribe.title', locale: 'de')));
+
+    expect(__('mail.unsubscribe.title', locale: 'de'))->not->toBe(__('mail.unsubscribe.title', locale: 'en'));
 });
 
-it('serves a public page when a Livewire request carries a malformed snapshot', function (): void {
+it('serves a public page when a sysadmin panel update header carries a malformed snapshot', function (): void {
     $this->withHeaders(['X-Livewire' => '1'])
         ->get('/locale-probe?components[0][snapshot][]=x')
         ->assertOk();

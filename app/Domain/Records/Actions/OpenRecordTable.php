@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Records\Actions;
+
+use App\Data\TableStateData;
+use App\Domain\Records\Data\OpenedTable;
+use App\Domain\Records\Queries\RecordViewsQuery;
+use App\Domain\Records\Support\RecordColumns;
+use App\Domain\Records\Support\RecordTable;
+use App\Domain\SavedViews\Actions\SaveTableState;
+use App\Enums\CrmEntity;
+use App\Models\SavedView;
+use App\Models\TablePreference;
+use App\Models\User;
+use App\Models\Workspace;
+
+/**
+ * Opens a list the way the member left it. A bare arrival opens the member's first view and remembers that.
+ */
+final readonly class OpenRecordTable
+{
+    public function __construct(
+        private RecordTable $table,
+        private RecordColumns $columns,
+        private RecordViewsQuery $views,
+        private SaveTableState $save,
+    ) {}
+
+    /**
+     * @param  array<array-key, mixed>  $query  the filters, sorts and grouping the address asks for
+     */
+    public function execute(User $user, Workspace $workspace, CrmEntity $entity, array $query = [], bool $isBareArrival = false, bool $remembers = true): OpenedTable
+    {
+        abort_unless($user->can('viewAny', $entity->model()), 403);
+
+        $views = $this->views->get($user, $workspace, $entity);
+        $preference = $views->preference;
+        $stored = $preference instanceof TablePreference && $preference->state->columns !== [] ? $preference : null;
+        $first = $views->table($views->order[0]);
+        $opensFirst = $first instanceof SavedView && ($isBareArrival || ! $stored instanceof TablePreference);
+        $view = $opensFirst ? $first : $views->table($stored?->active_view_id);
+
+        $isUntouched = $stored instanceof TablePreference && $stored->state->withoutWidths()->hash() === $stored->applied_view_hash;
+        $state = $view instanceof SavedView && ($opensFirst || $isUntouched) ? $this->table->viewState($view, $preference) : $stored->state ?? new TableStateData;
+        $state = $this->table->normalized($entity, $user, $workspace, $this->withQuery($state, $query));
+
+        $isNew = $opensFirst && $stored instanceof TablePreference && (! $isUntouched || $stored->active_view_id !== $first->getKey());
+
+        if ($isNew && $remembers) {
+            $this->save->execute($user, $workspace, $entity, $state, $first, $state->withoutWidths()->hash());
+        }
+
+        $columns = $this->columns->for($entity, $workspace);
+        $items = array_map(static fn (array $item): array => ['column' => $columns[$item['name'] ?? $entity->titleColumn()], 'shown' => $item['isToggled'] ?? true], $state->columns);
+
+        return new OpenedTable($state, $items, $view, $views, isRemembered: ! $isNew || $remembers);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $query
+     */
+    private function withQuery(TableStateData $state, array $query): TableStateData
+    {
+        $state = clone $state;
+        $sort = implode(',', array_filter([$query['sort'] ?? null, $query['then_sort'] ?? null], is_string(...)));
+
+        if ($sort !== '') {
+            $state->sort = $sort;
+        }
+
+        if (is_string($query['grouping'] ?? null)) {
+            $state->grouping = $query['grouping'];
+        }
+
+        if (is_array($query['filters'] ?? null) && $query['filters'] !== []) {
+            $state->filters = $query['filters'];
+        }
+
+        return $state;
+    }
+}

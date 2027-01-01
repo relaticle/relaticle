@@ -41,5 +41,5 @@ return [
     |
     */
 
-    'release_token' => env('APP_VERSION') ?: 'a',
+    'release_token' => env('APP_VERSION') ?: 'b',
 ];

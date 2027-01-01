@@ -11,11 +11,11 @@ use Filament\Auth\Notifications\NoticeOfEmailChangeRequest as FilamentNoticeOfEm
 use Filament\Auth\Notifications\ResetPassword as FilamentResetPassword;
 use Filament\Auth\Notifications\VerifyEmail as FilamentVerifyEmail;
 use Filament\Auth\Notifications\VerifyEmailChange as FilamentVerifyEmailChange;
-use Filament\Facades\Filament;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\URL;
 
 mutates(VerifyEmail::class);
 mutates(VerifyEmailChange::class);
@@ -100,8 +100,9 @@ it('renders the reset password mail with the expiry', function (): void {
         ->and((string) $message->render())->toContain(__('mail.reset_password.body', ['count' => 45]));
 });
 
-it('sends the branded verify mail through the model method with the panel verification url', function (): void {
+it('sends the branded verify mail through the model method with the signed verification url', function (): void {
     Notification::fake();
+    $this->freezeTime();
 
     $user = User::factory()->unverified()->create();
 
@@ -110,11 +111,11 @@ it('sends the branded verify mail through the model method with the panel verifi
     Notification::assertSentTo(
         $user,
         VerifyEmail::class,
-        fn (VerifyEmail $notification): bool => $notification->url === Filament::getVerifyEmailUrl($user),
+        fn (VerifyEmail $notification): bool => $notification->url === URL::temporarySignedRoute('app.verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), ['id' => $user->getKey(), 'hash' => sha1($user->email)]),
     );
 });
 
-it('sends the branded reset mail through the model method with the panel reset url', function (): void {
+it('sends the branded reset mail through the model method with the signed reset url', function (): void {
     Notification::fake();
 
     $user = User::factory()->create();
@@ -124,7 +125,7 @@ it('sends the branded reset mail through the model method with the panel reset u
     Notification::assertSentTo(
         $user,
         ResetPassword::class,
-        fn (ResetPassword $notification): bool => $notification->url === Filament::getResetPasswordUrl('token', $user),
+        fn (ResetPassword $notification): bool => $notification->url === URL::signedRoute('app.password.reset', ['email' => $user->email, 'token' => 'token']),
     );
 });
 

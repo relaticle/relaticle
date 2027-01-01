@@ -105,7 +105,6 @@ return [
         ],
         'permission_denied' => [
             'cannot_promote_to_admin' => 'Solo il proprietario dello spazio di lavoro può concedere o revocare l\'accesso da amministratore.',
-            'cannot_remove_workspace_member' => 'Non hai l\'autorizzazione per rimuovere questo membro.',
             'cannot_delete_workspace' => 'Non hai l\'autorizzazione per eliminare questo spazio di lavoro.',
             'cannot_cancel_workspace_deletion' => 'Non hai l\'autorizzazione per annullare l\'eliminazione di questo spazio di lavoro.',
         ],
@@ -128,7 +127,6 @@ return [
         'slug_reserved' => 'Il valore di :attribute è riservato e non può essere usato.',
         'email_already_invited' => 'Questo utente è già stato invitato nello spazio di lavoro.',
         'email_already_member' => 'Questo utente fa già parte dello spazio di lavoro.',
-        'only_owner_promotes_admins' => 'Solo il proprietario dello spazio di lavoro può assegnare il ruolo di amministratore.',
         'no_valid_emails' => 'Inserisci almeno un indirizzo email.',
         'too_many_invites' => 'Puoi invitare fino a :max persone alla volta.',
         'managed_plan_before_deleting' => 'Questo spazio di lavoro ha un piano fatturato da Relaticle. Contattaci per chiudere il piano prima di eliminare lo spazio di lavoro.',

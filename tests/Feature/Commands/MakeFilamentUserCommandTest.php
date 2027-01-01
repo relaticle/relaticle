@@ -20,22 +20,40 @@ it('overrides the make:filament-user signature so admins skip the verification d
     expect($registered)->toBeInstanceOf(MakeFilamentUserCommand::class);
 });
 
-it('marks the user verified and dispatches the Verified event so downstream listeners (Mailcoach sync, etc.) fire', function (): void {
+it('creates a verified app user as the self-hosting guide says and dispatches the Verified event', function (array $panel): void {
     Event::fake([Verified::class]);
 
     $this->artisan('make:filament-user', [
         '--name' => 'Admin',
         '--email' => 'admin@example.com',
         '--password' => 'password123',
-        '--panel' => 'app',
-    ])->assertSuccessful();
+        ...$panel,
+    ])->expectsOutputToContain(route('app.login'))->assertSuccessful();
 
     $user = User::query()->where('email', 'admin@example.com')->first();
 
     expect($user)->not->toBeNull()
-        ->and($user->hasVerifiedEmail())->toBeTrue();
+        ->and($user->hasVerifiedEmail())->toBeTrue()
+        ->and(SystemAdministrator::query()->exists())->toBeFalse();
 
     Event::assertDispatched(Verified::class, fn (Verified $event): bool => $event->user->is($user));
+})->with([
+    'the app is named' => [['--panel' => 'app']],
+    'no panel is named' => [['--no-interaction' => true]],
+    'the panel does not exist' => [['--panel' => 'admin', '--no-interaction' => true]],
+]);
+
+it('asks where the user signs in when no panel is named', function (): void {
+    $this->artisan('make:filament-user', [
+        '--name' => 'SysAdmin',
+        '--email' => 'sysadmin@example.com',
+        '--password' => 'password123',
+    ])
+        ->expectsChoice('Which panel would you like to create this user in?', 'sysadmin', ['app', 'sysadmin'])
+        ->assertSuccessful();
+
+    expect(SystemAdministrator::query()->where('email', 'sysadmin@example.com')->exists())->toBeTrue()
+        ->and(User::query()->exists())->toBeFalse();
 });
 
 it('creates a system administrator with the SuperAdministrator role when targeting the sysadmin panel', function (): void {

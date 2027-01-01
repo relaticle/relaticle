@@ -15,7 +15,6 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use Filament\Events\TenantSet;
-use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Support\Facades\Event;
 use Relaticle\ImportWizard\Data\ColumnData;
@@ -36,7 +35,6 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 
-    Filament::setTenant($this->workspace);
 });
 
 afterEach(function (): void {

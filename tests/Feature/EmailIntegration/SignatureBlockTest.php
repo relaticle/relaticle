@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
-use Relaticle\EmailIntegration\Filament\RichContent\SignatureBlock;
+use App\Support\CurrentWorkspace;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Services\EmailTemplateRenderService;
+use Relaticle\EmailIntegration\Support\SignatureBlock;
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -118,14 +117,14 @@ it('does not expand a signature block from another workspace', function (): void
 
 it('resolves the signature of the signed-in user outside a panel', function (): void {
     $this->signature->forceFill(['user_id' => $this->user->id, 'workspace_id' => $this->workspace->id])->save();
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     expect(SignatureBlock::toPreviewHtml(['signature_id' => $this->signature->getKey()]))->toBe('<p>Best, Jane</p>');
 });
 
 it('does not resolve a signature of another user outside a panel', function (): void {
     $this->signature->forceFill(['user_id' => User::factory()->create()->id, 'workspace_id' => $this->workspace->id])->save();
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     expect(SignatureBlock::toPreviewHtml(['signature_id' => $this->signature->getKey()]))->toBeNull();
 });
@@ -133,7 +132,7 @@ it('does not resolve a signature of another user outside a panel', function (): 
 it('does not resolve a signature of the same user in another workspace outside a panel', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $this->signature->forceFill(['user_id' => $this->user->id, 'workspace_id' => $otherWorkspace->id])->save();
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     expect(SignatureBlock::toPreviewHtml(['signature_id' => $this->signature->getKey()]))->toBeNull();
 });

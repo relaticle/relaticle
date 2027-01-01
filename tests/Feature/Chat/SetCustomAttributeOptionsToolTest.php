@@ -13,7 +13,6 @@ use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CustomAttributeOptionPlan;
-use Filament\Facades\Filament;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +38,6 @@ beforeEach(function (): void {
 
     Auth::guard('web')->setUser($this->owner);
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     $this->lifecycle = setOptionsChoiceField($this->workspace, 'lifecycle', 'Lifecycle', 'select', ['Lead', 'Customer', 'Churned']);

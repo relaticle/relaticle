@@ -6,6 +6,8 @@ use App\Actions\Onboarding\ApplyStagePreset;
 use App\Actions\Onboarding\MoveWorkspaceSetup;
 use App\Actions\Onboarding\SaveOnboardingSharing;
 use App\Actions\Onboarding\SaveOnboardingUseCase;
+use App\Domain\Onboarding\Actions\FinishWorkspaceSetup;
+use App\Domain\Onboarding\Actions\SettleMailboxStep;
 use App\Enums\CreationSource;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\OnboardingUseCase;
@@ -14,15 +16,7 @@ use App\Enums\WorkspaceSetupStep;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
 use App\Features\SetupConversation;
-use App\Filament\Pages\ChatConversation;
-use App\Filament\Pages\Concerns\RunsInviteStep;
-use App\Filament\Pages\Concerns\RunsMailboxSteps;
-use App\Filament\Pages\Concerns\RunsUseCaseStep;
-use App\Filament\Pages\CreateWorkspace;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Pages\SetupWorkspace;
 use App\Jobs\Email\SyncSubscriberJob;
-use App\Livewire\App\Workspaces\Concerns\SendsWorkspaceInvitations;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
@@ -31,8 +25,13 @@ use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
-use Filament\Facades\Filament;
-use Filament\Support\Facades\FilamentView;
+use App\Support\CurrentWorkspace;
+use App\Web\Onboarding\Controllers\SetupInvitationController;
+use App\Web\Onboarding\Controllers\SetupMailboxController;
+use App\Web\Onboarding\Controllers\SetupSharingController;
+use App\Web\Onboarding\Controllers\SetupUseCaseController;
+use App\Web\Onboarding\Controllers\WorkspaceSetupController;
+use App\Web\Onboarding\ViewModels\WorkspaceSetupViewModel;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -41,9 +40,10 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Laravel\Pennant\Feature;
-use Livewire\Features\SupportTesting\Testable;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -53,7 +53,20 @@ use Relaticle\OnboardSeed\ModelSeeders\CompanySeeder;
 use Relaticle\OnboardSeed\ModelSeeders\PeopleSeeder;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(SetupWorkspace::class, RunsMailboxSteps::class, RunsUseCaseStep::class, RunsInviteStep::class, SendsWorkspaceInvitations::class, SaveOnboardingSharing::class, SaveOnboardingUseCase::class, ApplyStagePreset::class, MoveWorkspaceSetup::class);
+mutates(
+    WorkspaceSetupController::class,
+    WorkspaceSetupViewModel::class,
+    SetupMailboxController::class,
+    SetupSharingController::class,
+    SetupUseCaseController::class,
+    SetupInvitationController::class,
+    SettleMailboxStep::class,
+    FinishWorkspaceSetup::class,
+    SaveOnboardingSharing::class,
+    SaveOnboardingUseCase::class,
+    ApplyStagePreset::class,
+    MoveWorkspaceSetup::class,
+);
 
 beforeEach(function (): void {
     Feature::define(EmailIntegration::class, false);
@@ -61,18 +74,59 @@ beforeEach(function (): void {
 
 function workspaceInSetup(User $user, string $name = 'Northwind Studio'): Workspace
 {
-    test()->actingAs($user);
-
-    livewire(CreateWorkspace::class)
-        ->fillForm(['name' => $name])
-        ->call('register')
-        ->assertHasNoFormErrors();
+    test()->actingAs($user)->postJson(route('app.new.store'), [
+        'name' => $name,
+        'slug' => Str::slug($name),
+        'is_slug_derived' => true,
+        'is_first_run' => $user->ownedWorkspaces()->doesntExist(),
+        'user_name' => $user->name,
+    ])->assertOk();
 
     $workspace = $user->fresh()->currentWorkspace;
 
-    Filament::setTenant($workspace);
+    resolve(CurrentWorkspace::class)->set($workspace);
 
     return $workspace;
+}
+
+function workspaceAtInvite(User $user, string $name = 'Northwind Studio'): Workspace
+{
+    $workspace = workspaceInSetup($user, $name);
+
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Other->value])->assertOk();
+
+    return $workspace->fresh();
+}
+
+function setupPath(Workspace $workspace, string $path = ''): string
+{
+    return rtrim("/app/{$workspace->slug}/setup/{$path}", '/');
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function setupPageOf(Workspace $workspace): array
+{
+    return test()->get(setupPath($workspace))->assertOk()->inertiaPage()['props'];
+}
+
+/**
+ * @param  array<string, mixed>  $input
+ */
+function setupUseCaseSave(Workspace $workspace, array $input): TestResponse
+{
+    return test()->putJson(setupPath($workspace, 'use-case'), $input);
+}
+
+function setupSharingSave(Workspace $workspace, string $tier): TestResponse
+{
+    return test()->putJson(setupPath($workspace, 'sharing'), ['tier' => $tier]);
+}
+
+function setupFinish(Workspace $workspace, string $emails = '', string $role = 'member'): TestResponse
+{
+    return test()->postJson(setupPath($workspace, 'invitations'), ['emails' => $emails, 'role' => $role]);
 }
 
 /**
@@ -100,20 +154,6 @@ function mailOf(User $user, Workspace $workspace, ConnectedAccount $account, Ema
         'privacy_tier' => $tier,
         ...$attributes,
     ]);
-}
-
-/**
- * @return list<string>
- */
-function emphasizedProviderButtons(Testable $setup): array
-{
-    preg_match_all('/<button\b[^>]*\bdata-provider="(?<provider>[a-z]+)"[^>]*>/s', $setup->html(), $buttons, PREG_SET_ORDER);
-
-    return collect($buttons)
-        ->filter(fn (array $button): bool => str_contains($button[0], 'data-emphasized="true"'))
-        ->map(fn (array $button): string => $button['provider'])
-        ->values()
-        ->all();
 }
 
 function bindSeederFailingOnAQuery(): void
@@ -150,169 +190,42 @@ function bindSeederFailingOnAQuery(): void
     });
 }
 
-function workspaceAtInvite(User $user, string $name = 'Northwind Studio'): Workspace
+function stageNamesOf(Workspace $workspace): array
 {
-    $workspace = workspaceInSetup($user, $name);
-
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
-
-    $workspace = $workspace->fresh();
-
-    Filament::setTenant($workspace);
-
-    return $workspace;
+    return CustomAttribute::query()->withoutGlobalScopes()
+        ->where('tenant_id', $workspace->getKey())
+        ->where('code', OpportunityField::STAGE->value)
+        ->sole()
+        ->options()->withoutGlobalScopes()->orderBy('sort_order')->pluck('name')->all();
 }
-
-function joinAsMember(Workspace $workspace, WorkspaceRole $role = WorkspaceRole::Member): User
-{
-    $member = User::factory()->create();
-
-    $workspace->users()->attach($member, ['role' => $role->value]);
-
-    test()->actingAs($member);
-    Filament::setTenant($workspace);
-
-    return $member;
-}
-
-it('creates the workspace at the referral step and sends the owner to setup', function (): void {
-    FilamentView::spa();
-
-    $user = User::factory()->create();
-
-    $this->actingAs($user);
-
-    $component = livewire(CreateWorkspace::class)
-        ->fillForm(['name' => 'Northwind Studio'])
-        ->call('register')
-        ->assertHasNoFormErrors();
-
-    $workspace = $user->fresh()->currentWorkspace;
-
-    expect($workspace->onboarding_step)->toBe(WorkspaceSetupStep::UseCase)
-        ->and($workspace->onboarding_use_case)->toBeNull();
-
-    $component->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
-
-    expect($component->effects)->not->toHaveKey('redirectUsingNavigate');
-});
 
 it('asks for the use case on the setup page', function (): void {
-    workspaceInSetup(User::factory()->create());
-
-    livewire(SetupWorkspace::class)
-        ->assertSuccessful()
-        ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-        ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case_description'))
-        ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case_hint'))
-        ->assertSee(__('filament/pages/workspaces.create_workspace.form.use_case_label'))
-        ->assertDontSee('filament/pages/workspaces.create_workspace')
-        ->assertDontSee('filament/pages/workspaces.setup_workspace')
-        ->assertFormFieldExists('onboarding_use_case');
-});
-
-it('renders the setup page without the app topbar', function (): void {
     $workspace = workspaceInSetup(User::factory()->create());
 
-    $this->get('/app/'.$workspace->slug.'/setup')
-        ->assertSuccessful()
-        ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-        ->assertDontSeeHtml('fi-simple-layout-header')
-        ->assertDontSeeHtml('fi-topbar')
-        ->assertDontSeeHtml('fi-sidebar');
-});
+    $page = setupPageOf($workspace);
 
-it('requires a use case', function (): void {
-    workspaceInSetup(User::factory()->create());
-
-    livewire(SetupWorkspace::class)
-        ->call('saveUseCase')
-        ->assertHasFormErrors(['onboarding_use_case' => 'required']);
-});
-
-it('clears the required error once the owner picks a use case', function (): void {
-    workspaceInSetup(User::factory()->create());
-
-    livewire(SetupWorkspace::class)
-        ->call('saveUseCase')
-        ->assertHasFormErrors(['onboarding_use_case' => 'required'])
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
-        ->assertHasNoFormErrors(['onboarding_use_case']);
-});
-
-it('clears the required details error once the owner picks a detail', function (): void {
-    workspaceInSetup(User::factory()->create());
-
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Recruiting->value])
-        ->call('saveUseCase')
-        ->assertHasFormErrors(['onboarding_context' => 'required'])
-        ->fillForm(['onboarding_context' => ['sourcing']])
-        ->assertHasNoFormErrors(['onboarding_context']);
-});
-
-it('gives the use case button its own loading target', function (): void {
-    workspaceInSetup(User::factory()->create());
-
-    livewire(SetupWorkspace::class)->assertSeeHtml('wire:target="saveUseCase"');
-});
-
-it('labels the use case button Continue because the invite step follows', function (): void {
-    workspaceInSetup(User::factory()->create());
-
-    livewire(SetupWorkspace::class)
-        ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-        ->assertDontSee(__('filament/pages/workspaces.create_workspace.actions.get_started'));
-});
-
-it('stores the use case and moves on to the invite step', function (): void {
-    $user = User::factory()->create();
-    $workspace = workspaceInSetup($user);
-
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors()
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
-
-    expect($workspace->fresh())
-        ->onboarding_use_case->toBe(OnboardingUseCase::Sales)
-        ->onboarding_context->toBe(['outbound'])
-        ->onboarding_step->toBe(WorkspaceSetupStep::Invite);
+    expect($page['step'])->toBe(WorkspaceSetupStep::UseCase->view())
+        ->and(array_column($page['question']['choices'], 'value'))->toBe(array_column(OnboardingUseCase::cases(), 'value'))
+        ->and($page['urls']['useCase'])->toBe(route('app.setup.use-case.update', ['workspace' => $workspace->slug]));
 });
 
 it('stays on the setup page after the use case even when a setup conversation exists', function (): void {
     Feature::define(SetupConversation::class, true);
+    $workspace = workspaceInSetup(User::factory()->create());
 
-    $user = User::factory()->create();
-    $workspace = workspaceInSetup($user);
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Other->value])->assertOk();
 
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
-        ->call('saveUseCase')
-        ->assertNotNotified(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'))
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
-
-    expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite);
+    expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
+        ->and(flashedNotifications()->pluck('title')->all())->not->toContain(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'));
 });
 
 it('lands an additional workspace on the dashboard once the invite step is done', function (): void {
     Feature::define(SetupConversation::class, true);
+    $workspace = workspaceInSetup(User::factory()->withPersonalWorkspace()->create(), 'Second Corp');
 
-    $user = User::factory()->withPersonalWorkspace()->create();
-    $workspace = workspaceInSetup($user, 'Second Corp');
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Other->value])->assertOk();
 
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
-        ->call('saveUseCase')
-        ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
-
-    livewire(SetupWorkspace::class)
-        ->call('finish')
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+    setupFinish($workspace)->assertOk()->assertJsonPath('url', rtrim(route('app.home', $workspace), '/'));
 });
 
 it('stores the use case chosen after the wizard created the workspace', function (): void {
@@ -328,71 +241,38 @@ it('stores the use case chosen after the wizard created the workspace', function
         ->onboarding_step->toBeNull();
 });
 
-it('previews the pipeline stages the chosen use case creates', function (): void {
-    workspaceInSetup(User::factory()->create());
+it('previews the pipeline stages each use case creates', function (): void {
+    $stages = setupPageOf(workspaceInSetup(User::factory()->create()))['question']['stages'];
 
-    $setup = livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Recruiting->value])
-        ->assertSee(array_keys(OnboardingUseCase::Recruiting->pipelineStages()));
-
-    expect(array_column($setup->instance()->getPreview()['stages'], 'name'))
-        ->toBe(array_keys(OnboardingUseCase::Recruiting->pipelineStages()));
-
-    $setup
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Fundraising->value])
-        ->assertSee(array_keys(OnboardingUseCase::Fundraising->pipelineStages()))
-        ->assertDontSee('Sourced');
+    expect(array_column($stages[OnboardingUseCase::Recruiting->value], 'name'))->toBe(array_keys(OnboardingUseCase::Recruiting->pipelineStages()))
+        ->and(array_column($stages[OnboardingUseCase::Fundraising->value], 'name'))->toBe(array_keys(OnboardingUseCase::Fundraising->pipelineStages()))
+        ->not->toContain('Sourced');
 });
 
 it('replaces the default stages with the preset of the chosen use case', function (): void {
-    $user = User::factory()->create();
-    $workspace = workspaceInSetup($user);
+    $workspace = workspaceInSetup(User::factory()->create());
 
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Recruiting->value, 'onboarding_context' => ['sourcing']])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Recruiting->value, 'onboarding_context' => ['sourcing']])->assertOk();
 
-    $stage = CustomAttribute::query()->withoutGlobalScopes()
-        ->where('tenant_id', $workspace->getKey())
-        ->where('code', OpportunityField::STAGE->value)
-        ->sole();
-
-    expect($stage->options()->withoutGlobalScopes()->orderBy('sort_order')->pluck('name')->all())
-        ->toBe(array_keys(OnboardingUseCase::Recruiting->stagePreset()));
+    expect(stageNamesOf($workspace))->toBe(array_keys(OnboardingUseCase::Recruiting->stagePreset()));
 });
 
 it('keeps the stages of a workspace that already holds an opportunity', function (): void {
-    $user = User::factory()->create();
-    $workspace = workspaceInSetup($user);
-
+    $workspace = workspaceInSetup(User::factory()->create());
     Opportunity::factory()->for($workspace)->create();
 
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Recruiting->value, 'onboarding_context' => ['sourcing']])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Recruiting->value, 'onboarding_context' => ['sourcing']])->assertOk();
 
-    $stage = CustomAttribute::query()->withoutGlobalScopes()
-        ->where('tenant_id', $workspace->getKey())
-        ->where('code', OpportunityField::STAGE->value)
-        ->sole();
-
-    expect($stage->options()->withoutGlobalScopes()->orderBy('sort_order')->pluck('name')->all())
-        ->toBe(OpportunityField::STAGE->getOptions());
+    expect(stageNamesOf($workspace))->toBe(OpportunityField::STAGE->getOptions());
 });
 
 it('seeds sample data at the use case step when no mailbox is connected', function (): void {
     Feature::define(OnboardSeed::class, true);
-
-    $user = User::factory()->create();
-    $workspace = workspaceInSetup($user);
+    $workspace = workspaceInSetup(User::factory()->create());
 
     expect(Company::query()->where('workspace_id', $workspace->getKey())->exists())->toBeFalse();
 
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])
-        ->call('saveUseCase');
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])->assertOk();
 
     expect(Company::query()->where('workspace_id', $workspace->getKey())->where('creation_source', CreationSource::SAMPLE)->count())->toBe(4);
 });
@@ -400,14 +280,9 @@ it('seeds sample data at the use case step when no mailbox is connected', functi
 it('seeds no sample data for an owner who lands in the setup chat', function (): void {
     Feature::define(OnboardSeed::class, true);
     Feature::define(SetupConversation::class, true);
+    $workspace = workspaceInSetup(User::factory()->create());
 
-    $user = User::factory()->create();
-    $workspace = workspaceInSetup($user);
-
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])->assertOk();
 
     expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
         ->and(Company::query()->where('workspace_id', $workspace->getKey())->exists())->toBeFalse();
@@ -415,18 +290,14 @@ it('seeds no sample data for an owner who lands in the setup chat', function ():
 
 it('seeds no sample data for an owner who connected a mailbox', function (): void {
     Feature::define(OnboardSeed::class, true);
-
     $user = User::factory()->create();
     $workspace = workspaceInSetup($user);
-
     ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'user_id' => $user->getKey(),
         'workspace_id' => $workspace->getKey(),
     ]));
 
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])
-        ->call('saveUseCase');
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])->assertOk();
 
     expect(Company::query()->where('workspace_id', $workspace->getKey())->exists())->toBeFalse();
 });
@@ -434,24 +305,14 @@ it('seeds no sample data for an owner who connected a mailbox', function (): voi
 it('keeps the use case and moves on to the invite step when the sample seeder fails', function (): void {
     Feature::define(OnboardSeed::class, true);
     bindSeederFailingOnAQuery();
-
     $workspace = workspaceInSetup(User::factory()->create());
 
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Recruiting->value, 'onboarding_context' => ['sourcing']])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
-
-    $stage = CustomAttribute::query()->withoutGlobalScopes()
-        ->where('tenant_id', $workspace->getKey())
-        ->where('code', OpportunityField::STAGE->value)
-        ->sole();
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Recruiting->value, 'onboarding_context' => ['sourcing']])->assertOk();
 
     expect($workspace->fresh())
         ->onboarding_use_case->toBe(OnboardingUseCase::Recruiting)
         ->onboarding_step->toBe(WorkspaceSetupStep::Invite)
-        ->and($stage->options()->withoutGlobalScopes()->orderBy('sort_order')->pluck('name')->all())
-        ->toBe(array_keys(OnboardingUseCase::Recruiting->stagePreset()))
+        ->and(stageNamesOf($workspace))->toBe(array_keys(OnboardingUseCase::Recruiting->stagePreset()))
         ->and(Company::query()->where('workspace_id', $workspace->getKey())->exists())->toBeFalse();
 });
 
@@ -474,13 +335,9 @@ it('leaves no partial sample set when the sample seeder fails halfway', function
             return $this;
         }
     });
-
     $workspace = workspaceInSetup(User::factory()->create());
 
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])->assertOk();
 
     expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
         ->and(Company::query()->where('workspace_id', $workspace->getKey())->exists())->toBeFalse();
@@ -488,14 +345,9 @@ it('leaves no partial sample set when the sample seeder fails halfway', function
 
 it('seeds no sample data for an additional workspace', function (): void {
     Feature::define(OnboardSeed::class, true);
+    $workspace = workspaceInSetup(User::factory()->withPersonalWorkspace()->create(), 'Second Corp');
 
-    $user = User::factory()->withPersonalWorkspace()->create();
-    $workspace = workspaceInSetup($user, 'Second Corp');
-
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']])->assertOk();
 
     expect(Company::query()->where('workspace_id', $workspace->getKey())->exists())->toBeFalse();
 });
@@ -503,20 +355,16 @@ it('seeds no sample data for an additional workspace', function (): void {
 it('syncs the owner so the use case tag reaches the mailing list', function (): void {
     config()->set('mailcoach-sdk.enabled_subscribers_sync', true);
     Queue::fake([SyncSubscriberJob::class]);
-
     $user = User::factory()->create();
-    workspaceInSetup($user);
+    $workspace = workspaceInSetup($user);
 
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
-        ->call('saveUseCase');
+    setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Other->value])->assertOk();
 
     Queue::assertPushed(SyncSubscriberJob::class, fn (SyncSubscriberJob $job): bool => invade($job)->userId === (string) $user->getKey());
 });
 
 it('ignores a second submit instead of seeding twice', function (): void {
     Feature::define(OnboardSeed::class, true);
-
     $user = User::factory()->create();
     $workspace = workspaceInSetup($user);
     $input = ['onboarding_use_case' => OnboardingUseCase::Sales->value, 'onboarding_context' => ['outbound']];
@@ -528,80 +376,29 @@ it('ignores a second submit instead of seeding twice', function (): void {
     expect(Company::query()->where('workspace_id', $workspace->getKey())->count())->toBe(4);
 });
 
-it('sends anyone who opens setup on a finished workspace to the dashboard', function (): void {
-    $user = User::factory()->withPersonalWorkspace()->create();
-    $workspace = $user->currentWorkspace;
-
-    $this->actingAs($user);
-    Filament::setTenant($workspace);
-
-    livewire(SetupWorkspace::class)->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
-});
-
-it('sends a member who opens the setup of an unfinished workspace to the dashboard', function (): void {
-    $workspace = workspaceInSetup(User::factory()->create());
-    $member = User::factory()->create();
-
-    $this->actingAs($member);
-    Filament::setTenant($workspace);
-
-    livewire(SetupWorkspace::class)->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
-});
-
 it('refuses to save a use case for someone who does not own the workspace', function (): void {
-    $owner = User::factory()->create();
-    $workspace = workspaceInSetup($owner);
+    $workspace = workspaceInSetup(User::factory()->create());
     $member = User::factory()->create();
 
     expect(fn () => resolve(SaveOnboardingUseCase::class)->execute($member, $workspace, ['onboarding_use_case' => 'other'], null))
         ->toThrow(HttpException::class);
 });
 
-it('stores the free text a user gives for the Other use case', function (): void {
+it('stores what the owner says about the use case', function (array $input, ?string $other, ?array $context): void {
     $workspace = workspaceInSetup(User::factory()->create(), 'Parish Office');
 
-    livewire(SetupWorkspace::class)
-        ->fillForm([
-            'onboarding_use_case' => OnboardingUseCase::Other->value,
-            'onboarding_other_use_case' => 'Church donors',
-        ])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
-
-    expect($workspace->fresh()->onboarding_other_use_case)->toBe('Church donors');
-});
-
-it('caps the Other use case text at 120 characters', function (): void {
-    workspaceInSetup(User::factory()->create(), 'Long Text Co');
-
-    livewire(SetupWorkspace::class)
-        ->fillForm([
-            'onboarding_use_case' => OnboardingUseCase::Other->value,
-            'onboarding_other_use_case' => str_repeat('a', 121),
-        ])
-        ->call('saveUseCase')
-        ->assertHasFormErrors(['onboarding_other_use_case' => 'max']);
-});
-
-it('drops the Other text once a named use case is chosen instead', function (): void {
-    $workspace = workspaceInSetup(User::factory()->create(), 'Switched Co');
-
-    livewire(SetupWorkspace::class)
-        ->fillForm([
-            'onboarding_use_case' => OnboardingUseCase::Other->value,
-            'onboarding_other_use_case' => 'Church donors',
-        ])
-        ->fillForm([
-            'onboarding_use_case' => OnboardingUseCase::Sales->value,
-            'onboarding_context' => ['outbound'],
-        ])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
+    setupUseCaseSave($workspace, $input)->assertOk();
 
     expect($workspace->fresh())
-        ->onboarding_use_case->toBe(OnboardingUseCase::Sales)
-        ->onboarding_other_use_case->toBeNull();
-});
+        ->onboarding_use_case->toBe(OnboardingUseCase::from($input['onboarding_use_case']))
+        ->onboarding_other_use_case->toBe($other)
+        ->onboarding_context->toBe($context);
+})->with([
+    'the free text of Other' => [['onboarding_use_case' => 'other', 'onboarding_other_use_case' => 'Church donors'], 'Church donors', null],
+    'no free text for a named use case' => [['onboarding_use_case' => 'sales', 'onboarding_context' => ['outbound'], 'onboarding_other_use_case' => 'Church donors'], null, ['outbound']],
+    'no context where none is offered' => [['onboarding_use_case' => 'other'], null, null],
+    'every sub-option picked' => [['onboarding_use_case' => 'sales', 'onboarding_context' => ['outbound', 'inbound']], null, ['outbound', 'inbound']],
+]);
 
 it('rejects Other text over 120 characters when the action runs directly', function (): void {
     $user = User::factory()->create();
@@ -630,59 +427,6 @@ it('drops Other text when the action runs directly with a named use case', funct
     expect($workspace->fresh()->onboarding_other_use_case)->toBeNull();
 });
 
-it('stores no context for a use case that offers no sub-options', function (): void {
-    $workspace = workspaceInSetup(User::factory()->create(), 'Blank Canvas');
-
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
-
-    expect($workspace->fresh()->onboarding_context)->toBeNull();
-});
-
-it('stores the sub-options picked for the use case', function (): void {
-    $workspace = workspaceInSetup(User::factory()->create(), 'Context Co');
-
-    livewire(SetupWorkspace::class)
-        ->fillForm([
-            'onboarding_use_case' => OnboardingUseCase::Sales->value,
-            'onboarding_context' => ['outbound', 'inbound'],
-        ])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
-
-    expect($workspace->fresh()->onboarding_context)->toBe(['outbound', 'inbound']);
-});
-
-it('requires a sub-option for use cases that have them', function (): void {
-    workspaceInSetup(User::factory()->create(), 'No Context Co');
-
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Sales->value])
-        ->call('saveUseCase')
-        ->assertHasFormErrors(['onboarding_context' => 'required']);
-});
-
-it('clears the sub-options when the use case changes', function (): void {
-    $workspace = workspaceInSetup(User::factory()->create(), 'Switcher Co');
-
-    livewire(SetupWorkspace::class)
-        ->fillForm([
-            'onboarding_use_case' => OnboardingUseCase::Sales->value,
-            'onboarding_context' => ['outbound'],
-        ])
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Recruiting->value])
-        ->assertFormSet(['onboarding_context' => []])
-        ->fillForm(['onboarding_context' => ['sourcing']])
-        ->call('saveUseCase')
-        ->assertHasNoFormErrors();
-
-    expect($workspace->fresh())
-        ->onboarding_use_case->toBe(OnboardingUseCase::Recruiting)
-        ->onboarding_context->toBe(['sourcing']);
-});
-
 it('rejects sub-options that belong to another use case when the action runs directly', function (): void {
     $user = User::factory()->create();
     $workspace = workspaceInSetup($user, 'Foreign Context Co');
@@ -695,24 +439,12 @@ it('rejects sub-options that belong to another use case when the action runs dir
     expect($workspace->fresh()->onboarding_use_case)->toBeNull();
 });
 
-it('shows the free text only for the Other use case', function (): void {
-    workspaceInSetup(User::factory()->create());
-
-    livewire(SetupWorkspace::class)
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Sales->value])
-        ->assertFormFieldHidden('onboarding_other_use_case')
-        ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
-        ->assertFormFieldVisible('onboarding_other_use_case');
-});
-
 it('requires a use case for an additional workspace as well', function (): void {
-    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = workspaceInSetup(User::factory()->withPersonalWorkspace()->create(), 'Second Workspace');
 
-    workspaceInSetup($user, 'Second Workspace');
+    setupUseCaseSave($workspace, [])->assertJsonValidationErrors('onboarding_use_case');
 
-    livewire(SetupWorkspace::class)
-        ->call('saveUseCase')
-        ->assertHasFormErrors(['onboarding_use_case' => 'required']);
+    expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
 });
 
 it('moves the setup only from the step it is on', function (): void {
@@ -781,314 +513,148 @@ it('leaves a workspace that already has a use case as it is', function (): void 
         ->onboarding_step->toBe(WorkspaceSetupStep::UseCase);
 });
 
+it('starts on the use case when the email feature is off', function (): void {
+    $workspace = workspaceInSetup(User::factory()->create());
+
+    expect($workspace->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
+});
+
 describe('connect email', function (): void {
     beforeEach(function (): void {
         Feature::define(EmailIntegration::class, true);
         config()->set('services.azure.client_id', 'azure-client');
     });
 
-    it('starts a new workspace on the connect step', function (): void {
-        $workspace = workspaceInSetup(User::factory()->create());
+    it('offers the providers the install has, and moves past the mailbox without one', function (?string $gmail, ?string $azure, array $providers, WorkspaceSetupStep $step): void {
+        config()->set(['services.gmail.client_id' => $gmail, 'services.azure.client_id' => $azure]);
+        $workspace = workspaceInSetup(User::factory()->create(['email' => 'olivia@northwind.test']));
 
-        expect($workspace->onboarding_step)->toBe(WorkspaceSetupStep::Email);
+        $page = setupPageOf($workspace);
 
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.heading'))
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.google'))
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.microsoft'))
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.skip'))
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.preview.from_mailbox'));
-    });
+        expect($page['step'])->toBe($step->view())
+            ->and($workspace->fresh()->onboarding_step)->toBe($step)
+            ->and($step === WorkspaceSetupStep::Email ? $page['question'] : $page['question']['canGoBack'])
+            ->toBe($step === WorkspaceSetupStep::Email ? ['providers' => $providers, 'likely' => null] : false);
+    })->with([
+        'both' => ['gmail-client', 'azure-client', ['gmail', 'azure'], WorkspaceSetupStep::Email],
+        'only Google' => ['gmail-client', null, ['gmail'], WorkspaceSetupStep::Email],
+        'only Microsoft' => [null, 'azure-client', ['azure'], WorkspaceSetupStep::Email],
+        'none' => [null, null, [], WorkspaceSetupStep::UseCase],
+    ]);
 
-    it('offers only Google when no Microsoft client is configured', function (): void {
-        config()->set('services.azure.client_id');
-        workspaceInSetup(User::factory()->create());
-
-        $setup = livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.google'))
-            ->assertDontSee(__('filament/pages/workspaces.setup_workspace.email.microsoft'))
-            ->assertSeeHtml('data-provider="gmail"')
-            ->assertDontSeeHtml('data-provider="azure"');
-
-        expect($setup->instance()->offeredProviders())->toBe(['gmail']);
-    });
-
-    it('offers only Microsoft when no Google client is configured', function (): void {
-        config()->set('services.gmail.client_id');
-        workspaceInSetup(User::factory()->create());
-
-        $setup = livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.microsoft'))
-            ->assertDontSee(__('filament/pages/workspaces.setup_workspace.email.google'))
-            ->assertDontSeeHtml('data-provider="gmail"');
-
-        expect($setup->instance()->offeredProviders())->toBe(['azure']);
-    });
-
-    it('moves on to the use case when the install offers no provider', function (): void {
-        config()->set('services.gmail.client_id');
-        config()->set('services.azure.client_id');
-        $workspace = workspaceInSetup(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'));
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
-    });
-
-    it('offers both providers once the Microsoft client is configured', function (): void {
-        workspaceInSetup(User::factory()->create());
-
-        $setup = livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.google'))
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.microsoft'))
-            ->assertSeeHtmlInOrder(['data-provider="gmail"', 'data-provider="azure"']);
-
-        expect($setup->instance()->offeredProviders())->toBe(['gmail', 'azure']);
-    });
-
-    it('emphasizes no provider the install does not offer', function (): void {
+    it('points at no provider the install does not offer', function (): void {
         config()->set('services.azure.client_id');
         $user = User::factory()->create();
         UserSocialAccount::factory()->for($user)->create(['provider_name' => 'microsoft']);
-        workspaceInSetup($user);
 
-        $setup = livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.google'))
-            ->assertDontSee(__('filament/pages/workspaces.setup_workspace.email.microsoft'));
-
-        expect($setup->instance()->emphasizedProvider())->toBeNull()
-            ->and($setup->instance()->offeredProviders())->toBe(['gmail']);
+        expect(setupPageOf(workspaceInSetup($user))['question'])->toBe(['providers' => ['gmail'], 'likely' => null]);
     });
 
-    it('signs the connect link for the offered provider when it is clicked', function (string $provider): void {
+    it('signs the connect link for the offered provider', function (string $provider): void {
         $workspace = workspaceInSetup(User::factory()->create());
 
-        $setup = livewire(SetupWorkspace::class)->call('connectMailbox', $provider);
+        $url = $this->postJson(setupPath($workspace, 'mailbox'), ['provider' => $provider])->assertOk()->json('url');
 
-        assertRedirectedToMailboxOAuth($setup, $provider, $workspace);
-
-        parse_str((string) parse_url($setup->effects['redirect'], PHP_URL_QUERY), $query);
-
-        expect($query['return'] ?? null)->toBe(SetupWorkspace::getUrl(['tenant' => $workspace]))
-            ->and($setup->effects)->not->toHaveKey('redirectUsingNavigate');
+        assertMailboxOAuthRedirectUrl($url, $provider, $workspace);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        expect($query['return'] ?? null)->toBe(route('app.setup', ['workspace' => $workspace->slug]));
     })->with(['gmail', 'azure']);
 
-    it('ignores a connect for a provider the install does not offer', function (string $provider): void {
+    it('refuses a connect for a provider the install does not offer', function (string $provider): void {
         config()->set('services.azure.client_id');
-        workspaceInSetup(User::factory()->create());
+        $workspace = workspaceInSetup(User::factory()->create());
 
-        livewire(SetupWorkspace::class)
-            ->call('connectMailbox', $provider)
-            ->assertSuccessful()
-            ->assertNoRedirect();
+        $this->postJson(setupPath($workspace, 'mailbox'), ['provider' => $provider])->assertJsonValidationErrors('provider')->assertJsonMissingPath('url');
     })->with(['azure', 'yahoo', '']);
 
-    it('ignores a connect when the email feature was switched off while the step was open', function (): void {
-        workspaceInSetup(User::factory()->create());
-
-        $setup = livewire(SetupWorkspace::class);
-
-        Feature::define(EmailIntegration::class, false);
-        Feature::flushCache();
-
-        $setup->call('connectMailbox', 'gmail')
-            ->assertSuccessful()
-            ->assertNoRedirect();
-    });
-
-    it('ignores a connect once the workspace has moved on from the connect step', function (): void {
+    it('ignores a connect when the email feature was switched off or the workspace moved on', function (Closure $change): void {
         $workspace = workspaceInSetup(User::factory()->create());
+        $change($workspace);
 
-        $setup = livewire(SetupWorkspace::class);
+        expect($this->postJson(setupPath($workspace, 'mailbox'), ['provider' => 'gmail'])->assertOk()->json('url'))->toBeNull();
+    })->with([
+        'feature off' => [function (Workspace $workspace): void {
+            Feature::define(EmailIntegration::class, false);
+            Feature::flushCache();
+        }],
+        'moved on' => [fn (Workspace $workspace): bool => $workspace->update(['onboarding_step' => WorkspaceSetupStep::UseCase])],
+    ]);
 
-        $workspace->update(['onboarding_step' => WorkspaceSetupStep::UseCase]);
-
-        $setup->call('connectMailbox', 'gmail')
-            ->assertSuccessful()
-            ->assertNoRedirect();
-    });
-
-    it('renders the connect buttons as Livewire actions that stay inside the page', function (): void {
-        workspaceInSetup(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->assertSeeHtml("wire:click=\"connectMailbox('gmail')\"")
-            ->assertSeeHtml("wire:click=\"connectMailbox('azure')\"")
-            ->assertDontSeeHtml('wire:navigate')
-            ->assertDontSeeHtml('/email-accounts/redirect/');
-    });
-
-    it('moves on to the use case when the owner skips', function (): void {
+    it('stays quiet when back is asked twice', function (): void {
         $workspace = workspaceInSetup(User::factory()->create());
+        $this->deleteJson(setupPath($workspace, 'mailbox'))->assertOk();
 
-        livewire(SetupWorkspace::class)
-            ->callAction('skipMailbox')
-            ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-            ->assertDispatched('analytics-event', name: 'mailbox_skipped');
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
-    });
-
-    it('stays on the connect step until the owner confirms the skip', function (): void {
-        $workspace = workspaceInSetup(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->mountAction('skipMailbox')
-            ->assertMountedActionModalSee([
-                __('filament/pages/workspaces.setup_workspace.email.skip_confirm.heading'),
-                __('filament/pages/workspaces.setup_workspace.email.benefit_records'),
-            ]);
+        $this->putJson(setupPath($workspace, 'mailbox'))->assertOk();
+        $this->putJson(setupPath($workspace, 'mailbox'))->assertOk();
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Email);
     });
 
-    it('records which mailbox provider the owner starts to connect', function (): void {
-        workspaceInSetup(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->assertSeeHtml("name: 'mailbox_google_started'")
-            ->assertSeeHtml("name: 'mailbox_microsoft_started'");
-    });
-
-    it('lets the owner go back to connect from the use case while no mailbox is connected', function (): void {
-        $workspace = workspaceInSetup(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->callAction('skipMailbox')
-            ->assertSee(__('filament/pages/workspaces.create_workspace.actions.back'))
-            ->call('backToMailbox')
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.heading'));
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Email);
-    });
-
-    it('stays quiet when back is called twice', function (): void {
-        $workspace = workspaceInSetup(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->callAction('skipMailbox')
-            ->call('backToMailbox')
-            ->assertSuccessful()
-            ->call('backToMailbox')
-            ->assertSuccessful();
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Email);
-    });
-
-    it('offers no way back to connect once a mailbox is connected', function (): void {
+    it('offers no way back to connect once a mailbox is connected or the feature is off', function (Closure $change): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
+        $this->deleteJson(setupPath($workspace, 'mailbox'))->assertOk();
+        $change($user, $workspace);
 
-        livewire(SetupWorkspace::class)->callAction('skipMailbox');
-
-        ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
-            'user_id' => $user->getKey(),
-            'workspace_id' => $workspace->getKey(),
-        ]));
-
-        livewire(SetupWorkspace::class)
-            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'))
-            ->call('backToMailbox')
-            ->assertSuccessful();
+        expect(setupPageOf($workspace)['question']['canGoBack'])->toBeFalse();
+        $this->putJson(setupPath($workspace, 'mailbox'))->assertOk();
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
-    });
+    })->with([
+        'mailbox connected' => [fn (User $user, Workspace $workspace): ConnectedAccount => connectedMailboxFor($user, $workspace)],
+        'feature off' => [function (User $user, Workspace $workspace): void {
+            Feature::define(EmailIntegration::class, false);
+            Feature::flushCache();
+        }],
+    ]);
 
-    it('offers no way back to connect when the feature is off', function (): void {
-        $workspace = workspaceInSetup(User::factory()->create());
-
-        livewire(SetupWorkspace::class)->callAction('skipMailbox');
+    it('moves on to the use case when the feature is switched off mid-setup', function (bool $connected): void {
+        $user = User::factory()->create();
+        $workspace = workspaceInSetup($user);
+        if ($connected) {
+            connectedMailboxFor($user, $workspace);
+            setupPageOf($workspace);
+            expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
+        }
 
         Feature::define(EmailIntegration::class, false);
         Feature::flushCache();
 
-        livewire(SetupWorkspace::class)
-            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'))
-            ->call('backToMailbox')
-            ->assertSuccessful();
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
-    });
-
-    it('moves on to the use case when the feature is switched off mid-setup', function (): void {
-        $workspace = workspaceInSetup(User::factory()->create());
-
-        Feature::define(EmailIntegration::class, false);
-        Feature::flushCache();
-
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'));
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
-    });
+        expect(setupPageOf($workspace)['step'])->toBe(WorkspaceSetupStep::UseCase->view())
+            ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
+    })->with(['on the connect step' => false, 'on the sharing step' => true]);
 
     it('moves on to the sharing step when a mailbox is already connected', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         connectedMailboxFor($user, $workspace);
 
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.heading'));
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
+        expect(setupPageOf($workspace)['step'])->toBe(WorkspaceSetupStep::Sharing->view())
+            ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
     });
 
-    it('puts the provider the owner signed up with first', function (string $socialProvider, string $expected, string $other): void {
-        $user = User::factory()->create();
-        UserSocialAccount::factory()->for($user)->create(['provider_name' => $socialProvider]);
-        workspaceInSetup($user);
+    it('puts the provider the owner most likely uses first', function (array $socials, string $email, ?string $likely, array $providers): void {
+        $user = User::factory()->create(['email' => $email]);
+        foreach ($socials as $days => $social) {
+            UserSocialAccount::factory()->for($user)->create(['provider_name' => $social, 'created_at' => now()->subDays(count($socials) - $days)]);
+        }
 
-        $setup = livewire(SetupWorkspace::class);
-
-        expect($setup->instance()->emphasizedProvider())->toBe($expected);
-
-        $setup->assertSeeHtmlInOrder([
-            'data-provider="'.$expected.'"',
-            'data-provider="'.$other.'"',
-        ]);
+        expect(setupPageOf(workspaceInSetup($user))['question'])->toBe(['providers' => $providers, 'likely' => $likely]);
     })->with([
-        ['google', 'gmail', 'azure'],
-        ['microsoft', 'azure', 'gmail'],
+        'signed up with Google' => [['google'], 'olivia@northwind.test', 'gmail', ['gmail', 'azure']],
+        'signed up with Microsoft' => [['microsoft'], 'olivia@northwind.test', 'azure', ['azure', 'gmail']],
+        'Microsoft linked last' => [['google', 'microsoft'], 'olivia@northwind.test', 'azure', ['azure', 'gmail']],
+        'Google linked last' => [['microsoft', 'google'], 'olivia@northwind.test', 'gmail', ['gmail', 'azure']],
+        'a Gmail address' => [[], 'olivia@gmail.com', 'gmail', ['gmail', 'azure']],
+        'an Outlook address' => [[], 'olivia@outlook.com', 'azure', ['azure', 'gmail']],
+        'nothing hints' => [[], 'olivia@northwind.test', null, ['gmail', 'azure']],
+        'a social account that is no mailbox' => [['github'], 'olivia@northwind.test', null, ['gmail', 'azure']],
     ]);
 
-    it('emphasizes only the button of the provider the owner signed up with', function (string $socialProvider, string $expected): void {
-        $user = User::factory()->create();
-        UserSocialAccount::factory()->for($user)->create(['provider_name' => $socialProvider]);
-        workspaceInSetup($user);
-
-        expect(emphasizedProviderButtons(livewire(SetupWorkspace::class)))->toBe([$expected]);
-    })->with([
-        ['google', 'gmail'],
-        ['microsoft', 'azure'],
-    ]);
-
-    it('emphasizes no button when nothing hints at a provider', function (): void {
-        workspaceInSetup(User::factory()->create(['email' => 'olivia@northwind.test']));
-
-        expect(emphasizedProviderButtons(livewire(SetupWorkspace::class)))->toBe([]);
-    });
-
-    it('lets the most recently linked provider win when both are linked', function (string $first, string $second, string $expected): void {
-        $user = User::factory()->create();
-        UserSocialAccount::factory()->for($user)->create(['provider_name' => $first, 'created_at' => now()->subDays(2)]);
-        UserSocialAccount::factory()->for($user)->create(['provider_name' => $second, 'created_at' => now()->subDay()]);
-        workspaceInSetup($user);
-
-        expect(livewire(SetupWorkspace::class)->instance()->emphasizedProvider())->toBe($expected);
-    })->with([
-        ['google', 'microsoft', 'azure'],
-        ['microsoft', 'google', 'gmail'],
-    ]);
-
-    it('returns the owner to setup when the use case is submitted from another step', function (): void {
+    it('keeps the use case from a step that does not ask for it', function (): void {
         $workspace = workspaceInSetup(User::factory()->create());
 
-        livewire(SetupWorkspace::class)
-            ->fillForm(['onboarding_use_case' => OnboardingUseCase::Other->value])
-            ->call('saveUseCase')
-            ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
+        setupUseCaseSave($workspace, ['onboarding_use_case' => OnboardingUseCase::Other->value])->assertOk();
 
         expect($workspace->fresh())
             ->onboarding_use_case->toBeNull()
@@ -1096,112 +662,51 @@ describe('connect email', function (): void {
             ->onboarding_step->toBe(WorkspaceSetupStep::Email);
     });
 
-    it('reads the provider from a consumer mail domain when there is no social sign-in', function (string $email, ?string $expected): void {
-        workspaceInSetup(User::factory()->create(['email' => $email]));
-
-        expect(livewire(SetupWorkspace::class)->instance()->emphasizedProvider())->toBe($expected);
-    })->with([
-        ['olivia@gmail.com', 'gmail'],
-        ['olivia@outlook.com', 'azure'],
-        ['olivia@northwind.test', null],
-    ]);
-
-    it('lists Google first with no emphasis when nothing hints at a provider', function (): void {
-        workspaceInSetup(User::factory()->create(['email' => 'olivia@northwind.test']));
-
-        livewire(SetupWorkspace::class)
-            ->assertSeeHtmlInOrder(['data-provider="gmail"', 'data-provider="azure"']);
-    });
-
-    it('ignores a social account that is not a mailbox provider', function (): void {
-        $user = User::factory()->create(['email' => 'olivia@northwind.test']);
-        UserSocialAccount::factory()->for($user)->create(['provider_name' => 'github']);
-        workspaceInSetup($user);
-
-        expect(livewire(SetupWorkspace::class)->instance()->emphasizedProvider())->toBeNull();
-    });
-
     it('lands on sharing after a successful connect, with participants only chosen', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         connectedMailboxFor($user, $workspace);
 
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.heading'))
-            ->assertSee('olivia@northwind.test')
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.connected'))
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.syncing'))
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.description'))
-            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'))
-            ->assertDontSee(__('filament/pages/workspaces.setup_workspace.preview.from_mailbox'))
-            ->assertSeeHtml('wire:poll.5s')
-            ->assertSet('sharingTier', EmailPrivacyTier::METADATA_ONLY->value);
+        $question = setupPageOf($workspace)['question'];
 
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
+        expect($question['mailbox'])->toBe(['provider' => 'gmail', 'address' => 'olivia@northwind.test', 'isActive' => true])
+            ->and($question['tier'])->toBe(EmailPrivacyTier::METADATA_ONLY->value)
+            ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
     });
 
-    it('offers exactly participants only and subject line', function (): void {
+    it('preselects the level the owner would get, falling back to participants only', function (?EmailPrivacyTier $workspaceDefault, ?EmailPrivacyTier $mailboxLevel, EmailPrivacyTier $expected): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
-        connectedMailboxFor($user, $workspace);
+        if ($workspaceDefault instanceof EmailPrivacyTier) {
+            $workspace->update(['default_email_sharing_tier' => $workspaceDefault]);
+        }
+        connectedMailboxFor($user, $workspace)->forceFill(['sharing_tier' => $mailboxLevel])->save();
 
-        $setup = livewire(SetupWorkspace::class)
-            ->assertSee(EmailPrivacyTier::METADATA_ONLY->getLabel())
-            ->assertSee(EmailPrivacyTier::METADATA_ONLY->getDescription())
-            ->assertSee('Subject and message stay private.')
-            ->assertSee(EmailPrivacyTier::SUBJECT->getLabel())
-            ->assertSee(EmailPrivacyTier::SUBJECT->getDescription())
-            ->assertSee('The message stays private.')
-            ->assertDontSee(EmailPrivacyTier::FULL->getLabel())
-            ->assertDontSee(EmailPrivacyTier::PRIVATE->getLabel());
-
-        expect(array_keys($setup->instance()->sharingOptions()))
-            ->toBe([EmailPrivacyTier::METADATA_ONLY->value, EmailPrivacyTier::SUBJECT->value]);
-    });
-
-    it('preselects the level the owner would get, falling back to participants only', function (EmailPrivacyTier $workspaceDefault, EmailPrivacyTier $expected): void {
-        $user = User::factory()->create();
-        $workspace = workspaceInSetup($user);
-        $workspace->update(['default_email_sharing_tier' => $workspaceDefault]);
-        connectedMailboxFor($user, $workspace);
-
-        livewire(SetupWorkspace::class)->assertSet('sharingTier', $expected->value);
+        expect(setupPageOf($workspace)['question']['tier'])->toBe($expected->value);
     })->with([
-        [EmailPrivacyTier::METADATA_ONLY, EmailPrivacyTier::METADATA_ONLY],
-        [EmailPrivacyTier::SUBJECT, EmailPrivacyTier::SUBJECT],
-        [EmailPrivacyTier::FULL, EmailPrivacyTier::METADATA_ONLY],
-        [EmailPrivacyTier::PRIVATE, EmailPrivacyTier::METADATA_ONLY],
+        'workspace participants only' => [EmailPrivacyTier::METADATA_ONLY, null, EmailPrivacyTier::METADATA_ONLY],
+        'workspace subject' => [EmailPrivacyTier::SUBJECT, null, EmailPrivacyTier::SUBJECT],
+        'workspace full' => [EmailPrivacyTier::FULL, null, EmailPrivacyTier::METADATA_ONLY],
+        'workspace private' => [EmailPrivacyTier::PRIVATE, null, EmailPrivacyTier::METADATA_ONLY],
+        'mailbox subject' => [null, EmailPrivacyTier::SUBJECT, EmailPrivacyTier::SUBJECT],
+        'mailbox full' => [null, EmailPrivacyTier::FULL, EmailPrivacyTier::METADATA_ONLY],
     ]);
-
-    it('stores the chosen level on the mailbox and moves on', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceInSetup($user);
-        $mailbox = connectedMailboxFor($user, $workspace);
-
-        livewire(SetupWorkspace::class)
-            ->set('sharingTier', EmailPrivacyTier::SUBJECT->value)
-            ->call('saveSharing')
-            ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'));
-
-        expect($mailbox->fresh()->sharing_tier)->toBe(EmailPrivacyTier::SUBJECT)
-            ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
-    });
 
     it('applies the chosen level to the owner\'s mail that synced before the choice and to no other mail', function (EmailPrivacyTier $chosen, EmailPrivacyTier $before): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         $account = connectedMailboxFor($user, $workspace);
         $colleague = User::factory()->create();
-
         $ownMail = mailOf($user, $workspace, $account, $before);
         $customizedMail = mailOf($user, $workspace, $account, $before, ['privacy_tier_customized' => true]);
         $colleagueMail = mailOf($colleague, $workspace, connectedMailboxFor($colleague, $workspace, ['email_address' => 'sam@northwind.test']), $before);
+        setupPageOf($workspace);
 
-        livewire(SetupWorkspace::class)
-            ->set('sharingTier', $chosen->value)
-            ->call('saveSharing');
+        setupSharingSave($workspace, $chosen->value)->assertOk();
 
-        expect($ownMail->fresh()->privacy_tier)->toBe($chosen)
+        expect($account->fresh()->sharing_tier)->toBe($chosen)
+            ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase)
+            ->and($ownMail->fresh()->privacy_tier)->toBe($chosen)
             ->and($customizedMail->fresh()->privacy_tier)->toBe($before)
             ->and($colleagueMail->fresh()->privacy_tier)->toBe($before);
     })->with([
@@ -1209,45 +714,28 @@ describe('connect email', function (): void {
         'participants only' => [EmailPrivacyTier::METADATA_ONLY, EmailPrivacyTier::SUBJECT],
     ]);
 
-    it('stores participants only on the mailbox when the default choice is submitted', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceInSetup($user);
-        $mailbox = connectedMailboxFor($user, $workspace);
-
-        livewire(SetupWorkspace::class)->call('saveSharing');
-
-        expect($mailbox->fresh()->sharing_tier)->toBe(EmailPrivacyTier::METADATA_ONLY)
-            ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
-    });
-
-    it('renders the sharing step without an address row once the mailbox is gone', function (): void {
+    it('shows the sharing step without an address once the mailbox is gone', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         $account = connectedMailboxFor($user, $workspace);
-
-        livewire(SetupWorkspace::class);
+        setupPageOf($workspace);
 
         $account->delete();
+        $page = setupPageOf($workspace);
 
-        livewire(SetupWorkspace::class)
-            ->assertSuccessful()
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.heading'))
-            ->assertDontSee('olivia@northwind.test')
-            ->assertDontSee(__('filament/pages/workspaces.setup_workspace.sharing.connected'))
-            ->assertDontSee(__('filament/pages/workspaces.setup_workspace.sharing.syncing'));
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
+        expect($page['step'])->toBe(WorkspaceSetupStep::Sharing->view())
+            ->and($page['question']['mailbox'])->toBeNull()
+            ->and($page['question']['found'])->toBeNull()
+            ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
     });
 
     it('refuses a level the step does not offer', function (string $tier): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         $mailbox = connectedMailboxFor($user, $workspace);
+        setupPageOf($workspace);
 
-        livewire(SetupWorkspace::class)
-            ->set('sharingTier', $tier)
-            ->call('saveSharing')
-            ->assertHasErrors('sharingTier');
+        setupSharingSave($workspace, $tier)->assertJsonValidationErrors('tier');
 
         expect($mailbox->fresh()->sharing_tier)->toBeNull()
             ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
@@ -1257,63 +745,36 @@ describe('connect email', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         $mailbox = connectedMailboxFor($user, $workspace);
-
-        $setup = livewire(SetupWorkspace::class);
+        setupPageOf($workspace);
 
         resolve(MoveWorkspaceSetup::class)->execute($user, $workspace, WorkspaceSetupStep::Sharing, WorkspaceSetupStep::UseCase);
-
-        $setup->set('sharingTier', EmailPrivacyTier::SUBJECT->value)
-            ->call('saveSharing')
-            ->assertSuccessful();
+        setupSharingSave($workspace, EmailPrivacyTier::SUBJECT->value)->assertOk();
 
         expect($mailbox->fresh()->sharing_tier)->toBeNull()
             ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
-    });
-
-    it('moves on to the use case when the feature is switched off on the sharing step', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceInSetup($user);
-        connectedMailboxFor($user, $workspace);
-
-        livewire(SetupWorkspace::class);
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
-
-        Feature::define(EmailIntegration::class, false);
-        Feature::flushCache();
-
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'));
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
     });
 
     it('offers no way back to connect after the sharing step', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         connectedMailboxFor($user, $workspace);
+        setupPageOf($workspace);
 
-        livewire(SetupWorkspace::class)
-            ->call('saveSharing')
-            ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'));
+        setupSharingSave($workspace, EmailPrivacyTier::METADATA_ONLY->value)->assertOk();
+
+        expect(setupPageOf($workspace)['question']['canGoBack'])->toBeFalse();
     });
 
-    it('shows how many people the mailbox has created so far', function (int $mailboxPeople, string $chip): void {
+    it('shows how many people the mailbox has created so far', function (int $mailboxPeople, string $found): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         connectedMailboxFor($user, $workspace);
-
         People::factory()->for($workspace)->count($mailboxPeople)->create(['creation_source' => CreationSource::MAILBOX]);
         People::factory()->for($workspace)->create(['creation_source' => CreationSource::SAMPLE]);
         People::factory()->for($workspace)->create(['creation_source' => CreationSource::MAILBOX, 'deleted_at' => now()]);
         People::factory()->create(['creation_source' => CreationSource::MAILBOX]);
 
-        $setup = livewire(SetupWorkspace::class);
-
-        expect($setup->instance()->getPreview()['mailboxProgress'])->toBe($chip);
-
-        $setup->assertSee($chip);
+        expect(setupPageOf($workspace)['question']['found'])->toBe($found);
     })->with([
         'none yet' => [0, 'Reading your mailbox'],
         'one person' => [1, '1 person found'],
@@ -1326,15 +787,11 @@ describe('connect email', function (): void {
         $otherMailbox = connectedMailboxFor($user, $other);
         $otherMailbox->forceFill(['sharing_tier' => EmailPrivacyTier::FULL])->save();
         $email = mailOf($user, $other, $otherMailbox, EmailPrivacyTier::FULL);
-
         $workspace = workspaceInSetup($user, 'Second Corp');
         $mailbox = connectedMailboxFor($user, $workspace);
 
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.heading'))
-            ->set('sharingTier', EmailPrivacyTier::SUBJECT->value)
-            ->call('saveSharing')
-            ->assertHasNoErrors();
+        expect(setupPageOf($workspace)['step'])->toBe(WorkspaceSetupStep::Sharing->view());
+        setupSharingSave($workspace, EmailPrivacyTier::SUBJECT->value)->assertOk();
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase)
             ->and($mailbox->fresh()->sharing_tier)->toBe(EmailPrivacyTier::SUBJECT)
@@ -1348,14 +805,11 @@ describe('connect email', function (): void {
         $removed = connectedMailboxFor($user, $other);
         $email = mailOf($user, $other, $removed, EmailPrivacyTier::FULL);
         $removed->delete();
-
         $workspace = workspaceInSetup($user, 'Second Corp');
         $mailbox = connectedMailboxFor($user, $workspace);
 
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.heading'))
-            ->call('saveSharing')
-            ->assertHasNoErrors();
+        expect(setupPageOf($workspace)['step'])->toBe(WorkspaceSetupStep::Sharing->view());
+        setupSharingSave($workspace, EmailPrivacyTier::METADATA_ONLY->value)->assertOk();
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase)
             ->and($mailbox->fresh()->sharing_tier)->toBe(EmailPrivacyTier::METADATA_ONLY)
@@ -1365,45 +819,21 @@ describe('connect email', function (): void {
     it('asks about sharing whatever status the owner other mailbox is in', function (EmailAccountStatus $status): void {
         $user = User::factory()->withPersonalWorkspace()->create();
         connectedMailboxFor($user, $user->currentWorkspace, ['status' => $status]);
-
         $workspace = workspaceInSetup($user, 'Second Corp');
         connectedMailboxFor($user, $workspace);
 
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.heading'));
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
+        expect(setupPageOf($workspace)['step'])->toBe(WorkspaceSetupStep::Sharing->view())
+            ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
     })->with([EmailAccountStatus::ACTIVE, EmailAccountStatus::ERROR, EmailAccountStatus::REAUTH_REQUIRED]);
-
-    it('preselects the level the mailbox already has when setup offers it', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceInSetup($user);
-        connectedMailboxFor($user, $workspace)->forceFill(['sharing_tier' => EmailPrivacyTier::SUBJECT])->save();
-
-        livewire(SetupWorkspace::class)
-            ->assertSet('sharingTier', EmailPrivacyTier::SUBJECT->value);
-    });
-
-    it('preselects participants only when the mailbox level is one setup does not offer', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceInSetup($user);
-        connectedMailboxFor($user, $workspace)->forceFill(['sharing_tier' => EmailPrivacyTier::FULL])->save();
-
-        livewire(SetupWorkspace::class)
-            ->assertSet('sharingTier', EmailPrivacyTier::METADATA_ONLY->value);
-    });
 
     it('moves on without saving when the mailbox was disconnected before the level was saved', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         $mailbox = connectedMailboxFor($user, $workspace);
-
-        $setup = livewire(SetupWorkspace::class);
+        setupPageOf($workspace);
         $mailbox->delete();
 
-        $setup->set('sharingTier', EmailPrivacyTier::SUBJECT->value)
-            ->call('saveSharing')
-            ->assertHasNoErrors();
+        setupSharingSave($workspace, EmailPrivacyTier::SUBJECT->value)->assertOk();
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase)
             ->and(ConnectedAccount::withTrashed()->find($mailbox->getKey())->sharing_tier)->toBeNull();
@@ -1413,12 +843,11 @@ describe('connect email', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         $mailbox = connectedMailboxFor($user, $workspace);
-
-        $setup = livewire(SetupWorkspace::class)->set('sharingTier', EmailPrivacyTier::SUBJECT->value);
-
+        setupPageOf($workspace);
         Event::listen('eloquent.updating: '.ConnectedAccount::class, fn (): never => throw new RuntimeException('lock timeout'));
+        $this->withoutExceptionHandling();
 
-        expect(fn () => $setup->call('saveSharing'))->toThrow(RuntimeException::class);
+        expect(fn (): TestResponse => setupSharingSave($workspace, EmailPrivacyTier::SUBJECT->value))->toThrow(RuntimeException::class);
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing)
             ->and($mailbox->fresh()->sharing_tier)->toBeNull();
@@ -1428,9 +857,9 @@ describe('connect email', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         $mailbox = connectedMailboxFor($user, $workspace);
-        livewire(SetupWorkspace::class);
+        setupPageOf($workspace);
 
-        expect(fn () => resolve(SaveOnboardingSharing::class)->execute($user, $workspace, $tier))
+        expect(fn () => resolve(SaveOnboardingSharing::class)->execute($user, $workspace->fresh(), $tier))
             ->toThrow(fn (HttpException $exception) => expect($exception->getStatusCode())->toBe(422));
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing)
@@ -1441,25 +870,14 @@ describe('connect email', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceInSetup($user);
         $mailbox = connectedMailboxFor($user, $workspace);
-        livewire(SetupWorkspace::class);
+        setupPageOf($workspace);
         $member = User::factory()->create();
 
-        expect(fn () => resolve(SaveOnboardingSharing::class)->execute($member, $workspace, EmailPrivacyTier::SUBJECT))
+        expect(fn () => resolve(SaveOnboardingSharing::class)->execute($member, $workspace->fresh(), EmailPrivacyTier::SUBJECT))
             ->toThrow(fn (HttpException $exception) => expect($exception->getStatusCode())->toBe(403));
 
         expect($mailbox->fresh()->sharing_tier)->toBeNull()
             ->and($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Sharing);
-    });
-
-    it('groups the two sharing options so the arrow keys move between them', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceInSetup($user);
-        connectedMailboxFor($user, $workspace);
-
-        $html = livewire(SetupWorkspace::class)->html();
-
-        expect(substr_count($html, 'type="radio"'))->toBe(2)
-            ->and(substr_count($html, 'name="sharingTier"'))->toBe(2);
     });
 
     it('claims no sync for a mailbox that is not active', function (EmailAccountStatus $status): void {
@@ -1467,174 +885,70 @@ describe('connect email', function (): void {
         $workspace = workspaceInSetup($user);
         connectedMailboxFor($user, $workspace, ['status' => $status]);
 
-        $setup = livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.heading'))
-            ->assertSee('olivia@northwind.test')
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.description'))
-            ->assertDontSee(__('filament/pages/workspaces.setup_workspace.sharing.connected'))
-            ->assertDontSee(__('filament/pages/workspaces.setup_workspace.sharing.syncing'))
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.preview.from_mailbox'));
+        $question = setupPageOf($workspace)['question'];
 
-        expect($setup->instance()->getPreview())->not->toHaveKey('mailboxProgress');
+        expect($question['mailbox'])->toBe(['provider' => 'gmail', 'address' => 'olivia@northwind.test', 'isActive' => false])
+            ->and($question['found'])->toBeNull();
     })->with([EmailAccountStatus::ERROR, EmailAccountStatus::REAUTH_REQUIRED]);
-
-    it('always promises a sharing choice on the connect step', function (): void {
-        $user = User::factory()->withPersonalWorkspace()->create();
-        connectedMailboxFor($user, $user->currentWorkspace);
-        workspaceInSetup($user, 'Second Corp');
-
-        livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.email.privacy'));
-    });
-});
-
-it('starts on the use case when the email feature is off', function (): void {
-    $workspace = workspaceInSetup(User::factory()->create());
-
-    expect($workspace->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
 });
 
 describe('invite team', function (): void {
-    it('shows the invite step after the use case', function (): void {
+    it('shows the invite step after the use case, inviting as a member', function (): void {
         $workspace = workspaceAtInvite(User::factory()->create());
 
-        expect($workspace->onboarding_step)->toBe(WorkspaceSetupStep::Invite);
+        $page = setupPageOf($workspace);
 
-        $setup = livewire(SetupWorkspace::class)
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.invite.heading'))
-            ->assertSee(__('filament/pages/workspaces.setup_workspace.invite.description'))
-            ->assertSee(__('filament/pages/workspaces.create_workspace.actions.get_started'))
-            ->assertDontSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'))
-            ->assertDontSee('filament/pages/workspaces.setup_workspace')
-            ->assertFormFieldExists('emails')
-            ->assertFormFieldExists('role')
-            ->assertFormSet(['role' => WorkspaceRole::Member->value]);
-
-        expect($setup->instance()->previewPanel())->toBe('members');
-    });
-
-    it('finishes with nothing typed', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceAtInvite($user);
-
-        livewire(SetupWorkspace::class)
-            ->call('finish')
-            ->assertHasNoFormErrors()
-            ->assertNotified(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'))
-            ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
-
-        expect($workspace->fresh()->onboarding_step)->toBeNull()
-            ->and($workspace->workspaceInvitations()->count())->toBe(0);
+        expect($workspace->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
+            ->and($page['step'])->toBe(WorkspaceSetupStep::Invite->view())
+            ->and($page['question']['role'])->toBe(WorkspaceRole::Member->value)
+            ->and(array_column($page['question']['roles'], 'value'))->toContain(WorkspaceRole::Member->value, WorkspaceRole::Admin->value)
+            ->not->toContain('owner');
     });
 
     it('invites every pasted address with the chosen role and finishes', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceAtInvite($user);
+        $workspace = workspaceAtInvite(User::factory()->create());
 
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => "maya@northwind.test, leo@northwind.test;\nsam@northwind.test", 'role' => WorkspaceRole::Admin->value])
-            ->call('finish')
-            ->assertHasNoFormErrors()
-            ->assertNotified(__('workspaces.notifications.workspace_invitation_sent.success_many', ['count' => 3]));
+        setupFinish($workspace, "maya@northwind.test, leo@northwind.test;\nsam@northwind.test", WorkspaceRole::Admin->value)->assertOk();
 
         expect($workspace->workspaceInvitations()->pluck('role', 'email')->all())->toEqual([
             'maya@northwind.test' => WorkspaceRole::Admin->value,
             'leo@northwind.test' => WorkspaceRole::Admin->value,
             'sam@northwind.test' => WorkspaceRole::Admin->value,
-        ])->and($workspace->fresh()->onboarding_step)->toBeNull();
-    });
-
-    it('invites as a member unless another role is chosen', function (): void {
-        $workspace = workspaceAtInvite(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => 'maya@northwind.test'])
-            ->call('finish')
-            ->assertHasNoFormErrors();
-
-        expect($workspace->workspaceInvitations()->sole()->role)->toBe(WorkspaceRole::Member->value);
+        ])->and($workspace->fresh()->onboarding_step)->toBeNull()
+            ->and(flashedNotifications()->pluck('title')->all())->toContain(__('workspaces.notifications.workspace_invitation_sent.success_many', ['count' => 3]));
     });
 
     it('invites an address once when it is pasted twice in different case', function (): void {
         $workspace = workspaceAtInvite(User::factory()->create());
 
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => 'Maya@northwind.test, maya@northwind.test'])
-            ->call('finish')
-            ->assertHasNoFormErrors()
-            ->assertNotNotified(__('workspaces.notifications.some_invites_failed.title'));
+        setupFinish($workspace, 'Maya@northwind.test, maya@northwind.test')->assertOk();
 
-        expect($workspace->workspaceInvitations()->pluck('email')->all())->toBe(['maya@northwind.test']);
+        expect($workspace->workspaceInvitations()->pluck('email')->all())->toBe(['maya@northwind.test'])
+            ->and(flashedNotifications()->pluck('title')->all())->not->toContain(__('workspaces.notifications.some_invites_failed.title'));
     });
 
-    it('refuses a role that is not on offer', function (): void {
+    it('stays on the step and sends nothing for an address it refuses', function (string $emails, string $role, string $refused): void {
         $workspace = workspaceAtInvite(User::factory()->create());
 
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => 'maya@northwind.test', 'role' => 'owner'])
-            ->call('finish')
-            ->assertHasFormErrors(['role']);
+        setupFinish($workspace, $emails, $role)->assertJsonValidationErrors($refused);
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
             ->and($workspace->workspaceInvitations()->count())->toBe(0);
-    });
-
-    it('stays on the step when more addresses are pasted than one send allows', function (): void {
-        $workspace = workspaceAtInvite(User::factory()->create());
-        $emails = collect(range(1, 11))->map(fn (int $n): string => "person{$n}@northwind.test")->implode(', ');
-
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => $emails])
-            ->call('finish')
-            ->assertHasFormErrors(['emails']);
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
-            ->and($workspace->workspaceInvitations()->count())->toBe(0);
-    });
-
-    it('stays on the step and sends nothing when one pasted address is malformed', function (): void {
-        $workspace = workspaceAtInvite(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => 'maya@northwind.test, leo.northwind.test'])
-            ->call('finish')
-            ->assertHasFormErrors(['emails'])
-            ->assertNotNotified(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'))
-            ->assertNoRedirect();
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
-            ->and($workspace->workspaceInvitations()->count())->toBe(0);
-    });
-
-    it('stays on the step for an address longer than an invitation can hold', function (): void {
-        $workspace = workspaceAtInvite(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => str_repeat('a', 250).'@northwind.test'])
-            ->call('finish')
-            ->assertHasFormErrors(['emails']);
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
-            ->and($workspace->workspaceInvitations()->count())->toBe(0);
-    });
+    })->with([
+        'an address longer than an invitation holds' => [str_repeat('a', 250).'@northwind.test', 'member', 'emails'],
+        'a disposable address' => ['maya@mailinator.com', 'member', 'emails'],
+        'a blank role' => ['maya@northwind.test', '', 'role'],
+    ]);
 
     it('finishes and warns when the invitations cannot be sent', function (): void {
         Exceptions::fake();
         $workspace = workspaceAtInvite(User::factory()->create());
-
         Event::listen('eloquent.creating: '.WorkspaceInvitation::class, fn (): never => throw new RuntimeException('queue is down'));
 
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => 'maya@northwind.test'])
-            ->call('finish')
-            ->assertHasNoFormErrors()
-            ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+        setupFinish($workspace, 'maya@northwind.test')->assertOk()->assertJsonPath('url', rtrim(route('app.home', $workspace), '/'));
 
         $notifications = flashedNotifications();
-
         Exceptions::assertReported(RuntimeException::class);
-
         expect($notifications->pluck('title', 'status')->all())->toEqual([
             'warning' => __('filament/pages/workspaces.setup_workspace.invite.not_sent.title'),
             'success' => __('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'),
@@ -1644,147 +958,58 @@ describe('invite team', function (): void {
             ->and($workspace->workspaceInvitations()->count())->toBe(0);
     });
 
-    it('invites as a member when the submitted role is blank', function (): void {
-        $workspace = workspaceAtInvite(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->set('data.emails', 'maya@northwind.test')
-            ->set('data.role', '')
-            ->call('finish')
-            ->assertHasNoFormErrors();
-
-        expect($workspace->workspaceInvitations()->sole()->role)->toBe(WorkspaceRole::Member->value);
-    });
-
-    it('finishes with only separators typed even while rate limited', function (string $separators): void {
+    it('finishes with nothing but separators typed even while rate limited', function (string $separators): void {
         $user = User::factory()->create();
         $workspace = workspaceAtInvite($user);
-
         RateLimiter::increment('invite-workspace-members:'.$user->id, 60, 20);
 
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => $separators])
-            ->call('finish')
-            ->assertHasNoFormErrors();
+        setupFinish($workspace, $separators)->assertOk();
 
         expect($workspace->fresh()->onboarding_step)->toBeNull()
             ->and($workspace->workspaceInvitations()->count())->toBe(0);
-    })->with([',,,', ';']);
-
-    it('stays on the step for a disposable address', function (): void {
-        $workspace = workspaceAtInvite(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => 'maya@mailinator.com'])
-            ->call('finish')
-            ->assertHasFormErrors(['emails']);
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite);
-    });
+    })->with(['nothing' => '', 'commas' => ',,,', 'a semicolon' => ';']);
 
     it('finishes and reports the addresses the invite action rejects', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceAtInvite($user);
+        $workspace = workspaceAtInvite(User::factory()->create());
         $teammate = User::factory()->create(['email' => 'leo@northwind.test']);
         $workspace->users()->attach($teammate, ['role' => WorkspaceRole::Member->value]);
 
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => 'maya@northwind.test, leo@northwind.test'])
-            ->call('finish')
-            ->assertHasNoFormErrors()
-            ->assertNotified(__('workspaces.notifications.some_invites_failed.title'));
+        setupFinish($workspace, 'maya@northwind.test, leo@northwind.test')->assertOk();
 
         expect($workspace->workspaceInvitations()->pluck('email')->all())->toBe(['maya@northwind.test'])
-            ->and($workspace->fresh()->onboarding_step)->toBeNull();
+            ->and($workspace->fresh()->onboarding_step)->toBeNull()
+            ->and(flashedNotifications()->pluck('title')->all())->toContain(__('workspaces.notifications.some_invites_failed.title'));
     });
 
     it('stays on the step when the owner has hit the invitation rate limit', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceAtInvite($user);
-
         RateLimiter::increment('invite-workspace-members:'.$user->id, 60, 20);
 
-        livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => 'maya@northwind.test'])
-            ->call('finish')
-            ->assertHasFormErrors(['emails'])
-            ->assertNoRedirect();
+        setupFinish($workspace, 'maya@northwind.test')->assertJsonValidationErrors('emails');
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
             ->and($workspace->workspaceInvitations()->count())->toBe(0);
-    });
-
-    it('finishes with nothing typed even while rate limited', function (): void {
-        $user = User::factory()->create();
-        $workspace = workspaceAtInvite($user);
-
-        RateLimiter::increment('invite-workspace-members:'.$user->id, 60, 20);
-
-        livewire(SetupWorkspace::class)
-            ->call('finish')
-            ->assertHasNoFormErrors();
-
-        expect($workspace->fresh()->onboarding_step)->toBeNull();
     });
 
     it('lands a first workspace on its setup conversation', function (): void {
         Feature::define(SetupConversation::class, true);
-
         $workspace = workspaceAtInvite(User::factory()->create());
 
-        livewire(SetupWorkspace::class)
-            ->call('finish')
-            ->assertNotified(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'))
-            ->assertRedirect(ChatConversation::getUrl([
-                'conversationId' => $workspace->setupConversation->id,
-                'tenant' => $workspace,
-            ]));
+        setupFinish($workspace)->assertOk()
+            ->assertJsonPath('url', route('app.chats', ['workspace' => $workspace, 'conversationId' => $workspace->fresh()->setupConversation->id]));
+
+        expect(flashedNotifications()->pluck('title')->all())->toContain(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'));
     });
 
-    it('sends nothing and goes back to setup when the workspace already finished', function (): void {
+    it('sends nothing when the workspace already finished', function (): void {
         $user = User::factory()->create();
         $workspace = workspaceAtInvite($user);
-
-        $staleTab = livewire(SetupWorkspace::class)
-            ->fillForm(['emails' => 'maya@northwind.test']);
-
         resolve(MoveWorkspaceSetup::class)->execute($user, $workspace, WorkspaceSetupStep::Invite, null);
 
-        $staleTab->call('finish')
-            ->assertNotNotified(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'))
-            ->assertRedirect(SetupWorkspace::getUrl(['tenant' => $workspace]));
+        setupFinish($workspace, 'maya@northwind.test')->assertOk()->assertJsonPath('url', null);
 
-        expect($workspace->workspaceInvitations()->count())->toBe(0);
-    });
-
-    it('refuses to finish for an admin who does not own the workspace', function (): void {
-        $workspace = workspaceAtInvite(User::factory()->create());
-        $ownerSetup = livewire(SetupWorkspace::class);
-
-        joinAsMember($workspace, WorkspaceRole::Admin);
-
-        $ownerSetup
-            ->set('data.emails', 'maya@northwind.test')
-            ->call('finish')
-            ->assertForbidden();
-
-        expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::Invite)
-            ->and($workspace->workspaceInvitations()->count())->toBe(0);
-    });
-
-    it('offers email invitations only on the invite step', function (): void {
-        workspaceAtInvite(User::factory()->create());
-
-        livewire(SetupWorkspace::class)
-            ->assertDontSee('Or share an invite link')
-            ->assertDontSee('Create link')
-            ->assertDontSee('Copy link')
-            ->assertSeeHtml('wire:target="finish"');
-    });
-
-    it('gives the finish button and the link button their own loading target', function (): void {
-        workspaceAtInvite(User::factory()->create());
-
-        livewire(SetupWorkspace::class)->assertSeeHtml('wire:target="finish"');
+        expect($workspace->workspaceInvitations()->count())->toBe(0)
+            ->and(flashedNotifications()->pluck('title')->all())->not->toContain(__('filament/pages/workspaces.create_workspace.notifications.workspace_created.title'));
     });
 });

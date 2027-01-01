@@ -7,7 +7,10 @@ namespace Relaticle\Cloud\Billing;
 use App\Contracts\Billing;
 use App\Contracts\Entitlements;
 use App\Data\SubscriptionEnding;
+use App\Domain\Billing\Data\BillingNotice;
+use App\Domain\Billing\Data\UpgradeOffer;
 use App\Enums\Plan;
+use App\Enums\WorkspaceCapability;
 use App\Features\Billing as BillingFeature;
 use App\Models\User;
 use App\Models\Workspace;
@@ -16,7 +19,7 @@ use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Billing\Actions\CancelWorkspaceSubscription;
 use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\Data\Renewal;
-use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
+use Relaticle\Cloud\Billing\Http\ViewModels\BillingViewModel;
 use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
 
@@ -28,6 +31,8 @@ final readonly class StripeBilling implements Billing
         private CreditPackCatalog $creditPacks,
         private Entitlements $entitlements,
         private InactiveTrialWorkspacesQuery $inactive,
+        private SidebarBillingState $sidebar,
+        private UpgradeOffers $offers,
     ) {}
 
     public function url(Workspace $workspace): ?string
@@ -36,7 +41,25 @@ final readonly class StripeBilling implements Billing
             return null;
         }
 
-        return BillingPage::getUrl(panel: 'app', tenant: $workspace);
+        return route('app.billing', $workspace);
+    }
+
+    public function sidebarNotice(User $user, Workspace $workspace): ?BillingNotice
+    {
+        $state = $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage) ? $this->sidebar->for($workspace) : null;
+
+        return $state === null ? null : new BillingNotice(
+            label: $state['label'],
+            action: $state['action'],
+            isUrgent: $state['urgent'],
+            url: $state['urgent'] ? $this->url($workspace) : null,
+            opensPlans: ! $state['urgent'],
+        );
+    }
+
+    public function upgradeOffer(User $user, Workspace $workspace): ?UpgradeOffer
+    {
+        return $this->offers->for($user, $workspace);
     }
 
     public function sellsCredits(Workspace $workspace): bool
@@ -106,7 +129,7 @@ final readonly class StripeBilling implements Billing
             notice: __('cloud::billing.keep.ending_notice', $replace),
             keepLabel: __('cloud::billing.keep.button', $replace),
             heading: __('cloud::billing.keep.heading', $replace),
-            keepUrl: BillingPage::getUrl(['action' => BillingPage::KEEP_SUBSCRIPTION_ACTION], panel: 'app', tenant: $workspace),
+            keepUrl: route('app.billing', ['workspace' => $workspace, 'action' => BillingViewModel::KEEP_SUBSCRIPTION]),
             terms: __($yearly ? 'cloud::billing.keep.terms_yearly' : 'cloud::billing.keep.terms_monthly', $replace),
             keptMessage: __('cloud::billing.keep.kept', $replace),
         );

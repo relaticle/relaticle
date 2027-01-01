@@ -4,18 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\Media;
 
-use App\Actions\Upload\StorePendingUpload;
-use App\Enums\UploadSource;
-use App\Exceptions\UploadException;
-use App\Models\User;
-use App\Models\Workspace;
 use Dom\HTMLDocument;
 use Filament\Forms\Components\RichEditor\FileAttachmentProviders\Contracts\FileAttachmentProvider;
 use Filament\Forms\Components\RichEditor\RichContentAttribute;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use LogicException;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 final readonly class RichContentAttachments implements FileAttachmentProvider
@@ -55,23 +51,9 @@ final readonly class RichContentAttachments implements FileAttachmentProvider
         return $disk->exists($file) ? $disk->url($file) : null;
     }
 
-    public function saveUploadedFileAttachment(TemporaryUploadedFile $file): string
+    public function saveUploadedFileAttachment(TemporaryUploadedFile $file): never
     {
-        $user = auth()->user();
-        $workspace = Workspace::query()->find($this->workspaceId);
-
-        abort_unless($user instanceof User && $workspace instanceof Workspace, 403);
-
-        try {
-            return LocalCopy::of(
-                $file->readStream(),
-                fn (string $path): string => resolve(StorePendingUpload::class)
-                    ->execute($user, $workspace, $path, $file->getClientOriginalName(), UploadSource::Panel)
-                    ->uuid,
-            );
-        } catch (UploadException $exception) {
-            throw ValidationException::withMessages(['attachment' => $exception->getMessage()]);
-        }
+        throw new LogicException('An image of a rich text value is uploaded through its own route, never through a Filament form.');
     }
 
     public function getDefaultFileAttachmentVisibility(): string
@@ -108,7 +90,7 @@ final readonly class RichContentAttachments implements FileAttachmentProvider
                 $image->setAttribute('data-id', $uuid);
             }
 
-            if ($this->getFileAttachmentUrl($image->getAttribute('data-id')) !== null) {
+            if ($image->hasAttribute('data-id') && ($uuid !== null || $this->getFileAttachmentUrl($image->getAttribute('data-id')) !== null)) {
                 $image->removeAttribute('src');
             }
         }
@@ -151,6 +133,13 @@ final readonly class RichContentAttachments implements FileAttachmentProvider
         }
 
         return $this->bodyHtml($document);
+    }
+
+    public function render(string $html): string
+    {
+        return RichContentRenderer::make($this->rewriteAttachmentUrls($html))
+            ->fileAttachmentProvider($this)
+            ->toHtml();
     }
 
     private function bodyHtml(HTMLDocument $document): string

@@ -23,7 +23,6 @@ return [
                 'label' => 'Sincronice su buzón',
                 'description' => 'Conecte su buzón para traer conversaciones y reuniones al CRM',
                 'syncing' => 'Sincronizando correo electrónico…',
-                'syncing_percent' => 'Sincronizando correo electrónico (:percent%)',
             ],
             'import' => [
                 'label' => 'Importe sus registros existentes',
@@ -70,7 +69,6 @@ return [
         'expand_participants' => 'Mostrar participantes de :title',
         'collapse_participants' => 'Ocultar participantes de :title',
         'all_day' => 'Todo el día',
-        'more_participants' => '+:count',
         'happening_now' => 'Ahora',
         'time_range' => ':start a :end',
         'load_more' => 'Cargar más',

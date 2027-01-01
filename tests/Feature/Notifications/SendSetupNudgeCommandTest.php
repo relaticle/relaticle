@@ -5,8 +5,6 @@ declare(strict_types=1);
 use App\Enums\ActivationStep;
 use App\Enums\CreationSource;
 use App\Features\SetupConversation;
-use App\Filament\Pages\ChatConversation;
-use App\Filament\Pages\Dashboard;
 use App\Mail\SetupNudgeMail;
 use App\Models\Company;
 use App\Models\User;
@@ -162,10 +160,7 @@ it('points the nudge at the setup conversation the owner landed in', function ()
 
     $this->artisan('notifications:send-setup-nudge')->assertSuccessful();
 
-    Mail::assertQueued(SetupNudgeMail::class, fn (SetupNudgeMail $mail): bool => $mail->conversationUrl === ChatConversation::getUrl(
-        ['conversationId' => $conversationId, 'tenant' => $workspace],
-        panel: 'app',
-    ));
+    Mail::assertQueued(SetupNudgeMail::class, fn (SetupNudgeMail $mail): bool => $mail->conversationUrl === route('app.chats', ['workspace' => $workspace, 'conversationId' => $conversationId]));
 });
 
 it('points the nudge at the dashboard when the workspace has no setup conversation', function (): void {
@@ -183,7 +178,7 @@ it('points the nudge at the dashboard when the workspace has no setup conversati
     // An id-less chat URL redirects straight back to the dashboard, so the CTA
     // must not send the reader through that bounce.
     Mail::assertQueued(SetupNudgeMail::class, function (SetupNudgeMail $mail) use ($workspace): bool {
-        return $mail->conversationUrl === Dashboard::getUrl(['tenant' => $workspace], panel: 'app')
-            && $mail->conversationUrl !== ChatConversation::getUrl(['tenant' => $workspace], panel: 'app');
+        return $mail->conversationUrl === route('app.home', $workspace)
+            && $mail->conversationUrl !== route('app.chats', $workspace);
     });
 });

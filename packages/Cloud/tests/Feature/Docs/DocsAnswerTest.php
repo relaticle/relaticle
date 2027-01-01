@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Actions\Company\CreateCompany;
-use App\Filament\Pages\ChatConversation;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
@@ -195,7 +194,7 @@ it('saves the question as a conversation the user can continue in rela', functio
         ->assertOk();
 
     $conversation = AgentConversation::query()->findOrFail($response->json('conversation_id'));
-    $continueUrl = ChatConversation::getUrl(['conversationId' => $conversation->getKey(), 'tenant' => $user->currentWorkspace], panel: 'app');
+    $continueUrl = route('app.chats', ['workspace' => $user->currentWorkspace, 'conversationId' => $conversation->getKey()]);
 
     expect($conversation->title)->toBe('How many rows can one import have?')
         ->and($conversation->workspace_id)->toBe($user->currentWorkspace->getKey())

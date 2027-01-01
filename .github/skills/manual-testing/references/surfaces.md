@@ -4,60 +4,28 @@ Concrete how-to for exercising each front door. All UI work goes through `agent-
 
 ---
 
-## Filament UI
+## React app
 
-**Login:** Use the dev login-link. The app's login page renders `<x-login-link email="manuk.minasyan1@gmail.com" />` in `@env('local')`. The rendered link target is the URL the skill follows.
-
-```bash
-# Get the login-link URL (locally, in the dev server)
-agent-browser open https://calm-lemur.test/app/login
-agent-browser get html '.fi-login-link' | grep -oE 'href="[^"]+"' | sed 's/href="//;s/"$//'
-```
-
-**Drive a page:**
-
-```bash
-agent-browser open <login-link-url>
-agent-browser snapshot -i           # capture interactive elements as @e1, @e2, ...
-agent-browser click @e3             # operate by ref, never raw selectors
-agent-browser fill @e5 "Acme Corp"
-agent-browser screenshot --annotate /tmp/cell-5.png
-agent-browser console               # capture browser console output
-agent-browser errors                # capture page errors
-```
+**Login:** the local login page has one button per seeded account. Load the `agent-browser-relaticle` skill for the accounts, the URL derivation and the form recipes.
 
 **Per matrix cell, capture:**
 
 - Annotated screenshot to `.context/testing/reports/<run-slug>/cell-<N>.png`
-- Console output (full, not just errors)
-- Page errors
+- Console output (`agent-browser console`) and page errors (`agent-browser errors`)
 - Network 4xx / 5xx (via `agent-browser eval` reading performance entries)
 
-**Specific watches in Filament:**
+**Specific watches:**
 - Loading spinners must clear within 5s.
-- Notifications appear after every successful Action.
-- Validation errors render inline (per-field), not just as a banner.
+- A toast appears after every successful action.
+- Validation errors render at their field, not only as a banner.
 - Bulk-action confirmations show the affected record count.
+- After an action that changes the address, `agent-browser get url` matches the expected one, and Back returns to the page before.
 
 ---
 
-## Livewire
+## Sysadmin panel
 
-Same browser harness as Filament. Specific watches:
-
-- After every navigation, re-snapshot. Livewire DOM updates won't reflect in stale snapshots.
-- After actions that update the URL, verify `agent-browser get url` matches expected.
-- For polling components (`wire:poll`), watch the network tab via `agent-browser eval`:
-
-```javascript
-performance.getEntriesByType('resource').filter(r => r.name.includes('livewire'))
-```
-
-- Inspect Livewire state when a bug is suspected:
-
-```bash
-agent-browser eval "JSON.stringify(window.Livewire.all().map(c => ({id: c.id, name: c.name, data: c.data})))"
-```
+Filament and Livewire, at `/sysadmin`. The same capture list holds. `window.Livewire` reads a component's state, as the `agent-browser-relaticle` skill shows.
 
 ---
 

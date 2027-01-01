@@ -2,13 +2,13 @@
 title: Contribute code to Relaticle
 description: Set up Relaticle on your machine with PostgreSQL and Redis. Then run the checks your change needs and open a pull request that CI tests in full.
 order: 4
-updated: "2026-12-06"
+updated: "2027-01-01"
 related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
 ---
 
 Clone the repository, run `composer app-install`, then start the app with `composer dev` at `http://localhost:8000/app`. Before you push, run `composer test:affected` for the tests your change reaches, and let CI run the full suite on your pull request.
 
-Relaticle is a Laravel 13 app on PHP 8.5, with Filament 5, Livewire 4 and PostgreSQL. `AGENTS.md` at the repository root holds the project's rules. The architecture tests in `tests/Arch` and PHPStan enforce many of them.
+Relaticle is a Laravel 13 app on PHP 8.5 and PostgreSQL. Its screens are React 19 pages served by Inertia 3, and the system admin panel runs on Filament 5. `AGENTS.md` at the repository root holds the project's rules. The architecture tests in `tests/Arch` and PHPStan enforce many of them.
 
 ## Requirements
 
@@ -83,7 +83,7 @@ Relaticle is a modular monolith. The CRM is in `app/`, and each self-contained s
 | `packages/OnboardSeed` | Sample data for new workspaces |
 | `packages/Cloud` | The hosted business behind relaticle.com, under its own license |
 
-Business operations are action classes in `app/Actions/<Domain>/`, and each has one `execute()` method. Reusable reads are query classes in `app/Queries/`. Controllers, Filament classes, Livewire components and MCP tools call them and keep no business logic. A plain Filament create or edit form with no side effects is the exception. PHPStan fails any other Eloquent write in those classes, apart from older files that `phpstan.neon` lists.
+Business operations are action classes in `app/Actions/<Domain>/`, and each has one `execute()` method. Reusable reads are query classes in `app/Queries/`. Controllers, Filament classes and MCP tools call them and keep no business logic. A plain Filament create or edit form with no side effects is the exception. PHPStan fails any other Eloquent write in those classes, apart from older files that `phpstan.neon` lists.
 
 `packages/Cloud` loads only when `RELATICLE_CLOUD=true`, and the tests turn it on. Custom attributes live in `packages/CustomAttributes`.
 
@@ -124,7 +124,7 @@ php artisan test --compact tests/Browser/Path/To/PageTest.php --browser safari
 ## Write tests
 
 - Tests live in the suites `phpunit.xml` declares: mostly `tests/Feature`, plus `tests/Browser`, `tests/Smoke`, `tests/Arch`, `tests/PHPStan` and `packages/Cloud/tests`. `tests/Evals` runs Rela on real models and costs money, so the `Tests` workflow never runs it. There is no unit suite, and `tests/Arch/TestSuiteIntegrityTest.php` fails a test file outside a declared suite.
-- Test an action, service or enum through its real entry point: an API endpoint, a Filament resource or a Livewire component.
+- Test an action, service or enum through its real entry point: an API endpoint, a page of the app or a Filament resource.
 - A bug fix comes with a test that fails without the fix.
 - Extend the test file that already covers the class before you create one.
 - Declare every parameter and return type. CI fails below 100% type coverage.

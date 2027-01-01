@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 use App\Models\CustomAttribute;
 use App\Models\People;
-use App\Models\User;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Records\Controllers\RecordAutofillController;
+use App\Web\Records\Controllers\RecordValueController;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Agents\AutofillAgent;
-use Relaticle\Enrichment\Filament\AutofillActions;
 
-mutates(AutofillActions::class, ValueMenu::class);
+mutates(RecordAutofillController::class, RecordValueController::class, AttributeController::class);
 
 pest()->group('webkit');
 
-const NEWS_CELL = '[class~="fi-ta-cell-custom-attributes.news"]';
+const NEWS_CELL = 'td[data-column="custom_attributes.news"]';
 
 beforeEach(function (): void {
     $this->withVite();
 
-    $this->user = User::factory()->withWorkspace()->create();
-    $this->workspace = $this->user->ownedWorkspaces()->first();
-    $this->actingAs($this->user);
+    $this->owner = companiesOwner();
+    $this->workspace = $this->owner->currentWorkspace;
+    $this->actingAs($this->owner);
     TenantContextService::setTenantId($this->workspace->getKey());
     $this->news = CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->getKey(), 'entity_type' => 'people', 'name' => 'News', 'code' => 'news', 'type' => 'text',
@@ -33,49 +33,22 @@ beforeEach(function (): void {
             'enabled' => true, 'type' => 'web_agent', 'prompt' => 'Find the latest news.', 'confidence' => true, 'new_options' => false,
         ]]),
     ]);
-    $this->nora = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
-    $this->ray = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ray Okafor']);
-});
-
-it('asks before a column run and fills the column', function (): void {
-    AutofillAgent::fake([
-        ['value' => 'Opened a second office.', 'confidence' => 0.9, 'reasoning' => 'The blog says so.', 'sources' => []],
-        ['value' => 'Raised a seed round.', 'confidence' => 0.6, 'reasoning' => 'One article.', 'sources' => []],
-    ]);
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/people", 1440, 900);
-
-    $page->script(openColumnMenu('custom_attributes.news'));
-    waitUntil($page, menuItemFocused())
-        ->assertVisible(columnMenuItem(AutofillActions::SETTINGS))
-        ->assertSeeIn(columnMenuItem(AutofillActions::SETTINGS), 'AI autofill settings')
-        ->assertSeeIn(columnMenuItem(AutofillActions::COLUMN), 'Run AI autofill')
-        ->click(columnMenuItem(AutofillActions::COLUMN))
-        ->assertSee('Recalculate values')
-        ->assertSee('By confirming the recalculation, 2 records will be updated.')
-        ->click('Confirm')
-        ->assertSee('AI recalculation requested')
-        ->assertSee('2 values are being recalculated');
-    waitUntil($page, sprintf('[...document.querySelectorAll(`%s`)].map((cell) => cell.innerText).join(" ").includes("Raised a seed round.")', NEWS_CELL))
-        ->assertSeeIn(NEWS_CELL, 'Opened a second office.')
-        ->assertMissing('[data-value-pending]')
-        ->assertNoJavaScriptErrors();
+    $this->nora = People::factory()->recycle([$this->owner, $this->workspace])->create(['name' => 'Nora Reyes']);
+    People::factory()->recycle([$this->owner, $this->workspace])->create(['name' => 'Ray Okafor']);
 });
 
 it('runs AI autofill from the hover button and offers Recalculate with AI in the value menu', function (): void {
     AutofillAgent::fake([['value' => 'Opened a second office.', 'confidence' => 0.9, 'reasoning' => 'The blog says so.', 'sources' => []]]);
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/people", 1440, 900);
-    $cell = sprintf('%s [data-value-menu-record="people:%s"]', NEWS_CELL, $this->ray->getKey());
+    $cell = companyListRow('Ray Okafor', NEWS_CELL);
 
-    $page->hover($cell)
-        ->assertVisible('[data-value-hover-button="autofill"]')
-        ->assertSeeIn('[data-value-hover-button="autofill"]', 'Run AI autofill')
-        ->click('[data-value-hover-button="autofill"]')
+    visitAs($this->owner, "/app/{$this->workspace->slug}/people", 1440, 900)
+        ->hover($cell)
+        ->click(byRole('button', 'Run AI autofill'))
         ->assertSee('AI recalculation requested')
-        ->assertSee('1 value is being recalculated');
-    waitUntil($page, sprintf('document.querySelector(`%s`)?.innerText.includes("Opened a second office.") === true', $cell))
+        ->assertSee('1 value is being recalculated')
+        ->assertSeeIn($cell, 'Opened a second office.')
         ->rightClick($cell)
-        ->assertVisible('.fi-value-menu [data-value-menu-item="autofill"]')
-        ->assertSeeIn('.fi-value-menu [data-value-menu-item="autofill"]', 'Recalculate with AI')
+        ->assertVisible(byRole('menuitem', 'Recalculate with AI'))
         ->assertNoJavaScriptErrors();
 });
 
@@ -87,24 +60,25 @@ it('shows the confidence level, the reasoning and the links when the dot is hove
         reasoning: 'The company blog announced it.',
         citations: ['https://news.example.test/nora'],
     );
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/people", 1440, 900);
-    $dot = sprintf('%s [data-confidence]', NEWS_CELL);
+    $cell = companyListRow('Nora Reyes', NEWS_CELL);
+    $dot = "{$cell} >> [data-slot=hover-card-trigger]";
+    $card = '[data-slot=confidence]';
 
-    $page->assertVisible($dot)
-        ->assertScript(sprintf('getComputedStyle(document.querySelector(`%s`), "::after").backgroundColor !== "rgba(0, 0, 0, 0)"', $dot), true)
-        ->script(sprintf('(() => { const cell = document.querySelector(`%s`); const rect = cell.getBoundingClientRect(); cell.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse", clientX: rect.right - 16, clientY: rect.top + rect.height / 2 })); })()', $dot));
-
-    $page->assertVisible('[data-confidence-card]')
-        ->assertSeeIn('[data-confidence-card]', 'Confidence level')
-        ->assertSeeIn('[data-confidence-card]', 'High')
-        ->assertSeeIn('[data-confidence-card]', 'The company blog announced it.')
-        ->assertSeeIn('[data-confidence-card] [data-confidence-citation]', 'news.example.test')
-        ->rightClick($dot)
-        ->assertVisible('.fi-value-menu [data-value-menu-item="confidence"]')
-        ->click('.fi-value-menu [data-value-menu-item="confidence"]')
-        ->assertVisible('[data-confidence-card]')
-        ->keys('[data-confidence-card]', 'Escape')
-        ->assertMissing('[data-confidence-card]')
+    visitAs($this->owner, "/app/{$this->workspace->slug}/people", 1440, 900)
+        ->assertVisible($dot)
+        ->assertScript("getComputedStyle(document.querySelector('".NEWS_CELL." [data-slot=hover-card-trigger] > span')).backgroundColor !== 'rgba(0, 0, 0, 0)'", true)
+        ->hover($dot)
+        ->assertSeeIn($card, 'Confidence level')
+        ->assertSeeIn($card, 'High')
+        ->assertSeeIn($card, 'The company blog announced it.')
+        ->assertAttribute("{$card} >> ".byRole('link', 'news.example.test'), 'href', 'https://news.example.test/nora')
+        ->hover(byRole('button', 'Import / Export'))
+        ->assertMissing($card)
+        ->rightClick($cell)
+        ->click(byRole('menuitem', 'View confidence'))
+        ->assertSeeIn($card, 'The company blog announced it.')
+        ->keys(':focus', 'Escape')
+        ->assertMissing($card)
         ->assertNoJavaScriptErrors();
 });
 
@@ -114,29 +88,34 @@ it('inserts a variable chip from Use variable and from typing a brace, with a fa
         'active' => true, 'system_defined' => false,
     ]);
     $query = http_build_query(['currentEntityType' => 'people', 'action' => 'editField', 'actionArguments' => ['fieldId' => $this->news->getKey()], 'actionComponent' => 'fields']);
-    $editor = '.fi-modal .fi-prompt-editor-input';
-    $state = 'window.Alpine.$data(document.querySelector(`[data-prompt-editor]`)).state';
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/workspace/custom-attributes?{$query}", 1440, 900);
+    $editor = '[role=dialog] [contenteditable=true]';
+    $written = "document.querySelector('{$editor}').innerText.replace(/\\s+/g, ' ').trim()";
+    $chip = "{$editor} [data-variable-path=focus]";
+    $option = fn (string $name): string => inRole('listbox', 'Use variable', byRole('option', $name));
+    $fallback = inRole('dialog', 'Variable settings', byRole('textbox', 'Fallback'));
 
-    waitUntil($page, "document.querySelector(`{$editor}`) !== null")
-        ->script("document.querySelector(`{$editor}`).editor.commands.focus(10)");
-    $page->click('[data-use-variable-trigger]')
+    visitAs($this->owner, "/app/{$this->workspace->slug}/workspace/custom-attributes?{$query}", 1440, 900)
+        ->assertSeeIn($editor, 'Find the latest news.')
+        ->keys($editor, array_fill(0, mb_strlen('latest news.'), 'ArrowLeft'))
+        ->click(byRole('button', 'Use variable'))
+        ->assertVisible($option('Name'))
         ->typeSlowly($editor, 'foc', 20)
-        ->assertMissing('.fi-prompt-picker [data-variable="name"]')
-        ->click('.fi-prompt-picker [data-variable="focus"]')
-        ->assertScript($state, 'Find the {{focus}}latest news.')
-        ->assertScript('document.querySelector(`.fi-prompt-variable`).classList.contains(`fi-prompt-variable-warning`)', true);
-
-    $page->typeSlowly($editor, '{', 20)
+        ->assertMissing($option('Name'))
+        ->click($option('Focus'))
+        ->assertScript($written, 'Find the { Focus }latest news.')
+        ->assertAttributeContains($chip, 'title', 'No fallback set up yet')
+        ->typeSlowly($editor, '{', 20)
+        ->assertVisible($option('Name'))
         ->keys($editor, 'Enter')
-        ->assertScript($state, 'Find the {{focus}}{{name}}latest news.')
-        ->click('.fi-prompt-variable[data-variable-path="focus"]')
-        ->type('.fi-prompt-settings input', 'renewables')
-        ->keys('.fi-prompt-settings input', 'Enter')
-        ->assertScript($state, 'Find the {{focus|renewables}}{{name}}latest news.')
-        ->click('.fi-modal-footer-actions button[type="submit"]');
+        ->assertScript($written, 'Find the { Focus }{ Name }latest news.')
+        ->click($chip)
+        ->type($fallback, 'renewables')
+        ->keys($fallback, 'Enter')
+        ->assertMissing($fallback)
+        ->assertAttribute($chip, 'title', 'Focus')
+        ->click('[role=dialog] button[type=submit]')
+        ->assertMissing('[role=dialog]')
+        ->assertNoJavaScriptErrors();
 
-    waitUntil($page, 'window.Livewire.all().every((component) => (component.$wire.mountedActions ?? []).length === 0)');
     expect($this->news->fresh()->settings->additional['autofill']['prompt'])->toBe('Find the {{focus|renewables}}{{name}}latest news.');
-    $page->assertNoJavaScriptErrors();
 });

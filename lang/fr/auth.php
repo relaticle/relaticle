@@ -137,4 +137,9 @@ return [
         'or' => 'ou',
         'retry' => 'Réessayer',
     ],
+    'session_over' => [
+        'title' => 'Votre session a expiré',
+        'body' => 'Votre saisie est toujours là. Reconnectez-vous dans un nouvel onglet, puis revenez ici.',
+        'label' => 'Se connecter',
+    ],
 ];

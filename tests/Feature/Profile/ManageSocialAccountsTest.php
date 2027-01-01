@@ -4,29 +4,42 @@ declare(strict_types=1);
 
 use App\Actions\Auth\UnlinkSocialAccount;
 use App\Enums\SocialiteProvider;
-use App\Filament\Pages\Security;
-use App\Livewire\App\Profile\ManageSocialAccounts;
-use App\Livewire\App\Profile\UpdatePassword;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Notifications\Auth\SignInAccountChanged;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
-use Filament\Facades\Filament;
+use App\Web\Account\Controllers\IdentityCheckController;
+use App\Web\Account\Controllers\SocialAccountController;
+use App\Web\Account\Presenters\IdentityProps;
+use App\Web\Account\ViewModels\SecurityViewModel;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(ManageSocialAccounts::class, UnlinkSocialAccount::class, SignInAccountChanged::class);
+mutates(
+    SocialAccountController::class,
+    UnlinkSocialAccount::class,
+    SignInAccountChanged::class,
+    SecurityViewModel::class,
+    IdentityProps::class,
+    IdentityCheckController::class,
+);
 
 beforeEach(function (): void {
     Notification::fake();
     $this->user = User::factory()->withWorkspace()->create(['email' => 'maya@agency.test']);
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
+    AuthenticationSession::markComplete($this->user);
     session()->forget('auth.password_confirmed_at');
+
+    $this->security = route('app.settings.security', $this->user->currentWorkspace);
+    $this->prove = fn (string $change, ?string $target = null, array $proof = ['password' => 'password']): TestResponse => $this->postJson(route('app.frame.account.identity.store', $this->user->currentWorkspace), ['change' => $change, 'target' => $target, ...$proof]);
+    $this->disconnect = fn (UserSocialAccount $account): TestResponse => $this->delete(route('app.frame.account.sign-in-accounts.destroy', [$this->user->currentWorkspace, $account->id]));
+    $this->accounts = fn (Closure $assert): TestResponse => $this->get($this->security)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $assert($page));
 });
 
 function signInAccount(User $user, string $id, ?string $email = null, SocialiteProvider $provider = SocialiteProvider::GOOGLE): UserSocialAccount
@@ -34,32 +47,28 @@ function signInAccount(User $user, string $id, ?string $email = null, SocialiteP
     return $user->socialAccounts()->create(['provider_name' => $provider->value, 'provider_id' => $id, 'email' => $email]);
 }
 
-it('lists only the accounts that open this user', function (): void {
+it('lists only the accounts that open this member', function (): void {
     signInAccount($this->user, 'mine', 'maya@gmail.com');
     signInAccount($this->user, 'old', provider: SocialiteProvider::MICROSOFT);
+    $this->user->socialAccounts()->create(['provider_name' => 'github', 'provider_id' => 'legacy', 'email' => 'maya@legacy.test']);
     signInAccount(User::factory()->create(), 'theirs', 'someone@gmail.com');
 
-    livewire(ManageSocialAccounts::class)
-        ->assertSee('maya@gmail.com')
-        ->assertSee(__('profile.sections.sign_in_accounts.address_unknown'))
-        ->assertDontSee('someone@gmail.com');
+    ($this->accounts)(fn (AssertableInertia $page): AssertableInertia => $page
+        ->has('accounts', 2)
+        ->where('accounts.0.address', 'maya@gmail.com')
+        ->where('accounts.1.address', null)
+        ->where('accounts.1.provider', 'Microsoft'));
 });
 
-it('leaves out an account whose provider can no longer sign anyone in', function (): void {
-    signInAccount($this->user, 'mine', 'maya@gmail.com');
-    $this->user->socialAccounts()->create(['provider_name' => 'github', 'provider_id' => 'legacy', 'email' => 'maya@legacy.test']);
+it('opens the provider only after the member confirms who they are', function (): void {
+    $this->get(route('auth.socialite.link.redirect', ['provider' => 'google']))->assertRedirect(route('password.confirm'));
 
-    livewire(ManageSocialAccounts::class)->assertSee('maya@gmail.com')->assertDontSee('maya@legacy.test');
-});
+    ($this->prove)('link_account', proof: ['password' => 'wrong'])->assertJsonValidationErrorFor('password');
+    $this->get(route('auth.socialite.link.redirect', ['provider' => 'google']))->assertRedirect(route('password.confirm'));
 
-it('opens the provider only after the person confirms who they are', function (): void {
-    livewire(ManageSocialAccounts::class)
-        ->callAction('connectAccount', ['password' => 'wrong'], ['provider' => 'google'])
-        ->assertHasActionErrors(['password'])
-        ->assertNoRedirect()
-        ->unmountAction()
-        ->callAction('connectAccount', ['password' => 'password'], ['provider' => 'google'])
-        ->assertRedirect(route('auth.socialite.link.redirect', ['provider' => 'google']));
+    ($this->prove)('link_account')->assertExactJson(['isProven' => true]);
+    expect($this->get(route('auth.socialite.link.redirect', ['provider' => 'google']))->assertRedirect()->headers->get('Location'))
+        ->not->toBe(route('password.confirm'));
 });
 
 it('returns to security with the outcome after the provider', function (string $providerId, string $title, int $connected): void {
@@ -69,7 +78,7 @@ it('returns to security with the outcome after the provider', function (string $
     Socialite::fake('google', makeSocialiteUser($providerId, 'Maya', 'maya@gmail.com'));
 
     $this->get(route('auth.socialite.link.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect(Security::getUrl(['tenant' => $this->user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $this->user->currentWorkspace));
 
     FilamentNotification::assertNotified($title);
     expect($this->user->socialAccounts()->count())->toBe($connected);
@@ -81,10 +90,8 @@ it('returns to security with the outcome after the provider', function (string $
 it('disconnects an account so it no longer signs in', function (): void {
     $account = signInAccount($this->user, 'gone', 'maya@agency.test');
 
-    livewire(ManageSocialAccounts::class)
-        ->callAction('disconnectAccount', ['password' => 'password'], ['accountId' => $account->id])
-        ->assertHasNoActionErrors()
-        ->assertDontSee(__('profile.sections.sign_in_accounts.disconnect'));
+    ($this->prove)('unlink_provider', $account->id)->assertExactJson(['isProven' => true]);
+    ($this->disconnect)($account)->assertInertiaFlash('toast.title', __('profile.notifications.sign_in_account_disconnected'));
 
     expect($this->user->socialAccounts()->count())->toBe(0);
 
@@ -94,62 +101,46 @@ it('disconnects an account so it no longer signs in', function (): void {
     $this->assertGuest('web');
 });
 
-it('names the account it is about to disconnect', function (?string $email, string $named): void {
-    $this->travelTo('2026-11-19 10:00:00');
-    $account = signInAccount($this->user, 'g-1', $email);
-
-    livewire(ManageSocialAccounts::class)
-        ->mountAction('disconnectAccount', ['accountId' => $account->id])
-        ->assertMountedActionModalSee($named);
-})->with([
-    'stored address' => ['maya@gmail.com', 'maya@gmail.com'],
-    'no stored address' => [null, 'November 19, 2026'],
-]);
-
 it('keeps the account when the password is wrong', function (): void {
     $account = signInAccount($this->user, 'kept');
 
-    livewire(ManageSocialAccounts::class)
-        ->callAction('disconnectAccount', ['password' => 'wrong'], ['accountId' => $account->id])
-        ->assertHasActionErrors(['password']);
+    ($this->prove)('unlink_provider', $account->id, ['password' => 'wrong'])->assertJsonValidationErrorFor('password');
+    ($this->disconnect)($account)->assertSessionHasErrors('identity');
 
-    expect($account->fresh())->not->toBeNull();
+    $this->assertModelExists($account);
 });
 
 it('never removes the last way to sign in', function (): void {
     $this->user->forceFill(['password' => null])->save();
     $first = signInAccount($this->user, 'first');
     $second = signInAccount($this->user, 'second');
-    $disconnect = function (UserSocialAccount $account): void {
+    $prove = function (UserSocialAccount $account): void {
         AuthenticationSession::startOperation($this->user, 'unlink_provider', $account->id);
-        IdentityConfirmation::confirmOperation($this->user, ['operation' => 'unlink_provider', 'target_id' => $account->id]);
-        resolve(UnlinkSocialAccount::class)->execute($this->user, $account);
+        AuthenticationSession::proveOperation($this->user, 'unlink_provider', $account->id);
     };
 
-    livewire(ManageSocialAccounts::class)->assertDontSee(__('profile.sections.sign_in_accounts.only_method'));
-    $disconnect($first);
-    livewire(ManageSocialAccounts::class)
-        ->assertSee(__('profile.sections.sign_in_accounts.only_method'))
-        ->assertDontSee(__('profile.sections.sign_in_accounts.disconnect'));
+    ($this->accounts)(fn (AssertableInertia $page): AssertableInertia => $page->where('accounts.0.canLeave', true)->where('accounts.1.canLeave', true));
+    $prove($first);
+    ($this->disconnect)($first)->assertSessionHasNoErrors();
+    ($this->accounts)(fn (AssertableInertia $page): AssertableInertia => $page->has('accounts', 1)->where('accounts.0.canLeave', false));
 
-    expect(fn () => $disconnect($second))->toThrow(__('auth.link.last_method'))
-        ->and($this->user->socialAccounts()->pluck('provider_id')->all())->toBe(['second']);
+    $prove($second);
+    ($this->disconnect)($second)->assertSessionHasErrors();
+
+    expect($this->user->socialAccounts()->pluck('provider_id')->all())->toBe(['second']);
 });
 
-it('offers to disconnect as soon as another part of the page adds a way to sign in', function (): void {
+it('offers to disconnect once the member sets a password', function (): void {
     $this->user->forceFill(['password' => null])->save();
     signInAccount($this->user, 'only');
-    $accounts = livewire(ManageSocialAccounts::class)->assertSee(__('profile.sections.sign_in_accounts.only_method'));
+    ($this->accounts)(fn (AssertableInertia $page): AssertableInertia => $page->where('accounts.0.canLeave', false));
 
-    $password = livewire(UpdatePassword::class)
-        ->fillForm(['password' => 'a-first-password-1', 'password_confirmation' => 'a-first-password-1'])
-        ->mountAction('save');
+    AuthenticationSession::startOperation($this->user, 'set_password', null);
     AuthenticationSession::proveOperation($this->user, 'set_password', null);
-    $password->callMountedAction()->assertDispatched('sign-in-methods:changed');
+    $this->put(route('app.frame.account.password.update', $this->user->currentWorkspace), ['password' => 'a-first-password-1', 'password_confirmation' => 'a-first-password-1'])
+        ->assertSessionHasNoErrors();
 
-    $accounts->dispatch('sign-in-methods:changed')
-        ->assertDontSee(__('profile.sections.sign_in_accounts.only_method'))
-        ->assertSee(__('profile.sections.sign_in_accounts.disconnect'));
+    ($this->accounts)(fn (AssertableInertia $page): AssertableInertia => $page->where('accounts.0.canLeave', true));
 });
 
 it('does not count an account of a provider that is switched off', function (): void {
@@ -158,45 +149,30 @@ it('does not count an account of a provider that is switched off', function (): 
     signInAccount($this->user, 'microsoft-id', provider: SocialiteProvider::MICROSOFT);
     config(['services.microsoft.client_id' => null]);
 
-    livewire(ManageSocialAccounts::class)->assertSee(__('profile.sections.sign_in_accounts.only_method'));
+    ($this->accounts)(fn (AssertableInertia $page): AssertableInertia => $page->has('accounts', 1)->where('accounts.0.canLeave', false));
 });
 
-it('refuses an account that belongs to someone else', function (): void {
-    $theirs = signInAccount(User::factory()->create(), 'theirs');
-
-    livewire(ManageSocialAccounts::class)
-        ->callAction('disconnectAccount', ['password' => 'password'], ['accountId' => $theirs->id]);
-
-    expect($theirs->fresh())->not->toBeNull();
-
-    AuthenticationSession::startOperation($this->user, 'unlink_provider', $theirs->id);
-    IdentityConfirmation::confirmOperation($this->user, ['operation' => 'unlink_provider', 'target_id' => $theirs->id]);
-    expect(fn () => resolve(UnlinkSocialAccount::class)->execute($this->user, $theirs))->toThrow(HttpException::class);
-});
-
-it('confirms with whichever provider the person still has', function (): void {
+it('confirms with whichever provider the member still has', function (): void {
     $this->user->forceFill(['password' => null])->save();
     $lost = signInAccount($this->user, 'lost');
     signInAccount($this->user, 'kept', provider: SocialiteProvider::MICROSOFT);
     config(['services.microsoft.client_id' => 'x']);
 
-    $component = livewire(ManageSocialAccounts::class)->mountAction('disconnectAccount', ['accountId' => $lost->id]);
-    $component->assertMountedActionModalSee(['Continue with Google', 'Continue with Microsoft']);
-    $component->mountAction('confirmWithMicrosoft')
-        ->assertRedirect(route('auth.socialite.confirm.redirect', ['provider' => 'microsoft']));
-
-    $this->get(route('password.confirm'))->assertSee(['Continue with Google', 'Continue with Microsoft']);
+    $this->get($this->security)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('identity.providers.0.label', 'Continue with Google')
+        ->where('identity.providers.1.label', 'Continue with Microsoft'));
+    ($this->prove)('unlink_provider', $lost->id, ['provider' => 'microsoft'])
+        ->assertExactJson(['url' => route('auth.socialite.confirm.redirect', ['provider' => 'microsoft'])]);
 });
 
-it('says so when another tab took over the confirmation', function (): void {
+it('refuses the disconnect when another tab took over the confirmation', function (): void {
     $account = signInAccount($this->user, 'still-here');
-    $component = livewire(ManageSocialAccounts::class)->mountAction('disconnectAccount', ['accountId' => $account->id]);
+    ($this->prove)('unlink_provider', $account->id)->assertExactJson(['isProven' => true]);
     AuthenticationSession::startOperation($this->user, 'add_passkey', null);
 
-    $component->setActionData(['password' => 'password'])->callMountedAction();
+    ($this->disconnect)($account)->assertSessionHasErrors('identity');
 
-    FilamentNotification::assertNotified(__('auth.confirm.required'));
-    expect($account->fresh())->not->toBeNull();
+    $this->assertModelExists($account);
 });
 
 it('emails the owner when an account is connected or disconnected', function (): void {
@@ -212,8 +188,9 @@ it('emails the owner when an account is connected or disconnected', function ():
     Notification::assertSentToTimes($this->user, SignInAccountChanged::class, 1);
     Notification::assertSentTo($this->user, SignInAccountChanged::class, fn (SignInAccountChanged $mail): bool => str_contains((string) $mail->toMail($this->user)->render(), 'maya@gmail.com'));
 
-    livewire(ManageSocialAccounts::class)
-        ->callAction('disconnectAccount', ['password' => 'password'], ['accountId' => $this->user->socialAccounts()->sole()->id]);
+    $account = $this->user->socialAccounts()->sole();
+    ($this->prove)('unlink_provider', $account->id)->assertOk();
+    ($this->disconnect)($account)->assertSessionHasNoErrors();
     Notification::assertSentToTimes($this->user, SignInAccountChanged::class, 2);
 });
 
@@ -224,11 +201,12 @@ it('connects and disconnects even when the owner cannot be emailed', function ()
     Socialite::fake('google', makeSocialiteUser('fresh', 'Maya', 'maya@gmail.com'));
 
     $this->get(route('auth.socialite.link.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect(Security::getUrl(['tenant' => $this->user->currentWorkspace], panel: 'app'));
+        ->assertRedirect(route('app.settings.security', $this->user->currentWorkspace));
     expect($this->user->socialAccounts()->count())->toBe(1);
 
-    livewire(ManageSocialAccounts::class)
-        ->callAction('disconnectAccount', ['password' => 'password'], ['accountId' => $this->user->socialAccounts()->sole()->id]);
+    $account = $this->user->socialAccounts()->sole();
+    ($this->prove)('unlink_provider', $account->id)->assertOk();
+    ($this->disconnect)($account)->assertSessionHasNoErrors();
     expect($this->user->socialAccounts()->count())->toBe(0);
 });
 

@@ -14,16 +14,6 @@ return [
         'set_default' => 'Als Standard festlegen',
         'retry_sync' => 'Synchronisierung wiederholen',
         'disconnect' => 'Postfach trennen',
-        'sync_calendar' => [
-            'enable_label' => 'Kalender synchronisieren',
-            'disable_label' => 'Kalendersynchronisierung deaktivieren',
-            'enable_heading' => 'Kalendersynchronisierung aktivieren',
-            'disable_heading' => 'Kalendersynchronisierung deaktivieren',
-            'disable_description' => 'Dadurch werden Kalendertermine für dieses Postfach nicht mehr synchronisiert.',
-            'enable_description' => 'Sie werden zu :provider weitergeleitet, um den Kalenderzugriff zu erteilen.',
-            'fallback_provider' => 'dem Anbieter',
-        ],
-        'sync_calendar_now' => 'Jetzt synchronisieren',
         'reimport_history' => [
             'label' => 'Verlauf erneut importieren',
             'heading' => 'Postfachverlauf erneut importieren?',
@@ -67,10 +57,6 @@ return [
             'title' => '{1}Postfachlimit erreicht. Dieser Arbeitsbereich kann 1 Postfach verbinden. Upgraden Sie, um mehr zu verbinden.|[2,*]Postfachlimit erreicht. Dieser Arbeitsbereich kann :count Postfächer verbinden. Upgraden Sie, um mehr zu verbinden.',
             'trial' => 'Postfachlimit der kostenlosen Testphase erreicht. Upgraden Sie jetzt, um mehr Postfächer zu synchronisieren.',
             'upgrade' => 'Upgraden',
-        ],
-        'calendar_sync_queued' => [
-            'title' => 'Kalendersynchronisierung gestartet.',
-            'body' => 'Ihre Meetings werden auf dieser Seite aktualisiert, sobald die Synchronisierung abgeschlossen ist.',
         ],
         'disconnected' => [
             'title' => 'Postfach getrennt.',

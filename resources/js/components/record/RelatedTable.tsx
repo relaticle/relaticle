@@ -1,0 +1,172 @@
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import { cn } from 'cn';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ask } from '../../lib/ask';
+import { request } from '../../lib/http';
+import { openForm } from '../../lib/record-form';
+import { optionsUrl, tellRelatedChanged } from '../../lib/related';
+import { useIsPhone } from '../../lib/screen';
+import { useStrings } from '../../lib/strings';
+import { showToast, tellFailure, type Toast } from '../../lib/toast';
+import { PathIcon } from '../PathIcon';
+import { CellValue, holdsLinks } from '../table/CellValue';
+import { Pagination } from '../table/Pagination';
+import { SelectionStrip } from '../table/SelectionStrip';
+import { useSelection } from '../table/useSelection';
+import { AttachDialog } from './AttachDialog';
+import { headLook, LoadingRows, PAGE_SIZES, SortableHead, TabBar, useListing } from './listing';
+import { LoadFailed, Message } from './Message';
+import { RelatedList } from './RelatedList';
+import { RowMenu } from './RowMenu';
+import type { RecordPage, RecordTab, RelatedChange, RelatedColumn, RelatedRow, RelatedRows, RelatedTableInfo } from './types';
+
+type Props = { record: RecordPage['record']; tab: RecordTab; info: RelatedTableInfo };
+
+export function RelatedTable({ record, tab, info }: Props) {
+    const t = useStrings();
+    const isPhone = useIsPhone();
+    const { can, words, entity } = info;
+    const url = `${record.url}/related/${entity}`;
+    const { asked, change, rows, status, read } = useListing<RelatedRows>(url, `${tab.name}RelationManagerPage`);
+    const [isAttaching, setIsAttaching] = useState(false);
+    const pageIds = rows?.data.map((row) => row.id) ?? [];
+    const selection = useSelection(pageIds, asked.search);
+
+    const save = async (kind: RelatedChange, ids: string[]) => {
+        showToast(await request<Toast>(`${url}/${kind}`, { method: 'POST', body: { ids } }));
+        selection.clear();
+        tellRelatedChanged();
+    };
+
+    const askFor = (kind: 'detach' | 'delete', row: RelatedRow) =>
+        ask({
+            title: t(kind === 'delete' ? 'ui.delete_title' : 'ui.detach_title', { label: row.title }),
+            submit: t(kind === 'delete' ? 'ui.delete' : 'ui.detach'),
+            tone: 'danger',
+            run: () => save(kind, [row.id]),
+        });
+
+    const askForSelected = (kind: 'detach' | 'delete') =>
+        ask({
+            title: kind === 'delete' ? words.deleteSelected : words.detachSelected,
+            submit: t(kind === 'delete' ? 'ui.delete' : 'ui.detach'),
+            tone: 'danger',
+            run: () => save(kind, selection.ids),
+        });
+
+    const selectAll = () =>
+        void request<string[]>(`${url}?${new URLSearchParams({ ids: '1', search: asked.search })}`)
+            .then(selection.select)
+            .catch(tellFailure);
+
+    const menuOf = (row: RelatedRow) => <RowMenu row={row} entity={entity} canDetach={can.detach} onAsk={(kind) => askFor(kind, row)} />;
+    const isSelectable = !isPhone && (can.deleteSelected || can.detachSelected);
+
+    return (
+        <div data-slot="related-table" className="flex flex-col max-sm:-mx-4">
+            <TabBar label={tab.label} onSearch={(search) => change({ search, page: 1 })}>
+                {can.create && (
+                    <Button variant="outline" tabIndex={0} className="max-sm:h-11 max-sm:flex-1" onClick={() => openForm({ entity, owner: record })}>
+                        <Plus className="text-muted-foreground" />
+                        {words.create}
+                    </Button>
+                )}
+                {can.attach && (
+                    <Button variant="outline" tabIndex={0} className="max-sm:h-11 max-sm:flex-1" onClick={() => setIsAttaching(true)}>
+                        {t('ui.attach')}
+                    </Button>
+                )}
+            </TabBar>
+            <SelectionStrip selection={selection} total={rows?.total ?? 0} onSelectAll={selectAll}>
+                {can.detachSelected && (
+                    <Button variant="outline" size="sm" tabIndex={0} onClick={() => askForSelected('detach')}>
+                        {t('ui.detach_selected')}
+                    </Button>
+                )}
+                {can.deleteSelected && (
+                    <Button variant="destructive" size="sm" tabIndex={0} onClick={() => askForSelected('delete')}>
+                        {t('ui.delete_selected')}
+                    </Button>
+                )}
+            </SelectionStrip>
+            <p role="status" className="sr-only">
+                {rows?.results}
+            </p>
+            {isPhone ? (
+                <RelatedList record={record} label={tab.label} icon={tab.icon} info={info} rows={rows} isLoading={status === 'loading'} menuOf={menuOf} />
+            ) : (
+                <Table aria-label={tab.label} aria-busy={status === 'loading'} className={cn(rows && status === 'loading' && 'opacity-60', !isSelectable && '[&_tbody_tr>:first-child]:pl-3 [&_thead_tr>:first-child]:pl-6')}>
+                    <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                            {isSelectable && (
+                                <TableHead className="h-9 w-13 pr-0 pl-6">
+                                    <Checkbox aria-label={t('ui.select_page')} disabled={pageIds.length === 0} checked={selection.isPageTicked} indeterminate={selection.isPagePartlyTicked} onCheckedChange={selection.togglePage} />
+                                </TableHead>
+                            )}
+                            {info.columns.map(({ name, label, sortable }) =>
+                                sortable ? (
+                                    <SortableHead key={name} name={name} label={label} sort={asked.sort} onSort={(sort) => change({ sort })} />
+                                ) : (
+                                    <TableHead key={name} className={headLook}>
+                                        {label}
+                                    </TableHead>
+                                ),
+                            )}
+                            <TableHead className="h-9 w-14" aria-label={t('ui.actions')} />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {rows?.data.map((row) => (
+                            <TableRow key={row.id} data-state={selection.has(row.id) ? 'selected' : undefined} className="border-border">
+                                {isSelectable && (
+                                    <TableCell className="py-0 pr-0 pl-6">
+                                        <Checkbox
+                                            aria-label={t('ui.select_record', { key: row.title })}
+                                            checked={selection.has(row.id)}
+                                            onCheckedChange={(isTicked, { event }) => selection.toggle(row.id, isTicked, event instanceof MouseEvent && event.shiftKey)}
+                                        />
+                                    </TableCell>
+                                )}
+                                {info.columns.map((column, index) => (
+                                    <TableCell key={column.name} className="border-r p-0">
+                                        <RowCell row={row} column={column} entity={entity} icon={tab.icon} palettes={rows.palettes} isTitle={index === 0} />
+                                    </TableCell>
+                                ))}
+                                <TableCell className="py-0 pr-4 pl-1">{menuOf(row)}</TableCell>
+                            </TableRow>
+                        ))}
+                        {!rows && status === 'loading' && <LoadingRows columns={info.columns.length} before={isSelectable ? 1 : 0} />}
+                    </TableBody>
+                </Table>
+            )}
+            {status === 'failed' && !rows && <LoadFailed onRetry={read} />}
+            {rows?.data.length === 0 && <Message icon={<PathIcon d={tab.icon} className="size-5" />} heading={words.empty} text={words.emptyHint} />}
+            {rows && rows.total > 0 && <Pagination rows={rows} sizes={PAGE_SIZES} perPage={asked.perPage} onPage={(page) => change({ page })} onPerPage={(perPage) => change({ perPage, page: 1 })} />}
+            {isAttaching && <AttachDialog optionsUrl={optionsUrl(record.url)} lackedBy={record.id} types={[entity]} title={words.attach} submit={t('ui.attach')} onAttach={(id) => save('attach', [id])} onClose={() => setIsAttaching(false)} />}
+        </div>
+    );
+}
+
+type CellProps = { row: RelatedRow; column: RelatedColumn; entity: RelatedTableInfo['entity']; icon: string; palettes: RelatedRows['palettes']; isTitle: boolean };
+
+function RowCell({ row, column, entity, icon, palettes, isTitle }: CellProps) {
+    const value = <CellValue cell={row.cells[column.name] ?? {}} column={column} icon={icon} shape="rounded" palettes={palettes} />;
+    const stop = isTitle ? 0 : -1;
+
+    if (holdsLinks(column)) {
+        return value;
+    }
+
+    return entity === 'people' ? (
+        <a href={row.url} tabIndex={stop} className="block">
+            {value}
+        </a>
+    ) : (
+        <button type="button" tabIndex={stop} className="block w-full cursor-pointer text-left" onClick={() => openForm({ entity, record: row.id })}>
+            {value}
+        </button>
+    );
+}

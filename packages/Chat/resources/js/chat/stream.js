@@ -1,11 +1,12 @@
 // Reverb event routing, invocation-bound bubble logic, the inactivity
-// watchdog, and DB reconcile. Spread into the `chatInterface` Alpine
-// component alongside transcriptModule() and sendModule(): see
-// chat-interface.blade.php for the composition and the `pendingLabel`
-// accessor that stays inline there because a `get` property cannot survive
+// watchdog, and DB reconcile. `conversation()` spreads it beside transcriptModule()
+// and sendModule(), and holds `pendingLabel`, because a `get` property cannot survive
 // an object spread.
 
 // Matches WebSources::LIMIT, which caps the persisted list the stream end reconciles to.
+import { pageRequest } from '@/lib/page-request';
+import { announce } from './events';
+
 const SOURCES_LIMIT = 10;
 
 const toolKey = (toolName) => String(toolName)
@@ -31,12 +32,12 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     // at the user. Ship a label with every new tool.
     toolLabels,
     toolTraceLabels,
-    // Set as the FIRST line of destroy() in chat-interface.blade.php. unsubscribe()
+    // Set as the FIRST line of destroy() in conversation.js. unsubscribe()
     // (window.Echo.leave) stops NEW events from being delivered but cannot cancel a
     // handler already mid-execution. handleStreamEnd/handleStreamFailed/the watchdog
     // in this file, and flushQueuedSend() in send.js, all reach localEditor() after
     // an await or a deferred $nextTick, and localEditor() resolves by context name,
-    // not by instance, so a continuation surviving a wire:navigate switch would
+    // not by instance, so a continuation surviving a visit to another chat would
     // otherwise write into the NEW live instance mounted under the same context.
     // Checked after every await, and as the first line of every deferred callback
     // scheduled after one, before touching the editor or persisted state.
@@ -91,7 +92,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
         this.ensureClientKey(stub);
         this.messages.push(stub);
         // Re-read from the reactive array rather than returning the pre-push
-        // object literal directly: Alpine (like Vue3 reactivity) only tracks
+        // object literal directly: the script's proxy only tracks
         // dependents through property access on the wrapped proxy handed back
         // from an array read. Callers such as targetBubbleFor()'s resume
         // fallback hand this return value straight to handleTextDelta, which
@@ -274,7 +275,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     // via approveItem()/rejectItem() for one item of a batch, via the
     // `.pending_action.resolved` broadcast (see PendingActionService::
     // broadcastResolution). Routed through the same applyProposalResolution()
-    // bridge the resolving tab's own Livewire dispatch uses, so both channels
+    // bridge the resolving tab's own `proposal:resolved` event uses, so both channels
     // converge on identical reconcile logic and its idempotency guards (see
     // the comment on applyProposalResolution in transcript.js).
     handlePendingActionResolved(event) {
@@ -349,9 +350,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     // null when the server could not answer: unknown is never read as ended.
     async turnStillRunning() {
         try {
-            const res = await fetch(`${this.conversationsUrl}/${this.conversationId}/turn`, {
-                headers: { Accept: 'application/json' },
-            });
+            const res = await pageRequest(`${this.conversationsUrl}/${this.conversationId}/turn`);
 
             return res.ok ? (await res.json()).in_flight === true : null;
         } catch {
@@ -395,7 +394,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
         this.clearStreamTimeout();
         this.scrollToBottom();
         this.restoreInputFocus();
-        if (failed) return;
+        if (failed) return this.takeBackQueuedSend();
         this.flushQueuedSend();
         this.maybeSyncTitle();
     },
@@ -413,7 +412,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
      *
      * switchConversation() repaints the transcript from cache and swaps
      * conversationId without touching the Echo channel, so between the click and
-     * the wire:navigate remount this instance is showing B while still listening
+     * the next page's mount this instance is showing B while still listening
      * to A. A turn that finishes for A in that window would write A's tokens into
      * B's transcript. Resuming after an approval is exactly the case that starts
      * a stream this tab never sent, so the window is reachable rather than
@@ -537,10 +536,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
 
     async fetchLatestAssistant() {
         try {
-            // Pass our own id: on the first turn of a new chat the conversation
-            // was created by send.js's fetch, so the server component's
-            // $conversationId is still null and it would hand back nothing.
-            return await this.$wire.latestAssistantMessage(this.conversationId);
+            return (await this.readConversation('reply')).reply;
         } catch {
             // Non-fatal: keep the streamed content if reconciliation fails.
             return null;
@@ -632,7 +628,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
             }
         }
         await this.reconcileLatestAssistant(assistantMsg);
-        // This instance was torn down (wire:navigate to another conversation)
+        // This instance was torn down (a visit to another conversation)
         // while the await above was pending. unsubscribe() already stopped new
         // events, but this continuation was already in flight, so bail before
         // touching localEditor() (flushQueuedSend) or stealing focus, either of
@@ -668,7 +664,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
         if (!this.conversationId) return;
         if (!document.title.startsWith(this.streamTexts.newChat)) return;
         try {
-            const title = await this.$wire.conversationTitle(this.conversationId);
+            const { title } = await this.readConversation('title');
             if (title) {
                 this.applyTitle(this.conversationId, title);
             }
@@ -691,18 +687,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
             b.prerendered = false;
         }
         this.isStreaming = false;
-        const queued = this.queuedSend;
-        this.queuedSend = null;
-        if (queued) {
-            // Guarded INSIDE the callback, not before scheduling it: destroy()
-            // can still run during the tick this is deferred to (same
-            // torn-down-instance hazard as handleStreamEnd, but this handler has
-            // no internal await of its own, so the $nextTick is the only gap).
-            this.$nextTick(() => {
-                if (this.destroyed) return;
-                this.localEditor()?.setDocument?.(this.plainDocument(queued.document));
-            });
-        }
+        this.takeBackQueuedSend();
         this.clearStreamTimeout();
         this.restoreInputFocus();
     },
@@ -744,8 +729,8 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     },
 
     // The conversation was auto-titled mid-turn. Reuse the exact path a manual
-    // rename takes: the window event updates the H1 + browser tab, the Livewire
-    // event refreshes the sidebar and the all-chats panel.
+    // rename takes: one event updates the browser tab, the other refreshes the sidebar
+    // and the all-chats panel.
     handleConversationTitle(event) {
         const title = event?.title;
         if (!event?.conversationId || !title) return;
@@ -759,16 +744,8 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
             detail: { conversationId, title },
         }));
 
-        if (window.Livewire?.dispatch) {
-            window.Livewire.dispatch('chat:conversation-renamed', { conversationId, title });
-            // The sidebar's chat list is a Livewire component nested inside
-            // Filament's sidebar, and a nested component's own re-render is not
-            // painted -- the server renders it, the DOM keeps the old rows. Only
-            // the parent repaints it, so ask Filament for that through the hook
-            // it provides. Without this the sidebar row keeps the raw first
-            // message until the next page load, while the heading and tab title
-            // (plain DOM writes) already show the generated one.
-            window.Livewire.dispatch('refresh-sidebar');
-        }
+        announce('chat:conversation-renamed', { conversationId, title });
+        // The sidebar's chat list sits inside Filament's sidebar, and only the parent repaints it.
+        announce('refresh-sidebar');
     },
 });

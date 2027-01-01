@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
-use App\Filament\Pages\EditWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Bus\Queueable;
@@ -41,7 +40,7 @@ final class WorkspaceDeletionScheduledNotification extends Notification implemen
             ->markdown('mail.notifications.workspace-deletion-scheduled', [
                 'workspaceName' => Str::squish($this->workspace->name),
                 'date' => $date,
-                'settingsUrl' => EditWorkspace::getUrl(panel: 'app', tenant: $this->workspace),
+                'settingsUrl' => route('app.workspace', $this->workspace),
             ]);
     }
 }

@@ -15,7 +15,6 @@ use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Support\Facades\Date;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
-use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
 
@@ -116,11 +115,7 @@ final class EmailSendHeldNotification extends InboxNotification
             ->label(__('filament/concerns/email-compose.actions.cancel_send.label'))
             ->button()
             ->markAsRead()
-            ->dispatchTo(
-                EmailAccessNotificationHandler::LIVEWIRE_ALIAS,
-                'undo-queued-send',
-            )
-            ->eventData(['emailId' => (string) $row->subject_id]);
+            ->dispatch('undo-queued-send', ['emailId' => (string) $row->subject_id]);
     }
 
     /** @return list<string> */

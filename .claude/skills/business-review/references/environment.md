@@ -14,7 +14,7 @@ Cached hints live in `relaticle-profile.json` (`volatile_fields`) and the
 
 ## 1. URL resolution (never guess a domain)
 
-The panels are conditionally domain-routed (`AppPanelProvider`, `SystemAdminPanelProvider`):
+The app and the sysadmin panel are conditionally domain-routed (`AppRoutes`, `SystemAdminPanelProvider`):
 a configured domain wins; otherwise a path under the base URL. Derive, in order:
 
 ```bash
@@ -40,8 +40,8 @@ curl -ks -o /dev/null -w '%{http_code}\n' "$APP_PANEL_URL/login"   # expect 200/
 
 1. `php artisan route:list --json | python3 -c 'import json,sys;\
    rs=json.load(sys.stdin); print([r["uri"] for r in rs if "login" in (r.get("name") or "")+r["uri"]][:10])'`
-   The route table is ground truth for entry points (Filament registers
-   `filament.<panel>.auth.login`). A changed login path shows up here first.
+   The route table is ground truth for entry points (the app registers
+   `app.login`, the panel `filament.sysadmin.auth.login`). A changed login path shows up here first.
 2. `herd sites` / `herd links`: the actual hostnames Herd serves this checkout under
    (catches renamed dirs and Polyscope clones).
 3. `.env` (`APP_URL`, `*_DOMAIN` keys) read directly, because the config cache may be stale; if
@@ -74,9 +74,9 @@ update `relaticle-profile.json.role_credentials` + the `agent-browser-relaticle`
 
 ## 3. Selector & interaction resilience (browser layer)
 
-- Prefer **semantics over selectors**: `agent-browser find role <role> "<label>" click`,
-  `$wire.set(...)`/`$wire.mountAction(...)` state writes, and a11y snapshots. These
-  survive Blade/Tailwind refactors that break CSS-class selectors.
+- Prefer **semantics over selectors**: `agent-browser find role <role> click --name "<label>"`
+  and a11y snapshots. In the sysadmin panel, Livewire state writes work too. These survive
+  markup and Tailwind refactors that break CSS-class selectors.
 - A cookbook pattern (from `agent-browser-relaticle`) that fails **twice** is treated as
   stale: re-derive the interaction from a fresh `snapshot -i -c -d 8`, make it work, then
   **update the cookbook** with the new pattern + `verified:` date. Never keep retrying a

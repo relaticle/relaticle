@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
-use Relaticle\EmailIntegration\Livewire\MeetingsHomeWidget;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingDayController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
-mutates(EmailAccountsPage::class, MeetingsHomeWidget::class, ConnectedAccount::class);
+mutates(MailboxController::class, MeetingDayController::class, ConnectedAccount::class);
 
 it('shows the synced count without a percent while a mailbox is still being listed', function (string $theme): void {
     $user = User::factory()->withWorkspace()->create();

@@ -9,7 +9,6 @@ use App\Enums\AuthMethod;
 use App\Http\Controllers\Auth\Concerns\ResolvesConfirmingUser;
 use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,19 +23,6 @@ final readonly class IdentityConfirmationController
     use ResolvesConfirmingUser;
 
     public function __construct(private ConfirmIdentity $confirmIdentity) {}
-
-    public function show(Request $request): View
-    {
-        $user = $this->user($request);
-
-        AuthenticationSession::forgetExpiredOperation();
-
-        return view('auth.confirm-identity', [
-            'hasPassword' => $user->hasPassword(),
-            'hasPasskey' => $user->hasPasskey(),
-            'providers' => $user->signInProviders(),
-        ]);
-    }
 
     public function store(Request $request): Response
     {

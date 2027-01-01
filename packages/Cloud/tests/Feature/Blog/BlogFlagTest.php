@@ -42,7 +42,7 @@ it('does not register blog routes when the feature is inactive', function (): vo
 
 it('keeps the blog admin in the sysadmin panel and out of the customer panel', function (): void {
     expect(Route::has('filament.sysadmin.resources.posts.index'))->toBeTrue()
-        ->and(Route::has('filament.app.resources.posts.index'))->toBeFalse()
-        ->and(Route::has('filament.app.resources.categories.index'))->toBeFalse()
-        ->and(Route::has('filament.app.resources.tags.index'))->toBeFalse();
+        ->and(Route::has('app.posts.index'))->toBeFalse()
+        ->and(Route::has('app.categories.index'))->toBeFalse()
+        ->and(Route::has('app.tags.index'))->toBeFalse();
 });

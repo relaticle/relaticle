@@ -3,17 +3,16 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Once;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
-use Livewire\Livewire;
 use Relaticle\EmailIntegration\Controllers\CallbackController;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
 use Relaticle\EmailIntegration\Jobs\InitialCalendarSyncJob;
-use Relaticle\EmailIntegration\Livewire\EmailComposer;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
-mutates(CallbackController::class, EmailComposer::class);
+mutates(CallbackController::class, ComposerController::class);
 
 it('flips calendar capability and dispatches InitialCalendarSyncJob on calendar grant', function (): void {
     Bus::fake();
@@ -140,8 +139,6 @@ it('turns send back on after reconnecting with gmail.send', function (): void {
 
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    Filament::setTenant($user->currentWorkspace);
 
     $connect = function (array $scopes) use ($user): ConnectedAccount {
         $social = new SocialiteUser;
@@ -168,18 +165,18 @@ it('turns send back on after reconnecting with gmail.send', function (): void {
         'https://www.googleapis.com/auth/gmail.readonly',
     ])->hasSend())->toBeFalse();
 
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSee(__('filament/emails/composer.grant_send.description'))
-        ->assertDontSee(__('filament/emails/composer.actions.send'));
+    $open = fn (): ?string => $this->post("/app/{$user->currentWorkspace->slug}/frame/composer", ['draft' => json_encode([]), 'fileCount' => 0], ['Accept' => 'application/json'])
+        ->assertOk()
+        ->json('choices.mailboxes.0.grantUrl');
+
+    expect($open())->toContain('email-accounts/redirect');
 
     expect($connect([
         'https://www.googleapis.com/auth/gmail.readonly',
         'https://www.googleapis.com/auth/gmail.send',
     ])->hasSend())->toBeTrue();
 
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSee(__('filament/emails/composer.actions.send'))
-        ->assertDontSee(__('filament/emails/composer.grant_send.description'));
+    Once::flush();
+
+    expect($open())->toBeNull();
 });

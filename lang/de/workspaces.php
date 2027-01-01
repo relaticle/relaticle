@@ -108,7 +108,6 @@ return [
         ],
         'permission_denied' => [
             'cannot_promote_to_admin' => 'Nur der Inhaber des Arbeitsbereichs kann den Administratorzugriff erteilen oder entziehen.',
-            'cannot_remove_workspace_member' => 'Sie haben keine Berechtigung, dieses Mitglied zu entfernen.',
             'cannot_delete_workspace' => 'Sie haben keine Berechtigung, diesen Arbeitsbereich zu löschen.',
             'cannot_cancel_workspace_deletion' => 'Sie haben keine Berechtigung, die Löschung dieses Arbeitsbereichs abzubrechen.',
         ],
@@ -132,7 +131,6 @@ return [
         'slug_reserved' => ':attribute ist reserviert und kann nicht verwendet werden.',
         'email_already_invited' => 'Diese Person wurde bereits in den Arbeitsbereich eingeladen.',
         'email_already_member' => 'Dieses Mitglied gehört bereits zum Arbeitsbereich.',
-        'only_owner_promotes_admins' => 'Nur der Inhaber des Arbeitsbereichs kann die Administratorrolle erteilen.',
         'no_valid_emails' => 'Geben Sie mindestens eine E-Mail-Adresse ein.',
         'too_many_invites' => 'Sie können höchstens :max Mitglieder auf einmal einladen.',
         'managed_plan_before_deleting' => 'Dieser Arbeitsbereich nutzt einen Tarif, den Relaticle abrechnet. Sprechen Sie uns an, um den Tarif zu beenden, bevor Sie den Arbeitsbereich löschen.',

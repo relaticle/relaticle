@@ -34,7 +34,7 @@
         </div>
     </div>
 
-    {{-- Icons match app/Filament/Resources/*Resource.php $navigationIcon. heroChat.setShellActive()
+    {{-- Icons match CrmEntity::icon(). heroChat.setShellActive()
          moves data-active from Home to the first chat as the demo enters the conversation. --}}
     <nav class="flex-1 overflow-hidden px-2 py-1 space-y-px text-sm">
         <div id="hero-shell-nav-home" data-active class="{{ $navRow }}">

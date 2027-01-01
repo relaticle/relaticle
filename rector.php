@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\Config\RectorConfig;
-use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRector;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRector;
-use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
 use RectorLaravel\Rector\Class_\AddHasFactoryToModelsRector;
 use RectorLaravel\Rector\Class_\UseForwardsCallsTraitRector;
 use RectorLaravel\Rector\ClassMethod\AddGenericBuilderToScopesRector;
@@ -42,17 +40,6 @@ return RectorConfig::configure()
         AddGenericBuilderToScopesRector::class,
         // Undoes LARAVEL_ELOQUENT_MAGIC_METHOD_TO_QUERY_BUILDER below: `Model::query()->with()` becomes `Model::with()`.
         EloquentQueryToModelStaticMethodRector::class,
-        RemoveUnusedPrivateMethodRector::class => [
-            // Skip Filament importer lifecycle hooks - they're called dynamically via callHook()
-            __DIR__.'/app/Filament/Imports/*',
-        ],
-        PrivatizeFinalClassMethodRector::class => [
-            // Filament runs lifecycle hooks through callHook() in BasePage scope,
-            // so a private hook on a final page is a fatal error at runtime.
-            __DIR__.'/app/Filament/Imports/*',
-            __DIR__.'/app/Filament/Pages/*',
-            __DIR__.'/packages/EmailIntegration/src/Filament/Pages/*',
-        ],
         ArrayToFirstClassCallableRector::class => [
             // class_exists has optional bool param that conflicts with Collection::first signature
             __DIR__.'/app/Providers/AppServiceProvider.php',
@@ -70,9 +57,6 @@ return RectorConfig::configure()
         // A migration keeps the type as a string: the stored value outlives the class.
         StringClassNameToClassConstantRector::class => [
             __DIR__.'/database/migrations/2026_10_22_000002_archive_email_access_request_notifications.php',
-            // The class name sits inside a Blade template string, which the rule would cut in two.
-            __DIR__.'/app/Providers/Filament/AppPanelProvider.php',
-            __DIR__.'/packages/Cloud/src/Billing/Filament/BillingPanelHooks.php',
         ],
         // `$this` in a package relation's docblock makes every App\\Models override an incompatible return type.
         AddGenericReturnTypeToRelationsRector::class => [

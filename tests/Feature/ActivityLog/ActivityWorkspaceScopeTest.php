@@ -6,13 +6,12 @@ use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\User;
 use App\Support\ActivityLog\CleanActivityLogAction;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('only returns activities for the current tenant', function (): void {
@@ -21,12 +20,10 @@ it('only returns activities for the current tenant', function (): void {
     $otherUser = User::factory()->withWorkspace()->create();
     $otherWorkspace = $otherUser->currentWorkspace;
 
-    Filament::setTenant($otherWorkspace);
     $this->actingAs($otherUser);
 
     Company::factory()->for($otherWorkspace)->create();
 
-    Filament::setTenant($this->workspace);
     $this->actingAs($this->user);
 
     $activities = Activity::all();
@@ -38,7 +35,7 @@ it('only returns activities for the current tenant', function (): void {
 it('returns no rows when no tenant is set', function (): void {
     Company::factory()->for($this->workspace)->create();
 
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     expect(Activity::query()->count())->toBe(0);
 });

@@ -1,5 +1,5 @@
 {{-- Static twin of the one grey line a discarded or expired proposal leaves
-     (packages/Chat/resources/views/livewire/chat/partials/_proposal-receipt.blade.php). --}}
+     (resources/js/components/chat/Receipts.tsx). --}}
 @props(['summary' => '', 'outcome' => 'discarded'])
 
 @php

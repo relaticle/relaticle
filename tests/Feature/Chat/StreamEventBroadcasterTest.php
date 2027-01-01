@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Broadcasting\AnonymousEvent;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -192,7 +191,6 @@ it('swallows BroadcastException and does not rethrow', function (): void {
 it('carries the proposal expiry to the client without writing it into the stored tool result', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $convId = '019dfa00-5555-7000-8000-0000000000ee';
     DB::table('agent_conversations')->insert([

@@ -79,16 +79,16 @@ it('resolves a task opened as a modal via tableActionRecord', function (): void 
         ->and($context['record_name'])->toBe('Send proposal');
 });
 
-it('resolves a note opened as a modal via tableActionRecord', function (): void {
+it('resolves a note open in its form', function (string $query): void {
     $note = Note::factory()->for($this->workspace)->create(['title' => 'Discovery call']);
 
     $context = resolve(ChatContextService::class)->getContextForUrl(
-        "https://consolidate-ask-relaticle.test/app/{$this->workspace->slug}/notes?tableAction=edit&tableActionRecord=".$note->getKey(),
+        "https://consolidate-ask-relaticle.test/app/{$this->workspace->slug}/notes?{$query}=".$note->getKey(),
     );
 
     expect($context['record_type'])->toBe('note')
         ->and($context['record_name'])->toBe('Discovery call');
-});
+})->with(['in Filament' => 'tableAction=edit&tableActionRecord', 'in React' => 'note']);
 
 it('does not bind another workspace record supplied via tableActionRecord', function (): void {
     $otherUser = User::factory()->withPersonalWorkspace()->create();
