@@ -70,6 +70,8 @@ final readonly class UniqueCustomAttributeValue implements ValidationRule
      */
     private function equivalents(?FieldTypeDefinitionInterface $fieldType, string $value): array
     {
+        $value = str_replace("\0", '', $value);
+
         return $fieldType instanceof BaseFieldType ? $fieldType->equivalentValues($value, $this->customAttribute) : [$value];
     }
 

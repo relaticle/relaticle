@@ -320,9 +320,11 @@ final readonly class CustomAttributeFilter implements Filter
      */
     private function partialListMatch(Builder $query, CustomAttribute $field, string $operator, string $operand): void
     {
-        $query->whereHas('customAttributeValues', fn (Builder $q): Builder => $q
-            ->where('custom_attribute_id', $field->getKey())
-            ->whereRaw('exists (select 1 from '.CustomAttributeValue::LIST_ELEMENTS.' as element where element ilike ?)', [$this->likePattern($operator, $operand)]));
+        $query->whereHas('customAttributeValues', function (Builder $values) use ($field, $operator, $operand): void {
+            /** @var Builder<CustomAttributeValue> $values */
+            $values->where('custom_attribute_id', $field->getKey())
+                ->holdingListElementLike($this->likePattern($operator, $operand), $operand);
+        });
     }
 
     private function likePattern(string $operator, string $operand): string
