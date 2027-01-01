@@ -278,7 +278,7 @@ function LinkedCell({ records, label }: { records: RecordValue[]; label: string 
                     <PopoverTrigger
                         aria-haspopup="menu"
                         aria-label={t('ui.show_all_records', { count: records.length })}
-                        className="touch-target relative shrink-0 rounded-md bg-gray-950/5 px-1.5 py-0.5 text-xs font-medium text-gray-600 tabular-nums outline-none hover:bg-gray-950/10 hover:text-gray-950 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-950/10 aria-expanded:text-gray-950 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20 dark:hover:text-white dark:aria-expanded:bg-white/20"
+                        className="touch-target relative shrink-0 rounded-md bg-gray-950/5 px-1.5 py-0.5 text-xs font-medium text-gray-600 tabular-nums outline-none hover:bg-gray-950/10 hover:text-gray-950 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-950/10 aria-expanded:text-gray-950 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20 dark:hover:text-white dark:aria-expanded:bg-white/20 dark:aria-expanded:text-white"
                     >
                         +{records.length - 1}
                     </PopoverTrigger>

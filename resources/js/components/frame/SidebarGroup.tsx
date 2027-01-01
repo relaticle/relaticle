@@ -6,7 +6,7 @@ import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { toggleGroup, useSidebar } from '../../lib/sidebar';
 
 export const foldLook = 'h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none';
-export const headButton = '-my-2 max-lg:pointer-coarse:size-11 in-data-inline:my-0 in-data-inline:size-11 text-gray-400 hover:bg-transparent hover:text-gray-500 aria-expanded:bg-transparent aria-expanded:text-gray-400 aria-expanded:hover:text-gray-500 dark:text-gray-500 dark:hover:bg-transparent dark:hover:text-gray-400 dark:aria-expanded:text-gray-500';
+export const headButton = '-my-2 max-lg:pointer-coarse:size-11 in-data-inline:my-0 in-data-inline:size-11 text-gray-400 hover:bg-transparent hover:text-gray-500 aria-expanded:bg-transparent dark:aria-expanded:bg-transparent aria-expanded:text-gray-400 aria-expanded:hover:text-gray-500 dark:text-gray-500 dark:hover:bg-transparent dark:hover:text-gray-400 dark:aria-expanded:text-gray-500';
 
 type Props = { label: string; isRail: boolean; tool?: ReactNode; list?: Ref<HTMLUListElement>; children: ReactNode };
 
