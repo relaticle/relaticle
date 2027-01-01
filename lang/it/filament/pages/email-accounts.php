@@ -14,16 +14,6 @@ return [
         'set_default' => 'Imposta come predefinito',
         'retry_sync' => 'Riprova la sincronizzazione',
         'disconnect' => 'Disconnetti account',
-        'sync_calendar' => [
-            'enable_label' => 'Sincronizza calendario',
-            'disable_label' => 'Disattiva la sincronizzazione del calendario',
-            'enable_heading' => 'Attiva la sincronizzazione del calendario',
-            'disable_heading' => 'Disattiva la sincronizzazione del calendario',
-            'disable_description' => 'La sincronizzazione degli eventi del calendario per questo account verrà interrotta.',
-            'enable_description' => 'Ti reindirizzeremo per concedere l\'accesso al calendario tramite :provider.',
-            'fallback_provider' => 'il provider',
-        ],
-        'sync_calendar_now' => 'Sincronizza ora',
         'reimport_history' => [
             'label' => 'Reimporta la cronologia',
             'heading' => 'Vuoi reimportare la cronologia dell\'account?',
@@ -67,10 +57,6 @@ return [
             'title' => '{1}Limite di caselle di posta raggiunto. Questo spazio di lavoro può collegare 1 casella di posta. Aggiorna il piano per collegarne altre.|[2,*]Limite di caselle di posta raggiunto. Questo spazio di lavoro può collegare :count caselle di posta. Aggiorna il piano per collegarne altre.',
             'trial' => 'Limite di account della prova gratuita raggiunto. Aggiorna il piano ora per sincronizzare altri account.',
             'upgrade' => 'Aggiorna piano',
-        ],
-        'calendar_sync_queued' => [
-            'title' => 'Sincronizzazione del calendario avviata.',
-            'body' => 'Le tue riunioni si aggiorneranno in questa pagina al termine della sincronizzazione.',
         ],
         'disconnected' => [
             'title' => 'Account disconnesso.',

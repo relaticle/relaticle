@@ -23,7 +23,6 @@ return [
                 'label' => 'Sincronizza il tuo account email',
                 'description' => 'Collega il tuo account email per portare conversazioni e riunioni nel CRM',
                 'syncing' => 'Sincronizzazione delle email…',
-                'syncing_percent' => 'Sincronizzazione delle email (:percent%)',
             ],
             'import' => [
                 'label' => 'Importa i tuoi record esistenti',
@@ -70,7 +69,6 @@ return [
         'expand_participants' => 'Mostra i partecipanti di :title',
         'collapse_participants' => 'Nascondi i partecipanti di :title',
         'all_day' => 'Tutto il giorno',
-        'more_participants' => '+:count',
         'happening_now' => 'In corso',
         'time_range' => 'Dalle :start alle :end',
         'load_more' => 'Carica altre',

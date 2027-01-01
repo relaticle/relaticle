@@ -21,9 +21,6 @@ return [
         'stop' => 'Stop',
     ],
 
-    'navigation_groups' => [
-        'tasks' => 'Tasks',
-    ],
 
     'sidebar' => [
         'label' => 'Sidebar',
@@ -316,9 +313,6 @@ return [
         'member_self' => ':name (You)',
     ],
 
-    'record_chips' => [
-        'show_all_assignees' => 'Show all :count assignees',
-    ],
 
     'restore_blocked' => [
         'conflict' => ':value in :field now belongs to :holder.',

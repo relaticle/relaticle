@@ -79,22 +79,6 @@ return [
             ],
         ],
     ],
-    'privacy_gate' => [
-        'metadata_only' => [
-            'heading' => 'Il corpo e l\'oggetto dell\'email sono riservati',
-            'description' => 'Puoi vedere i partecipanti e la data. Richiedi l\'accesso per visualizzare l\'oggetto e il corpo.',
-        ],
-        'subject_only' => [
-            'heading' => 'Il corpo dell\'email è riservato',
-            'description' => 'Puoi vedere l\'oggetto. Il corpo completo dell\'email è nascosto. Richiedi l\'accesso per vedere di più.',
-        ],
-        'private' => [
-            'heading' => 'Questa email è privata',
-            'description' => 'Solo il proprietario dell\'email può visualizzare questo contenuto.',
-        ],
-        'request_hint' => 'Seleziona :action qui sopra per chiedere un accesso più ampio.',
-        'request_pending' => 'La tua richiesta di accesso è in attesa.',
-    ],
     'reader' => [
         'heading' => 'Visualizza email',
         'internal' => 'Email interna. Solo i membri dello spazio di lavoro possono vederla.',
@@ -105,7 +89,6 @@ return [
             'processing' => 'elaborazione…',
         ],
     ],
-    'back_to_list' => 'Torna all\'elenco',
     'recipients' => [
         'from' => 'Da',
         'to' => 'a',

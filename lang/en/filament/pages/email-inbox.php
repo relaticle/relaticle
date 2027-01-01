@@ -79,22 +79,6 @@ return [
             ],
         ],
     ],
-    'privacy_gate' => [
-        'metadata_only' => [
-            'heading' => 'Email body and subject are restricted',
-            'description' => 'You can see participant and date information. Request access to view the subject and body.',
-        ],
-        'subject_only' => [
-            'heading' => 'Email body is restricted',
-            'description' => 'You can see the subject line. The full email body is hidden. Request access to see more.',
-        ],
-        'private' => [
-            'heading' => 'This email is private',
-            'description' => 'Only the email owner can view this content.',
-        ],
-        'request_hint' => 'Select :action above to ask for more access.',
-        'request_pending' => 'Your access request is pending.',
-    ],
     'reader' => [
         'heading' => 'View email',
         'internal' => 'Internal email. Only workspace members can see it.',
@@ -105,7 +89,6 @@ return [
             'processing' => 'processing…',
         ],
     ],
-    'back_to_list' => 'Back to list',
     'recipients' => [
         'from' => 'From',
         'to' => 'to',

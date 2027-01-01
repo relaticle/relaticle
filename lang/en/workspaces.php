@@ -108,7 +108,6 @@ return [
         ],
         'permission_denied' => [
             'cannot_promote_to_admin' => 'Only the workspace owner can grant or revoke Admin access.',
-            'cannot_remove_workspace_member' => 'You do not have permission to remove this member.',
             'cannot_delete_workspace' => 'You do not have permission to delete this workspace.',
             'cannot_cancel_workspace_deletion' => 'You do not have permission to cancel this workspace\'s deletion.',
         ],
@@ -132,7 +131,6 @@ return [
         'slug_reserved' => 'The :attribute is reserved and cannot be used.',
         'email_already_invited' => 'This user has already been invited to the workspace.',
         'email_already_member' => 'This user already belongs to the workspace.',
-        'only_owner_promotes_admins' => 'Only the workspace owner can grant the Admin role.',
         'no_valid_emails' => 'Enter at least one email address.',
         'too_many_invites' => 'You can invite up to :max people at a time.',
         'managed_plan_before_deleting' => 'This workspace is on a plan billed by Relaticle. Talk to us to end the plan before you delete the workspace.',

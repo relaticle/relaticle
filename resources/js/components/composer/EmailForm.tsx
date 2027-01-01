@@ -47,6 +47,7 @@ export default function EmailForm({ state, email, isInline = false, canMassSend 
                     <div className={cn('email-composer-body-ctn px-4', isInline ? 'pb-2 sm:px-6' : 'min-h-0 flex-1 overflow-y-auto pb-3')}>
                         <EmailText
                             label={t('composer.fields.message')}
+                            placeholder={t('composer.fields.body_placeholder')}
                             value={draft.bodyHtml}
                             round={text}
                             variables={client.variables}

@@ -1,4 +1,5 @@
 import { mergeAttributes, Node } from '@tiptap/core';
+import Placeholder from '@tiptap/extension-placeholder';
 import Suggestion, { type SuggestionProps } from '@tiptap/suggestion';
 import type { Signature } from '../../lib/composer';
 import type { Translate } from '../../lib/strings';
@@ -95,9 +96,10 @@ const signatureNode = Node.create<{ find: (id: string) => Signature | undefined 
     },
 });
 
-export const emailTextExtensions = ({ t, find, ...variables }: VariableOptions & { t: Translate; find: (id: string) => Signature | undefined }) => [
+export const emailTextExtensions = ({ t, find, placeholder, ...variables }: VariableOptions & { t: Translate; find: (id: string) => Signature | undefined; placeholder: string }) => [
     ...richTextExtensions(false, t).filter(({ name }) => name !== StoredImage.name),
     StoredImage.configure({ inline: true, resize: { enabled: true, alwaysPreserveAspectRatio: true } }),
     variableNode.configure(variables),
     signatureNode.configure({ find }),
+    Placeholder.configure({ placeholder }),
 ];

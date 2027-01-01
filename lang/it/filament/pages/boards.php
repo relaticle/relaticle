@@ -136,7 +136,6 @@ return [
             'assignee' => 'Assegnatario',
             'unassigned' => 'Senza assegnatario',
         ],
-        'checklist_progress' => 'Avanzamento della checklist',
         'checklist_progress_tooltip' => '{1} :checked di :total elemento completato|[2,*] :checked di :total elementi completati',
     ],
 ];

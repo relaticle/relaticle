@@ -68,7 +68,6 @@ return [
     ],
     'grant_send' => [
         'heading' => 'Relaticle ne peut pas encore envoyer depuis :email.',
-        'heading_generic' => 'Relaticle ne peut pas encore envoyer depuis cette boîte mail.',
         'description' => 'Accordez l\'autorisation d\'envoi pour corriger cela.',
     ],
     'notifications' => [

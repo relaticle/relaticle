@@ -21,9 +21,6 @@ return [
         'stop' => 'Detener',
     ],
 
-    'navigation_groups' => [
-        'tasks' => 'Tareas',
-    ],
 
     'sidebar' => [
         'label' => 'Barra lateral',
@@ -316,9 +313,6 @@ return [
         'member_self' => ':name (usted)',
     ],
 
-    'record_chips' => [
-        'show_all_assignees' => 'Mostrar los :count asignados',
-    ],
 
     'restore_blocked' => [
         'conflict' => ':value en :field ahora pertenece a :holder.',

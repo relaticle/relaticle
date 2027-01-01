@@ -146,7 +146,6 @@ return [
             'assignee' => 'Asignado',
             'unassigned' => 'Sin asignar',
         ],
-        'checklist_progress' => 'Progreso de la lista de verificación',
         'checklist_progress_tooltip' => '{1} :checked de :total elemento completado|[2,*] :checked de :total elementos completados',
     ],
 ];
