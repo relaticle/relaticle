@@ -39,9 +39,10 @@ function TooltipContent({
   )
 }
 
-function Hint({ text, children }: { text: ReactNode; children: ReactElement }) {
+// The pointer can move onto the text to read it. Turn that off only where the text covers another control.
+function Hint({ text, isHoverable = true, children }: { text: ReactNode; isHoverable?: boolean; children: ReactElement }) {
   return (
-    <Tooltip disabled={!text} disableHoverablePopup>
+    <Tooltip disabled={!text} disableHoverablePopup={!isHoverable}>
       <TooltipTrigger render={children} />
       <TooltipContent side="right">{text}</TooltipContent>
     </Tooltip>

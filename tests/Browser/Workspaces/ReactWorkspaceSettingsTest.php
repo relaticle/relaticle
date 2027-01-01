@@ -83,6 +83,19 @@ it('keeps the filters of the activity in the address and opens every change', fu
         ->assertNoJavaScriptErrors();
 });
 
+it('keeps the full date of a change open while the pointer rests on it', function (): void {
+    $this->actingAs($this->user);
+    Company::factory()->for($this->workspace)->create(['name' => 'Lumen Robotics']);
+
+    visitAs($this->user, '/app/quiet-hill/workspace/activity', 1440, 900)
+        ->hover('tbody tr:first-child td:first-child span')
+        ->assertVisible('[data-slot=tooltip-content]')
+        ->hover('[data-slot=tooltip-content]')
+        ->wait(0.5)
+        ->assertVisible('[data-slot=tooltip-content]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('creates, moves and deletes an attribute', function (): void {
     $names = '[...document.querySelectorAll("[aria-label=\"Custom attributes\"] > [data-row]")].map((row) => row.querySelector(".truncate").textContent)';
     $find = fn (string $name): ?CustomAttribute => CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $this->workspace->getKey())->firstWhere('name', $name);
