@@ -26,7 +26,6 @@ use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Actions\LinkMeetingToRecordAction;
 use Relaticle\EmailIntegration\Actions\UnlinkMeetingFromRecordAction;
 use Relaticle\EmailIntegration\Enums\MeetingLinkedRecordType;
@@ -37,6 +36,7 @@ use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingLinkedRecordsEn
 use Relaticle\EmailIntegration\Filament\Infolists\Entries\MeetingTimeEntry;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Models\MeetingAttendee;
+use Relaticle\EmailIntegration\Services\HtmlSanitizerService;
 use Relaticle\EmailIntegration\Services\MailboxDisplayNameDirectory;
 use Relaticle\EmailIntegration\Services\MeetingTemporalState;
 
@@ -189,7 +189,7 @@ final class MeetingDetailInfolist
     private static function descriptionHtml(string $description): string
     {
         if ($description !== strip_tags($description)) {
-            return Str::sanitizeHtml($description);
+            return resolve(HtmlSanitizerService::class)->sanitizeRichText($description);
         }
 
         $lines = array_filter(

@@ -717,6 +717,18 @@ it('renders a meeting description as a safe html fragment', function (): void {
         ->assertMountedActionModalDontSee(['onclick', 'javascript:', '<script', '<style', 'display:none'], escape: false);
 });
 
+it('drops the styling an invite brings along, so its text cannot cover the page', function (): void {
+    $meeting = Meeting::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'connected_account_id' => $this->account->id,
+        'description' => '<p>Agenda</p><a id="top" class="fixed inset-0 z-50" style="position:fixed;inset:0" href="https://ok.example">Notes</a>',
+    ]);
+
+    meetingDetailsOnRecord([$meeting])
+        ->mountAction(TestAction::make('view')->table($meeting))
+        ->assertMountedActionModalSee('<p>Agenda</p><a href="https://ok.example" rel="noopener noreferrer nofollow" target="_blank">Notes</a>', escape: false);
+});
+
 it('offers a join link on an upcoming meeting that has one', function (): void {
     $meeting = Meeting::factory()->create([
         'workspace_id' => $this->workspace->id,
