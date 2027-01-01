@@ -21,7 +21,6 @@ return [
         'stop' => 'Stop',
     ],
 
-
     'sidebar' => [
         'label' => 'Sidebar',
         'resize' => 'Resize sidebar',
@@ -312,7 +311,6 @@ return [
     'selects' => [
         'member_self' => ':name (You)',
     ],
-
 
     'restore_blocked' => [
         'conflict' => ':value in :field now belongs to :holder.',

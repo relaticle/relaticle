@@ -21,7 +21,6 @@ return [
         'stop' => 'Detener',
     ],
 
-
     'sidebar' => [
         'label' => 'Barra lateral',
         'resize' => 'Cambiar el tamaño de la barra lateral',
@@ -312,7 +311,6 @@ return [
     'selects' => [
         'member_self' => ':name (usted)',
     ],
-
 
     'restore_blocked' => [
         'conflict' => ':value en :field ahora pertenece a :holder.',

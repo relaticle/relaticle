@@ -21,7 +21,6 @@ return [
         'stop' => 'Beenden',
     ],
 
-
     'sidebar' => [
         'label' => 'Seitenleiste',
         'resize' => 'Seitenleiste in der Größe ändern',
@@ -312,7 +311,6 @@ return [
     'selects' => [
         'member_self' => ':name (Sie)',
     ],
-
 
     'restore_blocked' => [
         'conflict' => ':value in :field gehört jetzt zu :holder.',
