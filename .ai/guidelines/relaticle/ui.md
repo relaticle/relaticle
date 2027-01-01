@@ -139,7 +139,7 @@
 - A React component imports its icon from `lucide-react`. An icon the server chooses, such as that of a record type or a
   settings page, arrives as path data from `IconPath` and is drawn by `PathIcon.tsx`.
 - Filament's own icons map to Lucide in `App\Support\PanelIcons` for the sysadmin panel, registered in
-  `AppServiceProvider`. `tests/Feature/Filament/PanelIconsTest.php` fails when the panel draws Filament's default set.
+  `AppServiceProvider`. `tests/Feature/SystemAdmin/PanelIconsTest.php` fails when the panel draws Filament's default set.
 - Brand logos (GitHub, Discord, Claude, OpenAI, Google) stay Remix Icon `fill`, because Lucide draws no brand logos.
 - `App\Support\IconPath::for()` turns an icon into one `d` for chat chips and record glyphs. It throws on an SVG
   element it cannot convert.

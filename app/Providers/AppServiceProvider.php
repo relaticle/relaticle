@@ -23,7 +23,6 @@ use App\Http\Middleware\ReadAcrossWorkspaces;
 use App\Http\Middleware\ResumeConnectorAuthorization;
 use App\Http\Middleware\SetUserLocale;
 use App\Http\Middleware\StartSession;
-use App\Http\Responses\LoginResponse;
 use App\Jobs\CompleteExport;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeLink;
@@ -209,7 +208,6 @@ final class AppServiceProvider extends ServiceProvider
 
     private function registerVendorOverrides(): void
     {
-        $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, LoginResponse::class);
         $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
         $this->app->bind(BasePreventRequestForgery::class, PreventRequestForgery::class);
         $this->app->singleton(BaseStartSession::class, fn (Application $app): StartSession => new StartSession(

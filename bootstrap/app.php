@@ -425,9 +425,8 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Throwable $e): bool => $e instanceof OAuthServerException && $e->getHttpStatusCode() < 500,
         );
 
-        // Livewire rejects an oversized body before the component hydrates, so the panel
-        // cannot notify from the server; payload-guard.js turns this into a notification
-        // instead of the full-screen error overlay.
+        // Livewire rejects an oversized body before the component hydrates, so sysadmin cannot
+        // notify from the server. payload-guard.js turns this answer into a notification.
         $exceptions->render(function (PayloadTooLargeException $e, Request $request): ?JsonResponse {
             if (! $request->hasHeader('X-Livewire')) {
                 return null;

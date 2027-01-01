@@ -8,7 +8,6 @@ use Illuminate\Support\ServiceProvider;
 use Relaticle\CustomAttributes\Console\Commands\CleanupOrphanedValuesCommand;
 use Relaticle\CustomAttributes\Console\Commands\UpgradeCommand;
 use Relaticle\CustomAttributes\Contracts\ValueResolvers;
-use Relaticle\CustomAttributes\Providers\FieldTypeServiceProvider;
 use Relaticle\CustomAttributes\Providers\ValidationServiceProvider;
 use Relaticle\CustomAttributes\Services\Relationships\MissingRelationshipDefinitions;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -19,7 +18,6 @@ final class CustomAttributesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->register(FieldTypeServiceProvider::class);
         $this->app->register(ValidationServiceProvider::class);
 
         $this->app->singleton(ValueResolvers::class, ValueResolver::class);

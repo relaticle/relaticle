@@ -16,8 +16,6 @@ final class AccessRequestListRequest extends FormRequest
 {
     use ReadsListAddress;
 
-    public const string OUTGOING = 'outgoing';
-
     public function toState(): AccessRequestListState
     {
         $only = $this->text('request');
@@ -27,7 +25,7 @@ final class AccessRequestListRequest extends FormRequest
         }
 
         return new AccessRequestListState(
-            $this->text('tableFilters.direction.value') === self::OUTGOING,
+            $this->text('tableFilters.direction.value') === AccessRequestListState::OUTGOING,
             null,
             $this->searched(),
             EmailAccessRequestStatus::tryFrom($this->text('tableFilters.status.value')),

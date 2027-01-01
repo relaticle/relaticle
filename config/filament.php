@@ -14,9 +14,9 @@ return [
     | Broadcasting
     |--------------------------------------------------------------------------
     |
-    | Filament renders this into every panel page and builds Echo from it, so
+    | The page of the app writes this into its head and builds Echo from it, so
     | the browser reads the websocket address at runtime and one built bundle
-    | serves any host. The chat streams over the same Echo instance.
+    | serves any host. The chat and the inbox stream over that Echo instance.
     |
     | With no REVERB_HOST, the socket is served from the APP_URL origin under
     | /reverb, where the web server proxies it to Reverb.

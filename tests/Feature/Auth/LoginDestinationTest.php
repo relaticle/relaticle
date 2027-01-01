@@ -2,41 +2,30 @@
 
 declare(strict_types=1);
 
-use App\Http\Responses\LoginResponse;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
-use Filament\Facades\Filament;
+use App\Support\Auth\LoginDestination;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Testing\CachedState;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
-beforeEach(function (): void {});
+mutates(LoginDestination::class);
 
-function loginResponseFor(User $user, ?string $intended): string
+function destinationAfterSignIn(User $user, ?string $intended): string
 {
-    if ($intended !== null) {
-        session(['url.intended' => $intended]);
-    }
+    $visitor = test()->withSession(array_filter(['url.intended' => $intended]));
+    $visitor->postJson(route('app.login.method'), ['email' => $user->email])->assertOk();
 
-    $request = Request::create('/app/login', 'POST');
-    $request->setUserResolver(fn (): User => $user);
-
-    $response = app(LoginResponse::class)->toResponse($request);
-
-    expect($response)->toBeInstanceOf(RedirectResponse::class);
-    assert($response instanceof RedirectResponse);
-
-    return $response->getTargetUrl();
+    return $visitor->postJson(route('app.login.store'), ['email' => $user->email, 'password' => 'password'])->assertOk()->json('url');
 }
 
 it('falls back to the dashboard for an intended url that only matches a non-GET route', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
-    $target = loginResponseFor($user, '/logout');
+    $target = destinationAfterSignIn($user, '/logout');
 
     expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
@@ -45,7 +34,7 @@ it('honors a pre-login deep link into a workspace the user belongs to', function
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
 
-    $target = loginResponseFor($user, "/app/{$workspace->slug}/companies");
+    $target = destinationAfterSignIn($user, "/app/{$workspace->slug}/companies");
 
     expect($target)->toEndWith("/app/{$workspace->slug}/companies");
 });
@@ -54,7 +43,7 @@ it('falls back to the dashboard for a cross-tenant intended url', function (): v
     $user = User::factory()->withWorkspace()->create();
     $otherWorkspace = Workspace::factory()->create();
 
-    $target = loginResponseFor($user, "/app/{$otherWorkspace->slug}/chats/01HZ");
+    $target = destinationAfterSignIn($user, "/app/{$otherWorkspace->slug}/chats/01HZ");
 
     expect($user->belongsToWorkspace($otherWorkspace))->toBeFalse()
         ->and($target)->toBe(route('app.home', $user->currentWorkspace));
@@ -63,7 +52,7 @@ it('falls back to the dashboard for a cross-tenant intended url', function (): v
 it('falls back to the dashboard when there is no intended url', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
-    $target = loginResponseFor($user, null);
+    $target = destinationAfterSignIn($user, null);
 
     expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
@@ -71,7 +60,7 @@ it('falls back to the dashboard when there is no intended url', function (): voi
 it('falls back to the dashboard when the intended url has no resolvable workspace slug', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
-    $target = loginResponseFor($user, '/app');
+    $target = destinationAfterSignIn($user, '/app');
 
     expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
@@ -80,7 +69,7 @@ it('honors a pre-login deep link to a non-tenant destination such as the oauth c
     $user = User::factory()->withWorkspace()->create();
     $intended = '/oauth/authorize?client_id=019fec43&response_type=code&scope=mcp%3Ause';
 
-    $target = loginResponseFor($user, $intended);
+    $target = destinationAfterSignIn($user, $intended);
 
     expect($target)->toEndWith($intended);
 });
@@ -88,7 +77,7 @@ it('honors a pre-login deep link to a non-tenant destination such as the oauth c
 it('falls back to the dashboard for an intended url on another host', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
-    $target = loginResponseFor($user, 'https://evil.example.com/oauth/authorize');
+    $target = destinationAfterSignIn($user, 'https://evil.example.com/oauth/authorize');
 
     expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
@@ -96,15 +85,15 @@ it('falls back to the dashboard for an intended url on another host', function (
 it('falls back to the dashboard for a protocol-relative intended url', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
-    $target = loginResponseFor($user, '//evil.example.com/oauth/authorize');
+    $target = destinationAfterSignIn($user, '//evil.example.com/oauth/authorize');
 
     expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
-it('falls back to the dashboard for a panel url whose slug is not a workspace', function (): void {
+it('falls back to the dashboard for an app url whose slug is not a workspace', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
-    $target = loginResponseFor($user, '/app/not-a-workspace/companies');
+    $target = destinationAfterSignIn($user, '/app/not-a-workspace/companies');
 
     expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
@@ -115,16 +104,16 @@ it('falls back to the dashboard for a workspace the user was removed from', func
     $revokedWorkspace->users()->attach($user, ['role' => 'member']);
     $revokedWorkspace->removeUser($user);
 
-    $target = loginResponseFor($user, "/app/{$revokedWorkspace->slug}/companies");
+    $target = destinationAfterSignIn($user, "/app/{$revokedWorkspace->slug}/companies");
 
     expect($user->fresh()->belongsToWorkspace($revokedWorkspace))->toBeFalse()
         ->and($target)->toBe(route('app.home', $user->currentWorkspace));
 });
 
-it('falls back to the panel root for an external destination when the user has no workspace', function (): void {
+it('falls back to the app root for an external destination when the user has no workspace', function (): void {
     $user = User::factory()->create();
 
-    $target = loginResponseFor($user, 'https://untrusted.example/collect');
+    $target = destinationAfterSignIn($user, 'https://untrusted.example/collect');
 
     expect($target)->toBe(route('app.entrance'));
 });
@@ -136,7 +125,7 @@ it('honors an absolute destination on the exact configured application host', fu
     $host = parse_url($appUrl, PHP_URL_HOST);
     $intended = "{$scheme}://{$host}/oauth/authorize?client_id=019fec43";
 
-    $target = loginResponseFor($user, $intended);
+    $target = destinationAfterSignIn($user, $intended);
 
     expect($target)->toBe($intended);
 });
@@ -144,7 +133,7 @@ it('honors an absolute destination on the exact configured application host', fu
 it('falls back to the dashboard for an arbitrary subdomain of the configured host', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
-    $target = loginResponseFor($user, 'https://evil.'.parse_url((string) config('app.url'), PHP_URL_HOST).'/oauth/authorize');
+    $target = destinationAfterSignIn($user, 'https://evil.'.parse_url((string) config('app.url'), PHP_URL_HOST).'/oauth/authorize');
 
     expect($target)->toBe(route('app.home', $user->currentWorkspace));
 });
@@ -155,27 +144,25 @@ it('honors a preserved invitation destination reached before signing in', functi
     $rawToken = $invitation->issueToken();
     $invitation->save();
 
-    $target = loginResponseFor($user, route('workspace-invitations.token.accept', ['token' => $rawToken]));
+    $target = destinationAfterSignIn($user, route('workspace-invitations.token.accept', ['token' => $rawToken]));
 
     expect($target)->toBe(route('workspace-invitations.token.accept', ['token' => $rawToken]));
 });
 
 it('honors a preserved email-change verification destination reached before signing in', function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $intended = Filament::getVerifyEmailChangeUrl($user, 'new-address@example.com');
+    $intended = URL::temporarySignedRoute('app.email-change.verify', now()->addHour(), ['id' => $user->getKey(), 'email' => encrypt('new-address@example.com')]);
 
-    $target = loginResponseFor($user, $intended);
+    $target = destinationAfterSignIn($user, $intended);
 
     expect($target)->toBe($intended);
 });
 
 it('honors a preserved email-change block destination reached before signing in', function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $verifyUrl = Filament::getVerifyEmailChangeUrl($user, 'new-address@example.com');
-    parse_str((string) parse_url($verifyUrl, PHP_URL_QUERY), $query);
-    $intended = Filament::getBlockEmailChangeVerificationUrl($user, 'new-address@example.com', (string) $query['signature']);
+    $intended = URL::temporarySignedRoute('app.email-change.block', now()->addHour(), ['id' => $user->getKey(), 'email' => encrypt('new-address@example.com'), 'verificationSignature' => 'signature']);
 
-    $target = loginResponseFor($user, $intended);
+    $target = destinationAfterSignIn($user, $intended);
 
     expect($target)->toBe($intended);
 });
@@ -213,27 +200,27 @@ describe('login destinations - domain-routed panel', function (): void {
         $user = User::factory()->withWorkspace()->create();
         $workspace = $user->currentWorkspace;
 
-        $target = loginResponseFor($user, "/{$workspace->slug}/companies");
+        $target = destinationAfterSignIn($user, "/{$workspace->slug}/companies");
 
         expect($target)->toEndWith("/{$workspace->slug}/companies");
     });
 
-    it('falls back to the dashboard for a foreign workspace on the panel domain', function (): void {
+    it('falls back to the dashboard for a foreign workspace on the app domain', function (): void {
         $user = User::factory()->withWorkspace()->create();
         $otherWorkspace = Workspace::factory()->create();
 
-        $target = loginResponseFor($user, url()->getAppUrl($otherWorkspace->slug.'/companies'));
+        $target = destinationAfterSignIn($user, url()->getAppUrl($otherWorkspace->slug.'/companies'));
 
         expect($target)->toBe(route('app.home', $user->currentWorkspace));
     });
 
-    it('falls back to the dashboard for a workspace the user was removed from on the panel domain', function (): void {
+    it('falls back to the dashboard for a workspace the user was removed from on the app domain', function (): void {
         $user = User::factory()->withWorkspace()->create();
         $revokedWorkspace = Workspace::factory()->create();
         $revokedWorkspace->users()->attach($user, ['role' => 'member']);
         $revokedWorkspace->removeUser($user);
 
-        $target = loginResponseFor($user, url()->getAppUrl($revokedWorkspace->slug.'/companies'));
+        $target = destinationAfterSignIn($user, url()->getAppUrl($revokedWorkspace->slug.'/companies'));
 
         expect($target)->toBe(route('app.home', $user->currentWorkspace));
     });

@@ -113,21 +113,13 @@ final class SystemAdminPanelProvider extends PanelProvider
             Gate::policy($model, $policy);
         }
 
-        Column::configureUsing(fn (Column $column): Column => $this->isCurrentPanel()
-            ? $column->toggleable()
-            : $column);
+        Column::configureUsing(fn (Column $column): Column => $column->toggleable());
 
-        // Filament configuration is global, so panel-specific callbacks must guard
-        // against changing customer-facing components.
-        Table::configureUsing(fn (Table $table): Table => $this->isCurrentPanel()
-            ? $table
-                ->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT)
-                ->reorderableColumns()
-            : $table);
+        Table::configureUsing(fn (Table $table): Table => $table
+            ->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT)
+            ->reorderableColumns());
 
-        Schema::configureUsing(fn (Schema $schema): Schema => $this->isCurrentPanel()
-            ? $schema->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT)
-            : $schema);
+        Schema::configureUsing(fn (Schema $schema): Schema => $schema->defaultDateTimeDisplayFormat(self::DATE_TIME_FORMAT));
 
         // Every policy in this package answers for staff only, but Gate never checks a
         // policy method's parameter type, so a caller of any other type (a customer's

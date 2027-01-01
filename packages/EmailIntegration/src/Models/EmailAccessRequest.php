@@ -18,9 +18,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Relaticle\EmailIntegration\Data\AccessRequestListState;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Http\Requests\AccessRequestListRequest;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\EmailIntegration\Services\EmailSearchService;
 
@@ -171,7 +171,7 @@ final class EmailAccessRequest extends Model
     {
         return route('app.workspace.email.access-requests', [
             'workspace' => $workspace,
-            ...$requestId === null ? ['tableFilters' => ['direction' => ['value' => AccessRequestListRequest::OUTGOING]]] : ['request' => $requestId],
+            ...$requestId === null ? ['tableFilters' => ['direction' => ['value' => AccessRequestListState::OUTGOING]]] : ['request' => $requestId],
         ]);
     }
 
