@@ -40,7 +40,7 @@
     }
 
     & p.is-editor-empty:first-child::before {
-        @apply pointer-events-none float-left h-0 text-gray-400 content-[attr(data-placeholder)] dark:text-gray-500;
+        @apply pointer-events-none float-left h-0 text-gray-400 content-[attr(data-placeholder)];
     }
 
     & > * + * {
