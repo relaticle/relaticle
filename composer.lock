@@ -6495,16 +6495,16 @@
         },
         {
             "name": "mallardduck/blade-lucide-icons",
-            "version": "2.0.70",
+            "version": "2.0.71",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mallardduck/blade-lucide-icons.git",
-                "reference": "3f99843124ca5e7b53296aa986fc8b00aaf2c33e"
+                "reference": "e4524380e5eb2dff5b12e1da09d245e2b84f05fa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mallardduck/blade-lucide-icons/zipball/3f99843124ca5e7b53296aa986fc8b00aaf2c33e",
-                "reference": "3f99843124ca5e7b53296aa986fc8b00aaf2c33e",
+                "url": "https://api.github.com/repos/mallardduck/blade-lucide-icons/zipball/e4524380e5eb2dff5b12e1da09d245e2b84f05fa",
+                "reference": "e4524380e5eb2dff5b12e1da09d245e2b84f05fa",
                 "shasum": ""
             },
             "require": {
@@ -6549,10 +6549,10 @@
             ],
             "support": {
                 "issues": "https://github.com/mallardduck/blade-lucide-icons/issues",
-                "source": "https://github.com/mallardduck/blade-lucide-icons/tree/2.0.70"
+                "source": "https://github.com/mallardduck/blade-lucide-icons/tree/2.0.71"
             },
-            "time": "2026-12-31T04:52:49+00:00",
-            "published-time": "2026-12-31T04:52:54+00:00"
+            "time": "2027-01-01T05:11:22+00:00",
+            "published-time": "2027-01-01T05:11:26+00:00"
         },
         {
             "name": "manukminasyan/blade-mdi",
@@ -8645,16 +8645,16 @@
         },
         {
             "name": "propaganistas/laravel-disposable-email",
-            "version": "3.0.2",
+            "version": "3.0.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Propaganistas/Laravel-Disposable-Email.git",
-                "reference": "4b19f26967ea1f767b37adf4c16a4019a2f3627c"
+                "reference": "f5d80d3e7a902826478042e26b6876bd6f8763ff"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Propaganistas/Laravel-Disposable-Email/zipball/4b19f26967ea1f767b37adf4c16a4019a2f3627c",
-                "reference": "4b19f26967ea1f767b37adf4c16a4019a2f3627c",
+                "url": "https://api.github.com/repos/Propaganistas/Laravel-Disposable-Email/zipball/f5d80d3e7a902826478042e26b6876bd6f8763ff",
+                "reference": "f5d80d3e7a902826478042e26b6876bd6f8763ff",
                 "shasum": ""
             },
             "require": {
@@ -8710,7 +8710,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Propaganistas/Laravel-Disposable-Email/issues",
-                "source": "https://github.com/Propaganistas/Laravel-Disposable-Email/tree/3.0.2"
+                "source": "https://github.com/Propaganistas/Laravel-Disposable-Email/tree/3.0.3"
             },
             "funding": [
                 {
@@ -8718,8 +8718,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-06T18:57:56+00:00",
-            "published-time": "2026-12-06T18:58:24+00:00"
+            "time": "2027-01-01T04:32:23+00:00",
+            "published-time": "2027-01-01T04:32:28+00:00"
         },
         {
             "name": "propaganistas/laravel-phone",
