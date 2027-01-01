@@ -5749,16 +5749,16 @@
         },
         {
             "name": "league/html-to-markdown",
-            "version": "5.3.1",
+            "version": "5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/html-to-markdown.git",
-                "reference": "22ffdd8ee54a79fd2451a34179ffe4f89716321e"
+                "reference": "ebd075ad05bee10c77f8239081cd8a1370ae486f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/22ffdd8ee54a79fd2451a34179ffe4f89716321e",
-                "reference": "22ffdd8ee54a79fd2451a34179ffe4f89716321e",
+                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/ebd075ad05bee10c77f8239081cd8a1370ae486f",
+                "reference": "ebd075ad05bee10c77f8239081cd8a1370ae486f",
                 "shasum": ""
             },
             "require": {
@@ -5815,7 +5815,7 @@
             ],
             "support": {
                 "issues": "https://github.com/thephpleague/html-to-markdown/issues",
-                "source": "https://github.com/thephpleague/html-to-markdown/tree/5.3.1"
+                "source": "https://github.com/thephpleague/html-to-markdown/tree/5.4.0"
             },
             "funding": [
                 {
@@ -5831,8 +5831,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-31T13:25:13+00:00",
-            "published-time": "2026-12-31T13:32:52+00:00"
+            "time": "2027-01-01T15:19:22+00:00",
+            "published-time": "2027-01-01T15:29:42+00:00"
         },
         {
             "name": "league/mime-type-detection",
@@ -20811,16 +20811,16 @@
         },
         {
             "name": "laravel/boost",
-            "version": "v2.11.2",
+            "version": "v2.11.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/boost.git",
-                "reference": "df11f33496bb31fb6b452eb78550941c9208a3fc"
+                "reference": "9df1f74875dd2242b153f1d9a7ed01fa454c51c9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/boost/zipball/df11f33496bb31fb6b452eb78550941c9208a3fc",
-                "reference": "df11f33496bb31fb6b452eb78550941c9208a3fc",
+                "url": "https://api.github.com/repos/laravel/boost/zipball/9df1f74875dd2242b153f1d9a7ed01fa454c51c9",
+                "reference": "9df1f74875dd2242b153f1d9a7ed01fa454c51c9",
                 "shasum": ""
             },
             "require": {
@@ -20875,8 +20875,8 @@
                 "issues": "https://github.com/laravel/boost/issues",
                 "source": "https://github.com/laravel/boost"
             },
-            "time": "2026-12-18T07:46:33+00:00",
-            "published-time": "2026-12-18T07:47:41+00:00"
+            "time": "2027-01-01T16:38:52+00:00",
+            "published-time": "2027-01-01T16:39:38+00:00"
         },
         {
             "name": "laravel/pail",
