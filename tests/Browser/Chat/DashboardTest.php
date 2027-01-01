@@ -76,16 +76,6 @@ it('shows greeting on the dashboard', function (): void {
         ->assertSee('Good');
 });
 
-/**
- * The ask_rela row moved with the checklist into the sidebar, where a
- * dashboard-only compose event would have been a dead click on every other
- * page. It now navigates to the chat page with `?prompt=`, which seeds that
- * page's composer and stops: sending stays the user's decision.
- *
- * A factory workspace holds no records, so the row seeds the empty-workspace
- * question -- asking a record-less workspace about its pipeline costs a tool
- * round-trip to report zero.
- */
 it('seeds the chat composer from the ask_rela checklist step without sending', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
@@ -93,22 +83,20 @@ it('seeds the chat composer from the ask_rela checklist step without sending', f
     $page = visitAs($user, "/app/{$workspace->slug}")
         ->click('[data-step="ask_rela"] a')
         ->assertPathBeginsWith("/app/{$workspace->slug}/chats")
-        // TipTap mounts on a tick after navigation, so reading getText()
-        // immediately returns the empty editor rather than the seeded one.
-        ->waitForText(__('filament/pages/dashboard.activation.steps.ask_rela.prompt_empty'))
+        ->assertSeeIn('[data-chat-context="conversation"] [contenteditable="true"]', __('filament/pages/dashboard.activation.steps.ask_rela.prompt_empty'))
         ->assertNoJavaScriptErrors();
 
-    $state = json_decode((string) $page->script(<<<'JS'
-        (() => {
-            const editor = Alpine.$data(document.querySelector('[x-data*="chatEditor"]'));
-            const messages = document.querySelectorAll('[data-testid="chat-message"]');
+    $shown = $page->script(<<<'JS'
+        (() => ({
+            text: document.querySelector('[data-chat-context="conversation"] [contenteditable="true"]').editor.getText(),
+            messages: document.querySelectorAll('[data-user-bubble], [data-assistant-bubble]').length,
+        }))();
+    JS);
 
-            return JSON.stringify({ text: editor.getText(), messageCount: messages.length });
-        })();
-    JS), true, 512, JSON_THROW_ON_ERROR);
-
-    expect($state['text'])->toBe(__('filament/pages/dashboard.activation.steps.ask_rela.prompt_empty'))
-        ->and($state['messageCount'])->toBe(0);
+    expect($shown)->toBe([
+        'text' => __('filament/pages/dashboard.activation.steps.ask_rela.prompt_empty'),
+        'messages' => 0,
+    ]);
 });
 
 it('keeps a task due date inside its row however long the title is', function (): void {
@@ -134,11 +122,12 @@ it('keeps a task due date inside its row however long the title is', function ()
 
         $overflow = $page->script(<<<'JS'
             (() => {
-                const row = document.querySelector('[data-testid=my-task-row]');
-                return row.querySelector('time').getBoundingClientRect().right - row.getBoundingClientRect().right;
+                const due = document.querySelector('[data-slot=home] li time');
+                const row = due.closest('li');
+                return [due.getBoundingClientRect().right - row.getBoundingClientRect().right, document.documentElement.scrollWidth - window.innerWidth];
             })();
         JS);
 
-        expect($overflow)->toBeLessThanOrEqual(0);
+        expect(max($overflow))->toBeLessThanOrEqual(0);
     }
 });

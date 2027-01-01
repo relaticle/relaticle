@@ -2,10 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Data\TableStateData;
-use App\Enums\CrmEntity;
 use App\Models\Company;
-use App\Models\TablePreference;
 use App\Models\User;
 use App\Support\ColumnWidth;
 use App\Web\Records\Controllers\RecordTableController;
@@ -23,19 +20,16 @@ beforeEach(function (): void {
 
 it('renames a column from its handle menu and keeps the name after a reload', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug);
-    $labelOf = fn (string $column): string => sprintf('document.querySelector(`%s .fi-ta-header-cell-field`).textContent.trim()', columnHeader($column));
 
-    $page->script(openColumnMenu('created_at'));
-    $page->click(columnMenuItem('editLabel'))
-        ->assertVisible('.fi-modal-window input')
-        ->type('.fi-modal-window input', 'Added on')
-        ->click('.fi-modal-window button[type="submit"]');
+    openMenuOf($page, 'created_at')
+        ->click(columnMenuItem('editLabel'))
+        ->type(inRole('dialog', 'Edit column label', 'internal:role=textbox'), 'Added on')
+        ->click(inRole('dialog', 'Edit column label', byRole('button', 'Save')))
+        ->assertSeeIn(columnHeader('created_at'), 'Added on');
+    waitForDatabase($page, fn (): bool => savedTable($this->user)?->labels === ['created_at' => 'Added on']);
 
-    waitUntil($page, '('.$labelOf('created_at').') === "Added on"')
-        ->wait(1)
-        ->refresh()
-        ->assertPresent(columnHeader('created_at').' [data-column-menu-trigger]')
-        ->assertScript($labelOf('created_at'), 'Added on')
+    $page->refresh()
+        ->assertSeeIn(columnHeader('created_at'), 'Added on')
         ->assertNoJavaScriptErrors();
 });
 
@@ -44,193 +38,167 @@ it('shows the move cursor on a movable header and keeps the pointer on its contr
     $cursor = fn (string $selector): string => sprintf('getComputedStyle(document.querySelector(`%s`)).cursor', $selector);
 
     $page->assertScript($cursor(columnHeader('created_at')), 'move')
-        ->assertScript($cursor(columnHeader('created_at').' .fi-ta-header-cell-sort-btn'), 'pointer')
-        ->assertScript($cursor(columnHeader('created_at').' [data-column-menu-trigger]'), 'pointer')
         ->assertScript($cursor(columnHeader('name')), 'move')
-        ->assertMissing('.fi-ta-column-grip')
-        ->assertNoJavaScriptErrors();
-});
-
-it('keeps the menu of the first column inside the table, clear of the sidebar', function (): void {
-    TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
-        'entity' => CrmEntity::Company,
-        'state' => new TableStateData(widths: ['name' => ColumnWidth::MIN]),
-    ]);
-    $page = companiesTable($this->user, $this->workspace->slug);
-
-    $page->script(openColumnMenu('name'));
-    waitUntil($page, menuItemFocused())
-        ->assertScript('document.querySelector(".fi-ta-column-menu").getBoundingClientRect().left >= document.querySelector(".fi-ta").getBoundingClientRect().left', true)
+        ->assertScript($cursor(columnTrigger('created_at')), 'pointer')
+        ->assertScript($cursor(columnHeader('created_at').' [data-column-resize]'), 'col-resize')
         ->assertNoJavaScriptErrors();
 });
 
 it('lines up the select-all checkbox with the row checkboxes', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug);
 
-    $page->assertScript('Math.round(document.querySelector("thead th.fi-ta-selection-cell .fi-ta-page-checkbox").getBoundingClientRect().left) === Math.round(document.querySelector("tbody td.fi-ta-selection-cell .fi-ta-record-checkbox").getBoundingClientRect().left)', true)
-        ->assertNoJavaScriptErrors();
+    expect(boxOf($page, 'thead [role=checkbox]')['x'])->toBe(boxOf($page, 'tbody tr:first-child [role=checkbox]')['x']);
+    $page->assertNoJavaScriptErrors();
 });
 
-it('keeps the column menu on screen when its column sits near the left edge', function (): void {
-    TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
-        'entity' => CrmEntity::Company,
-        'state' => new TableStateData(widths: ['name' => ColumnWidth::MIN, 'accountOwner.name' => ColumnWidth::MIN]),
-    ]);
+it('keeps the menu of the first column inside the table, clear of the sidebar', function (): void {
+    rememberCompaniesTable($this->user, ['widths' => ['name' => ColumnWidth::MIN]]);
+    $page = companiesTable($this->user, $this->workspace->slug);
+
+    openMenuOf($page, 'name')->wait(0.3);
+
+    expect(boxOf($page, byRole('menu', 'Column options'))['x'])->toBeGreaterThanOrEqual(boxOf($page, '[data-table-box]')['x']);
+    $page->assertNoJavaScriptErrors();
+});
+
+it('keeps the column menu on screen when its column sits near an edge of the window', function (): void {
+    rememberCompaniesTable($this->user, ['widths' => ['name' => ColumnWidth::MIN, 'accountOwner.name' => ColumnWidth::MIN]]);
     $page = companiesTable($this->user, $this->workspace->slug)->resize(800, 900)->wait(0.5);
 
-    $page->script(openColumnMenu('accountOwner.name'));
+    foreach (['accountOwner.name', 'updated_at'] as $column) {
+        openMenuOf($page, $column)->wait(0.3);
+        $menu = boxOf($page, byRole('menu', 'Column options'));
 
-    waitUntil($page, menuItemFocused())
-        ->assertScript('document.querySelector(".fi-ta-column-menu").getBoundingClientRect().left >= 8', true)
-        ->assertScript('document.querySelector(".fi-ta-column-menu").getBoundingClientRect().right <= window.innerWidth - 8', true)
-        ->assertNoJavaScriptErrors();
+        expect($menu['x'])->toBeGreaterThanOrEqual(8.0)
+            ->and($menu['x'] + $menu['width'])->toBeLessThanOrEqual(792.0);
+        closeColumnMenu($page);
+    }
+
+    $page->assertNoJavaScriptErrors();
 });
 
 it('starts every header control collapsed and named after its column, and hides the resize handles from assistive tech', function (): void {
+    $controls = '[...document.querySelectorAll("th[data-column] [data-column-menu-trigger]")]';
+    $handles = '[...document.querySelectorAll("th[data-column] [data-column-resize]")]';
     $page = companiesTable($this->user, $this->workspace->slug);
+    $columns = count($page->script(headerOrder()));
 
-    $buttons = '[...document.querySelectorAll(`th[x-data^="resizableColumn"] [data-column-menu-trigger]`)]';
-
-    $page->assertScript("{$buttons}.length > 3 && {$buttons}.every((button) => button.getAttribute(\"aria-expanded\") === \"false\")", true)
-        ->assertScript("{$buttons}.every((button) => button.getAttribute(\"aria-haspopup\") === \"menu\" && !button.hasAttribute(\"aria-label\"))", true)
-        ->assertScript(sprintf('document.querySelector(`%s [data-column-menu-trigger]`).textContent.trim()', columnHeader('name')), 'Company')
-        ->assertScript("new Set({$buttons}.map((button) => button.textContent.trim())).size === {$buttons}.length", true)
-        ->assertScript('[...document.querySelectorAll(`th[x-data^="resizableColumn"] .column-resize-handle-bar`)].every((handle) => handle.getAttribute("aria-hidden") === "true")', true)
+    $page->assertScript("{$controls}.filter((control) => control.getAttribute('role') === 'button' && control.getAttribute('aria-expanded') === 'false' && control.getAttribute('aria-haspopup') === 'menu' && !control.hasAttribute('aria-label')).length", $columns)
+        ->assertScript("new Set({$controls}.map((control) => control.textContent.trim())).size", $columns)
+        ->assertVisible(inRole('columnheader', 'Company', byRole('button', 'Company')))
+        ->assertScript("{$handles}.filter((handle) => handle.getAttribute('aria-hidden') === 'true' && handle.tabIndex === -1).length", $columns)
         ->assertNoJavaScriptErrors();
 });
 
-function columnMenuPlacement(AwaitableWebpage $page, string $column): array
-{
-    $page->script(openColumnMenu($column));
-    waitUntil($page, menuItemFocused());
-
-    return $page->script(sprintf(<<<'JS'
-        (() => {
-            const panel = document.querySelector('.fi-ta-column-menu').getBoundingClientRect();
-            const trigger = document.querySelector(`%s [data-column-menu-trigger]`).getBoundingClientRect();
-            return { panelTop: panel.top, panelBottom: panel.bottom, triggerTop: trigger.top, viewport: document.documentElement.clientHeight };
-        })()
-    JS, columnHeader($column)));
-}
-
 it('opens the column menu above its button when only the space above fits it', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug)->resize(1280, 600)->wait(0.5);
-    $page->script('document.querySelector(".fi-ta-ctn").style.marginTop = "300px"');
+    $page->script('document.querySelector("[data-table-box]").style.marginTop = "300px"');
 
-    $placement = columnMenuPlacement($page, 'created_at');
+    openMenuOf($page, 'created_at')->wait(0.3);
+    $menu = boxOf($page, byRole('menu', 'Column options'));
 
-    expect($placement['panelTop'])->toBeGreaterThanOrEqual(0)
-        ->and($placement['panelBottom'])->toBeLessThanOrEqual($placement['triggerTop']);
+    expect($menu['y'])->toBeGreaterThanOrEqual(0.0)
+        ->and($menu['y'] + $menu['height'])->toBeLessThanOrEqual(boxOf($page, columnTrigger('created_at'))['y']);
     $page->assertNoJavaScriptErrors();
 });
 
 it('keeps the column menu inside a viewport too short for either side of its button', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug)->resize(1280, 340)->wait(0.5);
 
-    $placement = columnMenuPlacement($page, 'created_at');
+    openMenuOf($page, 'created_at')->wait(0.3);
+    $menu = boxOf($page, byRole('menu', 'Column options'));
 
-    expect($placement['panelTop'])->toBeGreaterThanOrEqual(0)
-        ->and($placement['panelBottom'])->toBeLessThanOrEqual($placement['viewport']);
-    $page->assertNoJavaScriptErrors();
+    expect($menu['y'])->toBeGreaterThanOrEqual(0.0)
+        ->and($menu['y'] + $menu['height'])->toBeLessThanOrEqual(340.0);
+
+    $page->keys(':focus', 'End')
+        ->assertScript('(() => { const item = document.activeElement.getBoundingClientRect(); return item.top >= 0 && item.bottom <= innerHeight; })()', true)
+        ->assertNoJavaScriptErrors();
 });
 
 it('outlines the header control when the keyboard focuses it', function (): void {
+    $ring = sprintf('getComputedStyle(document.querySelector(`%s`)).boxShadow', columnTrigger('created_at'));
     $page = companiesTable($this->user, $this->workspace->slug);
+    $plain = $page->script($ring);
 
-    $page->script(sprintf('document.querySelector(`%s [data-column-menu-trigger]`).focus()', columnHeader('created_at')));
+    $page->keys(columnTrigger('creator.name'), 'Tab')
+        ->assertFocused(columnTrigger('created_at'))
+        ->assertScript('document.activeElement.matches(":focus-visible")', true);
 
-    $page->assertScript('document.activeElement.matches(":focus-visible") && getComputedStyle(document.activeElement).outlineStyle !== "none" && parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2', true)
-        ->assertNoJavaScriptErrors();
+    expect($page->script($ring))->not->toBe($plain)->toMatch('/[1-9]\d*px/');
+    $page->assertNoJavaScriptErrors();
 });
 
-function openFilterPopover(AwaitableWebpage $page): AwaitableWebpage
-{
-    return $page->click('[data-filter-add]')
-        ->assertScript('document.querySelector("[data-pop][data-open=true]")?.checkVisibility() === true', true);
-}
+it('closes an open filter popover when a column header is clicked, on its name or beside it', function (): void {
+    $page = companiesTable($this->user, $this->workspace->slug);
+    $header = $page->page()->locator(columnHeader('created_at'));
 
-function filterPopoverOpen(): string
-{
-    return 'document.querySelector("[data-pop][data-open=true]")?.checkVisibility() === true';
-}
+    foreach ([['x' => 50, 'y' => 20], ['x' => 150, 'y' => 6]] as $spot) {
+        $page->click(byRole('button', 'Add filter'))->assertVisible(byRole('listbox', 'Add filter'));
+        $header->click(['position' => $spot]);
 
-it('closes an open filter popover when a column header is clicked', function (): void {
-    $page = openFilterPopover(companiesTable($this->user, $this->workspace->slug));
+        waitUntil($page, menuItemFocused())->assertMissing(byRole('listbox', 'Add filter'));
+        closeColumnMenu($page);
+    }
 
-    $page->click(columnHeader('created_at').' .fi-ta-resizable-label');
-
-    waitUntil($page, menuItemFocused())
-        ->assertScript(filterPopoverOpen(), false)
-        ->assertNoJavaScriptErrors();
+    $page->assertNoJavaScriptErrors();
 });
 
-it('closes an open filter popover when a header click moves no focus', function (): void {
-    $page = openFilterPopover(companiesTable($this->user, $this->workspace->slug));
+it('closes the column menu when the table scrolls its header away', function (): void {
+    $page = companiesTable($this->user, $this->workspace->slug)->resize(1100, 700);
 
-    $page->script(sprintf('document.querySelector(`%s .fi-ta-header-cell-sort-btn`).click()', columnHeader('created_at')));
+    openMenuOf($page, 'accountOwner.name')->script('document.querySelector("[data-table-box]").scrollLeft = 400');
 
-    waitUntil($page, menuItemFocused())
-        ->assertScript(filterPopoverOpen(), false)
-        ->assertNoJavaScriptErrors();
+    waitUntil($page, visibleMenuItems().'.length === 0')->assertNoJavaScriptErrors();
 });
 
 it('switches the menu to the header clicked next', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug);
 
-    $page->script(openColumnMenu('created_at'));
-    waitUntil($page, menuItemFocused());
-    $page->click(columnHeader('name').' .fi-ta-header-cell-sort-btn');
-
-    waitUntil($page, 'document.querySelector(`'.columnHeader('name').' [data-column-menu-trigger]`).getAttribute("aria-expanded") === "true"')
-        ->assertScript('document.querySelector(`'.columnHeader('created_at').' [data-column-menu-trigger]`).getAttribute("aria-expanded")', 'false')
-        ->assertScript(visibleMenuItems().'.length > 0', true)
-        ->assertNoJavaScriptErrors();
-});
-
-it('closes the menu of one column when focus moves to the header of another', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug);
-
-    $page->script(openColumnMenu('created_at'));
-    waitUntil($page, menuItemFocused());
-    $page->script(sprintf('document.querySelector(`%s [data-column-menu-trigger]`).focus()', columnHeader('name')));
-
-    waitUntil($page, visibleMenuItems().'.length === 0')
-        ->assertScript('document.querySelector(`'.columnHeader('created_at').' [data-column-menu-trigger]`).getAttribute("aria-expanded")', 'false')
+    openMenuOf($page, 'created_at')
+        ->click(columnTrigger('name'))
+        ->assertAttribute(columnTrigger('name'), 'aria-expanded', 'true')
+        ->assertAttribute(columnTrigger('created_at'), 'aria-expanded', 'false')
+        ->wait(0.3)
+        ->assertCount(byRole('menu', 'Column options'), 1)
+        ->assertAttribute(columnMenuItem('moveLeft'), 'aria-disabled', 'true')
         ->assertNoJavaScriptErrors();
 });
 
 it('closes the menu when another header starts a drag', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug);
 
-    $page->script(openColumnMenu('created_at'));
-    waitUntil($page, menuItemFocused());
-
-    expect($page->script(pressHeader('creator.name', '.fi-ta-header-cell-sort-btn', 40)))->toBeTrue();
+    expect(openMenuOf($page, 'created_at')->script(pressHeader('creator.name', '[data-column-menu-trigger]', 40)))->toBeTrue();
 
     waitUntil($page, visibleMenuItems().'.length === 0')->assertNoJavaScriptErrors();
 });
 
 it('does not open the menu after a resize that ends on the header at the minimum width', function (): void {
-    TablePreference::factory()->for($this->user)->for($this->user->currentWorkspace)->create([
-        'entity' => CrmEntity::Company,
-        'state' => new TableStateData(widths: ['created_at' => ColumnWidth::MIN]),
-    ]);
-    $page = companiesTable($this->user, $this->workspace->slug);
+    rememberCompaniesTable($this->user, ['widths' => ['created_at' => ColumnWidth::MIN]]);
 
-    $page->drag(columnHeader('created_at').' .column-resize-handle-bar', columnHeader('created_at').' .fi-ta-resizable-label')
+    companiesTable($this->user, $this->workspace->slug)
+        ->drag(columnHeader('created_at').' [data-column-resize]', columnTrigger('created_at'))
         ->wait(0.5)
-        ->assertScript(visibleMenuItems().'.length === 0', true)
-        ->assertScript(sprintf('document.querySelector(`%s [data-column-menu-trigger]`).getAttribute("aria-expanded")', columnHeader('created_at')), 'false')
+        ->assertScript(visibleMenuItems(), [])
+        ->assertAttribute(columnTrigger('created_at'), 'aria-expanded', 'false')
         ->assertNoJavaScriptErrors();
 });
 
+function readTableAgain(AwaitableWebpage $page): void
+{
+    $page->script('window.dispatchEvent(new CustomEvent("ai-write-completed"))');
+}
+
 it('opens the menu from a header click while the table is loading', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug);
-    $page->script(sprintf('document.querySelector(`%s .fi-ta-header-cell-sort-btn`).setAttribute("aria-disabled", "true")', columnHeader('created_at')));
+    $page->script(slowRequest('GET', '/companies', answerAfter: 3000));
+    readTableAgain($page);
 
-    $page->script(sprintf('document.querySelector(`%s .fi-ta-header-cell-sort-btn`).click()', columnHeader('created_at')));
-
-    waitUntil($page, menuItemFocused())->assertNoJavaScriptErrors();
+    openMenuOf($page->assertPresent('[aria-busy=true]'), 'created_at')
+        ->assertPresent('[aria-busy=true]')
+        ->assertNotPresent('[aria-busy=true]')
+        ->assertVisible(columnMenuItem('moveRight'))
+        ->assertNoJavaScriptErrors();
 });
 
 it('moves a column by the neighbours it has when the item is chosen, not when the menu opened', function (): void {
@@ -238,11 +206,15 @@ it('moves a column by the neighbours it has when the item is chosen, not when th
     $order = $page->script(headerOrder());
     $index = array_search('creator.name', $order, true);
 
-    $page->script(openColumnMenu('creator.name'));
-    waitUntil($page, menuItemFocused());
-    $page->script(sprintf('Livewire.all().find((component) => component.name.includes("ListCompanies")).$wire.hideTableColumn(%s)', json_encode($order[$index + 1])));
-    $page->assertMissing(columnHeader($order[$index + 1]));
-    $page->click(columnMenuItem('moveRight'));
+    openMenuOf($page, 'creator.name');
+    rememberCompaniesTable($this->user, ['columns' => array_map(
+        fn (string $name): array => ['type' => 'column', 'name' => $name, 'isToggled' => $name !== $order[$index + 1]],
+        $order,
+    )]);
+    readTableAgain($page);
 
-    waitUntil($page, headerOrder().'.indexOf("creator.name") === '.($index + 1))->assertNoJavaScriptErrors();
+    $page->assertMissing(columnHeader($order[$index + 1]))
+        ->click(columnMenuItem('moveRight'))
+        ->assertScript(headerOrder().'.slice('.$index.', '.($index + 2).')', [$order[$index + 2], 'creator.name'])
+        ->assertNoJavaScriptErrors();
 });

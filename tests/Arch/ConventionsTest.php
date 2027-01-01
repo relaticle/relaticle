@@ -332,9 +332,6 @@ it('signs browser tests in with visitAs outside the tests about signing in', fun
     $root = dirname(__DIR__, 2);
 
     $keepTheLoginForm = [
-        'tests/Browser/CRM/ResizableColumnsTest.php',
-        'tests/Browser/EmailIntegration/AccessRequestOpenEmailBrowserTest.php',
-        'tests/Browser/EmailIntegration/ComposerRecipientsBrowserTest.php',
         'tests/Browser/EmailIntegration/EmailAccountSyncErrorBrowserTest.php',
         'tests/Browser/EmailIntegration/MailboxImportNotificationBrowserTest.php',
         'tests/Browser/EmailIntegration/MailboxImportProgressBrowserTest.php',

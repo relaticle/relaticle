@@ -12,107 +12,51 @@ use Tests\Helpers\ChatBrowser;
 use Tests\Helpers\ChatDocument;
 
 mutates(ChatPageController::class);
-mutates(ChatPageController::class);
 
 it('places the conversation title in the topbar and the toggle beside the workspace menu', function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    // A faker workspace name can wrap to a second line in the sidebar (font-load
-    // dependent), which drops the tenant-menu center 8px and flakes the strict
-    // alignment probes. Pin a short name so the geometry is deterministic.
+    $workspace = $user->currentWorkspace;
     $workspace->update(['name' => 'Acme']);
-    $conversationId = (string) Str::uuid7();
-    ChatBrowser::seedConversation($user, $workspace->getKey(), 'Pipeline review', $conversationId);
+    $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'Pipeline review');
+    $title = inRole('navigation', 'Topbar', byRole('heading', 'Pipeline review'));
+    $collapse = byRole('button', 'Collapse sidebar');
+    $expand = byRole('button', 'Expand sidebar');
 
-    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
-        ->assertVisible('[data-page-heading]')
+    $page = visitAs($user, "/app/{$workspace->slug}/chats/{$conversationId}", 1440, 900)
+        ->assertVisible($title)
         ->assertMissing('main h1')
+        ->assertVisible($collapse)
         ->assertNoJavaScriptErrors();
 
-    $page->script("window.Alpine.store('sidebar').open()");
-    $page->wait(0.3);
-    $page->assertScript('(() => document.querySelector("#fi-main-sidebar").classList.contains("fi-sidebar-open"))()');
+    $center = fn (array $box): float => $box['y'] + $box['height'] / 2;
+    $menuBox = boxOf($page, '#sidebar >> '.byRole('button', 'Acme'));
+    $toggleBox = boxOf($page, "#sidebar >> {$collapse}");
+    $titleBox = boxOf($page, $title);
+    $sidebarBox = boxOf($page, '#sidebar');
+    $topbarBox = boxOf($page, byRole('navigation', 'Topbar'));
+    $chatBox = boxOf($page, '[data-chat-context="conversation"]');
+    $composerBox = boxOf($page, '[data-chat-composer]');
 
-    // Geometry probes evaluate once (assertScript/script never retry), and the
-    // teleported heading plus the sidebar transition settle a frame or two later
-    // on a slow runner, so sub-pixel checks flake. Re-read until the layout is
-    // steady, then assert the steady state strictly.
-    $settleChrome = function () use ($page): mixed {
-        return $page->script(<<<'JS'
-        (() => {
-            const sidebar = document.querySelector('#fi-main-sidebar');
-            const workspace = sidebar.querySelector('.fi-tenant-menu');
-            const toggle = sidebar.querySelector('[data-sidebar-workspace-toggle]');
-            const title = document.querySelector('[data-page-heading]');
-            const workspaceRect = workspace.getBoundingClientRect();
-            const toggleRect = toggle.getBoundingClientRect();
-            const titleRect = title.getBoundingClientRect();
-            const sidebarRect = sidebar.getBoundingClientRect();
-            const topbarRect = document.querySelector('.fi-topbar').getBoundingClientRect();
-            const chatSurfaceRect = document.querySelector('[data-chat-context="conversation"]').getBoundingClientRect();
-            const composerRect = document.querySelector('[data-chat-composer]').getBoundingClientRect();
+    expect($toggleBox['x'] - $menuBox['x'] - $menuBox['width'])->toBeGreaterThanOrEqual(4)->toBeLessThanOrEqual(8)
+        ->and($titleBox['x'])->toBeGreaterThanOrEqual($sidebarBox['x'] + $sidebarBox['width'])
+        ->and($center($toggleBox))->toEqualWithDelta($center($menuBox), 0.5)
+        ->and($center($titleBox))->toEqualWithDelta($center($menuBox), 0.5)
+        ->and($topbarBox['height'])->toEqual(48)
+        ->and($chatBox['y'])->toEqual($topbarBox['y'] + $topbarBox['height'])
+        ->and($composerBox['y'] + $composerBox['height'])->toBeLessThanOrEqual(900);
 
-            return {
-                title: title.textContent.trim(),
-                titleInTopbar: !!title.closest('nav[aria-label=Topbar]'),
-                toggleInSidebar: !!toggle.closest('#fi-main-sidebar'),
-                toggleAfterWorkspace: toggleRect.left >= workspaceRect.right,
-                titleAfterSidebar: titleRect.left >= sidebarRect.right,
-                oldDesktopToggleHidden: getComputedStyle(document.querySelector('.fi-topbar-collapse-sidebar-btn-ctn')).display === 'none',
-                chromeCentersAligned: Math.abs(workspaceRect.top + workspaceRect.height / 2 - titleRect.top - titleRect.height / 2) <= 0.5
-                    && Math.abs(workspaceRect.top + workspaceRect.height / 2 - toggleRect.top - toggleRect.height / 2) <= 0.5,
-                titleCenterDelta: workspaceRect.top + workspaceRect.height / 2 - titleRect.top - titleRect.height / 2,
-                toggleCenterDelta: workspaceRect.top + workspaceRect.height / 2 - toggleRect.top - toggleRect.height / 2,
-                composerInsideViewport: composerRect.bottom <= window.innerHeight,
-                headingOnlyHeaderRemovedFromFlow: getComputedStyle(document.querySelector('.fi-header-page-heading-only')).display === 'contents',
-                topbarHeight: topbarRect.height,
-                chatSurfaceTopGap: chatSurfaceRect.top - topbarRect.bottom,
-                workspaceToggleGap: toggleRect.left - workspaceRect.right,
-            };
-        })();
-    JS);
-    };
-
-    $chrome = $settleChrome();
-
-    foreach (range(1, 12) as $attempt) {
-        if (($chrome['chromeCentersAligned'] ?? false) === true && ($chrome['composerInsideViewport'] ?? false) === true) {
-            break;
-        }
-
-        usleep(250_000);
-        $chrome = $settleChrome();
-    }
-
-    expect(($chrome['chromeCentersAligned'] ?? false) === true)->toBe(true, 'Chrome centers never settled: '.json_encode($chrome));
-
-    expect($chrome)->toMatchArray([
-        'title' => 'Pipeline review',
-        'titleInTopbar' => true,
-        'toggleInSidebar' => true,
-        'toggleAfterWorkspace' => true,
-        'titleAfterSidebar' => true,
-        'oldDesktopToggleHidden' => true,
-        'chromeCentersAligned' => true,
-        'composerInsideViewport' => true,
-        'headingOnlyHeaderRemovedFromFlow' => true,
-        'topbarHeight' => 48,
-        'chatSurfaceTopGap' => 0,
-    ]);
-
-    expect($chrome['workspaceToggleGap'])
-        ->toBeGreaterThanOrEqual(4)
-        ->toBeLessThanOrEqual(8);
-
-    $page->click('[data-sidebar-workspace-toggle]')
-        ->assertScript('(() => !document.querySelector("#fi-main-sidebar").classList.contains("fi-sidebar-open"))()')
-        ->click('[data-sidebar-expand-toggle]')
-        ->assertScript('(() => document.querySelector("#fi-main-sidebar").classList.contains("fi-sidebar-open"))()')
+    $page->click($collapse)
+        ->assertScript("document.querySelector('#sidebar').offsetWidth", 48)
+        ->assertVisible($expand)
+        ->assertMissing($collapse)
+        ->click($expand)
+        ->assertVisible($collapse)
+        ->assertMissing($expand)
         ->resize(390, 844)
-        ->assertVisible('[data-page-heading]')
-        ->assertScript('(() => Array.from(document.querySelectorAll("nav[aria-label=Topbar] button[aria-label^=Expand]")).filter((button) => button.getClientRects().length > 0).length === 0)()')
-        ->assertVisible('.fi-bottom-nav [data-tab=rela][aria-current=page]')
-        ->assertScript('(() => getComputedStyle(document.querySelector("[data-sidebar-workspace-toggle]")).display === "none")()');
+        ->assertVisible($title)
+        ->assertMissing($expand)
+        ->assertMissing('[data-sidebar-toggle]')
+        ->assertVisible('[data-slot=bottom-tabs] [data-tab=rela][aria-current=page]');
 
     $page->script(<<<JS
         (() => window.dispatchEvent(new CustomEvent('chat:renamed', {
@@ -120,40 +64,46 @@ it('places the conversation title in the topbar and the toggle beside the worksp
         })))();
     JS);
 
-    $page->assertSeeIn('[data-page-heading]', 'Updated pipeline review');
+    $page->assertVisible(inRole('navigation', 'Topbar', byRole('heading', 'Updated pipeline review')))
+        ->assertNoJavaScriptErrors();
 });
 
 it('keeps chat history and offers a new chat once the first message names the chat on a phone', function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    $workspace = $user->currentWorkspace;
     $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'New chat');
+    $history = inRole('navigation', 'Topbar', byRole('button', 'Chat history'));
+    $newChat = inRole('navigation', 'Topbar', byRole('link', 'New chat'));
 
     $page = visitAs($user, "/app/{$workspace->slug}/chats", 390, 844)
-        ->assertVisible('.fi-phone-heading-end [aria-label="Chat history"]')
-        ->assertMissing('.fi-phone-heading-end [aria-label="New chat"]');
+        ->assertVisible($history)
+        ->assertMissing($newChat);
+
+    $resolveInterface = ChatBrowser::resolveInterface();
 
     $page->script(<<<JS
         (() => {
-            const chat = window.Alpine.\$data(document.querySelector('[data-chat-context="conversation"]'));
-            chat.conversationId = '{$conversationId}';
-            window.dispatchEvent(new CustomEvent('chat:conversation-created', { detail: { id: '{$conversationId}' } }));
-            window.dispatchEvent(new CustomEvent('chat:renamed', { detail: { conversationId: '{$conversationId}', title: 'Pipeline review' } }));
+            {$resolveInterface}
+            data.conversationId = '{$conversationId}';
+            window.dispatchEvent(new CustomEvent('chat:conversation-created', { detail: { id: '{$conversationId}', context: 'conversation' } }));
         })();
     JS);
 
-    $page->assertSeeIn('[data-page-heading] h1', 'Pipeline review')
-        ->assertVisible('.fi-phone-heading-end [aria-label="Chat history"]')
-        ->assertVisible('.fi-phone-heading-end [aria-label="New chat"]')
+    $page->assertVisible($newChat);
+    $page->script("window.dispatchEvent(new CustomEvent('chat:renamed', { detail: { conversationId: '{$conversationId}', title: 'Pipeline review' } }))");
+
+    $page->assertVisible(inRole('navigation', 'Topbar', byRole('heading', 'Pipeline review')))
+        ->assertVisible($history)
+        ->assertVisible($newChat)
         ->assertNoJavaScriptErrors();
 });
 
 it('does not scroll sideways on a phone', function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    $workspace = $user->currentWorkspace;
     $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'Pipeline review');
 
-    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
-        ->assertVisible('[data-page-heading]');
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId);
 
     foreach ([390, 320] as $width) {
         $page->resize($width, 700)->wait(0.3);
@@ -162,33 +112,6 @@ it('does not scroll sideways on a phone', function (): void {
     }
 });
 
-/**
- * Cache-first conversation switching: a wire:navigate sidebar link destroys
- * and remounts the `chatInterface` Alpine component (confirmed empirically,
- * see the header comment above conversationCacheEntries() in transcript.js),
- * so the cache lives on `window`, not on `this`. Switching to a conversation
- * that was visited earlier in the same tab paints its last-known transcript
- * before the wire:navigate round trip resolves; the round trip itself is
- * what reconciles that paint against server truth, wholesale.
- *
- * "Instant" is proven with real event timestamps, not a blind read-after-
- * click: this app's local dev server (an in-process PHP built-in server via
- * pest-plugin-browser, tiny fixture, no real network) is fast enough that a
- * single `script()` read taken right after `click()` showed the destination
- * conversation's REAL content even with the cache-paint code completely
- * reverted: the genuine round trip had simply already finished by the time
- * that read executed. A blind "immediately after click" read is therefore
- * not evidence of anything; it passes with or without this feature. Instead,
- * production code dispatches a `chat:cache-painted` CustomEvent the instant
- * it paints from cache (see switchConversation() in transcript.js), and each
- * test below compares that event's performance.now() timestamp against
- * Livewire's own `livewire:navigated` event (fired only once the real
- * round trip's content has been swapped in). If the cache paint did not
- * happen, `chat:cache-painted` never fires and the test fails outright
- * (confirmed: reverting the implementation while keeping this file made
- * exactly that assertion fail, not any timing assertion), so this is
- * failure-of-absence, not a race that luck can win.
- */
 function switchTestInsertMessage(string $conversationId, User $user, string $role, string $content, ?CarbonImmutable $at = null): void
 {
     DB::table('agent_conversation_messages')->insert([
@@ -209,32 +132,24 @@ function switchTestInsertMessage(string $conversationId, User $user, string $rol
     ]);
 }
 
-/**
- * Arms two one-shot listeners: `chat:cache-painted` captures a
- * performance.now() timestamp plus the transcript's live text content at
- * that exact instant; `livewire:navigated` captures a timestamp for when
- * the real round trip actually swapped the page. Must be (re-)armed right
- * before each click: both are `{ once: true }` so a later click's results
- * are never confused with an earlier one's.
- */
 function switchTestArmSwitchProbe(AwaitableWebpage $page): void
 {
     $page->script(<<<'JS'
         (() => {
-            window.__task7Paint = null;
-            window.__task7Navigated = null;
+            window.__switchPaint = null;
+            window.__switchNavigated = null;
             window.addEventListener('chat:cache-painted', (e) => {
-                if (window.__task7Paint) return;
+                if (window.__switchPaint) return;
                 const el = document.querySelector('[data-chat-context="conversation"] [role="log"]');
-                window.__task7Paint = {
+                window.__switchPaint = {
                     at: performance.now(),
                     conversationId: e.detail?.conversationId ?? null,
                     text: el ? el.textContent : null,
                 };
             }, { once: true });
-            document.addEventListener('livewire:navigated', () => {
-                if (window.__task7Navigated) return;
-                window.__task7Navigated = performance.now();
+            document.addEventListener('inertia:navigate', () => {
+                if (window.__switchNavigated) return;
+                window.__switchNavigated = performance.now();
             }, { once: true });
             return true;
         })();
@@ -246,11 +161,11 @@ function switchTestArmSwitchProbe(AwaitableWebpage $page): void
  */
 function switchTestReadSwitchProbe(AwaitableWebpage $page): array
 {
-    $page->assertScript('(() => !!(window.__task7Paint && window.__task7Navigated))()');
+    $page->assertScript('(() => !!(window.__switchPaint && window.__switchNavigated))()');
 
     /** @var array{paint: array{at: float, conversationId: ?string, text: ?string}|null, navigatedAt: float|null} $state */
     $state = $page->script(<<<'JS'
-        (() => ({ paint: window.__task7Paint ?? null, navigatedAt: window.__task7Navigated ?? null }))();
+        (() => ({ paint: window.__switchPaint ?? null, navigatedAt: window.__switchNavigated ?? null }))();
     JS);
 
     return $state;
@@ -269,8 +184,6 @@ it('paints a previously visited conversation instantly, strictly before the real
     $page = ChatBrowser::logIn($user, $workspace->slug, $conversationA)
         ->assertSourceHas('Alpha seed message');
 
-    // A -> B is a normal (uncached) transition: it is what causes A's
-    // outgoing destroy() to stash A's transcript into the window cache.
     $page->click("nav[aria-label=\"Sidebar navigation\"] a[href*=\"{$conversationB}\"]")
         ->assertPathIs("/app/{$workspace->slug}/chats/{$conversationB}")
         ->assertSourceHas('Bravo seed message');
@@ -302,31 +215,20 @@ it('reconciles a cached (stale) paint against server truth once the real switch 
     $page = ChatBrowser::logIn($user, $workspace->slug, $conversationA)
         ->assertSourceHas('Alpha original message');
 
-    // A's cache entry is now stashed (its destroy() just ran as part of
-    // this switch).
     $page->click("nav[aria-label=\"Sidebar navigation\"] a[href*=\"{$conversationB}\"]")
         ->assertPathIs("/app/{$workspace->slug}/chats/{$conversationB}")
         ->assertSourceHas('Bravo original message');
 
-    // Simulates a second session (or another user) sending into A while
-    // this tab has A closed and B open: the cached copy of A cannot know
-    // about this.
     switchTestInsertMessage($conversationA, $user, 'assistant', 'Alpha message inserted while B was open', now()->addSecond());
 
     switchTestArmSwitchProbe($page);
     $page->click("nav[aria-label=\"Sidebar navigation\"] a[href*=\"{$conversationA}\"]");
     $probe = switchTestReadSwitchProbe($page);
 
-    // The cache paint genuinely fired and genuinely showed the STALE
-    // transcript (the message inserted a moment ago was not in it); this
-    // is what makes the assertion below a real test of reconciliation
-    // rather than of the page simply having loaded correctly on its own.
     expect($probe['paint'])->not->toBeNull();
     expect($probe['paint']['text'])->toContain('Alpha original message');
     expect($probe['paint']['text'])->not->toContain('Alpha message inserted while B was open');
 
-    // The real navigation that follows always finishes with authoritative
-    // content, wholesale-replacing the stale paint above.
     $page->assertPathIs("/app/{$workspace->slug}/chats/{$conversationA}")
         ->assertSourceHas('Alpha message inserted while B was open');
 });
@@ -348,11 +250,6 @@ it('never paints a transcript cached under a different user', function (): void 
         ->assertPathIs("/app/{$workspace->slug}/chats/{$conversationB}")
         ->assertSourceHas('Bravo real message');
 
-    // Tamper the window cache to simulate what a leak from a different
-    // user's session would look like: a mismatched owner tag, with a
-    // spoofed entry for A's conversation id carrying content this user
-    // never saw. A cache that keyed purely on conversation id (ignoring
-    // ownership) would paint this instantly on the very next switch.
     $conversationAJson = json_encode($conversationA);
     $tampered = $page->script(<<<JS
         (() => {
@@ -374,18 +271,14 @@ it('never paints a transcript cached under a different user', function (): void 
     JS);
     expect($tampered)->toBeTrue();
 
-    // A MutationObserver on the transcript, armed before the switch, is the
-    // only way to reliably prove the leaked text never rendered even
-    // transiently: a single read after the fact races the real navigation
-    // exactly like the naive version of the earlier tests did.
     $page->script(<<<'JS'
         (() => {
-            window.__task7LeakSeen = false;
+            window.__switchLeakSeen = false;
             const target = document.querySelector('[data-chat-context="conversation"] [role="log"]');
             if (!target) return false;
             const observer = new MutationObserver(() => {
                 if (target.textContent && target.textContent.includes('LEAKED CONTENT FROM ANOTHER USER')) {
-                    window.__task7LeakSeen = true;
+                    window.__switchLeakSeen = true;
                 }
             });
             observer.observe(target, { childList: true, subtree: true, characterData: true });
@@ -398,13 +291,10 @@ it('never paints a transcript cached under a different user', function (): void 
         ->assertSourceHas('Alpha real message');
 
     $leakSeen = $page->script(<<<'JS'
-        (() => window.__task7LeakSeen === true)();
+        (() => window.__switchLeakSeen === true)();
     JS);
     expect($leakSeen)->toBeFalse();
 
-    // The mismatched owner also means the cache was reset outright: nothing
-    // is left over under the fake owner for a later legitimate switch to
-    // trip on.
     $ownerAfter = $page->script(<<<'JS'
         (() => window.__chatConversationCache?.owner ?? null)();
     JS);
@@ -423,13 +313,6 @@ it('caps the conversation cache at 5 entries, evicting the least recently used',
 
     $resolveInterface = ChatBrowser::resolveInterface();
 
-    // The cache is pure client-side Map bookkeeping (see
-    // conversationCacheEntries() / cacheConversationMessages() in
-    // transcript.js): stashConversationCache() only reads whatever is
-    // currently on `this.conversationId` / `this.messages`, so driving it
-    // through 6 distinct ids needs no real conversation rows or wire:navigate
-    // round trips per id, only the one real mount above to get a live
-    // `chatInterface` instance to call it on.
     $afterSixthStash = $page->script(<<<JS
         (() => {
             {$resolveInterface}
@@ -444,20 +327,9 @@ it('caps the conversation cache at 5 entries, evicting the least recently used',
         })();
     JS);
 
-    // A 6th entry evicts the least recently used (lru-1, cached first and
-    // never touched again), not merely the "first" one by some other rule.
     expect($afterSixthStash['size'])->toBe(5);
     expect($afterSixthStash['keys'])->toBe(['lru-2', 'lru-3', 'lru-4', 'lru-5', 'lru-6']);
 
-    // lru-2 is now the oldest surviving entry. Read it back through
-    // switchConversation() (the exact path a real switch takes) so its
-    // recency bumps, then stash one more conversation: this is the same
-    // stash-before-overwrite switchConversation() already does for the
-    // outgoing conversation on every real switch, so it doubles as the "7th
-    // write" that forces another eviction. If the recency bump is a no-op,
-    // lru-2 (inserted before lru-3/4/5/6) is the next one evicted; if the
-    // bump works, lru-3 (never re-read) is evicted instead and lru-2
-    // survives despite being the chronologically older entry.
     $afterRecencyBump = $page->script(<<<JS
         (() => {
             {$resolveInterface}

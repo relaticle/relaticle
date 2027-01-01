@@ -2,218 +2,183 @@
 
 declare(strict_types=1);
 
+use App\Data\BoardStateData;
+use App\Domain\Boards\Actions\CreateCard;
+use App\Domain\Boards\Actions\MoveCard;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
-use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
-use App\Web\Boards\Controllers\BoardCardController;
-use App\Web\Boards\Controllers\BoardPageController;
-use Relaticle\CustomAttributes\Services\TenantContextService;
+use App\Web\Boards\Controllers\BoardCardAttributeController;
+use App\Web\Boards\Controllers\BoardColumnVisibilityController;
 
-mutates(BoardPageController::class, BoardCardController::class);
+mutates(BoardCardAttributeController::class, BoardColumnVisibilityController::class, CreateCard::class, MoveCard::class);
 pest()->group('webkit');
 
-function boardColumnValue(Task|Opportunity $record, CustomAttribute $field): mixed
-{
-    return $record->fresh()->customAttributeValues()->where('custom_attribute_id', $field->getKey())->value($field->getValueColumn());
-}
-
-function waitForColumnValue(mixed $page, Task|Opportunity $record, CustomAttribute $field, mixed $expected): void
-{
-    waitForPage($page, fn (): bool => boardColumnValue($record, $field) === $expected);
-    expect(boardColumnValue($record, $field))->toBe($expected);
-}
-
-it('shows the no value column from the first row, ringed in grey, takes cards in and out and cannot be dragged', function (string $model, string $fieldCode, string $path, CrmEntity $entity, string $groupBy): void {
-    $this->withVite();
-
+it('shows the no value column from the first row, ringed in grey, takes cards in and out and cannot be dragged', function (string $model, string $fieldCode, string $path, CrmEntity $entity, string $lanes, string $noValue): void {
     $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-
-    TenantContextService::setTenantId($workspace->getKey());
-
-    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
-    $company = Company::factory()->recycle([$user, $workspace])->create();
-    $record = $model::factory()->recycle([$user, $workspace])->create($model === Opportunity::class ? ['company_id' => $company->getKey()] : []);
-    $record->saveCustomAttributeValue($field, $field->options->first()->getKey());
-
-    if ($record instanceof Task) {
-        $record->assignees()->attach($user);
-    }
-
-    TenantContextService::setTenantId(null);
-
     $ids = boardStageOptionIds($model, $fieldCode);
-    $none = '__none__';
-    $card = "[data-card-id=\"{$record->getKey()}\"]";
+    $none = BoardStateData::NO_VALUE_COLUMN;
+    $record = boardRecord($user, $model, $fieldCode, $ids[0]);
+    $card = boardCard($record);
 
-    $page = openBoard($user, $path)->assertVisible($card);
-    waitForBoardColumns($page, $ids);
+    $page = openBoard($user, $path)
+        ->assertVisible($card)
+        ->assertScript(BOARD_COLUMN_IDS, $ids);
 
-    openViewSettingsPanel($page, '[data-board-columns-trigger]');
-    $page->assertScript('document.querySelector("[data-board-no-value-toggle]") === document.querySelector("[data-board-panel=columns] .fi-ta-views-row")', true)
-        ->click('[data-board-no-value-toggle] [data-board-column-toggle]');
-    waitForBoardColumns($page, [$none, ...$ids]);
-    closeViewSettings($page);
+    openBoardSettings($page, 'columns')
+        ->assertScript('document.querySelector("[role=group][aria-label=\"Board view settings\"] [role=switch]").getAttribute("aria-label")', "Show {$noValue}")
+        ->click(boardSettings(byRole('switch', "Show {$noValue}")))
+        ->assertScript(BOARD_COLUMN_IDS, [$none, ...$ids]);
+    closeBoardSettings($page);
 
-    $ring = $page->script("(() => { const ring = getComputedStyle(document.querySelector('[data-column-root=\"{$none}\"] .ff-column-heading'), '::before'); return { width: Math.round(parseFloat(ring.width)), ringed: parseFloat(ring.borderTopWidth) >= 1 && parseFloat(ring.borderTopWidth) <= 1.5, style: ring.borderTopStyle, fill: ring.backgroundColor, grey: ring.borderTopColor !== getComputedStyle(document.querySelector('.ff-column-title')).color }; })()");
-    expect($ring)->toBe(['width' => 8, 'ringed' => true, 'style' => 'solid', 'fill' => 'rgba(0, 0, 0, 0)', 'grey' => true]);
+    $ring = $page->script("(() => { const heading = document.querySelector('[data-board] [data-column=\"{$none}\"] [data-column-handle]'); const ring = getComputedStyle(heading.firstElementChild); return { width: Math.round(parseFloat(ring.width)), ringed: parseFloat(ring.borderTopWidth) >= 1 && parseFloat(ring.borderTopWidth) <= 1.5, style: ring.borderTopStyle, fill: ring.backgroundColor, grey: ring.borderTopColor !== getComputedStyle(heading).color }; })()");
 
-    dragWithPointerEvents($page, boardHeaderTitle($none), boardHeaderTitle($ids[1]));
-    $page->wait(1);
-    waitForBoardColumns($page, [$none, ...$ids]);
-    expect(storedBoardState($user, $entity)?->stageOrder ?? [])->toBe([]);
+    dragOnBoard($page, boardHeading($none), boardHeading($ids[1]));
+    $page->wait(1)->assertScript(BOARD_COLUMN_IDS, [$none, ...$ids]);
 
-    dragCard($page, $card, "[data-column-root=\"{$none}\"] .ff-cards");
-    waitForColumnValue($page, $record, $field, null);
-    $page->assertScript("document.querySelector('{$card}').closest('[data-column-root]').dataset.columnRoot", $none);
+    expect($ring)->toBe(['width' => 8, 'ringed' => true, 'style' => 'solid', 'fill' => 'rgba(0, 0, 0, 0)', 'grey' => true])
+        ->and(storedStageOrder($user, $entity) ?? [])->toBe([]);
 
-    dragCard($page, $card, "[data-column-root=\"{$ids[1]}\"] .ff-cards");
-    waitForColumnValue($page, $record, $field, $ids[1]);
+    dragOnBoard($page, $card, boardCell($none));
+    waitForColumnValue($page, $record, $fieldCode, null);
+    $page->assertVisible(boardCell($none)." [data-card=\"{$record->getKey()}\"]");
 
-    openViewSettingsPanel($page, '[data-board-lanes-trigger]');
-    $page->click("[data-board-grouping=\"{$groupBy}\"]")->assertVisible('.ff-lanes-heads');
-    closeViewSettings($page);
+    dragOnBoard($page, $card, boardCell($ids[1]));
+    waitForColumnValue($page, $record, $fieldCode, $ids[1]);
 
-    $lane = $page->script("document.querySelector('{$card}').closest('[data-lane-id]').dataset.laneId");
-    $cell = fn (string $columnId): string => ".ff-cell:has([data-column-id=\"{$columnId}\"][data-lane-id=\"{$lane}\"])";
+    groupBoardIntoLanes($page, $lanes);
+    $lane = $page->script("document.querySelector('{$card}').closest('[data-lane]').dataset.lane");
 
-    dragCard($page, $card, $cell($none));
-    waitForColumnValue($page, $record, $field, null);
-    $page->assertScript("document.querySelector('{$card}').closest('[data-column-id]').dataset.columnId", $none);
+    dragOnBoard($page, $card, boardCell($none, $lane));
+    waitForColumnValue($page, $record, $fieldCode, null);
+    $page->assertVisible(boardCell($none, $lane)." [data-card=\"{$record->getKey()}\"]");
 
-    dragCard($page, $card, $cell($ids[0]));
-    waitForColumnValue($page, $record, $field, $ids[0]);
+    dragOnBoard($page, $card, boardCell($ids[0], $lane));
+    waitForColumnValue($page, $record, $fieldCode, $ids[0]);
 
-    dragWithPointerEvents($page, boardHeaderTitle($none, '.ff-lanes-heads'), boardHeaderTitle($ids[1], '.ff-lanes-heads'));
-    $page->wait(1)->assertScript('[...document.querySelectorAll(".ff-lanes-heads > .ff-column")].map((column) => column.dataset.columnRoot)', [$none, ...$ids])
+    dragOnBoard($page, boardHeading($none), boardHeading($ids[1]));
+    $page->wait(1)
+        ->assertScript(BOARD_COLUMN_IDS, [$none, ...$ids])
         ->assertNoJavaScriptErrors();
 })->with([
-    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', CrmEntity::Task, 'assignee'],
-    'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', CrmEntity::Opportunity, 'company'],
+    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', CrmEntity::Task, 'Assignee', 'No Status'],
+    'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', CrmEntity::Opportunity, 'Company', 'No Stage'],
 ]);
 
-it('creates a card from the header at the bottom of the first visible column', function (string $model, string $fieldCode, string $path, string $titleColumn): void {
-    $this->withVite();
-
+it('creates a card from the header at the bottom of the first visible column', function (string $model, string $fieldCode, string $path, string $title, string $new): void {
     $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-
-    TenantContextService::setTenantId($workspace->getKey());
-
-    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $ids = boardStageOptionIds($model, $fieldCode);
 
-    foreach (['Existing one' => 1000, 'Existing two' => 2000] as $title => $position) {
-        $model::factory()->recycle([$user, $workspace])->create([$titleColumn => $title, 'order_column' => $position])
-            ->saveCustomAttributeValue($field, $field->options->get(1)->getKey());
+    foreach (['Existing one' => 1000, 'Existing two' => 2000] as $name => $position) {
+        boardRecord($user, $model, $fieldCode, $ids[1], [$title => $name, 'order_column' => $position]);
     }
 
-    TenantContextService::setTenantId(null);
+    $page = openBoard($user, $path)->assertVisible('[data-board] [data-card] >> nth=1');
 
-    $page = openBoard($user, $path);
-    expect(boardCardCount($page, 2))->toBeTrue();
+    openBoardSettings($page, 'columns')
+        ->click(boardSettings(byRole('switch', 'Show '.boardStage($ids[0])->name)))
+        ->assertScript(BOARD_COLUMN_IDS, array_slice($ids, 1));
 
-    openViewSettingsPanel($page, '[data-board-columns-trigger]');
-    $page->click("[data-board-view-settings] [data-stage-id=\"{$ids[0]}\"] [data-board-column-toggle]");
-    waitForBoardColumns($page, array_slice($ids, 1));
-    closeViewSettings($page);
-
-    $page->click('.fi-board-header-actions button:has-text("New")')
-        ->assertVisible('.fi-modal-window')
-        ->type('.fi-modal-window input[type="text"] >> nth=0', 'Brand new card')
-        ->click('.fi-modal-footer-actions button[type="submit"]');
-
-    expect(boardCardCount($page, 3))->toBeTrue();
-    $page->assertScript("[...document.querySelectorAll('[data-column-root=\"{$ids[1]}\"] .ff-card')].map((card) => card.textContent.includes('Brand new card'))", [false, false, true])
+    closeBoardSettings($page)
+        ->click(byRole('button', $new))
+        ->type('[role=dialog] input[type="text"] >> nth=0', 'Brand new card')
+        ->click('[role=dialog] button[type="submit"]')
+        ->assertScript("[...document.querySelectorAll('[data-board] [data-column=\"{$ids[1]}\"] [data-card-title]')].map((title) => title.textContent)", ['Existing one', 'Existing two', 'Brand new card'])
         ->assertNoJavaScriptErrors();
 })->with([
-    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', 'title'],
-    'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', 'name'],
+    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', 'title', 'New task'],
+    'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', 'name', 'New opportunity'],
 ]);
 
-function cardTextBefore(string $card, string $first, string $second): string
+function cardReads(string $card, string $first, string $second): string
 {
-    return "(() => { const walker = document.createTreeWalker(document.querySelector('{$card} .ff-card-body'), NodeFilter.SHOW_TEXT); const nodes = []; while (walker.nextNode()) { nodes.push(walker.currentNode); } const [a, b] = ['{$first}', '{$second}'].map((text) => nodes.find((node) => node.textContent.includes(text))); return !! a && !! b && !! (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })()";
+    return "(() => { const text = document.querySelector('{$card}').textContent; const [a, b] = [text.indexOf('{$first}'), text.indexOf('{$second}')]; return a >= 0 && b > a; })()";
 }
 
-it('adds an attribute to the card, reorders two with a drag of the handle and removes one', function (string $model, string $fieldCode, string $path, CrmEntity $entity, string $markerKey): void {
-    $this->withVite();
-
+it('adds an attribute to the card, reorders two with a drag of the handle and removes one', function (string $model, string $fieldCode, string $path, CrmEntity $entity, string $markerKey, string $markerLabel, string $marker): void {
     $user = User::factory()->withWorkspace()->create(['name' => 'Olivia Hart']);
-    $workspace = $user->ownedWorkspaces()->first();
-
-    TenantContextService::setTenantId($workspace->getKey());
-
-    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
-
-    if ($model === Opportunity::class) {
-        $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Northwind Traders']);
-        $record = Opportunity::factory()->recycle([$user, $workspace])->create(['company_id' => $company->getKey(), 'creator_id' => $user->getKey()]);
-        $marker = 'Northwind Traders';
-    } else {
-        $priority = CustomAttribute::query()->forEntity($model)->where('code', TaskField::PRIORITY->value)->firstOrFail();
-        $record = Task::factory()->recycle([$user, $workspace])->create(['creator_id' => $user->getKey()]);
-        $record->saveCustomAttributeValue($priority, $priority->options->first()->getKey());
-        $marker = $priority->options->first()->name;
-    }
-
-    $record->saveCustomAttributeValue($field, $field->options->first()->getKey());
-
-    TenantContextService::setTenantId(null);
-
-    $card = "[data-card-id=\"{$record->getKey()}\"]";
     $creator = 'Olivia Hart';
+    $ids = boardStageOptionIds($model, $fieldCode);
+    Company::factory()->recycle([$user, $user->currentWorkspace])->create(['name' => 'Northwind Traders']);
+    $record = boardRecord($user, $model, $fieldCode, $ids[0], ['creator_id' => $user->getKey()], $model === Task::class ? [TaskField::PRIORITY->value => boardStageOptionIds(Task::class, TaskField::PRIORITY->value)[0]] : []);
+    $card = boardCard($record);
 
-    $page = openBoard($user, $path)->assertVisible($card);
-    $page->assertSeeIn($card, $marker)->assertDontSeeIn($card, $creator);
+    $page = openBoard($user, $path)
+        ->assertSeeIn($card, $marker)
+        ->assertDontSeeIn($card, $creator);
 
-    openViewSettingsPanel($page, '[data-board-add-attribute]');
-    $page->click('[data-board-add-item="creator"]')->assertScript(boardWaitFor("document.querySelector('{$card}').textContent.includes('{$creator}')"), true);
-    $page->assertScript(cardTextBefore($card, $marker, $creator), true);
+    openBoardSettings($page, 'add')
+        ->click(boardSettings('internal:role=button[name=/^created by$/i]'))
+        ->assertSeeIn($card, $creator)
+        ->assertScript(cardReads($card, $marker, $creator), true)
+        ->click(boardSettings(byRole('button', 'Back')))
+        ->assertVisible(boardSettings('[data-drag-key="creator"]'));
 
-    $page->click('[data-board-panel="add"] [data-view-settings-back]');
-    $keys = $page->script(BOARD_ATTRIBUTE_KEYS);
-    expect(last($keys))->toBe('creator');
+    $order = $page->script(BOARD_SETTINGS_ROWS);
+    expect(last($order))->toBe('creator');
 
-    $order = $keys;
-
-    for ($at = count($order) - 1; $at > array_search($markerKey, $keys, true); $at--) {
-        dragSettingsRow($page, '[data-board-view-settings] [data-card-attribute="creator"] .fi-board-stage-grip', "[data-board-view-settings] [data-card-attribute=\"{$order[$at - 1]}\"] .fi-board-stage");
+    for ($at = count($order) - 1; $at > array_search($markerKey, $page->script(BOARD_SETTINGS_ROWS), true); $at--) {
+        $page->page()->locator(boardSettings('[data-drag-key="creator"] > button >> nth=0'))
+            ->dragTo($page->page()->locator(boardSettings("[data-drag-key=\"{$order[$at - 1]}\"]")), ['steps' => 10, 'targetPosition' => ['x' => 12, 'y' => 4]]);
         [$order[$at - 1], $order[$at]] = [$order[$at], $order[$at - 1]];
         waitForPage($page, fn (): bool => storedBoardState($user, $entity)?->cardAttributes === $order);
         expect(storedBoardState($user, $entity)->cardAttributes)->toBe($order);
     }
 
-    $page->assertScript(boardWaitFor(cardTextBefore($card, $creator, $marker)), true);
-
-    pickRowMenuItem($page, "[data-board-view-settings] [data-card-attribute=\"{$markerKey}\"] [data-attribute-actions]", __('filament/pages/boards.view_settings.remove_attribute'));
-    $page->assertScript(boardWaitFor("! document.querySelector('{$card}').textContent.includes('{$marker}')"), true)
-        ->assertScript('document.querySelectorAll("[data-board-view-settings] [data-card-attribute=\"'.$markerKey.'\"]").length', 0)
+    $page->assertScript(cardReads($card, $creator, $marker), true)
+        ->click(boardSettings(byRole('button', "Actions for {$markerLabel}")))
+        ->click(byRole('menuitem', 'Remove from card'))
+        ->assertDontSeeIn($card, $marker)
+        ->assertMissing(boardSettings("[data-drag-key=\"{$markerKey}\"]"))
         ->assertSeeIn($card, $creator);
-    expect(storedBoardState($user, $entity)->cardAttributes)->not->toContain($markerKey);
 
-    $page->click('[data-card-attribute-menu]')->click('[data-board-reset-cards]')
-        ->assertScript(boardWaitFor('! document.querySelector("[data-card-attribute-menu]")'), true)
+    $left = array_values(array_diff($order, [$markerKey]));
+    waitForPage($page, fn (): bool => storedBoardState($user, $entity)?->cardAttributes === $left);
+    expect(storedBoardState($user, $entity)->cardAttributes)->toBe($left);
+
+    $page->click(boardSettings(byRole('button', 'Visible attribute options')))
+        ->click(byRole('menuitem', 'Restore defaults'))
+        ->assertMissing(boardSettings(byRole('button', 'Visible attribute options')))
         ->assertSeeIn($card, $marker)
         ->assertDontSeeIn($card, $creator)
-        ->assertScript('document.activeElement === document.querySelector("[data-board-add-attribute]")', true);
+        ->click(byRole('button', 'Undo'))
+        ->assertSeeIn($card, $creator)
+        ->assertDontSeeIn($card, $marker);
 
-    $page->click('Undo')->assertSeeIn($card, $creator)->assertDontSeeIn($card, $marker);
-    expect(storedBoardState($user, $entity)->cardAttributes)->toBe(array_values(array_diff($order, [$markerKey])));
+    waitForPage($page, fn (): bool => storedBoardState($user, $entity)?->cardAttributes === $left);
+    expect(storedBoardState($user, $entity)->cardAttributes)->toBe($left);
 
-    openViewSettingsPanel($page, '[data-board-add-attribute]');
-    $page->click('[data-view-settings-create]')->assertVisible('.fi-modal-window');
-    $page->assertScript(boardWaitFor('document.activeElement?.closest(".fi-modal-window") !== null'), true)
-        ->keys('.fi-modal-window input[type="text"] >> nth=0', 'Escape');
-    $page->assertScript(boardWaitFor('! document.querySelector(".fi-modal-open")'), true)
-        ->assertScript(boardWaitFor('document.activeElement === document.querySelector(".fi-view-settings-trigger")'), true)
+    $page->assertMissing(byRole('group', 'Board view settings'));
+
+    openBoardSettings($page, 'add')
+        ->click(boardSettings(byRole('button', 'Create new attribute')))
+        ->assertVisible('[data-slot="dialog-content"]')
+        ->assertScript('document.activeElement?.closest("[data-slot=dialog-content]") !== null', true)
+        ->keys(':focus', 'Escape')
+        ->assertMissing('[data-slot="dialog-content"]')
+        ->assertScript('document.activeElement?.hasAttribute("data-view-settings")', true)
         ->assertNoJavaScriptErrors();
 })->with([
-    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', CrmEntity::Task, 'custom_attributes.priority'],
-    'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', CrmEntity::Opportunity, 'company'],
+    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', CrmEntity::Task, 'custom_attributes.priority', 'Priority', 'Low'],
+    'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', CrmEntity::Opportunity, 'company', 'Company', 'Northwind Traders'],
 ]);
+
+it('moves focus to the next attribute once one is removed, and to the button that adds one once the defaults are back', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+
+    $page = openBoardSettings(openBoard($user, 'opportunities/board'));
+    $next = $page->script('[...document.querySelectorAll("[role=group][aria-label=\"Board view settings\"] [data-drag-key] [data-row-menu]")][1].getAttribute("aria-label")');
+
+    $page->click(boardSettings('[data-drag-key] [data-row-menu] >> nth=0'))
+        ->click(byRole('menuitem', 'Remove from card'))
+        ->assertMissing(byRole('menuitem', 'Remove from card'))
+        ->assertScript(focusedName(), $next)
+        ->click(boardSettings(byRole('button', 'Visible attribute options')))
+        ->click(byRole('menuitem', 'Restore defaults'))
+        ->assertMissing(boardSettings(byRole('button', 'Visible attribute options')))
+        ->assertScript(focusedName(), 'Add attribute to view');
+});

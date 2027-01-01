@@ -3,51 +3,48 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use App\Models\Workspace;
+use Pest\Browser\Api\AwaitableWebpage;
+use Relaticle\EmailIntegration\Http\Controllers\EmailPageController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
-function userWithMailbox(): User
-{
-    $user = User::factory()->withWorkspace()->create();
+mutates(EmailPageController::class);
 
+function openNewTemplate(int $width, int $height): AwaitableWebpage
+{
+    test()->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
     ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
-        'workspace_id' => $user->current_workspace_id,
-        'user_id' => $user->id,
-        'status' => 'active',
+        'workspace_id' => $workspace->getKey(),
+        'user_id' => $user->getKey(),
     ]));
 
-    return $user;
+    return visitAs($user, "/app/{$workspace->slug}/email?tab=templates", $width, $height)
+        ->click(byRole('button', 'New template').' >> nth=0')
+        ->assertVisible(inRole('dialog', 'New template', byRole('toolbar', 'Text formatting')));
 }
 
-function templatesTabPath(Workspace $workspace): string
-{
-    return "/app/{$workspace->slug}/email?tab=templates";
-}
+it('keeps every tool of the template body inside a phone screen', function (): void {
+    $reached = "(() => {
+        const toolbar = document.querySelector('[role=dialog] [role=toolbar][aria-label=\"Text formatting\"]');
+        const isReached = (tool) => { tool.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'instant' }); const { left, right } = tool.getBoundingClientRect(); return left >= 0 && right <= innerWidth; };
+        const tools = [...toolbar.querySelectorAll('button')];
 
-it('scrolls the template body toolbar inside a phone screen', function (): void {
-    $this->withVite();
+        return [tools.length > 10, tools.filter((tool) => !isReached(tool)).map((tool) => tool.getAttribute('aria-label')), document.documentElement.scrollWidth <= innerWidth];
+    })()";
 
-    $user = userWithMailbox();
-    $workspace = $user->currentWorkspace;
-
-    visitAs($user, templatesTabPath($workspace), 440, 956)
-        ->click(__('filament/resources/email-template.actions.create.label'))
-        ->assertVisible('.fi-modal-open .fi-fo-rich-editor-toolbar')
-        ->assertScript("(() => { const toolbar = document.querySelector('.fi-modal-open .fi-fo-rich-editor-toolbar'); toolbar.scrollLeft = toolbar.scrollWidth; const last = [...toolbar.querySelectorAll('.fi-fo-rich-editor-tool')].at(-1).getBoundingClientRect(); return last.left >= 0 && last.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()", true)
+    openNewTemplate(440, 956)
+        ->assertScript($reached, [true, [], true])
         ->assertNoJavaScriptErrors();
 });
 
-it('starts the merge tags panel closed and opens it from the toolbar', function (): void {
-    $this->withVite();
+it('starts the variables of a template closed and opens them from the toolbar', function (): void {
+    $variables = byRole('menu', 'Insert variable');
 
-    $user = userWithMailbox();
-    $workspace = $user->currentWorkspace;
-
-    visitAs($user, templatesTabPath($workspace), 393, 852)
-        ->click(__('filament/resources/email-template.actions.create.label'))
-        ->assertVisible('.fi-modal-open .fi-fo-rich-editor-toolbar')
-        ->assertMissing('.fi-modal-open .fi-fo-rich-editor-panels')
-        ->click('.fi-modal-open [data-rich-editor-tool="mergeTags"]')
-        ->assertVisible('.fi-modal-open .fi-fo-rich-editor-panels')
+    openNewTemplate(393, 852)
+        ->assertMissing($variables)
+        ->click(inRole('dialog', 'New template', byRole('button', 'Insert variable')))
+        ->assertVisible($variables)
         ->assertNoJavaScriptErrors();
 });

@@ -456,7 +456,7 @@ it('keeps the transcript still while a resent turn replaces the anchored one', f
         const scroller = document.querySelector('[data-chat-context="conversation"] [role="log"]');
         window.paintedScrollTops = [Math.round(scroller.scrollTop)];
         const painted = new ResizeObserver(() => window.paintedScrollTops.push(Math.round(scroller.scrollTop)));
-        [scroller, scroller.querySelector('[x-ref="messageColumn"]')].forEach((el) => painted.observe(el));
+        [scroller, data.\$refs.messageColumn].forEach((el) => painted.observe(el));
 
         {$resend}
 

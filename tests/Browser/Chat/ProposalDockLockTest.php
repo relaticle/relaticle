@@ -104,8 +104,8 @@ it('hides the message box while a proposal waits and brings it back after a deci
 
     expect(lockTestVisibility($page))->toBe(['docked' => true, 'editor' => false]);
 
-    $page->assertSeeIn('[wire\:click="createCurrent"]', 'Create company')
-        ->click('[wire\:click="createCurrent"]')
+    $page->assertSeeIn('[data-proposal-shortcut]', 'Create company')
+        ->click('[data-proposal-shortcut]')
         ->assertMissing('[data-proposal-shortcut]');
 
     $page->wait(0.5);
@@ -228,15 +228,12 @@ it('ignores Cmd+Enter on an email, a delete and a plan with a draft in the box',
 it('locks the box and approves a plan with Cmd+Enter in the side panel', function (): void {
     $conversation = lockTestConversation();
     $steps = lockTestCompanies($conversation, ['Northwind Traders', 'Acme Corp']);
-    $assistantName = config('chat.assistant_name');
 
-    $page = ChatBrowser::logIn($conversation['user'], $conversation['workspace']->slug)
-        ->resize(1440, 900)
-        ->navigate("/app/{$conversation['workspace']->slug}/people")
-        ->click("button[aria-label=\"Ask {$assistantName}\"]")
+    $page = visitAs($conversation['user'], "/app/{$conversation['workspace']->slug}/people", 1440, 900)
+        ->click(byRole('button', 'Ask '.config('chat.assistant_name')))
         ->assertVisible('[data-chat-side-panel]')
-        ->click('[data-chat-side-panel] button[aria-label="View history"]')
-        ->click('[data-chat-side-panel] span[title="locked box"]')
+        ->click(byRole('button', 'View history'))
+        ->click(byRole('button', 'locked box'))
         ->assertSee('Approve 2 changes');
 
     expect(lockTestVisibility($page, 'side-panel'))->toBe(['docked' => true, 'editor' => false]);

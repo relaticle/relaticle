@@ -19,107 +19,131 @@ beforeEach(function (): void {
     hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
 });
 
-function rowMenuOpen(): string
+function rowMenuButton(string $column): string
 {
-    return '(() => { const menu = document.querySelector(".fi-view-settings-row-menu"); return menu.checkVisibility() && getComputedStyle(menu).visibility === "visible"; })()';
+    return settingsRow($column, '[data-row-menu]');
+}
+
+function openRowMenus(): string
+{
+    return '[...document.querySelectorAll(`[role=menu][aria-label^="Options for "]`)].filter((menu) => menu.checkVisibility()).length';
 }
 
 function openRowMenu(AwaitableWebpage $page, string $column): AwaitableWebpage
 {
-    $page->click(settingsRow($column, '[data-view-settings-menu]'));
-
-    return waitUntil($page, rowMenuOpen().' && document.activeElement.matches(".fi-view-settings-row-menu [role=menuitem]")');
+    return $page->click(rowMenuButton($column))
+        ->assertVisible(settingsMenuItem('label'))
+        ->assertScript('document.activeElement.closest("[role=menu]") !== null', true);
 }
 
-it('closes the row menu when the list scrolls or the window resizes', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug)->resize(1440, 360);
-    openViewSettings($page);
-    $order = $page->script(settingsOrder());
+it('keeps the row menu at its button when the window resizes', function (): void {
+    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
 
-    openRowMenu($page, $order[1]);
-    $page->script('document.querySelector(".fi-view-settings-scroll").scrollTop = 40');
-    waitUntil($page, '!('.rowMenuOpen().')');
+    openRowMenu($page, 'creator.name')->resize(1100, 500)->wait(0.3);
+    $button = boxOf($page, rowMenuButton('creator.name'));
+    $menu = boxOf($page, 'internal:role=menu[name="Options for Created By"s]');
 
-    openRowMenu($page, $order[1])->resize(1300, 360);
-    waitUntil($page, '!('.rowMenuOpen().')')->assertNoJavaScriptErrors();
+    expect($menu['y'] - $button['y'] - $button['height'])->toBeGreaterThanOrEqual(0.0)->toBeLessThanOrEqual(8.0);
+    $page->assertNoJavaScriptErrors();
 });
 
-it('closes the row menu on Tab and Shift+Tab and returns focus to its button', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-    $trigger = settingsRow('created_at', '[data-view-settings-menu]');
-    $focusedTrigger = sprintf('document.activeElement === document.querySelector(`%s`)', $trigger);
+it('closes the row menu when the list scrolls its button away', function (): void {
+    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug)->resize(1440, 240));
 
-    foreach (['Tab', 'Shift+Tab'] as $key) {
-        openRowMenu($page, 'created_at')->keys(':focus', $key);
-        waitUntil($page, '!('.rowMenuOpen().') && '.$focusedTrigger);
+    openRowMenu($page, 'name')->script(sprintf('(() => { const list = document.querySelector(`%s`).parentElement; list.scrollTop = list.scrollHeight; })()', settingsRow('name')));
+
+    $page->assertScript(openRowMenus(), 0)->assertNoJavaScriptErrors();
+});
+
+it('closes the row menu on Tab and Shift+Tab and keeps the focus in the list', function (): void {
+    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
+
+    foreach (['Shift+Tab' => 'created_at', 'Tab' => 'updated_at'] as $key => $focused) {
+        openRowMenu($page, 'created_at')
+            ->keys(':focus', $key)
+            ->assertScript(openRowMenus(), 0)
+            ->assertFocused(rowMenuButton($focused));
     }
 
-    $page->assertVisible('.fi-view-settings-panel')->assertNoJavaScriptErrors();
+    $page->assertVisible(byRole('group', 'View settings'))->assertNoJavaScriptErrors();
 });
 
 it('moves through the row menu with Home and End', function (): void {
     $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
 
-    openRowMenu($page, 'created_at')->keys(':focus', 'End');
-    waitUntil($page, 'document.activeElement.matches(`[data-view-settings-menu-item="remove"]`)');
-    $page->keys(':focus', 'Home');
-    waitUntil($page, 'document.activeElement.matches(`[data-view-settings-menu-item="label"]`)')->assertNoJavaScriptErrors();
+    openRowMenu($page, 'created_at')->keys(':focus', 'End')
+        ->assertFocused(settingsMenuItem('remove'))
+        ->keys(':focus', 'Home')
+        ->assertFocused(settingsMenuItem('label'))
+        ->assertNoJavaScriptErrors();
 });
 
 it('keeps focus in the table after the label modal closes', function (): void {
     $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
 
-    openRowMenu($page, 'created_at')->click(settingsMenuItem('label'))->assertVisible('.fi-modal-window input');
-    $page->keys('.fi-modal-window input', 'Escape');
-
-    waitUntil($page, 'document.activeElement.matches(".fi-view-settings-trigger, .fi-view-settings-trigger *")')->assertNoJavaScriptErrors();
+    openRowMenu($page, 'created_at')
+        ->click(settingsMenuItem('label'))
+        ->keys(inRole('dialog', 'Edit column label', 'internal:role=textbox'), 'Escape')
+        ->assertMissing(byRole('dialog', 'Edit column label'))
+        ->assertFocused(byRole('button', 'View settings'))
+        ->assertNoJavaScriptErrors();
 });
 
-it('returns focus to the column header after its label modal closes or saves', function (string $key): void {
+it('returns focus to the column header after its label modal closes or saves', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug);
 
-    $page->script(openColumnMenu('created_at'));
-    waitUntil($page, menuItemFocused())->click(columnMenuItem('editLabel'))->assertVisible('.fi-modal-window input');
-    $page->keys('.fi-modal-window input', $key);
+    foreach (['Escape', 'Enter'] as $key) {
+        openMenuOf($page, 'created_at')
+            ->click(columnMenuItem('editLabel'))
+            ->keys(inRole('dialog', 'Edit column label', 'internal:role=textbox'), $key)
+            ->assertMissing(byRole('dialog', 'Edit column label'))
+            ->assertFocused(columnTrigger('created_at'));
+    }
 
-    waitUntil($page, sprintf('!document.querySelector(".fi-modal-open") && document.activeElement === document.querySelector(`%s [data-column-menu-trigger]`)', columnHeader('created_at')))->assertNoJavaScriptErrors();
-})->with(['Escape', 'Enter']);
+    $page->assertNoJavaScriptErrors();
+});
 
 it('closes the row menu when a grip is dragged', function (): void {
     $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-    $order = $page->script(settingsOrder());
 
-    openRowMenu($page, $order[1])->drag(settingsRow($order[3], '.fi-view-settings-grip'), settingsRow($order[2], '.fi-view-settings-grip'));
-
-    waitUntil($page, '!('.rowMenuOpen().')')->assertNoJavaScriptErrors();
+    openRowMenu($page, 'accountOwner.name')
+        ->drag(settingsRow('created_at', 'button[aria-hidden=true]'), settingsRow('creator.name', 'button[aria-hidden=true]'))
+        ->assertScript(openRowMenus(), 0)
+        ->assertNoJavaScriptErrors();
 });
 
 it('keeps the row of the open menu highlighted and ties the button to the menu', function (): void {
+    $fill = fn (string $column): string => sprintf('getComputedStyle(document.querySelector(`%s`)).backgroundColor', settingsRow($column));
     $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
 
-    openRowMenu($page, 'created_at')->hover('[data-view-settings-menu-item="label"]');
-
-    $page->assertScript(sprintf('!document.querySelector(`%s`).matches(":hover") && getComputedStyle(document.querySelector(`%s`)).backgroundColor !== "rgba(0, 0, 0, 0)"', settingsRow('created_at'), settingsRow('created_at')), true)
-        ->assertScript(sprintf('document.querySelector(`%s`).getAttribute("aria-controls") === document.querySelector(".fi-view-settings-row-menu").id', settingsRow('created_at', '[data-view-settings-menu]')), true)
+    openRowMenu($page, 'created_at')
+        ->hover(settingsMenuItem('label'))
+        ->assertScript(sprintf('!document.querySelector(`%s`).matches(":hover") && %s !== %s', settingsRow('created_at'), $fill('created_at'), $fill('name')), true)
+        ->assertAttribute(rowMenuButton('created_at'), 'aria-expanded', 'true')
+        ->assertScript(sprintf('document.getElementById(document.querySelector(`%s`).getAttribute("aria-controls"))?.getAttribute("role")', rowMenuButton('created_at')), 'menu')
         ->assertNoJavaScriptErrors();
 });
 
 it('focuses the neighbouring row button after Hide from view', function (): void {
     $page = openViewSettings(companiesTable($this->user, $this->workspace->slug));
-    $order = $page->script(settingsOrder());
 
-    openRowMenu($page, $order[2])->click(settingsMenuItem('remove'));
-
-    waitUntil($page, sprintf('document.activeElement === document.querySelector(`%s`)', settingsRow($order[3], '[data-view-settings-menu]')))->assertNoJavaScriptErrors();
+    openRowMenu($page, 'creator.name')
+        ->click(settingsMenuItem('remove'))
+        ->assertMissing(settingsRow('creator.name'))
+        ->assertFocused(rowMenuButton('created_at'))
+        ->assertNoJavaScriptErrors();
 });
 
 it('opens the row menu above its button near the bottom of the viewport', function (): void {
-    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug)->resize(1440, 400));
+    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug)->resize(1440, 380));
     $last = $page->script(settingsOrder().'.at(-1)');
 
-    $page->script('document.querySelectorAll(".fi-view-settings-footer").forEach((footer) => footer.remove()); document.querySelector(".fi-view-settings-scroll").scrollTop = 10000');
-    openRowMenu($page, $last);
+    openRowMenu($page, $last)->wait(0.3);
+    $button = boxOf($page, rowMenuButton($last));
+    $menu = boxOf($page, 'internal:role=menu[name=/^Options for /]');
 
-    waitUntil($page, sprintf('(() => { const menu = document.querySelector(".fi-view-settings-row-menu").getBoundingClientRect(); const button = document.querySelector(`%s`).getBoundingClientRect(); return button.bottom + 4 + menu.height > document.documentElement.clientHeight - 8 && menu.bottom <= button.top && menu.top >= 0; })()', settingsRow($last, '[data-view-settings-menu]')))
-        ->assertNoJavaScriptErrors();
+    expect($button['y'] + $button['height'] + $menu['height'])->toBeGreaterThan(380.0 - 16.0)
+        ->and($menu['y'] + $menu['height'])->toBeLessThanOrEqual($button['y'])
+        ->and($menu['y'])->toBeGreaterThanOrEqual(0.0);
+    $page->assertNoJavaScriptErrors();
 });

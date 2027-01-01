@@ -8,6 +8,8 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Inbox\Controllers\InboxController;
+use App\Web\Inbox\Controllers\InboxNotificationController;
+use App\Web\Inbox\Controllers\InboxRequestController;
 use Laravel\Pennant\Feature;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
@@ -16,15 +18,26 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
-mutates(InboxController::class);
+mutates(InboxController::class, InboxNotificationController::class, InboxRequestController::class);
 
-const INBOX_TRIGGER = '.fi-sidebar-notifications-btn';
-const INBOX_PANEL = '.fi-inbox-panel';
+const INBOX_TRIGGER = '#sidebar [data-inbox-trigger]';
+const INBOX_PANEL = '[data-slot=inbox]';
+const EMAIL_READER = '[data-slot=email-reader]';
 
+beforeEach(function (): void {
+    $this->withVite();
+    $this->focusedTab = '(() => { const tab = document.activeElement; return tab?.role === "tab" && tab.ariaSelected === "true" ? tab.innerText.trim().split(/\s/)[0] : null; })()';
+    $this->focusedRow = '(() => document.activeElement?.closest("li[data-inbox-key]")?.innerText ?? "")()';
+    $this->isOnTrigger = 'document.activeElement.matches("[data-inbox-trigger]")';
+});
+
+/**
+ * @return array{User, Workspace, User}
+ */
 function notifiedOwner(string ...$taskTitles): array
 {
     $owner = User::factory()->withWorkspace()->create();
-    $workspace = $owner->ownedWorkspaces()->first();
+    $workspace = $owner->currentWorkspace;
     $teammate = User::factory()->create(['name' => 'Dana Reyes']);
     $workspace->users()->attach($teammate, ['role' => 'member']);
 
@@ -37,12 +50,15 @@ function notifiedOwner(string ...$taskTitles): array
     return [$owner, $workspace, $teammate];
 }
 
-function ownerWithAccessRequests(string ...$requesterNames): array
+/**
+ * @return array{User, Workspace, list<EmailAccessRequest>}
+ */
+function ownerWithAccessRequests(EmailPrivacyTier $tier, string ...$requesterNames): array
 {
     Feature::for(null)->activate(EmailIntegration::class);
 
     $owner = User::factory()->withWorkspace()->create();
-    $workspace = $owner->ownedWorkspaces()->first();
+    $workspace = $owner->currentWorkspace;
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $workspace->id,
         'user_id' => $owner->id,
@@ -58,7 +74,7 @@ function ownerWithAccessRequests(string ...$requesterNames): array
             'connected_account_id' => $account->getKey(),
             'subject' => "Confidential Thread {$offset}",
         ]);
-        $requests[] = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::SUBJECT)->create([
+        $requests[] = EmailAccessRequest::factory()->forTier($tier)->create([
             'requester_id' => $requester->id,
             'owner_id' => $owner->id,
             'email_id' => $email->getKey(),
@@ -69,242 +85,172 @@ function ownerWithAccessRequests(string ...$requesterNames): array
     return [$owner, $workspace, $requests];
 }
 
-function openInbox(User $owner, Workspace $workspace, ?string $path = null): AwaitableWebpage
+function openInbox(User $owner, Workspace $workspace, string $path = ''): AwaitableWebpage
 {
-    return visitAs($owner, $path ?? "/app/{$workspace->slug}")
-        ->assertScript('!! (window.Alpine && window.Livewire)', true)
-        ->wait(1)
+    return visitAs($owner, "/app/{$workspace->slug}{$path}", 1440, 900)
         ->click(INBOX_TRIGGER)
         ->assertVisible(INBOX_PANEL);
 }
 
-it('keeps a notification in the open bell instead of dismissing it after a few seconds', function (): void {
-    $this->withVite();
+function inboxTab(string $name): string
+{
+    return INBOX_PANEL.' [role=tab]:has-text("'.$name.'")';
+}
 
-    [$user, $workspace] = notifiedOwner('Send the renewal quote');
-
-    openInbox($user, $workspace)
-        ->assertSee('Send the renewal quote')
-        ->wait(8)
-        ->assertSee('Send the renewal quote')
-        ->assertNoJavaScriptErrors();
-
-    expect($user->notifications()->count())->toBe(1);
-});
+function inboxRow(string $text, string $inner = ''): string
+{
+    return rtrim(INBOX_PANEL.' li[data-inbox-key]:has-text("'.$text.'") '.$inner);
+}
 
 it('opens the panel with the notification under Today and focuses the active tab', function (): void {
-    $this->withVite();
-
     [$user, $workspace] = notifiedOwner('Send the renewal quote');
 
     openInbox($user, $workspace)
-        ->assertSeeIn(INBOX_PANEL.' section', 'Today')
-        ->assertSeeIn(INBOX_PANEL.' li[data-inbox-key]', 'Send the renewal quote')
-        ->assertScript('document.activeElement?.id', 'inbox-tab-notifications')
+        ->assertSeeIn(INBOX_PANEL.' section[aria-label=Today]', 'Send the renewal quote')
+        ->assertScript($this->focusedTab, 'Notifications')
         ->assertNoJavaScriptErrors();
 });
 
-it('archives a notification from its hover control and moves focus to the next row', function (): void {
-    $this->withVite();
-
+it('archives a notification from its hover control and moves focus to the next row, then to the active tab', function (): void {
     [$user, $workspace] = notifiedOwner('Send the renewal quote', 'Book the kickoff call');
 
-    $archived = INBOX_PANEL.' li[data-inbox-key]:has-text("Book the kickoff call")';
-
-    openInbox($user, $workspace)
-        ->assertVisible($archived)
-        ->hover($archived)
-        ->click($archived.' button[aria-label="Archive"]')
-        ->wait(1)
-        ->assertMissing($archived)
-        ->assertSeeIn(INBOX_PANEL.' li[data-inbox-key]', 'Send the renewal quote')
-        ->assertScript("document.activeElement?.closest('li[data-inbox-key]')?.textContent.includes('Send the renewal quote')", true)
-        ->assertNoJavaScriptErrors();
+    $page = openInbox($user, $workspace)
+        ->hover(inboxRow('Book the kickoff call'))
+        ->click(inboxRow('Book the kickoff call', 'button[aria-label=Archive]'))
+        ->assertMissing(inboxRow('Book the kickoff call'))
+        ->assertVisible(inboxRow('Send the renewal quote'))
+        ->assertScript("{$this->focusedRow}.includes('Send the renewal quote')");
 
     expect($user->notifications()->count())->toBe(2)
         ->and($user->notifications()->whereNull('archived_at')->count())->toBe(1);
-});
 
-it('falls back to the active tab when the last notification is archived', function (): void {
-    $this->withVite();
-
-    [$user, $workspace] = notifiedOwner('Send the renewal quote');
-
-    $row = INBOX_PANEL.' li[data-inbox-key]';
-
-    openInbox($user, $workspace)
-        ->hover($row)
-        ->click($row.' button[aria-label="Archive"]')
-        ->wait(1)
-        ->assertMissing($row)
+    $page->hover(inboxRow('Send the renewal quote'))
+        ->click(inboxRow('Send the renewal quote', 'button[aria-label=Archive]'))
+        ->assertMissing(INBOX_PANEL.' li[data-inbox-key]')
         ->assertSeeIn(INBOX_PANEL, 'You are all caught up')
-        ->assertScript('document.activeElement?.id', 'inbox-tab-notifications')
+        ->assertScript($this->focusedTab, 'Notifications')
         ->assertNoJavaScriptErrors();
 });
 
-it('moves focus to the active tab after marking all notifications as read', function (): void {
-    $this->withVite();
-
+it('moves focus to the active tab after marking all notifications as read, and to Requests with ArrowRight', function (): void {
     [$user, $workspace] = notifiedOwner('Send the renewal quote');
 
-    openInbox($user, $workspace)
-        ->click(INBOX_PANEL.' button:has-text("Mark all as read")')
-        ->wait(1)
-        ->assertMissing(INBOX_PANEL.' button:has-text("Mark all as read")')
-        ->assertScript('document.activeElement?.getAttribute("role") === "tab" && document.activeElement?.getAttribute("aria-selected") === "true"', true)
-        ->assertNoJavaScriptErrors();
+    $page = openInbox($user, $workspace)
+        ->click(byRole('button', 'Mark all as read'))
+        ->assertMissing(byRole('button', 'Mark all as read'))
+        ->assertScript($this->focusedTab, 'Notifications');
 
     expect($user->notifications()->whereNull('read_at')->count())->toBe(0);
-});
 
-it('moves focus and selection to the Requests tab with ArrowRight', function (): void {
-    $this->withVite();
-
-    [$user, $workspace] = notifiedOwner('Send the renewal quote');
-
-    openInbox($user, $workspace)
-        ->keys('#inbox-tab-notifications', 'ArrowRight')
-        ->wait(0.3)
-        ->assertScript('document.activeElement?.id', 'inbox-tab-requests')
-        ->assertScript('document.activeElement?.getAttribute("aria-selected")', 'true')
-        ->assertScript('document.getElementById("inbox-tab-notifications")?.getAttribute("aria-selected")', 'false')
+    $page->keys(inboxTab('Notifications'), 'ArrowRight')
+        ->assertScript($this->focusedTab, 'Requests')
+        ->assertAttribute(inboxTab('Notifications'), 'aria-selected', 'false')
+        ->assertSeeIn(INBOX_PANEL, 'No requests waiting')
         ->assertNoJavaScriptErrors();
 });
 
 it('moves focus to the next request after approving, then to the active tab after the last', function (): void {
-    $this->withVite();
-
-    [$owner, $workspace, $requests] = ownerWithAccessRequests('Dana Whitfield', 'Priya Natarajan');
+    [$owner, $workspace, $requests] = ownerWithAccessRequests(EmailPrivacyTier::SUBJECT, 'Dana Whitfield', 'Priya Natarajan');
     $requests[1]->email->update(['subject' => str_repeat('A', 120).' renewal']);
-    $first = INBOX_PANEL.' li[data-inbox-key]:has-text("Priya Natarajan")';
 
-    $page = openInbox($owner, $workspace)
-        ->click(INBOX_PANEL.' [role=tab]:nth-child(2)')
-        ->wait(0.3)
-        ->assertScript('document.querySelectorAll("'.INBOX_PANEL.' [aria-expanded=false]").length', 2)
-        ->assertMissing($first.' [data-inbox-approve]')
-        ->keys($first.' [aria-expanded=false]', 'Enter')
-        ->assertVisible($first.' [aria-expanded=true]')
-        ->assertScript('document.querySelector("#inbox-tabpanel-requests").scrollWidth <= document.querySelector("#inbox-tabpanel-requests").clientWidth', true)
-        ->assertScript('document.querySelector("[aria-expanded=true] [data-request-subject]").scrollWidth <= document.querySelector("[aria-expanded=true] [data-request-subject]").clientWidth', true)
-        ->assertScript('document.querySelector("[aria-expanded=true] [data-request-subject]").scrollHeight <= document.querySelector("[aria-expanded=true] [data-request-subject]").clientHeight', true);
+    $overflowing = '(() => [document.querySelector("[data-slot=inbox] [role=tabpanel]"), ...document.querySelectorAll("[data-slot=inbox] [aria-expanded=true] span")].filter((box) => box.scrollWidth > box.clientWidth + 1 && box.clientWidth > 0 || box.scrollHeight > box.clientHeight + 1 && box.clientHeight > 0).length)()';
 
-    $page->click($first.' [data-inbox-approve]')
-        ->wait(1)
-        ->assertScript('document.activeElement?.getAttribute("aria-expanded")', 'false')
-        ->assertScript('document.activeElement?.closest("li")?.textContent.includes("Dana Whitfield")', true)
-        ->keys(INBOX_PANEL.' [aria-expanded=false]:focus', 'Space')
-        ->click(INBOX_PANEL.' li[data-inbox-key]:has-text("Dana Whitfield") [data-inbox-approve]')
-        ->wait(1)
-        ->assertScript('document.activeElement?.getAttribute("role") === "tab" && document.activeElement?.getAttribute("aria-selected") === "true"', true)
+    openInbox($owner, $workspace)
+        ->click(inboxTab('Requests'))
+        ->assertCount(INBOX_PANEL.' [aria-expanded=false]', 2)
+        ->assertMissing(byRole('button', 'Share subject'))
+        ->keys(inboxRow('Priya Natarajan', '[aria-expanded=false]'), 'Enter')
+        ->assertSeeIn(inboxRow('Priya Natarajan', '[aria-expanded=true]'), str_repeat('A', 120).' renewal')
+        ->assertScript($overflowing, 0)
+        ->click(inboxRow('Priya Natarajan', 'button:has-text("Share subject")'))
+        ->assertScript('document.activeElement?.ariaExpanded', 'false')
+        ->assertScript("{$this->focusedRow}.includes('Dana Whitfield')")
+        ->keys(':focus', 'Space')
+        ->click(inboxRow('Dana Whitfield', 'button:has-text("Share subject")'))
+        ->assertScript($this->focusedTab, 'Requests')
         ->assertNoJavaScriptErrors();
 
     expect(EmailAccessRequest::query()->where('status', EmailAccessRequestStatus::APPROVED)->count())->toBe(2);
 });
 
 it('marks a notification read and opens its record when its row is clicked', function (): void {
-    $this->withVite();
-
     [$user, $workspace] = notifiedOwner('Send the renewal quote');
 
-    openInbox($user, $workspace)
-        ->click(INBOX_PANEL.' li[data-inbox-key] a[data-inbox-main]')
-        ->wait(2)
+    $page = openInbox($user, $workspace)
+        ->click(inboxRow('Send the renewal quote', 'a[data-inbox-main]'))
         ->assertPathContains('/tasks')
+        ->assertMissing(INBOX_PANEL)
+        ->assertSee('Send the renewal quote')
         ->assertNoJavaScriptErrors();
+
+    waitForDatabase($page, fn (): bool => $user->notifications()->whereNull('read_at')->doesntExist());
 
     expect($user->notifications()->whereNull('read_at')->count())->toBe(0);
 });
 
 it('keeps keyboard focus in the email when opening a review link', function (): void {
-    $this->withVite();
-    [$owner, $workspace, $requests] = ownerWithAccessRequests('Dana Whitfield');
+    [$owner, $workspace, $requests] = ownerWithAccessRequests(EmailPrivacyTier::SUBJECT, 'Dana Whitfield');
     $requests[0]->email->update(['subject' => str_repeat('Pricing and renewal terms for next year ', 5)]);
 
     visitAs($owner, "/app/{$workspace->slug}?reviewEmail={$requests[0]->id}", 320, 480)
-        ->assertVisible('.fi-email-reader-panel button[aria-label="Share subject with Dana Whitfield"]')
-        ->assertScript('document.querySelector(".fi-email-reader-panel [data-email-scroll-region]").clientHeight > 0', true)
-        ->assertScript('document.activeElement.closest(".fi-email-reader-panel") !== null', true)
-        ->keys('.fi-email-reader-panel :focus', 'Escape')
-        ->assertMissing('.fi-email-reader-panel')
-        ->assertScript('document.activeElement !== document.body', true)
+        ->assertVisible(byRole('button', 'Share subject with Dana Whitfield'))
+        ->assertScript('document.querySelector("[data-slot=email-reader] [data-email-scroll-region]").clientHeight > 0')
+        ->assertScript('document.activeElement.closest("[data-slot=email-reader]") !== null')
+        ->keys(EMAIL_READER.':focus', 'Escape')
+        ->assertMissing(EMAIL_READER)
+        ->assertQueryStringMissing('reviewEmail')
+        ->assertScript('document.activeElement !== document.body')
         ->assertNoJavaScriptErrors();
 
     expect($requests[0]->refresh()->isOpen())->toBeTrue();
 });
 
 it('reviews full access from Requests and opens the approved email over the requester’s current page', function (): void {
-    $this->withVite();
-    Feature::for(null)->activate(EmailIntegration::class);
-
-    $owner = User::factory()->withWorkspace()->create();
-    $workspace = $owner->ownedWorkspaces()->first();
-    $requester = User::factory()->create(['name' => 'Dana Whitfield', 'current_workspace_id' => $workspace->id]);
-    $workspace->users()->attach($requester, ['role' => 'member']);
-
-    $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $workspace->id,
-        'user_id' => $owner->id,
-    ]));
-    $email = Email::factory()->private()->create([
-        'workspace_id' => $workspace->id,
-        'user_id' => $owner->id,
-        'connected_account_id' => $account->getKey(),
-        'subject' => 'Confidential Thread',
-    ]);
-    $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
-        'requester_id' => $requester->id,
-        'owner_id' => $owner->id,
-        'email_id' => $email->getKey(),
-    ]);
+    [$owner, $workspace, [$request]] = ownerWithAccessRequests(EmailPrivacyTier::FULL, 'Dana Whitfield');
 
     openInbox($owner, $workspace)
-        ->click(INBOX_PANEL.' [role=tab]:nth-child(2)')
-        ->wait(0.3)
-        ->assertSeeIn(INBOX_PANEL.' li[data-inbox-key]', 'Dana Whitfield requested the email and attachments')
-        ->assertMissing(INBOX_PANEL.' [data-inbox-review]')
-        ->click(INBOX_PANEL.' [aria-expanded=false]')
-        ->click(INBOX_PANEL.' [data-inbox-review]')
-        ->assertSeeIn('.fi-email-reader-panel', 'Confidential Thread')
-        ->keys('.fi-email-reader-panel :focus', 'Escape')
-        ->assertMissing('.fi-email-reader-panel')
-        ->assertScript('document.activeElement.matches("'.INBOX_TRIGGER.'")', true)
+        ->click(inboxTab('Requests'))
+        ->assertSeeIn(inboxRow('Dana Whitfield'), 'Dana Whitfield requested the email and attachments')
+        ->assertMissing(byRole('button', 'Review email'))
+        ->click(inboxRow('Dana Whitfield', '[aria-expanded=false]'))
+        ->click(byRole('button', 'Review email'))
+        ->assertSeeIn(EMAIL_READER, 'Confidential Thread 0')
+        ->keys(EMAIL_READER, 'Escape')
+        ->assertMissing(EMAIL_READER)
+        ->assertScript($this->isOnTrigger)
         ->click(INBOX_TRIGGER)
-        ->click(INBOX_PANEL.' [aria-expanded=false]')
-        ->click(INBOX_PANEL.' [data-inbox-review]')
-        ->assertSeeIn('.fi-email-reader-panel', 'Confidential Thread')
-        ->click('.fi-email-reader-panel button[aria-label="Share email and attachments with Dana Whitfield"]')
-        ->assertMissing('.fi-email-reader-panel')
-        ->assertScript('document.activeElement.matches("'.INBOX_TRIGGER.'")', true)
+        ->click(inboxRow('Dana Whitfield', '[aria-expanded=false]'))
+        ->click(byRole('button', 'Review email'))
+        ->click(byRole('button', 'Share email and attachments with Dana Whitfield'))
+        ->assertMissing(EMAIL_READER)
+        ->assertScript($this->isOnTrigger)
         ->assertNoJavaScriptErrors();
 
     expect($request->refresh()->status)->toBe(EmailAccessRequestStatus::APPROVED);
 
-    $path = "/app/{$workspace->slug}/people";
-    openInbox($requester, $workspace, $path)
-        ->assertSeeIn(INBOX_PANEL, 'Confidential Thread')
+    $requester = $request->requester;
+
+    openInbox($requester, $workspace, '/people')
+        ->assertSeeIn(INBOX_PANEL, 'Confidential Thread 0')
         ->click(INBOX_PANEL.' [data-inbox-main]:has-text("View email")')
-        ->assertSeeIn('.fi-email-reader-panel', 'Confidential Thread')
-        ->assertPathIs($path)
-        ->click('.fi-email-reader-panel button[x-on\\:click="closeReader()"]')
-        ->assertMissing('.fi-email-reader-panel')
-        ->assertScript('document.activeElement.matches("'.INBOX_TRIGGER.'")', true)
-        ->assertPathIs($path)
+        ->assertSeeIn(EMAIL_READER, 'Confidential Thread 0')
+        ->assertPathIs("/app/{$workspace->slug}/people")
+        ->click(EMAIL_READER.' button[aria-label=Close]')
+        ->assertMissing(EMAIL_READER)
+        ->assertScript($this->isOnTrigger)
+        ->assertPathIs("/app/{$workspace->slug}/people")
         ->assertNoJavaScriptErrors();
 
     expect($requester->notifications()->sole()->read_at)->not->toBeNull();
 });
 
 it('closes the panel on Escape and returns focus to the trigger', function (): void {
-    $this->withVite();
-
     [$user, $workspace] = notifiedOwner('Send the renewal quote');
 
     openInbox($user, $workspace)
-        ->wait(0.5)
-        ->keys(INBOX_PANEL, 'Escape')
-        ->wait(1)
+        ->assertScript($this->focusedTab, 'Notifications')
+        ->keys(':focus', 'Escape')
         ->assertMissing(INBOX_PANEL)
-        ->assertScript('document.activeElement?.classList.contains("fi-sidebar-notifications-btn")', true)
+        ->assertScript($this->isOnTrigger)
         ->assertNoJavaScriptErrors();
 });

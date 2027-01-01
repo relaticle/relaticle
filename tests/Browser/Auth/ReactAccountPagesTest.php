@@ -6,10 +6,10 @@ use App\Models\User;
 use App\Web\Auth\Controllers\NewPasswordController;
 use App\Web\Auth\Controllers\SignInController;
 use App\Web\Auth\Controllers\SignUpController;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\URL;
 use Laravel\Pennant\Feature;
 
 mutates(SignInController::class, SignUpController::class, NewPasswordController::class);
@@ -68,7 +68,7 @@ it('holds a sign-up until the challenge has an answer, and sends it once', funct
 it('sets a new password from the link, and says so on the sign-in page', function (): void {
     $user = User::factory()->create();
 
-    $this->visit(Filament::getPanel('app')->getResetPasswordUrl(Password::createToken($user), $user))
+    $this->visit(URL::signedRoute('app.password.reset', ['email' => $user->email, 'token' => Password::createToken($user)]))
         ->type('password', 'brand-new-password')
         ->assertNoAccessibilityIssues(3)
         ->type('password_confirmation', 'something-else')

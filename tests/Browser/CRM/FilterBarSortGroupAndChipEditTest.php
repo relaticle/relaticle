@@ -2,461 +2,442 @@
 
 declare(strict_types=1);
 
-use App\Data\TableStateData;
-use App\Enums\WorkspaceRole;
+use App\Enums\CrmEntity;
 use App\Models\Company;
-use App\Models\SavedView;
-use App\Models\User;
-use App\Models\Workspace;
+use App\Models\TablePreference;
 use App\Web\Records\Controllers\RecordTableController;
 use Pest\Browser\Api\AwaitableWebpage;
 
 mutates(RecordTableController::class);
 
 beforeEach(function (): void {
-    $this->withVite();
-
-    $this->user = User::factory()->withWorkspace()->create();
-    $this->workspace = $this->user->ownedWorkspaces()->first();
-    foreach (['Acme Robotics', 'Globex', 'Initech'] as $name) {
-        Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name]);
-    }
-
-    $this->open = fn (int $width = 1440, int $height = 900): AwaitableWebpage => visitAs($this->user, "/app/{$this->workspace->slug}/companies", $width, $height)
-        ->assertPresent('[data-filter-add]');
+    $this->travelTo('2026-11-13 10:00:00');
+    $this->owner = companiesOwner();
+    $this->workspace = $this->owner->currentWorkspace;
+    $this->names = ['Acme Robotics', 'Globex', 'Initech'];
+    $this->companies = seedCompanies($this->owner, $this->names);
+    $this->stored = fn (string $key, CrmEntity $entity = CrmEntity::Company): mixed => TablePreference::query()->withoutGlobalScopes()->whereBelongsTo($this->owner)->where('entity', $entity)->first()?->state->{$key};
 });
 
-it('sets the sort from the control and shows it in the column header, then flips and clears it', function (): void {
-    $page = ($this->open)()
-        ->click('[data-filter-sort]')
-        ->assertScript(popVisible(), true)
-        ->click('[data-sort-column][data-column="name"]');
+function pickSort(AwaitableWebpage $page, string $label): AwaitableWebpage
+{
+    return $page->click(inRole('listbox', 'Sort by', byRole('option', $label)));
+}
 
-    $page->assertScript(filterBarWaitFor('document.querySelector(".fi-ta-header-cell-name")?.getAttribute("aria-sort") === "ascending"'), true)
-        ->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort]").classList.contains("fi-set")'), true)
-        ->assertSeeIn('[data-filter-sort]', 'Company')
-        ->assertScript('document.querySelector("[data-pop][data-open=true]")?.checkVisibility()', true)
-        ->assertScript('document.activeElement.matches(`[data-sort-row][data-column="name"] [data-sort-field]`)', true)
-        ->click('[data-sort-row][data-column="name"] [data-sort-direction]')
-        ->assertScript(filterBarWaitFor('document.querySelector(".fi-ta-header-cell-name")?.getAttribute("aria-sort") === "descending"'), true)
-        ->assertScript('document.querySelector("[data-pop][data-open=true]")?.checkVisibility()', true)
-        ->click('[data-sort-row][data-column="name"] [data-sort-remove]')
-        ->assertScript(filterBarWaitFor('document.querySelector(".fi-ta-header-cell-name")?.getAttribute("aria-sort") === "none"'), true)
-        ->assertScript('! document.querySelector("[data-filter-sort]").classList.contains("fi-set")', true)
-        ->assertScript('[...document.querySelectorAll("[data-pop][data-open=true] [data-sort-column]")].every((item) => item.querySelector("svg path")?.getAttribute("d"))', true)
+function sortRows(): string
+{
+    return '[...document.querySelectorAll("[data-sort-row]")].map((row) => row.dataset.sortRow)';
+}
+
+function sortGrip(string $label): string
+{
+    return byRole('button', "Move {$label}. Use the up and down arrows.");
+}
+
+function sortedAs(string $column): string
+{
+    return "document.querySelector('th[data-column=\"{$column}\"]').getAttribute('aria-sort')";
+}
+
+/** @return array<int, string> */
+function iconPaths(string $icon): array
+{
+    preg_match_all('/ d="([^"]+)"/', svg($icon)->toHtml(), $paths);
+
+    return $paths[1];
+}
+
+function shownIcon(string $button): string
+{
+    return "(() => { const button = [...document.querySelectorAll(`[role=group][aria-label=\"Filters\"] button`)].find((candidate) => (candidate.getAttribute('aria-label') ?? candidate.innerText.trim()) === ".json_encode($button)."); return [...button.querySelectorAll('svg')].filter((icon) => icon.checkVisibility()).map((icon) => [...icon.querySelectorAll('path')].map((path) => path.getAttribute('d'))); })()";
+}
+
+/** @param  array<int, string>  $names */
+function pickCompanies(AwaitableWebpage $page, array $names): AwaitableWebpage
+{
+    addCompaniesChip($page, 'Company', 'is any of');
+
+    foreach ($names as $name) {
+        $page->click('internal:role=listbox[name=/^Value for Company is any of/] >> '.byRole('option', $name));
+    }
+
+    return $page->keys(byPlaceholder('Search options…'), 'Escape')
+        ->assertMissing(byPlaceholder('Search options…'));
+}
+
+it('sets the sort from the control and shows it in the column header, then flips and clears it', function (): void {
+    $dialog = byRole('dialog', 'Sort by');
+
+    $page = openCompaniesList($this->owner)
+        ->click(byRole('button', 'Sort'))
+        ->assertVisible($dialog);
+
+    pickSort($page, 'Company')
+        ->assertScript(sortedAs('name'), 'ascending')
+        ->assertVisible(byRole('button', 'Sorted by Company, ascending'))
+        ->assertVisible($dialog)
+        ->assertScript(focusedName(), 'Sort by Company. Pick another field')
+        ->click(byRole('button', 'Company, ascending. Switch direction'))
+        ->assertScript(sortedAs('name'), 'descending')
+        ->assertVisible(byRole('button', 'Sorted by Company, descending'))
+        ->assertVisible($dialog)
+        ->click(byRole('button', 'Remove sort by Company'))
+        ->assertScript(sortedAs('name'), 'none')
+        ->assertVisible(byRole('button', 'Sort'))
+        ->assertScript('(() => { const options = [...document.querySelectorAll(`[role=listbox][aria-label="Sort by"] [role=option]`)]; return options.length > 1 && options.every((option) => option.querySelector("svg path")?.getAttribute("d")); })()', true)
         ->assertNoJavaScriptErrors();
 });
 
 it('adds, searches, reorders and keeps several sorts', function (): void {
-    $page = ($this->open)()
-        ->click('[data-filter-sort]')
-        ->assertScript('document.activeElement.matches("[data-sort-pop] input[data-filter-find]")', true)
-        ->type('[data-sort-pop] input[data-filter-find]', 'compa')
-        ->assertScript('[...document.querySelectorAll("[data-sort-pop] [data-sort-column]")].map((item) => item.dataset.column)', ['name'])
-        ->keys('[data-sort-pop] input[data-filter-find]', 'Enter')
-        ->assertScript(filterBarWaitFor('document.querySelectorAll("[data-sort-row]").length === 1'), true)
-        ->click('[data-sort-add]')
-        ->assertScript('[...document.querySelectorAll("[data-sort-pop] [data-sort-column]")].some((item) => item.dataset.column === "name")', false)
-        ->keys('[data-sort-pop] input[data-filter-find]', 'Escape')
-        ->assertScript('document.querySelectorAll("[data-sort-row]").length === 1', true)
-        ->click('[data-sort-add]')
-        ->click('[data-sort-pop] [data-sort-column][data-column="created_at"]');
+    $search = byPlaceholder('Sort by…');
 
-    $page->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort-more]")?.textContent.trim() === "+1"'), true)
-        ->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort]").getAttribute("aria-label") === "Sorted by Company, ascending, then 1 more"'), true)
-        ->keys('[data-sort-row][data-column="created_at"] [data-sort-grip]', 'ArrowUp')
-        ->assertScript(filterBarWaitFor('[...document.querySelectorAll("[data-sort-row]")].map((row) => row.dataset.column).join() === "created_at,name"'), true)
-        ->assertScript('document.activeElement.matches(`[data-sort-row][data-column="created_at"] [data-sort-grip]`)', true)
-        ->assertScript(filterBarWaitFor('Livewire.all().find((component) => component.name.includes("ListCompanies")).$wire.tableThenSorts === "name:asc"'), true)
-        ->refresh()
-        ->assertPresent('[data-filter-sort].fi-set')
-        ->assertSeeIn('[data-filter-sort]', 'Sorted by Creation Date')
-        ->click('[data-filter-sort]')
-        ->assertScript('[...document.querySelectorAll("[data-sort-row]")].map((row) => row.dataset.column).join()', 'created_at,name')
+    $page = openCompaniesList($this->owner)
+        ->click(byRole('button', 'Sort'))
+        ->assertScript(focusedName(), 'Sort by…')
+        ->type($search, 'compa')
+        ->assertScript(visibleNamesOf('option', 'Sort by'), ['Company'])
+        ->keys($search, 'Enter')
+        ->assertScript(sortRows(), ['name'])
+        ->click(byRole('button', 'Add sort'))
+        ->assertVisible(inRole('listbox', 'Sort by', byRole('option', 'Creation Date')))
+        ->assertMissing(inRole('listbox', 'Sort by', byRole('option', 'Company')))
+        ->keys($search, 'Escape')
+        ->assertScript(sortRows(), ['name'])
+        ->click(byRole('button', 'Add sort'));
+
+    pickSort($page, 'Creation Date')
+        ->assertScript(buttonText('Sorted by Company, ascending, then 1 more'), 'Sorted by Company +1')
+        ->keys(sortGrip('Creation Date'), 'ArrowUp')
+        ->assertScript(sortRows(), ['created_at', 'name'])
+        ->assertScript(focusedName(), 'Move Creation Date. Use the up and down arrows.');
+
+    waitForDatabase($page, fn (): bool => ($this->stored)('sort') === 'created_at:asc,name:asc');
+    expect(($this->stored)('sort'))->toBe('created_at:asc,name:asc');
+
+    $page->navigate("/app/{$this->workspace->slug}/companies")
+        ->click(byRole('button', 'Sorted by Creation Date, ascending, then 1 more'))
+        ->assertScript(sortRows(), ['created_at', 'name'])
         ->assertNoJavaScriptErrors();
 });
 
 it('keeps a sort moved by keyboard in place and focused when the previous sort write answers late', function (): void {
-    $page = ($this->open)();
+    $page = openCompaniesList($this->owner)
+        ->click(byRole('button', 'Sort'));
 
-    $page->script(<<<'JS'
-        window.sortWrites = 0;
-        const fetchFromPage = window.fetch;
-        window.fetch = async (...args) => {
-            const write = String(args[1]?.body ?? '').includes('setFilterBarSorts') ? ++window.sortWrites : 0;
-            const response = await fetchFromPage(...args);
-            if (write === 2) {
-                await new Promise((resolve) => setTimeout(resolve, 1000));
-            }
-            return response;
-        };
-    JS);
+    pickSort($page, 'Company')
+        ->assertScript(sortedAs('name'), 'ascending');
+    waitForDatabase($page, fn (): bool => ($this->stored)('sort') === 'name:asc');
+    $page->assertScript('document.querySelector("table").closest("[aria-busy=true]") === null', true);
 
-    $page->click('[data-filter-sort]')
-        ->click('[data-sort-pop] [data-sort-column][data-column="name"]')
-        ->assertScript(filterBarWaitFor('window.sortWrites === 1 && ! document.querySelector(".fi-ta").hasAttribute("aria-busy")'), true)
-        ->click('[data-sort-add]')
-        ->click('[data-sort-pop] [data-sort-column][data-column="created_at"]')
-        ->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort-more]")?.textContent.trim() === "+1"'), true)
-        ->keys('[data-sort-row][data-column="created_at"] [data-sort-grip]', 'ArrowUp')
-        ->wait(1.2)
-        ->assertScript(filterBarWaitFor('window.sortWrites === 3 && ! document.querySelector(".fi-ta").hasAttribute("aria-busy")'), true)
-        ->assertScript('[...document.querySelectorAll("[data-sort-row]")].map((row) => row.dataset.column).join()', 'created_at,name')
-        ->assertScript('document.activeElement.matches(`[data-sort-row][data-column="created_at"] [data-sort-grip]`)', true)
+    $page->script(slowRequest('PUT', '/companies/table', answerAfter: 1000));
+    $page->script('(() => { window.sortOrders = []; new MutationObserver(() => window.sortOrders.push([...document.querySelectorAll("[data-sort-row]")].map((row) => row.dataset.sortRow).join())).observe(document.body, { childList: true, subtree: true, attributes: true }); })()');
+
+    $page->click(byRole('button', 'Add sort'));
+    pickSort($page, 'Creation Date')
+        ->assertScript(sortRows(), ['name', 'created_at'])
+        ->keys(sortGrip('Creation Date'), 'ArrowUp')
+        ->assertScript(sortRows(), ['created_at', 'name']);
+
+    waitForDatabase($page, fn (): bool => ($this->stored)('sort') === 'created_at:asc,name:asc');
+
+    $page->wait(1.2)
+        ->assertScript('document.querySelector("table").closest("[aria-busy=true]") === null', true)
+        ->assertScript(sortRows(), ['created_at', 'name'])
+        ->assertScript('(() => { const moved = window.sortOrders.indexOf("created_at,name"); return moved > -1 && window.sortOrders.slice(moved).every((order) => order === "created_at,name"); })()', true)
+        ->assertScript(focusedName(), 'Move Creation Date. Use the up and down arrows.')
         ->assertNoJavaScriptErrors();
+
+    expect(($this->stored)('sort'))->toBe('created_at:asc,name:asc');
 });
 
-it('focuses the field search every time the filter picker opens', function (): void {
-    $searchFocused = 'document.activeElement.matches("[data-pop][data-open=true] input[data-filter-find]")';
-    $page = ($this->open)()
-        ->click('[data-filter-add]')
-        ->assertScript(filterBarWaitFor($searchFocused), true)
-        ->click('[data-pop][data-open=true] [data-field="name"]')
-        ->assertScript(filterBarWaitFor('document.querySelectorAll("[data-filter-chip]").length === 1'), true)
-        ->click('[data-filter-add]')
-        ->assertScript(filterBarWaitFor($searchFocused), true)
-        ->keys('[data-pop][data-open=true] input[data-filter-find]', 'Escape')
-        ->click('[data-filter-add]')
-        ->assertScript(filterBarWaitFor($searchFocused), true)
-        ->assertNoJavaScriptErrors();
-});
+it('focuses the search every time the filter picker or the sort picker opens', function (): void {
+    $page = openCompaniesList($this->owner)
+        ->click(byRole('button', 'Add filter'))
+        ->assertScript(focusedName(), 'Filter by…')
+        ->click(inRole('listbox', 'Add filter', byRole('option', 'Company')))
+        ->assertVisible(byRole('group', 'Company'))
+        ->click(byRole('button', 'Add filter'))
+        ->assertScript(focusedName(), 'Filter by…')
+        ->keys(byPlaceholder('Filter by…'), 'Escape')
+        ->assertMissing(byPlaceholder('Filter by…'))
+        ->click(byRole('button', 'Add filter'))
+        ->assertScript(focusedName(), 'Filter by…')
+        ->click(byRole('button', 'Sort'));
 
-it('focuses the search every time the sort picker opens from the editor', function (): void {
-    $page = ($this->open)()
-        ->click('[data-filter-sort]')
-        ->click('[data-sort-pop] [data-sort-column][data-column="name"]');
-    $searchFocused = 'document.activeElement.matches("[data-sort-pop] input[data-filter-find]")';
+    pickSort($page, 'Company')
+        ->assertScript(sortRows(), ['name'])
+        ->click(byRole('button', 'Add sort'))
+        ->assertScript(focusedName(), 'Sort by…');
 
-    $page->assertScript(filterBarWaitFor('document.querySelectorAll("[data-sort-row]").length === 1'), true)
-        ->click('[data-sort-add]')
-        ->assertScript(filterBarWaitFor($searchFocused), true)
-        ->click('[data-sort-pop] [data-sort-column][data-column="created_at"]');
-
-    $page->assertScript(filterBarWaitFor('document.querySelectorAll("[data-sort-row]").length === 2'), true)
-        ->click('[data-sort-add]')
-        ->assertScript(filterBarWaitFor($searchFocused), true)
-        ->keys('[data-sort-pop] input[data-filter-find]', 'Escape')
-        ->click('[data-sort-row][data-column="name"] [data-sort-field]')
-        ->assertScript(filterBarWaitFor($searchFocused), true)
+    pickSort($page, 'Creation Date')
+        ->assertScript(sortRows(), ['name', 'created_at'])
+        ->click(byRole('button', 'Add sort'))
+        ->assertScript(focusedName(), 'Sort by…')
+        ->keys(byPlaceholder('Sort by…'), 'Escape')
+        ->click(byRole('button', 'Sort by Company. Pick another field'))
+        ->assertScript(focusedName(), 'Sort by…')
         ->assertNoJavaScriptErrors();
 });
 
 it('drags sort rows into a new order and keeps the list and the rows in step', function (): void {
-    $page = ($this->open)();
-    $page->script('Livewire.all().find((component) => component.name.includes("ListCompanies")).$wire.setFilterBarSorts([{ column: "name", direction: "asc" }, { column: "created_at", direction: "desc" }, { column: "updated_at", direction: "asc" }])');
-    $rows = '[...document.querySelectorAll("[data-sort-row]")].map((row) => row.dataset.column).join()';
-    $stored = '(() => { const wire = Livewire.all().find((component) => component.name.includes("ListCompanies")).$wire; return [wire.tableSort, wire.tableThenSorts].join(","); })()';
+    rememberCompaniesTable($this->owner, ['sort' => 'name:asc,created_at:desc,updated_at:asc']);
 
-    $page->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort-more]")?.textContent.trim() === "+2"'), true)
-        ->click('[data-filter-sort]')
-        ->drag('[data-sort-row][data-column="updated_at"] [data-sort-grip]', '[data-sort-row][data-column="name"] [data-sort-grip]');
+    $page = openCompaniesList($this->owner)
+        ->click(byRole('button', 'Sorted by Company, ascending, then 2 more'))
+        ->assertScript(sortRows(), ['name', 'created_at', 'updated_at'])
+        ->drag(sortGrip('Last Update'), sortGrip('Company'))
+        ->assertScript(sortRows(), ['updated_at', 'name', 'created_at'])
+        ->assertScript(sortedAs('updated_at'), 'ascending');
 
-    $page->assertScript(filterBarWaitFor($stored.' === "updated_at:asc,name:asc,created_at:desc"'), true)
-        ->assertScript($rows, 'updated_at,name,created_at')
-        ->assertScript('document.querySelectorAll("[data-sort-row]").length', 3)
-        ->drag('[data-sort-row][data-column="updated_at"] [data-sort-grip]', '[data-sort-row][data-column="created_at"] [data-sort-grip]');
+    waitForDatabase($page, fn (): bool => ($this->stored)('sort') === 'updated_at:asc,name:asc,created_at:desc');
+    expect(($this->stored)('sort'))->toBe('updated_at:asc,name:asc,created_at:desc');
 
-    $page->assertScript(filterBarWaitFor($stored.' === "name:asc,created_at:desc,updated_at:asc"'), true)
-        ->assertScript($rows, 'name,created_at,updated_at')
-        ->assertScript('document.querySelectorAll("[data-sort-row]").length', 3)
-        ->assertScript('document.querySelector("[data-pop][data-open=true]")?.checkVisibility()', true)
+    $page->drag(sortGrip('Last Update'), byRole('button', 'Add sort'))
+        ->assertScript(sortRows(), ['name', 'created_at', 'updated_at']);
+
+    waitForDatabase($page, fn (): bool => ($this->stored)('sort') === 'name:asc,created_at:desc,updated_at:asc');
+    expect(($this->stored)('sort'))->toBe('name:asc,created_at:desc,updated_at:asc');
+
+    $page->assertScript(companiesShownIn($this->names, inOrder: true), $this->names)
+        ->assertVisible(byRole('dialog', 'Sort by'))
         ->assertNoJavaScriptErrors();
 });
 
 it('reads Sort until a column is set and then Sorted by the column in two tones', function (): void {
-    $page = ($this->open)();
+    $page = openCompaniesList($this->owner)
+        ->assertScript(buttonText('Sort'), 'Sort')
+        ->click(byRole('button', 'Sort'));
 
-    $page->assertSeeIn('[data-filter-sort]', 'Sort')
-        ->assertDontSeeIn('[data-filter-sort]', 'Sorted by')
-        ->click('[data-filter-sort]')
-        ->click('[data-sort-column][data-column="name"]')
-        ->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort]").classList.contains("fi-set")'), true)
-        ->assertSeeIn('[data-filter-sort]', 'Sorted by Company')
-        ->assertScript('(() => { const [muted, column] = ["fi-filter-muted", "fi-filter-sorted-column"].map((name) => getComputedStyle(document.querySelector("[data-filter-sort] ." + name)).color); return muted !== column; })()', true)
-        ->assertScript('document.querySelector("[data-filter-sort]").getAttribute("aria-label").includes("Company")', true)
-        ->click('[data-sort-row][data-column="name"] [data-sort-direction]')
-        ->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort]").getAttribute("aria-label").includes("descending")'), true)
+    pickSort($page, 'Company')
+        ->assertScript(buttonText('Sorted by Company, ascending'), 'Sorted by Company')
+        ->assertScript('(() => { const colorOf = (text) => getComputedStyle([...document.querySelectorAll(`[aria-label="Sorted by Company, ascending"] span`)].find((part) => part.children.length === 0 && part.innerText.trim() === text)).color; return colorOf("Sorted by") !== colorOf("Company"); })()', true)
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps the sort control icon-only on a phone with the column in its name', function (): void {
-    $page = ($this->open)(390, 844);
+it('tells the sorted column and its direction in the tools of a phone', function (): void {
+    rememberCompaniesTable($this->owner, ['sort' => 'name:desc']);
 
-    $page->script('Livewire.all().find((component) => /List(Companies|People)/.test(component.name)).$wire.setFilterBarSorts([{ column: "name", direction: "asc" }])');
-    $page->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort]").classList.contains("fi-set")'), true)
-        ->assertScript('[...document.querySelectorAll("[data-filter-sort] > span")].every((span) => !span.checkVisibility())', true)
-        ->assertScript('document.querySelector("[data-filter-sort]").getAttribute("aria-label").includes("Company")', true)
+    openOn($this->owner, $this->workspace, 'companies', 390, 844)
+        ->assertMissing(byRole('button', 'Sorted by Company, descending'))
+        ->click(byRole('button', 'View and filter'))
+        ->assertVisible(inRole('dialog', 'View and filter', byRole('button', 'Sort Company, descending')))
         ->assertNoJavaScriptErrors();
 });
 
-it('draws no Filament sort row under the filter row on a phone', function (): void {
-    $page = ($this->open)(390, 844);
+it('groups tasks from the group control, flips the direction with its arrow and clears the grouping', function (): void {
+    companyTask($this->owner, $this->companies['Globex'], 'Send the contract');
 
-    $page->assertScript('document.querySelectorAll(".fi-ta-table-stacked-sorting").length > 0', true)
-        ->assertScript('[...document.querySelectorAll(".fi-ta-table-stacked-sorting")].every((row) => ! row.checkVisibility())', true)
-        ->assertNoJavaScriptErrors();
+    $page = openOn($this->owner, $this->workspace, 'tasks')
+        ->assertScript(buttonText('Group'), 'Group')
+        ->assertScript('document.querySelector("[data-filter-group] svg").checkVisibility()', true);
+    $unset = $page->script(shownIcon('Group'));
+
+    $page->click(byRole('button', 'Group'))
+        ->click(inRole('menu', 'Group by', byRole('menuitemradio', 'Priority')))
+        ->assertScript(buttonText('Grouped by Priority, ascending'), 'Priority')
+        ->assertVisible(byRole('menu', 'Group by'))
+        ->assertAttribute(inRole('menu', 'Group by', byRole('menuitemradio', 'Priority')), 'aria-checked', 'true')
+        ->assertScript(shownIcon('Grouped by Priority, ascending'), [iconPaths('lucide-arrow-up-narrow-wide')]);
+
+    waitForDatabase($page, fn (): bool => ($this->stored)('grouping', CrmEntity::Task) === 'priority_group:asc');
+    expect(($this->stored)('grouping', CrmEntity::Task))->toBe('priority_group:asc')
+        ->and($unset)->toHaveCount(1)->not->toBe([iconPaths('lucide-arrow-up-narrow-wide')]);
+
+    $page->click(inRole('menu', 'Group by', byRole('menuitem', 'Descending')))
+        ->assertScript(shownIcon('Grouped by Priority, descending'), [iconPaths('lucide-arrow-down-wide-narrow')])
+        ->click(inRole('menu', 'Group by', byRole('menuitem', 'Clear grouping')))
+        ->assertScript(buttonText('Group'), 'Group');
+
+    waitForDatabase($page, fn (): bool => ($this->stored)('grouping', CrmEntity::Task) === null);
+    expect(($this->stored)('grouping', CrmEntity::Task))->toBeNull();
+    $page->assertNoJavaScriptErrors();
 });
-
-it('groups tasks from the group control and leaves Filament no toolbar row at rest', function (): void {
-    $page = openOn($this->user, $this->workspace, 'tasks');
-
-    $page->assertPresent('[data-filter-group]')
-        ->assertMissing('.fi-ta-header-toolbar')
-        ->click('[data-filter-group]')
-        ->assertScript(popVisible(), true)
-        ->click('[data-group="priority_group"]')
-        ->assertScript(filterBarWaitFor('document.querySelector("[data-filter-group]").classList.contains("fi-set") && document.querySelector("[data-filter-group]").textContent.includes("Priority")'), true)
-        ->assertScript("Livewire.all().find((component) => component.name.includes('ManageTasks')).\$wire.tableGrouping === 'priority_group:asc'", true)
-        ->assertMissing('.fi-ta-grouping-settings')
-        ->assertScript('document.querySelector("[data-pop][data-open=true]")?.checkVisibility()', true)
-        ->click('[data-group-clear]')
-        ->assertScript("Livewire.all().find((component) => component.name.includes('ManageTasks')).\$wire.tableGrouping === null", true)
-        ->assertNoJavaScriptErrors();
-});
-
-it('shows the group direction arrow on the group control and swaps it when the direction flips', function (): void {
-    $visibleIcon = 'JSON.stringify([...document.querySelectorAll("[data-filter-group] svg")].filter((icon) => icon.checkVisibility()).map((icon) => icon.innerHTML))';
-
-    $page = openOn($this->user, $this->workspace, 'tasks');
-    $page->script("window.probeIcons = [JSON.parse({$visibleIcon})]");
-    $page->click('[data-filter-group]')
-        ->click('[data-group="priority_group"]')
-        ->assertScript(filterBarWaitFor("JSON.parse({$visibleIcon}).length === 1 && JSON.parse({$visibleIcon})[0] !== window.probeIcons[0][0]"), true);
-    $page->script("window.probeIcons.push(JSON.parse({$visibleIcon})[0])");
-    $page->click('[data-group-flip]')
-        ->assertScript(filterBarWaitFor("JSON.parse({$visibleIcon}).length === 1 && JSON.parse({$visibleIcon})[0] !== window.probeIcons[1]"), true)
-        ->assertScript(filterBarWaitFor("JSON.parse({$visibleIcon})[0] !== window.probeIcons[0][0]"), true)
-        ->assertNoJavaScriptErrors();
-});
-
-it('offers no group control on a list that groups nothing', function (): void {
-    ($this->open)()
-        ->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort]")?.checkVisibility()'), true)
-        ->assertMissing('[data-filter-group]')
-        ->assertNoJavaScriptErrors();
-});
-
-it('draws no header row above the rows on a phone', function (bool $owns): void {
-    $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
-    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
-
-    openOn($owns ? $this->user : $viewer, $this->workspace, 'companies', 390)
-        ->assertScript(filterBarWaitFor('document.querySelectorAll(".fi-ta-table-stacked-header-row").length > 0'), true)
-        ->assertScript('[...document.querySelectorAll(".fi-ta-table-stacked-header-row")].filter((row) => row.checkVisibility()).length === 0', true)
-        ->assertNoJavaScriptErrors();
-})->with(['owner' => true, 'viewer' => false]);
 
 it('changes the field of an unfinished chip in place and opens its conditions', function (): void {
-    $page = ($this->open)();
+    addCompaniesChip(openCompaniesList($this->owner), 'Company', 'contains')
+        ->click(chipPart('Company contains', 'field'))
+        ->assertAttribute(chipPart('Company contains', 'field'), 'aria-expanded', 'true')
+        ->click(inRole('listbox', 'Change field for Company contains', byRole('option', 'Creation source')))
+        ->assertVisible(inRole('group', 'Creation source', byRole('button', 'Select condition')))
+        ->assertScript(visibleNamesOf('group', 'Filters'), ['Creation source'])
+        ->click(inRole('listbox', 'Conditions for Creation source', byRole('option', 'is any of')))
+        ->assertVisible(byRole('listbox', 'Value for Creation source is any of'))
+        ->assertNoJavaScriptErrors();
+});
 
-    addChip($page, 'name', 'contains')
-        ->click('[data-filter-segment="field"]')
-        ->assertAttribute('[data-filter-segment="field"]', 'aria-expanded', 'true')
-        ->click('[data-pop-item][data-field="creation_source"]')
-        ->assertPresent('[data-filter-chip][data-field="creation_source"].fi-pending')
-        ->assertScript('document.querySelectorAll("[data-filter-chip]").length === 1', true)
-        ->assertSeeIn('[data-filter-chip]', 'Select condition')
-        ->assertPresent('[data-pop][data-open=true] [data-condition="is_any_of"]');
-    expect($page->script(popVisible()))->toBeTrue();
-
-    $page->click('[data-pop][data-open=true] [data-condition="is_any_of"]')
-        ->click('[data-filter-segment="field"]')
-        ->click('[data-pop-item][data-field="creation_source"]')
-        ->assertPresent('[data-filter-chip][data-field="creation_source"]')
+it('keeps the condition and the value of a chip when its own field is picked again', function (): void {
+    openCompaniesList($this->owner, companiesFilterQuery(companiesRules([['field' => 'name', 'condition' => 'contains', 'value' => 'glo']])))
+        ->click(chipPart('Company contains glo', 'field'))
+        ->click(inRole('listbox', 'Change field for Company contains glo', byRole('option', 'Company')))
+        ->assertMissing(byPlaceholder('Filter by…'))
+        ->assertScript(visibleNamesOf('group', 'Filters'), ['Company contains glo'])
+        ->assertScript(companiesShownIn($this->names), ['Globex'])
         ->assertNoJavaScriptErrors();
 });
 
 it('widens the list when a complete chip of a saved view changes field', function (): void {
-    SavedView::factory()->for($this->user)->for($this->workspace)->create([
-        'name' => 'Acme only',
-        'state' => new TableStateData(filters: ['conditions' => ['match' => 'all', 'rules' => [['field' => 'name', 'condition' => 'contains', 'value' => 'acme']]]]),
-    ]);
+    $view = companiesView($this->owner, 'Acme only', ['filters' => companiesRules([['field' => 'name', 'condition' => 'contains', 'value' => 'acme']])]);
 
-    $page = ($this->open)()
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('Acme only');
-    expect(companyRows($page, 1))->toBeTrue();
-    $page->click('[data-filter-segment="field"]')
-        ->click('[data-pop-item][data-field="creation_source"]');
-    expect(companyRows($page, 3))->toBeTrue();
-    $page->assertPresent('[data-filter-chip][data-field="creation_source"].fi-pending')
-        ->assertScript(filterRowSaveControlCount(), 0)
+    openCompaniesList($this->owner, "?view={$view->getKey()}")
+        ->assertVisible(byRole('button', 'Acme only, switch view'))
+        ->assertScript(companiesShownIn($this->names), ['Acme Robotics'])
+        ->click(chipPart('Company contains acme', 'field'))
+        ->click(inRole('listbox', 'Change field for Company contains acme', byRole('option', 'Creation source')))
+        ->assertVisible(inRole('group', 'Creation source', byRole('button', 'Select condition')))
+        ->assertScript(companiesShownIn($this->names), $this->names)
+        ->assertMissing(byRole('button', 'Save'))
+        ->assertMissing(byRole('button', 'Discard changes'))
         ->assertNoJavaScriptErrors();
 });
 
-it('opens the field list of a chip from the keyboard', function (): void {
-    $page = ($this->open)();
+it('opens the field list of a chip from the keyboard and marks the current field', function (): void {
+    $field = chipPart('Company contains', 'field');
+    $chosen = inRole('listbox', 'Change field for Company contains', byRole('option', 'Company'));
 
-    addChip($page, 'name', 'contains')->keys(valueInput(), 'Escape');
-    $page->script('document.querySelector("[data-filter-segment=field]").focus()');
-    $page->assertAttribute('[data-filter-segment="field"]', 'aria-haspopup', 'listbox')
-        ->assertAttribute('[data-filter-segment="field"]', 'aria-label', 'Change field for Company contains')
-        ->keys('[data-filter-segment="field"]', 'Enter')
-        ->assertAttribute('[data-filter-segment="field"]', 'aria-expanded', 'true')
-        ->assertScript(chipFocus('[data-pop][data-open=true] [data-filter-find]'), true)
-        ->keys('[data-pop][data-open=true] [data-filter-find]', 'Escape')
-        ->assertScript(chipFocus('[data-filter-segment="field"]'), true)
+    addCompaniesChip(openCompaniesList($this->owner), 'Company', 'contains')
+        ->keys(byPlaceholder('Type a value'), 'Escape')
+        ->assertAttribute($field, 'aria-haspopup', 'listbox')
+        ->assertAttribute($field, 'aria-label', 'Change field for Company contains')
+        ->keys($field, 'Enter')
+        ->assertAttribute($field, 'aria-expanded', 'true')
+        ->assertScript(focusedName(), 'Filter by…')
+        ->assertAttribute($chosen, 'aria-selected', 'true')
+        ->assertScript('(() => { const options = [...document.querySelectorAll(`[role=listbox][aria-label="Change field for Company contains"] [role=option]`)]; return options.filter((option) => option.getAttribute("aria-selected") === "true").map((option) => [option.innerText.trim(), option.querySelectorAll("svg").length]); })()', [['Company', 2]])
+        ->assertScript('(() => { const options = [...document.querySelectorAll(`[role=listbox][aria-label="Change field for Company contains"] [role=option]:not([aria-selected=true])`)]; return options.length > 1 && options.every((option) => option.querySelectorAll("svg").length === 1); })()', true)
+        ->keys(byPlaceholder('Filter by…'), 'Escape')
+        ->assertScript(focusedName(), 'Change field for Company contains')
         ->assertNoJavaScriptErrors();
 });
 
 it('shows the marks of the picked members and companies in the chips after a reload', function (): void {
-    $acme = Company::query()->withoutGlobalScopes()->where('workspace_id', $this->workspace->getKey())->where('name', 'Acme Robotics')->value('id');
-    $page = openOn($this->user, $this->workspace, 'people');
+    $page = openOn($this->owner, $this->workspace, 'people');
 
-    addChip($page, 'company', 'is_any_of')->click(optionButton((string) $acme))->keys(searchInput(), 'Escape');
-    addChip($page, 'creator', 'is_any_of')->click(optionButton('@me'))->keys(searchInput(), 'Escape');
-    $page->assertScript(filterBarWaitFor('JSON.parse(document.querySelector("[data-filter-bar]").dataset.state).rules.length === 2'), true)
-        ->navigate("/app/{$this->workspace->slug}/people")
-        ->assertPresent('[data-filter-chip][data-field="company"] .fi-filter-value .fi-filter-mark.fi-square svg')
-        ->assertPresent('[data-filter-chip][data-field="creator"] .fi-filter-value .fi-filter-mark img[src]')
-        ->assertScript('(() => { const chip = document.querySelector("[data-filter-chip][data-field=creator]"); return chip.getBoundingClientRect().height <= 30 && chip.textContent.includes("(me)"); })()', true)
+    pickCompanies($page, ['Acme Robotics']);
+    addCompaniesChip($page, 'Created By', 'is any of')
+        ->click(inRole('listbox', 'Value for Created By is any of', byRole('option', 'Avery Owner (me)')))
+        ->assertVisible(byRole('group', 'Created By is any of Avery Owner (me)'));
+
+    waitForDatabase($page, fn (): bool => count(data_get(($this->stored)('filters', CrmEntity::People), 'conditions.rules', [])) === 2);
+
+    $page->navigate("/app/{$this->workspace->slug}/people")
+        ->assertVisible(chipPart('Company is any of Acme Robotics', 'value').' >> [data-filter-mark] >> svg')
+        ->assertVisible(chipPart('Created By is any of Avery Owner (me)', 'value').' >> [data-filter-mark] >> img')
+        ->assertSeeIn(chipPart('Created By is any of Avery Owner (me)', 'value'), 'Avery Owner (me)')
         ->assertNoJavaScriptErrors();
+
+    $chips = [
+        boxOf($page, byRole('group', 'Company is any of Acme Robotics')),
+        boxOf($page, byRole('group', 'Created By is any of Avery Owner (me)')),
+    ];
+
+    expect($chips[1]['height'])->toBe($chips[0]['height'])
+        ->and($chips[1]['height'])->toBeLessThanOrEqual(30.0);
 });
 
-it('anchors the condition, value and more popovers to the segment that opened them', function (string $segment, string $edge): void {
-    $page = ($this->open)();
-    $page->script("Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'name', condition: 'contains', value: 'a rather long value to widen the chip' }])");
-    $page->assertScript(filterBarWaitFor('document.querySelectorAll("[data-filter-chip]").length === 1'), true);
-    $page->script("document.querySelector('[data-filter-chip] {$segment}').click()");
+it('anchors the condition, value and more popovers to the segment that opened them', function (): void {
+    $chip = 'Company contains a rather long value to widen the chip';
+    $page = openCompaniesList($this->owner, companiesFilterQuery(companiesRules([['field' => 'name', 'condition' => 'contains', 'value' => 'a rather long value to widen the chip']])));
 
-    $aligned = <<<JS
-        (() => {
-            const pop = document.querySelector('[data-pop][data-open=true]');
-            const trigger = document.querySelector('[data-filter-chip] {$segment}');
+    foreach ([
+        [chipPart($chip, 'condition'), byRole('listbox', 'Conditions for Company'), false],
+        [chipPart($chip, 'value'), byRole('dialog', "Value for {$chip}"), false],
+        [byRole('button', "More options for {$chip}"), byRole('menu', "Options for {$chip}"), true],
+    ] as [$trigger, $panel, $alignsRight]) {
+        $page->click($trigger)->assertVisible($panel)->wait(0.3);
 
-            if (!pop?.checkVisibility()) {
-                return false;
-            }
+        $anchor = boxOf($page, $trigger);
+        $box = boxOf($page, $panel);
+        $right = fn (array $place): float => $place['x'] + $place['width'];
 
-            const box = pop.getBoundingClientRect();
-            const anchor = trigger.getBoundingClientRect();
-
-            return Math.abs(box.{$edge} - anchor.{$edge}) <= 1 && Math.abs(box.top - anchor.bottom - 6) <= 1;
-        })()
-    JS;
-
-    $page->assertScript(filterBarWaitFor($aligned), true)->assertNoJavaScriptErrors();
-})->with([
-    'condition' => ['[data-filter-segment="condition"]', 'left'],
-    'value' => ['[data-filter-segment="value"]', 'left'],
-    'more' => ['[data-filter-more]', 'right'],
-]);
-
-it('shifts a value popover left instead of clipping it at the right edge', function (): void {
-    $page = ($this->open)(1100);
-    setRules($page, 8);
-    $page->assertScript('document.querySelectorAll("[data-filter-chip]").length === 8', true)
-        ->script('(() => { const strip = document.querySelector(".fi-filter-bar-start"); strip.scrollLeft = 99999; document.querySelectorAll("[data-filter-chip] [data-filter-segment=value]")[7].click(); })()');
-
-    $inside = 'document.querySelector("[data-pop][data-open=true]")?.checkVisibility() && document.querySelector("[data-pop][data-open=true]").getBoundingClientRect().right <= window.innerWidth && document.querySelector("[data-pop][data-open=true]").getBoundingClientRect().left >= 0';
-
-    $page->assertScript(filterBarWaitFor($inside), true)->assertNoJavaScriptErrors();
-});
-
-function peopleCompanyChip(AwaitableWebpage $page, array $companyIds): AwaitableWebpage
-{
-    addChip($page, 'company', 'is_any_of');
-
-    foreach ($companyIds as $id) {
-        $page->click(optionButton((string) $id));
+        expect(abs($alignsRight ? $right($box) - $right($anchor) : $box['x'] - $anchor['x']))->toBeLessThanOrEqual(1.0)
+            ->and(abs($box['y'] - $anchor['y'] - $anchor['height'] - 6))->toBeLessThanOrEqual(1.0);
     }
 
-    return $page;
-}
+    $page->assertNoJavaScriptErrors();
+});
 
-function companyId(Workspace $workspace, string $name): string
-{
-    return (string) Company::query()->withoutGlobalScopes()->where('workspace_id', $workspace->getKey())->where('name', $name)->value('id');
-}
+it('shifts a value popover left instead of clipping it at the right edge', function (): void {
+    $page = openCompaniesList($this->owner, nameRules(8), 1100)
+        ->assertVisible(byRole('group', 'Company contains chip7'));
+
+    $page->script('document.querySelector(`'.FILTER_STRIP.'`).scrollLeft = 99999');
+    $page->click(chipPart('Company contains chip7', 'value'))
+        ->assertVisible(byRole('dialog', 'Value for Company contains chip7'))
+        ->wait(0.3);
+
+    $box = boxOf($page, byRole('dialog', 'Value for Company contains chip7'));
+
+    expect($box['x'])->toBeGreaterThanOrEqual(0.0)
+        ->and($box['x'] + $box['width'])->toBeLessThanOrEqual(1100.0);
+    $page->assertNoJavaScriptErrors();
+});
 
 it('swaps a company logo that fails to load for the company icon in the list and in the chip', function (): void {
-    $company = Company::query()->withoutGlobalScopes()->where('workspace_id', $this->workspace->getKey())->where('name', 'Acme Robotics')->first();
-    $media = $company->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
+    $media = $this->companies['Acme Robotics']->addMediaFromString(onePixelPng())->usingFileName('logo-that-fails-to-load.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
     unlink($media->getPath());
-    $page = openOn($this->user, $this->workspace, 'people');
-    $mark = fn (string $scope): string => "document.querySelector('{$scope} .fi-filter-mark')";
-    $iconShown = fn (string $scope): string => "{$mark($scope)}?.querySelector('svg')?.checkVisibility() === true && !{$mark($scope)}.querySelector('img')?.checkVisibility()";
 
-    addChip($page, 'company', 'is_any_of')->assertPresent(optionButton((string) $company->getKey()).' [data-filter-mark] img');
-    $page->assertScript(filterBarWaitFor($iconShown(optionButton((string) $company->getKey()))), true)
-        ->click(optionButton((string) $company->getKey()))
-        ->assertScript(filterBarWaitFor($iconShown('[data-filter-chip][data-field="company"] .fi-filter-value')), true)
+    $option = inRole('listbox', 'Value for Company is any of', byRole('option', 'Acme Robotics'));
+    $value = chipPart('Company is any of Acme Robotics', 'value');
+
+    addCompaniesChip(openOn($this->owner, $this->workspace, 'people'), 'Company', 'is any of')
+        ->assertVisible("{$option} >> [data-filter-mark] >> svg")
+        ->assertMissing("{$option} >> [data-filter-mark] >> img")
+        ->click($option)
+        ->assertVisible("{$value} >> [data-filter-mark] >> svg")
+        ->assertMissing("{$value} >> [data-filter-mark] >> img")
         ->assertNoJavaScriptErrors();
 });
 
 it('shows the first long name truncated and a whole plus count instead of squeezing the second name', function (): void {
     $long = 'VER1111 Northwestern Regional Renewable Energy Holdings';
-    foreach ([$long, 'Airbnb'] as $name) {
-        Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name]);
-    }
-    $page = openOn($this->user, $this->workspace, 'people');
+    seedCompanies($this->owner, [$long, 'Airbnb']);
 
-    peopleCompanyChip($page, [companyId($this->workspace, $long), companyId($this->workspace, 'Airbnb')])->keys(searchInput(), 'Escape');
-
-    $page->assertScript(filterBarWaitFor('document.querySelectorAll("[data-filter-chip] .fi-filter-value").length === 1'), true)
-        ->assertScript('(() => { const label = document.querySelector("[data-filter-chip] .fi-filter-value-label"); return label.textContent.trim() === '.json_encode($long).' && label.scrollWidth > label.clientWidth; })()', true)
-        ->assertScript('(() => { const more = document.querySelector("[data-filter-chip] .fi-filter-more-values"); const segment = document.querySelector("[data-filter-chip] [data-filter-segment=value]").getBoundingClientRect(); const box = more.getBoundingClientRect(); return more.textContent.trim() === "+1" && more.scrollWidth <= more.clientWidth && box.width > 0 && box.right <= segment.right; })()', true)
+    pickCompanies(openOn($this->owner, $this->workspace, 'people'), [$long, 'Airbnb'])
+        ->assertScript('document.querySelectorAll("[data-filter-segment=value] [data-filter-mark]").length', 1)
+        ->assertScript('(() => { const label = document.querySelector("[data-filter-segment=value] [data-filter-mark]").nextElementSibling; return [label.textContent.trim(), label.scrollWidth > label.clientWidth]; })()', [$long, true])
+        ->assertScript('(() => { const segment = document.querySelector("[data-filter-segment=value]"); const more = [...segment.querySelectorAll("span")].find((part) => part.children.length === 0 && part.textContent.trim() === "+1"); const box = more.getBoundingClientRect(); return more.scrollWidth <= more.clientWidth && box.width > 0 && box.right <= segment.getBoundingClientRect().right; })()', true)
         ->assertNoJavaScriptErrors();
 });
 
 it('shows two whole short names with their marks, a visible comma and a plus count', function (): void {
     $names = ['Airbnb', 'Stripe', 'Figma', 'Heh'];
-    foreach ($names as $name) {
-        Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name]);
-    }
-    $page = openOn($this->user, $this->workspace, 'people');
+    seedCompanies($this->owner, $names);
 
-    peopleCompanyChip($page, array_map(fn (string $name): string => companyId($this->workspace, $name), $names))->keys(searchInput(), 'Escape');
-
-    $page->assertScript(filterBarWaitFor('document.querySelectorAll("[data-filter-chip] .fi-filter-value").length === 2'), true)
-        ->assertScript('JSON.stringify([...document.querySelectorAll("[data-filter-chip] .fi-filter-value-label")].map((label) => label.textContent.trim()))', '["Airbnb","Stripe"]')
-        ->assertScript('[...document.querySelectorAll("[data-filter-chip] .fi-filter-value")].every((value) => value.querySelector(".fi-filter-mark") && value.querySelector(".fi-filter-value-label").scrollWidth <= value.querySelector(".fi-filter-value-label").clientWidth)', true)
-        ->assertScript('(() => { const [first, second] = document.querySelectorAll("[data-filter-chip] .fi-filter-value"); const comma = first.lastElementChild.getBoundingClientRect(); return first.lastElementChild.textContent === "," && comma.width > 0 && comma.right <= second.getBoundingClientRect().left; })()', true)
-        ->assertSeeIn('[data-filter-chip] .fi-filter-more-values', '+2')
+    pickCompanies(openOn($this->owner, $this->workspace, 'people'), $names)
+        ->assertSeeIn('[data-filter-segment=value]', '+2')
+        ->assertScript('[...document.querySelectorAll("[data-filter-segment=value] [data-filter-mark]")].map((mark) => mark.nextElementSibling).map((label) => [label.textContent.trim(), label.scrollWidth <= label.clientWidth])', [['Airbnb', true], ['Stripe', true]])
+        ->assertScript('(() => { const comma = [...document.querySelectorAll("[data-filter-segment=value] span")].find((part) => part.children.length === 0 && part.textContent.trim() === ","); const second = document.querySelectorAll("[data-filter-segment=value] [data-filter-mark]")[1].getBoundingClientRect(); const box = comma.getBoundingClientRect(); return box.width > 0 && box.right <= second.left; })()', true)
         ->assertNoJavaScriptErrors();
 });
 
-it('marks the current field in the field list of a chip', function (): void {
-    $page = ($this->open)();
+it('turns the sort control icon to the sort direction', function (): void {
+    $page = openCompaniesList($this->owner)
+        ->assertScript(shownIcon('Sort'), [iconPaths('lucide-arrow-down-wide-narrow')])
+        ->click(byRole('button', 'Sort'));
 
-    addChip($page, 'name', 'contains')->keys(valueInput(), 'Escape');
-    $page->click('[data-filter-segment="field"]')
-        ->assertScript('[...document.querySelectorAll("[data-pop][data-open=true] [data-field]")].filter((item) => item.getAttribute("aria-selected") === "true").map((item) => item.dataset.field).join() === "name"', true)
-        ->assertScript('document.querySelector("[data-pop][data-open=true] [data-field=name] .fi-menu-check").checkVisibility()', true)
+    pickSort($page, 'Company')
+        ->assertScript(shownIcon('Sorted by Company, ascending'), [iconPaths('lucide-arrow-up-narrow-wide')])
+        ->click(byRole('button', 'Company, ascending. Switch direction'))
+        ->assertScript(shownIcon('Sorted by Company, descending'), [iconPaths('lucide-arrow-down-wide-narrow')])
         ->assertNoJavaScriptErrors();
 });
-
-it('draws the unsorted sort control with its own sort arrow', function (): void {
-    $page = ($this->open)();
-    $paths = fn (string $html): array => (preg_match_all('/ d="([^"]+)"/', $html, $matches) ? $matches[1] : []);
-    $shown = $page->script('[...document.querySelectorAll("[data-filter-sort] svg:not(.fi-filter-sorted-icon)")].filter((svg) => svg.checkVisibility()).map((svg) => [...svg.querySelectorAll("path")].map((path) => path.getAttribute("d")))[0]');
-
-    expect($shown)->toBe($paths(svg('lucide-arrow-down-wide-narrow')->toHtml()));
-    $page->assertNoJavaScriptErrors();
-});
-
-it('turns the sort control icon to the sort direction', function (string $direction, string $icon): void {
-    $page = ($this->open)();
-    $paths = fn (string $html): array => (preg_match_all('/ d="([^"]+)"/', $html, $matches) ? $matches[1] : []);
-
-    $page->script(sprintf('Livewire.all().find((component) => /List(Companies|People)/.test(component.name)).$wire.setFilterBarSorts([{ column: "name", direction: "%s" }])', $direction));
-    $page->assertScript(filterBarWaitFor('document.querySelector("[data-filter-sort]").classList.contains("fi-set")'), true);
-
-    expect($page->script('[...document.querySelectorAll("[data-filter-sort] svg")].filter((svg) => svg.checkVisibility()).map((svg) => [...svg.querySelectorAll("path")].map((path) => path.getAttribute("d")))'))
-        ->toBe([$paths(svg($icon)->toHtml())]);
-    $page->assertNoJavaScriptErrors();
-})->with(['ascending' => ['asc', 'lucide-arrow-up-narrow-wide'], 'descending' => ['desc', 'lucide-arrow-down-wide-narrow']]);
 
 it('lists the viewer once whichever way the rule stores them, and unchecks both', function (): void {
-    $page = openOn($this->user, $this->workspace, 'opportunities?view=all');
-    $viewer = (string) $this->user->getKey();
-    $page->script("Livewire.all().find((component) => component.name.includes('ListOpportunities')).\$wire.\$call('setFilterRules', [{ field: 'creator', condition: 'is_any_of', value: ['@me', '{$viewer}'] }])");
-    $page->assertScript(filterBarWaitFor('document.querySelectorAll("[data-filter-chip]").length === 1'), true)
-        ->assertSeeIn('[data-filter-chip] [data-filter-segment="value"]', "{$this->user->name} (me)")
-        ->assertScript('document.querySelector("[data-filter-chip] [data-filter-segment=value]").textContent.split("(me)").length === 2', true)
-        ->click('[data-filter-chip] [data-filter-segment="value"]')
-        ->assertScript('[...document.querySelectorAll("[data-pop][data-open=true] [data-option]")].length === 1 && document.querySelector("[data-pop][data-open=true] [data-option=\\"@me\\"]").getAttribute("aria-selected") === "true"', true)
-        ->click(optionButton('@me'))
-        ->assertScript(filterBarWaitFor('document.querySelector("[data-filter-bar]").dataset.state && JSON.parse(document.querySelector("[data-filter-bar]").dataset.state).rules.length === 0'), true)
-        ->assertNoJavaScriptErrors();
+    $rules = companiesRules([['field' => 'creator', 'condition' => 'is_any_of', 'value' => ['@me', (string) $this->owner->getKey()]]]);
+    $chip = 'Created By is any of Avery Owner (me)';
+    $options = "Value for {$chip}";
+
+    $page = openCompaniesList($this->owner, companiesFilterQuery($rules))
+        ->assertVisible(byRole('group', $chip))
+        ->click(chipPart($chip, 'value'))
+        ->assertScript(visibleNamesOf('option', $options), ['Avery Owner (me)'])
+        ->assertAttribute(inRole('listbox', $options, byRole('option', 'Avery Owner (me)')), 'aria-selected', 'true')
+        ->click(inRole('listbox', $options, byRole('option', 'Avery Owner (me)')))
+        ->assertVisible(inRole('group', 'Created By is any of', byRole('button', 'Select value')))
+        ->assertAttribute(inRole('listbox', 'Value for Created By is any of', byRole('option', 'Avery Owner (me)')), 'aria-selected', 'false');
+
+    waitForDatabase($page, fn (): bool => ($this->stored)('filters') !== null && data_get(($this->stored)('filters'), 'conditions.rules', []) === []);
+
+    expect(data_get(($this->stored)('filters'), 'conditions.rules', []))->toBe([]);
+    $page->assertNoJavaScriptErrors();
 });

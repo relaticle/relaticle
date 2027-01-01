@@ -5,37 +5,37 @@ declare(strict_types=1);
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\People;
-use App\Models\User;
 
 it('lists every linked record from the count in the relations column and closes without opening the row', function (): void {
     $this->withVite();
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $note = Note::factory()->recycle([$user, $workspace])->create(['title' => 'Quarterly review']);
-    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Northwind Traders']);
+    $owner = companiesOwner();
+    $workspace = $owner->currentWorkspace;
+    $note = Note::factory()->recycle([$owner, $workspace])->create(['title' => 'Quarterly review']);
+    $company = Company::factory()->recycle([$owner, $workspace])->create(['name' => 'Northwind Traders']);
     $note->companies()->attach($company);
-    $note->people()->attach(People::factory()->count(3)->recycle([$user, $workspace])->create());
+    $note->people()->attach(People::factory()->count(3)->recycle([$owner, $workspace])->create());
 
-    $shown = "[...document.querySelectorAll('.fi-linked-records-cell-panel')].filter((panel) => panel._x_isShown).length";
-    $links = "[...document.querySelectorAll('.fi-linked-records-cell-panel a')].filter((link) => link.offsetParent !== null).length";
+    $row = companyListRow('Quarterly review');
+    $count = byRole('button', 'Show all 4 linked records');
+    $menu = '[role=menu]';
+    $links = "[...document.querySelectorAll('[role=menu] [role=menuitem] a')].filter((link) => link.checkVisibility()).length";
 
-    visitAs($user, "/app/{$workspace->slug}/notes/list", 1440, 900)
-        ->waitForText('Quarterly review')
-        ->assertSeeIn('.fi-linked-records-cell > a', 'Northwind Traders')
-        ->assertSeeIn('.fi-linked-records-cell-more', '+3')
-        ->assertScript("document.querySelector('.fi-linked-records-cell > a').getAttribute('href').endsWith('/companies/{$company->getKey()}')", true)
-        ->click('.fi-linked-records-cell-more')
-        ->assertScript($shown, 1)
+    visitAs($owner, "/app/{$workspace->slug}/notes/list", 1440, 900)
+        ->assertSeeIn($row, 'Northwind Traders')
+        ->assertSeeIn($count, '+3')
+        ->assertAttributeContains("{$row} >> ".byRole('link', 'Northwind Traders'), 'href', "/companies/{$company->getKey()}")
+        ->click($count)
+        ->assertVisible($menu)
         ->assertScript($links, 4)
-        ->assertScript("document.querySelector('.fi-linked-records-cell-more').getAttribute('aria-expanded')", 'true')
-        ->keys('.fi-linked-records-cell-more', 'Escape')
-        ->assertScript($shown, 0)
-        ->assertScript("document.activeElement === document.querySelector('.fi-linked-records-cell-more')", true)
-        ->click('.fi-linked-records-cell-more')
-        ->assertScript($shown, 1)
-        ->click('.fi-ta-header-cell-title')
-        ->assertScript($shown, 0)
-        ->assertScript("document.querySelector('.fi-modal .fi-linked-records') === null", true)
+        ->assertAttribute($count, 'aria-expanded', 'true')
+        ->keys(':focus', 'Escape')
+        ->assertMissing($menu)
+        ->assertScript(focusedName(), 'Show all 4 linked records')
+        ->click($count)
+        ->assertVisible($menu)
+        ->click(byRole('heading', 'Notes'))
+        ->assertMissing($menu)
+        ->assertMissing('[role=dialog]')
         ->assertNoJavaScriptErrors();
 });

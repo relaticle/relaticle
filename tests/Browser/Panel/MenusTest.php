@@ -2,86 +2,28 @@
 
 declare(strict_types=1);
 
-use App\Data\TableStateData;
-use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\People;
-use App\Models\SavedView;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use App\Support\CurrentWorkspace;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
-use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
-use Tests\Helpers\WorkspaceCustomAttribute;
 
 beforeEach(function (): void {
     $this->withVite();
-
     $this->user = User::factory()->withWorkspace()->create();
-    $this->workspace = $this->user->ownedWorkspaces()->first();
-    $companies = Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
-    TenantContextService::setTenantId($this->workspace->getKey());
-    $companies->first()->saveCustomAttributes(['domains' => ['birch.test']]);
-    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
-
-    foreach (['Hot leads', 'Renewals'] as $name) {
-        SavedView::factory()->for($this->user)->for($this->workspace)->create([
-            'name' => $name,
-            'state' => new TableStateData(sort: 'name:desc'),
-        ]);
-    }
-
-    foreach (['menus-acme' => 'Acme onboarding', 'menus-birch' => 'Birch renewal'] as $id => $title) {
-        DB::table('agent_conversations')->insert([
-            'id' => $id,
-            'participant_type' => 'user',
-            'participant_id' => $this->user->getKey(),
-            'workspace_id' => $this->workspace->getKey(),
-            'title' => $title,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-    }
+    $this->workspace = menusWorkspace($this->user);
 });
 
-const BOARD_MAIN_ROWS = '.fi-board-main-view .fi-dropdown-list-item, .fi-board-main-view .fi-board-switch-row, .fi-board-main-view .fi-ta-views-row';
-
-const BOARD_MAIN_ICONS = '.fi-board-main-view .fi-dropdown-list-item > svg, .fi-board-main-view .fi-board-switch-row > svg, .fi-board-main-view .fi-board-stage-grip svg, .fi-board-main-view .fi-board-stage-mark svg, .fi-board-main-view .fi-ta-views-row-actions svg';
-
-it('draws every menu with the shared row, icon and corner spec', function (mixed $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false, bool $favorites = false, bool $links = false): void {
+it('draws every menu with the shared row, icon and corner spec', function (string $path, array $steps, string $holds, array $differs = [], string $icons = 'svg'): void {
     if ($path === 'opportunities/board') {
         addBoardChoiceField($this->user);
     }
 
-    if ($links) {
-        RecordFieldFixture::paired($this->workspace, 'company', 'people', 'contacts', 'employer', RelationshipCardinality::OneToMany);
-        $this->actingAs($this->user);
-        TenantContextService::setTenantId($this->workspace->getKey());
-        Company::factory()->recycle([$this->user, $this->workspace])->create()->update(['custom_attributes' => [
-            'contacts' => People::factory()->count(3)->recycle([$this->user, $this->workspace])->create()->modelKeys(),
-        ]]);
-    }
+    $page = visitAs($this->user, rtrim("/app/{$this->workspace->slug}/{$path}", '/'), 1440, 900);
 
-    if ($favorites) {
-        $folder = favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
-        favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(), 1, $folder);
-    }
-
-    if ($region) {
-        addCompanyRegionField($this->user);
-        $option = (string) WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
-        $steps = str_replace('%option%', $option, $steps);
-    }
-
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/{$path}", 1440, 900);
-
-    runMenuSteps($page, $steps);
-
-    $open instanceof Closure ? $open($page) : $page->click($open);
-    $page->assertVisible($panel);
-
-    expect($page->script(menuMetrics($panel, $rows, $icons)))->toBe([
+    expect(openMenuBy($page, $steps, $holds)->script(menuMetrics($icons)))->toBe([
         'rows' => [32],
         'pitch' => [32],
         'icons' => [16],
@@ -91,39 +33,44 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
     ]);
     $page->assertNoJavaScriptErrors();
 })->with([
-    'views' => ['.fi-view-switcher .fi-dropdown-trigger button', '.fi-ta-views-panel', '.fi-ta-views-row', '.fi-ta-views-save-current > svg'],
-    'view settings' => ['.fi-view-settings-trigger', '.fi-view-settings-panel', '.fi-view-settings-row', '.fi-view-settings-handle > svg, [data-view-settings-add] > svg'],
-    'filter field picker' => ['[data-filter-add]', '.fi-filter-pop-picker', '.fi-filter-item', '.fi-filter-item > svg'],
-    'import and export' => ['.fi-header button.fi-ac-btn-group:visible', '.fi-header .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
-    'column header' => ["th[x-data^=\"resizableColumn('created_at'\"] [data-column-menu-trigger]", '.fi-ta-column-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
-    'add column' => ['[data-add-column-trigger]', '.fi-ta-add-column-menu', '.fi-ta-add-column-menu .fi-dropdown-list-item', '.fi-ta-add-column-menu .fi-dropdown-list-item > svg', 'companies', [ADD_COLUMN_IN_VIEW]],
-    'board filter field picker' => ['[data-filter-add]', '.fi-filter-pop-picker', '.fi-filter-item', '.fi-filter-item > svg', 'opportunities/board'],
-    'board sort menu' => ['[data-filter-sort]', '[data-sort-pop]', '.fi-filter-item', '.fi-filter-item > svg', 'opportunities/board'],
-    'board view settings' => ['.fi-view-settings-trigger', '[data-board-view-settings]', BOARD_MAIN_ROWS, BOARD_MAIN_ICONS, 'opportunities/board'],
-    'board grouped by' => ['[data-board-column-field-trigger]', '[data-board-view-settings]', '[data-board-panel="grouping"] .fi-dropdown-list-item', '[data-board-panel="grouping"] .fi-dropdown-list-item > svg', 'opportunities/board', ['.fi-view-settings-trigger']],
-    'board visible columns' => ['[data-board-columns-trigger]', '[data-board-view-settings]', '[data-board-panel="columns"] .fi-ta-views-row', '[data-board-panel="columns"] .fi-board-stage-row svg', 'opportunities/board', ['.fi-view-settings-trigger']],
-    'board lanes' => ['[data-board-lanes-trigger]', '[data-board-view-settings]', '[data-board-panel="lanes"] .fi-dropdown-list-item', '[data-board-panel="lanes"] .fi-dropdown-list-item > svg', 'opportunities/board', ['.fi-view-settings-trigger']],
-    'board add attribute' => ['[data-board-add-attribute]', '[data-board-view-settings]', '[data-board-panel="add"] .fi-dropdown-list-item', '[data-board-panel="add"] .fi-dropdown-list-item > svg', 'opportunities/board', ['.fi-view-settings-trigger']],
-    'board attribute row menu' => ['[data-board-view-settings] [data-attribute-actions] >> nth=0', '.fi-board-stages-row-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board', ['.fi-view-settings-trigger']],
-    'board import and export' => ['.fi-board-header-actions button.fi-ac-btn-group:visible', '.fi-board-header-actions .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board'],
-    'filter chip condition menu' => ['[data-filter-chip] [data-filter-segment="condition"]', '[data-filter-chip] .fi-filter-pop', '.fi-filter-item', '.fi-filter-item > svg', 'companies', [CHIP_RULES]],
-    'filter chip value checklist' => ['[data-filter-chip] [data-filter-segment="value"]', '[data-filter-chip] .fi-filter-pop', '.fi-filter-item', '.fi-filter-box', 'companies', [REGION_CHIP_RULES], ['icons' => [14]], true],
-    'filter group menu' => ['[data-filter-group]', '.fi-filter-pop', '.fi-filter-item', '.fi-filter-item > svg', 'tasks'],
-    'filter chip kebab' => ['[data-filter-chip] [data-filter-more]', '[data-filter-chip] .fi-filter-pop', '.fi-filter-item', '.fi-filter-item > svg', 'companies', [CHIP_RULES], ['pitch' => []]],
-    'filter deleted mode' => ['[data-deleted-mode-trigger]', '[data-filter-deleted] .fi-filter-pop', '.fi-filter-item', '.fi-filter-item > svg', 'companies', [DELETED_CHIP]],
-    'views row menu' => ['.fi-ta-views-row[data-view-kind=list] [data-view-actions]', '.fi-ta-views-row-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', ['.fi-view-switcher .fi-dropdown-trigger button']],
-    'view settings row menu' => ['[data-view-settings-menu] >> nth=0', '.fi-view-settings-row-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', ['.fi-view-settings-trigger'], ['pitch' => []]],
-    'board stage menu' => ['[data-column-root] .ff-column-heading >> nth=1', '.ff-column-menu > .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board'],
-    'board stage row menu' => ['[data-stage-actions] >> nth=0', '.fi-board-stages-row-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board', ['.fi-view-settings-trigger', '[data-board-columns-trigger]']],
-    'chat model picker' => ['[data-chat-context="dashboard"] [data-model-picker] > button', '[data-chat-context="dashboard"] [data-model-menu]', '[data-model-option]', '[data-model-option-icon]', ''],
-    'chat side panel history' => [SIDE_PANEL_HISTORY, '[data-history-menu]', '[data-history-row]', '[data-history-row] > svg', 'companies', [OPEN_SIDE_PANEL]],
-    'chat side panel actions' => ['[data-chat-side-panel] button[aria-label="Chat actions"]', '[data-chat-actions-menu]', '.chat-menu-row', '.chat-menu-row > svg', 'companies', [OPEN_SIDE_PANEL, SIDE_PANEL_HISTORY, PICK_SIDE_PANEL_CHAT], ['pitch' => [32, 41]]],
-    'favorites folder menu' => ['.fi-sidebar-favorites-folder [aria-label="Folder options"]', '.fi-sidebar-favorites-folder-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
-    'favorite row menu' => ['[data-favorite-kind="record"] button[aria-label$=" options"]', '.fi-sidebar-favorite-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
-    'relationship cell records' => ['[class~="fi-ta-cell-custom-attributes.contacts"] [aria-haspopup=menu] span[aria-hidden=true]', '[data-menu-panel][role=menu]:not([data-chat-actions-menu])', '[role=menuitem]', '[role=menuitem] :is(img, [data-record-icon])', 'companies', [], ['icons' => [20]], false, false, true],
-    'value menu' => [function (AwaitableWebpage $page): void {
-        $page->script(VALUE_MENU_IN_VIEW);
-        $page->wait(0.5)->rightClick(FILLED_DOMAIN);
-    }, '.fi-value-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
-    'favorite row folder picker' => ['.fi-sidebar-favorite-menu button[aria-haspopup=menu]', '.fi-sidebar-favorite-folder-picker', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', ['[data-favorite-kind="record"] button[aria-label$=" options"]'], ['pitch' => []], false, true],
+    'views' => ['companies', [SWITCH_VIEW], 'Create new view', ['icons' => [14, 16]]],
+    'view settings' => ['companies', [VIEW_SETTINGS], 'Add attribute to view'],
+    'filter field picker' => ['companies', ['[data-filter-add]'], 'Deleted records'],
+    'import and export' => ['companies', [IMPORT_AND_EXPORT], 'Export'],
+    'column header' => ['companies', [CREATED_AT_MENU], 'Sort ascending'],
+    'add column' => ['companies', [byRole('button', 'Add column')], 'LinkedIn'],
+    'board filter field picker' => ['opportunities/board', ['[data-filter-add]'], 'Region'],
+    'board sort menu' => ['opportunities/board', [byRole('button', 'Sort')], 'Region'],
+    'board view settings' => ['opportunities/board', [VIEW_SETTINGS], 'Grouped by'],
+    'task board view settings' => ['tasks/board', [VIEW_SETTINGS], 'Grouped by'],
+    'board grouped by' => ['opportunities/board', [VIEW_SETTINGS, '[data-board-setting="field"]'], 'Region'],
+    'board visible columns' => ['opportunities/board', [VIEW_SETTINGS, '[data-board-setting="columns"]'], 'Qualification'],
+    'board lanes' => ['opportunities/board', [VIEW_SETTINGS, '[data-board-setting="lanes"]'], 'Company'],
+    'board add attribute' => ['opportunities/board', [VIEW_SETTINGS, '[data-board-setting="add"]'], 'Created By'],
+    'board attribute row menu' => ['opportunities/board', [VIEW_SETTINGS, '[role=group] [data-drag-key] [data-row-menu] >> nth=0'], 'Remove from card'],
+    'board import and export' => ['opportunities/board', [IMPORT_AND_EXPORT], 'Export'],
+    'filter chip condition menu' => ['companies'.nameFilter(), ['[data-filter-segment="condition"]'], 'contains'],
+    'filter chip value checklist' => [fn (): string => 'companies'.regionFilter($this->user), ['[data-filter-segment="value"]'], 'Region 14', ['icons' => [14]], '[role=option] > span:first-child'],
+    'filter group menu' => ['tasks', ['[data-filter-group]'], 'Priority'],
+    'filter chip kebab' => ['companies'.nameFilter(), ['[data-filter-chip] >> internal:role=button[name=/^More options/]'], 'Remove filter', ['pitch' => []]],
+    'filter deleted mode' => ['companies', ['[data-filter-add]', byRole('option', 'Deleted records')], 'only'],
+    'views row menu' => ['companies', [SWITCH_VIEW, '[data-view-actions] >> nth=0'], 'Move down'],
+    'view settings row menu' => ['companies', [VIEW_SETTINGS, '[role=group] [data-row-menu] >> nth=1'], 'Hide', ['pitch' => []]],
+    'board stage menu' => ['opportunities/board', ['[data-board] [data-column-handle] >> nth=1'], 'Collapse'],
+    'board stage row menu' => ['opportunities/board', [VIEW_SETTINGS, '[data-board-setting="columns"]', boardSettings('internal:role=button[name=/^Actions for/] >> nth=0')], 'Move up'],
+    'chat model picker' => ['', ['[data-model-picker]'], 'Auto', [], '[data-model-option-icon]'],
+    'chat side panel history' => ['companies', [byRole('button', 'Ask Rela'), SIDE_PANEL_HISTORY], 'Birch renewal'],
+    'chat side panel actions' => ['companies', [byRole('button', 'Ask Rela'), SIDE_PANEL_HISTORY, PICK_SIDE_PANEL_CHAT, SIDE_PANEL_ACTIONS], 'Copy'],
+    'favorites folder menu' => ['companies', [byRole('button', 'Folder options')], 'Delete folder'],
+    'favorite row menu' => ['companies', ['[data-favorite-kind="record"] button[aria-haspopup=menu]'], 'Move up'],
+    'favorite row folder picker' => ['companies', ['[data-favorite-kind="record"] button[aria-haspopup=menu]', byRole('menuitem', 'Move favorite to')], 'No folder', ['pitch' => []]],
+    'relationship cell records' => [function (): string {
+        RecordFieldFixture::paired($this->workspace, 'company', 'people', 'contacts', 'employer', RelationshipCardinality::OneToMany);
+        resolve(CurrentWorkspace::class)->within($this->workspace, fn (): mixed => Company::factory()->recycle([$this->user, $this->workspace])->create()->saveCustomAttributes([
+            'contacts' => People::factory()->count(3)->recycle([$this->user, $this->workspace])->create(['name' => 'Ana Costa'])->modelKeys(),
+        ]));
+
+        return 'companies';
+    }, ['td[data-column="custom_attributes.contacts"] [aria-haspopup=menu] span[aria-hidden=true]'], 'Ana Costa', ['icons' => [20]], ':is(img, [data-record-icon])'],
+    'value menu' => ['companies', [fn (AwaitableWebpage $page) => $page->rightClick(FILLED_DOMAIN)], 'Copy'],
 ]);

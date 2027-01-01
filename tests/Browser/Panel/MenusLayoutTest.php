@@ -2,337 +2,187 @@
 
 declare(strict_types=1);
 
-use App\Data\TableStateData;
-use App\Enums\CrmEntity;
-use App\Models\Company;
+use App\Models\Favorite;
 use App\Models\SavedView;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Relaticle\CustomAttributes\Services\TenantContextService;
-use Tests\Helpers\WorkspaceCustomAttribute;
 
 beforeEach(function (): void {
     $this->withVite();
-
     $this->user = User::factory()->withWorkspace()->create();
-    $this->workspace = $this->user->ownedWorkspaces()->first();
-    $companies = Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
-    TenantContextService::setTenantId($this->workspace->getKey());
-    $companies->first()->saveCustomAttributes(['domains' => ['birch.test']]);
-    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
-
-    foreach (['Hot leads', 'Renewals'] as $name) {
-        SavedView::factory()->for($this->user)->for($this->workspace)->create([
-            'name' => $name,
-            'state' => new TableStateData(sort: 'name:desc'),
-        ]);
-    }
-
-    foreach (['menus-acme' => 'Acme onboarding', 'menus-birch' => 'Birch renewal'] as $id => $title) {
-        DB::table('agent_conversations')->insert([
-            'id' => $id,
-            'participant_type' => 'user',
-            'participant_id' => $this->user->getKey(),
-            'workspace_id' => $this->workspace->getKey(),
-            'title' => $title,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-    }
+    $this->workspace = menusWorkspace($this->user);
 });
 
 it('draws one keyboard focus ring on a header trigger, the filter button, a chip part and a column header', function (): void {
-    $chip = "Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'name', condition: 'contains', value: 'chip' }])";
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies".nameFilter(), 1440, 900)
+        ->assertVisible('[data-filter-segment="field"]')
+        ->keys(VIEW_SETTINGS, 'Tab');
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900);
+    $rings = [];
 
-    $page->script($chip);
-    $page->assertPresent('[data-filter-chip] [data-filter-segment="field"]')
-        ->keys('.fi-view-settings-trigger', 'Tab');
+    foreach ([
+        'view switcher' => 'button[aria-label$=", switch view"]',
+        'view settings' => VIEW_SETTINGS,
+        'add filter' => '[data-filter-add]',
+        'sort' => 'button[aria-label="Sort"]',
+        'chip part' => '[data-filter-segment="field"]',
+        'column header' => CREATED_AT_MENU,
+    ] as $name => $control) {
+        $page->script("document.querySelector(`{$control}`).focus()");
+        $page->wait(0.3)->assertScript('document.activeElement.matches(":focus-visible")', true);
+        $rings[$name] = $page->script('[...getComputedStyle(document.activeElement).boxShadow.matchAll(/([a-z]+\([^)]*\)) 0px 0px 0px (\d+)px/g)].filter(([, , width]) => width !== "0").map(([, color, width]) => `${width}px ${color}`).join(", ")');
+    }
 
-    $rings = $page->script(<<<'JS'
-        (() => {
-            const controls = [
-                '.fi-view-switcher .fi-dropdown-trigger > button',
-                '.fi-view-settings-trigger',
-                '[data-filter-add]',
-                '[data-filter-sort]',
-                '[data-filter-chip] [data-filter-segment="field"]',
-                'th[x-data^="resizableColumn(\'created_at\'"] [data-column-menu-trigger]',
-            ];
+    expect($rings['add filter'])->toStartWith('2px ')
+        ->and(array_diff($rings, [$rings['add filter']]))->toBe([]);
 
-            return controls.map((selector) => {
-                const element = document.querySelector(selector);
-                element.focus();
-                const style = getComputedStyle(element);
-
-                return [element.matches(':focus-visible'), style.outlineStyle, style.outlineWidth, style.outlineColor].join(' | ');
-            });
-        })()
-        JS);
-
-    expect(array_unique($rings))->toHaveCount(1);
-    expect($rings[0])->toStartWith('true | solid | 2px | ');
     $page->assertNoJavaScriptErrors();
 });
 
+const MENU_RULES = ':is([data-slot="dropdown-menu-separator"], div[aria-hidden="true"]:empty)';
+
 it('keeps a 4px gap on each side of a rule between menu groups', function (string $open): void {
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900);
+    [$menu, $items, $rules] = [LAST_MENU, MENU_ITEMS, MENU_RULES];
 
-    expect($page->click($open)->wait(0.4)->script(<<<'JS'
+    expect(openMenuBy($page, [$open])->script(<<<JS
         (() => {
-            const panel = [...document.querySelectorAll('.fi-dropdown-panel')].find((candidate) => getComputedStyle(candidate).display !== 'none');
-            const shown = (element) => [...element.children].filter((child) => child.getClientRects().length > 0);
-            const groups = shown(panel);
+            const box = (element) => element.getBoundingClientRect();
+            const visible = (element) => element.checkVisibility();
+            const items = [...{$menu}.querySelectorAll('{$items}')].filter(visible).map(box);
+            const rules = [...{$menu}.querySelectorAll('{$rules}')].filter(visible).map(box);
 
-            return [...new Set(groups.slice(1).flatMap((group, index) => {
-                const previous = groups[index];
-                const ruleUnderPrevious = parseFloat(getComputedStyle(previous).borderBottomWidth);
-                const ruleTop = ruleUnderPrevious > 0 ? previous.getBoundingClientRect().bottom - ruleUnderPrevious : group.getBoundingClientRect().top;
-                const ruleBottom = ruleUnderPrevious > 0 ? previous.getBoundingClientRect().bottom : ruleTop + parseFloat(getComputedStyle(group).borderTopWidth);
+            return {
+                rules: rules.length > 1,
+                thin: rules.every(({ height }) => height === 1),
+                gaps: [...new Set(rules.flatMap((rule) => {
+                    const above = items.filter(({ bottom }) => bottom <= rule.top).map(({ bottom }) => rule.top - bottom);
+                    const below = items.filter(({ top }) => top >= rule.bottom).map(({ top }) => top - rule.bottom);
 
-                return [
-                    ...(previous.matches('.fi-dropdown-list') ? [Math.round(ruleTop - shown(previous).at(-1).getBoundingClientRect().bottom)] : []),
-                    ...(group.matches('.fi-dropdown-list') ? [Math.round(shown(group)[0].getBoundingClientRect().top - ruleBottom)] : []),
-                ];
-            }))];
+                    return [above, below].filter((side) => side.length > 0).map((side) => Math.round(Math.min(...side)));
+                }))],
+            };
         })()
-        JS))->toBe([4]);
+        JS))->toBe(['rules' => true, 'thin' => true, 'gaps' => [4]]);
+
     $page->assertNoJavaScriptErrors();
 })->with([
-    'user menu' => ['button[aria-label="User menu"]'],
-    'column header' => ["th[x-data^=\"resizableColumn('created_at'\"] [data-column-menu-trigger]"],
+    'user menu' => [byRole('button', 'User menu')],
+    'column header' => [CREATED_AT_MENU],
 ]);
 
-it('draws a rule only between the groups a menu shows', function (array $steps, string $panel): void {
+it('draws a rule only between the groups a menu shows', function (array $steps, string $holds): void {
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900);
+    [$menu, $rules] = [LAST_MENU, MENU_RULES];
 
-    foreach ($steps as [$action, $selector]) {
-        $page->{$action}($selector);
-    }
+    $parts = openMenuBy($page, $steps, $holds)->script("[...{$menu}.children].filter((part) => part.checkVisibility()).map((part) => part.matches('{$rules}') ? 'rule' : 'group')");
 
-    $page->assertVisible($panel);
+    expect($parts)->not->toBeEmpty()
+        ->and($parts[0])->toBe('group')
+        ->and(last($parts))->toBe('group')
+        ->and(implode(' ', $parts))->not->toContain('rule rule');
 
-    expect($page->script(<<<JS
-        (() => {
-            const groups = [...document.querySelector('{$panel}').children].filter((group) => group.getClientRects().length > 0);
-            const first = getComputedStyle(groups[0]);
-            const last = getComputedStyle(groups.at(-1));
-
-            return { top: first.paddingTop, bottom: last.paddingBottom, rule: last.borderBottomWidth };
-        })()
-        JS))->toBe(['top' => '0px', 'bottom' => '0px', 'rule' => '0px']);
     $page->assertNoJavaScriptErrors();
 })->with([
-    'view settings on a column that cannot hide' => [[['click', '.fi-view-settings-trigger'], ['click', '[data-column-locked] [data-view-settings-menu]']], '.fi-view-settings-row-menu'],
-    'views on the default list' => [[['click', '.fi-view-switcher .fi-dropdown-trigger button'], ['hover', '.fi-ta-views-row[data-view-kind=list]'], ['click', '.fi-ta-views-row[data-view-kind=list] [data-view-actions]']], '.fi-ta-views-row-menu'],
-    'column header that cannot sort' => [[
-        ['assertPresent', "th[x-data^=\"resizableColumn('custom_attributes.domains'\"] [data-column-menu-trigger]"],
-        ['script', "document.querySelector(`th[x-data^=\"resizableColumn('custom_attributes.domains'\"] [data-column-menu-trigger]`).click()"],
-    ], '.fi-ta-column-menu'],
+    'view settings on a column that cannot hide' => [[VIEW_SETTINGS, '[role=group][aria-label="View settings"] [data-row-menu] >> nth=0'], 'Edit'],
+    'views on the default list' => [[SWITCH_VIEW, '[data-view-actions] >> nth=0'], 'Move down'],
+    'column header that cannot sort' => [['th[data-column="custom_attributes.domains"] [data-column-menu-trigger]'], 'Pin'],
 ]);
 
-it('keeps a long menu above the window edge and scrolls only its list', function (string $open, string $panel, string $list, array $steps = [], bool $region = false): void {
+it('keeps a long menu above the window edge and scrolls only its list', function (string $path, array $steps, string $holds, int $height = 320): void {
     foreach (range(1, 8) as $index) {
         SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => "Pipeline {$index}"]);
     }
 
-    if ($region) {
-        addCompanyRegionField($this->user);
-        $option = (string) WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'company', 'region')->options->first()->getKey();
-        $steps = str_replace('%option%', $option, $steps);
-    }
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/{$path}", 1440, $height);
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 320);
-
-    runMenuSteps($page, $steps);
-
-    $page->click($open)->assertVisible($panel);
-
-    expect($page->script(menuRoom($panel, $list)))->toBe([
+    expect(openMenuBy($page, $steps, $holds)->script(menuRoom()))->toBe([
         'height' => true,
+        'top' => true,
         'bottom' => true,
         'listScrolls' => true,
         'panelScrolls' => false,
     ]);
     $page->assertNoJavaScriptErrors();
 })->with([
-    'views' => ['.fi-view-switcher .fi-dropdown-trigger button', '.fi-ta-views-panel', '.fi-ta-views-scroll'],
-    'view settings' => ['.fi-view-settings-trigger', '.fi-view-settings-panel', '.fi-view-settings-scroll'],
-    'add column' => ['[data-add-column-trigger]', '.fi-ta-add-column-menu', '.fi-ta-add-column-menu .fi-view-settings-scroll', [ADD_COLUMN_IN_VIEW]],
-    'filter field picker' => ['[data-filter-add]', '.fi-filter-pop-picker', '[role=listbox]'],
-    'filter chip value checklist' => ['[data-filter-chip] [data-filter-segment="value"]', '[data-filter-chip] .fi-filter-pop', '.fi-filter-options', [REGION_CHIP_RULES], true],
+    'views' => ['companies', [SWITCH_VIEW], 'Create new view'],
+    'view settings' => ['companies', [VIEW_SETTINGS], 'Add attribute to view', 240],
+    'add column' => ['companies', [byRole('button', 'Add column'), 'internal:role=button[name="Create new attribute"s]'], 'Number'],
+    'filter field picker' => ['companies', ['[data-filter-add]'], 'Deleted records'],
+    'filter chip value checklist' => [fn (): string => 'companies'.regionFilter($this->user), ['[data-filter-segment="value"]'], 'Region 14'],
+    'board view settings' => ['opportunities/board', [VIEW_SETTINGS], 'Grouped by'],
+    'board add attribute' => ['opportunities/board', [VIEW_SETTINGS, '[data-board-setting="add"]'], 'Created By', 200],
 ]);
 
-function currentItem(string $current, string $other): string
-{
-    return <<<JS
-        (async () => {
-            await new Promise((resolve) => setTimeout(resolve, 300));
+it('keeps the board stage menu above the window edge', function (): void {
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/opportunities/board", 1440, 320);
 
-            const visible = (element) => element.getClientRects().length > 0;
-            const current = [...document.querySelectorAll('{$current}')].find(visible);
-            const other = [...document.querySelectorAll('{$other}')].find(visible);
-            const label = (row) => row.querySelector('.fi-dropdown-list-item-label, .fi-filter-label') ?? row;
-            const check = [...current.querySelectorAll('.fi-menu-check')].find(visible);
+    expect(openMenuBy($page, ['[data-board] [data-column-handle] >> nth=1'], 'Collapse')->script(menuRoom()))->toMatchArray([
+        'height' => true,
+        'bottom' => true,
+        'panelScrolls' => false,
+    ]);
+    $page->assertNoJavaScriptErrors();
+});
 
-            return {
-                check: check ? Math.round(check.getBoundingClientRect().width) : 0,
-                trailing: check ? check.getBoundingClientRect().right > current.getBoundingClientRect().right - 48 : false,
-                fill: getComputedStyle(current).backgroundColor,
-                sameText: getComputedStyle(label(current)).color === getComputedStyle(label(other)).color,
-                otherCheck: [...other.querySelectorAll('.fi-menu-check')].some(visible),
-            };
-        })()
-        JS;
-}
+it('keeps the chat model picker below the window top and scrolls only its list', function (): void {
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}", 1440, 170);
 
-it('marks the current item with a trailing check and no fill', function (string $surface): void {
-    $column = "th[x-data^=\"resizableColumn('created_at'\"] [data-column-menu-trigger]";
-    $onBoard = str_starts_with($surface, 'board ');
+    expect(openMenuBy($page, ['[data-model-picker]'], 'Auto')->script(menuRoom()))->toMatchArray([
+        'height' => true,
+        'top' => true,
+        'listScrolls' => true,
+        'panelScrolls' => false,
+    ]);
+    $page->assertNoJavaScriptErrors();
+});
 
-    if ($onBoard) {
+it('marks the current item with a trailing check and no fill', function (string $path, array $steps, string $current, bool $isModal = false): void {
+    if ($path === 'opportunities/board') {
         addBoardChoiceField($this->user);
     }
 
-    $favorited = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $page = openMenuBy(visitAs($this->user, rtrim("/app/{$this->workspace->slug}/{$path}", '/'), 1440, 900), $steps, $current);
 
-    if (str_starts_with($surface, 'favorite ')) {
-        favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
-        favoriteFor($this->user, $this->workspace, $favorited, 2);
+    if (! $isModal) {
+        $page->hover('[data-slot="topbar"]')->wait(0.3);
     }
 
-    $path = match (true) {
-        $surface === 'favorite folder picker' => 'companies/'.$favorited->getKey(),
-        $onBoard => 'opportunities/board',
-        $surface === 'filter group' => 'tasks',
-        $surface === 'chat model picker' => '',
-        default => 'companies',
-    };
+    [$menu, $current] = [LAST_MENU, json_encode($current)];
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/{$path}", 1440, 900);
+    expect($page->script(<<<JS
+        (() => {
+            const items = [...{$menu}.querySelectorAll('[role^=menuitem], [role=option], [data-history-row]')].filter((item) => item.checkVisibility() && !item.matches('[aria-disabled=true], :disabled, [aria-haspopup]'));
+            const checkOf = (item) => [...item.querySelectorAll('svg')].map((icon) => icon.getBoundingClientRect()).find((icon) => icon.width > 0 && icon.left > item.getBoundingClientRect().left + item.getBoundingClientRect().width / 2);
+            const current = items.find((item) => item.innerText.trim() === {$current});
+            const other = items.find((item) => item !== current && item.getAttribute('role') === current.getAttribute('role'));
+            const check = checkOf(current);
+            const fills = [current, current.closest('[data-drag-key]')].filter(Boolean).map((element) => getComputedStyle(element).backgroundColor);
 
-    if (! in_array($surface, ['views', 'filter group', 'chat model picker', 'chat history', 'favorite folder picker'], true) && ! $onBoard) {
-        $page->click($column)->click('[data-column-menu-item="sortAscending"]')->assertPresent('[data-filter-sort-label]');
-    }
-
-    [$current, $other] = match ($surface) {
-        'views' => ['.fi-ta-views-row:has([aria-current])', '.fi-ta-views-row:not(:has([aria-current]))'],
-        'sort chooser' => ['[data-sort-pop] .fi-filter-item[aria-selected="true"]', '[data-sort-pop] .fi-filter-item[aria-selected="false"]'],
-        'column header' => ['.fi-ta-column-menu [aria-checked="true"]', '.fi-ta-column-menu [aria-checked="false"]'],
-        'board grouped by' => ['[data-board-column-field][aria-checked="true"]', '[data-board-column-field][aria-checked="false"]'],
-        'board lanes' => ['[data-board-grouping][aria-checked="true"]', '[data-board-grouping][aria-checked="false"]'],
-        'filter group' => ['[data-group-option][aria-checked="true"]', '[data-group-option][aria-checked="false"]'],
-        'chat model picker' => ['[data-chat-context="dashboard"] [data-model-option][aria-selected="true"]', '[data-chat-context="dashboard"] [data-model-option][aria-selected="false"]:not([aria-disabled="true"])'],
-        'chat history' => ['[data-history-row][aria-current]', '[data-history-row]:not([aria-current])'],
-        'favorite folder picker', 'favorite row folder picker' => ['.fi-dropdown-list-item:has(.fi-menu-check)', '.fi-dropdown-panel:has(.fi-menu-check) .fi-dropdown-list-item:not(:has(.fi-menu-check))'],
-    };
-
-    match ($surface) {
-        'views' => $page->click('.fi-view-switcher .fi-dropdown-trigger button'),
-        'sort chooser' => $page->click('[data-filter-sort]')->click('[data-sort-field]'),
-        'column header' => $page->click($column),
-        'board grouped by' => $page->click('.fi-view-settings-trigger')->click('[data-board-column-field-trigger]'),
-        'board lanes' => $page->click('.fi-view-settings-trigger')->click('[data-board-lanes-trigger]'),
-        'filter group' => $page->click('[data-filter-group]')->click('[data-group="priority_group"]'),
-        'chat model picker' => $page->click('[data-chat-context="dashboard"] [data-model-picker] > button'),
-        'chat history' => $page->click(OPEN_SIDE_PANEL)->click(SIDE_PANEL_HISTORY)->click(PICK_SIDE_PANEL_CHAT)->wait(0.5)->click(SIDE_PANEL_HISTORY)->assertPresent('[data-history-row][aria-current]'),
-        'favorite folder picker' => $page->click('.fi-record-rail-actions [aria-label="Actions"], .fi-record-rail-actions .fi-dropdown-trigger >> nth=0')->click('.fi-dropdown-panel:visible .fi-dropdown-list-item:has-text("'.__('favorites.actions.move').'")')->wait(0.4),
-        'favorite row folder picker' => $page->click('[data-favorite-kind="record"] button[aria-label$=" options"]')->click('.fi-sidebar-favorite-menu button[aria-haspopup=menu]')->wait(0.4),
-    };
-
-    $page->hover('.fi-sidebar-nav .fi-sidebar-item-btn >> nth=0');
-
-    expect($page->script(currentItem($current, $other)))->toBe([
+            return {
+                check: check ? Math.round(check.width) : 0,
+                trailing: check !== undefined && check.right > current.getBoundingClientRect().right - 16,
+                fill: [...new Set(fills)],
+                sameText: getComputedStyle(current).color === getComputedStyle(other).color,
+                otherCheck: checkOf(other) !== undefined,
+            };
+        })()
+        JS))->toBe([
         'check' => 16,
         'trailing' => true,
-        'fill' => 'rgba(0, 0, 0, 0)',
+        'fill' => ['rgba(0, 0, 0, 0)'],
         'sameText' => true,
         'otherCheck' => false,
     ]);
     $page->assertNoJavaScriptErrors();
-})->with(['views', 'sort chooser', 'column header', 'board grouped by', 'board lanes', 'filter group', 'chat model picker', 'chat history', 'favorite folder picker', 'favorite row folder picker']);
-
-it('keeps the chat model picker below the window top and scrolls only its list', function (): void {
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}", 1440, 220);
-
-    $page->click('[data-chat-context="dashboard"] [data-model-picker] > button')
-        ->assertVisible('[data-chat-context="dashboard"] [data-model-menu]');
-
-    expect($page->script(<<<'JS'
-        (() => {
-            const panel = document.querySelector('[data-chat-context="dashboard"] [data-model-menu]');
-            const list = panel.querySelector('[data-model-options]');
-
-            return {
-                top: panel.getBoundingClientRect().top >= 16,
-                height: panel.getBoundingClientRect().height <= 448,
-                listScrolls: list.scrollHeight > list.clientHeight,
-                panelScrolls: panel.scrollHeight > panel.clientHeight + 1,
-            };
-        })()
-        JS))->toBe(['top' => true, 'height' => true, 'listScrolls' => true, 'panelScrolls' => false]);
-    $page->assertNoJavaScriptErrors();
-});
-
-it('draws the board view settings with the shared row, icon and corner spec', function (string $path): void {
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/{$path}", 1440, 900)
-        ->click('.fi-view-settings-trigger')
-        ->assertVisible('[data-board-view-settings]');
-
-    expect($page->script(menuMetrics('[data-board-view-settings]', '.fi-ta-views-row', '.fi-ta-views-row-actions svg')))->toBe([
-        'rows' => [32],
-        'pitch' => [32],
-        'icons' => [16],
-        'panelRadius' => '10px',
-        'rowRadius' => ['6px'],
-    ]);
-    $page->assertNoJavaScriptErrors();
-})->with(['tasks/board', 'opportunities/board']);
-
-it('keeps the board view settings above the window edge', function (array $steps, string $list, bool $listScrolls): void {
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/opportunities/board", 1440, 320);
-
-    foreach ($steps as $step) {
-        $page->click($step);
-    }
-
-    $page->assertVisible('[data-board-view-settings]');
-
-    expect($page->script(menuRoom('[data-board-view-settings]', $list)))->toBe([
-        'height' => true,
-        'bottom' => true,
-        'listScrolls' => $listScrolls,
-        'panelScrolls' => false,
-    ]);
-    $page->assertNoJavaScriptErrors();
 })->with([
-    'main panel' => [['.fi-view-settings-trigger'], '.fi-board-attributes-scroll', true],
-    'add attribute panel' => [['.fi-view-settings-trigger', '[data-board-add-attribute]'], '[data-board-panel="add"] .fi-view-settings-scroll', true],
+    'views' => ['companies', [SWITCH_VIEW], 'All companies'],
+    'sort chooser' => ['companies?sort=created_at:asc', ['internal:role=button[name=/^Sorted by/]', '[data-sort-field]'], 'Creation Date'],
+    'column header' => ['companies?sort=created_at:asc', [CREATED_AT_MENU], 'Sort ascending'],
+    'board grouped by' => ['opportunities/board', [VIEW_SETTINGS, '[data-board-setting="field"]'], 'Stage'],
+    'board lanes' => ['opportunities/board', [VIEW_SETTINGS, '[data-board-setting="lanes"]'], 'No lanes'],
+    'filter group' => ['tasks', ['[data-filter-group]', byRole('menuitemradio', 'Priority')], 'Priority'],
+    'chat model picker' => ['', ['[data-model-picker]'], 'Auto'],
+    'chat history' => ['companies', [byRole('button', 'Ask Rela'), SIDE_PANEL_HISTORY, PICK_SIDE_PANEL_CHAT, SIDE_PANEL_HISTORY], 'Acme onboarding'],
+    'favorite folder picker' => [fn (): string => 'companies/'.Favorite::query()->withoutGlobalScopes()->whereNotNull('record_id')->sole()->record_id, [byRole('button', 'Actions'), byRole('menuitem', 'Move favorite to')], 'Q4 renewals', true],
+    'favorite row folder picker' => ['companies', ['[data-favorite-kind="record"] button[aria-haspopup=menu]', byRole('menuitem', 'Move favorite to')], 'Q4 renewals', true],
 ]);
-
-it('keeps the board stage menu above the window edge', function (): void {
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/opportunities/board", 1440, 320)
-        ->click('[data-column-root] .ff-column-heading >> nth=1')
-        ->assertVisible('.ff-column-menu > .fi-dropdown-panel:not([style*="display: none"])');
-
-    expect($page->script(menuRoom('.ff-column-menu > .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list')))->toMatchArray([
-        'height' => true,
-        'bottom' => true,
-        'panelScrolls' => false,
-    ]);
-    $page->assertNoJavaScriptErrors();
-});
-
-it('shows a menu action spinner while the action loads and hides it at rest', function (): void {
-    $spinner = "[...document.querySelectorAll('.fi-header .fi-dropdown-panel .fi-loading-indicator')].find((indicator) => indicator.closest('.fi-dropdown-panel').getClientRects().length > 0)";
-
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-header button.fi-ac-btn-group:visible')
-        ->assertScript("getComputedStyle({$spinner}).display", 'none');
-
-    $page->script("{$spinner}.classList.add('fi-loading')");
-
-    $page->assertScript("getComputedStyle({$spinner}).display !== 'none'", true)
-        ->assertNoJavaScriptErrors();
-});

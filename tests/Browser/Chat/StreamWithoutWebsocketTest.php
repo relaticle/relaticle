@@ -266,7 +266,7 @@ it('shows the reply to a turn resumed by an approval', function (): void {
             {$resolveInterface}
             window.Echo = null;
             data.turnPollMs = 200;
-            window.Livewire.dispatch('chat:resuming', { context: data.context });
+            window.dispatchEvent(new CustomEvent('chat:resuming', { detail: { context: data.context } }));
             return true;
         })();
     JS);

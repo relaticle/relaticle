@@ -12,10 +12,6 @@ use Tests\Helpers\ChatDocument;
 mutates(ChatPageController::class);
 
 /**
- * The next-step strip: up to three prompts drafted by NextStepSuggester,
- * rendered at the tail of the transcript so they scroll with the turn they
- * belong to and tuck under the composer when the user reads back.
- *
  * @param  list<array{label: string, prompt: string}>  $nextSteps
  */
 function seedNextStepTurn(string $conversationId, User $user, string $reply, array $nextSteps, ?string $unanswered = null): void
@@ -72,7 +68,6 @@ it('renders the persisted next steps inside the transcript, in order', function 
             return {
                 labels: steps.map((el) => el.textContent.trim()),
                 insideTranscript: steps.every((el) => scroller.contains(el)),
-                // Follows the answer it belongs to, so scrolling carries it away.
                 belowLastAnswer: !!lastBubble
                     && (steps[0].getBoundingClientRect().top >= lastBubble.getBoundingClientRect().bottom),
             };
@@ -101,8 +96,6 @@ it('sits at the floor of the transcript when the conversation is short', functio
     $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
         ->assertSourceHas('Your workspace is empty.');
 
-    // One turn cannot fill the viewport, and the offer belongs where the eye
-    // already is: against the composer, with the dead space above it.
     $layout = $page->script(<<<'JS'
         (() => {
             const log = document.querySelector('[data-chat-context="conversation"] [role="log"]');
@@ -118,8 +111,6 @@ it('sits at the floor of the transcript when the conversation is short', functio
         })();
     JS);
 
-    // Nothing to scroll, so the strip is genuinely at the bottom of the box and
-    // only the container's own padding sits under it.
     expect($layout['scrolls'])->toBeFalse()
         ->and($layout['spaceBelowStrip'])->toBeLessThanOrEqual(32)
         ->and($layout['spaceAboveStrip'])->toBeGreaterThan($layout['spaceBelowStrip']);
@@ -140,9 +131,6 @@ it('sends the step prompt, not its label, and clears the strip', function (): vo
 
     $resolve = ChatBrowser::resolveInterface();
 
-    // The real sendMessage() runs, so the strip clears through the same path a
-    // typed message takes. Only the network leg is stubbed, which is where the
-    // provider round trip would otherwise be.
     $outcome = $page->script(<<<JS
         (() => {
             {$resolve}
@@ -197,8 +185,6 @@ it('hides the strip while a turn is streaming', function (): void {
 
     $resolve = ChatBrowser::resolveInterface();
 
-    // A late broadcast belongs to the turn that already ended. Applying it
-    // mid-stream would swap the strip under a cursor about to click it.
     $remaining = $page->script(<<<JS
         (() => {
             {$resolve}

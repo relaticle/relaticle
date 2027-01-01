@@ -4,9 +4,23 @@ declare(strict_types=1);
 
 use App\Data\BoardStateData;
 use App\Enums\CrmEntity;
+use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
+use App\Models\Opportunity;
 use App\Models\TablePreference;
+use App\Models\Task;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Support\Facades\Event;
+use Pest\Browser\Api\AwaitableWebpage;
+
+const BOARD_COLUMN_IDS = '[...document.querySelectorAll("[data-board] [data-column]")].map((column) => column.dataset.column)';
+
+const COLLAPSED_COLUMN_IDS = '[...document.querySelectorAll("[data-board] [data-column]")].filter((column) => column.querySelector("[data-column-handle]").getAttribute("aria-label").startsWith("Expand ")).map((column) => column.dataset.column)';
+
+const BOARD_SETTINGS_ROWS = '[...document.querySelectorAll("[role=group][aria-label=\"Board view settings\"] [data-drag-key]")].map((row) => row.dataset.dragKey)';
 
 /**
  * @return list<string>
@@ -17,159 +31,55 @@ function boardStageOptionIds(string $model, string $fieldCode): array
         ->options()->withoutGlobalScopes()->orderBy('sort_order')->pluck('id')->map(strval(...))->all();
 }
 
+function boardStage(string $id): CustomAttributeOption
+{
+    return CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($id);
+}
+
 /**
- * @return ?list<string>
+ * @param  array<string, mixed>  $attributes
+ * @param  array<string, mixed>  $values
  */
-function storedStageOrder(User $user, CrmEntity $entity): ?array
-{
-    return TablePreference::query()->withoutGlobalScopes()->whereBelongsTo($user)->where('entity', $entity)->first()?->board_state->stageOrder;
-}
-
-function waitForStoredStageOrder(mixed $page, User $user, CrmEntity $entity, array $expected): void
-{
-    for ($attempt = 0; $attempt < 50 && storedStageOrder($user, $entity) !== $expected; $attempt++) {
-        $page->wait(0.1);
-    }
-}
-
-const BOARD_COLUMN_IDS = '(async () => { const read = () => [...document.querySelectorAll(".ff-columns > .ff-column")].map((column) => column.dataset.columnRoot).join(","); let last = read(); let stable = 0; for (let attempt = 0; attempt < 50 && stable < 3; attempt++) { await new Promise((resolve) => setTimeout(resolve, 100)); const now = read(); stable = now === last && now !== "" ? stable + 1 : 0; last = now; } return last === "" ? [] : last.split(","); })()';
-
-const BOARD_STAGE_ROW_IDS = '[...document.querySelectorAll("[data-board-view-settings] [data-stage-id]")].map((row) => row.dataset.stageId)';
-
-function dragWithPointerEvents(mixed $page, string $from, string $to): void
-{
-    $started = $page->script(sprintf(<<<'JS'
-        (() => {
-            if (window.boardDrag === 'running') {
-                return false;
-            }
-
-            window.boardDrag = 'running';
-
-            (async () => {
-                const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-                if (! window.boardDragRequests) {
-                    window.boardDragRequests = { pending: 0 };
-                    window.Livewire.hook('request', ({ succeed, fail }) => {
-                        const done = () => setTimeout(() => window.boardDragRequests.pending--, 300);
-
-                        window.boardDragRequests.pending++;
-                        succeed(done);
-                        fail(done);
-                    });
-                }
-
-                const idle = async () => {
-                    for (let attempt = 0; window.boardDragRequests.pending > 0 && attempt < 100; attempt++) {
-                        await wait(100);
-                    }
-                };
-
-                await idle();
-
-                const columns = document.querySelector(%1$s).closest('.ff-columns, .ff-lanes-heads');
-
-                for (let attempt = 0; columns && ! window.Sortable.get(columns) && attempt < 50; attempt++) {
-                    await wait(100);
-                }
-
-                const centre = (selector) => {
-                    const box = document.querySelector(selector).getBoundingClientRect();
-
-                    return [box.left + box.width / 2, box.top + box.height / 2];
-                };
-                const [fromX, fromY] = centre(%1$s);
-                const [toX, toY] = centre(%2$s);
-                const pointerEvents = navigator.userAgent.includes('Chrome');
-                const press = (name, x, y, target = document) => {
-                    const type = (pointerEvents ? 'pointer' : 'mouse') + name;
-                    const init = { bubbles: true, cancelable: true, button: 0, buttons: name === 'up' ? 0 : 1, clientX: x, clientY: y };
-
-                    target.dispatchEvent(pointerEvents ? new PointerEvent(type, { ...init, pointerId: 1, isPrimary: true, pointerType: 'mouse' }) : new MouseEvent(type, init));
-                };
-                const source = document.querySelector(%1$s).closest('.ff-column');
-                const position = () => source?.parentElement ? [...source.parentElement.children].indexOf(source) : -1;
-                const target = document.querySelector(%2$s).closest('.ff-column');
-                const goal = target?.parentElement ? [...target.parentElement.children].indexOf(target) : -1;
-
-                press('down', fromX, fromY, document.querySelector(%1$s));
-
-                for (let step = 1; step <= 20; step++) {
-                    press('move', fromX + (toX - fromX) * step / 20, fromY + (toY - fromY) * step / 20);
-                    await wait(30);
-                }
-
-                for (let attempt = 0; position() !== goal && attempt < 30; attempt++) {
-                    press('move', toX + (attempt %% 2 ? 2 : -2), toY);
-                    await wait(100);
-                }
-
-                await wait(100);
-                press('up', toX, toY);
-                await wait(100);
-                await idle();
-            })().then(() => { window.boardDrag = 'done'; }, (error) => { window.boardDrag = 'failed: ' + error; });
-
-            return true;
-        })()
-        JS, json_encode($from), json_encode($to)));
-
-    for ($attempt = 0; $attempt < 300 && $page->script('window.boardDrag') === 'running'; $attempt++) {
-        $page->wait(0.1);
-    }
-
-    expect($started)->toBeTrue()
-        ->and($page->script('window.boardDrag'))->toBe('done');
-}
-
-function dragCard(mixed $page, string $from, string $to): void
-{
-    if (! $page->script('navigator.userAgent.includes("Chrome")')) {
-        test()->markTestSkipped('Flowforge tracks a card drag through the pointer, and synthetic events never move one in WebKit.');
-    }
-
-    $page->page()->locator($from)->dragTo($page->page()->locator($to), ['steps' => 25]);
-}
-
-function boardHeaderTitle(string $id, string $container = '.ff-columns'): string
-{
-    return "{$container} > [data-column-root=\"{$id}\"] .ff-column-title";
-}
-
-function collapseStageFromMenu(mixed $page, string $id, string $container = '.ff-columns'): void
-{
-    $page->page()->locator(boardHeaderTitle($id, $container))->click();
-    $page->page()->locator("{$container} > [data-column-root=\"{$id}\"] .fi-dropdown-list-item:has-text(\"Collapse\")")->click();
-}
-
-function openBoard(User $user, string $path, int $width = 1440, string $query = ''): mixed
+function boardRecord(User $user, string $model, string $fieldCode, ?string $stage, array $attributes = [], array $values = []): Task|Opportunity
 {
     $workspace = $user->ownedWorkspaces()->first();
 
-    return visitAs($user, "/app/{$workspace->slug}/{$path}{$query}", $width, 900)
-        ->assertVisible('.ff-column >> nth=0');
+    return resolve(CurrentWorkspace::class)->within($workspace, function () use ($user, $workspace, $model, $fieldCode, $stage, $attributes, $values): Task|Opportunity {
+        if ($model === Opportunity::class) {
+            $attributes += ['company_id' => Company::query()->value('id') ?? Company::factory()->recycle([$user, $workspace])->create()->getKey()];
+        }
+
+        $record = $model::factory()->recycle([$user, $workspace])->create($attributes);
+
+        foreach ([$fieldCode => $stage, ...$values] as $code => $value) {
+            if ($value !== null) {
+                $record->saveCustomAttributeValue(CustomAttribute::query()->forEntity($model)->where('code', $code)->firstOrFail(), $value);
+            }
+        }
+
+        if ($record instanceof Task) {
+            $record->assignees()->attach($user);
+        }
+
+        return $record;
+    });
 }
 
-function boardCardCount(mixed $page, int $count): bool
+function boardColumnValue(Task|Opportunity $record, string $fieldCode): ?string
 {
-    return $page->script("(async () => { for (let attempt = 0; attempt < 80; attempt++) { if (document.querySelectorAll('.ff-card').length === {$count}) { return true; } await new Promise((resolve) => setTimeout(resolve, 100)); } return false; })()");
+    return resolve(CurrentWorkspace::class)->within($record->workspace, function () use ($record, $fieldCode): ?string {
+        $field = CustomAttribute::query()->forEntity($record::class)->where('code', $fieldCode)->firstOrFail();
+        $value = $record->fresh()->customAttributeValues()->where('custom_attribute_id', $field->getKey())->value($field->getValueColumn());
+
+        return $value === null ? null : (string) $value;
+    });
 }
 
-function openViewSettingsPanel(mixed $page, string $trigger): void
+function waitForColumnValue(AwaitableWebpage $page, Task|Opportunity $record, string $fieldCode, ?string $expected): void
 {
-    $page->click('.fi-view-settings-trigger')->assertVisible('[data-board-view-settings]')->click($trigger);
-}
+    waitForPage($page, fn (): bool => boardColumnValue($record, $fieldCode) === $expected);
 
-function closeViewSettings(mixed $page): void
-{
-    $page->click('.fi-topbar-page-title')
-        ->assertScript(boardWaitFor('! document.querySelector("[data-board-view-settings]").checkVisibility()'), true);
-}
-
-function waitForBoardColumns(mixed $page, array $expected): void
-{
-    $page->assertScript(BOARD_COLUMN_IDS, $expected);
+    expect(boardColumnValue($record, $fieldCode))->toBe($expected);
 }
 
 function storedBoardState(User $user, CrmEntity $entity): ?BoardStateData
@@ -177,40 +87,102 @@ function storedBoardState(User $user, CrmEntity $entity): ?BoardStateData
     return TablePreference::query()->withoutGlobalScopes()->whereBelongsTo($user)->where('entity', $entity)->first()?->board_state;
 }
 
-function waitForPage(mixed $page, Closure $done): void
+/**
+ * @return ?list<string>
+ */
+function storedStageOrder(User $user, CrmEntity $entity): ?array
+{
+    return storedBoardState($user, $entity)?->stageOrder;
+}
+
+function waitForPage(AwaitableWebpage $page, Closure $done): void
 {
     for ($attempt = 0; $attempt < 50 && ! $done(); $attempt++) {
         $page->wait(0.1);
     }
 }
 
-const BOARD_ATTRIBUTE_KEYS = '[...document.querySelectorAll("[data-board-view-settings] [data-card-attribute]")].map((row) => row.dataset.cardAttribute)';
-
-function pickRowMenuItem(mixed $page, string $trigger, string $label): void
+/**
+ * @param  list<string>  $expected
+ */
+function waitForStoredStageOrder(AwaitableWebpage $page, User $user, CrmEntity $entity, array $expected): void
 {
-    $page->click($trigger)->wait(0.5);
-    $page->script('[...document.querySelectorAll(".fi-board-stages-row-menu .fi-dropdown-list-item")].find((item) => item.textContent.trim() === "'.$label.'").click()');
+    waitForPage($page, fn (): bool => storedStageOrder($user, $entity) === $expected);
+
+    expect(storedStageOrder($user, $entity))->toBe($expected);
 }
 
-function dragSettingsRow(mixed $page, string $from, string $to): void
+function openBoard(User $user, string $path, int $width = 1440, string $query = '', int $height = 900): AwaitableWebpage
 {
-    $page->wait(0.5);
-    $page->page()->locator($from)->dragTo($page->page()->locator($to), ['steps' => 10]);
+    test()->withVite();
+    Event::listen(RequestHandled::class, fn (RequestHandled $handled) => $handled->request->route()?->flushController());
+
+    return visitAs($user, "/app/{$user->ownedWorkspaces()->first()->slug}/{$path}{$query}", $width, $height)
+        ->assertVisible('[data-board] [data-column] >> nth=0');
 }
 
-function boardLayoutIs(string $attribute, string $value): string
+function boardHeading(string $id): string
 {
-    return "(async () => { for (let attempt = 0; attempt < 50; attempt++) { if (document.querySelector('.fi-board-header').dataset.{$attribute} === '{$value}') { return true; } await new Promise((resolve) => setTimeout(resolve, 100)); } return false; })()";
+    return "[data-board] [data-column=\"{$id}\"] [data-column-handle]";
 }
 
-function pressLayout(mixed $page, string $kind, string $option, string $attribute): void
+function boardCell(string $id, ?string $lane = null): string
 {
-    $page->click("[data-board-{$kind}-option=\"{$option}\"]")
-        ->assertScript(boardLayoutIs($attribute, $option), true)
-        ->assertScript("document.querySelector('[data-board-{$kind}-option=\"{$option}\"]').getAttribute('aria-pressed')", 'true');
+    return "[data-board] [data-cell=\"{$id}\"]".($lane === null ? '' : "[data-lane=\"{$lane}\"]");
 }
 
-function boardWaitFor(string $condition): string
+function boardCard(Task|Opportunity $record): string
 {
-    return "(async () => { for (let attempt = 0; attempt < 50; attempt++) { if ({$condition}) { return true; } await new Promise((resolve) => setTimeout(resolve, 100)); } return false; })()";
+    return "[data-board] [data-card=\"{$record->getKey()}\"]";
+}
+
+function dragOnBoard(AwaitableWebpage $page, string $from, string $to): void
+{
+    $page->page()->locator($from)->dragTo($page->page()->locator($to), ['steps' => 20]);
+}
+
+function stageMenu(string $stage, string $inner): string
+{
+    return inRole('dialog', $stage, $inner);
+}
+
+function openStageMenu(AwaitableWebpage $page, string $id): AwaitableWebpage
+{
+    return $page->click(boardHeading($id))->assertVisible(byRole('dialog', boardStage($id)->name));
+}
+
+function collapseStageFromMenu(AwaitableWebpage $page, string $id): AwaitableWebpage
+{
+    return openStageMenu($page, $id)->click(stageMenu(boardStage($id)->name, 'button:has-text("Collapse")'));
+}
+
+function boardSettings(string $inner): string
+{
+    return inRole('group', 'Board view settings', $inner);
+}
+
+function openBoardSettings(AwaitableWebpage $page, ?string $step = null): AwaitableWebpage
+{
+    $page->click('[data-view-settings]')->assertVisible(byRole('group', 'Board view settings'));
+
+    return $step === null ? $page : $page->click(boardSettings("[data-board-setting=\"{$step}\"]"));
+}
+
+function closeBoardSettings(AwaitableWebpage $page): AwaitableWebpage
+{
+    return $page->click('[data-view-settings]')->assertMissing(byRole('group', 'Board view settings'));
+}
+
+function groupBoardIntoLanes(AwaitableWebpage $page, string $lanes): AwaitableWebpage
+{
+    openBoardSettings($page, 'lanes')
+        ->click(boardSettings(byRole('menuitemradio', $lanes)))
+        ->assertVisible('[data-board] [data-cell][data-lane] >> nth=0');
+
+    return closeBoardSettings($page);
+}
+
+function pressLayout(AwaitableWebpage $page, string $option): AwaitableWebpage
+{
+    return $page->click(byRole('button', $option))->assertAttribute(byRole('button', $option), 'aria-pressed', 'true');
 }

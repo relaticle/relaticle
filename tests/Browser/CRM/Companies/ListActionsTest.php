@@ -51,6 +51,13 @@ it('opens the create form from the address and drops it from the address when it
         ->assertNoJavaScriptErrors();
 });
 
+it('opens the export from the link Rela gives and drops it from the address', function (): void {
+    openCompaniesList($this->owner, '?action=export')
+        ->assertVisible(inRole('dialog', 'Export Companies', byRole('button', 'Export')))
+        ->assertScript(queryValue('action'), null)
+        ->assertNoJavaScriptErrors();
+});
+
 it('previews a row over the list, steps through the filtered rows and swaps to another row', function (): void {
     $query = companiesFilterQuery(companiesRules([['field' => 'name', 'condition' => 'contains', 'value' => 'e']]));
 

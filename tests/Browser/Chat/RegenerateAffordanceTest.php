@@ -11,12 +11,6 @@ use Tests\Helpers\ChatDocument;
 
 mutates(ChatPageController::class);
 
-/**
- * Regenerating replays the user message that produced a reply, so a reply with no
- * user message before it has nothing to replay. Every disabled reason the UI can
- * offer names a pending approval, so the button is hidden rather than shown with
- * a reason that is not true.
- */
 function regenerateAffordanceInsertMessage(string $conversationId, User $user, string $role, string $content): void
 {
     DB::table('agent_conversation_messages')->insert([

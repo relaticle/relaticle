@@ -372,11 +372,6 @@ function assertMailboxOAuthRedirectUrl(string $url, string $provider, Workspace 
         ->and(Request::create($url)->hasValidSignature())->toBeTrue();
 }
 
-function filterRowSaveControlCount(): string
-{
-    return '[...document.querySelectorAll("[data-filter-bar] button, [data-filter-bar] a")].filter((control) => /^(save|save for everyone|discard changes)$/i.test((control.getAttribute("aria-label") ?? control.textContent).trim())).length';
-}
-
 /**
  * Sign in through the real form: the address first, then the password it asks for.
  */

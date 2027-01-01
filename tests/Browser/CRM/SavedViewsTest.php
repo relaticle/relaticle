@@ -2,469 +2,245 @@
 
 declare(strict_types=1);
 
-use App\Data\TableStateData;
 use App\Enums\CrmEntity;
-use App\Models\Company;
 use App\Models\SavedView;
 use App\Models\TablePreference;
-use App\Models\User;
 use App\Web\Records\Controllers\RecordTableViewController;
 
 mutates(RecordTableViewController::class);
 
-function savedViewsWaitFor(string $condition): string
-{
-    return "(async () => { for (let attempt = 0; attempt < 50; attempt++) { if ({$condition}) { return true; } await new Promise((resolve) => setTimeout(resolve, 100)); } return false; })()";
-}
-
-function changeViewByRule(mixed $page, string $value = 'zzz'): void
-{
-    $page->script("Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'name', condition: 'contains', value: '{$value}' }])");
-}
-
 beforeEach(function (): void {
-    $this->withVite();
-
-    $this->user = User::factory()->withWorkspace()->create();
-    $this->workspace = $this->user->ownedWorkspaces()->first();
-    Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
+    $this->travelTo('2026-11-13 10:00:00');
+    $this->owner = companiesOwner();
+    $this->workspace = $this->owner->currentWorkspace;
+    $this->names = ['Acme Robotics', 'Globex', 'Initech'];
+    seedCompanies($this->owner, $this->names);
+    $this->order = fn (): ?array => TablePreference::query()->withoutGlobalScopes()->whereBelongsTo($this->owner)->where('entity', CrmEntity::Company)->value('view_order');
 });
 
-it('applies a view from the switcher and shows no discard or save control after a change', function (int $width, int $height): void {
-    SavedView::factory()->for($this->user)->for($this->workspace)->create([
-        'name' => 'Hot leads',
-        'state' => new TableStateData(sort: 'name:desc'),
-    ]);
+function viewRow(string $name): string
+{
+    return "[...document.querySelectorAll('[role=menu][aria-label=\"Views\"] [data-drag-key]')].find((row) => row.innerText.trim() === ".json_encode($name).')';
+}
 
-    $views = $width < 640 ? '.fi-phone-views-btn' : '.fi-view-switcher .fi-dropdown-trigger button';
+function viewRowNames(): string
+{
+    return '[...document.querySelectorAll(`[role=menu][aria-label="Views"] [data-drag-key]`)].filter((row) => row.checkVisibility()).map((row) => row.innerText.trim())';
+}
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", $width, $height)
-        ->click($views)
-        ->click('Hot leads')
-        ->assertSeeIn($views, 'Hot leads');
+it('opens a view from the sheet of a phone and shows no discard or save control after a change', function (): void {
+    companiesView($this->owner, 'Hot leads', ['sort' => 'name:desc']);
 
-    changeViewByRule($page);
-    $page->assertScript(savedViewsWaitFor('document.querySelectorAll("[data-filter-chip]").length === 1'), true)
-        ->assertDontSee('Discard changes')
-        ->assertScript(filterRowSaveControlCount(), 0)
-        ->assertNoJavaScriptErrors();
-})->with([[1440, 900], [390, 844]]);
+    $page = openOn($this->owner, $this->workspace, 'companies', 390, 844)
+        ->click(byRole('button', 'All companies, switch view'))
+        ->assertVisible(byPlaceholder('Search views…'))
+        ->assertScript(viewRowNames(), ['All companies', 'Hot leads'])
+        ->wait(0.3)
+        ->assertScript('(() => { const box = document.querySelector(`[role=menu][aria-label="Views"]`).closest("[data-react-sheet]").getBoundingClientRect(); return [Math.round(box.left), Math.round(box.right), Math.round(box.bottom)]; })()', [0, 390, 844])
+        ->click(byRole('menuitem', 'Hot leads'))
+        ->assertVisible(byRole('button', 'Hot leads, switch view'));
 
-it('reads a view changed in one request back changed after a reload', function (): void {
-    $view = SavedView::factory()->for($this->user)->for($this->workspace)->create([
-        'name' => 'Hot leads',
-        'state' => new TableStateData(sort: 'name:desc'),
-    ]);
-
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('Hot leads');
-
-    changeViewByRule($page, 'acme');
-    $page->assertScript(savedViewsWaitFor('document.querySelectorAll("[data-filter-chip]").length === 1'), true);
-
-    expect(data_get($view->refresh()->state->filters, 'conditions.rules.0.value'))->toBe('acme');
-
-    $page->navigate("/app/{$this->workspace->slug}/companies?view={$view->getKey()}")
-        ->assertScript(savedViewsWaitFor('document.querySelectorAll("[data-filter-chip]").length === 1'), true)
-        ->assertSeeIn('.fi-view-switcher-trigger', 'Hot leads')
+    openPhoneTool($page, 'filter')
+        ->click(inRole('listbox', 'Add filter', byRole('option', 'Company')))
+        ->click(inRole('listbox', 'Conditions for Company', byRole('option', 'contains')))
+        ->type(byPlaceholder('Type a value'), 'glo')
+        ->click(byRole('button', 'Show results'))
+        ->assertVisible(byRole('button', 'Remove filter: Company contains glo'))
+        ->assertVisible(byRole('button', 'Hot leads, switch view'))
+        ->assertMissing(byRole('button', 'Save'))
+        ->assertMissing(byRole('button', 'Discard changes'))
         ->assertNoJavaScriptErrors();
 });
 
 it('keeps a tabbed-to chip control inside the strip and clear of its faded edges on a phone', function (): void {
-    SavedView::factory()->for($this->user)->for($this->workspace)->create([
-        'name' => 'Team pipeline',
-        'state' => new TableStateData(sort: 'name:desc'),
-    ]);
+    $chip = 'Company contains chip2';
+    $inside = '(() => { const strip = document.querySelector(`'.FILTER_STRIP.'`); const bounds = strip.getBoundingClientRect(); const box = document.activeElement.getBoundingClientRect(); const faded = (side) => strip.parentElement.hasAttribute(`data-fade-${side}`) ? 31 : 0; return strip.contains(document.activeElement) && box.left >= bounds.left + faded("start") && box.right <= bounds.right - faded("end"); })()';
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 390, 844)
-        ->click('.fi-phone-views-btn')
-        ->click('Team pipeline');
-    $page->script("Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', Array.from({ length: 3 }, (_, index) => ({ field: 'name', condition: 'contains', value: 'chip' + index })))");
-    $page->assertScript('document.querySelectorAll("[data-filter-chip]").length === 3', true);
+    $page = openOn($this->owner, $this->workspace, 'companies'.nameRules(3), 390, 844)
+        ->assertPresent(byRole('group', $chip));
+    $page->script('document.querySelector(`'.FILTER_STRIP.'`).scrollLeft = 0');
 
-    $inside = 'document.activeElement.matches("[data-probe-target]") && (() => { const strip = document.querySelector(".fi-filter-bar-start").getBoundingClientRect(); const box = document.activeElement.getBoundingClientRect(); const faded = (side) => document.querySelector(".fi-filter-bar-scroll").hasAttribute(`data-fade-${side}`) ? 31 : 0; return box.left >= strip.left + faded("start") && box.right <= strip.right - faded("end"); })()';
-
-    $page->script('document.querySelector(".fi-filter-bar-start").scrollLeft = 0; const chips = document.querySelectorAll("[data-filter-chip]"); chips[1].querySelector(".fi-phone-chip-remove").setAttribute("data-probe-previous", ""); chips[2].querySelector("[data-phone-chip]").setAttribute("data-probe-chip", ""); chips[2].querySelector(".fi-phone-chip-remove").setAttribute("data-probe-remove", "")');
-    $page->keys('[data-probe-previous]', 'Tab')
-        ->script('document.activeElement.setAttribute("data-probe-target", "")');
-    $page->assertScript('document.activeElement === document.querySelector("[data-probe-chip]")', true)
-        ->assertScript(savedViewsWaitFor($inside), true);
-
-    $page->script('document.activeElement.removeAttribute("data-probe-target")');
-    $page->keys('[data-probe-chip]', 'Tab')
-        ->script('document.activeElement.setAttribute("data-probe-target", "")');
-    $page->assertScript('document.activeElement === document.querySelector("[data-probe-remove]")', true)
-        ->assertScript(savedViewsWaitFor($inside), true)
-        ->assertNoJavaScriptErrors();
-});
-
-it('keeps the view list in step with the search box after Escape', function (): void {
-    foreach (range(1, 7) as $number) {
-        SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => "View {$number}"]);
-    }
-
-    $visibleRows = '[...document.querySelectorAll(".fi-view-switcher .fi-ta-views-row")].filter((row) => row.offsetParent !== null).length';
-
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->type('.fi-ta-views-search input', 'View 3')
-        ->assertScript($visibleRows, 1);
-
-    $page->keys('.fi-ta-views-search input', 'Escape')
-        ->assertScript('document.querySelector(".fi-ta-views-search input").offsetParent === null', true)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->assertScript("{$visibleRows} === (document.querySelector('.fi-ta-views-search input').value === '' ? 8 : 1)", true)
+    $page->keys(byRole('button', 'Remove filter: Company contains chip1'), 'Tab')
+        ->assertScript(focusedName(), $chip)
+        ->assertScript($inside, true)
+        ->keys(byRole('button', $chip), 'Tab')
+        ->assertScript(focusedName(), "Remove filter: {$chip}")
+        ->assertScript($inside, true)
         ->assertNoJavaScriptErrors();
 });
 
 it('reopens the switcher with an empty search and the remaining views after deleting a found view', function (): void {
     foreach (['Hot leads', 'Cold leads', 'Renewals'] as $name) {
-        SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => $name]);
+        companiesView($this->owner, $name);
     }
 
-    $visibleRows = '[...document.querySelectorAll(".fi-view-switcher .fi-ta-views-row")].filter((row) => row.offsetParent !== null).map((row) => row.dataset.viewName)';
-
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->type('.fi-ta-views-search input', 'hot')
-        ->assertScript($visibleRows, ['hot leads']);
-
-    $page->hover('.fi-ta-views-row:has([title="Hot leads"])')->click('[aria-label="Actions for Hot leads"]');
-    $page->script('[...document.querySelectorAll(".fi-ta-views-row-menu .fi-dropdown-list-item")].find((item) => item.offsetParent !== null && item.textContent.trim() === "Delete view").click()');
-    $page->assertSee('Delete "Hot leads"?')
-        ->click('.fi-modal.fi-modal-open [type="submit"]')
-        ->assertScript(savedViewsWaitFor('document.querySelector(".fi-modal.fi-modal-open") === null'), true)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->assertScript('document.querySelector(".fi-ta-views-search input").value', '')
-        ->assertScript($visibleRows, ['all companies', 'cold leads', 'renewals'])
+    openCompaniesList($this->owner)
+        ->click(byRole('button', 'All companies, switch view'))
+        ->type(byPlaceholder('Search views…'), 'hot')
+        ->assertScript(viewRowNames(), ['Hot leads'])
+        ->hover(byRole('menuitem', 'Hot leads'))
+        ->click(viewActions('Hot leads'))
+        ->click(byRole('menuitem', 'Delete view'))
+        ->assertVisible(byRole('heading', 'Delete "Hot leads"?'))
+        ->click(byRole('button', 'Delete'))
+        ->assertMissing(byRole('heading', 'Delete "Hot leads"?'))
+        ->click(byRole('button', 'All companies, switch view'))
+        ->assertValue(byPlaceholder('Search views…'), '')
+        ->assertScript(viewRowNames().'.sort()', ['All companies', 'Cold leads', 'Renewals'])
         ->assertNoJavaScriptErrors();
 });
 
-it('closes a view confirmation from its close button on a phone, where the switcher is a sheet', function (): void {
-    $view = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Hot leads']);
+it('cancels a view confirmation on a phone, where the switcher is a sheet', function (): void {
+    $view = companiesView($this->owner, 'Hot leads');
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 390, 844)
-        ->click('.fi-phone-views-btn');
-
-    $page->hover('.fi-ta-views-row:has([title="Hot leads"])')->click('[aria-label="Actions for Hot leads"]');
-    $page->script('[...document.querySelectorAll(".fi-ta-views-row-menu .fi-dropdown-list-item")].find((item) => item.offsetParent !== null && item.textContent.trim() === "Delete view").click()');
-
-    $page->assertSee('Delete "Hot leads"?')
-        ->click('.fi-modal.fi-modal-open .fi-modal-close-btn')
-        ->assertScript('document.querySelector(".fi-modal.fi-modal-open") === null', true)
+    openOn($this->owner, $this->workspace, 'companies', 390, 844)
+        ->click(byRole('button', 'All companies, switch view'))
+        ->click(viewActions('Hot leads'))
+        ->click(byRole('menuitem', 'Delete view'))
+        ->assertVisible(byRole('heading', 'Delete "Hot leads"?'))
+        ->click(byRole('button', 'Cancel'))
+        ->assertMissing(byRole('heading', 'Delete "Hot leads"?'))
+        ->assertVisible(byRole('button', 'All companies, switch view'))
         ->assertNoJavaScriptErrors();
 
-    expect(SavedView::query()->whereKey($view->getKey())->exists())->toBeTrue();
+    expect(SavedView::query()->withoutGlobalScopes()->whereKey($view->getKey())->exists())->toBeTrue();
 });
 
-it('opens each view row menu with that view own options and acts on that view', function (): void {
-    $mine = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Mine']);
-    $other = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Other']);
+it('works the switcher with the keyboard and keeps the focus on the row it moves', function (): void {
+    $alpha = companiesView($this->owner, 'Alpha');
+    $beta = companiesView($this->owner, 'Beta');
+    $trigger = byRole('button', 'All companies, switch view');
 
-    $visibleRowMenuItems = '[...document.querySelectorAll(".fi-ta-views-row-menu .fi-dropdown-list-item")].filter((item) => item.offsetParent !== null).map((item) => item.textContent.trim())';
+    $page = openCompaniesList($this->owner)
+        ->keys($trigger, 'Enter')
+        ->assertScript(focusedName(), 'Search views…')
+        ->keys(byPlaceholder('Search views…'), 'Escape')
+        ->assertMissing(byPlaceholder('Search views…'))
+        ->assertScript(focusedName(), 'All companies, switch view')
+        ->keys($trigger, 'Enter')
+        ->assertScript(viewRowNames(), ['All companies', 'Alpha', 'Beta'])
+        ->keys(viewActions('Beta'), 'Enter')
+        ->assertScript(focusedName(), 'Move up')
+        ->keys(byRole('menuitem', 'Move up'), 'Enter')
+        ->assertScript(viewRowNames(), ['All companies', 'Beta', 'Alpha']);
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button');
+    waitForDatabase($page, fn (): bool => ($this->order)() === ['list', $beta->getKey(), $alpha->getKey()]);
+    expect(($this->order)())->toBe(['list', $beta->getKey(), $alpha->getKey()]);
 
-    $page->hover('.fi-ta-views-row:has([title="Mine"])')->click('[aria-label="Actions for Mine"]');
-    $page->assertScript($visibleRowMenuItems, ['Move up', 'Move down', 'Rename', 'Duplicate', 'Delete view']);
-
-    $page->click('[aria-label="Actions for Mine"]');
-    $page->hover('.fi-ta-views-row:has([title="Other"])')->click('[aria-label="Actions for Other"]');
-    $page->assertScript($visibleRowMenuItems, ['Move up', 'Move down', 'Rename', 'Duplicate', 'Delete view']);
-
-    $page->script('[...document.querySelectorAll(".fi-ta-views-row-menu .fi-dropdown-list-item")].find((item) => item.offsetParent !== null && item.textContent.trim() === "Move up").click()');
-    waitForStoredOrder($page, $this->user, CrmEntity::Company, ['list', $other->getKey(), $mine->getKey()]);
-    $page->assertNoJavaScriptErrors();
-
-    expect(storedViewOrder($this->user, CrmEntity::Company))->toBe(['list', $other->getKey(), $mine->getKey()]);
-
-    $page->hover('.fi-ta-views-row:has([title="Mine"])')->click('[aria-label="Actions for Mine"]');
-    $page->script('[...document.querySelectorAll(".fi-ta-views-row-menu .fi-dropdown-list-item")].find((item) => item.offsetParent !== null && item.textContent.trim() === "Rename").click()');
-    $page->assertValue('.fi-modal.fi-modal-open input', 'Mine')
-        ->assertNoJavaScriptErrors();
-
-    expect($mine->refresh()->name)->toBe('Mine');
-
-    $page->keys('.fi-modal.fi-modal-open input', 'Escape')
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->hover('.fi-ta-views-row:has([title="Mine"])')
-        ->keys('[aria-label="Actions for Mine"]', 'Enter')
-        ->assertScript('document.activeElement?.closest(".fi-ta-views-row-menu") !== null && document.activeElement.textContent.trim() === "Move up"', true);
-});
-
-it('tells the member when the search matches no view', function (): void {
-    SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Alpha']);
-
-    $empty = 'document.querySelector(".fi-view-switcher .fi-menu-empty").offsetParent !== null';
-
-    visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->assertScript($empty, false)
-        ->type('.fi-ta-views-search input', 'Zeta')
-        ->assertScript($empty, true)
-        ->type('.fi-ta-views-search input', 'Alpha')
-        ->assertScript($empty, false)
+    $page->assertVisible(byPlaceholder('Search views…'))
+        ->assertScript(focusedName(), 'Actions for Beta')
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps a long view name truncated and opens its row menu inside the viewport', function (): void {
+it('keeps a long view name truncated, opens its row menu inside the viewport and gives the trigger the full name', function (): void {
     $name = 'Quarterly enterprise renewals across every region with a signed order form and a named champion';
-    SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => $name]);
+    companiesView($this->owner, $name);
+    $right = fn (array $box): float => $box['x'] + $box['width'];
 
-    $row = 'document.querySelector(".fi-ta-views-row:has([title^=\\"Quarterly\\"])")';
-    $viewportWidth = 'document.documentElement.clientWidth';
-    $kebab = 'document.querySelector(".fi-ta-views-row [aria-label^=\\"Actions for Quarterly\\"]").getBoundingClientRect()';
+    $page = openCompaniesList($this->owner)
+        ->click(byRole('button', 'All companies, switch view'))
+        ->assertScript('(() => { const label = '.viewRow($name).'.querySelector("[title]"); return [label.title, label.scrollWidth > label.clientWidth]; })()', [$name, true])
+        ->hover(byRole('menuitem', $name))
+        ->click(viewActions($name))
+        ->assertVisible(byRole('menuitem', 'Rename'))
+        ->wait(0.3);
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->assertScript("{$row}.querySelector('[title]').scrollWidth > {$row}.querySelector('[title]').clientWidth", true);
+    $menu = boxOf($page, 'internal:role=menu >> internal:has='.json_encode(byRole('menuitem', 'Rename')).' >> nth=-1');
+    $views = boxOf($page, byRole('menu', 'Views'));
+    $kebab = boxOf($page, viewActions($name));
 
-    $page->hover('.fi-ta-views-row:has([title^="Quarterly"])')
-        ->click('.fi-ta-views-row [aria-label^="Actions for Quarterly"]')
-        ->assertScript('(() => { const box = document.querySelector(".fi-ta-views-row-menu").getBoundingClientRect(); return box.left >= 0 && box.right <= '.$viewportWidth.' && box.bottom <= window.innerHeight; })()', true)
-        ->assertScript('document.querySelector(".fi-ta-views-row-menu").getBoundingClientRect().left >= document.querySelector(".fi-ta-views-panel").closest(".fi-dropdown-panel").getBoundingClientRect().right', true)
-        ->assertScript("{$kebab}.right <= {$viewportWidth}", true)
-        ->assertNoJavaScriptErrors();
+    expect($menu['x'])->toBeGreaterThanOrEqual($right($views))
+        ->and($right($menu))->toBeLessThanOrEqual(1440.0)
+        ->and($menu['y'])->toBeGreaterThanOrEqual(0.0)
+        ->and($menu['y'] + $menu['height'])->toBeLessThanOrEqual(900.0)
+        ->and($right($kebab))->toBeLessThanOrEqual($right($views));
 
-    $page->resize(390, 844)
-        ->assertScript("{$kebab}.right <= {$viewportWidth} && {$kebab}.left >= 0", true)
-        ->assertNoJavaScriptErrors();
+    $page->click(viewActions($name))
+        ->click(byRole('menuitem', $name))
+        ->assertAttribute(byRole('button', "{$name}, switch view"), 'title', $name)
+        ->resize(390, 844)
+        ->click(byRole('button', "{$name}, switch view"))
+        ->assertVisible(viewActions($name))
+        ->wait(0.3);
+
+    $kebab = boxOf($page, viewActions($name));
+
+    expect($kebab['x'])->toBeGreaterThanOrEqual(0.0)
+        ->and($right($kebab))->toBeLessThanOrEqual(390.0);
+    $page->assertNoJavaScriptErrors();
 });
 
-it('gives the switcher trigger the full name of a long view', function (): void {
-    $name = str_repeat('Renewals ', 9).'end';
-    SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => $name]);
+it('lists the pipeline first on opportunities and opens a saved view or the built-in list from the board', function (): void {
+    SavedView::factory()->for($this->owner)->for($this->workspace)->create(['entity' => CrmEntity::Opportunity, 'name' => 'Open pipeline']);
+    $list = "/app/{$this->workspace->slug}/opportunities";
 
-    visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('.fi-ta-views-row:has([title^="Renewals"]) .fi-dropdown-list-item')
-        ->assertScript(savedViewsWaitFor('document.querySelector(".fi-view-switcher-trigger").dataset.activeView === '.json_encode($name)), true)
-        ->assertAttribute('.fi-view-switcher-trigger', 'title', $name)
-        ->assertNoJavaScriptErrors();
-});
+    $page = visitAs($this->owner, $list, 1440, 900)
+        ->assertPathIs("{$list}/board")
+        ->click(byRole('button', 'Pipeline, switch view'))
+        ->assertVisible(byPlaceholder('Search views…'))
+        ->assertScript(viewRowNames(), ['Pipeline', 'All opportunities', 'Open pipeline'])
+        ->assertScript('(() => { const [board, ...lists] = [...document.querySelectorAll(`[role=menu][aria-label="Views"] [data-drag-key]`)].map((row) => row.querySelector("svg").innerHTML); return lists.length === 2 && lists.every((tile) => tile === lists[0] && tile !== board); })()', true)
+        ->click(byRole('menuitem', 'Open pipeline'))
+        ->assertVisible(byRole('button', 'Open pipeline, switch view'))
+        ->assertPathIs($list);
 
-it('lands on the list with a saved view applied when it is picked from the board', function (): void {
-    SavedView::factory()->for($this->user)->for($this->workspace)->create([
-        'entity' => CrmEntity::Opportunity,
-        'name' => 'Open pipeline',
-        'state' => new TableStateData(sort: 'name:desc'),
-    ]);
-
-    visitAs($this->user, "/app/{$this->workspace->slug}/opportunities/board", 1440, 900)
-        ->assertSeeIn('.fi-view-switcher-trigger', 'Pipeline')
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('Open pipeline')
-        ->assertPathIs("/app/{$this->workspace->slug}/opportunities")
-        ->assertSeeIn('.fi-view-switcher-trigger', 'Open pipeline')
-        ->assertNoJavaScriptErrors();
-});
-
-it('opens the built-in list from the board even when a view was last applied on the list', function (): void {
-    SavedView::factory()->for($this->user)->for($this->workspace)->create([
-        'entity' => CrmEntity::Opportunity,
-        'name' => 'Open pipeline',
-        'state' => new TableStateData(sort: 'name:desc'),
-    ]);
-
-    visitAs($this->user, "/app/{$this->workspace->slug}/opportunities?view=all", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('Open pipeline')
-        ->assertSeeIn('.fi-view-switcher-trigger', 'Open pipeline')
-        ->navigate("/app/{$this->workspace->slug}/opportunities/board")
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('All opportunities')
-        ->assertPathIs("/app/{$this->workspace->slug}/opportunities")
-        ->assertSeeIn('.fi-view-switcher-trigger', 'All opportunities')
-        ->assertScript('location.search', '?view=all')
-        ->assertNoJavaScriptErrors();
-});
-
-it('keeps a descending sort when a view sorted that way is picked from an unsorted list', function (): void {
-    SavedView::factory()->for($this->user)->for($this->workspace)->create([
-        'name' => 'Newest names',
-        'state' => new TableStateData(sort: 'name:desc'),
-    ]);
-
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies")
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('Newest names');
-
-    $page->assertScript("document.querySelector('[data-filter-sort]')?.getAttribute('aria-label') === 'Sorted by Company, descending'", true)
-        ->assertScript("Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.tableSort", 'name:desc')
-        ->assertDontSee('Discard changes')
-        ->assertNoJavaScriptErrors();
-});
-
-function switcherKeys(): string
-{
-    return '[...document.querySelectorAll(".fi-view-switcher .fi-ta-views-row")].map((row) => row.dataset.viewKey)';
-}
-
-function waitForStoredOrder(mixed $page, User $user, CrmEntity $entity, array $expected): void
-{
-    for ($attempt = 0; $attempt < 50 && storedViewOrder($user, $entity) !== $expected; $attempt++) {
-        $page->wait(0.1);
-    }
-}
-
-function storedViewOrder(User $user, CrmEntity $entity): ?array
-{
-    return TablePreference::query()->withoutGlobalScopes()->whereBelongsTo($user)->where('entity', $entity)->value('view_order');
-}
-
-it('shows the search, a tile per kind and the rows in order with the pipeline first on opportunities', function (): void {
-    $view = SavedView::factory()->for($this->user)->for($this->workspace)->create(['entity' => CrmEntity::Opportunity, 'name' => 'Open pipeline']);
-
-    visitAs($this->user, "/app/{$this->workspace->slug}/opportunities", 1440, 900)
-        ->assertPathIs("/app/{$this->workspace->slug}/opportunities/board")
-        ->assertSeeIn('.fi-view-switcher-trigger', 'Pipeline')
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->assertVisible('.fi-ta-views-search input')
-        ->assertScript(switcherKeys(), ['board', 'list', $view->getKey()])
-        ->assertScript('[...document.querySelectorAll(".fi-view-switcher .fi-ta-views-row .fi-view-tile")].map((tile) => tile.className.split(" ").pop())', ['fi-view-tile-orange', 'fi-view-tile-success', 'fi-view-tile-success'])
-        ->assertScript('[...document.querySelectorAll(".fi-view-switcher .fi-ta-views-row")].map((row) => row.textContent.trim().replace(/\s+/g, " "))', ['Pipeline', 'All opportunities', 'Open pipeline'])
-        ->assertNoJavaScriptErrors();
-});
-
-it('opens the list when a member who put the table first visits opportunities', function (): void {
-    TablePreference::factory()->for($this->user)->for($this->workspace)->create(['entity' => CrmEntity::Opportunity, 'view_order' => ['list', 'board']]);
-
-    visitAs($this->user, "/app/{$this->workspace->slug}/opportunities", 1440, 900)
-        ->assertPathIs("/app/{$this->workspace->slug}/opportunities")
-        ->assertSeeIn('.fi-view-switcher-trigger', 'All opportunities')
-        ->assertNoJavaScriptErrors();
-});
-
-it('reorders by dragging a row and keeps the order after a reload', function (): void {
-    $alpha = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Alpha']);
-    $beta = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Beta']);
-
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->assertScript(switcherKeys(), ['list', $alpha->getKey(), $beta->getKey()]);
-
-    $page->drag("[data-view-key=\"{$beta->getKey()}\"] .fi-dropdown-list-item", '[data-view-key="list"] .fi-dropdown-list-item');
-    waitForStoredOrder($page, $this->user, CrmEntity::Company, [$beta->getKey(), 'list', $alpha->getKey()]);
-
-    expect(storedViewOrder($this->user, CrmEntity::Company))->toBe([$beta->getKey(), 'list', $alpha->getKey()]);
-
-    $page->navigate("/app/{$this->workspace->slug}/companies?view=all")
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->assertScript(switcherKeys(), [$beta->getKey(), 'list', $alpha->getKey()])
-        ->assertNoJavaScriptErrors();
-});
-
-it('moves a row from its menu and disables the move that has nowhere to go', function (): void {
-    $alpha = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Alpha']);
-    $beta = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Beta']);
-
-    $item = fn (string $label): string => '[...document.querySelectorAll(".fi-ta-views-row-menu .fi-dropdown-list-item")].find((item) => item.textContent.trim() === "'.$label.'")';
-
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button');
-
-    $page->hover('.fi-ta-views-row:has([title="Beta"])')->click('[aria-label="Actions for Beta"]');
-    $page->assertScript($item('Move down').'.disabled', true)
-        ->assertScript($item('Move up').'.disabled', false);
-
-    $page->script($item('Move up').'.click()');
-    waitForStoredOrder($page, $this->user, CrmEntity::Company, ['list', $beta->getKey(), $alpha->getKey()]);
-
-    expect(storedViewOrder($this->user, CrmEntity::Company))->toBe(['list', $beta->getKey(), $alpha->getKey()]);
-
-    $page->assertScript(switcherKeys(), ['list', $beta->getKey(), $alpha->getKey()])
-        ->assertVisible('.fi-ta-views-search input')
-        ->assertScript('document.activeElement === document.querySelector(\'[aria-label="Actions for Beta"]\')', true);
-
-    $page->hover('.fi-ta-views-row:has([title="All companies"])')->click('[aria-label="Actions for All companies"]');
-    $page->assertScript($item('Move up').'.disabled', true)
+    $page->navigate("{$list}/board")
+        ->click(byRole('button', 'Pipeline, switch view'))
+        ->click(byRole('menuitem', 'All opportunities'))
+        ->assertVisible(byRole('button', 'All opportunities, switch view'))
+        ->assertPathIs($list)
+        ->assertScript(queryValue('view'), 'all')
+        ->refresh()
+        ->assertVisible(byRole('button', 'All opportunities, switch view'))
+        ->assertPathIs($list)
         ->assertNoJavaScriptErrors();
 });
 
 it('narrows the rows by name and takes no part in dragging while a query is typed', function (): void {
-    $views = collect(['Alpha one', 'Alpha two', 'Beta'])->map(fn (string $name): SavedView => SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => $name]));
+    foreach (['Alpha one', 'Alpha two', 'Beta'] as $name) {
+        companiesView($this->owner, $name);
+    }
 
-    $visible = '[...document.querySelectorAll(".fi-view-switcher .fi-ta-views-row")].filter((row) => row.offsetParent !== null).map((row) => row.dataset.viewName)';
-    $draggable = 'document.querySelectorAll(".fi-ta-views-draggable").length';
+    $page = openCompaniesList($this->owner)
+        ->click(byRole('button', 'All companies, switch view'))
+        ->assertScript(viewRowNames(), ['All companies', 'Alpha one', 'Alpha two', 'Beta'])
+        ->type(byPlaceholder('Search views…'), 'alpha')
+        ->assertScript(viewRowNames(), ['Alpha one', 'Alpha two'])
+        ->drag(byRole('menuitem', 'Alpha two'), byRole('menuitem', 'Alpha one'))
+        ->wait(1);
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->assertScript($draggable, 4)
-        ->type('.fi-ta-views-search input', 'alpha')
-        ->assertScript($visible, ['alpha one', 'alpha two'])
-        ->assertScript($draggable, 0);
+    expect(($this->order)())->toBeNull();
 
-    $page->drag("[data-view-key=\"{$views[1]->getKey()}\"] .fi-dropdown-list-item", "[data-view-key=\"{$views[0]->getKey()}\"] .fi-dropdown-list-item");
-    $page->wait(1)
-        ->assertScript(switcherKeys(), ['list', $views[0]->getKey(), $views[1]->getKey(), $views[2]->getKey()])
-        ->assertNoJavaScriptErrors();
-
-    expect(storedViewOrder($this->user, CrmEntity::Company))->toBeNull();
-});
-
-it('keeps opportunities on the list when the built-in list is reloaded', function (): void {
-    visitAs($this->user, "/app/{$this->workspace->slug}/opportunities?view=all", 1440, 900)
-        ->assertPathIs("/app/{$this->workspace->slug}/opportunities")
-        ->refresh()
-        ->assertPathIs("/app/{$this->workspace->slug}/opportunities")
-        ->assertSeeIn('.fi-view-switcher-trigger', 'All opportunities')
-        ->assertNoJavaScriptErrors();
-});
-
-it('returns focus to the trigger when Escape closes the switcher', function (): void {
-    visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->keys('.fi-ta-views-search input', 'Escape')
-        ->assertScript('document.activeElement === document.querySelector(".fi-view-switcher-trigger")', true)
-        ->assertNoJavaScriptErrors();
-});
-
-it('keeps the switcher usable as a sheet on a phone', function (): void {
-    $alpha = SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Alpha', 'state' => new TableStateData(sort: 'name:desc')]);
-
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 390, 844)
-        ->click('.fi-phone-views-btn')
-        ->assertVisible('.fi-ta-views-search input')
-        ->wait(0.3)
-        ->assertScript('(() => { const box = document.querySelector(".fi-ta-views-panel").getBoundingClientRect(); return box.left >= 0 && box.right <= document.documentElement.clientWidth && box.bottom <= window.innerHeight; })()', true)
-        ->assertScript(switcherKeys(), ['list', $alpha->getKey()]);
-
-    $page->click('Alpha')
-        ->assertSeeIn('.fi-phone-views-btn', 'Alpha')
-        ->assertNoJavaScriptErrors();
-});
-
-it('opens a view with a plain click on its row', function (): void {
-    SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => 'Alpha', 'state' => new TableStateData(sort: 'name:desc')]);
-
-    visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('.fi-ta-views-row:has([title="Alpha"]) .fi-dropdown-list-item')
-        ->assertSeeIn('.fi-view-switcher-trigger', 'Alpha')
+    $page->navigate("/app/{$this->workspace->slug}/companies?view=all")
+        ->click(byRole('button', 'All companies, switch view'))
+        ->assertScript(viewRowNames(), ['All companies', 'Alpha one', 'Alpha two', 'Beta'])
         ->assertNoJavaScriptErrors();
 });
 
 it('keeps a row in its hover look while its menu is open', function (): void {
     foreach (['Alpha', 'Beta'] as $name) {
-        SavedView::factory()->for($this->user)->for($this->workspace)->create(['name' => $name]);
+        companiesView($this->owner, $name);
     }
 
-    $background = fn (string $name): string => 'getComputedStyle(document.querySelector(\'.fi-ta-views-row:has([title="'.$name.'"])\')).backgroundColor';
+    $look = fn (string $name): string => '(() => { const row = '.viewRow($name).'; return [getComputedStyle(row).backgroundColor, getComputedStyle(row.querySelector("[data-view-actions]")).color]; })()';
 
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)
-        ->click('.fi-view-switcher .fi-dropdown-trigger button');
+    $page = openCompaniesList($this->owner)
+        ->click(byRole('button', 'All companies, switch view'))
+        ->hover(byPlaceholder('Search views…'))
+        ->wait(0.3);
+    $rest = $page->script($look('Beta'));
 
-    $page->hover('.fi-ta-views-row:has([title="Beta"])');
-    $hoverBackground = $page->script($background('Beta'));
-    $hoverKebab = $page->script('getComputedStyle(document.querySelector(\'[aria-label="Actions for Beta"] .fi-icon\')).color');
+    $page->hover(byRole('menuitem', 'Beta'))->wait(0.3);
+    $hover = $page->script($look('Beta'));
 
-    $page->hover('.fi-ta-views-row:has([title="Alpha"])')->click('[aria-label="Actions for Alpha"]');
-    $page->hover('.fi-ta-views-search input');
+    expect($hover[0])->not->toBe($rest[0])
+        ->and($hover[1])->not->toBe($rest[1]);
 
-    $page->assertScript($background('Alpha'), $hoverBackground)
-        ->assertScript($background('Beta'), 'rgba(0, 0, 0, 0)')
-        ->assertScript('getComputedStyle(document.querySelector(\'[aria-label="Actions for Alpha"] .fi-icon\')).color', $hoverKebab)
+    $page->hover(byRole('menuitem', 'Alpha'))
+        ->click(viewActions('Alpha'))
+        ->assertVisible(byRole('menuitem', 'Rename'))
+        ->hover(byPlaceholder('Search views…'))
+        ->assertScript($look('Alpha'), $hover)
+        ->assertScript($look('Beta'), $rest)
         ->assertNoJavaScriptErrors();
 });

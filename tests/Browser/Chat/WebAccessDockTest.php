@@ -58,11 +58,10 @@ it('asks for web access with the query, the reason and three choices', function 
         ->assertSeeIn('[data-web-access-query]', 'Filaforms')
         ->assertSeeIn('[data-web-access-reason]', 'Filaforms is not in your workspace yet.')
         ->assertSeeIn('[data-web-access-note]', 'Rela wants to search the web for this.')
-        ->assertVisible('[wire\:click^="rejectStep"]')
-        ->assertVisible('[wire\:click^="approveAlways"]')
-        ->assertVisible('[wire\:click^="approveStep"]')
-        ->assertSee('Always allow')
-        ->assertSee('Deny');
+        ->assertVisible(byRole('button', 'Deny'))
+        ->assertVisible(byRole('button', 'Always allow'))
+        ->assertVisible('[data-proposal-dock] button[data-proposal-shortcut]:has-text("Allow")')
+        ->assertNoJavaScriptErrors();
 });
 
 it('allows web access with the keyboard shortcut', function (): void {
@@ -77,7 +76,7 @@ it('allows web access with the keyboard shortcut', function (): void {
 it('declines web access with Deny', function (): void {
     ['page' => $page, 'request' => $request] = openWebAccessRequest();
 
-    $page->click('[wire\:click^="rejectStep"]')
+    $page->click(byRole('button', 'Deny'))
         ->assertMissing('[data-web-access-dock]');
 
     expect($request->fresh()->status)->toBe(PendingActionStatus::Rejected);

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use Illuminate\Support\Str;
 
 function analyticsBrowserScript(bool $panel = true): string
@@ -37,6 +38,25 @@ function analyticsBrowserTracker(): string
         JS;
 }
 
+it('records onboarding conversions after navigation without counting them again', function (string $event): void {
+    $this->withVite();
+    $user = User::factory()->withWorkspace()->create();
+    $calls = 'window.analyticsCalls.filter((call) => !call.dp).map((call) => call.name ?? call.p)';
+
+    $page = visitAs($user, "/app/{$user->currentWorkspace->slug}", 1440, 900)
+        ->assertVisible('#sidebar');
+    session()->put("fathom.track_{$event}", true);
+    $page->script(analyticsBrowserTracker());
+    $page->script(analyticsBrowserScript());
+
+    $page->assertScript($calls, ['/dashboard', $event])
+        ->click('#sidebar >> '.byRole('link', 'Companies'))
+        ->assertScript($calls, ['/dashboard', $event, '/companies'])
+        ->click('#sidebar >> '.byRole('link', 'People'))
+        ->assertScript($calls, ['/dashboard', $event, '/companies', '/people'])
+        ->assertNoJavaScriptErrors();
+})->with(['signup', 'workspace_created']);
+
 it('keeps a blocked conversion across reload and attempts each operation once when ready', function (): void {
     $operation = (string) Str::uuid();
     session()->put('fathom.track_signup', $operation);
@@ -53,7 +73,7 @@ it('keeps a blocked conversion across reload and attempts each operation once wh
     $page->assertScript('window.analyticsCalls.map(call => call.name || "pageview")', ['pageview', 'signup'])
         ->assertScript('JSON.parse(sessionStorage.getItem("relaticle.analytics.pending.v1")).pending.length', 0);
     $page->script($script);
-    $page->script('document.dispatchEvent(new Event("livewire:navigated"));');
+    $page->script('window.relaticleAnalytics.refresh();');
     $page->assertScript('window.analyticsCalls.length', 2)
         ->assertNoJavaScriptErrors();
 });
@@ -107,12 +127,10 @@ it('tracks a refused signup on the login page', function (): void {
     $page->script(analyticsBrowserTracker());
     $page->script(analyticsBrowserScript());
 
-    $page->type('[id="form.email"]', 'jane-refused-'.uniqid().'@gmail.com')
-        ->click('button[type="submit"]')
-        ->assertVisible('[id="form.password"]')
-        ->assertScript(asyncAlpineComponentsLoaded())
-        ->type('[id="form.password"]', 'short')
-        ->click('button[type="submit"]')
+    $page->type('email', 'jane-refused-'.uniqid().'@gmail.com')
+        ->press('Continue')
+        ->type('password', 'short')
+        ->press('Sign up')
         ->assertSee(__('validation.min.string', ['attribute' => 'password', 'min' => 8]));
 
     $page->assertScript('window.analyticsCalls.map(call => call.name).filter(Boolean)', ['signup_started', 'signup_refused_password'])
@@ -144,7 +162,7 @@ it('bounds app path metadata and strips queries and referrer details from every 
         const paths = ['/app/login', '/app/password-reset/secret-token', '/app/email-verification/42/secret-signature', '/app/private-workspace/people/private-person/edit', '/app/private-workspace/notes/private-record', '/app/private-workspace/arbitrary/private-data'];
         for (const path of paths) {
             history.replaceState({}, '', path + '?name=private&q=private&keyword=private');
-            document.dispatchEvent(new Event('livewire:navigated'));
+            window.relaticleAnalytics.refresh();
             window.fathom.beacon({ name: 'login_completed', p: path, qs: 'private', r: 'private', payload: 'private' });
         }
         Object.defineProperty(document, 'referrer', { value: 'https://unknown.example/private?name=private' });
@@ -186,7 +204,7 @@ it('sends bounded engagement for the page being left without raw metadata or dup
         const originalClock = Date.now;
         Date.now = () => originalClock() + 90000000;
         history.replaceState({}, '', '/app/private-workspace/people/private-person?name=private');
-        document.dispatchEvent(new Event('livewire:navigated'));
+        window.relaticleAnalytics.refresh();
         window.dispatchEvent(new Event('pagehide'));
         Date.now = originalClock;
         JS);
@@ -204,7 +222,7 @@ it('normalizes public pageviews without forwarding dynamic document slugs', func
     $page->script(<<<'JS'
         for (const path of ['/pricing', '/crm-for-claude', '/help/private-name/private-document', '/developers/private-document', '/compare/private-company', '/unknown-private-path']) {
             history.replaceState({}, '', path + '?q=private-query');
-            document.dispatchEvent(new Event('livewire:navigated'));
+            window.relaticleAnalytics.refresh();
         }
         JS);
 

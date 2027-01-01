@@ -3,33 +3,19 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Relaticle\EmailIntegration\Http\Controllers\EmailVisibilityController;
+use Pest\Browser\Api\AwaitableWebpage;
+use Relaticle\EmailIntegration\Http\Controllers\EmailPrivacyController;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 
-mutates(EmailVisibilityController::class);
+mutates(EmailPrivacyController::class);
 
-it('stacks each visibility entry into a card with a full-width search on a phone', function (): void {
-    $this->withVite();
+const HIDDEN_ROW = 'tr[data-address="legal@acme.example"]';
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->currentWorkspace;
+const ENFORCEMENT_LIST = '[data-slot=select-content]';
 
-    WorkspaceEmailBlocklist::factory()->protected()->domain('acme.example')->create([
-        'workspace_id' => $workspace->id,
-        'created_by' => $user->id,
-    ]);
-
-    visitAs($user, "/app/{$workspace->slug}/workspace/email/privacy", 393, 852)
-        ->waitForText('acme.example')
-        ->assertScript('document.documentElement.scrollWidth <= innerWidth', true)
-        ->assertScript("getComputedStyle(document.querySelector('.ei-stacked-table > thead')).display", 'none')
-        ->assertScript("getComputedStyle(document.querySelector('.ei-stacked-table td[data-label]'), '::before').content !== 'none'", true)
-        ->assertScript("(() => { const field = document.querySelector('.ei-visibility-search .fi-ta-search-field').getBoundingClientRect(); return Math.round(field.width) === document.querySelector('.ei-visibility-search').clientWidth; })()", true)
-        ->assertNoJavaScriptErrors();
-});
-
-it('opens the enforcement picker as a sheet along the bottom edge of a phone', function (): void {
-    $this->withVite();
+function openVisibility(int $width, int $height): AwaitableWebpage
+{
+    test()->withVite();
 
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
@@ -39,56 +25,71 @@ it('opens the enforcement picker as a sheet along the bottom edge of a phone', f
         'created_by' => $user->id,
     ]);
 
-    visitAs($user, "/app/{$workspace->slug}/workspace/email/privacy", 393, 852)
-        ->waitForText('legal@acme.example')
-        ->click('.ei-enforcement-picker-trigger')
+    return visitAs($user, "/app/{$workspace->slug}/workspace/email/privacy", $width, $height)
+        ->assertVisible(HIDDEN_ROW);
+}
+
+function enforcementPicker(): string
+{
+    return byRole('combobox', 'Enforcement level: legal@acme.example');
+}
+
+it('stacks each visibility entry into a card with a full-width search on a phone', function (): void {
+    $card = "(() => {
+        const row = document.querySelector('".HIDDEN_ROW."');
+        const cells = [...row.querySelectorAll('td')].filter((cell) => cell.checkVisibility() && !cell.querySelector('button[aria-label^=Delete]')).map((cell) => ({ name: cell.firstElementChild.innerText.trim(), ...cell.getBoundingClientRect().toJSON() }));
+
+        return [cells.map(({ name }) => name), cells.every(({ left, top }, index) => left === cells[0].left && (index === 0 || top > cells[index - 1].top))];
+    })()";
+    $search = "(() => { const { left, right } = document.querySelector('main [data-slot=input-group]').getBoundingClientRect(); return [Math.round(left), Math.round(innerWidth - right)]; })()";
+
+    $page = openVisibility(393, 852)
+        ->assertScript('document.documentElement.scrollWidth <= innerWidth', true)
+        ->assertScript("document.querySelector('main thead').getBoundingClientRect().height <= 1", true)
+        ->assertScript($card, [['Enforcement level', 'Last update', 'Added by'], true]);
+    [$left, $right] = $page->script($search);
+
+    expect($left)->toBe($right)->toBeLessThanOrEqual(16);
+    $page->assertNoJavaScriptErrors();
+});
+
+it('opens the enforcement picker as a sheet along the bottom edge of a phone', function (): void {
+    openVisibility(393, 852)
+        ->click(enforcementPicker())
+        ->assertVisible(ENFORCEMENT_LIST)
         ->wait(0.5)
-        ->assertScript("(() => { const r = document.querySelector('[data-sheet]').getBoundingClientRect(); return r.left === 0 && r.right === innerWidth && Math.round(r.bottom) === innerHeight; })()", true)
+        ->assertScript("(() => { const { left, right, bottom } = document.querySelector('".ENFORCEMENT_LIST."').getBoundingClientRect(); return [left, right === innerWidth, Math.round(bottom) === innerHeight]; })()", [0, true, true])
         ->assertNoJavaScriptErrors();
 });
 
 it('opens the enforcement picker above a trigger at the bottom of the window and keeps it there on scroll', function (): void {
-    $this->withVite();
+    $page = openVisibility(1280, 720);
+    $page->script("(() => { const main = document.querySelector('main'); main.firstElementChild.style.paddingBlock = '600px'; document.querySelector('".HIDDEN_ROW." [role=combobox]').scrollIntoView({ block: 'end', behavior: 'instant' }); })()");
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->currentWorkspace;
+    $place = "(() => {
+        const list = document.querySelector('".ENFORCEMENT_LIST."').getBoundingClientRect();
+        const trigger = document.querySelector('".HIDDEN_ROW." [role=combobox]').getBoundingClientRect();
 
-    WorkspaceEmailBlocklist::factory()->protected()->email('legal@acme.example')->create([
-        'workspace_id' => $workspace->id,
-        'created_by' => $user->id,
-    ]);
+        return { top: Math.round(trigger.top), isInside: list.top >= 0 && list.bottom <= innerHeight, above: Math.round(trigger.top - list.bottom), below: Math.round(list.top - trigger.bottom) };
+    })()";
 
-    $page = visitAs($user, "/app/{$workspace->slug}/workspace/email/privacy", 1280, 720)
-        ->waitForText('legal@acme.example');
+    $page->click(enforcementPicker())->assertVisible(ENFORCEMENT_LIST)->wait(0.3);
+    $opened = $page->script($place);
 
-    $page->script("document.querySelector('.fi-main').style.paddingTop = '600px'; document.querySelector('.fi-main').style.paddingBottom = '600px'; document.querySelector('.ei-enforcement-picker-trigger').scrollIntoView({ block: 'end' })");
-    $page->click('.ei-enforcement-picker-trigger')->wait(0.3);
+    $page->script("document.querySelector('main').scrollBy({ top: 200, behavior: 'instant' })");
+    $page->wait(0.3);
+    $scrolled = $page->script($place);
 
-    $placement = "(() => { const menu = document.querySelector('[data-sheet]').getBoundingClientRect(); const trigger = document.querySelector('.ei-enforcement-picker-trigger').getBoundingClientRect(); return [menu.bottom <= innerHeight, Math.round(trigger.top - menu.bottom)]; })()";
-
-    $anchored = "(() => { const menu = document.querySelector('[data-sheet]').getBoundingClientRect(); const trigger = document.querySelector('.ei-enforcement-picker-trigger').getBoundingClientRect(); return [menu.bottom <= innerHeight, Math.round(Math.min(Math.abs(trigger.top - menu.bottom), Math.abs(menu.top - trigger.bottom)))]; })()";
-
-    $page->assertScript($placement, [true, 4]);
-
-    $page->script('window.scrollBy(0, 200)');
-    $page->wait(0.3)->assertScript($anchored, [true, 4])->assertNoJavaScriptErrors();
+    expect($opened)->toMatchArray(['isInside' => true, 'above' => 4])
+        ->and($scrolled['top'])->toBe($opened['top'] - 200)
+        ->and($scrolled['isInside'])->toBeTrue()
+        ->and([$scrolled['above'], $scrolled['below']])->toContain(4);
+    $page->assertNoJavaScriptErrors();
 });
 
 it('keeps the enforcement picker inside its card on the narrowest phone', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->currentWorkspace;
-
-    WorkspaceEmailBlocklist::factory()->protected()->email('legal@acme.example')->create([
-        'workspace_id' => $workspace->id,
-        'created_by' => $user->id,
-    ]);
-
-    visitAs($user, "/app/{$workspace->slug}/workspace/email/privacy", 320, 568)
-        ->waitForText('legal@acme.example')
-        ->assertScript("(() => { const trigger = document.querySelector('.ei-enforcement-picker-trigger'); const card = trigger.closest('td').getBoundingClientRect(); return trigger.getBoundingClientRect().right <= card.right + 1; })()", true)
-        ->assertScript("(() => { const label = document.querySelector('.ei-enforcement-picker-trigger > span'); return label.scrollWidth <= label.clientWidth; })()", true)
+    openVisibility(320, 568)
+        ->assertScript("(() => { const trigger = document.querySelector('".HIDDEN_ROW." [role=combobox]'); return [trigger.getBoundingClientRect().right <= trigger.closest('td').getBoundingClientRect().right + 1, trigger.scrollWidth <= trigger.clientWidth]; })()", [true, true])
         ->assertScript('document.documentElement.scrollWidth <= innerWidth', true)
         ->assertNoJavaScriptErrors();
 });

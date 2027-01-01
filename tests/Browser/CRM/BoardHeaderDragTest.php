@@ -3,104 +3,84 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Models\CustomAttribute;
 use App\Models\User;
-use App\Web\Boards\Controllers\BoardCardController;
-use App\Web\Boards\Controllers\BoardPageController;
-use Relaticle\CustomAttributes\Services\TenantContextService;
+use App\Web\Boards\Controllers\BoardColumnOrderController;
 
-mutates(BoardPageController::class, BoardCardController::class);
+mutates(BoardColumnOrderController::class);
 pest()->group('webkit');
 
-it('keeps header dragging alive after the page re-renders', function (string $model, string $fieldCode, string $path, CrmEntity $entity): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $ids = boardStageOptionIds($model, $fieldCode);
-    $first = [$ids[1], $ids[0], ...array_slice($ids, 2)];
-    $second = [$ids[2], $ids[1], $ids[0], ...array_slice($ids, 3)];
-    $third = [$ids[0], $ids[2], $ids[1], ...array_slice($ids, 3)];
-
-    $page = openBoard($user, $path);
-
-    dragWithPointerEvents($page, boardHeaderTitle($ids[0]), boardHeaderTitle($ids[1]));
-    waitForStoredStageOrder($page, $user, $entity, $first);
-    expect(storedStageOrder($user, $entity))->toBe($first);
-
-    $page->wait(1);
-    dragWithPointerEvents($page, boardHeaderTitle($ids[2]), boardHeaderTitle($ids[1]));
-    waitForStoredStageOrder($page, $user, $entity, $second);
-    expect(storedStageOrder($user, $entity))->toBe($second);
-
-    $page->wait(1);
-    dragWithPointerEvents($page, boardHeaderTitle($ids[0]), boardHeaderTitle($ids[2]));
-    waitForStoredStageOrder($page, $user, $entity, $third);
-    expect(storedStageOrder($user, $entity))->toBe($third);
-
-    $page->assertScript('document.querySelectorAll(".ff-columns > .ff-column").length', count($ids))
-        ->assertNoJavaScriptErrors();
-})->with('stage order boards');
-
 it('keeps header dragging alive after a card moved and after a card was opened', function (string $model, string $fieldCode, string $path, CrmEntity $entity): void {
-    $this->withVite();
-
     $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-
-    TenantContextService::setTenantId($workspace->getKey());
-
-    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
-    $record = $model::factory()->recycle([$user, $workspace])->create();
-    $record->saveCustomAttributeValue($field, $field->options->get(0)->getKey());
-
-    TenantContextService::setTenantId(null);
-
     $ids = boardStageOptionIds($model, $fieldCode);
-    $card = "[data-card-id=\"{$record->getKey()}\"]";
-    $first = [$ids[1], $ids[0], ...array_slice($ids, 2)];
-    $second = [$ids[2], $ids[1], $ids[0], ...array_slice($ids, 3)];
-    $third = [$ids[0], $ids[2], $ids[1], ...array_slice($ids, 3)];
+    $record = boardRecord($user, $model, $fieldCode, $ids[0]);
 
-    $page = openBoard($user, $path)->assertVisible($card);
+    $page = openBoard($user, $path)->assertVisible(boardCard($record));
 
-    dragWithPointerEvents($page, boardHeaderTitle($ids[0]), boardHeaderTitle($ids[1]));
-    waitForStoredStageOrder($page, $user, $entity, $first);
+    dragOnBoard($page, boardHeading($ids[0]), boardHeading($ids[1]));
+    waitForStoredStageOrder($page, $user, $entity, [$ids[1], $ids[0], ...array_slice($ids, 2)]);
 
-    dragCard($page, $card, "[data-column-root=\"{$ids[1]}\"] .ff-cards");
-    $page->wait(1.5);
+    dragOnBoard($page, boardCard($record), boardCell($ids[1]));
+    waitForColumnValue($page, $record, $fieldCode, $ids[1]);
 
-    dragWithPointerEvents($page, boardHeaderTitle($ids[2]), boardHeaderTitle($ids[1]));
-    waitForStoredStageOrder($page, $user, $entity, $second);
-    expect(storedStageOrder($user, $entity))->toBe($second);
+    dragOnBoard($page, boardHeading($ids[2]), boardHeading($ids[1]));
+    waitForStoredStageOrder($page, $user, $entity, [$ids[2], $ids[1], $ids[0], ...array_slice($ids, 3)]);
 
-    $page->click($card)
-        ->assertVisible('.fi-modal.fi-modal-open input.fi-input >> nth=0')
-        ->click('.fi-modal.fi-modal-open .fi-modal-close-btn')
-        ->assertScript('[...document.querySelectorAll(".fi-modal-window")].some((modal) => modal.checkVisibility())', false);
-    $page->wait(1);
+    if ($entity === CrmEntity::Task) {
+        $page->click(boardCard($record).' >> [data-card-title]')
+            ->assertVisible(byRole('dialog', "Edit {$record->title}"))
+            ->keys(':focus', 'Escape')
+            ->assertMissing(byRole('dialog', "Edit {$record->title}"));
+    } else {
+        $page->hover(boardCard($record))
+            ->click(boardCard($record).' >> [data-preview-trigger]')
+            ->assertVisible('[data-slot="record-preview"]')
+            ->keys('[data-slot="record-preview"]', 'Escape')
+            ->assertMissing('[data-slot="record-preview"]');
+    }
 
-    dragWithPointerEvents($page, boardHeaderTitle($ids[0]), boardHeaderTitle($ids[2]));
-    waitForStoredStageOrder($page, $user, $entity, $third);
-    expect(storedStageOrder($user, $entity))->toBe($third);
+    dragOnBoard($page, boardHeading($ids[0]), boardHeading($ids[2]));
+    waitForStoredStageOrder($page, $user, $entity, [$ids[0], $ids[2], $ids[1], ...array_slice($ids, 3)]);
+
+    $page->assertScript(BOARD_COLUMN_IDS, [$ids[0], $ids[2], $ids[1], ...array_slice($ids, 3)])
+        ->assertNoJavaScriptErrors();
 })->with('stage order boards');
 
 it('keeps a dragged column among the columns and never stores a partial order', function (string $model, string $fieldCode, string $path, CrmEntity $entity): void {
-    $this->withVite();
-
     $user = User::factory()->withWorkspace()->create();
     $ids = boardStageOptionIds($model, $fieldCode);
+    $expected = [$ids[1], $ids[0], ...array_slice($ids, 2)];
 
     $page = openBoard($user, $path);
 
-    dragWithPointerEvents($page, boardHeaderTitle($ids[0]), "[data-column-root=\"{$ids[1]}\"] .ff-cards");
-    $page->wait(2);
+    dragOnBoard($page, boardHeading($ids[0]), boardCell($ids[1]));
+    waitForStoredStageOrder($page, $user, $entity, $expected);
 
-    $page->assertScript('document.querySelectorAll(".ff-columns > .ff-column").length', count($ids))
-        ->assertScript('document.querySelectorAll(".ff-cards .ff-column, .ff-tray .ff-column").length', 0)
-        ->assertScript('[...document.querySelectorAll(".ff-columns > .ff-column")].map((column) => column.dataset.columnRoot).sort().join()', collect($ids)->sort()->implode(','))
+    $page->assertScript(BOARD_COLUMN_IDS, $expected)
+        ->assertScript('document.querySelectorAll("[data-column]").length', count($ids))
         ->assertNoJavaScriptErrors();
+})->with('stage order boards');
 
-    $stored = storedStageOrder($user, $entity);
+it('drops a column on the first place when the pointer lets go before the board has drawn the move', function (string $model, string $fieldCode, string $path, CrmEntity $entity): void {
+    $user = User::factory()->withWorkspace()->create();
+    $ids = boardStageOptionIds($model, $fieldCode);
+    $expected = [$ids[2], $ids[0], $ids[1], ...array_slice($ids, 3)];
+    [$from, $to] = [json_encode(boardHeading($ids[2])), json_encode(boardHeading($ids[0]))];
 
-    expect($stored === null || (count($stored) === count($ids) && collect($stored)->sort()->values()->all() === collect($ids)->sort()->values()->all()))->toBeTrue();
+    $page = openBoard($user, $path);
+    $page->script(<<<JS
+        (() => {
+            const heading = document.querySelector({$from});
+            const middle = (element) => { const { left, top, width, height } = element.getBoundingClientRect(); return { clientX: left + width / 2, clientY: top + height / 2 }; };
+            const fire = (type, point) => heading.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, ...point }));
+            const target = middle(document.querySelector({$to}));
+
+            fire('pointerdown', middle(heading));
+            fire('pointermove', target);
+            fire('pointerup', target);
+        })()
+        JS);
+    waitForStoredStageOrder($page, $user, $entity, $expected);
+
+    $page->assertScript(BOARD_COLUMN_IDS, $expected)
+        ->assertNoJavaScriptErrors();
 })->with('stage order boards');

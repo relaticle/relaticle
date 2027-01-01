@@ -40,12 +40,7 @@ mutates(CodeChallengeViewModel::class, IdentityViewModel::class, LinkSuggestionV
 mutates(OpenMfaChallenge::class, OpenInvitation::class, JoinByInvitation::class, ConnectorConsentQuery::class);
 
 beforeEach(function (): void {
-    $this->reactFor = function (User $user): User {
-        Feature::flushCache();
-
-        return $user;
-    };
-    $this->member = fn (?Closure $as = null): User => ($this->reactFor)(($as === null ? User::factory() : $as(User::factory()))->withWorkspace()->create());
+    $this->member = fn (?Closure $as = null): User => ($as === null ? User::factory() : $as(User::factory()))->withWorkspace()->create();
     $this->wait = Str::before((string) __('auth.throttle'), ':seconds');
 });
 
@@ -293,7 +288,7 @@ describe('letting an app in', function (): void {
             'owner_type' => $this->user->getMorphClass(),
             'owner_id' => $this->user->getKey(),
         ]);
-        $this->ask = fn (string $scope = 'mcp:use', array $overrides = []): TestResponse => $this->actingAs(($this->reactFor)($this->user->refresh()))->get(authorizeUrl($this->client, ['scope' => $scope, ...$overrides]));
+        $this->ask = fn (string $scope = 'mcp:use', array $overrides = []): TestResponse => $this->actingAs($this->user->refresh())->get(authorizeUrl($this->client, ['scope' => $scope, ...$overrides]));
     });
 
     it('names the one workspace, what the app may do and where it leads', function (): void {

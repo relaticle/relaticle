@@ -3,14 +3,18 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
+use Relaticle\EmailIntegration\Http\Controllers\InboxEmailController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
-mutates(EmailAccessRequestController::class);
+mutates(EmailAccessRequestController::class, InboxEmailController::class);
 
-it('opens a requested email in the reader from the access requests table', function (string $theme): void {
+it('opens a requested email in the reader from the access requests table', function (): void {
+    $this->withVite();
+
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
@@ -18,33 +22,38 @@ it('opens a requested email in the reader from the access requests table', funct
         'workspace_id' => $workspace->id,
         'sync_cursor' => 'history-done',
     ]));
-    $email = Email::factory()->create([
-        'workspace_id' => $workspace->id,
-        'user_id' => $owner->id,
-        'connected_account_id' => $account->id,
-        'subject' => 'Q3 pricing proposal for Globex',
-    ]);
     $requester = User::factory()->create(['current_workspace_id' => $workspace->id]);
     $workspace->users()->attach($requester, ['role' => 'member']);
-    EmailAccessRequest::factory()->pending()->create([
-        'owner_id' => $owner->id,
-        'requester_id' => $requester->id,
-        'email_id' => $email->id,
-    ]);
 
-    $page = loginViaBrowser($owner, $theme)
-        ->assertPathIs("/app/{$workspace->slug}")
-        ->navigate("/app/{$workspace->slug}/workspace/email/access-requests")
-        ->assertMissing('.fi-email-reader-panel')
-        ->click('button[wire\\:click*="openEmail"]')
-        ->assertVisible('.fi-email-reader-panel')
-        ->assertPathIs("/app/{$workspace->slug}/workspace/email/access-requests");
+    foreach (['Q3 pricing proposal for Globex' => EmailPrivacyTier::FULL, 'Renewal terms for Initech' => EmailPrivacyTier::SUBJECT] as $subject => $tier) {
+        EmailAccessRequest::factory()->pending()->forTier($tier)->create([
+            'owner_id' => $owner->id,
+            'requester_id' => $requester->id,
+            'email_id' => Email::factory()->create([
+                'workspace_id' => $workspace->id,
+                'user_id' => $owner->id,
+                'connected_account_id' => $account->id,
+                'subject' => $subject,
+            ])->id,
+        ]);
+    }
 
-    $page->screenshot(filename: "access-request-open-email-{$theme}");
+    $path = "/app/{$workspace->slug}/workspace/email/access-requests";
+    $reader = '[data-slot=email-reader]';
 
-    $page->click('.fi-email-reader-panel button[x-on\\:click="closeReader()"]')
-        ->assertMissing('.fi-email-reader-panel')
-        ->click('button[wire\\:click*="openEmail"]')
-        ->assertVisible('.fi-email-reader-panel')
-        ->assertNoJavaScriptErrors();
-})->with(['inLightMode', 'inDarkMode']);
+    $page = visitAs($owner, $path, 1440, 900)
+        ->assertVisible(byRole('button', 'Review email'))
+        ->assertMissing($reader);
+
+    foreach (['Review email' => 'Q3 pricing proposal for Globex', 'Open email' => 'Renewal terms for Initech'] as $action => $subject) {
+        foreach (range(1, 2) as $visit) {
+            $page->click(byRole('button', $action))
+                ->assertSeeIn($reader, $subject)
+                ->assertPathIs($path)
+                ->click("{$reader} >> ".byRole('button', 'Close'))
+                ->assertMissing($reader);
+        }
+    }
+
+    $page->assertNoJavaScriptErrors();
+});
