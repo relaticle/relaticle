@@ -61,16 +61,27 @@ it('asks for the code after the password, and takes a recovery code instead', fu
 it('offers a passkey quietly, and says why it fails once the member asks for it', function (): void {
     $user = User::factory()->withWorkspace()->create(['password' => null]);
     createPasskey($user);
-    $refusal = "Passkeys can't be used on 127.0.0.1";
 
     $page = $this->visit('/app/login')->assertSee('Continue');
     waitForPage($page, fn (): bool => $page->script('performance.getEntriesByType("resource").some(({ name }) => name.includes("/passkeys/login/options"))'));
 
     $page->wait(0.5)
-        ->assertDontSee($refusal)
+        ->assertDontSee('Try the passkey again')
         ->type('email', $user->email)
         ->press('Continue')
-        ->assertSee($refusal)
+        ->assertSee('Try the passkey again')
+        ->assertNoJavaScriptErrors();
+});
+
+it('says so in words when the browser cannot ask for a passkey', function (): void {
+    $user = User::factory()->withWorkspace()->create(['password' => null]);
+    createPasskey($user);
+
+    $page = $this->visit('/app/login')->type('email', $user->email);
+    $page->script('Object.defineProperty(navigator, "credentials", { value: undefined })');
+
+    $page->press('Continue')
+        ->assertSee(__('auth.login.unsupported'))
         ->assertNoJavaScriptErrors();
 });
 
