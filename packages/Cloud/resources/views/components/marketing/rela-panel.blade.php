@@ -1,4 +1,4 @@
-{{-- Static twin of Rela's side panel (packages/Chat/resources/views/livewire/app/chat/chat-side-panel.blade.php):
+{{-- Static twin of Rela's side panel (resources/js/components/frame/ChatPanel.tsx):
      the header row, the transcript in the slot, then the `footer` slot, where the app docks a proposal or shows the message box. --}}
 @props(['footer' => null])
 

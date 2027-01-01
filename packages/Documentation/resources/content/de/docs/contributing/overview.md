@@ -2,14 +2,14 @@
 title: Code zu Relaticle beitragen
 description: Richten Sie Relaticle mit PostgreSQL und Redis lokal ein. Prüfen Sie Ihre Änderung und öffnen Sie einen Pull Request, den CI vollständig testet.
 order: 4
-updated: "2026-12-06"
+updated: "2027-01-01"
 related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
-source: 73a7aee3ea06
+source: d5284804a84c
 ---
 
 Klonen Sie das Repository, führen Sie `composer app-install` aus, dann starten Sie die App mit `composer dev` unter `http://localhost:8000/app`. Führen Sie vor dem Push `composer test:affected` für die Tests aus, die Ihre Änderung berührt, und überlassen Sie die vollständige Testsuite der CI in Ihrem Pull Request.
 
-Relaticle ist eine Laravel-13-App auf PHP 8.5, mit Filament 5, Livewire 4 und PostgreSQL. `AGENTS.md` im Stammverzeichnis des Repositorys enthält die Regeln des Projekts. Die Architekturtests in `tests/Arch` und PHPStan setzen viele davon durch.
+Relaticle ist eine Laravel-13-App auf PHP 8.5 und PostgreSQL. Ihre Ansichten sind React-19-Seiten, die Inertia 3 ausliefert, und das System-Admin-Panel läuft auf Filament 5. `AGENTS.md` im Stammverzeichnis des Repositorys enthält die Regeln des Projekts. Die Architekturtests in `tests/Arch` und PHPStan setzen viele davon durch.
 
 ## Voraussetzungen
 
@@ -84,7 +84,7 @@ Relaticle ist ein modularer Monolith. Das CRM liegt in `app/`, und jedes eigenst
 | `packages/OnboardSeed` | Beispieldaten für neue Arbeitsbereiche |
 | `packages/Cloud` | Das gehostete Geschäft hinter relaticle.com, unter eigener Lizenz |
 
-Geschäftsvorgänge sind Action-Klassen in `app/Actions/<Domain>/`, und jede hat eine `execute()`-Methode. Wiederverwendbare Lesezugriffe sind Query-Klassen in `app/Queries/`. Controller, Filament-Klassen, Livewire-Komponenten und MCP-Tools rufen sie auf und enthalten keine Geschäftslogik. Ein einfaches Filament-Formular zum Erstellen oder Bearbeiten ohne Seiteneffekte ist die Ausnahme. PHPStan meldet jeden anderen Eloquent-Schreibzugriff in diesen Klassen als Fehler. Ausgenommen sind ältere Dateien, die `phpstan.neon` aufführt.
+Geschäftsvorgänge sind Action-Klassen in `app/Actions/<Domain>/`, und jede hat eine `execute()`-Methode. Wiederverwendbare Lesezugriffe sind Query-Klassen in `app/Queries/`. Controller, Filament-Klassen und MCP-Tools rufen sie auf und enthalten keine Geschäftslogik. Ein einfaches Filament-Formular zum Erstellen oder Bearbeiten ohne Seiteneffekte ist die Ausnahme. PHPStan meldet jeden anderen Eloquent-Schreibzugriff in diesen Klassen als Fehler. Ausgenommen sind ältere Dateien, die `phpstan.neon` aufführt.
 
 `packages/Cloud` wird nur mit `RELATICLE_CLOUD=true` geladen, und die Tests schalten es ein. Benutzerdefinierte Attribute liegen in `packages/CustomAttributes`.
 
@@ -125,7 +125,7 @@ php artisan test --compact tests/Browser/Path/To/PageTest.php --browser safari
 ## Tests schreiben
 
 - Tests liegen in den Suites, die `phpunit.xml` deklariert: meist `tests/Feature`, dazu `tests/Browser`, `tests/Smoke`, `tests/Arch`, `tests/PHPStan` und `packages/Cloud/tests`. `tests/Evals` lässt Rela auf echten Modellen laufen und kostet Geld, deshalb führt der Workflow `Tests` es nie aus. Es gibt keine Unit-Suite, und `tests/Arch/TestSuiteIntegrityTest.php` schlägt bei einer Testdatei außerhalb einer deklarierten Suite fehl.
-- Testen Sie eine Action, einen Service oder ein Enum über den echten Einstiegspunkt: einen API-Endpunkt, eine Filament-Resource oder eine Livewire-Komponente.
+- Testen Sie eine Action, einen Service oder ein Enum über den echten Einstiegspunkt: einen API-Endpunkt, eine Seite der App oder eine Filament-Resource.
 - Zu einem Bugfix gehört ein Test, der ohne den Fix fehlschlägt.
 - Erweitern Sie die Testdatei, die die Klasse bereits abdeckt, bevor Sie eine neue anlegen.
 - Deklarieren Sie jeden Parameter- und Rückgabetyp. CI schlägt unter 100 % Type Coverage fehl.

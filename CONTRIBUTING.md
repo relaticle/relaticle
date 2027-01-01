@@ -26,7 +26,7 @@ The app runs at `http://localhost:8000`. `composer dev` starts the server, the q
 
 Relaticle is a modular monolith. The CRM core is in `app/`. Self-contained subsystems live in `packages/<Name>/` with the `Relaticle\<Name>` namespace: `Chat` (the AI assistant), `EmailIntegration`, `ImportWizard`, `Documentation`, `SystemAdmin` and `OnboardSeed`. A new CRM entity goes in `app/`; a new package is for a genuinely separable subsystem.
 
-Business operations are action classes in `app/Actions/<Domain>/`. Reusable reads are query classes in `app/Queries/`. Controllers, Filament resources, Livewire components and MCP tools call them and hold no business logic of their own. `AGENTS.md` at the repository root is the authoritative description of these rules, and the architecture tests in `tests/Arch/` enforce them.
+Business operations are action classes in `app/Actions/<Domain>/`. Reusable reads are query classes in `app/Queries/`. Controllers, Filament resources and MCP tools call them and hold no business logic of their own. The screens of the app are React pages in `resources/js/pages/`, and the controllers in `app/Web/` serve them through Inertia. The `sysadmin` panel is a Filament panel. `AGENTS.md` at the repository root is the authoritative description of these rules, and the architecture tests in `tests/Arch/` enforce them.
 
 ## Quality checks
 
@@ -50,7 +50,7 @@ CI runs the full suite on every push to a pull request. Do not run the full suit
 
 ## Tests
 
-Tests live in `tests/Feature/`, `tests/Browser/`, `tests/Smoke/` and `tests/Arch/`. There is no unit suite on purpose: test actions, services and enums through their real entry points, such as an API endpoint, a Filament resource or a Livewire component. A bug fix comes with one regression test that fails without the fix. Extend an existing test file before creating a new one.
+Tests live in `tests/Feature/`, `tests/Browser/`, `tests/Smoke/` and `tests/Arch/`. There is no unit suite on purpose: test actions, services and enums through their real entry points, such as an API endpoint, a page of the app or a Filament resource. A bug fix comes with one regression test that fails without the fix. Extend an existing test file before creating a new one.
 
 ## Pull requests
 
