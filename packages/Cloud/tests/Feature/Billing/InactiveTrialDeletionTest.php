@@ -6,7 +6,6 @@ use App\Actions\Jetstream\CancelInactivityDeletion;
 use App\Enums\DeletionReason;
 use App\Enums\Plan;
 use App\Features\Billing as BillingFeature;
-use App\Filament\Pages\CreateWorkspace;
 use App\Jobs\PurgeWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
@@ -28,7 +27,6 @@ use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Cloud\Billing\Commands\AnnounceInactivityRuleCommand;
 use Relaticle\Cloud\Billing\Commands\ScheduleInactiveTrialDeletionsCommand;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Listeners\CancelInactivityDeletionOnLogin;
 use Relaticle\Cloud\Billing\Listeners\SendInactiveWorkspaceDeletedMail;
 use Relaticle\Cloud\Billing\Mail\InactiveWorkspaceDeletedMail;
@@ -357,7 +355,7 @@ it('writes the warning for the owner with dates in their timezone', function ():
     $mail->assertSeeInHtml('Questions? Reply to this email.');
     $mail->assertSeeInHtml('No one has signed in since Nov 21, 2026. Choose a plan or sign in to keep it.');
     $mail->assertSeeInHtml(__('mail.footer.reason.owner', ['workspace' => 'Acme']));
-    $mail->assertSeeInText('Choose a plan: '.Billing::getUrl(panel: 'app', tenant: $workspace));
+    $mail->assertSeeInText('Choose a plan: '.route('app.billing', $workspace));
 });
 
 function inactivityCountdownOn(Workspace $workspace, DeletionReason $reason = DeletionReason::Inactivity): CarbonImmutable
@@ -483,7 +481,7 @@ it('writes the reminder with the deletion date in the owner timezone', function 
     $mail->assertSeeInHtml('Choose a plan or sign in before then to keep it.');
     $mail->assertSeeInHtml('This is the last reminder. Choose a plan or sign in to keep it.');
     $mail->assertSeeInHtml('Questions? Reply to this email.');
-    $mail->assertSeeInText('Choose a plan: '.Billing::getUrl(panel: 'app', tenant: $workspace));
+    $mail->assertSeeInText('Choose a plan: '.route('app.billing', $workspace));
 });
 
 it('writes the deleted confirmation from the workspace name alone', function (): void {
@@ -554,10 +552,7 @@ it('lets the owner of a purged inactive workspace sign in and start a new worksp
     Auth::guard('web')->login($owner);
     $this->actingAs($owner);
 
-    livewire(CreateWorkspace::class)
-        ->fillForm(['name' => 'Acme Again'])
-        ->call('register')
-        ->assertHasNoFormErrors();
+    onboardWorkspace($owner, ['name' => 'Acme Again']);
 
     $created = $owner->ownedWorkspaces()->sole();
 
@@ -604,7 +599,7 @@ it('sends one launch notice per paused owner, dated 60 days from the last activi
         $mail->assertSeeInText('Acme has been paused since its trial ended. From today, we delete a paused trial workspace after 60 days with no sign-in.');
         $mail->assertSeeInText('Your 60 days start today. If no one signs in and no one chooses a plan, we will delete Acme on Jan 1, 2027.');
         $mail->assertSeeInText('We will email you 14 days and 5 days before that.');
-        $mail->assertSeeInText('Choose a plan: '.Billing::getUrl(panel: 'app', tenant: $workspace));
+        $mail->assertSeeInText('Choose a plan: '.route('app.billing', $workspace));
 
         return $mail->hasTo($workspace->owner->email) && $mail->workspace->is($workspace);
     });
@@ -1038,7 +1033,7 @@ it('warns a late-found workspace when it is scheduled, reminds once nine days la
     expect($workspace->refresh()->deletion_reason)->toBe(DeletionReason::Inactivity);
 });
 
-it('sends a purged owner from the app panel to workspace setup, where a personal workspace starts', function (): void {
+it('sends a purged owner to a new workspace, where a personal workspace starts', function (): void {
     withHostedBilling();
     Mail::fake();
     $workspace = inactivePausedWorkspace();
@@ -1050,10 +1045,7 @@ it('sends a purged owner from the app panel to workspace setup, where a personal
         ->get(route('app.entrance'))
         ->assertRedirect(route('app.new'));
 
-    livewire(CreateWorkspace::class)
-        ->fillForm(['name' => 'Acme Again'])
-        ->call('register')
-        ->assertHasNoFormErrors();
+    onboardWorkspace($owner, ['name' => 'Acme Again']);
 
     expect($owner->ownedWorkspaces()->sole()->personal_workspace)->toBeTrue();
 });

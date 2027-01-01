@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Cashier\Subscription;
 use Relaticle\Chat\Actions\StoreChatAttachment;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Cloud\Billing\Filament\Billing;
+use Relaticle\Cloud\Billing\Http\Middleware\ServePausedBilling;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Tests\Helpers\ChatDocument;
 
-mutates(EnsureHostedWorkspaceAccess::class, PlanEntitlements::class, Billing::class);
+mutates(EnsureHostedWorkspaceAccess::class, PlanEntitlements::class, ServePausedBilling::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();

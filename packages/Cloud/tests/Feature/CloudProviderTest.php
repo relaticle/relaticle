@@ -11,8 +11,8 @@ use App\Models\Workspace;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
 use App\Support\CurrentWorkspace;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
-use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Relaticle\Cloud\CloudServiceProvider;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
@@ -87,11 +87,6 @@ it('joins the provider list while the cloud switch is on', function (): void {
     expect(require base_path('bootstrap/providers.php'))->toContain(CloudServiceProvider::class);
 });
 
-it('resolves the pre-move billing page component name to the cloud page', function (): void {
-    expect(app('livewire.factory')->resolveComponentClass('App\\Filament\\Pages\\Billing'))->toBe(BillingPage::class)
-        ->and(app('livewire.factory')->resolveComponentName(BillingPage::class))->toBe(BillingPage::class);
-});
-
 it('keeps the pre-move managed plan invoice mail name loadable for queued jobs', function (): void {
     expect(class_exists('Relaticle\\SystemAdmin\\Mail\\ManagedPlanInvoiceMail'))->toBeTrue();
 });
@@ -102,12 +97,11 @@ it('points the legal links at its own privacy, terms and contact pages', functio
         ->and(config('relaticle.legal.contact_url'))->toBe(route('contact'));
 });
 
-it('renders the sign-in footer with its legal links', function (): void {
-    $this->get(url()->getAppUrl('login'))
-        ->assertOk()
-        ->assertSee('href="'.route('terms.show').'"', escape: false)
-        ->assertSee('href="'.route('policy.show').'"', escape: false)
-        ->assertSee('href="'.route('contact').'"', escape: false);
+it('links the sign-in page to its legal pages', function (): void {
+    $this->get(url()->getAppUrl('login'))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('shell.terms.url', route('terms.show'))
+        ->where('shell.links.0.url', route('policy.show'))
+        ->where('shell.links.1.url', route('contact')));
 });
 
 it('keeps a legal link the operator configured', function (): void {

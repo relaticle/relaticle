@@ -5,101 +5,48 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Models\User;
 use App\Policies\WorkspacePolicy;
-use App\Support\CurrentWorkspace;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Cashier\Subscription;
-use Relaticle\Cloud\Billing\Filament\BillingPanelHooks;
 use Relaticle\Cloud\Billing\SidebarBillingState;
 use Relaticle\Cloud\Billing\StripeBilling;
+use Relaticle\Cloud\Billing\UpgradeOffers;
 
-mutates(WorkspacePolicy::class, SidebarBillingState::class, BillingPanelHooks::class, StripeBilling::class);
+mutates(WorkspacePolicy::class, SidebarBillingState::class, StripeBilling::class, UpgradeOffers::class);
 
 beforeEach(function (): void {
+    withHostedBilling();
     $this->owner = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->owner->currentWorkspace;
     $this->workspace->forceFill(['trial_ends_at' => now()->addDays(9)])->save();
+    $this->url = route('app.companies.index', $this->workspace);
 });
 
-function billingSidebarFooterHtml(string $html): string
-{
-    $start = strpos($html, 'fi-sidebar-footer-activation');
-
-    if ($start === false) {
-        return '';
-    }
-
-    $end = strpos($html, 'action-modals', $start);
-
-    return $end === false ? substr($html, $start) : substr($html, $start, $end - $start);
-}
-
-test('the owner sees both the invite row and the upgrade modal button', function (): void {
-    withHostedBilling();
-
-    $this->actingAs($this->owner);
-
-    $footer = billingSidebarFooterHtml($this->get(route('app.home', $this->workspace))->assertOk()->getContent());
-
-    expect($footer)
-        ->toContain('open-invite-workspace-members')
-        ->toContain(__('cloud::billing.sidebar.keep_pro'))
-        ->toContain("id: 'upgrade-plan'");
-});
-
-test('an admin sees the invite row but no billing controls', function (): void {
-    withHostedBilling();
-
-    $admin = User::factory()->create();
-    $this->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
-
-    $this->actingAs($admin);
-    resolve(CurrentWorkspace::class)->set($this->workspace);
-
-    $footer = billingSidebarFooterHtml($this->get(route('app.home', $this->workspace))->assertOk()->getContent());
-
-    expect($footer)
-        ->toContain('open-invite-workspace-members')
-        ->not->toContain(route('app.billing'))
-        ->not->toContain("id: 'upgrade-plan'");
-});
-
-test('a member sees neither the invite row nor billing controls', function (): void {
-    withHostedBilling();
-
-    $member = User::factory()->create();
-    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
-
-    $this->actingAs($member);
-    resolve(CurrentWorkspace::class)->set($this->workspace);
-
-    $footer = billingSidebarFooterHtml($this->get(route('app.home', $this->workspace))->assertOk()->getContent());
-
-    expect($footer)
-        ->not->toContain('open-invite-workspace-members')
-        ->not->toContain(route('app.workspace.members'))
-        ->not->toContain(route('app.billing'))
-        ->not->toContain("id: 'upgrade-plan'");
-});
-
-test('the React pages get the same offer for the owner and none for an admin', function (): void {
-    withHostedBilling();
-    $url = route('app.companies.index', $this->workspace);
-
-    $this->actingAs($this->owner)->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+it('offers the owner of a trial the plans, and leads to billing once a payment failed', function (): void {
+    $this->actingAs($this->owner)->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('frame.canInvite', true)
         ->where('frame.billing.action', __('cloud::billing.sidebar.keep_pro'))
         ->where('frame.billing.isUrgent', false)
         ->where('frame.billing.url', null)
-        ->where('frame.billing.modal', 'upgrade-plan'));
+        ->where('frame.billing.opensPlans', true)
+        ->has('frame.upgrade.plans'));
 
     Subscription::factory()->pastDue()->create(['workspace_id' => $this->workspace->getKey()]);
 
-    $this->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->where('frame.billing.isUrgent', true)
         ->where('frame.billing.url', route('app.billing', $this->workspace))
-        ->where('frame.billing.modal', null));
-
-    $admin = User::factory()->create();
-    $this->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
-
-    $this->actingAs($admin)->get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('frame.billing', null));
+        ->where('frame.billing.opensPlans', false));
 });
+
+it('offers an admin and a member no billing, and only the admin may invite', function (WorkspaceRole $role, bool $canInvite): void {
+    $user = User::factory()->create();
+    $this->workspace->users()->attach($user, ['role' => $role->value]);
+
+    $this->actingAs($user)->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('frame.canInvite', $canInvite)
+        ->where('frame.billing', null)
+        ->where('frame.upgrade', null));
+})->with([
+    'admin' => [WorkspaceRole::Admin, true],
+    'member' => [WorkspaceRole::Member, false],
+]);
