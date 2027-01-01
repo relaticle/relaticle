@@ -22,7 +22,7 @@ function extractInitialsFromSvg(string $dataUrl): string
 {
     $base64 = str_replace('data:image/svg+xml;base64,', '', $dataUrl);
     $svg = base64_decode($base64);
-    preg_match('/<text[^>]*>\s*(\S+)\s*<\/text>/s', $svg, $matches);
+    preg_match('/<text[^>]*>\s*(\S+)\s*<\/text>/su', $svg, $matches);
 
     return trim($matches[1] ?? '');
 }

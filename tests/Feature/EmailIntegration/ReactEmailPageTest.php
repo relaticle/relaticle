@@ -373,6 +373,6 @@ it('answers nobody while email is off', function (): void {
     Feature::define(EmailIntegration::class, false);
     Feature::flushCache();
     Feature::purge(EmailIntegration::class);
-    $this->get($this->url)->assertForbidden();
-    $this->deleteJson("{$this->frame}/email-drafts", ['ids' => ['x']])->assertClientError();
+    $this->get($this->url)->assertNotFound();
+    $this->deleteJson("{$this->frame}/email-drafts", ['ids' => ['x']])->assertNotFound();
 });
