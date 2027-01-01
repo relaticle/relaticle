@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Company\CreateCompany;
 use App\Models\Company;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,7 +24,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->user->switchWorkspace($this->user->ownedWorkspaces()->first());
     $this->actingAs($this->user);
-    Filament::setTenant($this->user->currentWorkspace);
 });
 
 it('persists account_owner_id when CreateCompany action receives it', function (): void {

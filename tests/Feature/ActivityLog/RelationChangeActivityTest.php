@@ -16,7 +16,7 @@ use App\Support\ActivityLog\ActivityValue;
 use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\ActivityLog\RelationChangeLog;
 use App\Support\ActivityLog\RequestActivityBatch;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
 
 mutates(RelationChangeLog::class);
@@ -28,7 +28,7 @@ beforeEach(function (): void {
     $this->workspace = $this->user->personalWorkspace();
     $this->actingAs($this->user);
     actingWithToken($this->user);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $this->acme = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Old']);
     $this->globex = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex New']);
@@ -36,11 +36,15 @@ beforeEach(function (): void {
 
 function latestTimelineEntryHtml(Model $record): string
 {
+    resolve(CurrentWorkspace::class)->set(test()->workspace);
+
     return (new MergedActivityRenderer)->render($record->timeline()->get()->first())->render();
 }
 
 function latestRelationChange(Model $record): array
 {
+    resolve(CurrentWorkspace::class)->set(test()->workspace);
+
     return Activity::query()
         ->where('subject_id', $record->getKey())
         ->latest('id')
@@ -164,6 +168,7 @@ it('writes a single activity row for a person created with a company', function 
     $this->postJson('/api/v1/people', ['name' => 'Pat Contact', 'company_id' => $this->acme->getKey()])->assertCreated();
 
     $person = People::query()->withoutGlobalScope(WorkspaceScope::class)->where('name', 'Pat Contact')->sole();
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     expect(Activity::query()->where('subject_id', $person->getKey())->pluck('event')->all())->toBe(['created']);
 });

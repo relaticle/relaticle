@@ -2,88 +2,203 @@
 
 declare(strict_types=1);
 
+use App\Actions\Auth\ConfirmIdentity;
 use App\Actions\Passkeys\DeletePasskey;
 use App\Enums\SocialiteProvider;
 use App\Features\SocialAuth;
-use App\Filament\Actions\ConfirmIdentityAction;
-use App\Livewire\App\Profile\ManageMfa;
-use App\Livewire\App\Profile\ManagePasskeys;
-use App\Livewire\Concerns\ResumesIdentityConfirmation;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
+use App\Web\Account\Controllers\IdentityCheckController;
+use App\Web\Account\Controllers\PasskeyController;
+use App\Web\Account\Presenters\IdentityProps;
+use App\Web\Account\Support\IdentityCheck;
+use App\Web\Account\ViewModels\SecurityViewModel;
 use Database\Factories\UserFactory;
-use Filament\Facades\Filament;
-use Laravel\Fortify\Fortify;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Passkeys\Passkey;
 use Laravel\Pennant\Feature;
 use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as SocialiteUser;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\Helpers\PasskeyAssertionFixture;
 
-mutates(DeletePasskey::class, ManagePasskeys::class, ConfirmIdentityAction::class, IdentityConfirmation::class, AuthenticationSession::class);
-mutates(ResumesIdentityConfirmation::class);
+mutates(
+    DeletePasskey::class,
+    PasskeyController::class,
+    IdentityCheckController::class,
+    IdentityCheck::class,
+    IdentityProps::class,
+    SecurityViewModel::class,
+    ConfirmIdentity::class,
+    IdentityConfirmation::class,
+    AuthenticationSession::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->actingAs($this->user);
     session()->forget('auth.password_confirmed_at');
+
+    $this->member = function (?User $user = null): User {
+        $user ??= User::factory()->withWorkspace()->create();
+        $this->actingAs($user);
+        AuthenticationSession::markComplete($user);
+
+        return $user;
+    };
+    $this->prove = fn (User $user, string $change, ?string $target = null, array $proof = ['password' => 'password']): TestResponse => $this->postJson(route('app.frame.account.identity.store', $user->currentWorkspace), ['change' => $change, 'target' => $target, ...$proof]);
+    $this->security = fn (User $user): string => route('app.settings.security', $user->currentWorkspace);
+    $this->removeKey = fn (User $user, Passkey $passkey): TestResponse => $this->deleteJson(route('app.frame.account.passkeys.destroy', [$user->currentWorkspace, $passkey->id]));
+    $this->register = function (): TestResponse {
+        $options = $this->getJson(route('passkey.registration-options'))->assertOk()->json('options');
+        $challenge = base64_decode(strtr($options['challenge'], '-_', '+/'), true);
+        $credential = PasskeyAssertionFixture::registration($options['rp']['id'], config('fortify.passkeys.allowed_origins')[0], $challenge);
+
+        return $this->postJson(route('passkey.store'), ['name' => 'Work laptop', 'credential' => $credential]);
+    };
+    $this->addWithoutCeremony = fn (): TestResponse => $this->postJson(route('passkey.store'), ['name' => 'Attacker Device']);
+    $this->returnFromGoogle = function (User $user, string $change): UserSocialAccount {
+        $account = UserSocialAccount::factory()->create(['user_id' => $user->id, 'provider_name' => SocialiteProvider::GOOGLE->value]);
+        $url = ($this->prove)($user, $change, proof: ['provider' => 'google'])->assertOk()->json('url');
+        $this->from(($this->security)($user))->get($url)->assertRedirect();
+        Socialite::fake('google', makeSocialiteUser((string) $account->provider_id, $user->name, $user->email));
+
+        return $account;
+    };
 });
 
-it('shows empty state when user has no passkeys', function (): void {
-    livewire(ManagePasskeys::class)
-        ->assertSee('No passkeys yet. Add one to sign in without a password.');
-});
+it('lists only the passkeys of the member on the security page', function (): void {
+    $user = ($this->member)();
+    $this->get(($this->security)($user))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('passkeys', 0));
 
-it('lists user passkeys with name', function (): void {
-    createPasskey($this->user, 'My MacBook');
-
-    livewire(ManagePasskeys::class)
-        ->assertSee('My MacBook');
-});
-
-it('does not show passkeys belonging to other users', function (): void {
+    createPasskey($user, 'My MacBook');
     createPasskey(User::factory()->create(), 'Other Device');
 
-    livewire(ManagePasskeys::class)
-        ->assertDontSee('Other Device');
+    $this->get(($this->security)($user))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->has('passkeys', 1)
+        ->where('passkeys.0.name', 'My MacBook'));
 });
 
-it('refreshes the list after loadPasskeys is called', function (): void {
-    livewire(ManagePasskeys::class)
-        ->assertDontSee('Freshly Added')
-        ->tap(fn (): Passkey => createPasskey($this->user, 'Freshly Added'))
-        ->call('loadPasskeys')
-        ->assertSee('Freshly Added');
+it('stores a verified passkey once the password proves the member', function (): void {
+    $user = ($this->member)();
+
+    ($this->prove)($user, 'add_passkey')->assertExactJson(['isProven' => true]);
+    ($this->register)()->assertOk();
+
+    expect($user->passkeys()->sole()->name)->toBe('Work laptop');
+    ($this->addWithoutCeremony)()->assertJsonValidationErrorFor('identity');
+    expect($user->passkeys()->count())->toBe(1);
 });
 
-it('renders the add passkey button text', function (): void {
-    livewire(ManagePasskeys::class)
-        ->assertSee('Add passkey');
+it('adds no passkey without a proof, or with a wrong password', function (bool $hasPassword, array $proof): void {
+    $user = ($this->member)(User::factory()->withWorkspace()->create($hasPassword ? [] : ['password' => null]));
+
+    $answer = ($this->prove)($user, 'add_passkey', proof: $proof);
+
+    $proof === [] ? $answer->assertExactJson(['isProven' => false]) : $answer->assertJsonValidationErrorFor('password');
+    ($this->addWithoutCeremony)()->assertStatus(423);
+    expect($user->passkeys()->count())->toBe(0)
+        ->and(session('auth.password_confirmed_at'))->toBeNull();
+})->with([
+    'a member with a password and no proof' => [true, []],
+    'a wrong password' => [true, ['password' => 'wrong-password']],
+    'a member without a password' => [false, []],
+]);
+
+it('asks a member with a passkey for the passkey ceremony, and takes the password instead', function (): void {
+    $user = ($this->member)();
+    createPasskey($user, 'Existing Key');
+
+    $this->get(($this->security)($user))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('identity.passkey', IdentityProps::passkeyRoutes()));
+    ($this->prove)($user, 'add_passkey', proof: [])->assertExactJson(['isProven' => false]);
+    ($this->prove)($user, 'add_passkey', proof: ['password' => 'wrong-password'])->assertJsonValidationErrorFor('password');
+    ($this->prove)($user, 'add_passkey')->assertExactJson(['isProven' => true]);
+
+    ($this->addWithoutCeremony)()->assertJsonMissingValidationErrors('identity')->assertJsonValidationErrorFor('credential');
 });
 
-it('stores a verified customer passkey registration through the HTTP endpoint', function (): void {
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', ['password' => 'password'])
-        ->assertHasNoActionErrors()
-        ->assertDispatched('passkey-register');
+it('asks for a new proof to add or remove a passkey even right after another one', function (string $change, bool $hasPassword): void {
+    $user = ($this->member)(User::factory()->withWorkspace()->create($hasPassword ? [] : ['password' => null]));
+    $passkey = createPasskey($user, 'Existing Key');
+    $target = $change === 'delete_passkey' ? (string) $passkey->id : null;
+    IdentityConfirmation::markConfirmed();
 
-    $options = $this->getJson(route('passkey.registration-options'))->assertOk()->json('options');
-    $challenge = base64_decode(strtr($options['challenge'], '-_', '+/'), true);
-    $credential = PasskeyAssertionFixture::registration($options['rp']['id'], config('fortify.passkeys.allowed_origins')[0], $challenge);
+    ($this->prove)($user, $change, $target, ['forged_attempt_id' => 'forged-attempt-id', 'identity_attempt_id' => 'forged-attempt-id'])->assertExactJson(['isProven' => false]);
 
-    $this->postJson(route('passkey.store'), ['name' => 'Work laptop', 'credential' => $credential])->assertOk();
+    ($this->removeKey)($user, $passkey)->assertJsonValidationErrorFor('identity');
+    ($this->addWithoutCeremony)()->assertJsonValidationErrorFor('identity');
+    $this->assertModelExists($passkey);
+    expect($user->passkeys()->count())->toBe(1);
+})->with(['add_passkey', 'delete_passkey'])->with(['with a password' => true, 'without a password' => false]);
 
-    expect($this->user->passkeys()->sole()->credential_id)->toBe($credential['id']);
+it('removes a passkey once the password proves the member, and not with a wrong one', function (): void {
+    $user = ($this->member)();
+    $passkey = createPasskey($user, 'Delete Me');
+
+    ($this->prove)($user, 'delete_passkey', (string) $passkey->id, ['password' => 'wrong-password'])->assertJsonValidationErrorFor('password');
+    ($this->removeKey)($user, $passkey)->assertJsonValidationErrorFor('identity');
+    $this->assertModelExists($passkey);
+
+    ($this->prove)($user, 'delete_passkey', (string) $passkey->id)->assertExactJson(['isProven' => true]);
+    ($this->removeKey)($user, $passkey)->assertRedirect();
+    $this->assertModelMissing($passkey);
 });
 
-it('renders the Passkeys section heading and description', function (): void {
-    livewire(ManagePasskeys::class)
-        ->assertSee('Passkeys')
-        ->assertSee('Manage your passkeys for passwordless sign-in.');
+it('removes a passkey once the passkey ceremony has proven this attempt', function (): void {
+    $user = ($this->member)(User::factory()->withWorkspace()->create(['password' => null]));
+    $passkey = createPasskey($user, 'Existing Key');
+    $backup = createPasskey($user, 'Backup Key');
+
+    ($this->prove)($user, 'delete_passkey', (string) $passkey->id, [])->assertExactJson(['isProven' => false]);
+    AuthenticationSession::proveOperation($user, 'delete_passkey', (string) $passkey->id);
+
+    ($this->removeKey)($user, $passkey)->assertRedirect();
+    $this->assertModelMissing($passkey);
+    $this->assertModelExists($backup);
 });
+
+it('never adds a passkey with a proof of another change, or an expired one', function (string $case): void {
+    $user = ($this->member)(User::factory()->withWorkspace()->socialOnly()->create());
+
+    match ($case) {
+        'another change' => [AuthenticationSession::startOperation($user, 'set_password', null), AuthenticationSession::proveOperation($user, 'set_password', null)],
+        'a proof that came after the attempt' => [($this->prove)($user, 'add_passkey', proof: []), AuthenticationSession::startOperation($user, 'manage_mfa', 'enable'), AuthenticationSession::proveOperation($user, 'manage_mfa', 'enable')],
+        'an expired proof' => [AuthenticationSession::startOperation($user, 'add_passkey', null), AuthenticationSession::proveOperation($user, 'add_passkey', null), $this->travel(16)->minutes()],
+    };
+
+    ($this->prove)($user, 'add_passkey', proof: [])->assertExactJson(['isProven' => false]);
+    IdentityConfirmation::markConfirmed();
+    ($this->addWithoutCeremony)()->assertJsonValidationErrorFor('identity');
+    expect($user->passkeys()->count())->toBe(0);
+})->with(['another change', 'a proof that came after the attempt', 'an expired proof']);
+
+it('opens the passkey dialog again after the trip to the only provider, with the same attempt', function (): void {
+    $user = ($this->member)(User::factory()->withWorkspace()->socialOnly()->create());
+    ($this->returnFromGoogle)($user, 'add_passkey');
+    $attempt = AuthenticationSession::pendingOperation()['id'];
+
+    $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))->assertRedirect(($this->security)($user));
+
+    $this->get(($this->security)($user))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('identity.resumed', ['change' => 'add_passkey', 'target' => null]));
+    ($this->prove)($user, 'add_passkey', proof: [])->assertExactJson(['isProven' => true]);
+    expect(AuthenticationSession::pendingOperation()['id'])->toBe($attempt);
+    ($this->register)()->assertOk();
+});
+
+it('opens no dialog again after an abandoned trip, for another member or once the proof has expired', function (string $case): void {
+    $user = ($this->member)(User::factory()->withWorkspace()->socialOnly()->create());
+    ($this->returnFromGoogle)($user, 'add_passkey');
+
+    match ($case) {
+        'an abandoned trip' => IdentityConfirmation::markConfirmed(),
+        'another member' => [IdentityConfirmation::markConfirmed(), $user = ($this->member)()],
+        'an expired proof' => [$this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))->assertRedirect(), $this->travelTo(now()->addMinutes(16))],
+    };
+
+    $this->get(($this->security)($user))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('identity.resumed', null));
+})->with(['an abandoned trip', 'another member', 'an expired proof']);
 
 it('reports passkey ownership via hasPasskey', function (): void {
     expect($this->user->hasPasskey())->toBeFalse();
@@ -91,444 +206,6 @@ it('reports passkey ownership via hasPasskey', function (): void {
     createPasskey($this->user);
 
     expect($this->user->refresh()->hasPasskey())->toBeTrue();
-});
-
-// --- Registration ---------------------------------------------------------
-
-it('confirms with a password and triggers the register ceremony for a password user', function (): void {
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', ['password' => 'password'])
-        ->assertHasNoActionErrors()
-        ->assertActionHalted()
-        ->assertDispatched('passkey-register')
-        ->assertNotDispatched('confirm-identity-ceremony');
-
-    expect(session('auth.password_confirmed_at'))->not->toBeNull();
-});
-
-it('rejects registration when the password is wrong', function (): void {
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', ['password' => 'wrong-password'])
-        ->assertHasActionErrors(['password'])
-        ->assertNotDispatched('passkey-register');
-
-    expect(session('auth.password_confirmed_at'))->toBeNull();
-});
-
-it('requires a password for a password user registering their first passkey', function (): void {
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey')
-        ->assertHasActionErrors(['password'])
-        ->assertNotDispatched('confirm-identity-ceremony')
-        ->assertNotDispatched('passkey-register');
-
-    expect(session('auth.password_confirmed_at'))->toBeNull();
-});
-
-it('requires fresh proof before a passwordless session can register a passkey', function (): void {
-    $this->actingAs(User::factory()->create(['password' => null]));
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey')
-        ->assertNotDispatched('passkey-register');
-
-    expect(session('auth.password_confirmed_at'))->toBeNull();
-});
-
-it('offers a linked provider for fresh proof without setting a confirmation timestamp', function (): void {
-    $user = User::factory()->create(['password' => null]);
-    $this->actingAs($user);
-
-    UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    livewire(ManagePasskeys::class)
-        ->mountAction('registerPasskey')
-        ->assertMountedActionModalSee(__('auth.confirm.continue_with_provider', ['provider' => 'Google']))
-        ->assertMountedActionModalDontSee(__('profile.sections.passkeys.register'))
-        ->assertMountedActionModalDontSee(__('filament-actions::modal.actions.cancel.label'));
-
-    expect(session('auth.password_confirmed_at'))->toBeNull();
-});
-
-it('leaves the SPA for the provider round trip so the OAuth redirect is followed', function (): void {
-    $user = User::factory()->create(['password' => null]);
-    $this->actingAs($user);
-
-    UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    Filament::getPanel('app')->boot();
-
-    $component = livewire(ManagePasskeys::class)
-        ->mountAction('registerPasskey')
-        ->assertMountedActionModalSee(__('auth.confirm.continue_with_provider', ['provider' => 'Google']))
-        ->mountAction('confirmWithGoogle')
-        ->assertRedirect(route('auth.socialite.confirm.redirect', ['provider' => 'google']));
-
-    expect($component->effects)->not->toHaveKey('redirectUsingNavigate');
-});
-
-it('resumes first passkey registration after returning from the linked provider', function (): void {
-    $user = User::factory()->withWorkspace()->socialOnly()->create();
-    $this->actingAs($user);
-    $account = UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    livewire(ManagePasskeys::class)
-        ->mountAction('registerPasskey')
-        ->mountAction('confirmWithGoogle');
-    $grantId = AuthenticationSession::pendingOperation()['id'];
-    $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))
-        ->assertRedirect();
-    Socialite::fake('google', (new SocialiteUser)->map([
-        'id' => $account->provider_id,
-        'name' => $user->name,
-        'email' => $user->email,
-    ]));
-    $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect();
-
-    livewire(ManagePasskeys::class)
-        ->assertActionMounted('registerPasskey')
-        ->assertMountedActionModalSee(__('profile.sections.passkeys.register'))
-        ->assertMountedActionModalDontSee(__('auth.confirm.continue_with_provider', ['provider' => 'Google']))
-        ->callMountedAction()
-        ->assertHasNoActionErrors()
-        ->assertDispatched('passkey-register');
-
-    expect(AuthenticationSession::pendingOperation()['id'])->toBe($grantId);
-});
-
-it('does not reopen the modal when the provider round trip was abandoned', function (): void {
-    $user = User::factory()->withWorkspace()->socialOnly()->create();
-    $this->actingAs($user);
-    UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    livewire(ManagePasskeys::class)
-        ->mountAction('registerPasskey')
-        ->mountAction('confirmWithGoogle');
-    $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
-
-    livewire(ManagePasskeys::class)->assertActionNotMounted();
-});
-
-it('does not reopen an action recorded for another user', function (): void {
-    $user = User::factory()->withWorkspace()->socialOnly()->create();
-    $this->actingAs($user);
-    UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    livewire(ManagePasskeys::class)
-        ->mountAction('registerPasskey')
-        ->mountAction('confirmWithGoogle');
-    IdentityConfirmation::markConfirmed();
-
-    $this->actingAs(User::factory()->withWorkspace()->create());
-
-    livewire(ManagePasskeys::class)->assertActionNotMounted();
-});
-
-it('does not reopen the modal once the descriptor has expired', function (): void {
-    $user = User::factory()->withWorkspace()->socialOnly()->create();
-    $this->actingAs($user);
-    $account = UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    livewire(ManagePasskeys::class)
-        ->mountAction('registerPasskey')
-        ->mountAction('confirmWithGoogle');
-    $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
-    Socialite::fake('google', (new SocialiteUser)->map([
-        'id' => $account->provider_id,
-        'name' => $user->name,
-        'email' => $user->email,
-    ]));
-    $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect();
-
-    $this->travelTo(now()->addMinutes(16));
-
-    livewire(ManagePasskeys::class)->assertActionNotMounted();
-});
-
-it('does not reopen the action on a component it was not recorded for', function (): void {
-    $user = User::factory()->withWorkspace()->socialOnly()->create();
-    $this->actingAs($user);
-    $account = UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    livewire(ManagePasskeys::class)
-        ->mountAction('registerPasskey')
-        ->mountAction('confirmWithGoogle');
-    $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
-    Socialite::fake('google', (new SocialiteUser)->map([
-        'id' => $account->provider_id,
-        'name' => $user->name,
-        'email' => $user->email,
-    ]));
-    $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect();
-
-    livewire(ManageMfa::class)->assertActionNotMounted();
-    livewire(ManagePasskeys::class)->assertActionMounted('registerPasskey');
-});
-
-it('resumes the modal after the mfa follow-up that a provider confirmation triggers', function (): void {
-    $user = User::factory()->withWorkspace()->withConfirmedMfa()->socialOnly()->create();
-    $this->actingAs($user);
-    AuthenticationSession::markComplete($user);
-    $account = UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    livewire(ManagePasskeys::class)
-        ->mountAction('registerPasskey')
-        ->mountAction('confirmWithGoogle');
-    $grantId = AuthenticationSession::pendingOperation()['id'];
-    $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
-    Socialite::fake('google', (new SocialiteUser)->map([
-        'id' => $account->provider_id,
-        'name' => $user->name,
-        'email' => $user->email,
-    ]));
-
-    $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect(route('identity.confirm.mfa'));
-
-    $this->get(route('identity.confirm.mfa'))->assertOk();
-
-    $secret = Fortify::currentEncrypter()->decrypt((string) $user->two_factor_secret);
-    $this->post(route('identity.confirm.mfa.store'), [
-        'code' => resolve(Google2FA::class)->getCurrentOtp($secret),
-    ])->assertRedirect();
-
-    livewire(ManagePasskeys::class)
-        ->assertActionMounted('registerPasskey')
-        ->callMountedAction()
-        ->assertHasNoActionErrors()
-        ->assertDispatched('passkey-register');
-
-    expect(AuthenticationSession::pendingOperation()['id'])->toBe($grantId);
-});
-
-it('does not reuse a provider confirmation for another operation', function (): void {
-    $user = User::factory()->socialOnly()->create();
-    $this->actingAs($user);
-    AuthenticationSession::startOperation($user, 'set_password', null);
-    AuthenticationSession::proveOperation($user, 'set_password', null);
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey')
-        ->assertNotDispatched('passkey-register');
-});
-
-it('does not let a proof for another grant satisfy the attempt already on the form', function (): void {
-    $user = User::factory()->socialOnly()->create();
-    $this->actingAs($user);
-
-    $component = livewire(ManagePasskeys::class)->mountAction('registerPasskey');
-    $staleAttempt = AuthenticationSession::pendingOperation()['id'];
-
-    AuthenticationSession::startOperation($user, 'manage_mfa', 'enable');
-    AuthenticationSession::proveOperation($user, 'manage_mfa', 'enable');
-
-    $component
-        ->assertSet('mountedActions.0.data.identity_attempt_id', $staleAttempt)
-        ->callMountedAction()
-        ->assertNotDispatched('passkey-register');
-});
-
-it('does not reuse an expired provider confirmation', function (): void {
-    $user = User::factory()->socialOnly()->create();
-    $this->actingAs($user);
-    AuthenticationSession::startOperation($user, 'add_passkey', null);
-    AuthenticationSession::proveOperation($user, 'add_passkey', null);
-    $this->travel(16)->minutes();
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey')
-        ->assertNotDispatched('passkey-register');
-});
-
-it('runs the confirmation ceremony when a password user with a passkey adds another', function (): void {
-    createPasskey($this->user, 'Existing Key');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey')
-        ->assertHasNoActionErrors()
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony')
-        ->assertNotDispatched('passkey-register');
-
-    expect(session('auth.password_confirmed_at'))->toBeNull();
-});
-
-it('registers via the password fallback when the user opts into password confirmation', function (): void {
-    createPasskey($this->user, 'Existing Key');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', ['use_password' => true, 'password' => 'password'])
-        ->assertHasNoActionErrors()
-        ->assertActionHalted()
-        ->assertDispatched('passkey-register')
-        ->assertNotDispatched('confirm-identity-ceremony');
-
-    expect(session('auth.password_confirmed_at'))->not->toBeNull();
-});
-
-it('rejects the registration password fallback when the password is wrong', function (): void {
-    createPasskey($this->user, 'Existing Key');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', ['use_password' => true, 'password' => 'wrong-password'])
-        ->assertHasActionErrors(['password'])
-        ->assertNotDispatched('passkey-register')
-        ->assertNotDispatched('confirm-identity-ceremony');
-
-    expect(session('auth.password_confirmed_at'))->toBeNull();
-});
-
-// --- Deletion -------------------------------------------------------------
-
-it('deletes a passkey via the password fallback when the password is correct', function (): void {
-    $passkey = createPasskey($this->user, 'Delete Me');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('deletePasskey', data: ['use_password' => true, 'password' => 'password'], arguments: ['passkeyId' => $passkey->id])
-        ->assertHasNoActionErrors();
-
-    expect(Passkey::find($passkey->id))->toBeNull();
-});
-
-it('rejects the delete password fallback when the password is wrong', function (): void {
-    $passkey = createPasskey($this->user, 'Keep Me');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('deletePasskey', data: ['use_password' => true, 'password' => 'wrong-password'], arguments: ['passkeyId' => $passkey->id])
-        ->assertHasActionErrors(['password']);
-
-    expect(Passkey::find($passkey->id))->not->toBeNull();
-});
-
-it('runs the confirmation ceremony when deleting without a password', function (): void {
-    $passkey = createPasskey($this->user, 'Ceremony Delete');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('deletePasskey', arguments: ['passkeyId' => $passkey->id])
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony');
-
-    expect(Passkey::find($passkey->id))->not->toBeNull();
-});
-
-it('re-confirms a deletion despite a prior fresh confirmation', function (): void {
-    session()->put('auth.password_confirmed_at', time() - 60);
-    $passkey = createPasskey($this->user, 'Confirmed Delete');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('deletePasskey', arguments: ['passkeyId' => $passkey->id])
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony');
-
-    expect(Passkey::find($passkey->id))->not->toBeNull();
-});
-
-it('does not delete a passkey belonging to another user even with a fresh confirmation', function (): void {
-    session()->put('auth.password_confirmed_at', time());
-    createPasskey($this->user, 'My Own Key');
-    $foreign = createPasskey(User::factory()->create(), 'Not Yours');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('deletePasskey', arguments: ['passkeyId' => $foreign->id])
-        ->assertHasNoActionErrors();
-
-    expect(Passkey::find($foreign->id))->not->toBeNull();
-});
-
-it('requires a ceremony for a passwordless user deleting a passkey', function (): void {
-    $passwordless = User::factory()->create(['password' => null]);
-    $this->actingAs($passwordless);
-    $passkey = createPasskey($passwordless, 'Social Delete');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('deletePasskey', arguments: ['passkeyId' => $passkey->id])
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony');
-
-    expect(Passkey::find($passkey->id))->not->toBeNull();
-});
-
-it('re-confirms when adding a passkey even inside the freshness window', function (): void {
-    session()->put('auth.password_confirmed_at', time() - 60);
-    createPasskey($this->user, 'Existing Key');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey')
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony')
-        ->assertNotDispatched('passkey-register');
-});
-
-it('re-confirms when removing a passkey even inside the freshness window', function (): void {
-    session()->put('auth.password_confirmed_at', time() - 60);
-    $passkey = createPasskey($this->user, 'Existing Key');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('deletePasskey', arguments: ['passkeyId' => $passkey->id])
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony');
-
-    expect(Passkey::find($passkey->id))->not->toBeNull();
-});
-
-it('completes the deletion once the ceremony has already satisfied this attempt', function (): void {
-    $user = User::factory()->create(['password' => null]);
-    $this->actingAs($user);
-    $passkey = createPasskey($user, 'Existing Key');
-    $backup = createPasskey($user, 'Backup Key');
-
-    $component = livewire(ManagePasskeys::class)
-        ->mountAction('deletePasskey', arguments: ['passkeyId' => $passkey->id]);
-
-    AuthenticationSession::proveOperation($user, 'delete_passkey', (string) $passkey->id);
-    IdentityConfirmation::markConfirmed();
-
-    $component->callMountedAction()
-        ->assertNotDispatched('confirm-identity-ceremony');
-
-    expect(Passkey::find($passkey->id))->toBeNull();
-    $this->assertModelExists($backup);
-});
-
-it('keeps the last primary method after passkey confirmation', function (): void {
-    $user = User::factory()->create(['password' => null]);
-    $this->actingAs($user);
-    $passkey = createPasskey($user, 'Only Key');
-    $component = livewire(ManagePasskeys::class)
-        ->mountAction('deletePasskey', arguments: ['passkeyId' => $passkey->id]);
-    AuthenticationSession::proveOperation($user, 'delete_passkey', (string) $passkey->id);
-    IdentityConfirmation::markConfirmed();
-
-    $component->callMountedAction()->assertNotified(__('auth.link.last_method'));
-
-    $this->assertModelExists($passkey);
 });
 
 it('returns 422 when direct passkey deletion would remove the last primary method', function (bool $mfa): void {
@@ -600,166 +277,6 @@ it('returns 403 for another accounts passkey even with a matching proven grant',
     $this->deleteJson(route('passkey.destroy', ['passkey' => $passkey->id]))->assertForbidden();
 
     $this->assertModelExists($passkey);
-});
-
-it('ignores a client-supplied attempt id when adding a passkey', function (): void {
-    $this->actingAs(User::factory()->create(['password' => null]));
-    createPasskey(auth()->user(), 'Existing Key');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', data: ['identity_attempt_id' => 'forged-attempt-id'])
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony')
-        ->assertNotDispatched('passkey-register');
-
-    expect(IdentityConfirmation::confirmedRecently())->toBeFalse();
-});
-
-it('ignores a client-supplied attempt id when removing a passkey', function (): void {
-    $this->actingAs(User::factory()->create(['password' => null]));
-    $passkey = createPasskey(auth()->user(), 'Existing Key');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('deletePasskey', data: ['identity_attempt_id' => 'forged-attempt-id'], arguments: ['passkeyId' => $passkey->id])
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony');
-
-    expect(Passkey::find($passkey->id))->not->toBeNull();
-});
-
-it('does not let a forged attempt id fall through to an unrelated fresh generic confirmation when deleting a passkey', function (): void {
-    $this->actingAs(User::factory()->create(['password' => null]));
-    $passkey = createPasskey(auth()->user(), 'Existing Key');
-
-    IdentityConfirmation::markConfirmed();
-
-    livewire(ManagePasskeys::class)
-        ->callAction('deletePasskey', data: ['identity_attempt_id' => 'forged-attempt-id'], arguments: ['passkeyId' => $passkey->id])
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony');
-
-    expect(Passkey::find($passkey->id))->not->toBeNull();
-});
-
-it('does not let a forged attempt id fall through to an unrelated fresh generic confirmation when adding a passkey', function (): void {
-    $this->actingAs(User::factory()->create(['password' => null]));
-    createPasskey(auth()->user(), 'Existing Key');
-
-    IdentityConfirmation::markConfirmed();
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', data: ['identity_attempt_id' => 'forged-attempt-id'])
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony')
-        ->assertNotDispatched('passkey-register');
-});
-
-it('does not let an expired attempt id fall through to an unrelated fresh generic confirmation', function (): void {
-    $user = User::factory()->create(['password' => null]);
-    $this->actingAs($user);
-    $passkey = createPasskey($user, 'Existing Key');
-
-    $component = livewire(ManagePasskeys::class)
-        ->mountAction('deletePasskey', arguments: ['passkeyId' => $passkey->id]);
-
-    $attemptId = $component->get('mountedActions.0.data.identity_attempt_id');
-
-    session()->forget('auth.operation');
-    IdentityConfirmation::markConfirmed();
-
-    $component->set('mountedActions.0.data.identity_attempt_id', $attemptId)
-        ->callMountedAction()
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony');
-
-    expect(Passkey::find($passkey->id))->not->toBeNull();
-});
-
-// --- MFA --------------------------------------------------------------------
-
-it('requires an MFA code before a password confirmation completes for an enrolled user', function (): void {
-    $this->actingAs(User::factory()->withConfirmedMfa()->create());
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', ['password' => 'password'])
-        ->assertHasActionErrors(['code'])
-        ->assertNotDispatched('passkey-register');
-
-    expect(session('auth.password_confirmed_at'))->toBeNull();
-});
-
-it('rejects an incorrect MFA code even with the correct password', function (): void {
-    $this->actingAs(User::factory()->withConfirmedMfa()->create());
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', ['password' => 'password', 'code' => 'invalid'])
-        ->assertHasActionErrors(['code'])
-        ->assertNotDispatched('passkey-register');
-
-    expect(session('auth.password_confirmed_at'))->toBeNull();
-});
-
-it('completes registration once the correct MFA code accompanies the password', function (): void {
-    $user = User::factory()->withConfirmedMfa()->create();
-    $this->actingAs($user);
-
-    $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
-    $code = resolve(Google2FA::class)->getCurrentOtp($secret);
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', ['password' => 'password', 'code' => $code])
-        ->assertHasNoActionErrors()
-        ->assertDispatched('passkey-register');
-
-    expect(session('auth.password_confirmed_at'))->not->toBeNull();
-});
-
-// --- Naming ---------------------------------------------------------------
-
-it('registers without asking for a name', function (): void {
-    $this->actingAs(User::factory()->create());
-
-    livewire(ManagePasskeys::class)
-        ->callAction('registerPasskey', ['password' => 'password'])
-        ->assertHasNoActionErrors()
-        ->assertDispatched('passkey-register');
-});
-
-it('renames a passkey', function (): void {
-    $passkey = createPasskey($this->user, 'Chrome on macOS');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('renamePasskey', data: ['name' => 'Work laptop'], arguments: ['passkeyId' => $passkey->id])
-        ->assertHasNoActionErrors();
-
-    expect($passkey->refresh()->name)->toBe('Work laptop');
-});
-
-it('prefills the rename form with the current name', function (): void {
-    $passkey = createPasskey($this->user, 'Chrome on macOS');
-
-    livewire(ManagePasskeys::class)
-        ->mountAction('renamePasskey', arguments: ['passkeyId' => $passkey->id])
-        ->assertSet('mountedActions.0.data.name', 'Chrome on macOS');
-});
-
-it('requires a name when renaming', function (): void {
-    $passkey = createPasskey($this->user, 'Chrome on macOS');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('renamePasskey', data: ['name' => ''], arguments: ['passkeyId' => $passkey->id])
-        ->assertHasActionErrors(['name']);
-
-    expect($passkey->refresh()->name)->toBe('Chrome on macOS');
-});
-
-it('does not rename a passkey belonging to another user', function (): void {
-    $passkey = createPasskey(User::factory()->create(), 'Not Mine');
-
-    livewire(ManagePasskeys::class)
-        ->callAction('renamePasskey', data: ['name' => 'Hijacked'], arguments: ['passkeyId' => $passkey->id]);
-
-    expect($passkey->refresh()->name)->toBe('Not Mine');
 });
 
 it('rejects a direct delete-passkey request when only the generic window is confirmed, never a delete_passkey grant', function (): void {

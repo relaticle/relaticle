@@ -12,6 +12,7 @@ import { SELECTION_TOOLS, TextTools } from './TextTools';
 
 type Props = {
     label: string;
+    placeholder?: string;
     value: string;
     // Goes up when `value` was changed by something else than typing here.
     round?: number;
@@ -26,7 +27,7 @@ type Props = {
     onUploading?: (isUploading: boolean) => void;
 };
 
-export function EmailText({ label, value, round = 0, variables = {}, signatures = [], imagesUrl, autoFocus = false, isPlain, hasLink, className, onChange, onUploading }: Props) {
+export function EmailText({ label, placeholder = '', value, round = 0, variables = {}, signatures = [], imagesUrl, autoFocus = false, isPlain, hasLink, className, onChange, onUploading }: Props) {
     const t = useStrings();
     const [menu, setMenu] = useState<VariableMenu | null>(null);
     const [active, setActive] = useState(0);
@@ -41,6 +42,7 @@ export function EmailText({ label, value, round = 0, variables = {}, signatures 
     const [extensions] = useState(() =>
         emailTextExtensions({
             t,
+            placeholder,
             variables,
             find: (id) => known.current.find((signature) => signature.id === id),
             show: (state) => {

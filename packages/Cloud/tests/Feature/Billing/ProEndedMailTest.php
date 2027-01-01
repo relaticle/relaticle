@@ -10,7 +10,6 @@ use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Models\AiCreditTransaction;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Mail\ProEndedMail;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
@@ -32,7 +31,7 @@ function proEndedWorkspace(array $attributes = []): Workspace
 it('tells the owner the trial ended, the workspace is paused, and how to reopen it', function (): void {
     $this->travelTo('2026-09-06 12:00:00');
     $workspace = proEndedWorkspace(['paused_at' => now()]);
-    $billingUrl = Billing::getUrl(panel: 'app', tenant: $workspace);
+    $billingUrl = route('app.billing', $workspace);
 
     $mail = ProEndedMail::afterTrial($workspace);
 

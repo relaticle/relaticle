@@ -10,7 +10,7 @@ use Relaticle\EmailIntegration\Exceptions\OutboxFull;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
 
 /**
- * What the composer tells the member. The Filament page and the React one each show it their own way.
+ * What the composer tells the member.
  */
 final readonly class ComposerNotice
 {

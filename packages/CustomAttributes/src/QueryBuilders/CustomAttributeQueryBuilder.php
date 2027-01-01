@@ -7,9 +7,9 @@ namespace Relaticle\CustomAttributes\QueryBuilders;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\Scopes\ActivableScope;
+use Relaticle\CustomAttributes\Support\Entities;
 
 /**
  * @template TModelClass of CustomAttribute
@@ -27,7 +27,7 @@ final class CustomAttributeQueryBuilder extends Builder
     /** @return CustomAttributeQueryBuilder<TModelClass> */
     public function forEntity(string $model): self
     {
-        $entityType = (Entities::getEntity($model)?->getAlias()) ?? $model;
+        $entityType = Entities::find($model)?->alias() ?? $model;
 
         return $this->where('entity_type', $entityType);
     }
@@ -35,7 +35,7 @@ final class CustomAttributeQueryBuilder extends Builder
     /** @return CustomAttributeQueryBuilder<TModelClass> */
     public function forMorphEntity(string $entity): self
     {
-        $entityType = (Entities::getEntity($entity)?->getAlias()) ?? $entity;
+        $entityType = Entities::find($entity)?->alias() ?? $entity;
 
         return $this->where('entity_type', $entityType);
     }

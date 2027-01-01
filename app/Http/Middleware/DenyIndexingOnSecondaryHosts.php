@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Everything that must legitimately answer on a non-primary host (panel
+ * Everything that must legitimately answer on a non-primary host (app
  * pages, the sysadmin login, API/MCP responses, exempted plumbing) is still
  * not search content. The header keeps crawlers from indexing those hosts
  * even where a 200 is the correct response.

@@ -6,55 +6,28 @@ use App\Models\User;
 use App\Models\Workspace;
 use Pest\Browser\Api\AwaitableWebpage;
 
-function companyRows(AwaitableWebpage $page, int $count): bool
+const FILTER_STRIP = '[role=group][aria-label="Filters"]';
+
+function openOn(User $user, Workspace $workspace, string $list, int $width = 1440, int $height = 900): AwaitableWebpage
 {
-    return $page->script("(async () => { for (let attempt = 0; attempt < 80; attempt++) { if (document.querySelectorAll('.fi-ta-row').length === {$count}) { return true; } await new Promise((resolve) => setTimeout(resolve, 100)); } return false; })()");
+    return visitAs($user, "/app/{$workspace->slug}/{$list}", $width, $height)
+        ->assertPresent('internal:role=button[name="Add filter"s][include-hidden=true]');
 }
 
-function addChip(AwaitableWebpage $page, string $field, string $condition): AwaitableWebpage
+function nameRules(int $count): string
 {
-    return $page->click('[data-filter-add]')
-        ->click("[data-pop-item][data-field=\"{$field}\"]")
-        ->click("[data-pop]:not([style*=\"display: none\"]) [data-condition=\"{$condition}\"]");
+    return companiesFilterQuery(companiesRules(array_map(
+        static fn (int $index): array => ['field' => 'name', 'condition' => 'contains', 'value' => "chip{$index}"],
+        range(0, $count - 1),
+    )));
 }
 
-function filterBarWaitFor(string $condition): string
+function chipPart(string $chip, string $part): string
 {
-    return "(async () => { for (let attempt = 0; attempt < 50; attempt++) { if ({$condition}) { return true; } await new Promise((resolve) => setTimeout(resolve, 100)); } return false; })()";
+    return inRole('group', $chip, "[data-filter-segment={$part}]");
 }
 
-function setRules(AwaitableWebpage $page, int $count): void
+function stripShows(string $element): string
 {
-    $page->script("Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', Array.from({ length: {$count} }, (_, index) => ({ field: 'name', condition: 'contains', value: 'chip' + index })))");
-}
-
-function valueInput(): string
-{
-    return '[data-pop]:not([style*="display: none"]) [data-filter-value]';
-}
-
-function optionButton(string $id): string
-{
-    return "[data-pop]:not([style*=\"display: none\"]) [data-option=\"{$id}\"]";
-}
-
-function searchInput(): string
-{
-    return '[data-pop]:not([style*="display: none"]) [data-filter-search]';
-}
-
-function chipFocus(string $selector): string
-{
-    return "document.activeElement === document.querySelector('{$selector}') && document.activeElement !== document.body";
-}
-
-function popVisible(): string
-{
-    return filterBarWaitFor('document.querySelector("[data-pop][data-open=true]")?.checkVisibility()');
-}
-
-function openOn(User $user, Workspace $workspace, string $list, int $width = 1440): AwaitableWebpage
-{
-    return visitAs($user, "/app/{$workspace->slug}/{$list}", $width, 900)
-        ->assertPresent('[data-filter-add]');
+    return '(() => { const strip = document.querySelector(`'.FILTER_STRIP."`).getBoundingClientRect(); const box = ({$element}).getBoundingClientRect(); return box.width > 0 && box.left >= strip.left - 1 && box.right <= strip.right + 1; })()";
 }

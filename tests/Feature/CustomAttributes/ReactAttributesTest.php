@@ -9,8 +9,6 @@ use App\Domain\Attributes\Queries\AttributeHoldersQuery;
 use App\Domain\Attributes\Queries\AttributesQuery;
 use App\Enums\OptionColor;
 use App\Enums\WorkspaceRole;
-use App\Filament\CustomAttributes\ActionsFieldWriter;
-use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
@@ -24,7 +22,6 @@ use App\Web\Attributes\Presenters\AutofillChoices;
 use App\Web\Attributes\Requests\AttributeRequest;
 use App\Web\Attributes\ViewModels\AttributeFormViewModel;
 use App\Web\Attributes\ViewModels\AttributesViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -53,7 +50,6 @@ beforeEach(function (): void {
     $this->workspace = $this->owner->currentWorkspace;
     $this->foreign = User::factory()->withWorkspace()->create();
 
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->owner);
     $this->page = "/app/{$this->workspace->slug}/workspace/custom-attributes";
     $this->url = "/app/{$this->workspace->slug}/frame/workspace/attributes";
@@ -298,19 +294,14 @@ it('reaches no attribute of another workspace', function (): void {
     expect($theirs->fresh()->settings->description)->not->toBe('Mine now');
 });
 
-it('keeps the page and its changes from a stranger, a guest and a workspace that is not on React', function (): void {
+it('keeps the page and its changes from a stranger and a guest', function (): void {
     $create = fn (): TestResponse => $this->postJson("{$this->url}/company", ['name' => 'Made', 'type' => 'text']);
 
-    config()->set('relaticle.features.react_pages', []);
-    $this->get($this->page)->assertOk()->assertSeeLivewire(CustomAttributes::class);
-    $create()->assertGone();
-
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey(), $this->foreign->current_workspace_id]);
     $this->actingAs($this->foreign)->get($this->page)->assertNotFound();
     $create()->assertNotFound();
 
     auth()->logout();
-    $this->get($this->page)->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+    $this->get($this->page)->assertRedirect(route('app.login'));
     $create()->assertUnauthorized();
 
     expect(($this->find)('Made'))->toBeNull();

@@ -12,6 +12,8 @@ use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
  */
 final readonly class AccessRequestListState
 {
+    public const string OUTGOING = 'outgoing';
+
     /**
      * @param  'asc'|'desc'|null  $sort
      */

@@ -8,7 +8,6 @@ use App\Models\Company;
 use App\Models\CustomAttributeLink;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
@@ -35,7 +34,6 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 });
 

@@ -57,14 +57,4 @@ final readonly class ComposerMailboxes
             ? EmailSignature::query()->where('connected_account_id', $mailbox->getKey())->whereKey($id)->first()
             : null;
     }
-
-    /**
-     * @return array<string, string>
-     */
-    public function signatureNames(?ConnectedAccount $mailbox): array
-    {
-        return $mailbox instanceof ConnectedAccount
-            ? EmailSignature::query()->where('connected_account_id', $mailbox->getKey())->pluck('name', 'id')->all()
-            : [];
-    }
 }

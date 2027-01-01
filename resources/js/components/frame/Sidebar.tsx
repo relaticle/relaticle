@@ -18,7 +18,6 @@ import { Guide } from './Guide';
 import { InboxButton } from './Inbox';
 import { openInvite } from './InviteMembers';
 import { SearchBox } from './SearchBox';
-import { SidebarGroup } from './SidebarGroup';
 import { SidebarRow } from './SidebarRow';
 import { SidebarToggle, useSidebarKey } from './SidebarToggle';
 import { WorkspaceMenu } from './WorkspaceMenu';
@@ -47,7 +46,7 @@ export function Sidebar({ inbox }: { inbox: Inbox }) {
             aria-label={t('ui.sidebar')}
             inert={!isWide && !isOpen}
             className={cn(
-                'fixed inset-y-0 left-0 z-30 flex h-dvh w-[min(90vw,18rem)] flex-col border-r border-gray-200/60 bg-(--surface-sidebar-bg) in-[.fi-resizing]:transition-none max-lg:transition-transform max-lg:duration-200 lg:sticky lg:z-31 lg:h-full lg:shrink-0 lg:transition-[width] lg:duration-(--sidebar-motion-duration) lg:ease-(--sidebar-motion-easing) dark:border-white/10',
+                'fixed inset-y-0 left-0 z-30 flex h-dvh w-[min(90vw,18rem)] flex-col border-r border-gray-200/60 bg-(--surface-sidebar-bg) in-[.resizing]:transition-none max-lg:transition-transform max-lg:duration-200 lg:sticky lg:z-31 lg:h-full lg:shrink-0 lg:transition-[width] lg:duration-(--sidebar-motion-duration) lg:ease-(--sidebar-motion-easing) dark:border-white/10',
                 isOpen ? 'max-lg:shadow-xl max-lg:ring-1 max-lg:ring-gray-950/5 lg:w-(--sidebar-width) dark:max-lg:ring-white/10' : 'max-lg:-translate-x-full lg:w-(--sidebar-collapsed-width)',
             )}
             onKeyDown={keepFocus}
@@ -58,7 +57,7 @@ export function Sidebar({ inbox }: { inbox: Inbox }) {
                     <X />
                 </Button>
             </div>
-            <div className={cn('mt-2 flex shrink-0 transition-[margin-left] duration-(--sidebar-motion-duration) ease-(--sidebar-motion-easing) in-[.fi-resizing]:transition-none', isRail ? 'mx-1' : 'mx-4 lg:mr-14')}>
+            <div className={cn('mt-2 flex shrink-0 transition-[margin-left] duration-(--sidebar-motion-duration) ease-(--sidebar-motion-easing) in-[.resizing]:transition-none', isRail ? 'mx-1' : 'mx-4 lg:mr-14')}>
                 <WorkspaceMenu isRail={isRail} />
             </div>
             {isWide && isOpen && <SidebarToggle opens={false} />}
@@ -155,23 +154,13 @@ function Navigation({ isRail }: { isRail: boolean }) {
                 isRail ? 'px-4 [scrollbar-width:none]' : 'px-6 [scrollbar-color:var(--color-gray-300)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] dark:[scrollbar-color:var(--color-gray-700)_transparent]',
             )}
         >
-            {navigation.map(({ label, items }) => {
-                const rows = items.map((item) => (
-                    <li key={item.url}>
-                        <SidebarRow icon={<PathIcon d={item.icon} />} label={item.label} href={item.url} isActive={item.isActive} isRail={isRail} />
+            <ul className="-mx-2 flex flex-col gap-0.5">
+                {navigation.map(({ url: href, icon, label, isActive }) => (
+                    <li key={href}>
+                        <SidebarRow icon={<PathIcon d={icon} />} label={label} href={href} isActive={isActive} isRail={isRail} />
                     </li>
-                ));
-
-                return label === null ? (
-                    <ul key="" className="-mx-2 flex flex-col gap-0.5">
-                        {rows}
-                    </ul>
-                ) : (
-                    <SidebarGroup key={label} label={label} isRail={isRail}>
-                        {rows}
-                    </SidebarGroup>
-                );
-            })}
+                ))}
+            </ul>
             <Favorites isRail={isRail} />
             <Chats isRail={isRail} onLeave={leaveDrawer} />
         </nav>

@@ -5,12 +5,11 @@ declare(strict_types=1);
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
 use App\Enums\WorkspaceRole;
-use App\Filament\Concerns\HasViewSwitcher;
-use App\Filament\Tables\Concerns\HasSavedViews;
 use App\Models\SavedView;
 use App\Models\TablePreference;
+use App\Web\Records\Controllers\RecordTableViewController;
 
-mutates(HasViewSwitcher::class, HasSavedViews::class);
+mutates(RecordTableViewController::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');

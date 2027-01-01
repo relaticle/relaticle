@@ -5,28 +5,8 @@ declare(strict_types=1);
 use App\Models\Company;
 use App\Models\User;
 
-/**
- * Mentions are powered by a TipTap suggestion plugin (chat-mention-suggestion.js):
- * typing "@" + >=2 chars renders a popup (role="listbox", aria-label
- * "Mention suggestions") appended to <body>, each result is a
- * button[role="option"], and picking one inserts an atomic mention chip
- * (span[data-mention-id]) into the contenteditable composer.
- *
- * These tests drive the real editor with keystrokes rather than poking Alpine
- * internals, because the suggestion only fires from genuine ProseMirror input.
- */
-
-/**
- * Selector for the visible composer's contenteditable surface.
- *
- * The chat drawer rework made the dashboard composer the one that is on screen
- * when you land on a workspace; the side-panel interfaces are mounted collapsed.
- * Targeting a context that is not rendered makes Playwright wait for an element
- * that never becomes actionable, which hangs the run rather than failing it.
- */
 const EDITOR = '[data-chat-context="dashboard"] [contenteditable="true"]';
 
-/** Poll until the mention popup renders at least one option, returning its labels. */
 const WAIT_FOR_OPTIONS = <<<'JS'
     (async () => {
         const start = Date.now();
@@ -139,7 +119,6 @@ it('closes the picker when the query drops below the 2-char minimum', function (
     $opened = $page->script(WAIT_FOR_OPTIONS);
     expect($opened)->not->toBeEmpty();
 
-    // Backspace back down to "@A" (one char). The suggestion must close.
     $page->keys(EDITOR, ['Backspace']);
 
     $stillOpen = $page->script(<<<'JS'
@@ -161,7 +140,6 @@ it('searches across a multi-word company name', function (): void {
     $page = visitAs($user, "/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
-    // allowSpaces is enabled, so "@Acme C" stays a single mention query.
     $page->click(EDITOR)->keys(EDITOR, ['@', 'A', 'c', 'm', 'e', ' ', 'C']);
 
     $labels = $page->script(WAIT_FOR_OPTIONS);
@@ -199,8 +177,6 @@ it('removes a selected mention chip with backspace', function (): void {
 
     expect($chipCount)->toBe(1);
 
-    // A trailing space follows the inserted chip; two backspaces remove the
-    // space then the whole chip atomically (no per-character "@AcmeQ" residue).
     $page->keys(EDITOR, ['Backspace', 'Backspace']);
 
     $after = $page->script(<<<'JS'

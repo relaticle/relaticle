@@ -18,7 +18,6 @@ use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
 use Relaticle\Cloud\Billing\Queries\TrialUsageQuery;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
@@ -75,7 +74,7 @@ final class ProEndedMail extends Mailable implements ShouldQueue
                 'usage' => $this->isTrial() ? resolve(TrialUsageQuery::class)->forWorkspace($this->workspace) : null,
                 'credits' => Number::format(Plan::Pro->credits()),
                 'offersExtension' => $this->offersExtension(),
-                'billingUrl' => Billing::getUrl(panel: 'app', tenant: $this->workspace),
+                'billingUrl' => route('app.billing', $this->workspace),
                 'ctaUrl' => $this->ctaUrl(),
                 'ctaLabel' => $this->ctaLabel(),
                 'managedPlan' => $this->plan?->marketingLabel(),
@@ -133,7 +132,7 @@ final class ProEndedMail extends Mailable implements ShouldQueue
     {
         return $this->plan instanceof Plan
             ? LocalizedUrl::route('contact', ['plan' => $this->plan->value])
-            : Billing::getUrl(panel: 'app', tenant: $this->workspace);
+            : route('app.billing', $this->workspace);
     }
 
     private function ctaLabel(): string

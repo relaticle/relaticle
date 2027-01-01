@@ -43,7 +43,7 @@ export function CardMenu({ card, entity, listUrl, onMove }: { card: Card; entity
                         size="icon-xs"
                         aria-label={label}
                         title={t('card.actions')}
-                        className="-mr-0.5 text-gray-400 opacity-0 transition-opacity duration-75 group-focus-within/card:opacity-100 group-hover/card:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200"
+                        className="-mr-0.5 text-gray-400 opacity-0 transition-opacity duration-75 group-focus-within/card:opacity-100 group-hover/card:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100 hover:text-gray-700 aria-expanded:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 dark:aria-expanded:text-gray-200"
                     />
                 }
             >

@@ -26,12 +26,8 @@ use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use DateTimeInterface;
 use DateTimeZone;
-use Exception;
-use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
-use Filament\Models\Contracts\HasDefaultTenant;
-use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -43,15 +39,14 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -112,7 +107,7 @@ use Relaticle\EmailIntegration\Actions\DeleteStoredEmailBatch;
     'rejected_subscriber_profile_hash',
 ])]
 #[ObservedBy(UserObserver::class)]
-final class User extends Authenticatable implements FilamentUser, HasAvatar, HasDefaultTenant, HasLocalePreference, HasTenants, MustVerifyEmail, PasskeyUser
+final class User extends Authenticatable implements FilamentUser, HasAvatar, HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     use HasApiTokens;
 
@@ -125,6 +120,9 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
     use Notifiable;
     use PasskeyAuthenticatable;
     use TwoFactorAuthenticatable;
+
+    /** The global scope that keeps a request to the members of its workspace. */
+    public const string WORKSPACE_SCOPE = 'workspace';
 
     public const string PROFILE_PHOTO_DIRECTORY = 'profile-photos';
 
@@ -172,7 +170,10 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
     {
         RateLimiter::attempt($this->verificationEmailCooldownKey(), 1, function (): void {
             $notification = resolve(VerifyEmail::class);
-            $notification->url = Filament::getVerifyEmailUrl($this);
+            $notification->url = URL::temporarySignedRoute('app.verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), [
+                'id' => $this->getKey(),
+                'hash' => sha1($this->getEmailForVerification()),
+            ]);
 
             $this->notify($notification);
         }, self::VERIFICATION_EMAIL_COOLDOWN_SECONDS);
@@ -191,7 +192,7 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
     public function sendPasswordResetNotification($token): void
     {
         $notification = resolve(ResetPassword::class, ['token' => $token]);
-        $notification->url = Filament::getResetPasswordUrl($token, $this);
+        $notification->url = URL::signedRoute('app.password.reset', ['email' => $this->getEmailForPasswordReset(), 'token' => $token]);
 
         $this->notify($notification);
     }
@@ -248,6 +249,13 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         return $this->hasPassword()
             || $this->passkeys()->whereKeyNot($method instanceof Passkey ? $method->getKey() : [])->exists()
             || $this->socialAccounts()->available()->whereKeyNot($method instanceof UserSocialAccount ? $method->getKey() : [])->exists();
+    }
+
+    public function securityUrl(): string
+    {
+        return $this->currentWorkspace instanceof Workspace
+            ? route('app.settings.security', $this->currentWorkspace)
+            : url()->getAppUrl();
     }
 
     public function hasPassword(): bool
@@ -453,17 +461,9 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         return $this->hasMany(Opportunity::class, 'creator_id');
     }
 
-    public function getDefaultTenant(Panel $panel): ?Model
-    {
-        return $this->currentWorkspace;
-    }
-
-    /**
-     * @throws Exception
-     */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $panel->getId() === 'app';
+        return false;
     }
 
     /**
@@ -478,19 +478,6 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         }
 
         return parent::hasVerifiedEmail();
-    }
-
-    /**
-     * @return Collection<int, Workspace>
-     */
-    public function getTenants(Panel $panel): Collection
-    {
-        return $this->allWorkspaces();
-    }
-
-    public function canAccessTenant(Model $tenant): bool
-    {
-        return $this->belongsToWorkspace($tenant);
     }
 
     /**

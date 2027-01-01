@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Web\Onboarding\Presenters;
 
 use App\Data\ActivationStepData;
-use App\Filament\Pages\ChatConversation;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\IconPath;
@@ -32,7 +31,7 @@ final readonly class SidebarGuide
                 'key' => $step->key,
                 'label' => $step->label,
                 'icon' => IconPath::for($step->icon),
-                'url' => $step->url ?? ChatConversation::getUrl(['prompt' => $step->prompt]),
+                'url' => $step->url ?? route('app.chats', ['prompt' => $step->prompt]),
                 'isDone' => $step->complete,
             ], $steps),
             'sync' => $sync === null ? null : ['percent' => $sync['showsPercent'] ? $sync['percent'] : null],

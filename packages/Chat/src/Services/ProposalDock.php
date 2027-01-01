@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Services;
 
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Relaticle\Chat\Data\ProposalConflict;
 use Relaticle\Chat\Data\ProposalDockMemory;
@@ -23,7 +22,7 @@ use RuntimeException;
 /**
  * The card where a member decides what the assistant proposed: the steps of a turn that are still open, and what the
  * member left out of them or has open for editing. ProposalDockView says how it looks and ProposalDockDecisions
- * carries out the decision. The Livewire card and the React card both stand on it.
+ * carries out the decision.
  */
 final readonly class ProposalDock
 {
@@ -318,8 +317,6 @@ final readonly class ProposalDock
             return [];
         }
 
-        $this->ensureTenantContext();
-
         $existingFields = $this->currentDisplayFields($pendingAction);
 
         // Only a Create proposal is rebuilt, to attach editable codes. Update and delete rows hold
@@ -369,8 +366,6 @@ final readonly class ProposalDock
         if (array_key_exists($entityType, $this->memory->editableCodes)) {
             return $this->memory->editableCodes[$entityType];
         }
-
-        $this->ensureTenantContext();
 
         $schema = resolve(ProposalFieldSchemaDescriber::class)
             ->describe($this->user, $entity, $this->currentRecord($pendingAction));
@@ -736,20 +731,5 @@ final readonly class ProposalDock
             ?? '';
 
         return is_string($summary) ? $summary : '';
-    }
-
-    public function ensureTenantContext(): void
-    {
-        if (Filament::getTenant() !== null) {
-            return;
-        }
-
-        $workspace = $this->user->currentWorkspace;
-
-        if ($workspace === null) {
-            return;
-        }
-
-        Filament::setTenant($workspace, isQuiet: true);
     }
 }

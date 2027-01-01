@@ -167,7 +167,7 @@ function ViewActions({ view, canMoveUp, canMoveDown, onMove, onCopy, onStep }: A
                     size="icon-xs"
                     role="menuitem"
                     data-view-actions=""
-                    className="text-gray-400 group-hover/view:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/view:text-gray-200 dark:focus-visible:text-gray-200"
+                    className="text-gray-400 group-hover/view:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/view:text-gray-200 dark:focus-visible:text-gray-200 dark:aria-expanded:text-gray-200"
                 >
                     <EllipsisVertical className="size-menu-icon" />
                 </Button>

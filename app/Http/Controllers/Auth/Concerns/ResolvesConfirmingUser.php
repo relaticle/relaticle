@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth\Concerns;
 
-use App\Filament\Pages\Security;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +30,7 @@ trait ResolvesConfirmingUser
 
     private function redirectToSecurity(User $user): RedirectResponse
     {
-        return redirect()->to(Security::urlFor($user));
+        return redirect()->to($user->securityUrl());
     }
 
     private function destination(): Response

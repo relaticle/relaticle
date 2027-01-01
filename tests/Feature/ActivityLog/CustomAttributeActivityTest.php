@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
 use App\Support\Locales;
 use Dom\HTMLDocument;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\ActivityLog\Filament\Livewire\ActivityLogLivewire;
@@ -19,7 +18,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->field = CustomAttribute::query()->create([
         'tenant_id' => $this->workspace->getKey(),

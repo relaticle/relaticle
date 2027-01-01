@@ -20,7 +20,7 @@ export function UserMenu({ user, userMenu, settingsUrl }: Pick<Frame, 'user' | '
 
     return (
         <Popover open={isOpen} onOpenChange={setIsOpen}>
-            <PopoverTrigger render={<Button variant="ghost" />} aria-label={t('ui.user_menu')} className="size-7 rounded-full border-0 p-0 hover:bg-transparent aria-expanded:bg-transparent max-sm:size-11 max-lg:pointer-coarse:size-11">
+            <PopoverTrigger render={<Button variant="ghost" />} aria-label={t('ui.user_menu')} className="size-7 rounded-full border-0 p-0 hover:bg-transparent aria-expanded:bg-transparent dark:aria-expanded:bg-transparent max-sm:size-11 max-lg:pointer-coarse:size-11">
                 <img src={user.image} alt="" loading="lazy" className="size-7 rounded-full object-cover ring-1 ring-gray-950/10 dark:ring-white/15" />
             </PopoverTrigger>
             <Panel title={t('ui.user_menu')} align="end" className="w-56" onClose={close}>

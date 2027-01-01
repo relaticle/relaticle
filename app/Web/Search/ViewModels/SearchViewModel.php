@@ -4,52 +4,55 @@ declare(strict_types=1);
 
 namespace App\Web\Search\ViewModels;
 
-use App\Filament\Components\RecordChip;
-use App\Support\PlainText;
-use Filament\GlobalSearch\GlobalSearchResult;
-use Filament\GlobalSearch\GlobalSearchResults;
+use App\Enums\CrmEntity;
+use App\Models\Workspace;
+use App\Support\CanonicalRecordUrl;
+use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * @implements Arrayable<string, mixed>
  */
 final readonly class SearchViewModel implements Arrayable
 {
-    public function __construct(private ?GlobalSearchResults $found) {}
+    /**
+     * @param  list<array{type: CrmEntity, records: Collection<int, Model>}>  $found
+     */
+    public function __construct(private array $found, private Workspace $workspace, private CanonicalRecordUrl $urls) {}
 
     /**
      * @return array<string, mixed>
      */
     public function toArray(): array
     {
-        $groups = collect($this->found?->getCategories())
-            ->map(fn (iterable $results, string $label): array => ['label' => $label, 'results' => array_values(collect($results)->map($this->result(...))->all())])
-            ->reject(static fn (array $group): bool => $group['results'] === [])
-            ->values();
-
-        $count = $groups->sum(static fn (array $group): int => count($group['results']));
+        $count = array_sum(array_map(static fn (array $group): int => $group['records']->count(), $this->found));
 
         return [
-            'groups' => $groups,
-            'message' => $groups->isNotEmpty()
-                ? trans_choice('filament-panels::global-search.results_count', $count, ['count' => $count])
-                : __('filament-panels::global-search.no_results_message'),
+            'groups' => array_map(fn (array $group): array => [
+                'label' => __("{$group['type']->words()}.plural_label"),
+                'results' => array_values($group['records']->map(fn (Model $record): array => $this->result($group['type'], $record))->all()),
+            ], $this->found),
+            'message' => $count === 0
+                ? __('filament-panels::global-search.no_results_message')
+                : trans_choice('filament-panels::global-search.results_count', $count, ['count' => $count]),
         ];
     }
 
     /**
      * @return array{name: string, image: ?string, icon: ?string, isRound: bool, url: string}
      */
-    private function result(GlobalSearchResult $result): array
+    private function result(CrmEntity $type, Model $record): array
     {
-        $title = $result->title;
+        $hasPicture = $record instanceof HasAvatar;
 
         return [
-            'name' => $title instanceof RecordChip ? $title->name : PlainText::of($title),
-            'image' => $title instanceof RecordChip ? $title->imageUrl : null,
-            'icon' => $title instanceof RecordChip ? $title->iconPath : null,
-            'isRound' => $title instanceof RecordChip && $title->circular,
-            'url' => $result->url,
+            'name' => (string) $record->getAttribute($type->titleColumn()),
+            'image' => $hasPicture ? $record->getFilamentAvatarUrl() : null,
+            'icon' => $hasPicture ? $type->iconPath() : null,
+            'isRound' => $hasPicture && $type !== CrmEntity::Company,
+            'url' => $this->urls->build($type, (string) $record->getKey(), $this->workspace),
         ];
     }
 }

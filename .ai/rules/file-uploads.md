@@ -1,8 +1,8 @@
 ---
 paths:
-  - 'app/Filament/**'
-  - 'app/Livewire/**'
+  - 'app/Web/**'
   - 'app/Support/Media/**'
+  - 'app/Support/CustomAttributes/**'
   - 'app/Actions/Upload/**'
   - 'app/Mcp/Tools/**'
   - 'app/Http/Controllers/Media/**'
@@ -12,10 +12,9 @@ paths:
   - 'app/Console/Commands/**'
   - 'packages/Chat/src/**'
   - 'packages/ImportWizard/src/**'
-  - 'packages/EmailIntegration/src/Livewire/**'
+  - 'packages/EmailIntegration/src/Http/**'
   - 'packages/EmailIntegration/src/Services/EmailTemplateRenderService.php'
   - 'packages/Cloud/src/**/Filament/**'
-  - 'packages/Cloud/src/**/Livewire/**'
   - 'packages/Cloud/src/**/Commands/**'
 ---
 
@@ -40,9 +39,9 @@ and outbound email compose/template images on `EmailAttachment::DISK`.
   must therefore read every rich-editor value on the record: scoping it to the one
   being saved deletes the other fields' files. The `saving` observer hook refuses a
   body embedding an image another record owns.
-- Rich-editor images go through `App\Support\Media\RichContentAttachments`,
-  the Filament `FileAttachmentProvider` behind `RichEditorFieldType` and
-  `RichContentEntry`. `data-id` is the Media `uuid`; reads rewrite `src` from the
+- Rich-editor images are uploaded through `RecordImageController` and read through
+  `App\Support\Media\RichContentAttachments`, the `FileAttachmentProvider` of Filament's
+  rich text renderer. `data-id` is the Media `uuid`; reads rewrite `src` from the
   row, and `CustomAttributeInput::richText()` tags an untagged `<img>` whose URL
   names an owned upload so the claim finds it. A bare-filename `data-id`, or an
   `<img>` with no `data-id` whose `src` sits under `/storage/`, is a legacy
@@ -59,9 +58,9 @@ and outbound email compose/template images on `EmailAttachment::DISK`.
   `Company::logoExtensionFor()` sniffs them, and a Content-Type header proves nothing.
   `tests/Feature/Jobs/FetchFaviconForCompanyTest.php` fails when the job trusts the header.
 - A company with no stored logo hotlinks Brandfetch from the browser (`Company::brandfetchUrl()`).
-  The server never requests `cdn.brandfetch.io`, because its terms require hotlinking. Every view
+  The server never requests `cdn.brandfetch.io`, because its terms require hotlinking. Every component
   that draws the URL falls back to the entity icon when the image fails to load, as
-  `record-chip.blade.php` and `filter-mark.blade.php` do.
+  `table/RecordChip.tsx` and `table/FilterMark.tsx` do.
 - `logo` collections stay on the public disk. Everything else, `chat-attachments`
   included, follows `MEDIA_DISK`, default `local`, which must name a disk in
   `config/filesystems.php`. A row keeps the disk it was uploaded to.
@@ -80,8 +79,5 @@ and outbound email compose/template images on `EmailAttachment::DISK`.
   still carries `workspace_id`, so workspace deletion sweeps it with everything else.
 - Do not add a `FileUpload::make(` or configure rich editor attachments with
   `fileAttachmentsDisk(` / `fileAttachmentsDirectory(` outside
-  `app/Filament/CustomAttributes/RichEditorFieldType.php`,
-  `app/Livewire/App/Profile/UpdateProfileInformation.php`,
-  `packages/EmailIntegration/src/Livewire/EmailComposer.php`, and
   `packages/EmailIntegration/src/Services/EmailTemplateRenderService.php`.
   `tests/Arch/ConventionsTest.php` fails on it.

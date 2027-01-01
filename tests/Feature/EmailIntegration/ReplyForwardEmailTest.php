@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Relaticle\EmailIntegration\Actions\SaveComposerDraft;
 use Relaticle\EmailIntegration\Actions\SaveEmailDraftAction;
+use Relaticle\EmailIntegration\Actions\SendComposedEmail;
 use Relaticle\EmailIntegration\Actions\SendEmailAction;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
@@ -16,22 +16,39 @@ use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
-use Relaticle\EmailIntegration\Livewire\EmailComposer;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerDraftController;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerReplyController;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerSendController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\EmailBody;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
+use Relaticle\EmailIntegration\Services\ComposerOpener;
+use Relaticle\EmailIntegration\Services\ComposerSource;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
-use Relaticle\EmailIntegration\Support\QueuedSendNotifier;
 
-mutates(EmailsRelationManager::class, EmailComposer::class, Email::class, ConnectedAccount::class, QueuedSendNotifier::class, SendEmailAction::class, SaveEmailDraftAction::class, ForwardAttachmentCopyService::class);
+mutates(
+    ComposerController::class,
+    ComposerReplyController::class,
+    ComposerDraftController::class,
+    ComposerSendController::class,
+    ComposerOpener::class,
+    ComposerSource::class,
+    SendComposedEmail::class,
+    SaveComposerDraft::class,
+    Email::class,
+    ConnectedAccount::class,
+    SendEmailAction::class,
+    SaveEmailDraftAction::class,
+    ForwardAttachmentCopyService::class,
+);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -81,47 +98,45 @@ beforeEach(function (): void {
     ]);
 });
 
-it('rejects a malformed cc recipient on an inline reply', function (): void {
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->set('cc', ['john'])
-        ->set('bodyHtml', '<p>Reply body</p>')
-        ->call('send')
-        ->assertHasErrors(['cc.0'])
-        ->assertSet('isOpen', true);
+function composerRequest(string $path, array $draft, array $files = []): TestResponse
+{
+    return test()->post('/app/'.test()->workspace->slug."/frame/composer{$path}", ['draft' => json_encode($draft), 'fileCount' => count($files), ...$files === [] ? [] : ['files' => $files]], ['Accept' => 'application/json']);
+}
+
+function openedReply(Email $email, string $mode): array
+{
+    return test()->postJson('/app/'.test()->workspace->slug."/frame/composer/replies/{$email->getKey()}", ['mode' => $mode])->assertOk()->json('draft');
+}
+
+function sendComposed(array $draft, array $files = []): TestResponse
+{
+    return composerRequest('/emails', $draft, $files);
+}
+
+function saveComposed(array $draft): void
+{
+    composerRequest('/drafts', $draft)->assertOk();
+}
+
+function reopenedDraft(Email|string $draft): array
+{
+    return composerRequest('', ['draftId' => (string) ($draft instanceof Email ? $draft->getKey() : $draft)])->assertOk()->json('draft');
+}
+
+function sentOutbound(EmailCreationSource $source): Email
+{
+    return Email::query()->where('direction', EmailDirection::OUTBOUND)->where('status', '!=', EmailStatus::DRAFT)->where('creation_source', $source)->sole();
+}
+
+it('rejects a malformed cc recipient on a reply', function (): void {
+    sendComposed([...openedReply($this->inboundEmail, 'reply'), 'cc' => ['john'], 'bodyHtml' => '<p>Reply body</p>'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('cc.0');
 
     expect(Email::query()->where('direction', EmailDirection::OUTBOUND)->exists())->toBeFalse();
 });
 
-it('renders an email body in a sandboxed iframe with sanitized content', function (): void {
-    $this->inboundEmail->body->update([
-        'body_html' => '<style>body{background:#fff}</style><p>Body</p><script>alert(1)</script>',
-    ]);
-
-    $this->person->emails()->attach($this->inboundEmail->getKey());
-
-    $page = livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->call('selectEmail', $this->inboundEmail->id)
-        // The script tag is stripped by the sanitizer before it ever reaches the frame.
-        ->assertDontSee('alert(1)', escape: false);
-
-    // `allow-same-origin` is present so the page can measure the frame and size it to
-    // its content. `allow-scripts` must NOT be — together they let a script inside the
-    // frame strip its own sandbox, which is the whole reason the frame exists.
-    $html = $page->html();
-    $sandbox = str($html)->after('<iframe')->after('sandbox="')->before('"')->toString();
-
-    expect($sandbox)
-        ->toContain('allow-same-origin')
-        ->not->toContain('allow-scripts');
-});
-
 it('reply_all recipients keep the original sender and drop the user\'s own address', function (): void {
-    // The user's own address appears as a To recipient on the original — it must be
-    // filtered out of a reply-all, while the original sender (FROM) must be kept.
     EmailParticipant::create([
         'email_id' => $this->inboundEmail->id,
         'email_address' => 'me@example.com',
@@ -132,12 +147,14 @@ it('reply_all recipients keep the original sender and drop the user\'s own addre
     $recipients = $this->inboundEmail->fresh('participants')->replyAllRecipients('me@example.com');
 
     expect($recipients)
-        ->toContain('sender@contact.com')      // original sender is NOT dropped
-        ->toContain('cc-person@contact.com')   // cc recipients included
-        ->not->toContain('me@example.com');    // self excluded
+        ->toContain('sender@contact.com')
+        ->toContain('cc-person@contact.com')
+        ->not->toContain('me@example.com');
+
+    expect(openedReply($this->inboundEmail, 'reply_all')['to'])->toEqualCanonicalizing(['sender@contact.com', 'cc-person@contact.com']);
 });
 
-it('inline composer prefills the original subject only when the viewer may see it', function (EmailPrivacyTier $tier, string $expectedSubject): void {
+it('prefills the original subject only when the viewer may see it, and never quotes a body the viewer may not read', function (EmailPrivacyTier $tier, string $expectedSubject): void {
     $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->users()->attach($viewer, ['role' => 'member']);
 
@@ -151,13 +168,10 @@ it('inline composer prefills the original subject only when the viewer may see i
 
     $this->actingAs($viewer);
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->assertSet('isOpen', true)
-        ->assertSet('subject', $expectedSubject)
-        ->set('bodyHtml', '<p>Thanks</p>')
-        ->call('send')
-        ->assertHasNoErrors();
+    $draft = openedReply($this->inboundEmail, 'reply');
+    expect($draft['subject'])->toBe($expectedSubject);
+
+    sendComposed([...$draft, 'bodyHtml' => '<p>Thanks</p>'])->assertOk()->assertJsonPath('isSent', true);
 
     $reply = Email::query()
         ->where('direction', EmailDirection::OUTBOUND)
@@ -172,25 +186,18 @@ it('inline composer prefills the original subject only when the viewer may see i
     'subject line' => [EmailPrivacyTier::SUBJECT, 'Re: Original Subject'],
 ]);
 
-it('inline composer prefills a reply from the selected email and queues it', function (): void {
-    // The reply icons carry the target email, and the docked composer answers
-    // `composer:reply` only — the floating window keeps Compose to itself.
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->assertSet('isOpen', true)
-        ->assertSet('replyMode', 'reply')
-        ->assertSet('to', ['sender@contact.com'])
-        ->assertSet('subject', 'Re: Original Subject')
-        ->assertSet('sourceEmailId', $this->inboundEmail->id)
-        ->set('bodyHtml', '<p>Reply via composer</p>')
-        ->call('send')
-        ->assertHasNoErrors()
-        ->assertSet('isOpen', false);
+it('prefills a reply from the selected email and queues it threaded', function (): void {
+    $draft = openedReply($this->inboundEmail, 'reply');
 
-    $reply = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::REPLY)
-        ->firstOrFail();
+    expect($draft)
+        ->replyMode->toBe('reply')
+        ->to->toBe(['sender@contact.com'])
+        ->subject->toBe('Re: Original Subject')
+        ->sourceEmailId->toBe((string) $this->inboundEmail->id);
+
+    sendComposed([...$draft, 'bodyHtml' => '<p>Reply via composer</p>'])->assertOk()->assertJsonPath('isSent', true);
+
+    $reply = sentOutbound(EmailCreationSource::REPLY);
 
     expect($reply->status)->toBe(EmailStatus::QUEUED)
         ->and($reply->in_reply_to)->toBe($this->inboundEmail->rfc_message_id);
@@ -204,12 +211,9 @@ it('never threads or quotes an email of another workspace that a client names as
     ]);
     EmailBody::create(['email_id' => $foreign->id, 'body_html' => '<p>Foreign body</p>', 'body_text' => 'Foreign body']);
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->set('sourceEmailId', $foreign->id)
-        ->set('bodyHtml', '<p>Reply via composer</p>')
-        ->call('send')
-        ->assertHasNoErrors();
+    $this->postJson("/app/{$this->workspace->slug}/frame/composer/replies/{$foreign->getKey()}", ['mode' => 'reply'])->assertOk()->assertJsonPath('draft', null);
+
+    sendComposed([...openedReply($this->inboundEmail, 'reply'), 'sourceEmailId' => (string) $foreign->id, 'bodyHtml' => '<p>Reply via composer</p>'])->assertOk();
 
     $reply = Email::query()->where('user_id', $this->user->id)->where('direction', EmailDirection::OUTBOUND)->sole();
 
@@ -226,15 +230,8 @@ it('addresses a reply and a reply-all to the Reply-To address instead of the sen
         'role' => EmailParticipantRole::REPLY_TO,
     ]);
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->assertSet('to', ['visitor@lead.com']);
-
-    $replyAll = livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply_all')
-        ->get('to');
-
-    expect($replyAll)->toEqualCanonicalizing(['visitor@lead.com', 'cc-person@contact.com']);
+    expect(openedReply($this->inboundEmail, 'reply')['to'])->toBe(['visitor@lead.com'])
+        ->and(openedReply($this->inboundEmail, 'reply_all')['to'])->toEqualCanonicalizing(['visitor@lead.com', 'cc-person@contact.com']);
 });
 
 it('addresses a reply to an email the mailbox sent to that email\'s recipients', function (): void {
@@ -260,77 +257,42 @@ it('addresses a reply to an email the mailbox sent to that email\'s recipients',
         EmailParticipant::create(['email_id' => $sent->id, 'email_address' => $address, 'role' => $role]);
     }
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $sent->id, 'reply')
-        ->assertSet('to', ['client@contact.com']);
-
-    $replyAll = livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $sent->id, 'reply_all')
-        ->get('to');
-
-    expect($replyAll)->toEqualCanonicalizing(['client@contact.com', 'manager@contact.com']);
+    expect(openedReply($sent, 'reply')['to'])->toBe(['client@contact.com'])
+        ->and(openedReply($sent, 'reply_all')['to'])->toEqualCanonicalizing(['client@contact.com', 'manager@contact.com']);
 });
 
-it('inline composer prefills reply-all and forward from their modes', function (): void {
-    $replyAll = livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply_all')
-        ->assertSet('subject', 'Re: Original Subject');
+it('forwards with the original body and without threading, and queues a reply to all', function (): void {
+    $draft = openedReply($this->inboundEmail, 'forward');
+    expect($draft)->subject->toBe('Fwd: Original Subject')->to->toBe([]);
 
-    // Reply-all keeps the sender and the CC recipient, in whichever order.
-    expect($replyAll->get('to'))
-        ->toContain('sender@contact.com')
-        ->toContain('cc-person@contact.com');
+    sendComposed([...$draft, 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>See below</p>'])->assertOk();
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->assertSet('subject', 'Fwd: Original Subject')
-        ->assertSet('to', [])
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>See below</p>')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
+    $forward = sentOutbound(EmailCreationSource::FORWARD);
 
     expect($forward->body->body_html)->toContain('<p>Original body</p>')
         ->and($forward->in_reply_to)->toBeNull();
+
+    sendComposed([...openedReply($this->inboundEmail, 'reply_all'), 'bodyHtml' => '<p>Reply all body</p>'])->assertOk();
+
+    expect(sentOutbound(EmailCreationSource::REPLY_ALL)->status)->toBe(EmailStatus::QUEUED);
 });
 
 it('a reply saved as a draft still threads when it is sent later', function (): void {
-    // The draft used to be stored with no link to the message it answered, so
-    // reopening it resumed a plain new email and sending it threaded nowhere.
-    $composer = livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->set('bodyHtml', '<p>Started, not finished</p>')
-        ->call('close');
+    saveComposed([...openedReply($this->inboundEmail, 'reply'), 'bodyHtml' => '<p>Started, not finished</p>']);
 
-    $draftId = Email::query()->where('status', EmailStatus::DRAFT)->sole()->getKey();
+    $draft = reopenedDraft(Email::query()->where('status', EmailStatus::DRAFT)->sole());
+    expect($draft)->replyMode->toBe('reply')->sourceEmailId->toBe((string) $this->inboundEmail->id);
 
-    livewire(EmailComposer::class)
-        ->call('open', [], $draftId)
-        ->assertSet('replyMode', 'reply')
-        ->assertSet('sourceEmailId', $this->inboundEmail->id)
-        ->call('send')
-        ->assertHasNoErrors();
+    sendComposed($draft)->assertOk()->assertJsonPath('isSent', true);
 
-    $reply = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::REPLY)
-        ->sole();
+    $reply = sentOutbound(EmailCreationSource::REPLY);
 
     expect($reply->in_reply_to)->toBe($this->inboundEmail->rfc_message_id)
         ->and($reply->thread_id)->toBe($this->inboundEmail->thread_id);
 });
 
 it('resumes a reply draft on the sender own copy when a teammate holds a restricted copy of the message', function (): void {
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->set('bodyHtml', '<p>Started, not finished</p>')
-        ->call('close');
-
+    saveComposed([...openedReply($this->inboundEmail, 'reply'), 'bodyHtml' => '<p>Started, not finished</p>']);
     $draftId = Email::query()->where('status', EmailStatus::DRAFT)->sole()->getKey();
 
     $teammate = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
@@ -352,18 +314,12 @@ it('resumes a reply draft on the sender own copy when a teammate holds a restric
 
     $this->inboundEmail->touch();
 
-    livewire(EmailComposer::class)
-        ->call('open', [], $draftId)
-        ->assertSet('sourceEmailId', $this->inboundEmail->id)
-        ->call('send')
-        ->assertHasNoErrors();
+    $draft = reopenedDraft($draftId);
+    expect($draft['sourceEmailId'])->toBe((string) $this->inboundEmail->id);
 
-    $reply = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::REPLY)
-        ->sole();
+    sendComposed($draft)->assertOk();
 
-    expect($reply->body->body_html)->toContain('Original body');
+    expect(sentOutbound(EmailCreationSource::REPLY)->body->body_html)->toContain('Original body');
 });
 
 it('includes the original plain-text body when quoting a reply or forward', function (string $mode, string $marker): void {
@@ -372,15 +328,13 @@ it('includes the original plain-text body when quoting a reply or forward', func
         'body_text' => "Please review the invoice by Friday.\nThanks, Acme Billing",
     ]);
 
-    $composer = livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, $mode)
-        ->set('bodyHtml', '<p>FYI</p>');
+    $draft = [...openedReply($this->inboundEmail, $mode), 'bodyHtml' => '<p>FYI</p>'];
 
     if ($mode === 'forward') {
-        $composer->set('to', ['forward-to@example.com']);
+        $draft['to'] = ['forward-to@example.com'];
     }
 
-    $composer->call('send')->assertHasNoErrors();
+    sendComposed($draft)->assertOk();
 
     $outbound = Email::query()
         ->where('direction', EmailDirection::OUTBOUND)
@@ -402,21 +356,9 @@ it('escapes html in a plain-text original when quoting a forward', function (): 
         'body_text' => '<script>alert(1)</script>Please pay',
     ]);
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>FYI</p>')
-        ->call('send')
-        ->assertHasNoErrors();
+    sendComposed([...openedReply($this->inboundEmail, 'forward'), 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>FYI</p>'])->assertOk();
 
-    $html = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->firstOrFail()
-        ->body
-        ->body_html;
-
-    expect($html)
+    expect(sentOutbound(EmailCreationSource::FORWARD)->body->body_html)
         ->toContain('Please pay')
         ->toContain('alert(1)')
         ->not->toContain('<script>alert(1)</script>');
@@ -428,51 +370,22 @@ it('restores the plain-text original when a saved forward is reopened', function
         'body_text' => 'Please review the invoice by Friday.',
     ]);
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>FYI</p>')
-        ->call('close');
+    saveComposed([...openedReply($this->inboundEmail, 'forward'), 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>FYI</p>']);
 
-    $draftId = Email::query()->where('status', EmailStatus::DRAFT)->sole()->getKey();
+    sendComposed(reopenedDraft(Email::query()->where('status', EmailStatus::DRAFT)->sole()))->assertOk();
 
-    $composer = livewire(EmailComposer::class)
-        ->call('open', [], $draftId);
-
-    $composer->assertSee('Please review the invoice by Friday.')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('status', '!=', EmailStatus::DRAFT)
-        ->sole();
-
-    expect($forward->body->body_html)->toContain('Please review the invoice by Friday.');
+    expect(sentOutbound(EmailCreationSource::FORWARD)->body->body_html)->toContain('Please review the invoice by Friday.');
 });
 
 it('a forward saved as a draft keeps its source without threading against it', function (): void {
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->set('bodyHtml', '<p>Passing this on</p>')
-        ->call('close');
+    saveComposed([...openedReply($this->inboundEmail, 'forward'), 'bodyHtml' => '<p>Passing this on</p>']);
 
-    $draftId = Email::query()->where('status', EmailStatus::DRAFT)->sole()->getKey();
+    $draft = reopenedDraft(Email::query()->where('status', EmailStatus::DRAFT)->sole());
+    expect($draft)->replyMode->toBe('forward')->sourceEmailId->toBe((string) $this->inboundEmail->id);
 
-    livewire(EmailComposer::class)
-        ->call('open', [], $draftId)
-        ->assertSet('replyMode', 'forward')
-        ->assertSet('sourceEmailId', $this->inboundEmail->id)
-        ->set('to', ['forward-to@example.com'])
-        ->call('send')
-        ->assertHasNoErrors();
+    sendComposed([...$draft, 'to' => ['forward-to@example.com']])->assertOk();
 
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
-
-    expect($forward->in_reply_to)->toBeNull();
+    expect(sentOutbound(EmailCreationSource::FORWARD)->in_reply_to)->toBeNull();
 });
 
 it('lists and sends the original attachments when forwarding', function (): void {
@@ -480,24 +393,16 @@ it('lists and sends the original attachments when forwarding', function (): void
 
     $attachment = inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->assertSet('savedAttachments', [[
-            'id' => (string) $attachment->getKey(),
-            'filename' => 'contract.pdf',
-            'size' => 15,
-        ]])
-        ->assertSee('contract.pdf')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>See attached contract</p>')
-        ->call('send')
-        ->assertHasNoErrors();
+    $draft = openedReply($this->inboundEmail, 'forward');
+    expect($draft['savedAttachments'])->toBe([[
+        'id' => (string) $attachment->getKey(),
+        'filename' => 'contract.pdf',
+        'size' => 15,
+    ]]);
 
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
-    $sentAttachment = $forward->attachments->sole();
+    sendComposed([...$draft, 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>See attached contract</p>'])->assertOk();
+
+    $sentAttachment = sentOutbound(EmailCreationSource::FORWARD)->attachments->sole();
 
     expect($sentAttachment->filename)->toBe('contract.pdf')
         ->and($sentAttachment->storage_path)->not->toBe($attachment->storage_path);
@@ -512,17 +417,9 @@ it('forwards a received attachment whatever its type', function (): void {
 
     $attachment = inboundStoredAttachment($this->inboundEmail, 'original.eml', "From: a@example.com\nSubject: Hi\n\nBody\n");
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>See attached</p>')
-        ->call('send')
-        ->assertHasNoErrors();
+    sendComposed([...openedReply($this->inboundEmail, 'forward'), 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>See attached</p>'])->assertOk();
 
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
+    $forward = sentOutbound(EmailCreationSource::FORWARD);
 
     expect($forward->attachments->sole()->filename)->toBe('original.eml')
         ->and($forward->attachments->sole()->storage_path)->not->toBe($attachment->storage_path);
@@ -533,20 +430,22 @@ it('does not attach the original files when replying', function (): void {
 
     inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->assertSet('savedAttachments', [])
-        ->assertDontSee('contract.pdf')
-        ->set('bodyHtml', '<p>Thanks</p>')
-        ->call('send')
-        ->assertHasNoErrors();
+    $draft = openedReply($this->inboundEmail, 'reply');
+    expect($draft['savedAttachments'])->toBe([]);
 
-    $reply = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::REPLY)
-        ->sole();
+    sendComposed([...$draft, 'bodyHtml' => '<p>Thanks</p>'])->assertOk();
 
-    expect($reply->attachments)->toHaveCount(0);
+    expect(sentOutbound(EmailCreationSource::REPLY)->attachments)->toHaveCount(0);
+});
+
+it('sends no original file the member names on a reply', function (): void {
+    Storage::fake(EmailAttachment::disk());
+
+    $file = inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
+
+    sendComposed([...openedReply($this->inboundEmail, 'reply'), 'savedAttachments' => [['id' => (string) $file->getKey(), 'filename' => 'contract.pdf', 'size' => 15]], 'bodyHtml' => '<p>Thanks</p>'])->assertOk();
+
+    expect(sentOutbound(EmailCreationSource::REPLY)->attachments)->toHaveCount(0);
 });
 
 it('omits a forwarded attachment the user removes before sending', function (): void {
@@ -555,24 +454,13 @@ it('omits a forwarded attachment the user removes before sending', function (): 
     $keep = inboundStoredAttachment($this->inboundEmail, 'keep.pdf', 'keep-bytes');
     $drop = inboundStoredAttachment($this->inboundEmail, 'drop.pdf', 'drop-bytes');
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->assertSee('keep.pdf')
-        ->assertSee('drop.pdf')
-        ->call('removeSavedAttachment', (string) $drop->getKey())
-        ->assertSee('keep.pdf')
-        ->assertDontSee('drop.pdf')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>Only keep.pdf</p>')
-        ->call('send')
-        ->assertHasNoErrors();
+    $draft = openedReply($this->inboundEmail, 'forward');
+    expect(array_column($draft['savedAttachments'], 'filename'))->toEqualCanonicalizing(['keep.pdf', 'drop.pdf']);
 
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
+    $kept = array_values(array_filter($draft['savedAttachments'], fn (array $file): bool => $file['id'] !== (string) $drop->getKey()));
+    sendComposed([...$draft, 'savedAttachments' => $kept, 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>Only keep.pdf</p>'])->assertOk();
 
-    expect($forward->attachments->pluck('filename')->all())->toBe(['keep.pdf']);
+    expect(sentOutbound(EmailCreationSource::FORWARD)->attachments->pluck('filename')->all())->toBe(['keep.pdf']);
 
     Storage::disk(EmailAttachment::disk())->assertExists((string) $drop->storage_path);
     expect($this->inboundEmail->refresh()->attachments)->toHaveCount(2)
@@ -584,39 +472,29 @@ it('saves forwarded attachments onto a draft and sends those copies', function (
 
     $attachment = inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->set('bodyHtml', '<p>Passing this on</p>')
-        ->call('close');
+    saveComposed([...openedReply($this->inboundEmail, 'forward'), 'bodyHtml' => '<p>Passing this on</p>']);
 
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-    $draftAttachment = $draft->attachments->sole();
+    $saved = Email::query()->where('status', EmailStatus::DRAFT)->sole();
+    $draftAttachment = $saved->attachments->sole();
 
     expect($draftAttachment->filename)->toBe('contract.pdf')
         ->and($draftAttachment->storage_path)->not->toBe($attachment->storage_path);
 
-    livewire(EmailComposer::class)
-        ->call('open', [], (string) $draft->getKey())
-        ->assertSee('contract.pdf')
-        ->set('to', ['forward-to@example.com'])
-        ->call('send')
-        ->assertHasNoErrors();
+    $draft = reopenedDraft($saved);
+    expect(array_column($draft['savedAttachments'], 'filename'))->toBe(['contract.pdf']);
 
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
+    sendComposed([...$draft, 'to' => ['forward-to@example.com']])->assertOk();
 
-    expect($forward->attachments->sole()->filename)->toBe('contract.pdf');
+    expect(sentOutbound(EmailCreationSource::FORWARD)->attachments->sole()->filename)->toBe('contract.pdf');
 
     Storage::disk(EmailAttachment::disk())->assertExists((string) $attachment->storage_path);
     Storage::disk(EmailAttachment::disk())->assertMissing((string) $draftAttachment->storage_path);
 });
 
-it('does not list original attachments when the viewer cannot read the body', function (): void {
+it('neither lists nor sends the original attachments when the viewer cannot read the body', function (): void {
     Storage::fake(EmailAttachment::disk());
 
-    inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
+    $file = inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
     $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->users()->attach($viewer, ['role' => 'member']);
@@ -631,10 +509,15 @@ it('does not list original attachments when the viewer cannot read the body', fu
 
     $this->actingAs($viewer);
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->assertSet('savedAttachments', [])
-        ->assertDontSee('contract.pdf');
+    $draft = openedReply($this->inboundEmail, 'forward');
+    expect($draft['savedAttachments'])->toBe([]);
+
+    sendComposed([...$draft, 'savedAttachments' => [['id' => (string) $file->getKey(), 'filename' => 'contract.pdf', 'size' => 15]], 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>FYI</p>'])->assertOk();
+
+    $forward = Email::query()->where('user_id', $viewer->id)->where('direction', EmailDirection::OUTBOUND)->sole();
+
+    expect($forward->attachments)->toHaveCount(0)
+        ->and($forward->body->body_html)->not->toContain('Original body');
 });
 
 it('does not list inline images as forwarded attachments', function (): void {
@@ -643,15 +526,11 @@ it('does not list inline images as forwarded attachments', function (): void {
     inboundStoredAttachment($this->inboundEmail, 'logo.png', 'png-bytes', inline: true, contentId: 'logo@example.test');
     $file = inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->assertSet('savedAttachments', [[
-            'id' => (string) $file->getKey(),
-            'filename' => 'contract.pdf',
-            'size' => 15,
-        ]])
-        ->assertSee('contract.pdf')
-        ->assertDontSee('logo.png');
+    expect(openedReply($this->inboundEmail, 'forward')['savedAttachments'])->toBe([[
+        'id' => (string) $file->getKey(),
+        'filename' => 'contract.pdf',
+        'size' => 15,
+    ]]);
 });
 
 it('sends quoted inline images with the forwarded message', function (): void {
@@ -664,18 +543,9 @@ it('sends quoted inline images with the forwarded message', function (): void {
     $inline = inboundStoredAttachment($this->inboundEmail, 'logo.png', 'png-bytes', inline: true, contentId: 'logo@example.test');
     inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->assertDontSee('logo.png')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>Passing this on</p>')
-        ->call('send')
-        ->assertHasNoErrors();
+    sendComposed([...openedReply($this->inboundEmail, 'forward'), 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>Passing this on</p>'])->assertOk();
 
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
+    $forward = sentOutbound(EmailCreationSource::FORWARD);
     $sentInline = $forward->attachments->firstWhere('is_inline', true);
     $sentFile = $forward->attachments->firstWhere('is_inline', false);
 
@@ -699,30 +569,22 @@ it('saves quoted inline images onto a forward draft and sends those copies', fun
 
     $inline = inboundStoredAttachment($this->inboundEmail, 'logo.png', 'png-bytes', inline: true, contentId: 'logo@example.test');
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->set('bodyHtml', '<p>Passing this on</p>')
-        ->call('close');
+    saveComposed([...openedReply($this->inboundEmail, 'forward'), 'bodyHtml' => '<p>Passing this on</p>']);
 
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-    $draftInline = $draft->attachments->sole();
+    $saved = Email::query()->where('status', EmailStatus::DRAFT)->sole();
+    $draftInline = $saved->attachments->sole();
 
     expect($draftInline->is_inline)->toBeTrue()
         ->and($draftInline->content_id)->toBe('logo@example.test')
         ->and($draftInline->storage_path)->not->toBe($inline->storage_path)
-        ->and($draft->has_attachments)->toBeFalse();
+        ->and($saved->has_attachments)->toBeFalse();
 
-    livewire(EmailComposer::class)
-        ->call('open', [], (string) $draft->getKey())
-        ->assertDontSee('logo.png')
-        ->set('to', ['forward-to@example.com'])
-        ->call('send')
-        ->assertHasNoErrors();
+    $draft = reopenedDraft($saved);
+    expect($draft['savedAttachments'])->toBe([]);
 
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
+    sendComposed([...$draft, 'to' => ['forward-to@example.com']])->assertOk();
+
+    $forward = sentOutbound(EmailCreationSource::FORWARD);
     $sentInline = $forward->attachments->sole();
 
     expect($sentInline->is_inline)->toBeTrue()
@@ -738,118 +600,23 @@ it('includes a newly uploaded file alongside the original attachments on a forwa
 
     inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'forward')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>Contract plus note</p>')
-        ->set('attachments', [fakePdf('cover-note.pdf', 12)])
-        ->call('send')
-        ->assertHasNoErrors();
+    sendComposed([...openedReply($this->inboundEmail, 'forward'), 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>Contract plus note</p>'], [fakePdf('cover-note.pdf', 12)])->assertOk();
 
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
-
-    expect($forward->attachments->pluck('filename')->all())->toEqualCanonicalizing(['contract.pdf', 'cover-note.pdf']);
+    expect(sentOutbound(EmailCreationSource::FORWARD)->attachments->pluck('filename')->all())->toEqualCanonicalizing(['contract.pdf', 'cover-note.pdf']);
 });
 
-it('the docked composer closes when the reader moves to another email', function (): void {
-    $other = Email::create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'subject' => 'Another Subject',
-        'sent_at' => now()->subHour(),
-        'direction' => EmailDirection::INBOUND,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'creation_source' => EmailCreationSource::SYNC,
-        'rfc_message_id' => '<other@example.com>',
-        'thread_id' => 'thread-def',
-    ]);
+it('sends no reply from a mailbox that cannot send or is not active, and offers to grant sending', function (array $values): void {
+    $this->account->update($values);
 
-    $this->person->emails()->attach([$this->inboundEmail->getKey(), $other->getKey()]);
+    $draft = openedReply($this->inboundEmail, 'reply');
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->set('selectedEmailId', $this->inboundEmail->id)
-        ->call('selectEmail', $other->id)
-        ->assertDispatched('composer:dismiss-inline');
-
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->assertSet('isOpen', true)
-        ->call('dismissInline')
-        ->assertSet('isOpen', false);
-
-    // The floating window is not dismissed by the reader moving on.
-    livewire(EmailComposer::class)
-        ->call('open')
-        ->assertSet('isOpen', true)
-        ->call('dismissInline')
-        ->assertSet('isOpen', true);
-});
-
-it('the floating composer ignores reply events, and the docked one ignores compose', function (): void {
-    livewire(EmailComposer::class)
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->assertSet('isOpen', false);
-
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('open')
-        ->assertSet('isOpen', false);
-});
-
-it('reply_all persists a queued Email with REPLY_ALL creation_source', function (): void {
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply_all')
-        ->set('bodyHtml', '<p>Reply all body</p>')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    expect(Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::REPLY_ALL)
-        ->exists())->toBeTrue();
-});
-
-it('opens the grant permission empty state when replying from a mailbox that cannot send', function (): void {
-    $this->account->update([
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->assertSet('isOpen', true)
-        ->assertSee(__('filament/emails/composer.grant_send.description'))
-        ->call('send')
-        ->assertSet('isOpen', true);
-
-    expect(Email::query()->where('direction', EmailDirection::OUTBOUND)->exists())->toBeFalse();
-});
-
-it('opens the grant permission empty state when replying from a mailbox that is not active', function (EmailAccountStatus $status): void {
-    $this->account->update(['status' => $status]);
-
-    livewire(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', $this->inboundEmail->id, 'reply')
-        ->assertSet('isOpen', true)
-        ->assertSee(__('filament/emails/composer.grant_send.description'))
-        ->set('bodyHtml', '<p>Reply body</p>')
-        ->call('send')
-        ->assertSet('isOpen', true);
+    sendComposed([...$draft, 'bodyHtml' => '<p>Reply body</p>'])->assertForbidden();
 
     expect(Email::query()->where('direction', EmailDirection::OUTBOUND)->exists())->toBeFalse();
 })->with([
-    'error' => EmailAccountStatus::ERROR,
-    'reauth required' => EmailAccountStatus::REAUTH_REQUIRED,
+    'cannot send' => [['capabilities' => ['email' => true, 'send' => false, 'calendar' => false]]],
+    'error' => [['status' => EmailAccountStatus::ERROR]],
+    'reauth required' => [['status' => EmailAccountStatus::REAUTH_REQUIRED]],
 ]);
 
 function inboundStoredAttachment(Email $email, string $filename, string $contents, bool $inline = false, ?string $contentId = null): EmailAttachment

@@ -26,12 +26,6 @@ use Laravel\Jetstream\Role;
  */
 trait HasWorkspaces
 {
-    public function isCurrentWorkspace(?Model $workspace): bool
-    {
-        return $workspace instanceof Workspace
-            && $workspace->getKey() === $this->currentWorkspace?->getKey();
-    }
-
     /**
      * @return BelongsTo<Workspace, $this>
      */
@@ -55,6 +49,14 @@ trait HasWorkspaces
         $this->setRelation('currentWorkspace', $workspace);
 
         return true;
+    }
+
+    /**
+     * The workspace a link without one opens: the one used last, else the first.
+     */
+    public function workspaceToOpen(): ?Workspace
+    {
+        return $this->currentWorkspace ?? $this->allWorkspaces()->first();
     }
 
     /** @return Collection<int, Workspace> */

@@ -10,7 +10,6 @@ use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
@@ -47,7 +46,7 @@ final readonly class PausedBillingViewModel implements ProvidesInertiaProperties
                 'canExtendTrial' => $this->canManage() && $this->workspace->canExtendTrial(),
                 'contactUrl' => PublicPage::url('contact'),
             ],
-            'urls' => ['privacy' => PublicPage::url('policy.show'), 'signOut' => Filament::getLogoutUrl()],
+            'urls' => ['privacy' => PublicPage::url('policy.show'), 'signOut' => route('app.logout')],
             'strings' => $this->words(),
         ];
     }
@@ -110,8 +109,8 @@ final readonly class PausedBillingViewModel implements ProvidesInertiaProperties
             ->reject(fn (Workspace $other): bool => $other->is($this->workspace))
             ->map(static fn (Workspace $other): array => [
                 'name' => $other->name,
-                'image' => Filament::getTenantAvatarUrl($other),
-                'url' => (string) Filament::getUrl($other),
+                'image' => $other->getFilamentAvatarUrl(),
+                'url' => route('app.home', $other),
             ])
             ->all());
     }

@@ -2,12 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\CreationSource;
 use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\OpportunityResource;
-use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\TaskResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Note;
@@ -15,13 +12,18 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Notifications\TaskAssignedNotification;
 use App\Web\Records\Controllers\RecordFormController;
 use App\Web\Records\Controllers\RecordLinkConflictController;
 use App\Web\Records\Controllers\RecordOptionController;
 use App\Web\Records\Presenters\RecordForm;
 use App\Web\Records\Presenters\RecordOptions;
 use App\Web\Records\Requests\RecordFormRequest;
-use Filament\Facades\Filament;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
@@ -33,12 +35,9 @@ mutates(RecordFormController::class, RecordFormRequest::class, RecordForm::class
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    Filament::setTenant($this->workspace);
-    $this->url = CompanyResource::getUrl(tenant: $this->workspace);
-    $this->peopleUrl = PeopleResource::getUrl(tenant: $this->workspace);
+    $this->url = route('app.companies.index', $this->workspace);
+    $this->peopleUrl = route('app.people.index', $this->workspace);
     $this->attribute = fn (string $code): CustomAttribute => CustomAttribute::query()->where('entity_type', 'company')->where('code', $code)->with('options')->firstOrFail();
     $this->stored = fn (Company $company, string $code): mixed => Company::query()->with('customAttributeValues.customAttribute')->findOrFail($company->id)->getCustomAttributeValue(($this->attribute)($code));
 });
@@ -216,7 +215,7 @@ it('gives an opportunity a company and a contact, and takes neither from another
     [$foreignCompany, $foreignContact] = [Company::factory()->for($elsewhere)->create(), People::factory()->for($elsewhere)->create()];
     $company = Company::factory()->for($this->workspace)->create();
     $contact = People::factory()->for($this->workspace)->create();
-    $url = OpportunityResource::getUrl(tenant: $this->workspace);
+    $url = route('app.opportunities.index', $this->workspace);
     $body = fn (?string $company, ?string $contact): array => ['name' => 'Enterprise Plan', 'company_id' => $company, 'contact_id' => $contact];
 
     $id = $this->postJson("{$url}/forms/opportunity", $body($company->id, $contact->id))->assertCreated()->json('id');
@@ -237,14 +236,14 @@ it('keeps the deleted company and contact of an opportunity when the form is sav
     $company->delete();
     $contact->delete();
 
-    $this->putJson(OpportunityResource::getUrl(tenant: $this->workspace)."/forms/opportunity/{$opportunity->id}", ['name' => 'Renamed', 'company_id' => $company->id, 'contact_id' => $contact->id])->assertOk();
+    $this->putJson(route('app.opportunities.index', $this->workspace)."/forms/opportunity/{$opportunity->id}", ['name' => 'Renamed', 'company_id' => $company->id, 'contact_id' => $contact->id])->assertOk();
 
     expect($opportunity->refresh())->name->toBe('Renamed')->company_id->toBe($company->id)->contact_id->toBe($contact->id);
 });
 
 it('opens the form of a deleted task to read, and refuses to save it', function (): void {
     $task = Task::factory()->for($this->workspace)->create(['title' => 'Send the quote', 'deleted_at' => now()]);
-    $url = TaskResource::getUrl(tenant: $this->workspace)."/forms/task/{$task->id}";
+    $url = route('app.tasks.index', $this->workspace)."/forms/task/{$task->id}";
 
     $form = $this->getJson($url)->assertOk()->assertJsonPath('text.heading', 'View Send the quote')->assertJsonMissingPath('text.submit');
     expect(array_unique(array_column($form->json('fields'), 'readOnly')))->toBe([true]);
@@ -258,7 +257,7 @@ it('opens the form of a task to a viewer to read only', function (): void {
     $viewer->switchWorkspace($this->workspace);
     $task = Task::factory()->for($this->workspace)->create();
 
-    $form = $this->actingAs($viewer)->getJson(TaskResource::getUrl(tenant: $this->workspace)."/forms/task/{$task->id}")->assertOk()->assertJsonMissingPath('text.submit');
+    $form = $this->actingAs($viewer)->getJson(route('app.tasks.index', $this->workspace)."/forms/task/{$task->id}")->assertOk()->assertJsonMissingPath('text.submit');
     expect(array_unique(array_column($form->json('fields'), 'readOnly')))->toBe([true]);
     $this->postJson("{$this->url}/images")->assertForbidden();
 });
@@ -352,4 +351,245 @@ it('says who holds a record before a link takes it away', function (): void {
     $save(['ids' => [$person->id], 'confirmed' => [$person->id]])->assertOk();
 
     expect(collect(($this->stored)($company, 'advisor'))->all())->toBe([$person->id]);
+});
+
+it('makes the member the account owner of a new company, and leaves it unset for a company made through the api', function (): void {
+    $this->getJson("{$this->url}/forms/company")->assertOk()->assertJsonPath('values.account_owner_id', $this->user->id);
+
+    actingWithToken(User::factory()->withPersonalWorkspace()->create());
+    $this->postJson('/api/v1/companies', ['name' => 'Owner Leak Guard Co'])->assertCreated();
+
+    expect(Company::query()->withoutGlobalScopes()->where('name', 'Owner Leak Guard Co')->sole()->account_owner_id)->toBeNull();
+});
+
+it('offers only the members of the workspace as assignees and account owners, the member first, and refuses anyone else', function (): void {
+    $mate = User::factory()->create(['name' => 'Aaron Mate']);
+    $this->workspace->users()->attach($mate, ['role' => WorkspaceRole::Member->value]);
+    $stranger = User::factory()->withWorkspace()->create(['name' => 'Abe Stranger']);
+    $members = [$this->user->id, $mate->id];
+
+    foreach (['task' => 'assignee_ids', 'company' => 'account_owner_id'] as $entity => $field) {
+        $offered = collect($this->getJson("{$this->url}/forms/{$entity}")->assertOk()->json('fields'))->firstWhere('name', $field)['options'];
+        expect(array_column($offered, 'id'))->toBe($members);
+    }
+
+    $this->postJson("{$this->url}/forms/task", ['title' => 'Call', 'relations' => [], 'assignee_ids' => [$stranger->id]])->assertJsonValidationErrors('assignee_ids.0');
+    $id = $this->postJson("{$this->url}/forms/task", ['title' => 'Call', 'relations' => [], 'assignee_ids' => [$mate->id]])->assertCreated()->json('id');
+
+    expect(Task::query()->findOrFail($id)->assignees->modelKeys())->toBe([$mate->id]);
+});
+
+it('offers the most recently changed records of each type and none of another workspace', function (): void {
+    Company::factory()->for($this->workspace)->create(['name' => 'Acme Corp', 'updated_at' => now()->subDay()]);
+    Company::factory()->for($this->workspace)->create(['name' => 'Zeta Industries', 'updated_at' => now()]);
+    People::factory()->for($this->workspace)->create(['name' => 'Adam Clark']);
+    Opportunity::factory()->for($this->workspace)->create(['name' => 'Acme renewal']);
+    Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create(['name' => 'Theirs Co']);
+    $offered = fn (string $search = ''): array => collect($this->getJson("{$this->url}/options?types[]=company&types[]=people&types[]=opportunity&search={$search}")->assertOk()->json())
+        ->groupBy('group')->map(fn (Collection $options): array => $options->pluck('label')->all())->all();
+
+    expect($offered())->toBe(['Companies' => ['Zeta Industries', 'Acme Corp'], 'People' => ['Adam Clark'], 'Opportunities' => ['Acme renewal']])
+        ->and($offered('Theirs'))->toBe([]);
+});
+
+it('searches every record type and treats wildcards as text', function (): void {
+    Company::factory()->for($this->workspace)->create(['name' => 'Northwind Traders']);
+    Company::factory()->for($this->workspace)->create(['name' => '100% Organic']);
+    People::factory()->for($this->workspace)->create(['name' => 'Nora Northwind']);
+    $offered = fn (string $search): array => array_column($this->getJson("{$this->url}/options?".http_build_query(['types' => ['company', 'people'], 'search' => $search]))->assertOk()->json(), 'label');
+
+    expect($offered('northwind'))->toBe(['Northwind Traders', 'Nora Northwind'])
+        ->and($offered('%'))->toBe(['100% Organic']);
+});
+
+it('offers at most ten records of each type when the picker takes several types', function (): void {
+    Company::factory()->count(12)->for($this->workspace)->create(['name' => 'Harbor Freight']);
+
+    expect($this->getJson("{$this->url}/options?types[]=company&types[]=people&search=harbor")->assertOk()->json())->toHaveCount(10);
+});
+
+it('describes a person by their company and links each option to its record', function (): void {
+    $company = Company::factory()->for($this->workspace)->create(['name' => 'Acme Corp']);
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Adam Clark', 'company_id' => $company->id]);
+
+    $options = collect($this->getJson("{$this->url}/options?types[]=company&types[]=people")->assertOk()->json())->keyBy('id');
+
+    expect($options["people:{$person->id}"])
+        ->hint->toBe('Acme Corp')
+        ->url->toBe(route('app.people.view', ['workspace' => $this->workspace, 'record' => $person]))
+        ->and($options["company:{$company->id}"]['hint'])->toBeNull();
+});
+
+it('creates a :dataset through its form for the member, the workspace and the web, and renames it', function (string $records, string $entity, string $model, string $title, array $extra): void {
+    $url = route("app.{$records}.index", $this->workspace)."/forms/{$entity}";
+
+    $id = $this->postJson($url, [$title => 'Made here', ...$extra])->assertCreated()->json('id');
+    $this->putJson("{$url}/{$id}", [$title => 'Renamed', ...$extra])->assertOk();
+
+    expect($model::query()->findOrFail($id))
+        ->{$title}->toBe('Renamed')
+        ->creator_id->toBe($this->user->id)
+        ->workspace_id->toBe($this->workspace->id)
+        ->creation_source->toBe(CreationSource::WEB);
+})->with([
+    'company' => ['companies', 'company', Company::class, 'name', []],
+    'person' => ['people', 'people', People::class, 'name', []],
+    'opportunity' => ['opportunities', 'opportunity', Opportunity::class, 'name', []],
+    'task' => ['tasks', 'task', Task::class, 'title', ['relations' => [], 'assignee_ids' => []]],
+    'note' => ['notes', 'note', Note::class, 'title', ['relations' => []]],
+]);
+
+it('requires the name of a :dataset and refuses one longer than the column holds', function (string $records, string $entity, string $title, array $extra): void {
+    $url = route("app.{$records}.index", $this->workspace)."/forms/{$entity}";
+
+    $this->postJson($url, [$title => '', ...$extra])->assertJsonValidationErrors($title);
+    $this->postJson($url, [$title => str_repeat('a', 256), ...$extra])->assertJsonValidationErrors($title);
+})->with([
+    'company' => ['companies', 'company', 'name', []],
+    'person' => ['people', 'people', 'name', []],
+    'opportunity' => ['opportunities', 'opportunity', 'name', []],
+    'task' => ['tasks', 'task', 'title', ['relations' => [], 'assignee_ids' => []]],
+    'note' => ['notes', 'note', 'title', ['relations' => []]],
+]);
+
+it('adds a newly typed tag to the options of the attribute when a company is saved', function (): void {
+    filterBarField($this->user, 'company', 'labels', 'tags-input', ['Existing']);
+    $company = Company::factory()->for($this->workspace)->create();
+
+    $this->putJson("{$this->url}/forms/company/{$company->id}", ['name' => $company->name, 'custom_attributes' => ['labels' => ['Existing', 'TypedDuringEdit']]])->assertOk();
+
+    expect(($this->attribute)('labels')->options->pluck('name')->all())->toContain('Existing', 'TypedDuringEdit');
+});
+
+it('keeps a read-only custom attribute when a person is saved', function (): void {
+    $person = People::factory()->for($this->workspace)->create();
+    $jobTitle = CustomAttribute::query()->where('entity_type', 'people')->where('code', 'job_title')->firstOrFail();
+    $person->saveCustomAttributeValue($jobTitle, 'Founder');
+    $jobTitle->forceFill(['settings' => [...$jobTitle->settings->toArray(), 'read_only' => true]])->save();
+    $url = "{$this->peopleUrl}/forms/people/{$person->id}";
+    $opened = $this->getJson($url)->assertOk()->json('values');
+
+    $this->putJson($url, [...$opened, 'name' => 'Changed', 'custom_attributes' => [...$opened['custom_attributes'], 'job_title' => 'CEO']])->assertJsonValidationErrors('custom_attributes.job_title');
+    $this->putJson($url, [...$opened, 'name' => 'Updated Person', 'custom_attributes' => Arr::except($opened['custom_attributes'], 'job_title')])->assertOk();
+
+    expect($person->refresh()->name)->toBe('Updated Person')
+        ->and($person->load('customAttributeValues.customAttribute')->getCustomAttributeValue($jobTitle->refresh()))->toBe('Founder');
+});
+
+it('saves an opportunity whose amount has more decimals than the amount field now allows', function (): void {
+    $opportunity = Opportunity::factory()->for($this->workspace)->create();
+    $opportunity->saveCustomAttributes(['amount' => 999.75]);
+    $amount = CustomAttribute::query()->where('entity_type', 'opportunity')->where('code', 'amount')->sole();
+    $amount->update(['settings' => [...$amount->settings->toArray(), 'additional' => [...$amount->settings->additional, 'decimal_places' => 0]]]);
+    $url = route('app.opportunities.index', $this->workspace)."/forms/opportunity/{$opportunity->id}";
+
+    $this->putJson($url, ['name' => 'Renamed Opportunity', 'custom_attributes' => $this->getJson($url)->assertOk()->json('values.custom_attributes')])->assertOk();
+
+    expect($opportunity->refresh()->name)->toBe('Renamed Opportunity')
+        ->and($opportunity->load('customAttributeValues.customAttribute')->getCustomAttributeValue($amount))->toBe(999.75);
+});
+
+it('names the contact of an opportunity the point of contact on its form', function (): void {
+    $opportunity = Opportunity::factory()->for($this->workspace)->create();
+    $url = route('app.opportunities.index', $this->workspace).'/forms/opportunity';
+
+    foreach (['', "/{$opportunity->id}"] as $record) {
+        expect(collect($this->getJson("{$url}{$record}")->assertOk()->json('fields'))->firstWhere('name', 'contact_id')['label'])->toBe('Point of Contact');
+    }
+});
+
+it('opens a new task form without reading saved values or repeating a query for each field', function (): void {
+    DB::enableQueryLog();
+    $this->getJson(route('app.tasks.index', $this->workspace).'/forms/task')->assertOk();
+    $queries = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+
+    expect($queries->filter(fn (string $sql): bool => str_contains($sql, 'from "custom_attribute_values"')))->toBeEmpty()
+        ->and($queries->filter(fn (string $sql): bool => str_starts_with($sql, 'select * from "custom_attributes"'))->countBy()->max())->toBeLessThanOrEqual(2);
+});
+
+it('notifies only the assignees the form of a new task sent', function (): void {
+    Notification::fake();
+    [$intended, $concurrent] = User::factory()->count(2)->create(['notification_preferences' => ['task_assigned' => ['email' => true]]])->all();
+    $this->workspace->users()->attach([$intended->id, $concurrent->id], ['role' => WorkspaceRole::Member->value]);
+    $added = false;
+    DB::listen(function (QueryExecuted $query) use ($concurrent, &$added): void {
+        $taskId = $added || ! str_contains($query->sql, 'insert into "task_user"') ? null : DB::table('tasks')->where('title', 'Assigned Task')->value('id');
+
+        if (is_string($taskId)) {
+            $added = true;
+            DB::table('task_user')->insert(['task_id' => $taskId, 'user_id' => $concurrent->id]);
+        }
+    });
+
+    $this->postJson(route('app.tasks.index', $this->workspace).'/forms/task', ['title' => 'Assigned Task', 'relations' => [], 'assignee_ids' => [$intended->id]])->assertCreated();
+
+    Notification::assertSentTo($intended, TaskAssignedNotification::class, fn (TaskAssignedNotification $notification, array $channels): bool => in_array('mail', $channels, true));
+    Notification::assertNotSentTo($concurrent, TaskAssignedNotification::class);
+});
+
+it('tells a member assigned to a new task with a link that opens the task', function (): void {
+    $assignee = User::factory()->create();
+    $this->workspace->users()->attach($assignee, ['role' => WorkspaceRole::Admin->value]);
+
+    $id = $this->postJson(route('app.tasks.index', $this->workspace).'/forms/task', ['title' => 'Assigned Task', 'relations' => [], 'assignee_ids' => [$assignee->id]])->assertCreated()->json('id');
+
+    expect(TaskAssignedNotification::present($assignee->notifications()->sole())->getActions()[0]->getUrl())->toEndWith("/tasks?task={$id}");
+});
+
+it('takes one assignee off a task, then every assignee, and refuses one from another workspace', function (): void {
+    [$kept, $removed] = User::factory()->count(2)->create()->all();
+    $this->workspace->users()->attach([$kept->id, $removed->id], ['role' => WorkspaceRole::Member->value]);
+    $outsider = User::factory()->withWorkspace()->create();
+    $task = Task::factory()->for($this->workspace)->create();
+    $task->assignees()->attach([$kept->id, $removed->id]);
+    $save = fn (array $assignees): TestResponse => $this->putJson(route('app.tasks.index', $this->workspace)."/forms/task/{$task->id}", ['title' => $task->title, 'relations' => [], 'assignee_ids' => $assignees]);
+
+    $save([$kept->id])->assertOk();
+    expect($task->refresh()->assignees->modelKeys())->toBe([$kept->id]);
+
+    $save([$outsider->id])->assertJsonValidationErrors('assignee_ids.0');
+    expect($task->refresh()->assignees->modelKeys())->toBe([$kept->id])
+        ->and($outsider->notifications()->count())->toBe(0);
+
+    $save([])->assertOk();
+    expect($task->refresh()->assignees)->toBeEmpty();
+});
+
+it('fills the records a note links to and unlinks the ones taken off', function (): void {
+    $note = Note::factory()->for($this->workspace)->create();
+    $kept = Company::factory()->for($this->workspace)->create();
+    $removed = People::factory()->for($this->workspace)->create();
+    $note->companies()->attach($kept);
+    $note->people()->attach($removed);
+    $url = route('app.notes.index', $this->workspace)."/forms/note/{$note->id}";
+
+    expect($this->getJson($url)->assertOk()->json('values.relations'))->toEqualCanonicalizing(["company:{$kept->id}", "people:{$removed->id}"]);
+    $this->putJson($url, ['title' => $note->title, 'relations' => ["company:{$kept->id}"]])->assertOk();
+
+    expect($note->companies()->pluck('companies.id')->all())->toBe([$kept->id])
+        ->and($note->people()->count())->toBe(0);
+});
+
+it('keeps a checklist and its ticks when a task is saved, and shows them to a viewer', function (): void {
+    $description = CustomAttribute::query()->where('entity_type', 'task')->where('code', 'description')->firstOrFail();
+    $task = Task::factory()->for($this->workspace)->create();
+    $task->saveCustomAttributeValue($description, '<ul data-type="taskList">'
+        .'<li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Call Bob</p></div></li>'
+        .'<li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Send quote</p></div></li>'
+        .'</ul><p>Notes</p><table><tbody><tr><td><p>Cell one</p></td><td><p>Cell two</p></td></tr></tbody></table>');
+    $url = route('app.tasks.index', $this->workspace)."/forms/task/{$task->id}";
+
+    $this->putJson($url, [...$this->getJson($url)->assertOk()->json('values'), 'title' => 'Renamed'])->assertOk();
+    $saved = $task->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($description);
+
+    expect(substr_count($saved, 'data-checked="true"'))->toBe(1)
+        ->and(substr_count($saved, 'data-checked="false"'))->toBe(1)
+        ->and($saved)->toContain('Call Bob', 'Send quote', '<p>Notes</p>', '<table');
+
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+
+    expect(json_encode($this->actingAs($viewer)->getJson($url)->assertOk()->json('values.custom_attributes.description')))->toContain('data-checked=\"true\"', 'Send quote');
 });

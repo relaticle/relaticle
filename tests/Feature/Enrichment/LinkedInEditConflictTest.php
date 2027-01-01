@@ -3,36 +3,31 @@
 declare(strict_types=1);
 
 use App\Actions\People\UpdatePeople;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
-use App\Filament\Resources\CompanyResource\RelationManagers\PeopleRelationManager;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
+use App\Web\Records\Controllers\RecordFormController;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\CreateEnrichedAttributes;
 use Relaticle\Enrichment\Actions\RunAutofill;
 use Relaticle\Enrichment\Agents\AutofillAgent;
+use Relaticle\Enrichment\EnrichedEdit;
 use Relaticle\Enrichment\Enums\AutofillType;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\FillEnrichedAttributes;
 use Relaticle\Enrichment\Models\Enrichment;
-use Relaticle\Enrichment\ProtectEnrichedEdits;
 
-mutates(ProtectEnrichedEdits::class);
+mutates(EnrichedEdit::class, RecordFormController::class);
 
 beforeEach(function (): void {
     Queue::fake([EnrichNewRecord::class]);
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $workspace = $this->user->currentWorkspace;
-    Filament::setTenant($workspace);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
     config([
         'enrichment.allowance' => 500,
         'enrichment.live' => true,
@@ -43,21 +38,17 @@ beforeEach(function (): void {
 
     $this->person = People::factory()->recycle([$this->user, $workspace])->create();
     $this->linkedin = $this->person->customAttributes()->where('code', 'linkedin')->firstOrFail();
-    $this->edit = TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist');
     $this->saved = ['https://www.linkedin.com/in/nora-reyes'];
     $this->draft = ['https://www.linkedin.com/in/nora-r'];
 });
 
 it('keeps a newly saved LinkedIn URL when the open form only changes the name', function (): void {
-    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-        ->mountAction($this->edit)
-        ->fillForm(['name' => 'Nora Reyes']);
+    $form = conflictForm($this->person);
 
-    expect($form->instance()->getMountedAction()->hasDatabaseTransactions())->toBeTrue();
     expect($this->person->customAttributeValues()->where('custom_attribute_id', $this->linkedin->getKey())->exists())->toBeFalse();
     resolve(UpdatePeople::class)->execute($this->user, $this->person, ['custom_attributes' => ['linkedin' => $this->saved]]);
 
-    $form->callMountedAction()->assertHasNoFormErrors();
+    conflictSave($this->person, $form, ['name' => 'Nora Reyes'])->assertOk();
 
     $person = $this->person->fresh('customAttributeValues.customAttribute');
     expect($person->name)->toBe('Nora Reyes')
@@ -67,14 +58,10 @@ it('keeps a newly saved LinkedIn URL when the open form only changes the name', 
 it('protects LinkedIn when editing a person from their company', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
     $this->person->update(['company_id' => $company->getKey(), 'custom_attributes' => ['job_title' => 'Director']]);
-    $form = livewire(PeopleRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
-        ->mountAction(TestAction::make('edit')->table($this->person))
-        ->fillForm(['custom_attributes' => ['job_title' => 'Founder']]);
-
-    expect($form->instance()->getMountedAction()->hasDatabaseTransactions())->toBeTrue();
+    $form = conflictForm($this->person, 'companies');
     resolve(UpdatePeople::class)->execute($this->user, $this->person, ['custom_attributes' => ['linkedin' => $this->saved]]);
 
-    $form->callMountedAction()->assertHasNoFormErrors();
+    conflictSave($this->person, $form, ['custom_attributes' => ['job_title' => 'Founder']], 'companies')->assertOk();
 
     $person = $this->person->fresh('customAttributeValues.customAttribute');
     $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
@@ -84,24 +71,17 @@ it('protects LinkedIn when editing a person from their company', function (): vo
 
 it('holds the entire draft for review when the editor also changed LinkedIn', function (): void {
     $draft = ['name' => 'Nora Reyes', 'custom_attributes' => ['linkedin' => $this->draft]];
-    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-        ->mountAction($this->edit)
-        ->fillForm($draft);
+    $form = conflictForm($this->person);
 
     resolve(UpdatePeople::class)->execute($this->user, $this->person, ['custom_attributes' => ['linkedin' => $this->saved]]);
 
-    $form->callMountedAction()
-        ->assertHasFormErrors(['custom_attributes.linkedin' => __('enrichment::enrichment.edit_conflict')])
-        ->assertActionMounted($this->edit)
-        ->assertSchemaStateSet(['name' => 'Nora Reyes', 'custom_attributes.linkedin' => $this->draft]);
+    conflictSave($this->person, $form, $draft)->assertJsonValidationErrors(['custom_attributes.linkedin' => __('enrichment::enrichment.edit_conflict')]);
 
     $person = $this->person->fresh('customAttributeValues.customAttribute');
     expect($person->name)->toBe($this->person->name)
         ->and($person->getCustomAttributeValue($this->linkedin))->toBe($this->saved);
 
-    $form->fillForm(['custom_attributes' => ['linkedin' => []]])
-        ->callMountedAction()
-        ->assertHasNoFormErrors();
+    conflictSave($this->person, $form, ['name' => 'Nora Reyes', 'custom_attributes' => ['linkedin' => []]])->assertOk();
 
     $person = $this->person->fresh('customAttributeValues.customAttribute');
     expect($person->name)->toBe('Nora Reyes')
@@ -110,13 +90,11 @@ it('holds the entire draft for review when the editor also changed LinkedIn', fu
 
 it('leaves ordinary edits alone outside the pilot', function (array $settings): void {
     config($settings);
-    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-        ->mountAction($this->edit)
-        ->fillForm(['custom_attributes' => ['linkedin' => $this->draft]]);
+    $form = conflictForm($this->person);
 
     resolve(UpdatePeople::class)->execute($this->user, $this->person, ['custom_attributes' => ['linkedin' => $this->saved]]);
 
-    $form->callMountedAction()->assertHasNoFormErrors();
+    conflictSave($this->person, $form, ['custom_attributes' => ['linkedin' => $this->draft]])->assertOk();
 
     $person = $this->person->fresh('customAttributeValues.customAttribute');
     expect($person->getCustomAttributeValue($this->linkedin))->toBe($this->draft);
@@ -127,9 +105,7 @@ it('leaves ordinary edits alone outside the pilot', function (array $settings): 
 
 it('lets a fresh manual edit add, correct and clear the LinkedIn URL', function (): void {
     foreach ([$this->saved, $this->draft, []] as $links) {
-        livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-            ->callAction($this->edit, data: ['custom_attributes' => ['linkedin' => $links]])
-            ->assertHasNoFormErrors();
+        conflictSave($this->person, conflictForm($this->person), ['custom_attributes' => ['linkedin' => $links]])->assertOk();
 
         $person = $this->person->fresh('customAttributeValues.customAttribute');
         expect($person->getCustomAttributeValue($this->linkedin) ?? [])->toBe($links);
@@ -140,13 +116,11 @@ it('keeps a field a lookup wrote while the open form changed another one', funct
     Enrichment::factory()->forPerson($this->person)->status(EnrichmentStatus::Applied)->create(['written' => [[
         'target' => $target, 'before' => null, 'after' => 'Founder', 'rule' => 'full_name', 'at' => now()->toIso8601ZuluString(),
     ]]]);
-    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-        ->mountAction($this->edit)
-        ->fillForm($draft);
+    $form = conflictForm($this->person);
 
     resolve(UpdatePeople::class)->execute($this->user, $this->person, $write);
 
-    $form->callMountedAction()->assertHasNoFormErrors();
+    conflictSave($this->person, $form, $draft)->assertOk();
 
     $person = $this->person->fresh('customAttributeValues.customAttribute');
     $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
@@ -160,15 +134,11 @@ it('holds the draft when the editor also changed a field the lookup wrote', func
     Enrichment::factory()->forPerson($this->person)->status(EnrichmentStatus::Applied)->create(['written' => [[
         'target' => 'job_title', 'before' => null, 'after' => 'Founder', 'rule' => 'full_name', 'at' => now()->toIso8601ZuluString(),
     ]]]);
-    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-        ->mountAction($this->edit)
-        ->fillForm(['custom_attributes' => ['job_title' => 'Advisor']]);
+    $form = conflictForm($this->person);
 
     resolve(UpdatePeople::class)->execute($this->user, $this->person, ['custom_attributes' => ['job_title' => 'Founder']]);
 
-    $form->callMountedAction()
-        ->assertHasFormErrors(['custom_attributes.job_title' => __('enrichment::enrichment.edit_conflict')])
-        ->assertActionMounted($this->edit);
+    conflictSave($this->person, $form, ['custom_attributes' => ['job_title' => 'Advisor']])->assertJsonValidationErrors(['custom_attributes.job_title' => __('enrichment::enrichment.edit_conflict')]);
 
     $person = $this->person->fresh('customAttributeValues.customAttribute');
     $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
@@ -176,9 +146,7 @@ it('holds the draft when the editor also changed a field the lookup wrote', func
 });
 
 it('keeps a value a lookup wrote after the form opened', function (string $target, array $draft): void {
-    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-        ->mountAction($this->edit)
-        ->fillForm($draft);
+    $form = conflictForm($this->person);
 
     $company = Company::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
     $value = match ($target) {
@@ -195,7 +163,7 @@ it('keeps a value a lookup wrote after the form opened', function (string $targe
         'target' => $target, 'before' => null, 'after' => $value, 'rule' => 'full_name', 'at' => now()->toIso8601ZuluString(),
     ]]]);
 
-    $form->callMountedAction()->assertHasNoFormErrors();
+    conflictSave($this->person, $form, $draft)->assertOk();
 
     $person = $this->person->fresh('customAttributeValues.customAttribute');
     $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
@@ -215,15 +183,13 @@ it('keeps an enriched value filled while an edit form was open', function (): vo
     TenantContextService::setTenantId($workspace->getKey());
     resolve(CreateEnrichedAttributes::class)->execute($workspace);
     $description = enrichedAttribute($workspace, 'people', 'description');
-    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-        ->mountAction($this->edit)
-        ->fillForm(['name' => 'Nora R. Reyes']);
+    $form = conflictForm($this->person);
 
     storedProfile($this->person, ['headline' => 'Head of Growth']);
     dispatch_sync(new FillEnrichedAttributes($workspace->id));
     expect(mappedValue($this->person, $description))->toBe('Head of Growth');
 
-    $form->callMountedAction()->assertHasNoFormErrors();
+    conflictSave($this->person, $form, ['name' => 'Nora R. Reyes'])->assertOk();
 
     expect($this->person->fresh()->name)->toBe('Nora R. Reyes')
         ->and(mappedValue($this->person, $description))->toBe('Head of Growth');
@@ -235,21 +201,19 @@ it('keeps an enriched value filled while the form was open after the allowance r
     resolve(CreateEnrichedAttributes::class)->execute($workspace);
     $description = enrichedAttribute($workspace, 'people', 'description');
     config(['enrichment.allowance' => 0]);
-    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-        ->mountAction($this->edit)
-        ->fillForm(['name' => 'Ella Stone']);
+    $form = conflictForm($this->person);
 
     storedProfile($this->person, ['headline' => 'Head of Growth']);
     dispatch_sync(new FillEnrichedAttributes($workspace->id));
     expect(mappedValue($this->person, $description))->toBe('Head of Growth');
 
-    $form->callMountedAction()->assertHasNoFormErrors();
+    conflictSave($this->person, $form, ['name' => 'Ella Stone'])->assertOk();
 
     expect($this->person->fresh()->name)->toBe('Ella Stone')
         ->and(mappedValue($this->person, $description))->toBe('Head of Growth');
 });
 
-it('keeps an AI-autofilled value filled while an edit form was open', function (): void {
+it('keeps an autofilled value filled while an edit form was open', function (): void {
     $workspace = $this->user->currentWorkspace;
     TenantContextService::setTenantId($workspace->getKey());
     $summary = mappingAttribute($workspace, 'people', 'Summary', 'text');
@@ -257,16 +221,36 @@ it('keeps an AI-autofilled value filled while an edit form was open', function (
         'enabled' => true, 'type' => AutofillType::Summarize->value, 'prompt' => 'Summarize this person.',
     ]])]);
 
-    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
-        ->mountAction($this->edit)
-        ->fillForm(['name' => 'Nora R. Reyes']);
+    $form = conflictForm($this->person);
 
     AutofillAgent::fake([['value' => 'Solar advisor', 'confidence' => 0.9, 'reasoning' => 'From bio', 'sources' => []]]);
     resolve(RunAutofill::class)->execute($this->user, $summary, [$this->person->getKey()]);
     expect(mappedValue($this->person, $summary))->toBe('Solar advisor');
 
-    $form->callMountedAction()->assertHasNoFormErrors();
+    conflictSave($this->person, $form, ['name' => 'Nora R. Reyes'])->assertOk();
 
     expect($this->person->fresh()->name)->toBe('Nora R. Reyes')
         ->and(mappedValue($this->person, $summary))->toBe('Solar advisor');
 });
+
+/**
+ * @return array<string, mixed>
+ */
+function conflictForm(People $person, string $records = 'people'): array
+{
+    return test()->getJson(route('app.records.forms.edit', ['workspace' => $person->workspace, 'records' => $records, 'entity' => 'people', 'record' => $person]))->assertOk()->json();
+}
+
+/**
+ * @param  array<string, mixed>  $form
+ * @param  array<string, mixed>  $draft
+ */
+function conflictSave(People $person, array $form, array $draft, string $records = 'people'): TestResponse
+{
+    return test()->putJson(route('app.records.forms.update', ['workspace' => $person->workspace, 'records' => $records, 'entity' => 'people', 'record' => $person]), [
+        ...$form['values'],
+        ...$draft,
+        'custom_attributes' => [...$form['values']['custom_attributes'], ...$draft['custom_attributes'] ?? []],
+        'originals' => $form['originals'],
+    ]);
+}

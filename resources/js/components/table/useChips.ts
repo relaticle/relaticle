@@ -48,8 +48,8 @@ export function useChips(table: RecordTable) {
             return;
         }
 
-        const current = latest.current;
         const isNewView = view.current !== views.active;
+        const current = isNewView ? latest.current.filter((chip) => isComplete(chip, context)) : latest.current;
         let next: Chip[];
 
         view.current = views.active;
@@ -67,7 +67,7 @@ export function useChips(table: RecordTable) {
                 return { ...chip, display, labels: { ...chip.labels, ...labels } };
             });
         } else {
-            next = [...saved.rules.map(chipFrom), ...(isNewView ? [] : current.filter((chip) => !isComplete(chip, context)))];
+            next = [...saved.rules.map(chipFrom), ...current.filter((chip) => !isComplete(chip, context))];
         }
 
         latest.current = next;

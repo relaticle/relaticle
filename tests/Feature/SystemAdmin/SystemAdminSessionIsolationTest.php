@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Auth\Login;
 use App\Models\ActivityLog\Activity;
 use App\Models\ActivityLog\Scopes\WorkspaceScope;
 use App\Models\User;
@@ -60,9 +59,10 @@ beforeEach(function (): void {
         $route->compiled = null;
         $route->flushController();
 
-        foreach (['app' => 'app.example.test', 'sysadmin' => 'staff.example.test'] as $panel => $domain) {
-            if ($route->named("filament.{$panel}.*")) {
-                $route->domain($domain)->setUri(preg_replace("/^{$panel}(?:\/|$)/", '', $route->uri()) ?: '/');
+        foreach (['app' => ['app.*', 'app.example.test'], 'sysadmin' => ['filament.sysadmin.*', 'staff.example.test']] as $prefix => [$names, $domain]) {
+            if ($route->named($names)) {
+                $fields = $route->bindingFields();
+                $route->domain($domain)->setUri(preg_replace("/^{$prefix}(?:\/|$)/", '', $route->uri()) ?: '/')->setBindingFields($fields);
             }
         }
 
@@ -71,7 +71,6 @@ beforeEach(function (): void {
 
     app('router')->setRoutes($routes);
     app('url')->setRoutes($routes);
-    Filament::getPanel('app')->domain('app.example.test')->path('');
     Filament::getPanel('sysadmin')->domain('staff.example.test')->path('');
 });
 
@@ -546,25 +545,18 @@ it('does not create a user for an unknown address through the local login link',
     expect(SystemAdministrator::query()->where('email', 'minted@example.test')->exists())->toBeFalse();
 });
 
-it('rejects a customer login snapshot on the staff host before authenticating', function (): void {
+it('refuses the customer sign-in page on the staff host before authenticating', function (): void {
     $cookies = [];
     $customer = User::factory()->withWorkspace()->create();
-    $page = isolatedAuthRequest($cookies, 'GET', 'https://app.example.test/login')->assertOk();
-    preg_match_all('/wire:snapshot="([^"]+)"/', $page->getContent(), $matches);
-    $snapshot = collect($matches[1])
-        ->map(fn (string $value): string => html_entity_decode($value, ENT_QUOTES))
-        ->first(fn (string $value): bool => json_decode($value, true, flags: JSON_THROW_ON_ERROR)['memo']['name'] === Login::class);
-    expect($snapshot)->not->toBeNull();
 
-    isolatedAuthRequest($cookies, 'POST', 'https://staff.example.test'.route('default-livewire.update', absolute: false), [
-        'components' => [[
-            'snapshot' => $snapshot,
-            'updates' => ['data.email' => $customer->email, 'data.password' => 'password'],
-            'calls' => [['path' => '', 'method' => 'authenticate', 'params' => []]],
-        ]],
-    ])->assertStatus(419);
+    isolatedAuthRequest($cookies, 'POST', 'https://staff.example.test/login/method', ['email' => $customer->email])->assertNotFound();
+    isolatedAuthRequest($cookies, 'POST', 'https://staff.example.test/login/password', [
+        'email' => $customer->email,
+        'password' => 'password',
+    ])->assertNotFound();
 
     expect(DB::table('system_administrator_sessions')->whereNotNull('user_id')->exists())->toBeFalse();
+    $this->assertGuest('web');
 });
 
 it('requires the native staff password and MFA challenge while keeping the customer session', function (): void {
@@ -790,7 +782,7 @@ it('keeps a staff session alive through Livewire updates made inside the idle li
     isolatedAuthRequest($cookies, 'GET', 'https://staff.example.test/instance')->assertOk();
 });
 
-it('leaves a customer Livewire update alone after the staff idle limit', function (): void {
+it('leaves a customer page alone after the staff idle limit', function (): void {
     $this->freezeSecond();
     $cookies = [];
     $customer = User::factory()->withWorkspace()->create();
@@ -798,18 +790,12 @@ it('leaves a customer Livewire update alone after the staff idle limit', functio
         'email' => $customer->email,
         'password' => 'password',
     ])->assertOk();
-    $page = isolatedAuthRequest($cookies, 'GET', 'https://app.example.test/'.$customer->currentWorkspace->slug.'/companies')->assertOk();
-    preg_match('/wire:snapshot="([^"]+)"/', $page->getContent(), $matches);
+    $page = 'https://app.example.test/'.$customer->currentWorkspace->slug.'/companies';
+    isolatedAuthRequest($cookies, 'GET', $page)->assertOk();
 
     $this->travelTo(now()->addMinutes(90));
 
-    isolatedAuthRequest($cookies, 'POST', 'https://app.example.test'.route('default-livewire.update', absolute: false), [
-        'components' => [[
-            'snapshot' => html_entity_decode($matches[1], ENT_QUOTES),
-            'updates' => [],
-            'calls' => [['path' => '', 'method' => '$refresh', 'params' => []]],
-        ]],
-    ])->assertOk();
+    isolatedAuthRequest($cookies, 'GET', $page)->assertOk();
     $this->assertAuthenticated('web');
 });
 

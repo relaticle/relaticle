@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { request } from '../../lib/http';
@@ -23,6 +23,7 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
     const [chosen, setChosen] = useState(() => (field.options ?? []).filter((option) => value.includes(option.id)));
     const [question, setQuestion] = useState<Question | null>(null);
     const [query, setQuery] = useState('');
+    const move = useRef<HTMLButtonElement>(null);
 
     const isListed = ({ id }: Pick<FormOption, 'id'>) => chosen.some((option) => option.id === id);
 
@@ -52,6 +53,7 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
     };
 
     const options = query === '' ? [...chosen, ...found.filter((option) => !isListed(option))] : found;
+    const isAllChosen = field.multiple && status === 'ready' && found.length > 0 && found.every(isListed);
 
     const { creates } = field;
 
@@ -68,7 +70,8 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
                     isOneLine
                     placeholder={field.placeholder ?? t('form.choose_record')}
                     searchLabel={t('form.search_records')}
-                    empty={t({ loading: 'form.loading', failed: 'form.failed', ready: 'form.no_results' }[status])}
+                    empty={t(isAllChosen ? (query === '' ? 'form.search_more' : 'form.all_chosen') : { loading: 'form.loading', failed: 'form.failed', ready: 'form.no_results' }[status])}
+                    isSearching={status === 'loading'}
                     disabled={field.readOnly}
                     invalid={error !== undefined}
                     describedBy={error && `${id}-error`}
@@ -90,7 +93,7 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
                 )}
             </div>
             <AlertDialog open={question !== null} onOpenChange={(open) => !open && setQuestion(null)}>
-                <AlertDialogContent>
+                <AlertDialogContent initialFocus={move}>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('form.move_title')}</AlertDialogTitle>
                         <AlertDialogDescription>{question?.text}</AlertDialogDescription>
@@ -98,6 +101,7 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('form.move_cancel')}</AlertDialogCancel>
                         <AlertDialogAction
+                            ref={move}
                             onClick={() => {
                                 if (question) {
                                     onConfirm(question.id);

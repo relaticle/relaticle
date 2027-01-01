@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Data;
 
-use Closure;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Spatie\LaravelData\Data;
 use Stringable;
@@ -17,9 +16,6 @@ final class FieldTypeData extends Data implements Stringable
         public string $icon,
         public int $priority,
         public FieldDataType $dataType,
-        public string|Closure|null $tableColumn,
-        public string|Closure|null $formComponent,
-        public string|Closure|null $infolistEntry,
         public bool $searchable = false,
         public bool $sortable = false,
         public bool $withoutUserOptions = false,
@@ -31,7 +27,6 @@ final class FieldTypeData extends Data implements Stringable
         public bool $supportsUniqueConstraint = false,
         public bool $supportsOptionColors = false,
         public ?string $settingsDataClass = null,
-        public string|Closure|null $settingsSchema = null,
         public bool $systemOnly = false,
     ) {}
 

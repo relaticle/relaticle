@@ -16,7 +16,6 @@ mutates(AssistantSettingsController::class, AssistantSettingsViewModel::class, W
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['ai_preferences' => ['default_model' => 'claude-sonnet-5']]);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     $this->page = "/app/{$this->workspace->slug}/settings/assistant";
     $this->save = "/app/{$this->workspace->slug}/frame/account/assistant";

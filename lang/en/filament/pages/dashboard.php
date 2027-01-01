@@ -23,7 +23,6 @@ return [
                 'label' => 'Sync your email account',
                 'description' => 'Connect your email account to pull conversations and meetings into the CRM',
                 'syncing' => 'Syncing email…',
-                'syncing_percent' => 'Syncing email (:percent%)',
             ],
             'import' => [
                 'label' => 'Import your existing records',
@@ -70,7 +69,6 @@ return [
         'expand_participants' => 'Show participants for :title',
         'collapse_participants' => 'Hide participants for :title',
         'all_day' => 'All day',
-        'more_participants' => '+:count',
         'happening_now' => 'Now',
         'time_range' => ':start to :end',
         'load_more' => 'Load more',

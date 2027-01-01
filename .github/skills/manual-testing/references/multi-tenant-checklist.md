@@ -30,7 +30,7 @@ Logged in as Team A admin via `agent-browser open <login-link-url-team-a>`, navi
 - `/app/<team-b-slug>/companies/<team-b-company-id>/edit`
 - Same paths for People, Opportunities, Tasks, Notes (whatever the diff touched)
 
-**Expected:** 403 or 404 page. Filament should redirect to the team-A workspace or show a "not found" / "not authorized" message.
+**Expected:** 403 or 404 page. The app shows its "not found" or "not authorized" page.
 
 **Forbidden:** 200 with data visible. Any HTML containing the Team B record's name.
 
@@ -89,7 +89,7 @@ php artisan tinker --execute '
 
 ## Check 4: Search / filter leak probe
 
-Logged in as Team A, perform searches in Filament Global Search and individual resource table filters using text known to match a Team B record (the seeder above used `"TeamB Cross-Tenant Probe Co"`).
+Logged in as Team A, use the global search and the filters of each list using text known to match a Team B record (the seeder above used `"TeamB Cross-Tenant Probe Co"`).
 
 **Expected:** Zero results visible. No record card, no count, no link.
 
@@ -102,15 +102,13 @@ Logged in as Team A, perform searches in Filament Global Search and individual r
 Open a list view as Team A, identify a bulk-action endpoint. Use `agent-browser eval` or DevTools to inspect the form's POST shape. Construct a forged POST that includes a Team B record ID alongside Team A IDs:
 
 ```bash
-# Inspect the bulk-action form
-agent-browser eval "document.querySelector('form[action*=bulk]').outerHTML"
+# Run the bulk action once by hand, then read its address
+agent-browser eval "performance.getEntriesByType('resource').map(r => r.name).slice(-5)"
 
-# Forge a request. The typical Filament pattern uses Livewire over a /livewire/update endpoint.
-# Substitute the actual endpoint and CSRF token from the page.
-curl -sS -X POST -H "Cookie: <session-cookie>" \
-    -H "X-CSRF-TOKEN: <token>" \
-    -d "selectedRecords[]=<team-a-id-1>&selectedRecords[]=<team-b-id-1>&action=delete" \
-    https://calm-lemur.test/livewire/update
+# Forge the same request with a Team B id. Inertia sends JSON and the XSRF cookie as a header.
+curl -sS -X <METHOD> "<address>" -H "Cookie: <session-cookie>" \
+    -H "X-XSRF-TOKEN: <decoded XSRF-TOKEN cookie>" -H "Content-Type: application/json" \
+    -d '{"<ids key>": ["<team-a-id-1>", "<team-b-id-1>"]}'
 ```
 
 **Expected:** Either a 403 error, or the action only affects Team A records (DB query confirms Team B record untouched).

@@ -6,6 +6,7 @@ namespace App\Domain\Records\Data;
 
 use App\Enums\SavedViewType;
 use App\Models\SavedView;
+use App\Models\TablePreference;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -22,8 +23,9 @@ final readonly class RecordViews
     /**
      * @param  Collection<int, SavedView>  $saved
      * @param  list<string>  $order  built-in views by name, saved views by id
+     * @param  ?TablePreference  $preference  how the member left the record type
      */
-    public function __construct(public Collection $saved, public array $order) {}
+    public function __construct(public Collection $saved, public array $order, public ?TablePreference $preference) {}
 
     public function find(?string $id): ?SavedView
     {

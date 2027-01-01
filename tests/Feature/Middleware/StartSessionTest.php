@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\StartSession;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,13 +18,11 @@ mutates(StartSession::class);
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');
     $this->user = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', [$this->user->currentWorkspace->getKey()]);
     config()->set('session.lottery', [0, 100]);
     $forgetWhatTheLastRequestHeld = fn () => session()->flush();
     Event::listen(RouteMatched::class, $forgetWhatTheLastRequestHeld);
     $this->actingAs($this->user)->withCredentials();
-    Filament::setCurrentPanel('app');
-    $this->page = Dashboard::getUrl(tenant: $this->user->currentWorkspace);
+    $this->page = route('app.home', $this->user->currentWorkspace);
     $this->inbox = "{$this->page}/frame/inbox";
 
     $this->openPage = function (): void {

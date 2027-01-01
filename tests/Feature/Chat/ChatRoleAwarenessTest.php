@@ -5,12 +5,12 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Models\Company;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Tools\Request;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
+use Relaticle\Chat\Http\Presenters\ChatClient;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\BaseWriteCreateTool;
 use Relaticle\Chat\Tools\BaseWriteDeleteTool;
@@ -19,7 +19,7 @@ use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\Company\DeleteCompanyTool;
 use Relaticle\Chat\Tools\Company\UpdateCompanyTool;
 
-mutates(BaseWriteCreateTool::class, BaseWriteUpdateTool::class, BaseWriteDeleteTool::class);
+mutates(BaseWriteCreateTool::class, BaseWriteUpdateTool::class, BaseWriteDeleteTool::class, ChatClient::class);
 
 beforeEach(function (): void {
     Bus::fake();
@@ -46,7 +46,7 @@ beforeEach(function (): void {
 
         $this->actingAs($user);
         Auth::guard('web')->setUser($user);
-        Filament::setTenant($this->workspace);
+        resolve(CurrentWorkspace::class)->set($this->workspace);
 
         return $user;
     };
@@ -110,14 +110,14 @@ test('still proposes a create for a member', function (): void {
 test('offers the billing link only to a user who can manage billing', function (): void {
     withHostedBilling();
 
+    $panel = route('app.frame.chat', $this->workspace);
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
 
-    $ownerUpgradeUrl = Livewire::test(ChatInterface::class)->viewData('models')['upgradeUrl'];
+    $ownerUpgradeUrl = $this->getJson($panel)->assertOk()->json('models.upgradeUrl');
 
     ($this->actAs)(WorkspaceRole::Member);
 
-    $memberUpgradeUrl = Livewire::test(ChatInterface::class)->viewData('models')['upgradeUrl'];
+    $memberUpgradeUrl = $this->getJson($panel)->assertOk()->json('models.upgradeUrl');
 
     expect($ownerUpgradeUrl)->not->toBeNull()
         ->and($memberUpgradeUrl)->toBeNull();

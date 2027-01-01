@@ -20,7 +20,6 @@ beforeEach(function (): void {
     Feature::for(null)->activate(EmailIntegration::class);
     $this->user = User::factory()->withWorkspace()->create();
     $workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $this->actingAs($this->user);
     $this->page = "/app/{$workspace->slug}/settings/notifications";
     $this->save = "/app/{$workspace->slug}/frame/account/notifications";
@@ -61,3 +60,16 @@ it('leaves the emails out while they are switched off', function (bool $isOn, ar
     'on' => [true, ['task_assigned', 'email_access', 'email_shared']],
     'off' => [false, ['task_assigned']],
 ]);
+
+it('starts both email rows on in each channel and turns one channel off alone', function (): void {
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('types.1.name', 'email_access')
+        ->where('types.1.isOn', ['in_app' => true, 'email' => true])
+        ->where('types.2.name', 'email_shared')
+        ->where('types.2.isOn', ['in_app' => true, 'email' => true]));
+
+    $this->putJson($this->save, ['type' => 'email_shared', 'channel' => 'in_app', 'isOn' => false])->assertExactJson(['isOn' => false]);
+
+    expect($this->user->fresh()->wantsNotification(NotificationType::EmailShared, NotificationChannel::InApp))->toBeFalse()
+        ->and($this->user->fresh()->wantsNotification(NotificationType::EmailShared, NotificationChannel::Email))->toBeTrue();
+});

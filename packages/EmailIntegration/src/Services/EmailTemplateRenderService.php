@@ -14,15 +14,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
-use Relaticle\EmailIntegration\Filament\RichContent\SignatureBlock;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
+use Relaticle\EmailIntegration\Support\SignatureBlock;
 
 final readonly class EmailTemplateRenderService
 {
     /**
-     * Available merge tags with human-readable labels for Filament's RichEditor.
+     * Available merge tags with human-readable labels for the template editor.
      *
      * @var array<string, string>
      */
@@ -275,7 +275,7 @@ final readonly class EmailTemplateRenderService
     }
 
     /**
-     * Replace both legacy `{name}` and Filament v5 `{{ name }}` merge tags.
+     * Replace both legacy `{name}` and current `{{ name }}` merge tags.
      *
      * When $escapeHtml is true the substituted values are HTML-escaped, which is required
      * whenever the result is HTML (body), so a merge value can never inject markup.

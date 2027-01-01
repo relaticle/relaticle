@@ -29,7 +29,12 @@ final readonly class PaymentPage
         } catch (Throwable $exception) {
             report($exception);
 
-            return response()->json(['notice' => new Notice('danger', __('cloud::billing.errors.checkout_failed'))]);
+            return self::refuse();
         }
+    }
+
+    public static function refuse(): JsonResponse
+    {
+        return response()->json(['notice' => new Notice('danger', __('cloud::billing.errors.checkout_failed'))]);
     }
 }

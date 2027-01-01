@@ -20,7 +20,6 @@ beforeEach(function (): void {
     $this->withVite();
     $this->user = User::factory()->withWorkspace()->create();
     $workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $stages = WorkspaceCustomAttribute::byCode($workspace->id, 'opportunity', 'stage')->load('options')->options;
 
     foreach ([['Figma', 'Prospecting', '10'], ['Canva', 'Qualification', '10'], ['Stripe', 'Qualification', '20']] as [$name, $stage, $position]) {

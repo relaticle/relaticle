@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Actions\CustomAttributes\SetCustomAttributeValue;
+use App\ActivityLog\AppEventPalette;
+use App\ActivityLog\AppEventRenderer;
 use App\Console\Commands\MakeFilamentUserCommand;
 use App\Contracts\AiCredits;
 use App\Contracts\Billing;
@@ -14,11 +16,6 @@ use App\Domain\Auth\Queries\ConnectorConsentQuery;
 use App\Enums\CrmEntity;
 use App\Enums\EmailGrant;
 use App\Enums\Plan;
-use App\Filament\CustomAttributes\ActionsFieldWriter;
-use App\Filament\CustomAttributes\DateFieldType;
-use App\Filament\CustomAttributes\DateTimeFieldType;
-use App\Filament\CustomAttributes\DomainFieldType;
-use App\Filament\CustomAttributes\RichEditorFieldType;
 use App\Http\Controllers\Mcp\OAuthRegisterController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\PreventRequestForgery;
@@ -26,9 +23,7 @@ use App\Http\Middleware\ReadAcrossWorkspaces;
 use App\Http\Middleware\ResumeConnectorAuthorization;
 use App\Http\Middleware\SetUserLocale;
 use App\Http\Middleware\StartSession;
-use App\Http\Responses\LoginResponse;
 use App\Jobs\CompleteExport;
-use App\Livewire\FilamentNotifications;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeLink;
 use App\Models\CustomAttributeOption;
@@ -54,12 +49,12 @@ use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\ActivityLog\RequestActivityBatch;
 use App\Support\ActivityLog\StampsActivity;
 use App\Support\BrandColors;
-use App\Support\ColumnWidth;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\CustomAttributeInput;
 use App\Support\CustomAttributes\CustomAttributeSchemaCache;
+use App\Support\CustomAttributes\DomainFieldType;
 use App\Support\CustomAttributes\RecordNameResolver;
-use App\Support\CustomAttributes\RestoreConflictMessage;
+use App\Support\CustomAttributes\RichEditorFieldType;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\Http\RequestAbility;
 use App\Support\Impersonation\ImpersonationSessionHandler;
@@ -79,18 +74,13 @@ use Carbon\CarbonInterval;
 use Filament\Actions\Action;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
-use Filament\Actions\RestoreBulkAction;
 use Filament\Auth\Notifications\NoticeOfEmailChangeRequest;
 use Filament\Auth\Notifications\ResetPassword;
 use Filament\Auth\Notifications\VerifyEmail;
 use Filament\Auth\Notifications\VerifyEmailChange;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\FileUpload;
-use Filament\Livewire\Notifications;
-use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
-use Filament\Support\Assets\Js;
-use Filament\Support\Facades\FilamentAsset;
+use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Filament\Support\Facades\FilamentIcon;
 use Filament\Support\Facades\FilamentTimezone;
@@ -103,6 +93,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as BasePreventRequestForgery;
 use Illuminate\Http\Request;
@@ -111,8 +102,8 @@ use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Redis\RedisManager;
 use Illuminate\Session\Middleware\StartSession as BaseStartSession;
 use Illuminate\Session\SessionManager;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
@@ -121,7 +112,6 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Knuckles\Scribe\Scribe;
 use Laravel\Cashier\Cashier;
@@ -129,14 +119,15 @@ use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController as BaseOAuthRegi
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\ClientRepository as BaseClientRepository;
 use Laravel\Passport\Passport;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Laravel\Sanctum\Sanctum;
 use League\CommonMark\Extension\Table\TableExtension;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Facades\Timeline;
 use Relaticle\Chat\Support\ChatTelemetry;
-use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\EmailIntegration\ActivityLog\TimelineEventRenderer;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\Ink\Filament\Resources\PostResource;
 use Relaticle\Ink\Ink;
@@ -217,7 +208,6 @@ final class AppServiceProvider extends ServiceProvider
 
     private function registerVendorOverrides(): void
     {
-        $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, LoginResponse::class);
         $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
         $this->app->bind(BasePreventRequestForgery::class, PreventRequestForgery::class);
         $this->app->singleton(BaseStartSession::class, fn (Application $app): StartSession => new StartSession(
@@ -225,7 +215,6 @@ final class AppServiceProvider extends ServiceProvider
             fn (): CacheFactory => $app->make(CacheFactory::class),
         ));
         $this->app->bind(BaseOAuthRegisterController::class, OAuthRegisterController::class);
-        $this->app->bind(FieldWriter::class, ActionsFieldWriter::class);
         $this->callAfterResolving('redis', function (RedisManager $redis): void {
             $redis->extend('phpredis', fn (): RetryingPhpRedisConnector => new RetryingPhpRedisConnector);
         });
@@ -289,12 +278,10 @@ final class AppServiceProvider extends ServiceProvider
             ]);
         }
 
-        // Panels register their own palette on boot and override this, so it only
-        // takes effect where no panel is active: the invitation, join, and
-        // scheduled-deletion interstitials, which would otherwise render
-        // Filament's default amber instead of the brand color.
-        FilamentColor::register(['primary' => BrandColors::primary()]);
+        FilamentColor::register(['primary' => BrandColors::primary(), 'purple' => Color::Purple, 'indigo' => Color::Indigo]);
         FilamentIcon::register(PanelIcons::aliases());
+
+        EnsureFeaturesAreActive::whenInactive(static fn (): never => abort(404));
 
         Event::listen(SocialiteWasCalled::class, MicrosoftExtendSocialite::class);
 
@@ -316,7 +303,6 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureSessions();
         $this->configureModels();
         $this->configureFilament();
-        $this->configureFileUploads();
         $this->configureLivewire();
         $this->configureMacros();
         $this->configureRateLimiting();
@@ -340,13 +326,12 @@ final class AppServiceProvider extends ServiceProvider
 
             $redirectHost = $this->consentRedirectHost($parameters);
 
-            return resolve(ServeReactPages::class)->handle(
-                request(),
-                static fn (): Response => response()->view('mcp.authorize', [...$parameters, ...get_object_vars($consent), 'redirectHost' => $redirectHost]),
-                ConnectorConsentController::class,
-                'show',
-                given: ['consent' => $consent, 'client' => $parameters['client'], 'authToken' => $parameters['authToken'], 'redirectHost' => $redirectHost],
-            );
+            return resolve(ServeReactPages::class)->show(request(), ConnectorConsentController::class, given: [
+                'consent' => $consent,
+                'client' => $parameters['client'],
+                'authToken' => $parameters['authToken'],
+                'redirectHost' => $redirectHost,
+            ]);
         });
     }
 
@@ -418,6 +403,14 @@ final class AppServiceProvider extends ServiceProvider
         });
 
         Timeline::registerRenderer('merged-activity', MergedActivityRenderer::class);
+
+        foreach (AppEventPalette::cases() as $event) {
+            Timeline::registerRenderer($event->value, AppEventRenderer::class);
+        }
+
+        foreach (TimelineEventRenderer::events() as $event) {
+            Timeline::registerRenderer($event, TimelineEventRenderer::class);
+        }
     }
 
     /**
@@ -512,14 +505,6 @@ final class AppServiceProvider extends ServiceProvider
      */
     private function configureLivewire(): void
     {
-        // Route the panel's notifications component to the subclass that
-        // tolerates junk in stale client payloads (Sentry #120218486). Both
-        // keys are needed: the raw FQCN entry canonicalizes class-based
-        // renders (and old snapshots naming the FQCN) onto the dotted name,
-        // and the dotted entry carries the mapping the resolver reads.
-        Livewire::component('filament.livewire.notifications', FilamentNotifications::class);
-        Livewire::component(Notifications::class, FilamentNotifications::class);
-
         // Livewire matches persistent middleware by class, so the panel's alias alone skips update requests.
         Livewire::addPersistentMiddleware([ReadAcrossWorkspaces::class, EnforceAbsoluteSessionLifetime::class, SetUserLocale::class]);
 
@@ -710,29 +695,27 @@ final class AppServiceProvider extends ServiceProvider
             resolve(SetCustomAttributeValue::class)->execute($user, $record, $attribute, $value);
         });
 
-        // Replaces the package's definitions so custom-attribute dates read the same as the
-        // native columns beside them: `date-time` swaps the table column, which otherwise
-        // renders stored UTC to every viewer (App\Filament\CustomAttributes\DateTimeColumn),
-        // and both swap the infolist entry, which otherwise hardcodes `Y-m-d H:i:s` on
-        // record pages (App\Filament\CustomAttributes\DateTimeEntry).
-        //
-        // `date` gets the entry only. A bare date has no time of day, so converting one
-        // would move it a day for every viewer west of UTC.
         CustomAttributesType::register([
-            'date-time' => DateTimeFieldType::class,
-            'date' => DateFieldType::class,
             'rich-editor' => RichEditorFieldType::class,
             'domain' => DomainFieldType::class,
         ]);
 
+        $this->useCustomAttributeDateFormats(app()->getLocale());
+        Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => $this->useCustomAttributeDateFormats($event->locale));
+
         $this->configureCustomAttributeSchemaInvalidation();
+    }
+
+    private function useCustomAttributeDateFormats(string $locale): void
+    {
+        CustomAttributes::useDateDisplayFormat(trans('formats.php.date', [], $locale));
+        CustomAttributes::useDateTimeDisplayFormat(trans('formats.php.date_time', [], $locale));
     }
 
     /**
      * The AI list tools memoise which custom attributes are filterable, per tenant and
-     * entity, for a minute. Hooking the model rather than the actions keeps the
-     * Filament management page, which writes definitions directly, from leaving
-     * the assistant insisting a field the user just added does not exist.
+     * entity, for a minute. Hooking the model covers every writer, so the assistant
+     * never insists that a field the user just added does not exist.
      */
     private function configureCustomAttributeSchemaInvalidation(): void
     {
@@ -765,38 +748,11 @@ final class AppServiceProvider extends ServiceProvider
         CustomAttributeOption::deleted($invalidateOption);
     }
 
-    /**
-     * Configure Filament.
-     */
-    private function configureFileUploads(): void
-    {
-        FileUpload::configureUsing(fn (FileUpload $upload): FileUpload => $upload->placeholder(__('Drag & Drop your files or <span class="filepond--label-action">Browse</span>')));
-    }
-
     private function configureFilament(): void
     {
         ExportColumn::configureUsing(fn (ExportColumn $column): ExportColumn => $column->preventFormulaInjection());
 
         Section::configureUsing(fn (Section $section): Section => $section->compact());
-
-        RestoreBulkAction::configureUsing(fn (RestoreBulkAction $action): RestoreBulkAction => $action->before(function (RestoreBulkAction $action, Collection $records): void {
-            $conflicts = $records
-                ->map(fn (Model $record): ?string => transform(
-                    resolve(RestoreConflictMessage::class)->for($record, $action->getRecordTitle(...)),
-                    fn (string $conflict): string => __('filament/panel.restore_blocked.bulk_line', ['record' => $action->getRecordTitle($record), 'conflict' => $conflict]),
-                ))
-                ->filter();
-
-            if ($conflicts->isEmpty()) {
-                return;
-            }
-
-            Notification::make()
-                ->warning()
-                ->title(trans_choice('filament/panel.restore_blocked.bulk_title', $conflicts->count(), ['count' => $conflicts->count()]))
-                ->body($conflicts->implode(' '))
-                ->send();
-        }));
 
         $slideOverActions = ['create', 'edit', 'view'];
 
@@ -809,8 +765,8 @@ final class AppServiceProvider extends ServiceProvider
         });
 
         /**
-         * Datetimes are stored in UTC; every panel renders and accepts them in the
-         * signed-in account's chosen zone. Read by both table/infolist output and
+         * Datetimes are stored in UTC; the app and every panel render and accept them in
+         * the signed-in account's chosen zone. Read by both table/infolist output and
          * DateTimePicker input, so one closure keeps display and entry symmetrical.
          *
          * TimezoneManager is a single global slot, so this must stay the only writer.
@@ -819,19 +775,15 @@ final class AppServiceProvider extends ServiceProvider
          * here rather than in a panel provider for the same reason: the resolution
          * spans every panel.
          *
-         * The account is read through the current panel's own guard and by attribute
+         * The account is read through the current panel's own guard, if any, and by attribute
          * rather than by class, so App\Models\User and SystemAdministrator are both
          * served without this layer naming the sysadmin package. Returning null falls
          * back to config('app.timezone'), which covers an unset zone, a zone that is
-         * no longer a valid identifier, an account type that has no zone at all, and
-         * any request outside a panel.
+         * no longer a valid identifier, and an account type that has no zone at all.
          */
         FilamentTimezone::set(function (): ?string {
-            if (Filament::getCurrentPanel() === null) {
-                return null;
-            }
-
-            $timezone = Filament::auth()->user()?->getAttribute('timezone');
+            $user = Filament::getCurrentPanel() === null ? Auth::user() : Filament::auth()->user();
+            $timezone = $user instanceof Model ? $user->getAttribute('timezone') : null;
 
             if (! is_string($timezone)) {
                 return null;
@@ -839,52 +791,6 @@ final class AppServiceProvider extends ServiceProvider
 
             return in_array($timezone, timezone_identifiers_list(), true) ? $timezone : null;
         });
-
-        $this->registerPanelScripts();
-
-        // App assets are otherwise versioned with Filament's release, so an edit would keep its cached URL.
-        FilamentAsset::appVersion((string) filemtime(public_path('js/app/rich-editor-slash-menu.js')));
-    }
-
-    private function registerPanelScripts(): void
-    {
-        // The browser loads the published copy: run `php artisan filament:assets` after editing it.
-        FilamentAsset::register([
-            Js::make('rich-editor-slash-menu', resource_path('js/filament/rich-content-plugins/slash-menu.js'))
-                ->loadedOnRequest(),
-            Js::make('phone-screen', resource_path('js/filament/phone-screen.js')),
-            Js::make('payload-guard', resource_path('js/filament/payload-guard.js')),
-            Js::make('linked-records-picker', resource_path('js/filament/linked-records-picker.js')),
-            Js::make('resizable-columns', resource_path('js/filament/resizable-columns.js')),
-            Js::make('board-stage-order', resource_path('js/filament/board-stage-order.js')),
-            Js::make('board-confetti', resource_path('js/filament/board-confetti.js')),
-            Js::make('filter-bar', resource_path('js/filament/filter-bar.js')),
-            Js::make('sheet-backdrop', resource_path('js/filament/sheet-backdrop.js')),
-            Js::make('sheet-drag', resource_path('js/filament/sheet-drag.js')),
-            Js::make('phone-typing', resource_path('js/filament/phone-typing.js')),
-            Js::make('phone-dates', resource_path('js/filament/phone-dates.js')),
-            Js::make('phone-lists', resource_path('js/filament/phone-lists.js')),
-            Js::make('phone-board', resource_path('js/filament/phone-board.js')),
-            Js::make('table-load-guard', resource_path('js/filament/table-load-guard.js')),
-        ]);
-
-        View::composer(
-            ['filament-panels::components.layout.base', '*::filament-standalone'],
-            fn () => $this->registerTranslatedScriptData(),
-        );
-    }
-
-    private function registerTranslatedScriptData(): void
-    {
-        FilamentAsset::registerScriptData([
-            'payloadTooLarge' => __('filament/panel.payload_too_large'),
-            'boardStageOrderFailed' => __('filament/pages/boards.stage_order_failed'),
-            'resizeColumnLabel' => __('filament/panel.tables.resize_column'),
-            'resizeColumnHint' => __('filament/panel.tables.resize_column_hint'),
-            'defaultColumnWidth' => ColumnWidth::DEFAULT,
-            'checklistItemLabel' => __('filament/rich-editor.checklist.item'),
-            'checklistEmptyItemLabel' => __('filament/rich-editor.checklist.empty_item'),
-        ]);
     }
 
     private function configureMacros(): void

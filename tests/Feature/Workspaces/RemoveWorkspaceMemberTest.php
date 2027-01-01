@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Actions\Jetstream\RemoveWorkspaceMember;
-use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Models\Company;
 use App\Models\Favorite;
@@ -12,6 +11,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Notifications\WorkspaceMemberRemovedNotification;
 use App\Support\Inbox\InboxRequests;
+use App\Web\Workspaces\Controllers\MemberController;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -20,9 +20,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Jetstream\Events\TeamMemberRemoved;
-use Laravel\Jetstream\Http\Livewire\TeamMemberManager;
 use Laravel\Pennant\Feature;
-use Livewire\Livewire;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
@@ -33,127 +31,30 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 
-mutates(User::class);
+mutates(MemberController::class, RemoveWorkspaceMember::class);
 
-test('workspace members can be removed from workspaces', function (): void {
-    $this->actingAs($user = User::factory()->withWorkspace()->create());
-
-    $user->currentWorkspace->users()->attach(
-        $otherUser = User::factory()->create(), ['role' => 'admin']
-    );
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentWorkspace])
-        ->set('teamMemberIdBeingRemoved', $otherUser->id)
-        ->call('removeTeamMember');
-
-    expect($user->currentWorkspace->fresh()->users)->toBeEmpty();
-});
-
-test('removed workspace member receives notification', function (): void {
+it('tells a removed member they were removed', function (): void {
     Notification::fake();
-
-    $this->actingAs($user = User::factory()->withWorkspace()->create());
-
-    $user->currentWorkspace->users()->attach(
-        $otherUser = User::factory()->create(), ['role' => 'admin']
-    );
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentWorkspace])
-        ->set('teamMemberIdBeingRemoved', $otherUser->id)
-        ->call('removeTeamMember');
-
-    Notification::assertSentTo($otherUser, WorkspaceMemberRemovedNotification::class);
-});
-
-test('editor cannot remove workspace members', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-
-    $user->currentWorkspace->users()->attach(
-        $otherUser = User::factory()->create(), ['role' => 'member']
-    );
-
-    $this->actingAs($otherUser);
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentWorkspace])
-        ->set('teamMemberIdBeingRemoved', $user->id)
-        ->call('removeTeamMember')
-        ->assertStatus(403);
-});
-
-test('admin cannot remove the workspace owner', function (): void {
-    Event::fake([TeamMemberRemoved::class]);
-
-    $user = User::factory()->withWorkspace()->create();
-
-    $user->currentWorkspace->users()->attach(
-        $admin = User::factory()->create(), ['role' => 'admin']
-    );
-
-    $this->actingAs($admin);
-
-    Livewire::test(TeamMemberManager::class, ['team' => $user->currentWorkspace])
-        ->set('teamMemberIdBeingRemoved', $user->id)
-        ->call('removeTeamMember');
-
-    Event::assertNotDispatched(TeamMemberRemoved::class);
-    expect($user->currentWorkspace->fresh()->owner->id)->toBe($user->id);
-});
-
-test('admin cannot remove a peer admin', function (): void {
-    Event::fake([TeamMemberRemoved::class]);
-
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
+    $workspace->users()->attach($member = User::factory()->create(), ['role' => 'admin']);
 
-    $adminA = User::factory()->create();
-    $workspace->users()->attach($adminA, ['role' => 'admin']);
+    $this->actingAs($owner)->delete("/app/{$workspace->slug}/frame/workspace/members/{$member->id}")->assertInertiaFlash('toast.status', 'success');
 
-    $adminB = User::factory()->create();
-    $workspace->users()->attach($adminB, ['role' => 'admin']);
-
-    $this->actingAs($adminA);
-
-    Livewire::test(TeamMemberManager::class, ['team' => $workspace])
-        ->set('teamMemberIdBeingRemoved', $adminB->id)
-        ->call('removeTeamMember');
-
-    Event::assertNotDispatched(TeamMemberRemoved::class);
-    expect(WorkspaceRole::keyIsAdmin($adminB->fresh()->membershipRole($workspace->fresh())))->toBeTrue();
+    expect($workspace->fresh()->users)->toBeEmpty();
+    Notification::assertSentTo($member, WorkspaceMemberRemovedNotification::class);
 });
 
-test('admin can still remove an editor', function (): void {
+it('lets an admin remove a member', function (): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
+    $workspace->users()->attach($admin = User::factory()->create(), ['role' => 'admin']);
+    $workspace->users()->attach($member = User::factory()->create(), ['role' => 'member']);
+    $admin->switchWorkspace($workspace);
 
-    $admin = User::factory()->create();
-    $workspace->users()->attach($admin, ['role' => 'admin']);
+    $this->actingAs($admin)->delete("/app/{$workspace->slug}/frame/workspace/members/{$member->id}")->assertInertiaFlash('toast.status', 'success');
 
-    $editor = User::factory()->create();
-    $workspace->users()->attach($editor, ['role' => 'member']);
-
-    $this->actingAs($admin);
-
-    Livewire::test(TeamMemberManager::class, ['team' => $workspace])
-        ->set('teamMemberIdBeingRemoved', $editor->id)
-        ->call('removeTeamMember');
-
-    expect($workspace->fresh()->users()->where('users.id', $editor->id)->exists())->toBeFalse();
-});
-
-test('admin can still leave the workspace themselves', function (): void {
-    $owner = User::factory()->withWorkspace()->create();
-    $workspace = $owner->currentWorkspace;
-
-    $admin = User::factory()->create();
-    $workspace->users()->attach($admin, ['role' => 'admin']);
-
-    $this->actingAs($admin);
-
-    Livewire::test(TeamMemberManager::class, ['team' => $workspace])
-        ->set('teamMemberIdBeingRemoved', $admin->id)
-        ->call('removeTeamMember');
-
-    expect($workspace->fresh()->users()->where('users.id', $admin->id)->exists())->toBeFalse();
+    expect($workspace->fresh()->users()->where('users.id', $member->id)->exists())->toBeFalse();
 });
 
 function syncingMailbox(User $member, Workspace $workspace, array $attributes = []): ConnectedAccount

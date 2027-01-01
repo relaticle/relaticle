@@ -8,6 +8,8 @@ use App\Domain\Account\Actions\UpdateAccessTokenPermissions;
 use App\Domain\Account\Queries\ConnectedAppsQuery;
 use App\Domain\Account\Support\TokenPermission;
 use App\Enums\WorkspaceRole;
+use App\Features\Billing;
+use App\Features\Documentation;
 use App\Features\EmailIntegration;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
@@ -21,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
+use Relaticle\Documentation\Support\DocUrl;
 
 mutates(
     AccessTokenController::class,
@@ -41,7 +44,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
     $this->other = User::factory()->withWorkspace()->create();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
     $this->page = "/app/{$this->workspace->slug}/settings/access-tokens";
     $this->account = "/app/{$this->workspace->slug}/frame/account";
@@ -77,7 +79,25 @@ it('refuses a token the member cannot have', function (array $values, string $fi
     'a permission that is not there' => [['permissions' => ['read', 'enrichment:use']], 'permissions.1'],
     'all permissions with a star' => [['permissions' => ['*']], 'permissions.0'],
     'a time that is not offered' => [['expiration' => '9999'], 'expiration'],
+    'no workspace' => [['workspace_id' => ''], 'workspace_id'],
+    'no time' => [['expiration' => ''], 'expiration'],
 ]);
+
+it('pins a token to the workspace chosen, not the one that is open', function (): void {
+    $picked = User::factory()->withWorkspace()->create()->currentWorkspace;
+    $picked->users()->attach($this->user, ['role' => WorkspaceRole::Member->value]);
+
+    ($this->create)(['workspace_id' => $picked->getKey()])->assertOk();
+
+    expect($this->user->fresh()->current_workspace_id)->toBe($this->workspace->getKey())
+        ->and($this->user->tokens()->sole()->workspace_id)->toBe($picked->getKey());
+});
+
+it('keeps a token without an end when asked', function (): void {
+    ($this->create)(['expiration' => '0'])->assertOk();
+
+    expect($this->user->tokens()->sole()->expires_at)->toBeNull();
+});
 
 it('gives no token for a workspace of somebody else', function (): void {
     $answer = ($this->create)(['workspace_id' => $this->other->currentWorkspace->getKey()])->assertUnprocessable();
@@ -101,6 +121,79 @@ it('offers and gives a viewer only what a viewer may do', function (): void {
     expect($token->fresh()->abilities)->toBe(['read'])
         ->and($viewer->tokens()->count())->toBe(1);
 });
+
+it('gives each role only the email abilities it may hold', function (WorkspaceRole $role, array $offered, array $refused): void {
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => $role->value]);
+    $member->switchWorkspace($this->workspace);
+    $token = ($this->token)($member, 'Old', ['read']);
+    $this->actingAs($member);
+
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('workspaces.0.permissions', fn (Collection $permissions): bool => $permissions->pluck('value')->all() === $offered));
+
+    $emails = array_values(array_filter($offered, fn (string $permission): bool => str_starts_with($permission, 'email:')));
+    ($this->create)(['name' => 'Mail', 'permissions' => ['read', ...$emails]])->assertOk();
+    expect($member->tokens()->where('name', 'Mail')->sole()->abilities)->toBe(['read', ...$emails]);
+
+    foreach ($refused as $permission) {
+        ($this->create)(['name' => 'Refused', 'permissions' => ['read', $permission]])->assertJsonValidationErrorFor('permissions.1');
+        $this->put("{$this->account}/tokens/{$token->id}", ['permissions' => ['read', $permission]])->assertRedirect();
+    }
+
+    expect($token->fresh()->abilities)->toBe(['read'])
+        ->and($member->tokens()->where('name', 'Refused')->exists())->toBeFalse();
+})->with([
+    'member' => [WorkspaceRole::Member, ['read', 'create', 'update', 'delete', 'email:read', 'email:draft', 'email:send'], []],
+    'viewer' => [WorkspaceRole::Viewer, ['read', 'email:read', 'email:draft'], ['email:send', 'delete']],
+]);
+
+it('offers no email ability while email is off, and drops the one a token still holds', function (): void {
+    $token = ($this->token)($this->user, 'Stale', ['read', 'delete', 'email:read']);
+    Feature::define(EmailIntegration::class, false);
+
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('workspaces.0.permissions', fn (Collection $permissions): bool => $permissions->pluck('value')->all() === ['read', 'create', 'update', 'delete']));
+    ($this->create)(['permissions' => ['read', 'email:read']])->assertJsonValidationErrorFor('permissions.1');
+    $this->put("{$this->account}/tokens/{$token->id}", ['permissions' => ['read', 'delete', 'email:read']])->assertSessionHasNoErrors();
+
+    expect($token->fresh()->abilities)->toBe(['read', 'delete']);
+});
+
+it('drops what a demoted member may no longer give a token when it is saved', function (): void {
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $member->switchWorkspace($this->workspace);
+    $token = ($this->token)($member, 'Demoted', ['read', 'email:send']);
+    $this->workspace->users()->updateExistingPivot($member->getKey(), ['role' => WorkspaceRole::Viewer->value]);
+
+    $this->actingAs($member->fresh())->put("{$this->account}/tokens/{$token->id}", ['permissions' => ['read', 'email:send']])->assertSessionHasNoErrors();
+
+    expect($token->fresh()->abilities)->toBe(['read']);
+});
+
+it('names each permission in the language of the member', function (): void {
+    ($this->token)($this->user, 'Mail', ['read', 'email:send']);
+    $this->user->forceFill(['locale' => 'de'])->save();
+
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('tokens.0.permissions', ['Lesen', __('access-tokens.permissions.email_send', locale: 'de')])
+        ->where('workspaces.0.permissions', fn (Collection $permissions): bool => $permissions->take(4)->pluck('label')->all() === ['Lesen', 'Erstellen', 'Aktualisieren', 'Löschen']));
+});
+
+it('links the API reference, the MCP guide and the web form article where they exist', function (bool $hasDocs, bool $isHosted, int $count): void {
+    config()->set('documentation.public_url', 'https://docs.example.test');
+    $isHosted ? withHostedBilling() : Feature::define(Billing::class, false);
+    Feature::define(Documentation::class, $hasDocs);
+    $urls = array_slice([route('scribe'), 'https://docs.example.test/developers/mcp', DocUrl::helpPage('import', 'capture-leads-from-a-web-form')], 0, $count);
+
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('links', fn (Collection $links): bool => $links->pluck('url')->all() === $urls));
+})->with([
+    'hosted with docs' => [true, true, 3],
+    'self-hosted with docs' => [true, false, 2],
+    'hosted without docs' => [false, true, 1],
+]);
 
 it('lists only the tokens of the member, in the order they were made', function (): void {
     ($this->token)($this->other, 'Foreign', ['read']);

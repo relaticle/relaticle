@@ -1,5 +1,5 @@
 {{-- Static twin of the records table Rela draws for a read
-     (packages/Chat/resources/views/livewire/chat/partials/_block-records-table.blade.php). A cell given as `['chip' => ...]` is the record's chip. --}}
+     (resources/js/components/chat/Blocks.tsx). A cell given as `['chip' => ...]` is the record's chip. --}}
 @props([
     'title',
     'type',

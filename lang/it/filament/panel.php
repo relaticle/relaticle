@@ -17,9 +17,6 @@ return [
         'banner' => 'Accesso effettuato come :name (:email) per assistenza.',
         'stop' => 'Interrompi',
     ],
-    'navigation_groups' => [
-        'tasks' => 'Attività',
-    ],
     'sidebar' => [
         'label' => 'Barra laterale',
         'resize' => 'Ridimensiona la barra laterale',
@@ -309,9 +306,6 @@ return [
     'payload_too_large' => 'La modifica è troppo grande per essere salvata. Accorcia il contenuto e riprova.',
     'selects' => [
         'member_self' => ':name (tu)',
-    ],
-    'record_chips' => [
-        'show_all_assignees' => 'Mostra tutti i :count assegnatari',
     ],
     'restore_blocked' => [
         'conflict' => ':value nel campo :field ora appartiene a :holder.',

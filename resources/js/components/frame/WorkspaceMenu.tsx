@@ -28,7 +28,7 @@ export function WorkspaceMenu({ isRail = false, isInBar = false }: { isRail?: bo
 
     return (
         <Popover open={isOpen} onOpenChange={change}>
-            <Hint text={isRail && !isOpen && workspace.name}>
+            <Hint text={isRail && !isOpen && workspace.name} isHoverable={false}>
                 <PopoverTrigger
                     render={<Button variant="ghost" />}
                     aria-label={isRail ? workspace.name : undefined}

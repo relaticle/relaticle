@@ -8,7 +8,6 @@ use App\Features\EmailIntegration;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -41,7 +40,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     $this->workspace->update(['contact_creation_mode' => ContactCreationMode::None, 'auto_create_companies' => false]);
 
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([

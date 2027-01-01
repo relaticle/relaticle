@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributes\CompanyField;
-use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
-use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
@@ -15,7 +13,6 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
@@ -160,7 +157,6 @@ test('company logos add no query per row on the companies and people lists', fun
     config()->set('services.brandfetch.client_id', 'test-client');
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    Filament::setTenant($user->currentWorkspace);
 
     $createCompanies = fn (int $from, int $to) => collect(range($from, $to))->each(function (int $index) use ($user): void {
         $company = Company::factory()->recycle([$user, $user->currentWorkspace])->create([
@@ -168,14 +164,16 @@ test('company logos add no query per row on the companies and people lists', fun
         ]);
         People::factory()->recycle([$user, $user->currentWorkspace])->create(['company_id' => $company->getKey()]);
     });
-    $listQueryCount = function () use ($page): int {
+    $listQueryCount = function () use ($page, $user): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $html = livewire($page)->html();
+        $response = $this->get(route("app.{$page}.index", $user->currentWorkspace).'?page=1')->assertOk();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
 
-        expect($html)->toContain('cdn.brandfetch.io/domain/company-1.com/');
+        expect(json_encode($response->inertiaProps('rows'), JSON_UNESCAPED_SLASHES))->toContain('cdn.brandfetch.io/domain/company-1.com/');
 
-        return count(DB::getQueryLog());
+        return $count;
     };
 
     $createCompanies(1, 1);
@@ -184,7 +182,7 @@ test('company logos add no query per row on the companies and people lists', fun
     $createCompanies(2, 10);
 
     expect($listQueryCount())->toBe($withOneRow);
-})->with([ListCompanies::class, ListPeople::class]);
+})->with(['companies', 'people']);
 
 test('company ignores a domain stored against another workspace field', function (): void {
     config()->set('services.brandfetch.client_id', 'test-client');

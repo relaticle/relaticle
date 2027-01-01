@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Filament\Pages\ChatConversation;
-use App\Filament\Pages\Dashboard;
-use App\Filament\Pages\Records;
-use App\Filament\Pages\Search;
-use App\Filament\Resources\TaskResource;
+use App\Features\EmailIntegration;
+use Laravel\Pennant\Feature;
 
 enum PhoneTab: string
 {
@@ -21,10 +18,10 @@ enum PhoneTab: string
     public function label(): string
     {
         return match ($this) {
-            self::Home => Dashboard::getNavigationLabel(),
-            self::Records => Records::getNavigationLabel(),
-            self::Search => Search::getNavigationLabel(),
-            self::Tasks => TaskResource::getNavigationLabel(),
+            self::Home => __('filament/navigation.items.dashboard'),
+            self::Records => __('filament/panel.phone.records'),
+            self::Search => __('filament/panel.phone.search'),
+            self::Tasks => __('filament/resources/task.navigation_label'),
             self::Rela => (string) config('chat.assistant_name'),
         };
     }
@@ -43,17 +40,12 @@ enum PhoneTab: string
     public function url(): string
     {
         return match ($this) {
-            self::Home => Dashboard::getUrl(),
-            self::Records => Records::getUrl(),
-            self::Search => Search::getUrl(),
-            self::Tasks => TaskResource::getUrl(),
-            self::Rela => ChatConversation::getUrl(),
+            self::Home => route('app.home'),
+            self::Records => route('app.records'),
+            self::Search => route('app.search'),
+            self::Tasks => route('app.tasks.index'),
+            self::Rela => route('app.chats'),
         };
-    }
-
-    public function isRoot(string $url): bool
-    {
-        return self::path($url) === self::path($this->url());
     }
 
     public static function forUrl(string $url): self
@@ -61,7 +53,7 @@ enum PhoneTab: string
         $path = self::path($url);
 
         foreach (self::cases() as $tab) {
-            $roots = $tab === self::Records ? [$tab->url(), ...array_column(Records::destinations(), 'url')] : [$tab->url()];
+            $roots = $tab === self::Records ? [$tab->url(), ...self::recordTypes()] : [$tab->url()];
 
             foreach (array_map(self::path(...), $roots) as $root) {
                 if ($path === $root || ($tab !== self::Home && str_starts_with($path, "{$root}/"))) {
@@ -71,6 +63,18 @@ enum PhoneTab: string
         }
 
         return self::Home;
+    }
+
+    /**
+     * The lists behind the Records tab. Tasks have a tab of their own.
+     *
+     * @return list<string>
+     */
+    private static function recordTypes(): array
+    {
+        $lists = [route('app.companies.index'), route('app.people.index'), route('app.opportunities.index'), route('app.notes.index')];
+
+        return Feature::active(EmailIntegration::class) ? [...$lists, route('app.email')] : $lists;
     }
 
     private static function path(string $url): string

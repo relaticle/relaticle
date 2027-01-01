@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 use App\Enums\CustomAttributes\PeopleField;
 use App\Features\EmailIntegration;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -47,10 +45,8 @@ beforeEach(function (): void {
     Storage::fake(EmailAttachment::disk());
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = Str::beforeLast(CompanyResource::getUrl(tenant: $this->workspace), '/').'/frame/composer';
+    $this->url = Str::beforeLast(route('app.companies.index', $this->workspace), '/').'/frame/composer';
     $this->mailbox = composerMailbox($this->user);
 });
 
@@ -332,14 +328,9 @@ it('adds no signature to the mailbox of a teammate', function (): void {
     expect(EmailSignature::query()->count())->toBe(0);
 });
 
-it('answers nobody while email is off or the workspace has no React pages', function (): void {
+it('answers nobody while email is off', function (): void {
     $this->getJson($this->url)->assertOk()->assertJsonPath('variables.name', 'Full name');
 
     Feature::deactivate(EmailIntegration::class);
-    $this->getJson($this->url)->assertBadRequest();
-    Feature::activate(EmailIntegration::class);
-
-    config()->set('relaticle.features.react_pages', []);
-    Feature::flushCache();
-    $this->getJson($this->url)->assertGone();
+    $this->getJson($this->url)->assertNotFound();
 });

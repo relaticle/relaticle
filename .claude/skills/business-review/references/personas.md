@@ -43,5 +43,5 @@ A role with no obtainable login → its journeys become structured frontier item
 Each persona: own `AB_SESSION=<run>-<persona>` on EVERY agent-browser call; own data
 namespace `br-rel-<run>-<persona>-` on every created record. Tenant switching via the
 in-app switcher ONLY. Drive the app per the **`agent-browser-relaticle`** skill (panel
-URLs, login flow, Filament/Livewire `$wire` patterns); generic `agent-browser` is the
+URLs, login flow, React recipes, `$wire` for the sysadmin panel only); generic `agent-browser` is the
 fallback when that skill's pattern fails twice (then self-heal it; see `environment.md` §3).

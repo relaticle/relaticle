@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Company\UpdateCompany;
 use App\Enums\CreationSource;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Http\Middleware\SetCurrentSource;
 use App\Listeners\BindCommandSourceListener;
 use App\Mcp\Servers\RelaticleServer;
@@ -15,8 +14,6 @@ use App\Models\Concerns\HasCreator;
 use App\Models\User;
 use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\CurrentSource;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\WithConsoleEvents;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
@@ -27,14 +24,21 @@ use Relaticle\Chat\Services\PendingActionService;
 
 pest()->use(WithConsoleEvents::class);
 
-mutates(CurrentSource::class, SetCurrentSource::class, BindCommandSourceListener::class, RelaticleServer::class, PendingActionService::class, HasCreator::class, MergedActivityRenderer::class);
+mutates(
+    CurrentSource::class,
+    SetCurrentSource::class,
+    BindCommandSourceListener::class,
+    RelaticleServer::class,
+    PendingActionService::class,
+    HasCreator::class,
+    MergedActivityRenderer::class,
+);
 
 beforeEach(function (): void {
     Bus::fake();
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme']);
     Activity::withoutGlobalScopes()->delete();
@@ -80,9 +84,8 @@ function approveCompanyRenameInChat(User $user, Company $company, string $name):
 }
 
 it('stamps each channel that edits one record with its own source', function (): void {
-    livewire(ViewCompany::class, ['record' => $this->company->getKey()])
-        ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: ['name' => 'Via Panel'])
-        ->assertHasNoActionErrors();
+    $this->putJson(route('app.records.forms.update', ['workspace' => $this->workspace, 'records' => 'companies', 'entity' => 'company', 'record' => $this->company]), ['name' => 'Via App'])
+        ->assertOk();
 
     actingWithToken($this->user);
     $this->putJson("/api/v1/companies/{$this->company->getKey()}", ['name' => 'Via Api'])->assertOk();
@@ -109,14 +112,13 @@ it('stamps a delete through the api as api', function (): void {
     expect($row->properties[Activity::SOURCE_PROPERTY])->toBe('api');
 });
 
-it('stamps a panel write after an api request in the same process as web', function (): void {
+it('stamps an app write after an api request in the same process as web', function (): void {
     actingWithToken($this->user);
     $this->putJson("/api/v1/companies/{$this->company->getKey()}", ['name' => 'Via Api'])->assertOk();
 
     $this->actingAs($this->user, 'web');
-    livewire(ViewCompany::class, ['record' => $this->company->getKey()])
-        ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: ['name' => 'Via Panel'])
-        ->assertHasNoActionErrors();
+    $this->putJson(route('app.records.forms.update', ['workspace' => $this->workspace, 'records' => 'companies', 'entity' => 'company', 'record' => $this->company]), ['name' => 'Via App'])
+        ->assertOk();
 
     expect(sourcesOfCompanyUpdates($this->company))->toBe(['api', 'web']);
 });

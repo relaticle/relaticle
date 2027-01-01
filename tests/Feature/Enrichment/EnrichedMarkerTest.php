@@ -2,20 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Filament\Concerns\HasCustomAttributeColumns;
-use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
-use App\Filament\Resources\PeopleResource\Pages\ListPeople;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
+use App\Web\Records\Controllers\RecordFormController;
+use App\Web\Records\Controllers\RecordTableController;
+use App\Web\Records\Presenters\RecordTableProps;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
@@ -23,16 +21,11 @@ use Relaticle\Chat\Tools\People\UpdatePersonTool;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Filament\Integration\Factories\FieldColumnFactory;
-use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\CustomAttributes\Support\SourceMark;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 
-mutates(
-    SourceMark::class,
-    FieldColumnFactory::class,
-    HasCustomAttributeColumns::class,
-);
+mutates(SourceMark::class, RecordTableController::class, RecordTableProps::class, RecordFormController::class);
 
 beforeEach(function (): void {
     Queue::fake([EnrichNewRecord::class]);
@@ -41,7 +34,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config(['enrichment.allowance' => 500]);
     $this->travelTo('2026-12-12 10:00:00');
@@ -55,24 +47,26 @@ it('tints an enriched value with no hover label', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
     CustomAttributes::writing(WriteSource::Enrichment, fn () => $person->saveCustomAttributes(['job_title' => 'Founder']));
 
-    livewire(ListPeople::class)
-        ->assertSeeHtml('data-enriched="enrichment"')
-        ->assertDontSeeHtml('data-enriched="enrichment" title=')
-        ->assertDontSee('Filled from enrichment');
+    $marks = markerCell(markerList('people'), $person, 'job_title')['marks'];
+
+    expect($marks['data-enriched'] ?? null)->toBe('enrichment')
+        ->and($marks)->not->toHaveKey('title')
+        ->and(json_encode(markerList('people')))->not->toContain('Filled from enrichment');
 });
 
 it('draws no mark on the record page', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
     CustomAttributes::writing(WriteSource::Enrichment, fn () => $person->saveCustomAttributes(['job_title' => 'Founder']));
 
-    livewire(ViewPeople::class, ['record' => $person->id])
-        ->assertSee('Founder')
-        ->assertDontSeeHtml('data-enriched')
-        ->assertDontSeeHtml('data-source-mark')
-        ->assertDontSeeHtml('data-ai-badge');
+    $page = json_encode(markerProps(route('app.people.view', ['workspace' => $this->workspace, 'record' => $person])));
+
+    expect($page)->toContain('Founder')
+        ->not->toContain('data-enriched')
+        ->not->toContain('data-source-mark')
+        ->not->toContain('data-ai-badge');
 });
 
-it('marks a value filled by AI', function (): void {
+it('marks a value filled by the assistant', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
     Auth::guard('web')->setUser($this->user);
     $conversation = (string) str()->uuid7();
@@ -87,28 +81,21 @@ it('marks a value filled by AI', function (): void {
     resolve(PendingActionService::class)->approve(PendingAction::query()->where('conversation_id', $conversation)->sole(), $this->user);
 
     expect(CustomAttributeValue::query()->where('entity_id', $person->id)->whereRelation('customAttribute', 'code', 'job_title')->sole()->source)
-        ->toBe(WriteSource::Ai);
-    livewire(ListPeople::class)->assertSeeHtml('data-enriched="ai_inferred"');
+        ->toBe(WriteSource::Ai)
+        ->and(markerCell(markerList('people'), $person, 'job_title')['marks']['data-enriched'] ?? null)->toBe('ai_inferred');
 });
 
 it('drops the mark when a member edits the value', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
     CustomAttributes::writing(WriteSource::Enrichment, fn () => $person->saveCustomAttributes(['job_title' => 'Founder']));
 
-    livewire(ListPeople::class)->assertSeeHtml('data-enriched="enrichment"');
+    expect(markerCell(markerList('people'), $person, 'job_title')['marks']['data-enriched'] ?? null)->toBe('enrichment');
 
-    livewire(ViewPeople::class, ['record' => $person->id])
-        ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: [
-            'name' => 'Nora Reyes',
-            'custom_attributes' => ['job_title' => 'Advisor'],
-        ])
-        ->assertHasNoActionErrors();
+    markerSave($person, ['name' => 'Nora Reyes', 'custom_attributes' => ['job_title' => 'Advisor']]);
 
-    livewire(ListPeople::class)
-        ->assertSee('Advisor')
-        ->assertDontSeeHtml('data-enriched=');
-
-    expect(CustomAttributeValue::query()->where('entity_id', $person->id)->whereRelation('customAttribute', 'code', 'job_title')->sole()->source)
+    expect(json_encode(markerCell(markerList('people'), $person, 'job_title')))->toContain('Advisor')
+        ->and(markerCell(markerList('people'), $person, 'job_title')['marks'] ?? [])->not->toHaveKey('data-enriched')
+        ->and(CustomAttributeValue::query()->where('entity_id', $person->id)->whereRelation('customAttribute', 'code', 'job_title')->sole()->source)
         ->toBe(WriteSource::User);
 });
 
@@ -116,20 +103,15 @@ it('keeps the mark on a value the edit left unchanged', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
     CustomAttributes::writing(WriteSource::Enrichment, fn () => $person->saveCustomAttributes(['job_title' => 'Founder']));
 
-    livewire(ViewPeople::class, ['record' => $person->id])
-        ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: ['name' => 'Nora R.'])
-        ->assertHasNoActionErrors();
-
-    livewire(ListPeople::class)
-        ->assertSee('Nora R.')
-        ->assertSeeHtml('data-enriched="enrichment"');
+    markerSave($person, ['name' => 'Nora R.']);
 
     expect($person->fresh()->name)->toBe('Nora R.')
+        ->and(markerCell(markerList('people'), $person, 'job_title')['marks']['data-enriched'] ?? null)->toBe('enrichment')
         ->and(CustomAttributeValue::query()->where('entity_id', $person->id)->whereRelation('customAttribute', 'code', 'job_title')->sole()->source)
         ->toBe(WriteSource::Enrichment);
 });
 
-it('shows the bolt and its tooltip on an enriched column and the AI badge on an autofill column', function (): void {
+it('names the enriched columns and the autofill columns in their headers', function (): void {
     config(['enrichment.live' => true, 'enrichment.treg.token' => 'offline-only', 'enrichment.treg.org' => 42, 'enrichment.treg.daily_micro' => 100000]);
     foreach ([
         'Headline' => ['autofill' => ['mode' => 'ai', 'prompt' => 'Summarize this record.']],
@@ -142,17 +124,15 @@ it('shows the bolt and its tooltip on an enriched column and the AI badge on an 
         ]);
     }
 
-    livewire(ListPeople::class)
-        ->assertSeeHtml('<span data-ai-badge data-column-value-action="autofill"')
-        ->assertSeeHtml('<span class="truncate">Headline</span><span class="fi-ta-source-marks"><span data-source-mark="ai_inferred"')
-        ->assertSee('AI autofill')
-        ->assertSeeHtml('<span class="truncate">Job Title</span><span class="fi-ta-source-marks"><span data-source-mark="enrichment"')
-        ->assertSee('This is an enriched attribute. Relaticle fills it with data from GetLeads, Descovo, Crawl4AI and HarvestAPI.')
-        ->assertDontSeeHtml('<span class="truncate">Segment</span><span class="fi-ta-source-marks"')
-        ->assertDontSeeHtml('<span class="truncate">Tier</span><span class="fi-ta-source-marks"');
+    $columns = markerColumns(markerList('people'));
+
+    expect($columns['Headline']['autofill'])->toBe('AI autofill')
+        ->and($columns['Headline']['run'])->not->toBeNull()
+        ->and($columns['Job Title']['enriched'])->toBe('This is an enriched attribute. Relaticle fills it with data from GetLeads, Descovo, Crawl4AI and HarvestAPI.')
+        ->and([$columns['Segment']['enriched'], $columns['Segment']['autofill'], $columns['Tier']['enriched'], $columns['Tier']['autofill']])->toBe([null, null, null, null]);
 });
 
-it('shows the header icon on the attributes a lookup writes while the allowance lasts', function (int $allowance): void {
+it('marks the header of the attributes a lookup writes while the allowance lasts', function (int $allowance): void {
     config([
         'enrichment.allowance' => $allowance,
         'enrichment.live' => true,
@@ -160,20 +140,13 @@ it('shows the header icon on the attributes a lookup writes while the allowance 
         'enrichment.treg.org' => 42,
         'enrichment.treg.daily_micro' => 100000,
     ]);
-    $sourced = fn (string $label): string => "<span class=\"truncate\">{$label}</span><span class=\"fi-ta-source-marks\"><span data-source-mark=\"enrichment\"";
+    $people = markerColumns(markerList('people'));
+    $companies = markerColumns(markerList('companies'));
 
-    $people = livewire(ListPeople::class)->assertSeeHtml('<span class="truncate">Job Title</span>');
-    $companies = livewire(ListCompanies::class)->assertSeeHtml('<span class="truncate">LinkedIn</span>')
-        ->assertSeeHtml('<span class="truncate">Domains</span>')
-        ->assertDontSeeHtml($sourced('Domains'));
-
-    if ($allowance > 0) {
-        $people->assertSeeHtml($sourced('Job Title'))->assertSeeHtml($sourced('LinkedIn'));
-        $companies->assertSeeHtml($sourced('LinkedIn'));
-    } else {
-        $people->assertDontSeeHtml($sourced('Job Title'))->assertDontSeeHtml($sourced('LinkedIn'));
-        $companies->assertDontSeeHtml($sourced('LinkedIn'));
-    }
+    expect($companies)->toHaveKeys(['LinkedIn', 'Domains'])
+        ->and($companies['Domains']['enriched'])->toBeNull()
+        ->and([$people['Job Title']['enriched'] !== null, $people['LinkedIn']['enriched'] !== null, $companies['LinkedIn']['enriched'] !== null])
+        ->toBe(array_fill(0, 3, $allowance > 0));
 })->with(['an allowance' => 500, 'no allowance' => 0]);
 
 it('adds no query to the people table', function (): void {
@@ -187,10 +160,10 @@ it('adds no query to the people table', function (): void {
     }
 
     $renderQueryCount = function (): int {
-        livewire(ListPeople::class);
+        markerList('people');
         DB::flushQueryLog();
         DB::enableQueryLog();
-        livewire(ListPeople::class)->assertSee(['Title 1', 'Title 5']);
+        expect(json_encode(markerList('people')))->toContain('Title 1')->toContain('Title 5');
         DB::disableQueryLog();
 
         return count(DB::getQueryLog());
@@ -199,8 +172,63 @@ it('adds no query to the people table', function (): void {
     $unmarked = $renderQueryCount();
     CustomAttributeValue::query()->where('tenant_id', $this->workspace->getKey())->update(['source' => WriteSource::Enrichment->value]);
 
-    livewire(ListPeople::class)
-        ->assertSeeHtml('data-enriched="enrichment"')
-        ->assertSeeHtml('<span class="truncate">Headline</span><span class="fi-ta-source-marks">');
-    expect($renderQueryCount())->toBe($unmarked);
+    expect(json_encode(markerList('people')))->toContain('"data-enriched":"enrichment"')
+        ->and(markerColumns(markerList('people'))['Headline']['autofill'])->not->toBeNull()
+        ->and($renderQueryCount())->toBe($unmarked);
 });
+
+/**
+ * @return array<string, mixed>
+ */
+function markerProps(string $url): array
+{
+    $props = [];
+    test()->get($url)->assertInertia(function (AssertableInertia $page) use (&$props): void {
+        $props = $page->toArray()['props'];
+    });
+
+    return $props;
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function markerList(string $records): array
+{
+    return markerProps(route("app.{$records}.index", test()->workspace));
+}
+
+/**
+ * @param  array<string, mixed>  $page
+ * @return array<string, mixed>
+ */
+function markerCell(array $page, People $person, string $code): array
+{
+    $row = collect($page['rows']['data'])->firstWhere('id', $person->getKey());
+
+    return $row['cells']["custom_attributes.{$code}"] ?? [];
+}
+
+/**
+ * @param  array<string, mixed>  $page
+ * @return array<string, array<string, mixed>>
+ */
+function markerColumns(array $page): array
+{
+    return collect($page['table']['columns'])->keyBy('original')->all();
+}
+
+/**
+ * @param  array<string, mixed>  $draft
+ */
+function markerSave(People $person, array $draft): void
+{
+    $form = test()->getJson(route('app.records.forms.edit', ['workspace' => test()->workspace, 'records' => 'people', 'entity' => 'people', 'record' => $person]))->assertOk()->json();
+
+    test()->putJson(route('app.records.forms.update', ['workspace' => test()->workspace, 'records' => 'people', 'entity' => 'people', 'record' => $person]), [
+        ...$form['values'],
+        ...$draft,
+        'custom_attributes' => [...$form['values']['custom_attributes'], ...$draft['custom_attributes'] ?? []],
+        'originals' => $form['originals'],
+    ])->assertOk();
+}

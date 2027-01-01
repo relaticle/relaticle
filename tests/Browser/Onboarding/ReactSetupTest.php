@@ -8,7 +8,6 @@ use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
 use App\Features\SetupConversation;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Web\Onboarding\Controllers\WorkspaceController;
 use App\Web\Onboarding\Controllers\WorkspaceSetupController;
 use Laravel\Pennant\Feature;
@@ -21,8 +20,7 @@ it('takes a new owner from the first question to Home', function (): void {
     Feature::define(OnboardSeed::class, false);
     Feature::define(SetupConversation::class, false);
     Feature::define(EmailIntegration::class, true);
-    config()->set(['services.gmail.client_id' => 'gmail', 'relaticle.features.react_pages' => ['guests']]);
-    Workspace::created(static fn (Workspace $workspace) => config()->push('relaticle.features.react_pages', $workspace->getKey()));
+    config()->set(['services.gmail.client_id' => 'gmail']);
     $user = User::factory()->create(['name' => 'Hannah Cole']);
 
     $page = visitAs($user, '/app/new', 1440, 900);

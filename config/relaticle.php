@@ -6,6 +6,8 @@ return [
 
     'cloud' => filter_var(env('RELATICLE_CLOUD', false), FILTER_VALIDATE_BOOLEAN),
 
+    'theme' => 'resources/css/react/theme.css',
+
     'contact' => [
         'email' => env('CONTACT_EMAIL', 'hello@relaticle.com'),
     ],
@@ -106,7 +108,6 @@ return [
         'support_menu' => (bool) env('RELATICLE_FEATURE_SUPPORT_MENU', false),
         'blog' => (bool) env('RELATICLE_FEATURE_BLOG', false),
         'setup_conversation' => (bool) env('RELATICLE_FEATURE_SETUP_CONVERSATION', true),
-        'react_pages' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('RELATICLE_FEATURE_REACT_PAGES', ''))))),
     ],
 
 ];

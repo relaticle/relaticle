@@ -21,10 +21,6 @@ return [
         'stop' => 'Beenden',
     ],
 
-    'navigation_groups' => [
-        'tasks' => 'Aufgaben',
-    ],
-
     'sidebar' => [
         'label' => 'Seitenleiste',
         'resize' => 'Seitenleiste in der Größe ändern',
@@ -314,10 +310,6 @@ return [
 
     'selects' => [
         'member_self' => ':name (Sie)',
-    ],
-
-    'record_chips' => [
-        'show_all_assignees' => 'Alle :count Zuständigen anzeigen',
     ],
 
     'restore_blocked' => [

@@ -21,10 +21,6 @@ return [
         'stop' => 'Detener',
     ],
 
-    'navigation_groups' => [
-        'tasks' => 'Tareas',
-    ],
-
     'sidebar' => [
         'label' => 'Barra lateral',
         'resize' => 'Cambiar el tamaño de la barra lateral',
@@ -314,10 +310,6 @@ return [
 
     'selects' => [
         'member_self' => ':name (usted)',
-    ],
-
-    'record_chips' => [
-        'show_all_assignees' => 'Mostrar los :count asignados',
     ],
 
     'restore_blocked' => [

@@ -28,7 +28,7 @@ same run (`environment.md` self-heal).
   Avoid: `agent-browser reload` before the case; first case of a batch = fresh login.
 - **Panel URLs are conditionally domain-routed.** `app.relaticle.test` /
   `sysadmin.relaticle.test` when `*_DOMAIN` envs are set, else `/app`, `/sysadmin`
-  paths. (verified: 2026-06-12, `AppPanelProvider.php:88-93`.) NEVER assume either form;
+  paths. (verified: 2026-12-31, `App\Support\AppRoutes`.) NEVER assume either form;
   derive per `environment.md` §1.
 
 ## Review process
@@ -50,9 +50,9 @@ same run (`environment.md` self-heal).
   committed to the PR branch moved the head SHA and made the verdict stale).
   (verified: 2026-06-05/06, Maxforms.) Avoid: review never commits to the PR branch;
   evidence goes to the orphan evidence branch only.
-- **Filament Select/date-picker resist plain click/type.** Use a11y-role finds and
-  `$wire.set(...)`/`$wire.mountAction(...)` (the gold patterns in
-  `agent-browser-relaticle`). (verified: 2026-05, stable across runs.)
+- **Filament selects and date pickers in the sysadmin panel resist plain click and type.**
+  Use the Livewire recipes in `agent-browser-relaticle`. The React app takes plain role
+  clicks. (verified: 2026-12-31.)
 - **Modal fade ~300ms**, so don't assert removal immediately; wait on state.
   (verified: 2026-05.)
 - **Custom attributes are read-only via REST API by design.** A write that is silently

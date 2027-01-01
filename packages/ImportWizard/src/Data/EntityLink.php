@@ -9,8 +9,8 @@ use App\Models\Opportunity;
 use App\Models\People;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Support\Entities;
 use Relaticle\ImportWizard\Enums\EntityLinkSource;
 use Relaticle\ImportWizard\Enums\EntityLinkStorage;
 use Relaticle\ImportWizard\Support\EntityLinkStorage\CustomAttributeValueStorage;
@@ -376,7 +376,7 @@ final class EntityLink extends Data
 
     public function icon(): string
     {
-        return Entities::getEntity($this->targetEntity)?->getIcon() ?? 'lucide-link';
+        return Entities::find($this->targetEntity)->icon ?? 'lucide-link';
     }
 
     public function isForeignKey(): bool

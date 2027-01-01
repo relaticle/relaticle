@@ -6,7 +6,6 @@ use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\GetRelatedRecordsTool;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
@@ -20,7 +19,6 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
 
     $this->employer = RecordFieldFixture::record($this->workspace, 'people', 'company', 'employer', RelationshipCardinality::ManyToOne);
@@ -78,7 +76,6 @@ it('never crosses into another workspace', function (): void {
     $other = User::factory()->withWorkspace()->create();
 
     $this->actingAs($other);
-    Filament::setTenant($other->currentWorkspace);
 
     $result = ($this->call)(['entity_type' => 'people', 'id' => (string) $this->alice->getKey()]);
 

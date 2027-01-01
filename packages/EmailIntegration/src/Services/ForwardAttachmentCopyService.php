@@ -21,7 +21,7 @@ use Throwable;
 final readonly class ForwardAttachmentCopyService
 {
     /**
-     * Per-file cap, matching the Filament compose modal and docked composer.
+     * Per-file cap, matching the composer.
      */
     public const int MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 

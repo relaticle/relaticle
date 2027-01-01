@@ -126,11 +126,6 @@
     @apply fixed inset-0 z-50 bg-gray-950/50 sm:hidden;
 }
 
-/* The page holds still under an open sheet. */
-html:has([data-react-sheet]) {
-    @apply max-sm:overflow-hidden;
-}
-
 @theme inline {
     --color-background: var(--surface-page-bg);
     --color-foreground: var(--shadcn-foreground);
@@ -154,13 +149,13 @@ html:has([data-react-sheet]) {
     --foreground: var(--shadcn-foreground);
     --shadcn-foreground: var(--color-gray-950);
     --shadcn-muted-foreground: var(--color-gray-500);
-    --shadcn-destructive: var(--danger-600);
+    --shadcn-destructive: var(--color-danger-600);
 }
 
 .dark {
     --shadcn-foreground: rgb(255 255 255);
     --shadcn-muted-foreground: var(--color-gray-400);
-    --shadcn-destructive: var(--danger-400);
+    --shadcn-destructive: var(--color-danger-400);
 }
 
 @layer base {
@@ -175,79 +170,5 @@ html:has([data-react-sheet]) {
 
     &:not(:empty) + [data-frame-placeholder] {
         @apply hidden;
-    }
-}
-
-[data-rich-text] .ProseMirror {
-    & .ProseMirror-selectednode {
-        @apply ring-2 ring-ring;
-    }
-
-    & ul[data-type='taskList'] p {
-        @apply my-0;
-    }
-
-    & [data-type='details'] {
-        @apply my-6 flex gap-1 rounded-md border border-gray-950/20 p-4 dark:border-white/20;
-
-        & summary {
-            @apply list-none font-medium;
-        }
-
-        & > button {
-            @apply me-2 mt-px flex size-5 items-center justify-center rounded-md p-1 text-xs leading-none hover:bg-accent;
-
-            &::before {
-                content: '\25B6';
-            }
-        }
-
-        &.is-open > button::before {
-            content: '\25BC';
-        }
-
-        & > div {
-            @apply mt-0! flex w-full flex-col gap-4;
-
-            & > [data-type='detailsContent'] {
-                @apply mt-0!;
-
-                & > :last-child {
-                    @apply mb-4;
-                }
-            }
-        }
-    }
-
-    & .tableWrapper {
-        @apply my-4 overflow-x-auto;
-    }
-
-    & table {
-        @apply m-0 w-full table-fixed border-collapse overflow-hidden;
-
-        & :is(td, th) {
-            @apply relative min-w-[1em] border border-gray-300 p-2! align-top dark:border-gray-600;
-
-            & > * {
-                @apply my-0;
-            }
-        }
-
-        & th {
-            @apply bg-gray-100 text-start font-bold dark:bg-gray-800 dark:text-white;
-        }
-
-        & .selectedCell::after {
-            @apply pointer-events-none absolute inset-0 bg-primary-500/15 content-[''];
-        }
-
-        & .column-resize-handle {
-            @apply pointer-events-none absolute inset-y-0 end-0 m-0! w-1 bg-primary-600;
-        }
-    }
-
-    &.resize-cursor {
-        @apply cursor-ew-resize;
     }
 }

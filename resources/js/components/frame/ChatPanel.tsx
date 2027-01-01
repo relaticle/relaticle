@@ -14,7 +14,7 @@ import { whenAtRest } from '../../lib/rest';
 import { useStrings } from '../../lib/strings';
 import { tellFailure } from '../../lib/toast';
 import { goTo } from '../../lib/visits';
-import { isEscape, useWindowEvent, useWindowKey } from '../../lib/window-event';
+import { isEscape, isWriting, useWindowEvent, useWindowKey } from '../../lib/window-event';
 import { Boundary } from '../Boundary';
 import { Dialog } from '../Dialog';
 import { LoadFailed } from '../record/Message';
@@ -48,6 +48,7 @@ export function ChatPanel() {
     const [isDeleting, setIsDeleting] = useState(false);
     const isDocked = useSyncExternalStore(watchWide, () => wide.matches) && isOpen;
     const wanted = useRef(0);
+    const openedFrom = useRef<Element | null>(null);
     const reading = useRef<Promise<ChatClient> | null>(null);
     const { url: page } = usePage();
     const isHome = useIsHome();
@@ -69,6 +70,7 @@ export function ChatPanel() {
     const show = async (id: string | null) => {
         const key = ++wanted.current;
 
+        openedFrom.current = document.activeElement;
         setFailed(null);
 
         try {
@@ -96,6 +98,9 @@ export function ChatPanel() {
             void show(id);
         }
     };
+
+    // A member who began to write somewhere else while the chat was read stays there.
+    const takesFocus = () => document.activeElement === openedFrom.current || !isWriting(document.activeElement);
 
     const close = () => setIsOpen(false);
     const toggle = () => (isOpen ? close() : open());
@@ -131,9 +136,9 @@ export function ChatPanel() {
     }, [hasOwnChat, page]);
 
     useLayoutEffect(() => {
-        document.documentElement.classList.toggle('fi-chat-docked', isDocked);
+        document.documentElement.classList.toggle('chat-docked', isDocked);
 
-        return () => document.documentElement.classList.remove('fi-chat-docked');
+        return () => document.documentElement.classList.remove('chat-docked');
     }, [isDocked]);
 
     const remove = async () => {
@@ -214,7 +219,7 @@ export function ChatPanel() {
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col" data-chat-messages="">
                     <Boundary retryWith={shown}>
-                        <Suspense fallback={waiting}>{client && shown ? <Conversation key={shown.key} client={client} start={shown.start} record={chatRecord} /> : waiting}</Suspense>
+                        <Suspense fallback={waiting}>{client && shown ? <Conversation key={shown.key} client={client} start={shown.start} record={chatRecord} takesFocus={takesFocus} /> : waiting}</Suspense>
                     </Boundary>
                 </div>
             </div>

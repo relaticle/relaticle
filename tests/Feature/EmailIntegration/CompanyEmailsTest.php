@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Support\Facades\Notification;
@@ -46,7 +45,6 @@ beforeEach(function (): void {
     $this->workspace->users()->attach($this->teammate, ['role' => WorkspaceRole::Member->value]);
     $this->teammate->switchWorkspace($this->workspace);
     $this->actingAs($this->owner);
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->getKey(), 'user_id' => $this->owner->getKey()]));
     $this->company = Company::factory()->for($this->workspace)->create();
     $this->email = function (array $attributes = [], string $body = '<p>Two redlines</p>'): Email {
@@ -60,7 +58,7 @@ beforeEach(function (): void {
 
         return $email;
     };
-    $this->page = CompanyResource::getUrl(panel: 'app', tenant: $this->workspace)."/{$this->company->getKey()}";
+    $this->page = route('app.companies.index', $this->workspace)."/{$this->company->getKey()}";
     $this->url = "{$this->page}/emails";
 });
 

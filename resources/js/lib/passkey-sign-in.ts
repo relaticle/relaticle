@@ -38,7 +38,8 @@ export function usePasskeySignIn({ routes, challenge, home }: PasskeySettings, u
                 setIsWaiting(false);
             }
 
-            if (!isCancelled(failure)) {
+            // The member did not ask for the offer, so only a passkey the server refused is worth a word there.
+            if (way === 'verify' ? !isCancelled(failure) : failure instanceof ServerError) {
                 setError((failure as Error).message);
             }
         }

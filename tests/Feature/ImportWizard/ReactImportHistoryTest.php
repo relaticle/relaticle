@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
 use App\Models\User;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 use Relaticle\ImportWizard\Actions\MarkImportFailed;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
-use Relaticle\ImportWizard\Filament\Pages\ImportHistory;
 use Relaticle\ImportWizard\Http\Controllers\ImportFailureController;
 use Relaticle\ImportWizard\Http\Controllers\ImportHistoryController;
 use Relaticle\ImportWizard\Http\Requests\ImportHistoryRequest;
@@ -25,9 +23,7 @@ beforeEach(function (): void {
     $this->elsewhere = User::factory()->withWorkspace()->create()->currentWorkspace;
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
 
     $this->home = "/app/{$this->workspace->slug}";
     $this->import = fn (string $file, array $attributes = []): Import => Import::factory()
@@ -67,6 +63,18 @@ it('lists the imports of the workspace that run or ran, the newest first', funct
         ->and($imports[2]['type']['label'])->toBe('People')
         ->and($imports[2]['created']['full'])->toContain('Nov 13, 2026');
 });
+
+it('names the status of an import in the language of the member', function (string $locale, ImportStatus $status, string $label): void {
+    ($this->import)('people.csv', ['status' => $status]);
+    $this->user->forceFill(['locale' => $locale])->save();
+
+    expect(array_column(array_column(($this->props)()['imports']['data'], 'status'), 'label'))->toBe([$label]);
+})->with([
+    'de completed' => ['de', ImportStatus::Completed, 'Abgeschlossen'],
+    'es failed' => ['es', ImportStatus::Failed, 'Fallida'],
+    'fr importing' => ['fr', ImportStatus::Importing, 'Import en cours'],
+    'en completed' => ['en', ImportStatus::Completed, 'Completed'],
+]);
 
 it('finds imports by file name, type and status, and turns the order around', function (): void {
     ($this->import)('Leads 100%.csv', ['created_at' => now()->subDays(3)]);
@@ -113,7 +121,7 @@ it('hands out the rows that failed', function (): void {
 });
 
 it('is a settings page for who may import, reached without a new document', function (): void {
-    expect(array_column(array_filter(($this->props)()['menu'], fn (array $link): bool => $link['isActive']), 'url'))->toBe([ImportHistory::getUrl(tenant: $this->workspace)])
+    expect(array_column(array_filter(($this->props)()['menu'], fn (array $link): bool => $link['isActive']), 'url'))->toBe([route('app.import-history', $this->workspace)])
         ->and(new Collection($this->shown['frame']['reactPages'])->contains(fn (string $pattern): bool => preg_match("~{$pattern}~", "{$this->home}/import-history") === 1))->toBeTrue();
 
     $viewer = User::factory()->create();
@@ -121,11 +129,4 @@ it('is a settings page for who may import, reached without a new document', func
     $viewer->switchWorkspace($this->workspace);
 
     $this->actingAs($viewer)->get("{$this->home}/import-history")->assertForbidden();
-});
-
-it('keeps the old page for a workspace that is not on React', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-    ($this->import)('people.csv');
-
-    $this->get("{$this->home}/import-history")->assertOk()->assertSeeLivewire(ImportHistory::class);
 });

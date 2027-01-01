@@ -6,7 +6,6 @@ namespace App\Web\Onboarding\Controllers;
 
 use App\Actions\Onboarding\RemoveSampleData;
 use App\Attributes\ActiveWorkspace;
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Auth\LoginDestination;
@@ -23,6 +22,6 @@ final readonly class SampleDataController
 
         $page = $request->headers->get('Referer');
 
-        return $page !== null && $destination->isAccessible($user, $page) ? redirect()->to($page) : Inertia::location(Dashboard::getUrl());
+        return $page !== null && $destination->isAccessible($user, $page) ? redirect()->to($page) : Inertia::location(route('app.home'));
     }
 }

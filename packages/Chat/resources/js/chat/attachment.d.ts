@@ -9,4 +9,4 @@ export type ChatAttachment = {
     onFileChosen(event: { target: HTMLInputElement }): void;
 };
 
-export function chatAttachment(options: { context: string; findConversation?: () => { conversationId: string | null } | null; [option: string]: unknown }): ChatAttachment;
+export function chatAttachment(options: { context: string; findConversation: () => { conversationId: string | null } | null; [option: string]: unknown }): ChatAttachment;

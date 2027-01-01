@@ -14,12 +14,6 @@ use App\Filament\Exports\OpportunityExporter;
 use App\Filament\Exports\PeopleExporter;
 use App\Filament\Exports\TaskExporter;
 use App\Web\Records\Presenters\RecordSummary;
-use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
-use Relaticle\ImportWizard\Filament\Pages\ImportNotes;
-use Relaticle\ImportWizard\Filament\Pages\ImportOpportunities;
-use Relaticle\ImportWizard\Filament\Pages\ImportPage;
-use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
-use Relaticle\ImportWizard\Filament\Pages\ImportTasks;
 
 /**
  * The record types whose list and page React draws, each named as its address names it.
@@ -64,6 +58,15 @@ enum RecordPage: string
             self::Companies => [RecordTab::Activity, RecordTab::People, RecordTab::Tasks, RecordTab::Notes, RecordTab::Emails, RecordTab::Meetings],
             self::People, self::Opportunities => [RecordTab::Activity, RecordTab::Tasks, RecordTab::Notes, RecordTab::Emails, RecordTab::Meetings],
             self::Tasks, self::Notes => [],
+        };
+    }
+
+    /** Whether its records also stand on a board. */
+    public function hasBoard(): bool
+    {
+        return match ($this) {
+            self::Opportunities, self::Tasks => true,
+            self::Companies, self::People, self::Notes => false,
         };
     }
 
@@ -199,20 +202,6 @@ enum RecordPage: string
             self::Opportunities => OpportunityExporter::class,
             self::Tasks => TaskExporter::class,
             self::Notes => NoteExporter::class,
-        };
-    }
-
-    /**
-     * @return class-string<ImportPage>
-     */
-    public function importPage(): string
-    {
-        return match ($this) {
-            self::Companies => ImportCompanies::class,
-            self::People => ImportPeople::class,
-            self::Opportunities => ImportOpportunities::class,
-            self::Tasks => ImportTasks::class,
-            self::Notes => ImportNotes::class,
         };
     }
 }

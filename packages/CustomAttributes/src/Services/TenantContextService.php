@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Services;
 
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Context;
 
@@ -81,7 +80,7 @@ final class TenantContextService
     }
 
     /**
-     * The tenant set through setTenantId(), without the resolver or Filament fallbacks. Save and restore this one.
+     * The tenant set through setTenantId(), without the resolver fallback. Save and restore this one.
      */
     public static function explicitTenantId(): null|int|string
     {
@@ -89,38 +88,11 @@ final class TenantContextService
     }
 
     /**
-     * Resolution order: an explicit tenant in Laravel Context (which queued jobs carry),
-     * then the custom resolver, then the Filament tenant.
+     * An explicit tenant in Laravel Context, which queued jobs carry, comes before the resolver.
      */
     public static function getCurrentTenantId(): null|int|string
     {
-        $explicitTenantId = self::explicitTenantId();
-
-        if ($explicitTenantId !== null) {
-            return $explicitTenantId;
-        }
-
-        if (self::$tenantResolver instanceof Closure) {
-            $resolvedTenantId = (self::$tenantResolver)();
-
-            if ($resolvedTenantId !== null) {
-                return $resolvedTenantId;
-            }
-        }
-
-        return Filament::getTenant()?->getKey();
-    }
-
-    /**
-     * Set tenant context from Filament tenant.
-     * This is useful for ensuring context is set from web requests.
-     */
-    public static function setFromFilamentTenant(): void
-    {
-        $tenant = Filament::getTenant();
-        if ($tenant !== null) {
-            self::setTenantId($tenant->getKey());
-        }
+        return self::explicitTenantId() ?? (self::$tenantResolver instanceof Closure ? (self::$tenantResolver)() : null);
     }
 
     /**

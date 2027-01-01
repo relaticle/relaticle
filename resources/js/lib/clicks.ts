@@ -9,7 +9,7 @@ export const swallowNextClick = () => {
     setTimeout(() => window.removeEventListener('click', swallow, true));
 };
 
-// The second press of a double-click lands on what a closed menu uncovered, often a row link.
+// The second press of a double-click lands on what the first one uncovered, such as the row link behind a closed menu.
 export const swallowDoubleClickTail = () => {
     const swallow = (event: MouseEvent) => {
         if (event.detail >= 2) {
@@ -19,5 +19,9 @@ export const swallowDoubleClickTail = () => {
     };
 
     window.addEventListener('click', swallow, { capture: true });
-    setTimeout(() => window.removeEventListener('click', swallow, true), 500);
+    window.addEventListener('dblclick', swallow, { capture: true });
+    setTimeout(() => {
+        window.removeEventListener('click', swallow, true);
+        window.removeEventListener('dblclick', swallow, true);
+    }, 500);
 };

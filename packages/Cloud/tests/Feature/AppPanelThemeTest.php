@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\HtmlString;
@@ -18,6 +17,11 @@ beforeEach(function (): void {
             return new HtmlString('<link rel="stylesheet" data-entrypoint="'.implode(',', (array) $entrypoints).'">');
         }
 
+        public function asset($asset, $buildDirectory = null): string
+        {
+            return '';
+        }
+
         public function __call($method, $parameters): string
         {
             return '';
@@ -25,14 +29,14 @@ beforeEach(function (): void {
     });
 });
 
-it('loads the cloud theme instead of the core theme on the app panel', function (): void {
+it('loads the cloud theme instead of the core theme in the app', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     $this->actingAs($user)
-        ->get(Dashboard::getUrl(panel: 'app', tenant: $user->currentWorkspace))
+        ->get(route('app.home', $user->currentWorkspace))
         ->assertOk()
-        ->assertSee('data-entrypoint="packages/Cloud/resources/css/filament/app/theme.css"', false)
-        ->assertDontSee('data-entrypoint="resources/css/filament/app/theme.css"', false);
+        ->assertSee('data-entrypoint="packages/Cloud/resources/css/react/theme.css"', false)
+        ->assertDontSee('data-entrypoint="resources/css/react/theme.css"', false);
 });
 
 it('loads the cloud theme instead of the core theme on the sysadmin panel', function (): void {
@@ -40,5 +44,5 @@ it('loads the cloud theme instead of the core theme on the sysadmin panel', func
         ->assertOk()
         ->assertSee('data-entrypoint="packages/Cloud/resources/css/filament/admin/theme.css"', false)
         ->assertDontSee('data-entrypoint="resources/css/filament/admin/theme.css"', false)
-        ->assertDontSee('packages/Cloud/resources/css/filament/app/theme.css', false);
+        ->assertDontSee('packages/Cloud/resources/css/react/theme.css', false);
 });

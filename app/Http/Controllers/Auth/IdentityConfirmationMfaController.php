@@ -7,8 +7,6 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\CancelIdentityConfirmation;
 use App\Actions\Auth\CompleteIdentityMfa;
 use App\Http\Controllers\Auth\Concerns\ResolvesConfirmingUser;
-use App\Support\Auth\IdentityConfirmation;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -19,16 +17,6 @@ final readonly class IdentityConfirmationMfaController
     use ResolvesConfirmingUser;
 
     public function __construct(private CompleteIdentityMfa $completeIdentityMfa) {}
-
-    public function show(Request $request): View
-    {
-        $user = $this->user($request);
-
-        return view('auth.confirm-identity-mfa', [
-            'account' => $user->email,
-            'expired' => ! IdentityConfirmation::mfaPendingFor($user),
-        ]);
-    }
 
     public function destroy(Request $request, CancelIdentityConfirmation $cancelIdentityConfirmation): RedirectResponse
     {

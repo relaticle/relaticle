@@ -3,154 +3,55 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Enums\EmailReach;
 use Relaticle\Chat\Enums\WebAccess;
 use Tests\Helpers\ChatBrowser;
 
-it('renders a single shimmer indicator with default label when streaming starts and no tool is running', function (): void {
+mutates(CrmAssistant::class);
+
+const SHIMMER_LABELS = "[...document.querySelectorAll('[data-chat-loading-indicator]')].map((shimmer) => shimmer.textContent.trim())";
+
+beforeEach(function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    $conversationId = ChatBrowser::seedConversation($user, $user->currentWorkspace->getKey(), 'shimmer');
 
-    $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->assertSourceHas('placeholder="Ask anything..."');
+    $this->openChat = fn (): AwaitableWebpage => $this->page = ChatBrowser::logIn($user, $user->currentWorkspace->slug, $conversationId);
+    $this->run = function (string $body): mixed {
+        $resolveInterface = ChatBrowser::resolveInterface();
 
-    $page->script(<<<'JS'
-        (() => {
-            const candidates = Array.from(document.querySelectorAll('[x-data^="chatInterface"]'));
-            const visible = candidates.find((el) => el.offsetParent !== null) ?? candidates[0];
-            window.__shimmerHost = visible;
-            const data = Alpine.$data(visible);
-            data.isStreaming = true;
-            data.currentToolStatus = null;
-            data.messages = [];
-            return true;
-        })();
-    JS);
-
-    $shimmerCount = (int) $page->script(<<<'JS'
-        (() => document.querySelectorAll('[data-chat-loading-indicator]').length)();
-    JS);
-
-    $shimmerLabel = $page->script(<<<'JS'
-        (() => {
-            const el = document.querySelector('[data-chat-loading-indicator] [data-chat-loading-label]');
-            return el ? el.textContent.trim() : null;
-        })();
-    JS);
-
-    expect($shimmerCount)->toBe(1)
-        ->and($shimmerLabel)->toBe('Thinking…');
+        return $this->page->script("(() => { {$resolveInterface} {$body} })()");
+    };
 });
 
-it('updates the shimmer label when a tool call is in progress', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+it('shows a single shimmer that names the running tool, and removes it once content arrives', function (): void {
+    $page = ($this->openChat)();
 
-    $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->assertSourceHas('placeholder="Ask anything..."');
+    ($this->run)("data.handleStreamStart({ invocation_id: 'turn' });");
+    $page->assertScript(SHIMMER_LABELS, ['Thinking…']);
 
-    $page->script(<<<'JS'
-        (() => {
-            const candidates = Array.from(document.querySelectorAll('[x-data^="chatInterface"]'));
-            const visible = candidates.find((el) => el.offsetParent !== null) ?? candidates[0];
-            const data = Alpine.$data(visible);
-            data.isStreaming = true;
-            data.currentToolStatus = 'Searching companies…';
-            data.messages = [
-                { role: 'user', content: 'find acme' },
-                { role: 'assistant', content: '', pending_actions: [], paywall: null, sessionExpired: false, rendered: false, prerendered: false },
-            ];
-            return true;
-        })();
-    JS);
+    ($this->run)("data.handleToolCall({ invocation_id: 'turn', tool_name: 'ListCompaniesTool' });");
+    $page->assertScript(SHIMMER_LABELS, ['Searching companies…']);
 
-    $shimmerCount = (int) $page->script(<<<'JS'
-        (() => document.querySelectorAll('[data-chat-loading-indicator]').length)();
-    JS);
-
-    $shimmerLabel = $page->script(<<<'JS'
-        (() => {
-            const el = document.querySelector('[data-chat-loading-indicator] [data-chat-loading-label]');
-            return el ? el.textContent.trim() : null;
-        })();
-    JS);
-
-    expect($shimmerCount)->toBe(1)
-        ->and($shimmerLabel)->toBe('Searching companies…');
+    ($this->run)("data.handleTextDelta({ invocation_id: 'turn', delta: 'You have four companies.' });");
+    $page->assertSee('You have four companies.')
+        ->assertScript(SHIMMER_LABELS, [])
+        ->assertNoJavaScriptErrors();
 });
 
 it('renders the shimmer for a resumed turn whose last row is the proposal reply', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    $page = ($this->openChat)();
 
-    $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->assertSourceHas('placeholder="Ask anything..."');
+    drawReplies($page, [['content' => 'Review the proposal below.']]);
 
-    $resolveInterface = ChatBrowser::resolveInterface();
+    ($this->run)("window.dispatchEvent(new CustomEvent('chat:resuming', { detail: { context: data.context } }));");
 
-    $page->script(<<<JS
-        (() => {
-            {$resolveInterface}
-            data.messages = [
-                { role: 'user', content: 'remove the sample data' },
-                { role: 'assistant', content: 'Review the proposal below.', pending_actions: [], display_blocks: [], paywall: null, sessionExpired: false, rendered: true, prerendered: true },
-            ];
-            window.Livewire.dispatch('chat:resuming', { context: data.context });
-            return true;
-        })();
-    JS);
-
-    $shimmerCount = (int) $page->script(<<<'JS'
-        (() => document.querySelectorAll('[data-chat-loading-indicator]').length)();
-    JS);
-
-    $shimmerLabel = $page->script(<<<'JS'
-        (() => {
-            const el = document.querySelector('[data-chat-loading-indicator] [data-chat-loading-label]');
-            return el ? el.textContent.trim() : null;
-        })();
-    JS);
-
-    expect($shimmerCount)->toBe(1)
-        ->and($shimmerLabel)->toBe('Thinking…');
+    $page->assertSee('Review the proposal below.')
+        ->assertScript(SHIMMER_LABELS, ['Thinking…'])
+        ->assertNoJavaScriptErrors();
 });
 
-it('removes the shimmer once content arrives in the latest assistant message', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-
-    $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->assertSourceHas('placeholder="Ask anything..."');
-
-    $page->script(<<<'JS'
-        (() => {
-            const candidates = Array.from(document.querySelectorAll('[x-data^="chatInterface"]'));
-            const visible = candidates.find((el) => el.offsetParent !== null) ?? candidates[0];
-            const data = Alpine.$data(visible);
-            data.isStreaming = true;
-            data.currentToolStatus = null;
-            data.messages = [
-                { role: 'user', content: 'hi' },
-                { role: 'assistant', content: 'hello back', pending_actions: [], paywall: null, sessionExpired: false, rendered: false, prerendered: false },
-            ];
-            return true;
-        })();
-    JS);
-
-    $shimmerCount = (int) $page->script(<<<'JS'
-        (() => document.querySelectorAll('[data-chat-loading-indicator]').length)();
-    JS);
-
-    expect($shimmerCount)->toBe(0);
-});
-
-/**
- * Every tool the assistant can call needs a human label. Anything the label map
- * misses used to fall through to the raw wire name, so the shimmer read
- * "Running add_custom_attribute_options…" at the user. Driven off the agent's own
- * tool list, so registering a tool without a label fails here.
- */
 it('renders a human label for every tool the assistant can call', function (): void {
     $toolNames = array_values(array_unique(array_map(
         class_basename(...),
@@ -160,67 +61,56 @@ it('renders a human label for every tool the assistant can call', function (): v
         ],
     )));
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    $page = ($this->openChat)();
 
-    $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->assertSourceHas('placeholder="Ask anything..."');
+    ($this->run)('window.chat = data; window.chat.handleStreamStart({});');
 
-    $resolveInterface = ChatBrowser::resolveInterface();
-    $names = json_encode($toolNames, JSON_THROW_ON_ERROR);
+    $labels = [];
 
-    $labels = $page->script(<<<JS
-        (() => {
-            {$resolveInterface}
+    foreach (array_chunk($toolNames, 20) as $names) {
+        $json = json_encode($names, JSON_THROW_ON_ERROR);
 
-            return {$names}.map((name) => data.friendlyToolStatus(name));
-        })();
-    JS);
+        $labels = [...$labels, ...$page->script(<<<JS
+            (async () => {
+                const labels = [];
 
-    expect($labels)->toHaveCount(count($toolNames));
+                for (const name of {$json}) {
+                    window.chat.handleToolCall({ tool_name: name });
+                    await window.chat.\$nextTick();
+                    labels.push(document.querySelector('[data-chat-loading-label]').textContent);
+                }
 
-    foreach ($toolNames as $index => $toolName) {
-        $label = $labels[$index];
-
-        expect($label)->toBeString()
-            // A raw identifier is the exact defect: snake_case, or the
-            // "Running :name…" fallback that only unmapped tools reach.
-            ->and($label)->not->toContain('_')
-            ->and($label)->not->toStartWith('Running ')
-            ->and(mb_strtolower($label))->not->toContain(mb_strtolower($toolName));
+                return labels;
+            })()
+        JS)];
     }
 
-    // Spot-check the two ends: a CRUD tool and one of the tools that used to
-    // have no mapping at all.
     $byName = array_combine($toolNames, $labels);
-    expect($byName['ListCompaniesTool'])->toBe('Searching companies…')
-        ->and($byName['SetCustomAttributeOptionsTool'])->toBe('Preparing attribute option changes…')
-        ->and($byName['SearchDocsTool'])->toBe('Searching the documentation…')
-        ->and($byName['RequestWebAccessTool'])->toBe('Asking to search the web…')
-        ->and($byName['WebSearch'])->toBe('Searching the web…')
-        ->and($byName['WebFetch'])->toBe('Reading a web page…');
+
+    foreach ($byName as $toolName => $label) {
+        expect($label)->toEndWith('…', "{$toolName} has no label.")
+            ->not->toContain('_')
+            ->not->toStartWith('Running ', "{$toolName} has no label.")
+            ->and(mb_strtolower((string) $label))->not->toContain(mb_strtolower($toolName));
+    }
+
+    expect($byName)->toMatchArray([
+        'ListCompaniesTool' => 'Searching companies…',
+        'SetCustomAttributeOptionsTool' => 'Preparing attribute option changes…',
+        'SearchDocsTool' => 'Searching the documentation…',
+        'RequestWebAccessTool' => 'Asking to search the web…',
+        'WebSearch' => 'Searching the web…',
+        'WebFetch' => 'Reading a web page…',
+    ]);
+
+    $page->assertNoJavaScriptErrors();
 });
 
-/**
- * A tool that ships before its label still must not leak an identifier: the
- * fallback reads it back as words.
- */
 it('reads an unmapped tool name back as words instead of an identifier', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    $page = ($this->openChat)();
 
-    $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->assertSourceHas('placeholder="Ask anything..."');
+    ($this->run)("data.handleStreamStart({}); data.handleToolCall({ tool_name: 'ForecastPipelineHealthTool' });");
 
-    $resolveInterface = ChatBrowser::resolveInterface();
-
-    $label = $page->script(<<<JS
-        (() => {
-            {$resolveInterface}
-
-            return data.friendlyToolStatus('ForecastPipelineHealthTool');
-        })();
-    JS);
-
-    expect($label)->toBe('Running forecast pipeline health…');
+    $page->assertScript(SHIMMER_LABELS, ['Running forecast pipeline health…'])
+        ->assertNoJavaScriptErrors();
 });

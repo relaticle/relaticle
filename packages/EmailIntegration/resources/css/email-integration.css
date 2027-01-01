@@ -1,140 +1,22 @@
-/* ===================================
-   Email & Calendar Integration styles
-   Opt-in classes used across the
-   EmailIntegration package views.
-   =================================== */
-
-/* Radio cards for the connected-account "Email sharing" tab. The selected state is
-   driven by :has() so picking a tier needs no Livewire round trip. */
-.ei-sharing-card {
-    @apply flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 transition dark:border-white/10 dark:bg-white/5;
-
-    &:hover {
-        @apply bg-gray-50 dark:bg-white/10;
-    }
-
-    /* Keyboard users get the same affordance as the mouse hover state. */
-    &:has(input:focus-visible) {
-        @apply ring-2 ring-primary-600/40 dark:ring-primary-500/40;
-    }
-
-    &:has(input:checked),
-    &:has([role='switch'][aria-checked='true']) {
-        @apply border-primary-600 bg-primary-50 dark:border-primary-500 dark:bg-primary-500/10;
-
-        & .ei-sharing-card-icon {
-            @apply bg-primary-600/10 text-primary-600 dark:bg-primary-500/20 dark:text-primary-400;
-        }
-
-        & .ei-sharing-card-title {
-            @apply text-primary-700 dark:text-primary-300;
-        }
-    }
-}
-
-/*
- * The signature is a Filament custom block, so the editor wraps it in editing
- * chrome: a bordered card with a "Signature" heading, an edit button and a
- * delete button. None of that is sent to the recipient, and in a composer it
- * competes with the message being written. Inside the composer the block is
- * rendered as what it actually is: plain signature text under a hairline.
- * Swapping or clearing it stays available in the bottom bar's signature menu.
- */
-/*
- * `mt-auto` on the signature (inside a flex-column document) keeps it pinned to
- * the bottom of the message area the way a real signature sits at the end of the
- * mail, instead of floating right under the cursor line in a tall empty editor.
- */
+/* The signature stays at the end of the message area, under a hairline, however short the message is. */
 .email-composer-body .ProseMirror {
     @apply flex flex-col;
 }
 
 .email-composer-body [data-id='signature'][data-type='customBlock'] {
     @apply mt-auto rounded-none border-0 border-t border-gray-200 pt-3 shadow-none ring-0 dark:border-white/10;
-
-    & .fi-fo-rich-editor-custom-block-header {
-        @apply hidden;
-    }
-
-    & .fi-fo-rich-editor-custom-block-preview {
-        @apply border-0 p-0;
-    }
 }
 
-/*
- * The composer body must fill whatever height the window has (36rem docked,
- * near-viewport when expanded) so the click target for "start typing" is the
- * whole empty area, not a 150px box floating above it.
- *
- * RichEditor exposes no height option, and its schema wrapper chain
- * (fi-sc > fi-grid-col > fi-sc-component > fi-fo-field > fi-fo-field-content-col)
- * is auto-height at every level, so the height has to be pushed down the chain
- * explicitly. One `h-full` anywhere in it is not enough.
- */
-.email-composer-body-ctn {
-    & > .fi-sc,
-    & .fi-grid-col,
-    & .fi-sc-component,
-    & .fi-fo-field,
-    & .fi-fo-field-content-col {
-        @apply h-full;
-    }
-}
-
-/* The window already frames the draft, so the editor drops Filament's input box:
-   its toolbar sits on the same gutter and divider as the To and Subject rows. */
-.email-composer-body.fi-input-wrp {
-    @apply rounded-none bg-transparent shadow-none ring-0 dark:bg-transparent;
-
-    &:not(.fi-disabled):not(:has(.fi-ac-action:focus)) {
-        @apply focus-within:ring-0;
-    }
-
-    & .fi-fo-rich-editor-toolbar {
-        @apply border-gray-100 px-0 dark:border-white/5;
-    }
-
-    & .fi-fo-rich-editor-content {
-        @apply px-0;
-    }
-}
-
+/* The message area fills the window, so a click anywhere in it starts the text. */
 .email-composer-body {
     @apply flex h-full flex-col;
-
-    /* Filament wraps the editor's Alpine root in a one-cell loading grid. Both
-       join the chain, or the height stops above the ProseMirror surface. */
-    & .fi-input-wrp-content-ctn,
-    & .fi-async-component-content {
-        @apply flex min-h-0 flex-1 flex-col;
-    }
-
-    & .fi-async-component {
-        @apply min-h-0 flex-1;
-    }
-
-    /* Filament's merge-tags panel sits on the right from `@2xl` (42rem) on the
-       editor container. The docked composer is 38rem, so that query never
-       fires. Match the wide layout here so the list docks on the right. */
-    & .fi-fo-rich-editor-main {
-        @apply flex min-h-0 flex-1 flex-row;
-    }
-
-    & .fi-fo-rich-editor-content {
-        @apply flex min-h-0 flex-1 flex-col;
-    }
-
-    & .fi-fo-rich-editor-panels {
-        @apply max-w-3xs shrink-0 self-stretch rounded-ee-lg border-s border-b-0;
-    }
 
     & .ProseMirror {
         @apply min-h-0 flex-1;
     }
 }
 
-/* What the panel's editor styles only inside its own box: the rhythm of the text, a variable, and an image that can
-   be pulled larger. */
+/* The text of an email: its rhythm, a variable, and an image that can be pulled larger. */
 .ei-email-text {
     --tw-prose-body: var(--color-gray-700);
     --tw-prose-headings: var(--color-gray-950);
@@ -155,6 +37,10 @@
     & > *,
     & li > p {
         @apply my-0;
+    }
+
+    & p.is-editor-empty:first-child::before {
+        @apply pointer-events-none float-left h-0 text-gray-400 content-[attr(data-placeholder)];
     }
 
     & > * + * {
@@ -192,285 +78,23 @@
             @apply ms-1 opacity-60 content-['}}'];
         }
     }
-
-    & [data-resize-state='true'] [data-resize-wrapper] {
-        @apply relative rounded-xs outline outline-black/25;
-    }
-
-    & [data-resize-handle] {
-        @apply absolute z-1 m-0! rounded-xs border border-white/80 bg-black/50 hover:bg-black/80;
-
-        &[data-resize-handle*='-'] {
-            @apply size-2;
-        }
-
-        &[data-resize-handle^='top'] {
-            @apply -top-1;
-        }
-
-        &[data-resize-handle^='bottom'] {
-            @apply -bottom-1;
-        }
-
-        &[data-resize-handle$='left'] {
-            @apply -left-1;
-        }
-
-        &[data-resize-handle$='right'] {
-            @apply -right-1;
-        }
-
-        &:is([data-resize-handle='top-left'], [data-resize-handle='bottom-right']) {
-            @apply cursor-nwse-resize;
-        }
-
-        &:is([data-resize-handle='top-right'], [data-resize-handle='bottom-left']) {
-            @apply cursor-nesw-resize;
-        }
-    }
 }
 
-/* ── Email reader overlay ──────────────────────────────────────────────────
-   Mount animations only. The overlay is gated by a Livewire `@if`, so it is
-   removed from the DOM outright on close; an Alpine leave transition would need
-   visibility state that does not survive Livewire morphing the element. */
-@keyframes fi-email-reader-backdrop-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-}
-
-@keyframes fi-email-reader-panel-in {
+@keyframes email-reader-in {
     from { opacity: 0; transform: translateY(0.5rem) scale(0.98); }
     to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.fi-email-reader-backdrop {
-    animation: fi-email-reader-backdrop-in 200ms ease-out;
-}
-
-.fi-email-reader-panel {
-    animation: fi-email-reader-panel-in 200ms ease-out;
+.email-reader {
+    animation: email-reader-in 200ms ease-out;
 
     & [data-email-scroll-region] {
         @apply min-h-40 max-sm:flex-none max-sm:overflow-visible;
     }
 }
 
-/* The composer window opens over this frame, so the frame carries the entrance
-   and the window takes its place without animating a second time. */
-.ei-composer-opening-backdrop {
-    animation: fi-email-reader-backdrop-in 200ms ease-out;
-}
-
-.ei-composer-opening-panel {
-    animation: fi-email-reader-panel-in 200ms ease-out;
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .fi-email-reader-backdrop,
-    .fi-email-reader-panel,
-    .ei-composer-opening-backdrop,
-    .ei-composer-opening-panel {
+    .email-reader {
         animation: none;
-    }
-}
-
-/* ── Action modals sit above the mail surfaces ─────────────────────────────
-   Filament paints a modal at z-40 (z-50 for one stacked on another). The reader
-   overlay and the composer window are z-40, and z-50 once the composer is
-   expanded, so an action opened from either (sharing, signatures, templates)
-   renders *underneath* an opaque panel: no error, no visible modal, and the
-   click reads as dead. A modal is always the topmost surface, so it is lifted
-   past both here, keeping Filament's own base/stacked ordering intact. */
-.fi-modal > .fi-modal-close-overlay,
-.fi-modal > .fi-modal-window-ctn {
-    z-index: 60;
-}
-
-.fi-modal.fi-modal-open ~ .fi-modal.fi-modal-open > .fi-modal-close-overlay,
-.fi-modal.fi-modal-open ~ .fi-modal.fi-modal-open > .fi-modal-window-ctn {
-    z-index: 70;
-}
-
-/* Toasts keep Filament's place above every modal, so they clear the lifted ones too. */
-.fi-no {
-    z-index: 80;
-}
-
-/* ── Docked draft: the writing area runs to the footer ─────────────────────
-   The dock has no height of its own (it grows with the draft), so the editor
-   cannot flex into it. Giving the container a min-height would just open a gap
-   below the editor's own box. The floor belongs on the editable area itself. */
-[data-composer-dock='inline'] .fi-fo-rich-editor-content {
-    min-height: 11rem;
-}
-
-/* ── Email reader: secondary icon actions ──────────────────────────────────
-   Sharing/Summarize/Request access are Filament actions, the reply icons are
-   plain buttons; left alone the two render at different sizes and weights and
-   the row stops reading as one group. This pins the Filament ones to the same
-   28px box, 16px glyph and gray-400 resting weight as their neighbours. */
-.fi-email-reader-action.fi-icon-btn {
-    block-size: calc(var(--spacing) * 7);
-    inline-size: calc(var(--spacing) * 7);
-    /* Filament offsets its own padding with a -6px margin. The padding is gone
-       here, so the margin has to go too. Left in, it eats the row's gap and the
-       buttons overlap. */
-    margin: 0;
-    padding: 0;
-    color: theme('colors.gray.400');
-}
-
-.fi-email-reader-action.fi-icon-btn .fi-icon {
-    block-size: calc(var(--spacing) * 4);
-    inline-size: calc(var(--spacing) * 4);
-}
-
-.fi-email-reader-action.fi-icon-btn:hover {
-    background-color: theme('colors.gray.100');
-    color: theme('colors.gray.600');
-}
-
-.dark .fi-email-reader-action.fi-icon-btn:hover {
-    background-color: theme('colors.gray.800');
-    color: theme('colors.gray.300');
-}
-
-/* ── Email visibility table (workspace privacy settings) ───────────────────
-   Custom Blade table with a described enforcement picker per row. */
-.ei-visibility-search .fi-ta-search-field {
-    @apply w-full;
-}
-
-/* Below sm a row is a card, as list tables stack: the heading cell heads it, then one label and value per line, the value under its label on the narrowest phones. */
-.ei-stacked-table {
-    @apply max-sm:block;
-
-    & > thead {
-        @apply max-sm:hidden;
-    }
-
-    & > tbody,
-    & > tbody > tr,
-    & > tbody > tr > td {
-        @apply max-sm:block;
-    }
-
-    & > tbody > tr {
-        @apply max-sm:relative max-sm:py-3;
-    }
-
-    & > tbody > tr > td {
-        @apply max-sm:py-1;
-    }
-
-    & > tbody > tr > td[data-label] {
-        @apply max-sm:grid max-sm:grid-cols-[8.5rem_minmax(0,1fr)] max-sm:items-center max-sm:gap-x-3 max-[360px]:grid-cols-[6.5rem_minmax(0,1fr)];
-
-        &::before {
-            @apply max-sm:truncate max-sm:text-gray-500 max-sm:content-[attr(data-label)] dark:max-sm:text-gray-400;
-        }
-    }
-
-    & .ei-stacked-table-heading {
-        @apply max-sm:pe-14 max-sm:pb-2;
-    }
-
-    & .ei-stacked-table-actions {
-        @apply max-sm:absolute max-sm:end-2 max-sm:top-2 max-sm:p-0;
-    }
-}
-
-.ei-enforcement-picker-option[aria-selected='true'] {
-    @apply bg-gray-50 dark:bg-white/5;
-}
-
-/* iOS clips a sheet to the touch-scrolling box it opens from, so on a phone the email stops scrolling while a
-   menu from the reply composer is open. Hidden keeps the scroll offset. */
-.ei-reader-scroll:has(.fi-dropdown-trigger [aria-expanded='true']) {
-    @apply max-sm:overflow-hidden!;
-}
-
-/* On a phone the picker is a bottom sheet, so its options sit as rounded rows like the panel's sheet menus. */
-.ei-enforcement-picker-option {
-    @apply max-sm:rounded-lg max-sm:border-b-0;
-}
-
-/* ── Email list: direction badge ───────────────────────────────────────────
-   Filament's xs badge ships 2px of horizontal padding, which leaves the label
-   touching the pill edge at this size. A little room either side makes it read
-   as a tag rather than tinted text. */
-.fi-email-direction-badge.fi-badge {
-    padding-block: 1px;
-    padding-inline: calc(var(--spacing) * 1.5);
-}
-
-/* ── Record header: emails count badge ─────────────────────────────────────
-   Filament hangs action badges off the top-end corner of the button. That
-   overlay is clipped by `.fi-layout { overflow-y-auto }` and sits on top of
-   the next header action. Keep the count in the label row instead. */
-.fi-header-actions-ctn .fi-btn .fi-btn-badge-ctn {
-    @apply static inset-auto w-auto translate-x-0 translate-y-0 bg-transparent rtl:translate-x-0;
-}
-
-.fi-header-actions-ctn .fi-btn .fi-btn-badge-ctn .fi-badge {
-    @apply min-w-5 px-1.5 py-0.5;
-}
-
-.ei-emails-relation-manager .fi-ta-row[data-loading] {
-    cursor: wait;
-    opacity: 0.6;
-}
-
-/* ── Meetings home: the date reads as a label, not a field ─────────────────
-   The header date is a Filament date picker so it opens a real calendar, but
-   in place of a form input it has to look like the small grey text beside it.
-   That means stripping the field chrome and sizing the trigger to its own
-   word, since a full-width input would push the day controls off the row. */
-.fi-meetings-date {
-    cursor: pointer;
-}
-
-.fi-meetings-date .fi-fo-date-time-picker,
-.fi-meetings-date .fi-input-wrp {
-    @apply bg-transparent shadow-none ring-0 dark:bg-transparent dark:ring-0;
-}
-
-.fi-meetings-date .fi-fo-date-time-picker-trigger {
-    @apply w-auto;
-}
-
-.fi-meetings-date .fi-fo-date-time-picker-display-text-input {
-    @apply w-14 cursor-pointer px-0 py-0 text-xs leading-none text-gray-500 dark:text-gray-400;
-    field-sizing: content;
-}
-
-.fi-meetings-date:hover .fi-fo-date-time-picker-display-text-input {
-    @apply text-gray-900 dark:text-white;
-}
-
-/* Empty picker copy is a caption. The same row style as a real choice reads as a signature or template named "No …". */
-.composer-picker-note {
-    @apply px-2 py-1.5 text-start text-xs italic text-gray-400 dark:text-gray-500;
-}
-
-/* Email settings panes: a mailbox's tabs sit beside the panel like the custom attributes entity list, and above it on a phone. */
-.ei-email-settings {
-    & .fi-sc-tabs.fi-vertical {
-        @apply max-md:flex-col;
-
-        & > .fi-tabs {
-            @apply min-w-48 shrink-0 self-start max-md:mx-auto max-md:max-w-full max-md:flex-row max-md:overflow-x-auto;
-        }
-
-        & > .fi-sc-tabs-tab.fi-active {
-            @apply min-w-0 max-md:ms-0 max-md:mt-6;
-        }
-    }
-
-    /* An uncontained section is a grid with an auto column, so the sharing cards would widen it past a phone screen. */
-    &.fi-section-not-contained,
-    & .fi-section-not-contained {
-        @apply grid-cols-1;
     }
 }

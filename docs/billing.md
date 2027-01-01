@@ -76,8 +76,8 @@ the credit ledger. Monthly renewals are handled by the existing `chat:reset-cred
 command, not by webhooks. A sysadmin-granted plan survives subscription end unless it is the
 same plan the subscription itself granted.
 
-`EnsureHostedWorkspaceAccess` enforces the entitlement on Filament tenant routes (persistently
-across Livewire requests), chat endpoints, REST API, and MCP. `ProcessChatMessage` checks again
+`EnsureHostedWorkspaceAccess` enforces the entitlement on the routes of a workspace in the app,
+chat endpoints, REST API, and MCP. `ProcessChatMessage` checks again
 inside the queue so a turn waiting when a trial expires cannot run later. Paused API/MCP/chat
 requests return HTTP 402 with the billing URL. Billing, account/token controls, and workspace
 deletion remain reachable.

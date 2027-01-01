@@ -1,5 +1,5 @@
-{{-- Static twin of the docked plan card (packages/Chat/resources/views/livewire/chat/proposal-card.blade.php and
-     partials/_dock-step.blade.php). A batch step lists its records under one line, as the app renders a records[] call. --}}
+{{-- Static twin of the docked plan card (resources/js/components/chat/Proposal.tsx).
+     A batch step lists its records under one line, as the app renders a records[] call. --}}
 @props([
     /** @var list<array{entity: string, verb?: string, name?: string, fields?: list<array{0: string, 1: string, 2?: string}>, title?: string, shared?: string, items?: list<array{name: string, fields: list<array{0: string, 1: string, 2?: string}>}>}> */
     'steps',

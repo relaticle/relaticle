@@ -4,18 +4,14 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Services\ValueResolver;
 
-use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
-use Relaticle\CustomAttributes\Exceptions\MissingRecordTitleAttributeException;
+use Relaticle\CustomAttributes\Data\EntityData;
+use Relaticle\CustomAttributes\Support\Entities;
 use RuntimeException;
 
 /**
- * Resolves the (lookup model instance, title attribute) pair for a given
- * lookup_type, by consulting Filament's registered resource for the model.
- *
- * Centralized here so LookupResolver and LookupPreloader share exactly one
- * source of truth.
+ * The model a lookup type names and the attribute that titles its records. LookupResolver and
+ * LookupPreloader both ask here, so they share one source of truth.
  */
 final readonly class LookupAttributeResolver
 {
@@ -24,31 +20,10 @@ final readonly class LookupAttributeResolver
      */
     public function resolve(string $lookupType): array
     {
-        $lookupModelPath = Relation::getMorphedModel($lookupType) ?? $lookupType;
-        $lookupInstance = resolve($lookupModelPath);
+        $entity = Entities::find($lookupType);
 
-        $resourcePath = Filament::getModelResource($lookupModelPath);
+        throw_unless($entity instanceof EntityData, RuntimeException::class, "No record type is configured for the lookup type `{$lookupType}`.");
 
-        if ($resourcePath === null) {
-            throw new RuntimeException(sprintf(
-                'No Filament resource is registered for lookup model `%s`.',
-                $lookupModelPath,
-            ));
-        }
-
-        $resourceInstance = resolve($resourcePath);
-        $recordTitleAttribute = $resourceInstance->getRecordTitleAttribute();
-
-        throw_if(
-            $recordTitleAttribute === null,
-            MissingRecordTitleAttributeException::class,
-            sprintf(
-                'The lookup model `%s` does not have a configured record title attribute on resource `%s`.',
-                $lookupModelPath,
-                $resourcePath,
-            )
-        );
-
-        return [$lookupInstance, $recordTitleAttribute];
+        return [new $entity->model, $entity->titleAttribute];
     }
 }

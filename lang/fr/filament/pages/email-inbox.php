@@ -79,22 +79,6 @@ return [
             ],
         ],
     ],
-    'privacy_gate' => [
-        'metadata_only' => [
-            'heading' => 'Le corps et l\'objet de l\'e-mail sont restreints',
-            'description' => 'Vous voyez les participants et la date. Demandez l\'accès pour voir l\'objet et le corps.',
-        ],
-        'subject_only' => [
-            'heading' => 'Le corps de l\'e-mail est restreint',
-            'description' => 'Vous voyez l\'objet. Le corps complet de l\'e-mail est masqué. Demandez l\'accès pour en voir plus.',
-        ],
-        'private' => [
-            'heading' => 'Cet e-mail est privé',
-            'description' => 'Seul le propriétaire de l\'e-mail peut voir ce contenu.',
-        ],
-        'request_hint' => 'Sélectionnez :action ci-dessus pour demander plus d\'accès.',
-        'request_pending' => 'Votre demande d\'accès est en attente.',
-    ],
     'reader' => [
         'heading' => 'Voir l\'e-mail',
         'internal' => 'E-mail interne. Seuls les membres de l\'espace de travail peuvent le voir.',
@@ -105,7 +89,6 @@ return [
             'processing' => 'traitement…',
         ],
     ],
-    'back_to_list' => 'Retour à la liste',
     'recipients' => [
         'from' => 'De',
         'to' => 'à',

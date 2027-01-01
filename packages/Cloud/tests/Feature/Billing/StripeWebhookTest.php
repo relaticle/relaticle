@@ -8,7 +8,6 @@ use App\Enums\DeletionReason;
 use App\Enums\Notifications\NotificationReason;
 use App\Enums\Plan;
 use App\Enums\SubscriptionType;
-use App\Livewire\App\AppDatabaseNotifications;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
@@ -22,7 +21,6 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Cashier\Subscription;
-use Livewire\Livewire;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Services\CreditService;
@@ -40,7 +38,6 @@ use Relaticle\Cloud\Billing\Actions\StartProTrial;
 use Relaticle\Cloud\Billing\Actions\SyncWorkspacePlanFromSubscription;
 use Relaticle\Cloud\Billing\Commands\ReconcileSubscriptionPaymentsCommand;
 use Relaticle\Cloud\Billing\Data\Renewal;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Http\StripeWebhookController;
 use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
 use Relaticle\Cloud\Billing\Listeners\SyncPlanOnStripeSubscriptionChange;
@@ -1069,7 +1066,7 @@ it('notifies the workspace owner when a renewal charge fails', function (): void
 
     expect($notification->getTitle())->toContain($workspace->name)
         ->and($notification->getBody())->toBe(__('cloud::billing.payment_failed.notification_body'))
-        ->and($notification->getActions()[0]->getUrl())->toBe(Billing::getUrl(panel: 'app', tenant: $workspace));
+        ->and($notification->getActions()[0]->getUrl())->toBe(route('app.billing', $workspace));
 });
 
 it('keeps a managed plan clear in an older subscription payment notification', function (Plan $plan): void {
@@ -1144,10 +1141,12 @@ it('shows a payment failure in the bell of every workspace its owner opens', fun
 
     sendStripeWebhook(invoicePaymentFailedEvent($failing))->assertOk();
 
-    Livewire::actingAs($owner)->test(AppDatabaseNotifications::class)
-        ->assertSee(__('cloud::billing.payment_failed.notification_title', ['workspace' => 'Failing Workspace']))
-        ->assertSee(Billing::getUrl(panel: 'app', tenant: $failing), false)
-        ->assertDontSee(Billing::getUrl(panel: 'app', tenant: $current), false);
+    $inbox = $this->actingAs($owner)->getJson(route('app.frame.inbox.show', $current))->assertOk()->content();
+
+    expect(stripslashes($inbox))
+        ->toContain(__('cloud::billing.payment_failed.notification_title', ['workspace' => 'Failing Workspace']))
+        ->toContain(route('app.billing', $failing))
+        ->not->toContain(route('app.billing', $current));
 });
 
 it('offers no billing link once the failing workspace is gone', function (): void {
@@ -2223,7 +2222,7 @@ it('tells the owner once when a managed invoice becomes overdue', function (): v
         ->and($notification->getTitle())->toBe(__('cloud::billing.managed.overdue_title', ['plan' => 'Enterprise']))
         ->and($notification->getBody())->toContain('Pay it from '.__('cloud::billing.manage.button').'.')
         ->and($notification->getBody())->toContain($workspace->name)
-        ->and($notification->getActions()[0]->getUrl())->toBe(Billing::getUrl(panel: 'app', tenant: $workspace));
+        ->and($notification->getActions()[0]->getUrl())->toBe(route('app.billing', $workspace));
 });
 
 it('stays quiet about an overdue invoice for a plan the workspace does not hold', function (string $type, Plan $held): void {

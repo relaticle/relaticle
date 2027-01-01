@@ -10,7 +10,6 @@ use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
 
@@ -50,7 +49,7 @@ final readonly class MeetingDayPresenter
             'import' => $importing->isEmpty() ? null : $this->import($importing),
             'items' => $items?->map(fn (Meeting $meeting): array => $this->row($viewer, $meeting, $zone))->values()->all(),
             'next' => $items?->isEmpty() ? $this->meetings->nextDayWithMeetings($viewer, $shown)?->toDateString() : null,
-            'settingsUrl' => EmailAccountsPage::getUrl(tenant: $workspace),
+            'settingsUrl' => route('app.workspace.email', $workspace),
         ];
     }
 

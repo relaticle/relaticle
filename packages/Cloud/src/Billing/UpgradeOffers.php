@@ -15,7 +15,7 @@ use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
 
 /**
- * What the upgrade window sells and to whom, for the Livewire pages and the React ones.
+ * What the upgrade window sells and to whom.
  *
  * @phpstan-import-type PlanChoice from UpgradeOffer
  */
@@ -32,7 +32,7 @@ final readonly class UpgradeOffers
     public function for(User $user, Workspace $workspace): ?UpgradeOffer
     {
         return $this->isOpenTo($user, $workspace) ? new UpgradeOffer(
-            url: route('filament.app.checkout', ['tenant' => $workspace]),
+            url: route('app.checkout', ['workspace' => $workspace]),
             trialNotice: $this->trialNotice($workspace),
             plans: $this->plans($workspace),
             words: [...Words::of('cloud::billing.upgrade'), 'per_workspace' => __('cloud::billing.per_workspace'), 'yearly' => __('cloud::billing.yearly'), 'monthly' => __('cloud::billing.monthly')],

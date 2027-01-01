@@ -7,8 +7,8 @@ namespace App\Web\Auth\Controllers;
 use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
 use App\Web\Auth\ViewModels\IdentityViewModel;
-use App\Web\Frame\Presenters\WaitingNotices;
 use App\Web\Frame\Support\StandalonePage;
+use App\Web\Frame\ViewModels\WaitingNoticesViewModel;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,7 +16,7 @@ use Inertia\Response;
 
 final readonly class IdentityController implements StandalonePage
 {
-    public function show(Request $request, #[CurrentUser] User $user, WaitingNotices $notices): Response
+    public function show(Request $request, #[CurrentUser] User $user, WaitingNoticesViewModel $notices): Response
     {
         AuthenticationSession::forgetExpiredOperation();
 

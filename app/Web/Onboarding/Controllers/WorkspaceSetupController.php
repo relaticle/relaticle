@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Frame\Support\StandalonePage;
 use App\Web\Onboarding\ViewModels\WorkspaceSetupViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
 use Inertia\Inertia;
 use Inertia\Response as Page;
@@ -22,7 +21,7 @@ final readonly class WorkspaceSetupController implements StandalonePage
     {
         // Home has another document, so a page that reads itself again leaves with a full load.
         if ($workspace->user_id !== $user->getKey() || $workspace->onboarding_step === null) {
-            return Inertia::location((string) Filament::getUrl($workspace));
+            return Inertia::location(route('app.home', $workspace));
         }
 
         $settle->execute($user, $workspace);

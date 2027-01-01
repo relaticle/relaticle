@@ -84,8 +84,6 @@ final readonly class ProposalFieldForm
 
     private function workspace(ProposalDock $dock): Workspace
     {
-        $dock->ensureTenantContext();
-
         return $dock->user->currentWorkspace;
     }
 }

@@ -1,6 +1,6 @@
 import type { ModelPicker, Models } from './model-picker';
 
-// What a React chat reads and calls of `conversation()`. The Alpine chat reads the same members from its templates.
+// What a React chat reads and calls of `conversation()`.
 
 export type NextStep = { id: string | null; kind: string; label: string; prompt: string | null; url: string | null; icon: string | null };
 
@@ -263,4 +263,4 @@ export type Conversation = ModelPicker & {
 
 export type ConversationSettings = { appName: string; conversationsUrl: string; conversationUrlTemplate: string; send: { texts: { networkError: string } }; [detail: string]: unknown };
 
-export function conversation(options: { settings: ConversationSettings; models: Models; start: ConversationStart; findEditor?: (() => ComposerEditor | null) | null; visit?: ((url: string) => void) | null; tellFailure?: (() => void) | null }): Conversation;
+export function conversation(options: { settings: ConversationSettings; models: Models; start: ConversationStart; findEditor: () => ComposerEditor | null; visit: (url: string) => void; tellFailure: () => void }): Conversation;

@@ -3,17 +3,16 @@
 declare(strict_types=1);
 
 use App\Enums\CreationSource;
-use App\Filament\Components\Infolists\RecordDetails;
-use App\Filament\Concerns\HasRecordPageLayout;
 use App\Models\Company;
 use App\Models\People;
+use App\Web\Records\Controllers\RecordPageController;
+use App\Web\Records\Controllers\RecordValueController;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(HasRecordPageLayout::class, RecordDetails::class, ValueMenu::class);
+mutates(RecordPageController::class, RecordValueController::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');

@@ -10,7 +10,7 @@ use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Container\CircularDependencyException;
-use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Support\ExportColumns;
 
 final class CompanyExporter extends Exporter
 {
@@ -44,7 +44,7 @@ final class CompanyExporter extends Exporter
             ExportColumn::make('creation_source'),
 
             // Add all custom attributes automatically
-            ...CustomAttributes::exporter()->forModel(self::getModel())->columns(),
+            ...ExportColumns::of(self::getModel()),
         ];
     }
 

@@ -3,13 +3,12 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Concerns\HasRecordPageLayout;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordPageController;
 
-mutates(ViewCompany::class, HasRecordPageLayout::class);
+mutates(RecordPageController::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');
@@ -79,10 +78,6 @@ it('asks before it deletes the company and lands on the list', function (): void
 it('answers 404 for a company of another workspace', function (): void {
     $stranger = companiesMember($this->owner, WorkspaceRole::Member, 'Sam Stranger', 'sam.stranger@example.com');
     $foreign = Company::factory()->for(User::factory()->withWorkspace()->create(['name' => 'Olga Other', 'email' => 'olga.other@example.com'])->currentWorkspace)->create(['name' => 'Foreign Corp']);
-
-    if (companiesUiIsReact()) {
-        config()->set('relaticle.features.react_pages', [$stranger->currentWorkspace->getKey()]);
-    }
 
     visitAs($stranger, "/app/{$this->slug}/companies/{$foreign->getKey()}", 1440, 900)
         ->assertSee('Page not found')

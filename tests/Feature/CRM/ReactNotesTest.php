@@ -2,14 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Domain\Notes\Queries\NotePeriodsQuery;
 use App\Domain\Records\Queries\RecordTableQuery;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\NoteResource;
-use App\Filament\Resources\NoteResource\Pages\ManageNotes;
-use App\Filament\Resources\NoteResource\Pages\NotesCards;
 use App\Models\Company;
 use App\Models\Export;
 use App\Models\Note;
@@ -24,7 +22,6 @@ use App\Web\Notes\Support\RequestedNotes;
 use App\Web\Notes\ViewModels\NoteCardsViewModel;
 use App\Web\Records\Support\OpenFormAddress;
 use App\Web\Records\Support\OpenPageAddress;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -35,10 +32,8 @@ mutates(NoteCardsController::class, NoteCards::class, NoteCardsViewModel::class,
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = NoteResource::getUrl(tenant: $this->workspace);
+    $this->url = route('app.notes.index', $this->workspace);
     $this->foreign = fn (): Workspace => User::factory()->withWorkspace()->create()->currentWorkspace;
     $this->note = fn (string $title, array $attributes = []): Note => Note::factory()->for($this->workspace)->create(['title' => $title, ...$attributes]);
     $this->loaded = function (string $url, string $prop): array {
@@ -245,9 +240,14 @@ it('deletes, restores and force deletes only notes of the workspace', function (
         ->and($find($foreign))->not->toBeNull();
 });
 
-it('keeps the Filament pages for a workspace that is not on the list', function (): void {
-    config()->set('relaticle.features.react_pages', []);
+it('shows no text on the card of a note without a body, even when a retired attribute holds a value, and marks a deleted note', function (): void {
+    $retired = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Source', 'type' => 'text']);
+    $empty = ($this->note)('Empty note', ['custom_attributes' => [$retired->code => 'Webinar']]);
+    $retired->update(['active' => false]);
+    $deleted = ($this->note)('Gone', ['deleted_at' => now()]);
 
-    $this->get("{$this->url}?view=cards")->assertOk()->assertSeeLivewire(NotesCards::class);
-    $this->get("{$this->url}/list?view=all")->assertOk()->assertSeeLivewire(ManageNotes::class);
+    $cards = collect(($this->cards)(['filters' => ['trashed' => ['value' => '1']]])['data'])->keyBy('id');
+
+    expect($cards[$empty->id])->text->toBe('')->deleted->toBeFalse()
+        ->and($cards[$deleted->id]['deleted'])->toBeTrue();
 });

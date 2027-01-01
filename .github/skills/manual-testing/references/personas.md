@@ -127,4 +127,4 @@ Each persona maps to a specific bug class. Each charter must justify which perso
 
 **Bug class hunted:** XSS (executed payload), SQL injection, mass-assignment (unintended fields persisted), IDOR (`/companies/<other-id>` returns 200), token-tampering bypass.
 
-**Required check:** Every text input on the changed Filament/Livewire form gets at least one XSS payload + one SQL payload. Every PATCH endpoint gets at least one mass-assignment probe.
+**Required check:** Every text input on the changed form gets at least one XSS payload + one SQL payload. Every PATCH endpoint gets at least one mass-assignment probe.

@@ -33,8 +33,8 @@ final readonly class RecordViewsQuery
             ...array_diff($entity->builtInViews(), $hasBoard ? [] : [RecordViews::BOARD]),
             ...$saved->sortBy([['created_at', 'asc'], ['id', 'asc']])->map(static fn (SavedView $view): string => (string) $view->getKey())->all(),
         ];
-        $stored = $this->preferences->get($user, $workspace, $entity)->view_order ?? [];
+        $preference = $this->preferences->get($user, $workspace, $entity);
 
-        return new RecordViews($saved, array_values(array_unique([...array_intersect($stored, $natural), ...$natural])));
+        return new RecordViews($saved, array_values(array_unique([...array_intersect($preference->view_order ?? [], $natural), ...$natural])), $preference);
     }
 }

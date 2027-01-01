@@ -24,7 +24,7 @@ final readonly class RecordColumns
         $columns = [
             ...$this->builtIn($entity),
             ...$this->attributes->forEntity($workspace, $entity->value)
-                ->filter(static fn (CustomAttribute $attribute): bool => $attribute->active && $attribute->typeData->tableColumn !== null)
+                ->filter(static fn (CustomAttribute $attribute): bool => $attribute->active && $attribute->hasKnownType())
                 ->map(TableColumn::forAttribute(...))
                 ->all(),
         ];

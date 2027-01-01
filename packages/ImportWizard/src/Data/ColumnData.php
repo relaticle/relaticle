@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Data;
 
-use Livewire\Wireable;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\ImportWizard\Enums\DateFormat;
 use Relaticle\ImportWizard\Enums\NumberFormat;
 use Relaticle\ImportWizard\Importers\BaseImporter;
-use Spatie\LaravelData\Concerns\WireableData;
 use Spatie\LaravelData\Data;
 
 /**
@@ -25,10 +23,8 @@ use Spatie\LaravelData\Data;
  *
  * Note: importField and entityLinkField are hydrated at runtime by ImportStore, not stored in JSON.
  */
-final class ColumnData extends Data implements Wireable
+final class ColumnData extends Data
 {
-    use WireableData;
-
     /** Hydrated at runtime by ImportStore, not persisted. */
     public ?ImportField $importField = null;
 

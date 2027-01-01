@@ -2,28 +2,21 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
-use App\Filament\Resources\NoteResource\Pages\ManageNotes;
-use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
-use App\Filament\Resources\PeopleResource\Pages\ListPeople;
-use App\Filament\Resources\TaskResource\Pages\ManageTasks;
-use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\Company\CreateCompanyTool;
 use App\Models\Company;
-use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
-use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
+use App\Support\CurrentWorkspace;
+use App\Web\Records\Presenters\RecordCollectionProps;
+use App\Web\Records\Presenters\RecordTableProps;
 
-mutates(User::class);
+mutates(User::class, RecordCollectionProps::class, RecordTableProps::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
@@ -40,7 +33,7 @@ beforeEach(function (): void {
 
 test('viewer cannot create, update, delete, or restore records, but can view them', function (string $modelClass): void {
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $record = $modelClass::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -59,7 +52,7 @@ test('viewer cannot create, update, delete, or restore records, but can view the
 
 test('viewer cannot bulk delete or bulk restore companies', function (): void {
     $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     expect($this->viewer->can('deleteAny', Company::class))->toBeFalse()
         ->and($this->viewer->can('restoreAny', Company::class))->toBeFalse();
@@ -67,7 +60,7 @@ test('viewer cannot bulk delete or bulk restore companies', function (): void {
 
 test('member keeps write access to companies', function (): void {
     $this->actingAs($this->member);
-    Filament::setTenant($this->workspace);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $company = Company::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -79,69 +72,29 @@ test('owner is never treated as a viewer', function (): void {
     expect($this->owner->hasWorkspaceCapability($this->workspace->id, WorkspaceCapability::RecordsCreate))->toBeTrue();
 });
 
-test('viewer is not offered an import action it would be refused', function (string $page): void {
-    $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
+test('only a member who may import and export is offered both and reaches them on the `:dataset` page', function (string $records, string $list): void {
+    $offered = function (User $user) use ($records, $list): array {
+        $this->actingAs($user);
+        $page = $this->get("/app/{$this->workspace->slug}/{$list}?page=1")->assertOk();
 
-    openList($page)->assertActionHidden('import');
+        return [
+            $page->inertiaProps('can.import'),
+            $page->inertiaProps('can.export'),
+            in_array('export', array_column($page->inertiaProps('bulk'), 'name'), true),
+            $this->get(route("app.{$records}.import", $this->workspace))->status(),
+            $this->getJson("/app/{$this->workspace->slug}/{$records}/export")->status(),
+        ];
+    };
+
+    expect($offered($this->viewer))->toBe([false, false, false, 403, 403])
+        ->and($offered($this->member))->toBe([true, true, true, 200, 200]);
 })->with([
-    'companies' => [ListCompanies::class],
-    'people' => [ListPeople::class],
-    'opportunities' => [ListOpportunities::class],
-    'tasks' => [ManageTasks::class],
-    'notes' => [ManageNotes::class],
+    'companies' => ['companies', 'companies'],
+    'people' => ['people', 'people'],
+    'opportunities' => ['opportunities', 'opportunities'],
+    'tasks' => ['tasks', 'tasks'],
+    'notes' => ['notes', 'notes/list'],
 ]);
-
-test('member is still offered the import action', function (): void {
-    $this->actingAs($this->member);
-    Filament::setTenant($this->workspace);
-
-    livewire(ListCompanies::class)->assertActionVisible('import');
-});
-
-test('viewer is not offered the header export action', function (string $page): void {
-    $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
-
-    openList($page)->assertActionHidden('export');
-})->with([
-    'companies' => [ListCompanies::class],
-    'people' => [ListPeople::class],
-    'opportunities' => [ListOpportunities::class],
-    'tasks' => [ManageTasks::class],
-    'notes' => [ManageNotes::class],
-]);
-
-test('member is still offered the header export action', function (string $page): void {
-    $this->actingAs($this->member);
-    Filament::setTenant($this->workspace);
-
-    openList($page)->assertActionVisible('export');
-})->with([
-    'companies' => [ListCompanies::class],
-    'people' => [ListPeople::class],
-    'opportunities' => [ListOpportunities::class],
-    'tasks' => [ManageTasks::class],
-    'notes' => [ManageNotes::class],
-]);
-
-test('viewer is not offered the export bulk action', function (): void {
-    $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
-
-    Company::factory()->create(['workspace_id' => $this->workspace->id]);
-
-    livewire(ListCompanies::class)->assertTableBulkActionHidden('export');
-});
-
-test('member is still offered the export bulk action', function (): void {
-    $this->actingAs($this->member);
-    Filament::setTenant($this->workspace);
-
-    Company::factory()->create(['workspace_id' => $this->workspace->id]);
-
-    livewire(ListCompanies::class)->assertTableBulkActionVisible('export');
-});
 
 test('viewer is read-only through the API too', function (): void {
     $token = $this->viewer->createToken('test')->plainTextToken;
@@ -149,47 +102,6 @@ test('viewer is read-only through the API too', function (): void {
     $this->withHeader('Authorization', "Bearer {$token}")
         ->postJson('/api/v1/companies', ['name' => 'Blocked Co'])
         ->assertForbidden();
-});
-
-test('viewer cannot move a task card across board columns', function (): void {
-    $statusField = CustomAttribute::query()
-        ->withoutGlobalScope(TenantScope::class)
-        ->where('tenant_id', $this->workspace->getKey())
-        ->forEntity(Task::class)
-        ->where('code', TaskField::STATUS)
-        ->first();
-
-    $todo = $statusField->options->firstWhere('name', 'To do');
-    $inProgress = $statusField->options->firstWhere('name', 'In progress');
-
-    $task = Task::factory()->recycle([$this->owner, $this->workspace])->create();
-    $task->saveCustomAttributeValue($statusField, $todo->getKey());
-
-    $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
-
-    livewire(TasksBoard::class)
-        ->call('moveCard', (string) $task->id, (string) $inProgress->getKey())
-        ->assertNotified(__('filament/pages/boards.move_denied'))
-        ->assertNotDispatched('kanban-card-moved');
-
-    $currentValue = $task->fresh()->customAttributeValues()
-        ->where('custom_attribute_id', $statusField->getKey())
-        ->value($statusField->getValueColumn());
-
-    expect($currentValue)->toBe($todo->getKey());
-});
-
-test('viewer is not offered write actions on the task board', function (): void {
-    Task::factory()->recycle([$this->owner, $this->workspace])->create();
-
-    $this->actingAs($this->viewer);
-    Filament::setTenant($this->workspace);
-
-    livewire(TasksBoard::class)
-        ->assertActionHidden('edit')
-        ->assertActionHidden('delete')
-        ->assertActionHidden('create');
 });
 
 test('viewer is read-only through an MCP tool too', function (): void {

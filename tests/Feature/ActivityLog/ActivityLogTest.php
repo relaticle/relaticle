@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\User;
-use Filament\Facades\Filament;
 
 mutates(Activity::class);
 
@@ -13,7 +12,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 });
 
 it('logs a created activity with team_id auto-populated', function (): void {
@@ -91,7 +89,6 @@ it('scopes activities to the current team', function (): void {
     ]);
 
     $this->actingAs($otherUser);
-    Filament::setTenant($otherTeam);
 
     expect(Activity::query()->count())->toBe(0);
 });

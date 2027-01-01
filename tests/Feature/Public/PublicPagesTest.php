@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Providers\MacroServiceProvider;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Date;
 
 mutates(MacroServiceProvider::class);
@@ -32,7 +31,7 @@ describe('Authentication redirects', function (): void {
     it('redirects forgot password to app panel', function (): void {
         $response = $this->get('/forgot-password');
 
-        $response->assertRedirect(Filament::getPanel('app')->getRequestPasswordResetUrl());
+        $response->assertRedirect(route('app.password.request'));
     });
 
     it('redirects dashboard to app panel', function (): void {

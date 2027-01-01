@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Onboarding\Actions\StartWorkspace;
 use App\Features\OnboardSeed;
 use App\Models\Company;
 use App\Models\Note;
@@ -9,34 +10,31 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use App\Models\Workspace;
-use Laravel\Jetstream\Http\Livewire\CreateTeamForm;
+use App\Web\Onboarding\Controllers\WorkspaceController;
+use App\Web\Onboarding\Requests\WorkspaceRequest;
 use Laravel\Pennant\Feature;
-use Livewire\Livewire;
 
-mutates(Workspace::class);
+mutates(StartWorkspace::class, WorkspaceController::class, WorkspaceRequest::class);
 
-test('workspaces can be created', function (): void {
-    $this->actingAs($user = User::factory()->withPersonalWorkspace()->create());
+it('makes another workspace for a member who has one', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
 
-    Livewire::test(CreateTeamForm::class)
-        ->set(['state' => ['name' => 'Test Workspace', 'slug' => 'test-workspace']])
-        ->call('createTeam');
+    onboardWorkspace($user, ['name' => 'Test Workspace']);
 
-    expect($user->fresh()->ownedWorkspaces)->toHaveCount(2);
-    expect($user->fresh()->ownedWorkspaces()->where('name', 'Test Workspace')->exists())->toBeTrue();
+    expect($user->fresh()->ownedWorkspaces)->toHaveCount(2)
+        ->and($user->fresh()->ownedWorkspaces()->where('name', 'Test Workspace')->exists())->toBeTrue();
 });
 
-test('reserved slug is rejected on workspace creation', function (): void {
-    $this->actingAs(User::factory()->withPersonalWorkspace()->create());
+it('refuses a reserved address for a new workspace', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
 
-    Livewire::test(CreateTeamForm::class)
-        ->set(['state' => ['name' => 'Admin Workspace', 'slug' => 'admin']])
-        ->call('createTeam')
-        ->assertHasErrors('slug');
+    $this->actingAs($user)->postJson(route('app.new.store'), ['name' => 'Admin Workspace', 'slug' => 'admin', 'is_slug_derived' => false, 'is_first_run' => false])
+        ->assertJsonValidationErrorFor('slug');
+
+    expect($user->fresh()->ownedWorkspaces)->toHaveCount(1);
 });
 
-test('non-personal workspaces do not get demo data seeded', function (): void {
+it('seeds no demo data into a workspace that is not personal', function (): void {
     Feature::define(OnboardSeed::class, true);
 
     $user = User::factory()->withPersonalWorkspace()->create();

@@ -65,39 +65,47 @@ final class ChatBrowser
     }
 
     /**
-     * Without a conversation this opens the dashboard's chat drawer, because
-     * the drawer mounts its chat interface on the first open.
+     * Without a conversation this opens the side panel on Home with a new chat in it.
      */
     public static function logIn(User $user, string $slug, ?string $conversationId = null): AwaitableWebpage
     {
         if ($conversationId !== null) {
-            return visitAs($user, "/app/{$slug}/chats/{$conversationId}");
+            return visitAs($user, "/app/{$slug}/chats/{$conversationId}")
+                ->assertPresent('[data-chat-context="conversation"]');
         }
 
-        $page = visitAs($user, "/app/{$slug}");
-        $page->script('Alpine.$data(document.querySelector("[data-chat-side-panel]")).open = true');
+        $page = visitAs($user, "/app/{$slug}")->assertPresent('[data-chat-context="dashboard"] [contenteditable="true"]');
+        $page->script("window.dispatchEvent(new CustomEvent('chat:open-panel'))");
 
-        return $page->assertPresent('[data-chat-side-panel] [x-data^="chatInterface"]');
+        return $page->assertPresent('[data-chat-context="side-panel"] [contenteditable="true"]');
     }
 
     /**
-     * JS that resolves the chat interface's Alpine component on the current page.
-     *
-     * Prefer a visible host when there is one, since a page may mount both the
-     * drawer and an inline interface, and otherwise fall back to the mounted one
-     * rather than handing `undefined` to `Alpine.$data()`.
+     * JS that resolves the script behind the chat on the current page, for a state
+     * that no event or answer of the server can bring about. React holds it in the
+     * context around the chat. A chat that shows wins over one that is mounted but hidden.
      */
     public static function resolveInterface(string $variable = 'data'): string
     {
         return <<<JS
-            const hosts = Array.from(document.querySelectorAll('[x-data^="chatInterface"]'));
+            const hosts = Array.from(document.querySelectorAll('[data-chat-context="conversation"], [data-chat-context="side-panel"]'));
             const host = hosts.find((el) => el.offsetParent !== null) ?? hosts[0];
 
             if (! host) {
-                throw new Error('No chatInterface component is mounted on this page.');
+                throw new Error('No chat is mounted on this page.');
             }
 
-            const {$variable} = Alpine.\$data(host);
+            let drawn = host[Object.keys(host).find((key) => key.startsWith('__reactFiber$'))];
+
+            while (drawn && typeof drawn.memoizedProps?.value?.sendMessage !== 'function') {
+                drawn = drawn.return;
+            }
+
+            if (! drawn) {
+                throw new Error('The chat on this page has no script.');
+            }
+
+            const {$variable} = drawn.memoizedProps.value;
         JS;
     }
 }

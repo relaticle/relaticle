@@ -10,7 +10,7 @@ Pick the anchor that best matches the diff:
 |---|---|
 | 1 | Copy/CSS/icon change; variable rename; pure formatting |
 | 2 | Validation rule tweak, simple refactor, single-field addition |
-| 3 | New feature in existing model, new Filament action, new Livewire method |
+| 3 | New feature in existing model, new page action, new route |
 | 4 | Cross-cutting change (touches 2+ resources), reactive form logic, computed fields |
 | 5 | Schema migration, new model, auth/policy/scope changes, MCP/API surface change |
 
@@ -37,7 +37,6 @@ Any path match in the diff forces **Impact = 5**, regardless of the anchor. Run 
 | `app/Models/{Company,People,Opportunity,Task,Note}.php` | The 5 custom-attributes-bearing models, exposed on every surface |
 | `database/migrations/**` with `drop`, `dropColumn`, `dropIfExists` | Destructive schema |
 | `app/Mcp/Tools/Base*Tool.php` | Changes propagate to all 29 entity tools |
-| `app/Filament/Resources/**Policy*` | Filament-level role enforcement |
 | `Sanctum`, `Fortify`, `Socialite` | Auth subsystems |
 | Password / login / 2FA / email-verification paths | Auth surface |
 | `packages/CustomAttributes/**` | 22-field-type engine |
@@ -57,17 +56,17 @@ The auto-fix permission column is a **ceiling**. At smoke tier, even a High find
 
 | Path pattern | Surfaces added to matrix |
 |---|---|
-| `app/Filament/Resources/**`, `app/Filament/Pages/**` | Filament UI |
-| `app/Livewire/**` | Livewire component |
+| `app/Web/**`, `app/Domain/**`, `routes/app.php` | React app |
+| `packages/SystemAdmin/**` | Sysadmin panel |
 | `app/Http/Controllers/Api/**`, `routes/api.php`, `app/Http/Resources/**` | REST API |
 | `app/Mcp/**`, `routes/ai.php` | MCP server |
-| `app/Models/{Company,People,Opportunity,Task,Note}.php` | All four surfaces |
+| `app/Models/{Company,People,Opportunity,Task,Note}.php` | All surfaces |
 | `app/Policies/**` | Every surface that consumes the policy (grep callers) |
 | `database/migrations/**` | `migrate:fresh --seed` smoke + every surface touching the changed tables |
 | `app/Actions/**` | Every caller of the action (grep) |
-| `resources/views/**`, `resources/css/**`, `resources/js/**`, `app/View/**`, `tailwind.config.*`, `vite.config.*`, `app/Filament/Components/**`, `app/Filament/Theme*` | Filament UI + Livewire (visual change, so Supermodel is mandatory; consult `references/visual-probes.md`) |
+| `resources/views/**`, `resources/css/**`, `resources/js/**`, `app/View/**`, `vite.config.*` | React app (visual change, so Supermodel is mandatory; consult `references/visual-probes.md`) |
 
-A change to `TaskPolicy.php` therefore expands to Filament UI + REST API + MCP because the same policy gates all three.
+A change to `TaskPolicy.php` therefore expands to the React app + REST API + MCP because the same policy gates all three.
 
 ## Output
 

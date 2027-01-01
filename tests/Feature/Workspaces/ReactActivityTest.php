@@ -7,7 +7,6 @@ use App\Domain\Workspaces\Support\AuditedRecords;
 use App\Domain\Workspaces\Support\AuditLabels;
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\Workspace\ActivityLog;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\Task;
@@ -17,7 +16,6 @@ use App\Web\Workspaces\Controllers\ActivityController;
 use App\Web\Workspaces\Presenters\ActivityRow;
 use App\Web\Workspaces\Requests\ActivityRequest;
 use App\Web\Workspaces\ViewModels\ActivityViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 
@@ -36,19 +34,16 @@ beforeEach(function (): void {
 
     $this->foreign = User::factory()->withWorkspace()->create();
     $this->actingAs($this->foreign);
-    Filament::setTenant($this->foreign->currentWorkspace);
     Company::factory()->for($this->foreign->currentWorkspace)->create(['name' => 'Foreign Holdings']);
     $this->theirs = Activity::withoutGlobalScopes()->where('workspace_id', $this->foreign->currentWorkspace->getKey())->latest('id')->firstOrFail();
 
     $this->owner = User::factory()->withWorkspace()->create(['name' => 'Ada Owner', 'timezone' => 'America/New_York']);
     $this->workspace = $this->owner->currentWorkspace;
     $this->actingAs($this->owner);
-    Filament::setTenant($this->workspace);
     $this->company = Company::factory()->for($this->workspace)->create(['name' => 'Lumen Robotics']);
     $this->task = Task::factory()->for($this->workspace)->create(['title' => 'Call the plant']);
     Activity::withoutGlobalScopes()->where('workspace_id', $this->workspace->getKey())->delete();
 
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->page = "/app/{$this->workspace->slug}/workspace/activity";
 
     $this->rows = fn (string $query = ''): Collection => collect($this->get($this->page.$query)->assertOk()->inertiaProps('list.data'));
@@ -179,13 +174,9 @@ it('opens for an admin and stays shut for a member and a viewer', function (Work
     [WorkspaceRole::Viewer, false],
 ]);
 
-it('keeps the page from a stranger, a guest and a workspace that is not on React', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-    $this->get($this->page)->assertOk()->assertSeeLivewire(ActivityLog::class);
-
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
+it('keeps the page from a stranger and a guest', function (): void {
     $this->actingAs($this->foreign)->get($this->page)->assertNotFound();
 
     auth()->logout();
-    $this->get($this->page)->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+    $this->get($this->page)->assertRedirect(route('app.login'));
 });

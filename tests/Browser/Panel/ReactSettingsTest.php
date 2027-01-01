@@ -13,7 +13,6 @@ beforeEach(function (): void {
     $this->withVite();
     $this->user = User::factory()->withWorkspace()->create();
     $workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $this->home = "/app/{$workspace->slug}";
 });
 

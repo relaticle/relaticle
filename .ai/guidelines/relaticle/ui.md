@@ -3,11 +3,11 @@
 ## Verifying visual work
 
 - Verify every visual change with an agent-browser screenshot (light + dark, and
-  393px wide for any screen of the app panel) before reporting it done. Never make
+  393px wide for any screen of the app) before reporting it done. Never make
   the user act as the renderer.
-- Any change to a Blade view, Livewire component, or Filament page must be
-  clicked through with agent-browser (including empty-state data) before being
-  reported done. Tests passing is not sufficient for UI work.
+- Any change to a React page, a Blade view of the website, or a page of the sysadmin
+  panel must be clicked through with agent-browser (including empty-state data) before
+  being reported done. Tests passing is not sufficient for UI work.
 - agent-browser and the Browser suite both drive Chromium. CI runs WebKit only
   for test files tagged `pest()->group('webkit')`, in the `Browser Tests (WebKit)`
   job of `.github/workflows/ci.yml`. That job runs on pushes to main and before a
@@ -54,35 +54,37 @@
   fails a path that does not exist or that the stage cannot see.
 - Cloud's own stylesheets are exempt from that stage check, because the image never builds them. No core stylesheet may
   name `packages/Cloud`, and `tests/Arch/ConventionsTest.php` fails one that does.
-- With Cloud present, the app and sysadmin panels load `packages/Cloud/resources/css/filament/{app,admin}/theme.css` in place
-  of the core themes. Each imports its core theme and adds Cloud's `@source` directories. A class added to a Cloud billing view
-  or sysadmin page reaches CSS only through them, and `packages/Cloud/tests/Feature/AppPanelThemeTest.php` pins the swap.
+- The React app has one stylesheet, `resources/css/react/theme.css`. It loads nothing of Filament's. `theme.css` holds the
+  tokens every surface shares, and `shadcn.css` names them for the parts in `resources/js/components/ui`.
+- With Cloud present, the app loads `packages/Cloud/resources/css/react/theme.css` and the sysadmin panel
+  `packages/Cloud/resources/css/filament/admin/theme.css` in place of the core ones. Each imports its core theme and adds
+  Cloud's `@source` directories. A class added to a Cloud billing page or sysadmin page reaches CSS only through them, and
+  `packages/Cloud/tests/Feature/AppPanelThemeTest.php` pins the swap.
 
 ## Phones and tablets
 
-- The app panel has its own phone design: five tabs, two-line rows, bottom sheets and full-screen forms. A new or
-  changed panel screen ships with it in the same pull request, never as a follow-up.
-- Read `.ai/rules/phone.md` before you touch a panel screen. It names the owner of each part, the sizes, and how a
+- The app has its own phone design: five tabs, two-line rows, bottom sheets and full-screen forms. A new or
+  changed screen ships with it in the same pull request, never as a follow-up.
+- Read `.ai/rules/phone.md` before you touch a screen of the app. It names the owner of each part, the sizes, and how a
   picker becomes a sheet.
 - `tests/Browser/Panel/PhoneScreensTest.php` opens the main screens at 320px and fails a page that scrolls sideways, a
   bar button under 44px, or an input under 16px, which iOS zooms into.
-- A phone is one definition with three copies: `phoneOnItsSide()` in `vite.config.js`, `window.phoneScreen`, and the
-  inline script of the chat page. `tests/Arch/ConventionsTest.php` fails when they differ.
+- A phone is one definition with two copies: `phoneOnItsSide()` in `vite.config.js` for CSS, and
+  `resources/js/lib/phone-screen.js` for scripts. `tests/Arch/ConventionsTest.php` fails when they differ.
 
 ## Menus
 
-- Every menu in the panels draws from five tokens in `resources/css/theme.css`: `menu-row` (32px rows),
+- Every menu of the app draws from five tokens in `resources/css/theme.css`: `menu-row` (32px rows),
   `menu-icon` (16px icons), `menu-max` (the 28rem height cap), `menu` (10px panel corners) and `menu-item`
-  (6px row corners). The stock Filament
-  dropdown takes them in `resources/css/filament/app/theme.css`, and the filter bar, Views and View settings use them
-  as `h-menu-row`, `size-menu-icon`, `rounded-menu` and `rounded-menu-item`.
-- A custom menu uses those utilities and never a raw height, icon size or radius. A phone sheet keeps its taller rows.
+  (6px row corners). Two parts apply them: `DropdownMenu` (`resources/js/components/ui/dropdown-menu.tsx`) for a list of
+  actions, with `IconMenu` for one that hangs from an icon, and `Panel` with `PanelItem`
+  (`resources/js/components/Panel.tsx`) for a list or small form with a search box or steps.
+- Build a new menu from one of the two and never write a raw height, icon size or radius. A phone sheet keeps its taller rows.
   `tests/Browser/Panel/MenusTest.php` opens Views, View settings, the filter picker, Import / Export and a column menu,
   and fails when a row, an icon or a corner leaves the spec. A new menu joins its dataset.
-- A menu stops at `menu-max` (28rem) or 16px above the window edge, whichever comes first, and only its list scrolls.
-  A Filament dropdown gets the room from its `size` prop. The filter bar measures it on open into `--menu-room`.
+- A menu stops at `menu-max` (28rem) or at the room the window leaves it, whichever comes first, and only its list scrolls.
   `tests/Browser/Panel/MenusLayoutTest.php` fails a menu that runs past the window at 320px tall.
-- A menu marks its current item with `fi-menu-check`, a 16px check at the row's end, and never with a fill or a text
+- A menu marks its current item with a 16px check at the row's end (`PanelItem isChosen`), and never with a fill or a text
   color. A fill on a row means hover or keyboard focus. `MenusLayoutTest.php` fails a current row that is filled, recolored
   or missing its check in Views, the sort chooser and a column menu.
 
@@ -90,24 +92,21 @@
 
 - The chat draws every control from one set in `resources/css/theme.css`, sized by the `chat-*` radius and spacing
   tokens: `chat-icon-button`, `chat-button` (with `chat-button-primary` and `chat-button-danger`), `chat-composer-button`,
-  `chat-link`, `chat-line`, `chat-menu-row`, `chat-chip` and `chat-notice`. The anonymous Blade components in
-  `packages/Chat/resources/views/components` wrap the common ones: `x-chat::icon-button`, `x-chat::button`, `x-chat::line`,
-  `x-chat::chip` and `x-chat::notice`.
+  `chat-link`, `chat-line`, `chat-menu-row`, `chat-chip` and `chat-notice`. The parts in
+  `resources/js/components/chat/parts.tsx` wrap the common ones.
 - The classes sit in `@layer components`, so a utility on the element still wins for one use. `chat-chip` stays unlayered
   because the reply renderers emit it as bare HTML, so a utility cannot resize it.
 - A new chat control uses one of them, and a new kind of control is added to the set first.
-  `tests/Arch/ConventionsTest.php` fails a `<button>` under `packages/Chat/resources/views/livewire` that carries no
-  `chat-` or Filament `fi-` class.
+  `tests/Arch/ConventionsTest.php` fails a `<button>` under `resources/js/components/chat` that carries no `chat-` class.
 - A record field draws from one row set wherever the chat shows it: `chat-field`, `chat-field-label`, `chat-field-value`,
-  `chat-value-old`, `chat-value-arrow`, and `chat-chip-old` for a replaced option. The pending card renders it in Blade
-  (`_dock-field`, `_dock-value`) and receipts and record cards in Alpine (`_proposal-field`), so a change to one is made to
-  the other. The arrow and the new value wrap as one group, never by a character count. No test reads for this, so a
-  reviewer reads for a field row that leaves the set.
+  `chat-value-old`, `chat-value-arrow`, and `chat-chip-old` for a replaced option. `ProposalValues.tsx` draws it for the
+  pending card, and `Receipts.tsx` and `Blocks.tsx` use the same classes. The arrow and the new value wrap as one group,
+  never by a character count. No test reads for this, so a reviewer reads for a field row that leaves the set.
 - Every bordered block in a reply or the dock (records table, record card, plan, feedback box) is a `chat-block`, and
   its top row is a `chat-block-header` holding a `chat-block-icon`, a `chat-block-title` and an optional
   `chat-block-meta`. Decision buttons sit in a `chat-block-footer`. User bubbles, the composer and the inline edit box
   round with `rounded-chat-bubble`. `tests/Arch/ConventionsTest.php` fails `rounded-chat-block` or `rounded-2xl` written
-  in a chat view or script.
+  in a chat component or script.
 - A reply keeps one rhythm and one left edge. Turns sit `chat-turn` apart and the parts of one reply (tool caption,
   text, blocks, sources, receipts, actions) `chat-part` apart. Prose, captions, line icons and blocks start on the same
   x: `chat-line` bleeds its hover padding outward, and `chat-actions` pulls the first icon button onto the text edge.
@@ -120,23 +119,15 @@
 - `vite.config.js` builds every script that imports a package. Never add a second bundler, a build script in `bin/`, or a
   committed `dist/` file: a committed bundle drifts from its source, and only an extra CI check catches it.
   `tests/Arch/ConventionsTest.php` fails a `dist/` directory under `resources/` and a `bin/` script that imports a bundler.
-- A script with no imports that Filament loads through `FilamentAsset` stays unbuilt in `resources/js/filament/`, as
-  `slash-menu.js` and `payload-guard.js` do. `php artisan filament:assets` publishes it to `public/js/app/`.
-- A rich editor plugin that imports TipTap is a Vite input in `resources/js/filament/rich-content-plugins/`, and its
-  `getTipTapJsExtensions()` returns `Vite::asset()` for it. Filament's docs build one with esbuild from `bin/`. Do not
-  follow them here.
-- The `filament-rich-editor-modules` plugin in `vite.config.js` resolves `@tiptap/core` and `@tiptap/pm/{state,model,view}`
-  to `window.FilamentRichEditor.tiptap`, for those plugin files and the packages they import from `richEditorPackages`. A
-  second ProseMirror copy inside one editor breaks its `instanceof` checks. The chat composer and the React pages each run
-  their own editor, so they bundle their own TipTap. A package both sides import is built twice, once for each.
-- A TipTap package a plugin imports goes in `richEditorPackages`, which also keeps it out of Vite's dev pre-bundling. The
-  build fails when a plugin imports an unlisted `@tiptap/` package or another ProseMirror module, and when a plugin's chunk
-  loses the default export Filament imports.
-
-- A React page has its own document, `resources/views/app.blade.php`. It loads no Livewire, Alpine or Filament script and
-  runs no panel render hook. What a hook puts on every panel page (a banner, a window, a head script) is also drawn in
-  `resources/js/components/frame/Frame.tsx` or included in that document, or the React pages miss it. No test reads for a
-  missing one. `tests/Feature/CRM/ReactFrameTest.php` fails when Livewire or Alpine comes back into the document.
+- A script with no imports that the sysadmin panel loads through Filament's `Js::make()` stays unbuilt in
+  `packages/SystemAdmin/resources/js`, as `payload-guard.js` does. `php artisan filament:assets` publishes it to `public/js/`.
+- The app has two documents. `resources/views/app.blade.php` holds the pages with the menu, and
+  `resources/views/standalone.blade.php` the ones without it, such as sign-in and an invitation. Both load no Livewire,
+  Alpine or Filament script, and `tests/Feature/CRM/ReactFrameTest.php` fails when Livewire or Alpine comes back. What every
+  page shows (a banner, a window) is drawn in `resources/js/components/frame/Frame.tsx`, and what the head needs is an
+  include from `resources/views/document`.
+- A script that both documents or the chat share and that needs no React sits in `resources/js/lib` or
+  `packages/Chat/resources/js/chat` as plain JavaScript.
 
 ## Icons (Lucide)
 
@@ -145,8 +136,10 @@
   `circle-check`.
 - Every Lucide icon carries the `lucide` class from `config/blade-lucide-icons.php`, and `resources/css/theme.css`
   draws it at a 1.75 stroke. A raw `<svg>` that draws `IconPath` data sets `stroke-width="1.75"` itself.
-- Filament's own icons map to Lucide in `App\Support\PanelIcons`, registered for every panel in
-  `AppServiceProvider`. `tests/Feature/Filament/PanelIconsTest.php` fails when a panel draws Filament's default set.
+- A React component imports its icon from `lucide-react`. An icon the server chooses, such as that of a record type or a
+  settings page, arrives as path data from `IconPath` and is drawn by `PathIcon.tsx`.
+- Filament's own icons map to Lucide in `App\Support\PanelIcons` for the sysadmin panel, registered in
+  `AppServiceProvider`. `tests/Feature/SystemAdmin/PanelIconsTest.php` fails when the panel draws Filament's default set.
 - Brand logos (GitHub, Discord, Claude, OpenAI, Google) stay Remix Icon `fill`, because Lucide draws no brand logos.
 - `App\Support\IconPath::for()` turns an icon into one `d` for chat chips and record glyphs. It throws on an SVG
   element it cannot convert.

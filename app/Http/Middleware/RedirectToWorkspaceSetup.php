@@ -7,23 +7,23 @@ namespace App\Http\Middleware;
 use App\Contracts\Entitlements;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 final readonly class RedirectToWorkspaceSetup
 {
-    private const string SETUP_ROUTE = 'filament.app.pages.setup';
+    private const string SETUP_ROUTE = 'app.setup';
 
-    public function __construct(private Entitlements $entitlements) {}
+    public function __construct(private Entitlements $entitlements, private CurrentWorkspace $current) {}
 
     /**
      * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $workspace = Filament::getTenant();
+        $workspace = $this->current->get();
         $user = $request->user();
 
         if (! $workspace instanceof Workspace || ! $user instanceof User) {
@@ -43,6 +43,6 @@ final readonly class RedirectToWorkspaceSetup
             return $next($request);
         }
 
-        return to_route(self::SETUP_ROUTE, ['tenant' => $workspace->slug]);
+        return to_route(self::SETUP_ROUTE, $workspace);
     }
 }

@@ -7,8 +7,6 @@ use App\Enums\Plan;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Models\User;
-use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -25,11 +23,6 @@ use Relaticle\EmailIntegration\Enums\ContactCreationMode;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailVisibilityEnforcement;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountSettingsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailSignaturesPage;
 use Relaticle\EmailIntegration\Http\Controllers\DefaultMailboxController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailPrivacyController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailVisibilityController;
@@ -60,9 +53,7 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Dana Reed', 'timezone' => 'UTC']);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
     $this->home = "/app/{$this->workspace->slug}";
     $this->url = "{$this->home}/workspace/email";
     $this->frame = "{$this->home}/frame";
@@ -77,11 +68,6 @@ beforeEach(function (): void {
         return $member;
     };
 });
-
-function settingsMailbox(User $user, Workspace $workspace, array $values = []): ConnectedAccount
-{
-    return ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['user_id' => $user->getKey(), 'workspace_id' => $workspace->getKey(), ...$values]));
-}
 
 function blockedIn(ConnectedAccount $mailbox, string $address): EmailBlocklist
 {
@@ -99,7 +85,7 @@ it('lists the mailboxes of the member, the default one first', function (): void
     $response = $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->component('EmailSettings/Mailboxes')
         ->where('mailboxes', fn (Collection $mailboxes): bool => $mailboxes->pluck('isDefault', 'email')->all() === ['sales@example.com' => true, 'dana@example.com' => false])
-        ->where('mailboxes.0.urls.settings', EmailAccountSettingsPage::getUrl(['account' => $second->getKey()], tenant: $this->workspace))
+        ->where('mailboxes.0.urls.settings', route('app.workspace.email.account', ['workspace' => $this->workspace, 'account' => $second->getKey()]))
         ->where('sections', fn (Collection $sections): bool => $sections->pluck('isActive', 'label')->all() === ['Accounts' => true, 'Email visibility' => false, 'Record creation' => false])
         ->where('limit', null));
 
@@ -378,19 +364,6 @@ it('visits the email settings without a new document', function (): void {
     ));
 });
 
-it('keeps the old settings for a workspace that is not on React', function (string $path, string $page): void {
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get($this->url.Str::replace('{mailbox}', $this->mailbox->getKey(), $path))->assertOk()->assertSeeLivewire($page);
-    $this->putJson("{$this->frame}/mailboxes/{$this->mailbox->getKey()}/default")->assertGone();
-})->with([
-    ['', EmailAccountsPage::class],
-    ['/accounts/{mailbox}', EmailAccountSettingsPage::class],
-    ['/privacy', EmailPrivacySettingsPage::class],
-    ['/signatures', EmailSignaturesPage::class],
-    ['/access-requests', EmailAccessRequestsPage::class],
-]);
-
 it('answers nobody while email is off, and no stranger or guest', function (): void {
     $paths = ['', "/accounts/{$this->mailbox->getKey()}", '/privacy', '/signatures', '/access-requests'];
 
@@ -401,14 +374,14 @@ it('answers nobody while email is off, and no stranger or guest', function (): v
 
     auth()->logout();
     foreach ($paths as $path) {
-        $this->get($this->url.$path)->assertRedirect(Filament::getLoginUrl());
+        $this->get($this->url.$path)->assertRedirect(route('app.login'));
     }
 
     Feature::define(EmailIntegration::class, false);
     $this->actingAs($this->user);
     foreach ($paths as $path) {
-        expect($this->get($this->url.$path)->status())->toBeIn([403, 404]);
+        $this->get($this->url.$path)->assertNotFound();
     }
 
-    expect($this->putJson("{$this->frame}/mailboxes/{$this->mailbox->getKey()}/default")->status())->toBeIn([400, 403, 404]);
+    $this->putJson("{$this->frame}/mailboxes/{$this->mailbox->getKey()}/default")->assertNotFound();
 });

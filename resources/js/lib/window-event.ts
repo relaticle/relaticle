@@ -26,3 +26,5 @@ export function useWindowKey(pressed: (event: KeyboardEvent) => void) {
 
 // An editor claims every Escape as its own, also when it has nothing to close.
 export const isEscape = (event: KeyboardEvent, editor: string) => event.key === 'Escape' && (!event.defaultPrevented || (event.target instanceof Element && event.target.matches(editor)));
+
+export const isWriting = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select') !== null);

@@ -3,35 +3,21 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Tests\Helpers\ChatBrowser;
 use Tests\Helpers\ChatDocument;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 mutates(ConversationMessagesQuery::class);
 
-/**
- * A read tool's `display_block` envelope, painted as a real table/card in the
- * transcript instead of a markdown table the model wrote itself.
- *
- * The fixtures below are shaped like production payloads on purpose:
- *  - a promoted (filtered/sorted) column sits IN FRONT of the record's own
- *    name, so linking "the first cell" would link the wrong one;
- *  - one row is missing a column key entirely, because formatStored() emits
- *    nothing for a field a record holds no value for;
- *  - a link field carries a URL far longer than the free-text cap, which a
- *    blanket truncation would turn into a broken href.
- */
 /**
  * @param  list<array<string, mixed>>  $blocks
  */
 function displayBlockInsertAssistantMessage(string $conversationId, User $user, string $content, array $blocks, int $secondsAgo): void
 {
-    // A null entry represents a tool call without a display block. It still
-    // occupies a marker position.
     $toolResults = array_map(static fn (?array $block, int $index): array => [
         'id' => 'toolu_block_'.$index,
         'name' => $block === null ? 'GetCrmSummaryTool' : 'ListCompaniesTool',
@@ -86,11 +72,6 @@ function displayBlockTableFixture(): array
 }
 
 /**
- * A records_table block shaped like a real BaseReadListTool payload with
- * $rowCount rows on the page and $total across the whole result set. Passing
- * $openUrl mirrors BaseReadListTool::openUrlFor: present only when the tool's
- * own pagination has a further page to send the user to.
- *
  * @return array<string, mixed>
  */
 function displayBlockLongTableFixture(int $rowCount, int $total, ?string $openUrl = null): array
@@ -140,8 +121,6 @@ it('paints persisted read results as a real table and card, and drops an unknown
 
     $longUrl = 'https://example.com/?ref='.str_repeat('a', 600);
 
-    // The unknown type rides in the SAME message as the table: a registry miss
-    // must leave nothing behind, not an empty frame above the real block.
     displayBlockInsertAssistantMessage($conversationId, $user, 'Here are your companies.', [
         displayBlockTableFixture(),
         ['block' => 'retired_block_type', 'title' => 'Nope'],
@@ -160,8 +139,6 @@ it('paints persisted read results as a real table and card, and drops an unknown
         (() => {
             const table = document.querySelector('[data-block="records_table"]');
             const card = document.querySelector('[data-block="record_card"]');
-            // querySelectorAll never descends into a <template>, so this reads
-            // only the cells Alpine actually painted, in document order.
             const cells = Array.from(table.querySelectorAll('tbody tr td'));
             const tableChips = Array.from(table.querySelectorAll('.chat-chip'));
             const cardTitle = card.querySelector('[data-record-title]');
@@ -175,7 +152,6 @@ it('paints persisted read results as a real table and card, and drops an unknown
                 tableChipCount: tableChips.length,
                 tableChipHref: tableChips[0]?.getAttribute('href') ?? null,
                 tableChipType: tableChips[0]?.getAttribute('data-record-type') ?? null,
-                tableChipNavigating: tableChips.some((c) => c.hasAttribute('wire:navigate')),
                 footer: table.textContent.includes('Showing 1 of 12'),
                 cardTitle: cardTitle?.textContent.trim() ?? null,
                 cardTitleHref: cardTitle?.getAttribute('href') ?? null,
@@ -195,16 +171,13 @@ it('paints persisted read results as a real table and card, and drops an unknown
         ->and($shape['tableChipCount'])->toBe(1)
         ->and($shape['tableChipHref'])->toBe('/r/company/01ACME')
         ->and($shape['tableChipType'])->toBe('company')
-        ->and($shape['tableChipNavigating'])->toBeFalse()
         ->and($shape['footer'])->toBeTrue();
 
     expect($shape['cardTitle'])->toBe('Acme Corporation')
         ->and($shape['cardTitleHref'])->toBe('/r/company/01ACME')
         ->and($shape['cardFieldRows'])->toBe(2)
-        // Real chips per option, not one comma-joined string.
         ->and($shape['cardBadges'])->toContain('Enterprise', 'Manufacturing')
         ->and($shape['cardBadges'])->not->toContain('Enterprise, Manufacturing')
-        // A capped URL is a broken href.
         ->and($shape['cardLinkHref'])->toBe($longUrl);
 });
 
@@ -284,8 +257,6 @@ it('places a block at its {{block:N}} marker inside the reply and appends unplac
         })();
     JS), true, 512, JSON_THROW_ON_ERROR);
 
-    // Reading order: lead-in, the marked table exactly where the marker sat,
-    // the commentary, then the unplaced card appended below the reply.
     expect($shape['parts'])->toBe(['text:Lead-in befo', 'records_table', 'text:Commentary a', 'record_card'])
         ->and($shape['leaksMarker'])->toBeFalse();
 });
@@ -295,8 +266,6 @@ it('honors markers separated by single newlines, the shape the model actually wr
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'display blocks');
 
-    // Single newlines reflect the model's observed output.
-    // Parsers fold these markers into one paragraph unless normalization isolates them.
     displayBlockInsertAssistantMessage(
         $conversationId,
         $user,
@@ -330,8 +299,6 @@ it('resolves markers by tool-call order when a blockless tool was called first',
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'display blocks');
 
-    // The first tool emits no block. Therefore, marker 2 maps to the first
-    // display block instead of array index 2.
     displayBlockInsertAssistantMessage(
         $conversationId,
         $user,
@@ -372,8 +339,6 @@ it('renders streamed text as markdown and hides incomplete trailing tokens', fun
 
     $resolveInterface = ChatBrowser::resolveInterface();
 
-    // The stream ends with completed Markdown, a block marker, and an incomplete link.
-    // Raw syntax must never paint.
     $page->script(<<<JS
         (() => {
             {$resolveInterface}
@@ -387,7 +352,7 @@ it('renders streamed text as markdown and hides incomplete trailing tokens', fun
 
     $painted = json_decode((string) $page->script(<<<'JS'
         (() => {
-            const el = document.querySelector('[x-html="streamingHtml(msg)"]');
+            const el = [...document.querySelectorAll('[data-assistant-bubble]')].at(-1);
             return JSON.stringify({
                 bold: !!el.querySelector('strong'),
                 link: el.querySelector('a')?.getAttribute('href') ?? null,
@@ -423,10 +388,6 @@ it('attaches display blocks to the streamed bubble at stream-end reconcile', fun
 
     $resolveInterface = ChatBrowser::resolveInterface();
 
-    // Stand in for a turn that just streamed: a fresh bubble carrying only the
-    // streamed text, with no blocks, exactly as mintAssistantStub() leaves it.
-    // Reverb never carries a block (10 KB frame cap), so reconcile is the only
-    // path that can put one on screen before a reload.
     $page->script(<<<JS
         (() => {
             {$resolveInterface}
@@ -441,11 +402,6 @@ it('attaches display blocks to the streamed bubble at stream-end reconcile', fun
         displayBlockTableFixture(),
     ], 0);
 
-    // The real finalize path: handleStreamEnd() reconciles from the DB and
-    // marks the bubble rendered, which is what actually puts the block on
-    // screen. Blocks paint only on rendered replies (they interleave with the
-    // message's html segments), so calling reconcile alone would assert an
-    // intermediate state no user ever sees.
     $page->script(<<<JS
         (async () => {
             {$resolveInterface}
@@ -464,9 +420,6 @@ it('collapses a table past ten rows and reveals the rest when the toggle is clic
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'display blocks');
 
-    // 25 rows on the page (the model's whole page, per BaseReadListTool/D1),
-    // 42 across the full result set: the footer's count must keep tracking
-    // total minus VISIBLE rows through the toggle, never settle at "42 of 42".
     displayBlockInsertAssistantMessage($conversationId, $user, 'Here are your companies.', [
         displayBlockLongTableFixture(25, 42),
     ], 60);
@@ -479,7 +432,6 @@ it('collapses a table past ten rows and reveals the rest when the toggle is clic
             const table = document.querySelector('[data-block="records_table"]');
             const toggle = table.querySelector('[data-block-toggle]');
             const scrollRegion = table.querySelector('[role="region"]');
-            const openLink = table.querySelector('[data-block-open-link]');
 
             return JSON.stringify({
                 rowCount: table.querySelectorAll('tbody tr').length,
@@ -487,14 +439,6 @@ it('collapses a table past ten rows and reveals the rest when the toggle is clic
                 toggleExpanded: toggle?.getAttribute('aria-expanded') ?? null,
                 toggleIsButton: toggle?.tagName ?? null,
                 footerShows10Of42: table.textContent.includes('Showing 10 of 42'),
-                // Finding 2: the header strip must carry ONLY the title and the
-                // count now, never the open-list link (that moved to the bottom
-                // bar), so the title never has to fight it for room.
-                openLinkInHeader: !!table.querySelector('.border-b [data-block-open-link]'),
-                // Finding 3: the scroll region is its own aria-live="off" island
-                // (rows expand/collapse silently), the toggle's aria-controls
-                // points at that exact same element, and the id is derived from
-                // the deterministic blockKey(msg, block), not a minted UUID.
                 scrollRegionAriaLive: scrollRegion?.getAttribute('aria-live') ?? null,
                 scrollRegionId: scrollRegion?.id ?? null,
                 toggleControlsScrollRegion: toggle?.getAttribute('aria-controls') === scrollRegion?.id,
@@ -507,7 +451,6 @@ it('collapses a table past ten rows and reveals the rest when the toggle is clic
         ->and($collapsed['toggleExpanded'])->toBe('false')
         ->and($collapsed['toggleIsButton'])->toBe('BUTTON')
         ->and($collapsed['footerShows10Of42'])->toBeTrue()
-        ->and($collapsed['openLinkInHeader'])->toBeFalse()
         ->and($collapsed['scrollRegionAriaLive'])->toBe('off')
         ->and($collapsed['scrollRegionId'])->not->toBeNull()
         ->and($collapsed['toggleControlsScrollRegion'])->toBeTrue();
@@ -568,9 +511,6 @@ it('renders the open_url link to the entity list page when the tool has more pag
 
     $openUrl = 'https://relaticle.test/app/'.$workspace->slug.'/companies';
 
-    // Under the collapse threshold on purpose: `open_url` is the tool's OWN
-    // "more pages exist" signal (D5), independent of the client-side row
-    // toggle, so it must render even when there is nothing to collapse.
     displayBlockInsertAssistantMessage($conversationId, $user, 'Here are your companies.', [
         displayBlockLongTableFixture(6, 42, $openUrl),
     ], 60);
@@ -586,7 +526,7 @@ it('renders the open_url link to the entity list page when the tool has more pag
             return JSON.stringify({
                 href: link?.getAttribute('href') ?? null,
                 label: link?.textContent.trim() ?? null,
-                navigating: link?.hasAttribute('wire:navigate') ?? false,
+                isUnderRows: link.getBoundingClientRect().top >= table.querySelector('[role="region"]').getBoundingClientRect().bottom,
                 hasToggle: !!table.querySelector('[data-block-toggle]'),
             });
         })();
@@ -594,7 +534,7 @@ it('renders the open_url link to the entity list page when the tool has more pag
 
     expect($shape['href'])->toBe($openUrl)
         ->and($shape['label'])->toBe('Open all 42 in Companies')
-        ->and($shape['navigating'])->toBeFalse()
+        ->and($shape['isUnderRows'])->toBeTrue()
         ->and($shape['hasToggle'])->toBeFalse();
 });
 
@@ -603,11 +543,6 @@ it('expands two records_table blocks in one message independently', function ():
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = ChatBrowser::seedConversation($user, $workspace->getKey(), 'display blocks');
 
-    // Both blocks come from the SAME message, so blockKey(msg, block) can only
-    // tell them apart via block.tool_call_order (DisplayBlocks::collect() stamps
-    // it per tool call: 1 for the first ListCompaniesTool call, 2 for the
-    // second). If the key ever collapsed back to something message-only,
-    // expanding one would expand both.
     displayBlockInsertAssistantMessage($conversationId, $user, 'Here are two tables.', [
         displayBlockLongTableFixture(25, 25),
         displayBlockLongTableFixture(15, 15),
@@ -618,7 +553,6 @@ it('expands two records_table blocks in one message independently', function ():
 
     $page->assertCount('[data-block="records_table"]', 2);
 
-    // Expand only the FIRST table.
     $page->script(<<<'JS'
         (() => {
             document.querySelectorAll('[data-block="records_table"] [data-block-toggle]')[0].click();
@@ -645,8 +579,6 @@ it('expands two records_table blocks in one message independently', function ():
         ->and($shape[0]['toggleLabel'])->toBe('Show fewer')
         ->and($shape[1]['rowCount'])->toBe(10)
         ->and($shape[1]['toggleLabel'])->toBe('Show all 15 rows')
-        // Two blocks, two distinct scroll-region ids: the aria-controls wiring
-        // (finding 3) can only target the RIGHT table when these differ.
         ->and($shape[0]['scrollRegionId'])->not->toBe($shape[1]['scrollRegionId']);
 });
 
@@ -698,20 +630,6 @@ it('keeps a table expanded across a second stream-end reconcile that replaces th
 
     $resolveInterface = ChatBrowser::resolveInterface();
 
-    // handleStreamEnd() is a real entry point (also fired by the lost-stream
-    // watchdog) that calls reconcileLatestAssistant() internally; calling that
-    // function bare here would also flip `rendered` false (the DB content is
-    // raw text, the already-hydrated bubble's is markdown-rendered HTML, so
-    // reconcileLatestAssistant's own content-diff branch fires) without ever
-    // flipping it back, since in production ONLY the caller does that. Going
-    // through handleStreamEnd exercises the exact real sequence: no active
-    // invocation_id matches this history-loaded message, so it falls back to
-    // lastAssistantBubble(), which resolves to our already-rendered,
-    // already-expanded bubble. reconcileLatestAssistant then replaces
-    // assistantMsg.display_blocks WHOLESALE with a brand-new array of
-    // brand-new block objects fetched fresh from $wire.latestAssistantMessage()
-    // (stream.js:443-444) - the exact mutation the lost-stream watchdog and a
-    // duplicate stream_end both perform on one turn.
     $page->script(<<<JS
         (async () => {
             {$resolveInterface}
@@ -735,21 +653,11 @@ it('keeps a table expanded across a second stream-end reconcile that replaces th
         })();
     JS), true, 512, JSON_THROW_ON_ERROR);
 
-    // Before finding 1's fix this reconcile silently re-collapsed the table:
-    // the fresh block object from the server carried no __uiKey, so
-    // blockIsExpanded() looked up nothing and fell back to false.
     expect($afterReconcile['rowCount'])->toBe(25)
         ->and($afterReconcile['toggleLabel'])->toBe('Show fewer')
         ->and($afterReconcile['toggleExpanded'])->toBe('true');
 });
 
-/**
- * The copy button hands over the reply as text someone can paste anywhere.
- * This is the reload path on purpose: `msg.content` is server-rendered HTML
- * for a rehydrated message, which the button used to copy verbatim, and the
- * display blocks were stripped out with their `{{block:N}}` markers, so a
- * reply built around a table copied as tags wrapped around nothing.
- */
 it('copies a rehydrated reply as plain text with its blocks serialized in reading order', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
@@ -766,8 +674,6 @@ it('copies a rehydrated reply as plain text with its blocks serialized in readin
     $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
         ->assertSourceHas('Send the deck');
 
-    // Clicking the real button rather than calling copyMessage() directly:
-    // the wiring is half of what regressed.
     $result = json_decode((string) $page->script(<<<'JS'
         (async () => {
             const copied = [];

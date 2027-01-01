@@ -3,240 +3,199 @@
 declare(strict_types=1);
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Actions\Views\SaveBoardState;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
-use App\Filament\Actions\MoveCardAction;
-use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
-use App\Filament\Resources\TaskResource\Pages\TasksBoard;
+use App\Enums\SavedViewType;
 use App\Models\Company;
-use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\SavedView;
 use App\Models\Task;
 use App\Models\User;
-use Relaticle\CustomAttributes\Services\TenantContextService;
+use App\Web\Boards\Controllers\BoardPageController;
+use Pest\Browser\Api\AwaitableWebpage;
 
-mutates(TasksBoard::class, OpportunitiesBoard::class, MoveCardAction::class);
+mutates(BoardPageController::class, SaveBoardState::class);
 pest()->group('webkit');
 
 it('filters a board from the bar, saves it as a view and finds it again from the list', function (): void {
-    $this->withVite();
-
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
+    $stage = boardStageOptionIds(Opportunity::class, OpportunityField::STAGE->value)[0];
 
-    TenantContextService::setTenantId($workspace->getKey());
-
-    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE->value)->firstOrFail();
-    $acme = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Robotics']);
-    $globex = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Globex']);
-
-    foreach ([['Acme rollout', $acme], ['Globex rollout', $globex]] as [$name, $company]) {
-        Opportunity::factory()->recycle([$user, $workspace])->create(['name' => $name, 'company_id' => $company->getKey()])
-            ->saveCustomAttributeValue($stage, $stage->options->first()->getKey());
+    foreach (['Acme rollout' => 'Acme Robotics', 'Globex rollout' => 'Globex'] as $name => $company) {
+        $company = Company::factory()->recycle([$user, $workspace])->create(['name' => $company]);
+        boardRecord($user, Opportunity::class, OpportunityField::STAGE->value, $stage, ['name' => $name, 'company_id' => $company->getKey()]);
     }
 
-    TenantContextService::setTenantId(null);
+    $page = openBoard($user, 'opportunities/board')->assertCount('[data-board] [data-card]', 2);
 
-    $page = openBoard($user, 'opportunities/board');
-    expect(boardCardCount($page, 2))->toBeTrue();
-
-    $page->click('[data-filter-add]')
-        ->click('[data-pop-item][data-field="company"]')
-        ->click('[data-pop]:not([style*="display: none"]) [data-condition="is_any_of"]')
-        ->click("[data-pop]:not([style*=\"display: none\"]) [data-option=\"{$acme->getKey()}\"]");
-    expect(boardCardCount($page, 1))->toBeTrue();
-    $page->assertSee('Acme rollout')->assertDontSee('Globex rollout')->assertSeeIn('[data-filter-chip] [data-filter-segment="value"]', 'Acme Robotics');
-
-    $page->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('.fi-ta-views-save-current')
-        ->type('.fi-modal-window input[type="text"]', 'Acme pipeline')
-        ->click('.fi-modal-footer-actions button[type="submit"]')
-        ->assertSeeIn('.fi-view-switcher-trigger', 'Acme pipeline');
-
-    $page->navigate("/app/{$workspace->slug}/opportunities")
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
-        ->click('.fi-ta-views-row:has-text("Acme pipeline") .fi-dropdown-list-item')
+    addCompaniesChip($page, 'Company', 'is any of')
+        ->click('internal:role=listbox[name=/^Value for Company is any of/] >> '.byRole('option', 'Acme Robotics'))
+        ->assertCount('[data-board] [data-card]', 1)
+        ->assertSeeIn('[data-board]', 'Acme rollout')
+        ->assertDontSeeIn('[data-board]', 'Globex rollout')
+        ->assertVisible(byRole('group', 'Company is any of Acme Robotics'))
+        ->click('internal:role=button[name=/, switch view$/]')
+        ->click(byRole('menuitem', 'Create new view'))
+        ->type(inRole('dialog', 'Create view', 'internal:label="Name"i'), 'Acme pipeline')
+        ->click(inRole('dialog', 'Create view', 'button[type="submit"]'))
+        ->assertMissing(byRole('dialog', 'Create view'))
+        ->assertVisible(byRole('button', 'Acme pipeline, switch view'))
+        ->navigate("/app/{$workspace->slug}/opportunities?view=all")
+        ->click('internal:role=button[name=/, switch view$/]')
+        ->click(byRole('menuitem', 'Acme pipeline'))
         ->assertPathIs("/app/{$workspace->slug}/opportunities/board")
-        ->assertVisible('.ff-column >> nth=0')
-        ->assertSeeIn('[data-filter-chip] [data-filter-segment="value"]', 'Acme Robotics');
-    expect(boardCardCount($page, 1))->toBeTrue();
-    $page->assertSee('Acme rollout')->assertNoJavaScriptErrors();
+        ->assertVisible(byRole('button', 'Acme pipeline, switch view'))
+        ->assertVisible(byRole('group', 'Company is any of Acme Robotics'))
+        ->assertCount('[data-board] [data-card]', 1)
+        ->assertSeeIn('[data-board]', 'Acme rollout')
+        ->assertNoJavaScriptErrors();
 
-    expect(SavedView::query()->withoutGlobalScopes()->where('name', 'Acme pipeline')->count())->toBe(1);
+    expect(SavedView::query()->withoutGlobalScopes()->where('name', 'Acme pipeline')->sole()->type)->toBe(SavedViewType::Board);
 });
 
-dataset('choice boards', [
-    'tasks' => [Task::class, 'task', TaskField::STATUS->value, TaskField::PRIORITY->value, 'tasks/board', CrmEntity::Task],
-    'opportunities' => [Opportunity::class, 'opportunity', OpportunityField::STAGE->value, 'region', 'opportunities/board', CrmEntity::Opportunity],
-]);
+it('groups a board by another attribute, hides a column, drags a header and shows the column in its old slot', function (string $model, string $fieldCode, string $otherCode, string $otherName, string $path): void {
+    $user = User::factory()->withWorkspace()->create();
 
-function ensureOtherChoiceField(User $user, string $entity, string $code): void
-{
-    if ($code === 'region') {
+    if ($otherCode === 'region') {
         resolve(CreateCustomAttribute::class)->execute($user, [
-            'entity_type' => $entity,
+            'entity_type' => 'opportunity',
             'name' => 'Region',
             'code' => 'region',
             'type' => 'select',
             'options' => [['name' => 'Americas'], ['name' => 'Europe'], ['name' => 'Asia'], ['name' => 'Africa']],
         ]);
     }
-}
 
-it('groups a board by another attribute, hides a column, drags a header and shows the column in its old slot', function (string $model, string $entity, string $stageCode, string $otherCode, string $path): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    ensureOtherChoiceField($user, $entity, $otherCode);
-
-    $stageIds = boardStageOptionIds($model, $stageCode);
     $ids = boardStageOptionIds($model, $otherCode);
     $hidden = $ids[1];
+    $switch = boardSettings(byRole('switch', 'Show '.boardStage($hidden)->name));
     $afterHide = array_values(array_diff($ids, [$hidden]));
-    $afterDrag = [$afterHide[1], $afterHide[0], ...array_slice($afterHide, 2)];
     $afterShow = [$afterHide[1], $hidden, $afterHide[0], ...array_slice($afterHide, 2)];
 
-    $page = openBoard($user, $path);
-    waitForBoardColumns($page, $stageIds);
+    $page = openBoard($user, $path)->assertScript(BOARD_COLUMN_IDS, boardStageOptionIds($model, $fieldCode));
 
-    openViewSettingsPanel($page, '[data-board-column-field-trigger]');
-    $page->click("[data-board-column-field=\"{$otherCode}\"]");
-    waitForBoardColumns($page, $ids);
-    $page->assertScript('document.querySelector("[data-board-column-field=\"'.$otherCode.'\"]").getAttribute("aria-checked")', 'true');
+    openBoardSettings($page, 'field')
+        ->click(boardSettings(byRole('menuitemradio', $otherName)))
+        ->assertScript(BOARD_COLUMN_IDS, $ids)
+        ->assertSeeIn(boardSettings('[data-board-setting="field"]'), $otherName)
+        ->click(boardSettings('[data-board-setting="field"]'))
+        ->assertAttribute(boardSettings(byRole('menuitemradio', $otherName)), 'aria-checked', 'true')
+        ->click(boardSettings(byRole('button', 'Back')))
+        ->click(boardSettings('[data-board-setting="columns"]'))
+        ->click($switch)
+        ->assertScript(BOARD_COLUMN_IDS, $afterHide);
 
-    $page->click('[data-board-panel="grouping"] [data-view-settings-back]')->click('[data-board-columns-trigger]');
-    $page->click("[data-board-view-settings] [data-stage-id=\"{$hidden}\"] [data-board-column-toggle]");
-    waitForBoardColumns($page, $afterHide);
+    closeBoardSettings($page);
+    dragOnBoard($page, boardHeading($afterHide[1]), boardHeading($afterHide[0]));
+    $page->assertScript(BOARD_COLUMN_IDS, [$afterHide[1], $afterHide[0], ...array_slice($afterHide, 2)]);
 
-    closeViewSettings($page);
-
-    dragWithPointerEvents($page, boardHeaderTitle($afterHide[1]), boardHeaderTitle($afterHide[0]));
-    waitForBoardColumns($page, $afterDrag);
-
-    $page->click('.fi-view-settings-trigger')->click('[data-board-columns-trigger]')
-        ->click("[data-board-view-settings] [data-stage-id=\"{$hidden}\"] [data-board-column-toggle]");
-    waitForBoardColumns($page, $afterShow);
-
-    $page->navigate("/app/{$user->ownedWorkspaces()->first()->slug}/{$path}")->assertVisible('.ff-column >> nth=0');
-    waitForBoardColumns($page, $afterShow);
-    $page->assertNoJavaScriptErrors();
-})->with('choice boards');
-
-function settingsPanel(): string
-{
-    return 'window.Alpine.$data(document.querySelector("[data-board-view-settings]")).panel';
-}
+    openBoardSettings($page, 'columns')
+        ->click($switch)
+        ->assertScript(BOARD_COLUMN_IDS, $afterShow)
+        ->assertAttribute($switch, 'aria-checked', 'true')
+        ->wait(0.5)
+        ->navigate("/app/{$user->ownedWorkspaces()->first()->slug}/{$path}")
+        ->assertVisible(boardHeading($hidden))
+        ->assertScript(BOARD_COLUMN_IDS, $afterShow)
+        ->assertNoJavaScriptErrors();
+})->with([
+    'tasks' => [Task::class, TaskField::STATUS->value, TaskField::PRIORITY->value, 'Priority', 'tasks/board'],
+    'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'region', 'Region', 'opportunities/board'],
+]);
 
 it('keeps a view settings panel open on the same panel after a switch, a move up and a dragged row', function (string $model, string $fieldCode, string $path, CrmEntity $entity): void {
-    $this->withVite();
-
     $user = User::factory()->withWorkspace()->create();
     $ids = boardStageOptionIds($model, $fieldCode);
-    $last = last($ids);
+    $drag = function (AwaitableWebpage $page, string $from, string $to): void {
+        $page->page()->locator(boardSettings("[data-drag-key=\"{$from}\"] > button >> nth=0"))
+            ->dragTo($page->page()->locator(boardSettings("[data-drag-key=\"{$to}\"]")), ['steps' => 10, 'targetPosition' => ['x' => 12, 'y' => 28]]);
+    };
 
-    $page = openBoard($user, $path)->click('.fi-view-settings-trigger')->click('[data-board-columns-trigger]');
-    $page->assertScript(settingsPanel(), 'columns');
+    $page = openBoardSettings(openBoard($user, $path), 'columns')
+        ->click(boardSettings(byRole('switch', 'Show '.boardStage(last($ids))->name)))
+        ->assertScript(BOARD_COLUMN_IDS, array_slice($ids, 0, -1))
+        ->assertScript(BOARD_SETTINGS_ROWS, $ids);
 
-    $page->click("[data-board-view-settings] [data-stage-id=\"{$last}\"] [data-board-column-toggle]");
-    waitForBoardColumns($page, array_slice($ids, 0, -1));
-    $page->assertScript(settingsPanel(), 'columns');
+    $drag($page, $ids[0], $ids[1]);
+    $moved = [$ids[1], $ids[0], ...array_slice($ids, 2)];
+    waitForStoredStageOrder($page, $user, $entity, $moved);
 
-    pickRowMenuItem($page, "[data-board-view-settings] [data-stage-id=\"{$ids[1]}\"] [data-stage-actions]", 'Move up');
-    waitForStoredStageOrder($page, $user, $entity, [$ids[1], $ids[0], ...array_slice($ids, 2)]);
-    $page->wait(0.5)->assertScript(settingsPanel(), 'columns')->assertScript(BOARD_STAGE_ROW_IDS, [$ids[1], $ids[0], ...array_slice($ids, 2)]);
+    $page->wait(0.5)
+        ->assertScript(BOARD_SETTINGS_ROWS, $moved)
+        ->assertScript(BOARD_COLUMN_IDS, array_values(array_diff($moved, [last($ids)])))
+        ->click(boardSettings(byRole('button', 'Back')))
+        ->assertVisible(boardSettings('[data-board-setting="columns"]'));
 
-    $page->assertScript('(async () => { const bound = () => Object.keys(document.querySelector("[data-board-view-settings] .fi-ta-views-list")).some((key) => key.startsWith("Sortable")); for (let attempt = 0; ! bound() && attempt < 50; attempt++) { await new Promise((resolve) => setTimeout(resolve, 100)); } return bound(); })()', true);
-    dragSettingsRow($page, "[data-board-view-settings] [data-stage-id=\"{$ids[0]}\"] .fi-board-stage", "[data-board-view-settings] [data-stage-id=\"{$ids[1]}\"] .fi-board-stage");
-    waitForStoredStageOrder($page, $user, $entity, $ids);
-    $page->wait(0.5)->assertScript(settingsPanel(), 'columns')->assertScript(BOARD_STAGE_ROW_IDS, $ids);
-
-    $page->click('[data-board-panel="columns"] [data-view-settings-back]')->assertScript(settingsPanel(), 'main');
-    $before = $page->script(BOARD_ATTRIBUTE_KEYS);
+    $before = $page->script(BOARD_SETTINGS_ROWS);
     expect(count($before))->toBeGreaterThan(2);
-
-    $page->click('[data-board-view-settings] [data-board-hide-empty]')->wait(1)->assertScript(settingsPanel(), 'main');
-
-    pickRowMenuItem($page, '[data-board-view-settings] [data-card-attribute]:nth-child(2) [data-attribute-actions]', 'Move up');
     $swapped = [$before[1], $before[0], ...array_slice($before, 2)];
+
+    $page->click(boardSettings(byRole('switch', 'Hide empty attributes')))
+        ->assertAttribute(boardSettings(byRole('switch', 'Hide empty attributes')), 'aria-checked', 'false')
+        ->click(boardSettings("[data-drag-key=\"{$before[1]}\"] [data-row-menu]"))
+        ->click(byRole('menuitem', 'Move up'));
+
     waitForPage($page, fn (): bool => storedBoardState($user, $entity)?->cardAttributes === $swapped);
     expect(storedBoardState($user, $entity)->cardAttributes)->toBe($swapped);
-    $page->wait(0.5)->assertScript(settingsPanel(), 'main')->assertScript(BOARD_ATTRIBUTE_KEYS, $swapped);
 
-    dragSettingsRow($page, '[data-board-view-settings] [data-card-attribute]:nth-child(1) .fi-board-stage', '[data-board-view-settings] [data-card-attribute]:nth-child(2) .fi-board-stage');
+    $page->wait(0.5)->assertScript(BOARD_SETTINGS_ROWS, $swapped);
+
+    $drag($page, $swapped[0], $swapped[1]);
     waitForPage($page, fn (): bool => storedBoardState($user, $entity)?->cardAttributes === $before);
     expect(storedBoardState($user, $entity)->cardAttributes)->toBe($before);
-    $page->wait(0.5)->assertScript(settingsPanel(), 'main')->assertNoJavaScriptErrors();
+
+    $page->wait(0.5)
+        ->assertScript(BOARD_SETTINGS_ROWS, $before)
+        ->assertVisible(boardSettings('[data-board-setting="columns"]'))
+        ->assertNoJavaScriptErrors();
 })->with('stage order boards');
 
-function boardSize(string $column, string $card): string
+function boardSizes(AwaitableWebpage $page, string $card): array
 {
-    return "(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); return { column: Math.round(document.querySelector('{$column}').getBoundingClientRect().width), card: Math.round(document.querySelector('{$card}').getBoundingClientRect().height) }; })()";
+    $page->wait(0.3);
+    $column = '[data-board] [data-column] >> nth=0';
+
+    return ['column' => round(boxOf($page, $column)['width']), 'card' => round(boxOf($page, $card)['height'])];
 }
 
-it('compacts cards flat and with lanes, every time it is pressed', function (string $model, string $fieldCode, string $path, CrmEntity $entity, string $groupBy): void {
-    $this->withVite();
-
+it('compacts cards flat and with lanes, every time it is pressed', function (string $model, string $fieldCode, string $path, string $lanes): void {
     $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    $record = boardRecord($user, $model, $fieldCode, boardStageOptionIds($model, $fieldCode)[0], [], $model === Task::class ? [TaskField::DESCRIPTION->value => '<p>Short</p>'] : []);
+    $card = boardCard($record);
 
-    TenantContextService::setTenantId($workspace->getKey());
+    $page = openBoard($user, $path)->assertVisible($card);
+    $full = boardSizes($page, $card);
 
-    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
-    $company = Company::factory()->recycle([$user, $workspace])->create();
-    $record = $model::factory()->recycle([$user, $workspace])->create($model === Opportunity::class ? ['company_id' => $company->getKey()] : []);
-    $record->saveCustomAttributeValue($field, $field->options->first()->getKey());
+    $compact = boardSizes(pressLayout($page, 'Compact cards'), $card);
+    expect($compact['card'])->toBeLessThan($full['card'])
+        ->and($compact['column'])->toBe($full['column'])
+        ->and(boardSizes(pressLayout($page, 'Full cards'), $card))->toBe($full)
+        ->and(boardSizes(pressLayout($page, 'Compact cards'), $card))->toBe($compact);
 
-    if ($record instanceof Task) {
-        $record->assignees()->attach($user);
-    }
+    groupBoardIntoLanes($page, $lanes);
 
-    TenantContextService::setTenantId(null);
-
-    $flat = boardSize('.ff-columns > .ff-column', '.ff-column .ff-card');
-    $lanes = boardSize('.ff-lanes-heads > .ff-column', '.ff-cell .ff-card');
-
-    $page = openBoard($user, $path)->assertVisible('.ff-card');
-    $full = $page->script($flat);
-
-    pressLayout($page, 'card-size', 'compact', 'boardCardSize');
-    $compact = $page->script($flat);
-    expect($compact['card'])->toBeLessThan($full['card'])->and($compact['column'])->toBe($full['column']);
-
-    pressLayout($page, 'card-size', 'full', 'boardCardSize');
-    expect($page->script($flat))->toBe($full);
-
-    pressLayout($page, 'card-size', 'compact', 'boardCardSize');
-    expect($page->script($flat))->toBe($compact);
-
-    openViewSettingsPanel($page, '[data-board-lanes-trigger]');
-    $page->click("[data-board-grouping=\"{$groupBy}\"]")->assertVisible('.ff-lanes-heads');
-    closeViewSettings($page);
-
-    $laneCompact = $page->script($lanes);
-    expect($laneCompact['column'])->toBe($full['column']);
-
-    pressLayout($page, 'card-size', 'full', 'boardCardSize');
-    expect($page->script($lanes)['card'])->toBeGreaterThan($laneCompact['card']);
+    expect(boardSizes($page, $card))->toBe($compact)
+        ->and(boardSizes(pressLayout($page, 'Full cards'), $card)['card'])->toBeGreaterThan($compact['card']);
 
     $page->assertNoJavaScriptErrors();
 })->with([
-    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', CrmEntity::Task, 'assignee'],
-    'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', CrmEntity::Opportunity, 'company'],
+    'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', 'Assignee'],
+    'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', 'Company'],
 ]);
 
 it('keeps the add row in place when the cards switch between compact and full', function (string $model, string $fieldCode, string $path): void {
-    $this->withVite();
-
     $user = User::factory()->withWorkspace()->create();
-    $addRow = 'JSON.stringify((() => { const row = document.querySelector(".ff-columns > .ff-column .ff-add-slot .ff-add-row"); const box = row.getBoundingClientRect(); const icon = row.querySelector(".ff-add-row-icon").getBoundingClientRect(); return [box.left, box.top, box.width, box.height, icon.left]; })())';
+    $addRow = boardCell(boardStageOptionIds($model, $fieldCode)[0]).' >> internal:role=button[name=/^(Add Task|Add Opportunity)$/]';
 
-    $page = openBoard($user, $path);
-    $full = $page->script($addRow);
+    $page = openBoard($user, $path)->assertVisible($addRow);
+    $full = [boxOf($page, $addRow), boxOf($page, "{$addRow} >> svg")];
 
-    pressLayout($page, 'card-size', 'compact', 'boardCardSize');
+    pressLayout($page, 'Compact cards')->wait(0.3);
 
-    expect($page->script($addRow))->toBe($full);
+    expect([boxOf($page, $addRow), boxOf($page, "{$addRow} >> svg")])->toBe($full);
+
     $page->assertNoJavaScriptErrors();
 })->with('stage order boards');

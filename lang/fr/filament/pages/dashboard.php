@@ -23,7 +23,6 @@ return [
                 'label' => 'Synchronisez votre boîte mail',
                 'description' => 'Connectez votre boîte mail pour importer conversations et réunions dans le CRM',
                 'syncing' => 'Synchronisation des e-mails…',
-                'syncing_percent' => 'Synchronisation des e-mails (:percent %)',
             ],
             'import' => [
                 'label' => 'Importez vos enregistrements existants',
@@ -70,7 +69,6 @@ return [
         'expand_participants' => 'Afficher les participants de :title',
         'collapse_participants' => 'Masquer les participants de :title',
         'all_day' => 'Toute la journée',
-        'more_participants' => '+:count',
         'happening_now' => 'En cours',
         'time_range' => ':start à :end',
         'load_more' => 'Charger plus',

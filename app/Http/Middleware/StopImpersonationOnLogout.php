@@ -20,7 +20,7 @@ final readonly class StopImpersonationOnLogout
      * @var list<string>
      */
     private const array LOGOUT_ROUTE_NAMES = [
-        'filament.app.auth.logout',
+        'app.logout',
         'logout',
         'workspace-invitations.token.switch',
     ];

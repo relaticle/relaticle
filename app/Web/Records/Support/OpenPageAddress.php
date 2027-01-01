@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Web\Records\Support;
 
+use App\Domain\Boards\Data\OpenedBoard;
 use App\Domain\Boards\Queries\OpenedBoardQuery;
 use App\Domain\Records\Data\RecordViews;
 use App\Domain\Records\Queries\RecordViewsQuery;
 use App\Enums\CrmEntity;
-use App\Models\SavedView;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
@@ -36,7 +36,7 @@ final readonly class OpenPageAddress
         $entity = $records->entity();
 
         return match ($request->string('layout')->toString()) {
-            RecordViews::BOARD => $this->board->of($this->boards->get($user, $workspace, $entity, $this->openBoard($request, $entity, $user, $workspace)), $workspace),
+            RecordViews::BOARD => $this->board->of($this->openBoard($request, $entity, $user, $workspace), $workspace),
             // The cards keep all they show in their address.
             RecordViews::CARDS => $this->generator->previous($this->urls->recordsUrl($entity, $workspace, ['view' => RecordViews::CARDS])),
             default => $this->list->of($user, $workspace, $entity),
@@ -48,8 +48,10 @@ final readonly class OpenPageAddress
         return $request->string('layout')->toString() === RecordViews::BOARD;
     }
 
-    private function openBoard(Request $request, CrmEntity $entity, User $user, Workspace $workspace): ?SavedView
+    private function openBoard(Request $request, CrmEntity $entity, User $user, Workspace $workspace): OpenedBoard
     {
-        return $this->views->get($user, $workspace, $entity)->board($request->filled('view') ? $request->string('view')->toString() : null);
+        $views = $this->views->get($user, $workspace, $entity);
+
+        return $this->boards->get($user, $workspace, $entity, $views, $views->board($request->filled('view') ? $request->string('view')->toString() : null));
     }
 }

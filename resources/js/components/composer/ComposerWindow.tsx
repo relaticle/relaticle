@@ -7,7 +7,7 @@ import { Dialog, DialogOverlay, DialogPortal } from '@/components/ui/dialog';
 import { COMPOSER_OPENED, useEmail, type Start } from '../../lib/composer';
 import { part } from '../../lib/part';
 import { useStrings } from '../../lib/strings';
-import { useWindowEvent, useWindowKey } from '../../lib/window-event';
+import { isWriting, useWindowEvent, useWindowKey } from '../../lib/window-event';
 import { EmailStrings } from './EmailStrings';
 
 const EmailForm = part(() => import('./EmailForm'));
@@ -18,8 +18,6 @@ const PLACES = {
     minimized: 'right-4 bottom-4 z-40 w-80 max-sm:inset-x-2 max-sm:bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+0.5rem)] max-sm:w-auto',
 };
 const onPhone = 'max-sm:inset-x-0 max-sm:top-(--visible-top,0px) max-sm:bottom-(--keyboard-height,0px) max-sm:h-auto max-sm:max-h-none max-sm:w-full max-sm:max-w-none';
-
-const isWriting = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select') !== null);
 
 // A new email over the page. It stays while one page gives way to the next.
 export function ComposerWindow() {

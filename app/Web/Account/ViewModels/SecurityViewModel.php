@@ -33,7 +33,7 @@ final readonly class SecurityViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'menu' => fn (): array => $this->menu->of($context->request),
+            'menu' => $this->menu->siblings(...),
             'identity' => fn (): array => $this->identity->for($this->user, $context->request),
             'passkeys' => $this->passkeys(...),
             'accounts' => $this->accounts(...),

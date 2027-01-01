@@ -10,7 +10,6 @@ use App\Data\Notice;
 use App\Domain\Workspaces\Queries\PendingInvitationsQuery;
 use App\Models\User;
 use App\Models\WorkspaceInvitation;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
@@ -36,10 +35,9 @@ final readonly class PendingInvitationController
         }
 
         // The home of the workspace just joined. It tells the member itself.
-        Filament::setTenant($workspace, isQuiet: true);
         Notification::make()->title(__('workspaces.accept.joined', ['workspace' => $workspace->name]))->success()->send();
 
-        return response()->json(['url' => Filament::getHomeUrl()]);
+        return response()->json(['url' => route('app.home', $workspace)]);
     }
 
     public function destroy(#[RouteParameter('invitation')] string $id, #[CurrentUser] User $user, DeclineWorkspaceInvitation $decline): JsonResponse

@@ -1,6 +1,8 @@
 import { ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUpNarrowWide, EyeOff, Pencil, Pin, PinOff, Settings, Sparkles, Tag, type LucideIcon } from 'lucide-react';
+import { useEffect, useEffectEvent } from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { swallowDoubleClickTail } from '../../lib/clicks';
+import { isDrawn } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { SheetBar } from '../SheetBar';
 import type { moveTargets } from './columns';
@@ -32,6 +34,20 @@ type Props = {
 export function ColumnMenu({ column, header, targets, isPinned, direction, onSort, onMove, onPin, onUnpin, onHide, onLabel, onSettings, onRun, editUrl, onClose }: Props) {
     const t = useStrings();
     const { left, right } = targets;
+    const trigger = () => header.querySelector<HTMLElement>('[data-column-menu-trigger]');
+
+    const leave = useEffectEvent(onClose);
+
+    // The header slides away under its menu once the table scrolls sideways.
+    useEffect(() => {
+        const box = header.closest('[data-table-box]');
+        const from = box?.scrollLeft;
+        const look = () => box?.scrollLeft !== from && leave();
+
+        box?.addEventListener('scroll', look);
+
+        return () => box?.removeEventListener('scroll', look);
+    }, [header]);
 
     const choose = (run: () => void) => () => {
         onClose();
@@ -45,7 +61,19 @@ export function ColumnMenu({ column, header, targets, isPinned, direction, onSor
                 anchor={header}
                 aria-label={t('column_menu.options')}
                 className="w-56"
-                finalFocus={() => header.querySelector<HTMLElement>('[data-column-menu-trigger]')}
+                finalFocus={trigger}
+                // The menu opens without a trigger of its own, so it takes the focus from the header and hands it back itself.
+                onFocus={({ target, currentTarget, relatedTarget }) => {
+                    if (target === currentTarget && header.contains(relatedTarget) && target.matches(':focus-visible')) {
+                        [...target.querySelectorAll<HTMLElement>('[role^=menuitem]')].find(isDrawn)?.focus();
+                    }
+                }}
+                onKeyDown={(event) => {
+                    if (event.key === 'Tab') {
+                        trigger()?.focus();
+                        onClose();
+                    }
+                }}
                 heading={<SheetBar title={column.label} onClose={onClose} />}
             >
                 {column.sortable && (

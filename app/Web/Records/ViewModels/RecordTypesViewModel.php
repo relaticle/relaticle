@@ -19,7 +19,6 @@ use Illuminate\Support\Number;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 use Laravel\Pennant\Feature;
-use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
 
 final readonly class RecordTypesViewModel implements ProvidesInertiaProperties
 {
@@ -62,7 +61,7 @@ final readonly class RecordTypesViewModel implements ProvidesInertiaProperties
         )));
 
         return Feature::active(EmailIntegration::class)
-            ? [...$types, ['label' => __('filament/pages/email-inbox.navigation_label'), 'icon' => IconPath::for('lucide-mail'), 'url' => EmailInboxPage::getUrl(), 'count' => null]]
+            ? [...$types, ['label' => __('filament/pages/email-inbox.navigation_label'), 'icon' => IconPath::for('lucide-mail'), 'url' => route('app.email'), 'count' => null]]
             : $types;
     }
 }

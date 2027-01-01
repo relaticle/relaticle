@@ -53,19 +53,24 @@ export function FilterBar({ table, panels, tools, end, onSelect }: Props) {
         return () => observer.disconnect();
     }, []);
 
-    const reveal = (event: FocusEvent<HTMLElement>) => {
+    const reveal = (target: HTMLElement | null | undefined) => {
         const scroller = strip.current;
 
-        if (!scroller || !scroller.contains(event.target) || !event.target.matches(':focus-visible')) {
+        if (!target || !scroller?.contains(target)) {
             return;
         }
 
-        const chip = event.target.closest<HTMLElement>('[data-filter-chip]');
-        const shownPart = chip && chip.offsetWidth <= scroller.clientWidth - FADE_WIDTH * 2 ? chip : event.target;
+        const chip = target.closest<HTMLElement>('[data-filter-chip]');
+        const shownPart = chip && chip.offsetWidth <= scroller.clientWidth - FADE_WIDTH * 2 ? chip : target;
         const bounds = scroller.getBoundingClientRect();
         const box = shownPart.getBoundingClientRect();
 
         scroller.scrollLeft += Math.max(0, box.right - (bounds.right - FADE_WIDTH)) - Math.max(0, bounds.left + FADE_WIDTH - box.left);
+    };
+
+    const openFields = () => {
+        panels.show('add');
+        reveal(strip.current?.querySelector<HTMLElement>('[data-filter-add]'));
     };
 
     const close = (id: number) => {
@@ -82,7 +87,7 @@ export function FilterBar({ table, panels, tools, end, onSelect }: Props) {
                     aria-label={t('filters.bar')}
                     className="-m-0.5 flex items-center gap-1.5 overflow-x-auto overscroll-x-contain p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     onScroll={fade}
-                    onFocus={reveal}
+                    onFocus={({ target }: FocusEvent<HTMLElement>) => target.matches(':focus-visible') && reveal(target)}
                 >
                     <PhoneTools table={table} panels={panels} filterCount={complete.length + (state.deleted ? 1 : 0)} tools={tools} onSelect={onSelect} />
                     <SortControl
@@ -111,6 +116,12 @@ export function FilterBar({ table, panels, tools, end, onSelect }: Props) {
                             onClose={() => close(chip.id)}
                             onBack={panels.isFromTools ? () => panels.show('add') : undefined}
                             onField={(key) => {
+                                if (key === chip.field) {
+                                    panels.close(chip.id);
+
+                                    return;
+                                }
+
                                 edit.setField(chip.id, key);
                                 panels.show(chip.id, 'condition');
                             }}
@@ -136,7 +147,7 @@ export function FilterBar({ table, panels, tools, end, onSelect }: Props) {
                         />
                     ))}
                     {state.deleted && <DeletedChip mode={state.deleted} panels={panels} onChange={(deleted) => table.change({ deleted })} />}
-                    <Popover open={panels.isOpen('add')} onOpenChange={whenChanged({ onOpen: () => panels.show('add'), onClose: () => panels.close('add'), onBack: panels.backToTools })}>
+                    <Popover open={panels.isOpen('add')} onOpenChange={whenChanged({ onOpen: openFields, onClose: () => panels.close('add'), onBack: panels.backToTools })}>
                         <PopoverTrigger data-filter-add="" aria-haspopup="listbox" aria-label={t('filters.add_label')} className={ghostLook}>
                             <Plus />
                             {chips.length === 0 && t('filters.add')}

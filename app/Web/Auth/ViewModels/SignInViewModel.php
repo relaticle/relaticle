@@ -12,7 +12,6 @@ use App\Support\Words;
 use App\Web\Auth\Presenters\AccountShell;
 use App\Web\Auth\Presenters\DeveloperAccounts;
 use App\Web\Auth\Support\IntendedInvitation;
-use Filament\Facades\Filament;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 use Spatie\Honeypot\Honeypot;
@@ -49,7 +48,7 @@ final readonly class SignInViewModel implements ProvidesInertiaProperties
             'passkeys' => [
                 'routes' => ['options' => route('passkey.login-options'), 'submit' => route('passkey.login')],
                 'challenge' => route('two-factor.login'),
-                'home' => Filament::getUrl(),
+                'home' => route('app.entrance'),
             ],
             'honeypot' => [
                 'name' => $this->honeypot->nameFieldName(),
@@ -59,10 +58,10 @@ final readonly class SignInViewModel implements ProvidesInertiaProperties
             'challenge' => TurnstileChallenge::isEnabled() ? ['key' => config('services.turnstile.key'), 'blocked' => $this->blockedText()] : null,
             'developers' => $this->developers->list(),
             'urls' => [
-                'method' => route('filament.app.auth.login.method'),
-                'signIn' => route('filament.app.auth.login.store'),
-                'signUp' => route('filament.app.auth.register.store'),
-                'reset' => Filament::getRequestPasswordResetUrl(),
+                'method' => route('app.login.method'),
+                'signIn' => route('app.login.store'),
+                'signUp' => route('app.register.store'),
+                'reset' => route('app.password.request'),
             ],
             'strings' => [
                 'login' => Words::of('auth.login'),

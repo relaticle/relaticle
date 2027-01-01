@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\ActivityLog\Scopes;
 
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
@@ -23,14 +23,14 @@ final class WorkspaceScope implements Scope
      */
     public function apply(Builder $builder, Model $model): void
     {
-        $tenantId = Filament::getTenant()?->getKey();
+        $workspaceId = resolve(CurrentWorkspace::class)->get()?->getKey();
 
-        if ($tenantId === null) {
+        if ($workspaceId === null) {
             $builder->whereRaw('1 = 0');
 
             return;
         }
 
-        $builder->where('workspace_id', $tenantId);
+        $builder->where('workspace_id', $workspaceId);
     }
 }

@@ -100,9 +100,7 @@ abstract class TestCase extends BaseTestCase
         // suite. Onboarding tests re-enable it explicitly.
         Feature::define(SetupConversation::class, false);
 
-        // Browser tests drive a real browser and need the built front-end
-        // assets (chat.js registers the `chatEditor` Alpine factory, etc.).
-        // Stubbing @vite would leave those scripts out and break the page.
+        // Browser tests drive a real browser and need the built front-end assets.
         if (! str_contains(static::class, '\\Browser\\')) {
             $this->withoutVite();
         }

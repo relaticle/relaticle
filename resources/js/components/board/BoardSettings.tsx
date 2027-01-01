@@ -13,10 +13,11 @@ import { Dot } from '../MoveTo';
 import { actionText, itemLook, Panel, PanelItem, PanelNote, PanelRule, PanelSearch, RowOptions, whenChanged } from '../Panel';
 import { PathIcon } from '../PathIcon';
 import { BackButton, panelFooter } from '../table/HiddenColumns';
-import { NO_VALUE, type CardAttribute } from './types';
+import { NO_VALUE } from './types';
 import type { BoardState } from './useBoard';
 
 const UNDO_FOR = 10_000;
+const ADD = '[data-board-setting="add"]';
 
 type Step = 'main' | 'field' | 'columns' | 'lanes' | 'add';
 type Props = { state: BoardState; isOpen: boolean; onOpen: () => void; onClose: () => void; onBack?: () => void };
@@ -171,10 +172,20 @@ function VisibleAttributes({ state }: { state: BoardState }) {
     const keys = board.attributes.map(({ key }) => key);
     const { order, start } = useDragOrder(keys, (next) => setAttributes(next));
 
+    // The button of the menu that did it goes away, so the focus moves on.
+    const remove = (key: string) => {
+        const at = keys.indexOf(key);
+        const neighbour = keys[at + 1] ?? keys[at - 1];
+
+        setAttributes(keys.filter((other) => other !== key));
+        focusSoon(neighbour ? `[data-drag-key="${CSS.escape(neighbour)}"] [data-row-menu]` : ADD);
+    };
+
     const restore = () =>
-        setAttributes(null, () =>
-            showToast({ status: 'success', title: t('boards.view_settings.cards_restored'), time: UNDO_FOR, action: { label: t('boards.view_settings.undo'), run: () => setAttributes(keys) } }),
-        );
+        setAttributes(null, () => {
+            showToast({ status: 'success', title: t('boards.view_settings.cards_restored'), time: UNDO_FOR, action: { label: t('boards.view_settings.undo'), run: () => setAttributes(keys) } });
+            focusSoon(ADD);
+        });
 
     return (
         <>
@@ -190,7 +201,7 @@ function VisibleAttributes({ state }: { state: BoardState }) {
                 )}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
-                {order.flatMap((key) => board.attributes.find((attribute) => attribute.key === key) ?? []).map((attribute, index) => (
+                {order.flatMap((key) => board.attributes.find((attribute) => attribute.key === key) ?? []).map((attribute) => (
                     <div key={attribute.key} data-drag-key={attribute.key} className={rowLook}>
                         <button type="button" tabIndex={-1} aria-hidden="true" className={handle} onPointerDown={start(attribute.key)}>
                             <GripVertical className="size-menu-icon" />
@@ -198,7 +209,11 @@ function VisibleAttributes({ state }: { state: BoardState }) {
                         <PathIcon d={attribute.icon} className="size-menu-icon shrink-0 text-gray-400 dark:text-gray-500" />
                         <span className="ml-1 min-w-0 flex-1 truncate">{attribute.label}</span>
                         <RowOptions align="end" label={t('boards.view_settings.attribute_actions', { attribute: attribute.label })}>
-                            <AttributeActions attribute={attribute} index={index} keys={keys} onChange={setAttributes} />
+                            <MoveItems id={attribute.key} order={keys} onMove={setAttributes} />
+                            <DropdownMenuItem onClick={() => remove(attribute.key)}>
+                                <EyeOff />
+                                {t('boards.view_settings.remove_attribute')}
+                            </DropdownMenuItem>
                         </RowOptions>
                     </div>
                 ))}
@@ -207,24 +222,21 @@ function VisibleAttributes({ state }: { state: BoardState }) {
     );
 }
 
-function AttributeActions({ attribute, index, keys, onChange }: { attribute: CardAttribute; index: number; keys: string[]; onChange: (keys: string[]) => void }) {
+function MoveItems({ id, order, onMove }: { id: string; order: string[]; onMove: (order: string[]) => void }) {
     const t = useStrings();
-    const rest = keys.filter((key) => key !== attribute.key);
-    const moveBy = (by: number) => onChange([...rest.slice(0, index + by), attribute.key, ...rest.slice(index + by)]);
+    const at = order.indexOf(id);
+    const rest = order.filter((other) => other !== id);
+    const moveTo = (place: number) => () => onMove([...rest.slice(0, place), id, ...rest.slice(place)]);
 
     return (
         <>
-            <DropdownMenuItem disabled={index === 0} onClick={() => moveBy(-1)}>
+            <DropdownMenuItem disabled={at === 0} onClick={moveTo(at - 1)}>
                 <ArrowUp />
                 {t('views.move_up')}
             </DropdownMenuItem>
-            <DropdownMenuItem disabled={index === rest.length} onClick={() => moveBy(1)}>
+            <DropdownMenuItem disabled={at === rest.length} onClick={moveTo(at + 1)}>
                 <ArrowDown />
                 {t('views.move_down')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onChange(rest)}>
-                <EyeOff />
-                {t('boards.view_settings.remove_attribute')}
             </DropdownMenuItem>
         </>
     );
@@ -234,10 +246,8 @@ function VisibleColumns({ state }: { state: BoardState }) {
     const t = useStrings();
     const { board } = state;
     const isLast = board.columns.filter(({ shown }) => shown).length === 1;
-    const { order, start } = useDragOrder(
-        board.columns.filter(({ isNoValue }) => !isNoValue).map(({ id }) => id),
-        state.orderColumns,
-    );
+    const movable = board.columns.filter(({ isNoValue }) => !isNoValue).map(({ id }) => id);
+    const { order, start } = useDragOrder(movable, state.orderColumns);
 
     return [NO_VALUE, ...order].flatMap((id) => {
         const column = board.columns.find((one) => one.id === id);
@@ -257,6 +267,11 @@ function VisibleColumns({ state }: { state: BoardState }) {
                 )}
                 <Dot color={column.color} isHollow={column.isNoValue} />
                 <span className="ml-1 min-w-0 flex-1 truncate">{column.name}</span>
+                {!column.isNoValue && (
+                    <RowOptions align="end" label={t('boards.view_settings.stage_actions', { stage: column.name })}>
+                        <MoveItems id={id} order={movable} onMove={state.orderColumns} />
+                    </RowOptions>
+                )}
                 <span title={isFixed ? t('boards.view_settings.last_column') : undefined} className="flex pr-1">
                     <Switch data-panel-item="" aria-label={t('boards.view_settings.show_column', { column: column.name })} checked={column.shown} disabled={isFixed} onCheckedChange={(shown) => state.show(id, shown)} />
                 </span>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
-use App\Filament\Pages\Dashboard;
 use App\Models\Company;
 use App\Models\Task;
 use App\Models\User;
@@ -14,7 +13,6 @@ use App\Web\Frame\Support\ReactAddresses;
 use App\Web\Home\Controllers\HomeController;
 use App\Web\Home\Presenters\Greeting;
 use App\Web\Home\ViewModels\HomeViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -31,6 +29,7 @@ use Relaticle\EmailIntegration\Queries\OpenedMeetingQuery;
 use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceFactoryInterface;
 use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceInterface;
 use Relaticle\EmailIntegration\Services\MeetingDayPresenter;
+use Relaticle\OnboardSeed\OnboardSeedManager;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(HomeController::class, HomeViewModel::class, Greeting::class, ReactAddresses::class, MeetingDayController::class, MeetingController::class, MeetingLinkController::class, MeetingResponseController::class, MeetingDayPresenter::class, OpenedMeetingQuery::class);
@@ -42,10 +41,8 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Dana Reed', 'timezone' => 'America/New_York']);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = Dashboard::getUrl(tenant: $this->workspace);
+    $this->url = route('app.home', $this->workspace);
     $this->meetings = "{$this->url}/frame/meetings";
 
     $this->mailbox = fn (array $attributes = []): ConnectedAccount => ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
@@ -79,6 +76,16 @@ it('greets the member by the clock of their own time zone', function (?string $z
     'six in the evening' => ['Asia/Singapore', 'Good evening, Dana.'],
     'not known yet' => [null, 'Welcome, Dana.'],
 ]);
+
+it('greets a freshly seeded workspace by the clock, with no assistant message in its place', function (): void {
+    $this->travelTo(new DateTimeImmutable('2026-08-25 08:00:00', new DateTimeZone('UTC')));
+    $owner = User::factory()->withPersonalWorkspace()->create(['name' => 'Dana Reed', 'timezone' => 'UTC']);
+    expect(resolve(OnboardSeedManager::class)->generateFor($owner, $owner->currentWorkspace, 'sales'))->toBeTrue();
+
+    $this->actingAs($owner)->get(route('app.home', $owner->currentWorkspace))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->component('Home/Index')
+        ->where('greeting', 'Good morning, Dana.'));
+});
 
 it('lists the open tasks of the member, the most pressing first', function (): void {
     $colleague = User::factory()->create();
@@ -237,12 +244,6 @@ it('visits the pages React draws without a new document, and loads every other p
     'a page below a record' => ['/companies/01mb3vqxwndj5dg1d171bwxp3f/activity', false],
     'the settings' => ['/settings', false],
 ]);
-
-it('keeps the old Home for a workspace that is not on React', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get($this->url)->assertOk()->assertSeeLivewire(Dashboard::class);
-});
 
 it('reads Home with a fixed number of queries', function (): void {
     $account = ($this->mailbox)();

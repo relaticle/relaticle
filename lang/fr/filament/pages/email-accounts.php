@@ -14,16 +14,6 @@ return [
         'set_default' => 'Définir par défaut',
         'retry_sync' => 'Relancer la synchronisation',
         'disconnect' => 'Déconnecter la boîte mail',
-        'sync_calendar' => [
-            'enable_label' => 'Synchroniser l\'agenda',
-            'disable_label' => 'Désactiver la synchronisation de l\'agenda',
-            'enable_heading' => 'Activer la synchronisation de l\'agenda',
-            'disable_heading' => 'Désactiver la synchronisation de l\'agenda',
-            'disable_description' => 'Les événements de l\'agenda de cette boîte mail ne seront plus synchronisés.',
-            'enable_description' => 'Vous serez redirigé vers :provider pour autoriser l\'accès à l\'agenda.',
-            'fallback_provider' => 'le fournisseur',
-        ],
-        'sync_calendar_now' => 'Synchroniser maintenant',
         'reimport_history' => [
             'label' => 'Réimporter l\'historique',
             'heading' => 'Réimporter l\'historique de la boîte mail ?',
@@ -67,10 +57,6 @@ return [
             'title' => '{1}Limite de boîtes mail atteinte. Cet espace de travail peut connecter 1 boîte mail. Passez à l\'offre supérieure pour en connecter davantage.|[2,*]Limite de boîtes mail atteinte. Cet espace de travail peut connecter :count boîtes mail. Passez à l\'offre supérieure pour en connecter davantage.',
             'trial' => 'Limite de boîtes mail de l\'essai gratuit atteinte. Passez à l\'offre supérieure pour synchroniser plus de boîtes mail.',
             'upgrade' => 'Mettre à niveau',
-        ],
-        'calendar_sync_queued' => [
-            'title' => 'Synchronisation de l\'agenda lancée.',
-            'body' => 'Vos réunions seront mises à jour sur cette page à la fin de la synchronisation.',
         ],
         'disconnected' => [
             'title' => 'Boîte mail déconnectée.',

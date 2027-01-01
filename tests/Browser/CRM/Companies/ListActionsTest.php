@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Actions\PreviewRecordAction;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\CustomAttributeValue;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
+use App\Web\Records\Controllers\RecordPageController;
+use App\Web\Records\Controllers\RecordPreviewController;
+use App\Web\Records\Controllers\RecordValueController;
 
-mutates(CompanyResource::class, PreviewRecordAction::class, ValueMenu::class);
+mutates(RecordPageController::class, RecordPreviewController::class, RecordValueController::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');
@@ -47,6 +47,13 @@ it('opens the create form from the address and drops it from the address when it
         ->assertVisible(inRole('dialog', 'Create Company', byRole('heading', 'Create Company')))
         ->click(inRole('dialog', 'Create Company', byRole('button', 'Cancel')))
         ->assertMissing(inRole('dialog', 'Create Company', byRole('heading', 'Create Company')))
+        ->assertScript(queryValue('action'), null)
+        ->assertNoJavaScriptErrors();
+});
+
+it('opens the export from the link Rela gives and drops it from the address', function (): void {
+    openCompaniesList($this->owner, '?action=export')
+        ->assertVisible(inRole('dialog', 'Export Companies', byRole('button', 'Export')))
         ->assertScript(queryValue('action'), null)
         ->assertNoJavaScriptErrors();
 });

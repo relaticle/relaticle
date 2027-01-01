@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 use App\Enums\Plan;
-use App\Livewire\App\AppDatabaseNotifications;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
 use Relaticle\Cloud\Billing\Mail\ProEndedMail;
 use Relaticle\Cloud\Billing\Mail\ProTrialEndingSoonMail;
@@ -24,7 +22,7 @@ it('still shows a bell row stored under the class name it had before the move', 
     $owner->notify($notification($workspace));
     DB::table('notifications')->update(['type' => $storedType]);
 
-    Livewire::actingAs($owner)->test(AppDatabaseNotifications::class)->assertSee($title());
+    $this->actingAs($owner)->getJson(route('app.frame.inbox.show', $owner->currentWorkspace))->assertOk()->assertSee($title());
 })->with([
     'payment failed' => [
         fn (Workspace $workspace): PaymentFailedNotification => new PaymentFailedNotification($workspace),

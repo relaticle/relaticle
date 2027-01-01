@@ -19,7 +19,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Ada Lovelace']);
     $this->workspace = $this->user->currentWorkspace;
     $this->workspace->update(['name' => 'Quiet Hill', 'slug' => 'quiet-hill']);
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
 });
 
 it('moves the workspace to the address of its new name', function (): void {
@@ -81,6 +80,19 @@ it('keeps the filters of the activity in the address and opens every change', fu
         ->assertSee('Action: Updated')
         ->click(byRole('button', 'View all changes'))
         ->assertSeeIn('[role=dialog]', 'Lumen Robotics')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the full date of a change open while the pointer rests on it', function (): void {
+    $this->actingAs($this->user);
+    Company::factory()->for($this->workspace)->create(['name' => 'Lumen Robotics']);
+
+    visitAs($this->user, '/app/quiet-hill/workspace/activity', 1440, 900)
+        ->hover('tbody tr:first-child td:first-child span')
+        ->assertVisible('[data-slot=tooltip-content]')
+        ->hover('[data-slot=tooltip-content]')
+        ->wait(0.5)
+        ->assertVisible('[data-slot=tooltip-content]')
         ->assertNoJavaScriptErrors();
 });
 

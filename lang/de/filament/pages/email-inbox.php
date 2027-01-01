@@ -79,22 +79,6 @@ return [
             ],
         ],
     ],
-    'privacy_gate' => [
-        'metadata_only' => [
-            'heading' => 'Inhalt und Betreff der E-Mail sind eingeschränkt',
-            'description' => 'Sie sehen Angaben zu Teilnehmern und Datum. Fragen Sie Zugriff an, um Betreff und Inhalt zu sehen.',
-        ],
-        'subject_only' => [
-            'heading' => 'Der Inhalt der E-Mail ist eingeschränkt',
-            'description' => 'Sie sehen die Betreffzeile. Der vollständige Inhalt ist ausgeblendet. Fragen Sie Zugriff an, um mehr zu sehen.',
-        ],
-        'private' => [
-            'heading' => 'Diese E-Mail ist privat',
-            'description' => 'Nur der Inhaber der E-Mail kann diesen Inhalt ansehen.',
-        ],
-        'request_hint' => 'Wählen Sie oben :action, um mehr Zugriff anzufragen.',
-        'request_pending' => 'Ihre Zugriffsanfrage ist ausstehend.',
-    ],
     'reader' => [
         'heading' => 'E-Mail ansehen',
         'internal' => 'Interne E-Mail. Nur Mitglieder des Arbeitsbereichs können sie sehen.',
@@ -105,7 +89,6 @@ return [
             'processing' => 'wird verarbeitet…',
         ],
     ],
-    'back_to_list' => 'Zurück zur Liste',
     'recipients' => [
         'from' => 'Von',
         'to' => 'an',

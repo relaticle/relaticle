@@ -34,16 +34,17 @@ export function RecordsFrame({ table, panels, settings, bar, onCreate, children 
     const hasTransfer = can.import || can.export;
     const forgetForm = useFormInAddress(entity, opensInForm);
 
-    const createAsked = useEffectEvent(onCreate);
+    const act = useEffectEvent((action: 'create' | 'export') => (action === 'create' ? onCreate() : openExport()));
 
-    // The "+" of the phone's tab bar links here with `?action=create`.
+    // The "+" of the phone's tab bar links here with `?action=create`, and Rela with `?action=export`.
     useEffect(() => {
         const address = new URL(window.location.href);
+        const action = address.searchParams.get('action');
 
-        if (address.searchParams.get('action') === 'create') {
+        if (action === 'create' || action === 'export') {
             address.searchParams.delete('action');
             router.replace({ url: address.pathname + address.search, preserveState: true, preserveScroll: true });
-            createAsked();
+            act(action);
         }
     }, []);
 

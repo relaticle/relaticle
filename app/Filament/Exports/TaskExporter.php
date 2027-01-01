@@ -9,7 +9,7 @@ use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Support\ExportColumns;
 
 final class TaskExporter extends BaseExporter
 {
@@ -40,7 +40,7 @@ final class TaskExporter extends BaseExporter
             self::dateTimeColumn('created_at', __('filament/exports.columns.created_at')),
             self::dateTimeColumn('updated_at', __('filament/exports.columns.updated_at')),
 
-            ...self::customAttributeColumns(CustomAttributes::exporter()->forModel(self::getModel())->columns()),
+            ...self::customAttributeColumns(ExportColumns::of(self::getModel())),
         ];
     }
 

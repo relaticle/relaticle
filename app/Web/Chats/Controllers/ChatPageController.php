@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Chats\ViewModels\ChatPageViewModel;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 final readonly class ChatPageController
 {
-    public function show(Request $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, ConversationsQuery $conversations, ChatClient $client, OpenedChat $chat, ?string $conversationId = null): Response|RedirectResponse
+    public function show(Request $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, ConversationsQuery $conversations, ChatClient $client, OpenedChat $chat, #[RouteParameter('conversationId')] ?string $conversationId = null): Response|RedirectResponse
     {
         $conversation = $conversationId === null ? null : $conversations->find($user, $conversationId);
 

@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Models\Company;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Records\Controllers\RecordChangeController;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +22,6 @@ use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
 use Relaticle\Enrichment\Kinds\CompanyProfile;
 use Relaticle\Enrichment\Models\Enrichment;
-use Relaticle\Enrichment\ProtectEnrichedEdits;
 use Relaticle\Enrichment\TregClient;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -34,7 +32,7 @@ mutates(
     WriteEnrichedValues::class,
     StoreEnrichedPhoto::class,
     EnrichmentServiceProvider::class,
-    ProtectEnrichedEdits::class,
+    RecordChangeController::class,
 );
 
 beforeEach(function (): void {
@@ -45,7 +43,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config([
         'enrichment.allowance' => 500,
@@ -223,10 +220,7 @@ it('returns a reserved match and deletes the rows when a company is deleted perm
     $reserved = $this->usage->value('attempts');
     $company->delete();
 
-    livewire(ListCompanies::class)
-        ->filterTable('trashed', false)
-        ->selectTableRecords([$company])
-        ->callAction([['name' => 'forceDelete', 'context' => ['table' => true, 'bulk' => true]]]);
+    $this->postJson(route('app.records.records.update', ['workspace' => $this->user->currentWorkspace, 'records' => 'companies', 'change' => 'force-delete']), ['ids' => [$company->getKey()]])->assertOk();
 
     expect(Queue::pushed(LookUpEnrichment::class))->toHaveCount(1)
         ->and($reserved)->toBe(1)

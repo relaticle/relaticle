@@ -5,19 +5,21 @@ declare(strict_types=1);
 use App\Actions\Jetstream\AcceptWorkspaceInvitation;
 use App\Enums\DeletionReason;
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\Dashboard;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Web\Workspaces\Controllers\InvitationLinkController;
+use App\Web\Workspaces\ViewModels\InvitationLinkViewModel;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(WorkspaceInvitation::class, AcceptWorkspaceInvitation::class);
+mutates(WorkspaceInvitation::class, AcceptWorkspaceInvitation::class, InvitationLinkController::class, InvitationLinkViewModel::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
-    $this->workspace = Workspace::factory()->create();
+    $this->workspace = Workspace::factory()->create(['name' => 'Blue Ridge Advisory']);
 });
 
 function rawTokenFor(WorkspaceInvitation $invitation): string
@@ -45,7 +47,7 @@ test('valid invitation can be accepted', function (): void {
 
     $this->actingAs($this->user)
         ->post($joinUrl)
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->workspace->fresh()->hasUser($this->user))->toBeTrue();
     expect(WorkspaceInvitation::find($invitation->id))->toBeNull();
@@ -62,7 +64,7 @@ test('accepting an invitation lands the user in the app panel with a visible con
     $redirect = $this->actingAs($invitee)
         ->post(route('workspace-invitations.token.join', ['token' => $raw]));
 
-    $redirect->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+    $redirect->assertRedirect(route('app.home', $this->workspace));
 
     expect($redirect->headers->get('Location'))->not->toBe(config('fortify.home'))
         ->and($redirect->headers->get('Location'))->not->toBe(url('/'));
@@ -99,8 +101,7 @@ test('expired invitation shows the expired state', function (): void {
     $this->actingAs($this->user)
         ->get($acceptUrl)
         ->assertOk()
-        ->assertViewIs('workspaces.accept-invitation')
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 
     expect($this->workspace->fresh()->hasUser($this->user))->toBeFalse();
 });
@@ -119,8 +120,7 @@ test('null expires_at is treated as expired', function (): void {
     $this->actingAs($this->user)
         ->get($acceptUrl)
         ->assertOk()
-        ->assertViewIs('workspaces.accept-invitation')
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 });
 
 test('invitation with wrong email shows the wrong-account screen, not a 403', function (): void {
@@ -137,8 +137,7 @@ test('invitation with wrong email shows the wrong-account screen, not a 403', fu
     $this->actingAs($wrongUser)
         ->get($acceptUrl)
         ->assertOk()
-        ->assertViewIs('workspaces.accept-invitation')
-        ->assertViewHas('state', 'wrong-account');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'wrong-account'));
 
     expect($this->workspace->fresh()->hasUser($wrongUser))->toBeFalse();
 });
@@ -189,8 +188,7 @@ test('an unknown token shows the expired state rather than leaking whether it ex
     $this->actingAs($this->user)
         ->get(route('workspace-invitations.token.accept', ['token' => Str::random(40)]))
         ->assertOk()
-        ->assertViewIs('workspaces.accept-invitation')
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 });
 
 test('accepting invitation deletes the invitation record', function (): void {
@@ -222,17 +220,17 @@ test('a user scheduled for deletion is sent to the deletion interstitial instead
 
     $this->actingAs($user)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
-        ->assertRedirect(route('filament.app.scheduled-deletion'));
+        ->assertRedirect(route('app.scheduled-deletion'));
 
     $this->actingAs($user)
         ->post(route('workspace-invitations.token.join', ['token' => $raw]))
-        ->assertRedirect(route('filament.app.scheduled-deletion'));
+        ->assertRedirect(route('app.scheduled-deletion'));
 
     expect($workspace->fresh()->hasUser($user))->toBeFalse();
 });
 
 test('a workspace scheduled for deletion cannot be joined', function (): void {
-    $workspace = Workspace::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Blue Ridge Advisory']);
     $workspace->forceFill(['scheduled_deletion_at' => now()->addDays(30)])->save();
 
     /** @var WorkspaceInvitation $invitation */
@@ -254,7 +252,7 @@ test('a workspace scheduled for deletion cannot be joined', function (): void {
 });
 
 test('an invitation to a workspace scheduled for deletion says so instead of offering to join', function (): void {
-    $workspace = Workspace::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Blue Ridge Advisory']);
     $workspace->forceFill(['scheduled_deletion_at' => now()->addDays(30)])->save();
 
     /** @var WorkspaceInvitation $invitation */
@@ -282,7 +280,9 @@ test('a GET on the accept link never joins the workspace', function (): void {
     $this->actingAs($invitee)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
         ->assertOk()
-        ->assertSee($this->workspace->name);
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('state', 'ready')
+            ->where('card.heading', __('workspaces.accept.ready.heading', ['workspace' => $this->workspace->name])));
 
     expect($invitee->fresh()->belongsToWorkspace($this->workspace))->toBeFalse();
 });
@@ -392,7 +392,7 @@ test('a second join click after the invitation was accepted lands in the workspa
 
     $redirect = $this->actingAs($invitee)
         ->post(route('workspace-invitations.token.join', ['token' => $raw]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     $this->get($redirect->headers->get('Location'))
         ->assertOk()
@@ -410,7 +410,7 @@ test('opening the invitation link again after joining switches back to the works
 
     $this->actingAs($invitee->fresh())
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($invitee->fresh()->current_workspace_id)->toBe($this->workspace->id);
 });
@@ -428,7 +428,7 @@ test('a used invitation link reads as no longer valid once it would have expired
     $this->actingAs($invitee)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
         ->assertOk()
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 });
 
 test('an accepted invitation link still reads as no longer valid to anyone who is not a member', function (): void {
@@ -440,14 +440,14 @@ test('an accepted invitation link still reads as no longer valid to anyone who i
     $this->actingAs($this->user)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
         ->assertOk()
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 
     $this->workspace->users()->detach($invitee);
 
     $this->actingAs($invitee->fresh())
         ->post(route('workspace-invitations.token.join', ['token' => $raw]))
         ->assertOk()
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 
     expect($this->workspace->fresh()->hasUser($invitee->fresh()))->toBeFalse();
 });
@@ -542,7 +542,7 @@ test('a GET when the user already belongs to the workspace redirects without err
 
     $this->actingAs($invitee)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
 });
@@ -579,7 +579,7 @@ test('viewing the invitation page does not spend the allowance the join POST nee
     }
 
     $this->post(route('workspace-invitations.token.join', ['token' => $rawToken]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->user->fresh()->belongsToWorkspace($this->workspace))->toBeTrue();
 });
@@ -596,7 +596,7 @@ test('an invitation carrying an unregistered role joins on the workspace default
     $this->actingAs($this->user);
 
     $this->post(route('workspace-invitations.token.join', ['token' => $rawToken]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->user->fresh()->belongsToWorkspace($this->workspace))->toBeTrue()
         ->and($this->workspace->fresh()->users()->find($this->user->id)->membership->role)
@@ -616,7 +616,7 @@ test('falls back to the member role when an invitation names no role', function 
     $this->actingAs($this->user);
 
     $this->post(route('workspace-invitations.token.join', ['token' => $rawToken]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->workspace->fresh()->users()->find($this->user->id)->membership->role)
         ->toBe(WorkspaceRole::Member->value);
@@ -638,7 +638,7 @@ test('an invitation whose stored email kept its original case still matches the 
     $this->actingAs($this->user);
 
     $this->post(route('workspace-invitations.token.join', ['token' => $rawToken]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $this->workspace]));
+        ->assertRedirect(route('app.home', $this->workspace));
 
     expect($this->user->fresh()->belongsToWorkspace($this->workspace))->toBeTrue();
 });
@@ -694,8 +694,10 @@ test('the wrong-account screen offers the switch route, not a bare logout', func
     $this->actingAs($this->user)
         ->get(route('workspace-invitations.token.accept', ['token' => $rawToken]))
         ->assertOk()
-        ->assertViewHas('state', 'wrong-account')
-        ->assertSee(route('workspace-invitations.token.switch', ['token' => $rawToken]), escape: false);
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->component('Steps/Invitation')
+            ->where('state', 'wrong-account')
+            ->where('action', route('workspace-invitations.token.switch', ['token' => $rawToken])));
 });
 
 test('after switching, the invitation link sends a guest to login and back again', function (): void {
@@ -712,11 +714,11 @@ test('after switching, the invitation link sends a guest to login and back again
 
     $this->actingAs($this->user)->post(route('workspace-invitations.token.switch', ['token' => $rawToken]));
 
-    $this->get($acceptUrl)->assertRedirect(route('filament.app.auth.login'));
+    $this->get($acceptUrl)->assertRedirect(route('app.login'));
 
     expect(session('url.intended'))->toBe($acceptUrl);
 
-    $this->actingAs($invitee)->get($acceptUrl)->assertOk()->assertViewHas('state', 'ready');
+    $this->actingAs($invitee)->get($acceptUrl)->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'ready'));
 });
 
 test('the accept page explains what the invited role allows', function (): void {
@@ -758,7 +760,7 @@ test('an invitation to a workspace on an inactivity countdown joins it and stops
 
     $this->actingAs($this->user)
         ->post(route('workspace-invitations.token.join', ['token' => rawTokenFor($invitation)]))
-        ->assertRedirect(Dashboard::getUrl(['tenant' => $workspace]));
+        ->assertRedirect(route('app.home', $workspace));
 
     $workspace->refresh();
 

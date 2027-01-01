@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Notifications\Auth;
 
 use App\Enums\SocialiteProvider;
-use App\Filament\Pages\Security;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -43,7 +42,7 @@ final class SignInAccountChanged extends Notification implements ShouldQueueAfte
                 'copy' => $copy,
                 'provider' => $this->provider->label(),
                 'account' => Str::squish($this->account),
-                'securityUrl' => Security::urlFor($notifiable),
+                'securityUrl' => $notifiable->securityUrl(),
             ]);
     }
 }

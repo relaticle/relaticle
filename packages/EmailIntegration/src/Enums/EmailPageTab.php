@@ -9,8 +9,7 @@ use Filament\Support\Contracts\HasLabel;
 use Illuminate\Support\Str;
 
 /**
- * Top-level tabs on the email page. Each renders a nested Livewire component that
- * is also hosted by a standalone page.
+ * The lists of the email page.
  */
 enum EmailPageTab: string implements HasIcon, HasLabel
 {
@@ -55,18 +54,6 @@ enum EmailPageTab: string implements HasIcon, HasLabel
             self::DRAFTS => ['updated_at'],
             self::OUTBOX => [],
             self::TEMPLATES => ['name', 'created_at'],
-        };
-    }
-
-    /**
-     * The registered Livewire component rendering this tab's body.
-     */
-    public function livewireComponent(): string
-    {
-        return match ($this) {
-            self::DRAFTS => 'email-integration.drafts-table',
-            self::OUTBOX => 'email-integration.outbox-table',
-            self::TEMPLATES => 'email-integration.templates-table',
         };
     }
 }

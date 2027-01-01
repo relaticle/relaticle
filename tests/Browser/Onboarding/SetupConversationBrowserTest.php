@@ -108,5 +108,7 @@ it('approves a seeded proposal in the setup thread and completes the first-recor
     app()->forgetInstance(WorkspaceActivationFacts::class);
 
     $page->navigate("/app/{$workspace->slug}")
-        ->assertSourceHas('data-step="first_record" data-complete="true"');
+        ->assertScript('getComputedStyle(document.querySelector("[data-step=first_record] a span:last-child")).textDecorationLine', 'line-through')
+        ->assertScript('getComputedStyle(document.querySelector("[data-step=import] a span:last-child")).textDecorationLine', 'none')
+        ->assertNoJavaScriptErrors();
 });

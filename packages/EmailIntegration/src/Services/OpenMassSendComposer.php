@@ -6,10 +6,8 @@ namespace Relaticle\EmailIntegration\Services;
 
 use App\Models\Company;
 use App\Models\People;
-use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Livewire\Component;
 use Relaticle\EmailIntegration\Support\PersonRecipientFormatter;
 
 /**
@@ -21,22 +19,6 @@ final readonly class OpenMassSendComposer
     public function __construct(
         private MassSendRecipientResolver $resolver,
     ) {}
-
-    /**
-     * @param  Collection<int, Model>  $records
-     */
-    public function execute(Component $page, Collection $records, bool $forCompanies): void
-    {
-        ['draft' => $draft, 'notice' => $notice] = $this->prepare($records, $forCompanies);
-
-        if ($notice !== null) {
-            Notification::make()->status($notice['status'])->title($notice['title'])->body($notice['body'])->send();
-        }
-
-        if ($draft !== null) {
-            $page->dispatch('composer:open', payload: $draft);
-        }
-    }
 
     /**
      * @param  Collection<int, covariant Model>  $records

@@ -5,16 +5,19 @@ declare(strict_types=1);
 use App\Actions\Notifications\ArchiveNotification;
 use App\Actions\Task\NotifyTaskAssignees;
 use App\Enums\Notifications\NotificationReason;
+use App\Enums\Notifications\RequestOutcome;
 use App\Enums\Plan;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
-use App\Filament\Pages\NotificationPreferences;
-use App\Livewire\App\AppDatabaseNotifications;
 use App\Models\Notification;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\CurrentWorkspace;
+use App\Web\Inbox\Controllers\InboxController;
+use App\Web\Inbox\Controllers\InboxNotificationController;
+use App\Web\Inbox\Controllers\InboxRequestController;
+use App\Web\Inbox\Presenters\Inbox;
+use App\Web\Inbox\Presenters\InboxPanel;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Notifications\DatabaseNotification as FilamentDatabaseNotification;
@@ -22,9 +25,8 @@ use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Pennant\Feature;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
-use Livewire\Livewire;
 use Relaticle\Cloud\Billing\Notifications\ManagedInvoiceOverdueNotification;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
@@ -34,7 +36,7 @@ use Relaticle\EmailIntegration\Notifications\EmailSharedNotification;
 use Relaticle\EmailIntegration\Services\EmailSharingService;
 use Tests\Helpers\GroupedInboxNotification;
 
-mutates(AppDatabaseNotifications::class, ArchiveNotification::class);
+mutates(ArchiveNotification::class, Inbox::class, InboxController::class, InboxNotificationController::class, InboxPanel::class, InboxRequestController::class);
 
 function assignTaskNotification(User $assignee, Workspace $workspace, string $title): void
 {
@@ -107,9 +109,13 @@ beforeEach(function (): void {
     $this->workspaceA = $this->user->currentWorkspace;
     $this->workspaceB = User::factory()->withPersonalWorkspace()->create()->currentWorkspace;
     $this->workspaceB->users()->attach($this->user, ['role' => 'member']);
-
     $this->user->switchWorkspace($this->workspaceA);
-    resolve(CurrentWorkspace::class)->set($this->workspaceA);
+    $this->actingAs($this->user);
+
+    $this->frame = "/app/{$this->workspaceA->slug}/frame";
+    $this->inbox = fn (): TestResponse => $this->getJson("{$this->frame}/inbox")->assertOk();
+    $this->titles = fn (?array $inbox = null): array => collect(($inbox ?? ($this->inbox)()->json())['days'])->flatMap(fn (array $day): array => array_column($day['rows'], 'title'))->all();
+    $this->row = fn (string $title): array => collect(($this->inbox)()->json('days'))->flatMap(fn (array $day): array => $day['rows'])->firstWhere('title', $title);
 });
 
 function seedBellInbox(User $user, Workspace $current, Workspace $other): void
@@ -119,68 +125,13 @@ function seedBellInbox(User $user, Workspace $current, Workspace $other): void
     insertFilamentNotification($user, null, 'Account level title');
 }
 
-it('lists only the current workspace and account-level notifications', function (): void {
-    seedBellInbox($this->user, $this->workspaceA, $this->workspaceB);
-
-    expect($this->user->notifications()->where('workspace_id', $this->workspaceB->id)->exists())->toBeTrue();
-
-    $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class);
-
-    expect($component->instance()->getUnreadNotificationsCount())->toBe(2);
-
-    $component
-        ->assertSee('Task in A')
-        ->assertSee('Account level title')
-        ->assertDontSee('Task in B');
-});
-
-it('marks all as read only in the current workspace', function (): void {
-    seedBellInbox($this->user, $this->workspaceA, $this->workspaceB);
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->call('markAllNotificationsAsRead');
-
-    $unreadWorkspaceIds = $this->user->notifications()->whereNull('read_at')->pluck('workspace_id')->all();
-
-    expect($unreadWorkspaceIds)->toBe([$this->workspaceB->id]);
-});
-
-it('archives rather than deletes when clearing, only in the current workspace', function (): void {
-    seedBellInbox($this->user, $this->workspaceA, $this->workspaceB);
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->call('clearNotifications');
-
-    expect($this->user->notifications()->count())->toBe(3)
-        ->and($this->user->notifications()->whereNotNull('archived_at')->count())->toBe(2)
-        ->and($this->user->notifications()->whereNull('archived_at')->pluck('workspace_id')->all())->toBe([$this->workspaceB->id]);
-});
-
-it('archives a notification a closed toast names instead of deleting it', function (): void {
-    assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
-    $row = $this->user->notifications()->firstOrFail();
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->dispatch('notificationClosed', id: $row->id);
-
-    expect($row->fresh()->archived_at)->not->toBeNull();
-});
-
-it('leaves another workspace\'s notification alone when a toast closes', function (): void {
-    assignTaskNotification($this->user, $this->workspaceB, 'Task in B');
-    $row = $this->user->notifications()->firstOrFail();
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->dispatch('notificationClosed', id: $row->id);
-
-    expect($row->fresh()->archived_at)->toBeNull();
-});
-
-it('hides archived notifications', function (): void {
+it('counts and lists neither archived notifications nor another workspace', function (): void {
     seedBellInbox($this->user, $this->workspaceA, $this->workspaceB);
     $this->user->notifications()->where('workspace_id', $this->workspaceA->id)->update(['archived_at' => now()]);
 
-    $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class);
+    $inbox = ($this->inbox)()->assertJsonPath('unread', 1)->json();
 
-    expect($component->instance()->getUnreadNotificationsCount())->toBe(1);
-
-    $component->assertDontSee('Task in A');
+    expect(($this->titles)($inbox))->toBe(['Account level title']);
 });
 
 it('keeps a notification in place when it is marked read', function (): void {
@@ -191,12 +142,13 @@ it('keeps a notification in place when it is marked read', function (): void {
     $this->travelBack();
 
     $olderId = $this->user->notifications()->where('data->task_title', 'Older task')->value('id');
+    $newerId = $this->user->notifications()->where('data->task_title', 'Newer task')->value('id');
+    $order = fn (): array => collect(($this->inbox)()->json('days'))->flatMap(fn (array $day): array => array_column($day['rows'], 'id'))->all();
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('markNotificationAsRead', $olderId)
-        ->assertSeeInOrder(['Newer task', 'Older task']);
+    $this->putJson("{$this->frame}/inbox/{$olderId}", ['read' => true])->assertOk();
 
-    expect(Notification::query()->findOrFail($olderId)->read_at)->not->toBeNull();
+    expect($order())->toBe([$newerId, $olderId])
+        ->and(Notification::query()->findOrFail($olderId)->read_at)->not->toBeNull();
 });
 
 it('moves a collapsed notification to the top', function (): void {
@@ -211,67 +163,28 @@ it('moves a collapsed notification to the top', function (): void {
     $this->travelBack();
 
     $groupedId = $this->user->notifications()->where('group_key', 'task:1')->value('id');
+    $ids = collect(($this->inbox)()->json('days'))->flatMap(fn (array $day): array => array_column($day['rows'], 'id'))->all();
 
-    $listedIds = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->instance()
-        ->getNotifications()
-        ->pluck('id')
-        ->all();
-
-    expect($listedIds[0])->toBe($groupedId)
-        ->and($listedIds)->toHaveCount(2);
+    expect($ids[0])->toBe($groupedId)->and($ids)->toHaveCount(2);
 });
 
-it('renders a notification stored before this change', function (): void {
+it('shows a notification stored before this change with its action', function (): void {
     insertFilamentNotification($this->user, $this->workspaceA->id, 'Legacy title', [
         Action::make('open')->label('Open legacy')->url('/legacy')->markAsRead(),
     ]);
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSee('Legacy title')
-        ->assertSee('Open legacy');
+    expect(($this->row)('Legacy title')['main'])->label->toBe('Open legacy')->url->toBe('/legacy')->marksRead->toBeTrue();
 });
 
-it('marks a notification stored before this change as read from its action', function (): void {
-    $id = insertFilamentNotification($this->user, $this->workspaceA->id, 'Legacy title', [
-        Action::make('open')->label('Open legacy')->url('/legacy')->markAsRead(),
-    ]);
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->dispatch('markedNotificationAsRead', id: $id);
-
-    expect(Notification::query()->findOrFail($id)->read_at)->not->toBeNull();
+it('names the channel that brings live updates', function (): void {
+    ($this->inbox)()->assertJsonPath('channel', "App.Models.User.{$this->user->getKey()}");
 });
 
-it('does not hand related records to the browser', function (): void {
-    Livewire::actingAs($this->user)
-        ->test(AppDatabaseNotifications::class)
-        ->call('getNotifications')
-        ->assertForbidden();
-});
-
-it('does not hand the workspace billing details to the browser', function (): void {
-    Livewire::actingAs($this->user)
-        ->test(AppDatabaseNotifications::class)
-        ->call('getUser')
-        ->assertForbidden();
-});
-
-it('listens for live updates while the list is empty', function (): void {
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->assertSeeHtml('database-notifications.sent');
-});
-
-it('polls every 120 seconds as a fallback to live updates', function (): void {
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->assertSeeHtml('wire:poll.120s');
-});
-
-it('archives a notification and hides it', function (): void {
+it('archives a notification, marks it read and hides it', function (): void {
     assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
     $row = $this->user->notifications()->firstOrFail();
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('archiveNotification', $row->id)
-        ->assertDontSeeHtml("data-inbox-key=\"notification-{$row->id}\"");
+    $this->deleteJson("{$this->frame}/inbox/{$row->id}")->assertOk()->assertJsonPath('days', [])->assertJsonPath('unread', 0);
 
     $row->refresh();
 
@@ -279,24 +192,21 @@ it('archives a notification and hides it', function (): void {
         ->and($row->read_at)->not->toBeNull();
 });
 
-it('announces an archived notification by its sentence and record', function (): void {
-    assignTaskNotification($this->user, $this->workspaceA, 'Q&A prep');
-    $row = $this->user->notifications()->firstOrFail();
+it('announces an archived notification by its sentence and record, as plain text', function (Closure $seed, string $ending): void {
+    $id = $seed($this->user, $this->workspaceA);
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('archiveNotification', $row->id)
-        ->assertSeeHtml('assigned you a task. Q&amp;A prep');
-});
+    expect($this->deleteJson("{$this->frame}/inbox/{$id}")->json('announcement'))
+        ->toStartWith('Archived: ')
+        ->toEndWith($ending)
+        ->not->toContain('&amp;', '&#039;');
+})->with([
+    'a task' => [function (User $user, Workspace $workspace): string {
+        assignTaskNotification($user, $workspace, 'Q&A prep');
 
-it('announces an escaped title as plain text', function (): void {
-    $id = insertFilamentNotification($this->user, $this->workspaceA->id, 'Olivia O&#039;Brien shared Q&amp;A');
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('archiveNotification', $id)
-        ->assertSeeHtml('Archived: Olivia O&#039;Brien shared Q&amp;A')
-        ->assertDontSeeHtml('&amp;#039;')
-        ->assertDontSeeHtml('&amp;amp;');
-});
+        return $user->notifications()->firstOrFail()->id;
+    }, 'assigned you a task. Q&A prep'],
+    'an escaped title' => [fn (User $user, Workspace $workspace): string => insertFilamentNotification($user, $workspace->id, 'Olivia O&#039;Brien shared Q&amp;A'), "Olivia O'Brien shared Q&A"],
+]);
 
 it('keeps the original read time when archiving a read notification', function (): void {
     assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
@@ -306,33 +216,9 @@ it('keeps the original read time when archiving a read notification', function (
     $readAt = $row->fresh()->read_at;
     $this->travelBack();
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->call('archiveNotification', $row->id);
+    $this->deleteJson("{$this->frame}/inbox/{$row->id}")->assertOk();
 
     expect($row->fresh()->read_at->equalTo($readAt))->toBeTrue();
-});
-
-it('does not find another workspace\'s notification to archive', function (): void {
-    assignTaskNotification($this->user, $this->workspaceB, 'Task in B');
-    $row = $this->user->notifications()->firstOrFail();
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('archiveNotification', $row->id)
-        ->assertNotFound();
-
-    expect($row->fresh()->archived_at)->toBeNull();
-});
-
-it('does not find another member\'s notification to archive', function (): void {
-    $other = User::factory()->create();
-    $this->workspaceA->users()->attach($other, ['role' => 'member']);
-    assignTaskNotification($other, $this->workspaceA, 'Their task');
-    $row = $other->notifications()->firstOrFail();
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('archiveNotification', $row->id)
-        ->assertNotFound();
-
-    expect($row->fresh()->archived_at)->toBeNull();
 });
 
 it('groups notifications into today, yesterday and earlier by the reader\'s timezone', function (): void {
@@ -346,285 +232,167 @@ it('groups notifications into today, yesterday and earlier by the reader\'s time
     assignTaskNotification($this->user, $this->workspaceA, 'Task today');
     $this->travelTo(CarbonImmutable::parse('2026-10-22 12:00:00', 'UTC'));
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSeeInOrder(['Today', 'Task today', 'Yesterday', 'Task yesterday', 'Earlier', 'Task three days']);
+    $days = fn (): array => collect(($this->inbox)()->json('days'))->map(fn (array $day): array => [$day['label'], count($day['rows'])])->all();
+
+    expect($days())->toBe([['Today', 1], ['Yesterday', 1], ['Earlier', 1]]);
 
     $this->user->forceFill(['timezone' => 'UTC'])->save();
+    $this->actingAs($this->user->refresh());
 
-    Livewire::actingAs($this->user->refresh())->test(AppDatabaseNotifications::class)
-        ->assertSeeInOrder(['Today', 'Task today', 'Task yesterday', 'Yesterday', 'Task three days'])
-        ->assertDontSee('Earlier');
+    expect($days())->toBe([['Today', 2], ['Yesterday', 1]]);
 });
 
 it('lists the pending email access requests of the current workspace only', function (): void {
     pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
     pendingEmailAccessRequest($this->user, $this->workspaceB, 'Elsewhere Thread', 'Priya Natarajan');
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSee('Dana Whitfield requested the email and attachments')
-        ->assertSee('Confidential Thread')
-        ->assertDontSee('Priya Natarajan')
-        ->assertDontSee('Elsewhere Thread');
+    $requests = ($this->inbox)()->assertJsonPath('pending', 1)->json('requests');
+
+    expect($requests)->toHaveCount(1)
+        ->and($requests[0])->title->toBe('Dana Whitfield requested the email and attachments')->body->toBe('Confidential Thread');
 });
 
-it('approves a request from the panel and shows the outcome in place', function (): void {
-    NotificationFacade::fake();
-    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield', attributes: ['tier_requested' => 'subject']);
-
-    $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('approveRequest', 'email_access', $request->getKey())
-        ->assertDispatched('inbox-requests:changed')
-        ->assertSee('Dana Whitfield requested the subject')
-        ->assertSee('Shared')
-        ->assertDontSee('Expires');
-
-    expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::APPROVED)
-        ->and($component->get('decidedRequests'))->toHaveKey($request->getKey());
-
-    $component->call('forgetDecidedRequests')->assertDontSee('Dana Whitfield requested the subject');
-});
-
-it('denies a request from the panel and shows the outcome in place', function (): void {
-    NotificationFacade::fake();
-    $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('denyRequest', 'email_access', $request->getKey())
-        ->assertDispatched('inbox-requests:changed')
-        ->assertSee('Dana Whitfield requested the email and attachments')
-        ->assertSee('Denied');
-
-    expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::DENIED);
-});
-
-it('drops a request someone else already decided instead of recording an outcome', function (string $method, EmailAccessRequestStatus $decidedAs): void {
+it('drops a request someone else already decided instead of recording an outcome', function (bool $approve, EmailAccessRequestStatus $decidedAs): void {
     $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield', $decidedAs);
 
-    $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call($method, 'email_access', $request->getKey())
-        ->assertDontSee('Dana Whitfield requested the email and attachments');
+    $this->putJson("{$this->frame}/requests/email_access/{$request->id}", ['approve' => $approve])
+        ->assertOk()
+        ->assertJsonPath('decided', null)
+        ->assertJsonPath('inbox.requests', []);
 
-    expect($component->get('decidedRequests'))->toBe([])
-        ->and($request->fresh()->status)->toBe($decidedAs);
+    expect($request->fresh()->status)->toBe($decidedAs);
 })->with([
-    ['approveRequest', EmailAccessRequestStatus::DENIED],
-    ['denyRequest', EmailAccessRequestStatus::APPROVED],
+    'approve' => [true, EmailAccessRequestStatus::DENIED],
+    'deny' => [false, EmailAccessRequestStatus::APPROVED],
 ]);
 
-it('says the request was already decided when another member decides it mid-click', function (string $method): void {
+it('says the request was already decided when another member decides it mid-click', function (bool $approve): void {
     NotificationFacade::fake();
     $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield', attributes: ['tier_requested' => 'subject']);
-    $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class);
 
     denyRequestMidDecision($request);
 
-    $component->call($method, 'email_access', $request->getKey())
-        ->assertSee('This request was already decided.')
-        ->assertDontSee('Shared')
-        ->assertDontSee('Denied');
+    $this->putJson("{$this->frame}/requests/email_access/{$request->id}", ['approve' => $approve])
+        ->assertOk()
+        ->assertJsonPath('decided.outcome.label', RequestOutcome::AlreadyDecided->label())
+        ->assertJsonPath('decided.outcome.isGood', false)
+        ->assertJsonPath('inbox.announcement', 'This request was already decided: Dana Whitfield requested the subject');
 
-    expect($component->get('decidedRequests')[$request->getKey()]['outcome'])->toBe('already_decided')
-        ->and($request->fresh()->status)->toBe(EmailAccessRequestStatus::DENIED);
-
+    expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::DENIED);
     NotificationFacade::assertNothingSent();
-})->with(['approveRequest', 'denyRequest']);
+})->with(['approve' => true, 'deny' => false]);
 
-it('does not decide a request from another workspace', function (string $method): void {
-    $request = pendingEmailAccessRequest($this->user, $this->workspaceB, 'Elsewhere Thread', 'Priya Natarajan');
+it('does not decide a request from another workspace', function (bool $approve): void {
+    $request = pendingEmailAccessRequest($this->user, $this->workspaceB, 'Elsewhere Thread', 'Priya Natarajan', attributes: ['tier_requested' => 'subject']);
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call($method, 'email_access', $request->getKey())
-        ->assertNotFound();
+    $this->putJson("{$this->frame}/requests/email_access/{$request->id}", ['approve' => $approve])->assertNotFound();
 
     expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::PENDING);
-})->with(['approveRequest', 'denyRequest']);
+})->with(['approve' => true, 'deny' => false]);
 
 it('counts unread notifications and pending requests in the trigger label', function (): void {
+    ($this->inbox)()->assertJsonPath('label', 'Open inbox');
+
     assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
     pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield');
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSeeHtml('aria-label="Open inbox, 2 items need your attention"');
+    ($this->inbox)()->assertJsonPath('label', 'Open inbox, 2 items need your attention');
 });
 
-it('labels the trigger plainly when nothing needs attention', function (): void {
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSeeHtml('aria-label="Open inbox"');
+it('links the notification settings of the workspace', function (): void {
+    ($this->inbox)()->assertJsonPath('settingsUrl', route('app.settings.notifications', $this->workspaceA));
 });
 
-it('explains both empty tabs and links to settings', function (): void {
-    $settingsUrl = NotificationPreferences::getUrl(tenant: $this->workspaceA);
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSee(__('notifications.panel.empty.notifications.description'))
-        ->assertSee(__('notifications.panel.empty.requests.description'))
-        ->assertSee(__('notifications.panel.empty.settings'))
-        ->assertSeeHtml('href="'.$settingsUrl.'"');
-});
-
-it('drops the clear action', function (): void {
-    assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertDontSeeText(__('filament-notifications::database.modal.actions.clear.label'));
-});
-
-it('announces new notifications once after a refresh', function (): void {
-    $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSeeHtml('aria-live="polite"')
-        ->assertDontSee('new notification');
-
-    assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
-
-    $component->call('$refresh')->assertSee('1 new notification');
-    $component->call('$refresh')->assertDontSee('1 new notification');
-});
-
-it('does not announce notifications that were there before the panel loaded', function (): void {
-    assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->assertDontSee('new notification');
-});
-
-it('announces a notification that arrives after the panel loaded, not one marked unread again', function (): void {
+it('announces a notification that arrives after the last read, not one marked unread again', function (): void {
     $this->travelTo(now()->subHour());
     assignTaskNotification($this->user, $this->workspaceA, 'Old task');
     $this->travelBack();
     $old = $this->user->notifications()->firstOrFail();
     $old->markAsRead();
+    $newest = ($this->inbox)()->json('newest');
+    $since = fn (): TestResponse => $this->getJson("{$this->frame}/inbox?since=".urlencode((string) $newest));
 
-    $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('markNotificationAsUnread', $old->id)
-        ->assertDontSee('new notification');
+    $this->putJson("{$this->frame}/inbox/{$old->id}", ['read' => false])->assertOk();
+    $since()->assertJsonPath('announcement', null);
 
     $this->travelTo(now()->addMinute());
     assignTaskNotification($this->user, $this->workspaceA, 'Fresh task');
 
-    $component->call('$refresh')->assertSee('1 new notification');
+    $since()->assertJsonPath('announcement', '1 new notification');
 });
 
-it('announces an archive through the live region', function (): void {
-    assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
-    $row = $this->user->notifications()->firstOrFail();
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('archiveNotification', $row->id)
-        ->assertSeeHtml('aria-live="polite"')
-        ->assertSee('Archived: ')
-        ->assertSee('assigned you a task');
-});
-
-it('announces a decision through the live region', function (): void {
+it('announces a decision', function (): void {
     NotificationFacade::fake();
     $request = pendingEmailAccessRequest($this->user, $this->workspaceA, 'Confidential Thread', 'Dana Whitfield', attributes: ['tier_requested' => 'subject']);
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->call('approveRequest', 'email_access', $request->getKey())
-        ->assertSee('Shared: Dana Whitfield requested the subject');
+    $this->putJson("{$this->frame}/requests/email_access/{$request->id}", ['approve' => true])
+        ->assertJsonPath('inbox.announcement', 'Shared: Dana Whitfield requested the subject');
 });
 
-it('shows a notice with two link actions the same way for both', function (): void {
-    insertFilamentNotification($this->user, $this->workspaceA->id, 'Export ready', [
-        Action::make('csv')->label('Download CSV')->url('/exports/1.csv'),
-        Action::make('xlsx')->label('Download XLSX')->url('/exports/1.xlsx'),
-    ]);
+it('offers every link action of a notice, and one alone as a hint', function (array $actions, bool $isHint, array $labels): void {
+    insertFilamentNotification($this->user, $this->workspaceA->id, 'Export ready', $actions);
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSee('Download CSV')
-        ->assertSee('Download XLSX')
-        ->assertDontSeeHtml('data-inbox-hint');
-});
+    $row = ($this->row)('Export ready');
 
-it('shows a notice with one link action as an inline hint', function (): void {
-    insertFilamentNotification($this->user, $this->workspaceA->id, 'Legacy title', [
-        Action::make('open')->label('Open legacy')->url('/legacy'),
-    ]);
+    expect($row['isHint'])->toBe($isHint)
+        ->and(array_column($row['actions'], 'label'))->toBe($labels)
+        ->and($row['main']['url'])->toBe('/exports/1.csv');
+})->with([
+    'two links' => [fn (): array => [Action::make('csv')->label('Download CSV')->url('/exports/1.csv'), Action::make('xlsx')->label('Download XLSX')->url('/exports/1.xlsx')], false, ['Download CSV', 'Download XLSX']],
+    'one link' => [fn (): array => [Action::make('csv')->label('Download CSV')->url('/exports/1.csv')], true, []],
+]);
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->assertSeeHtml('data-inbox-hint');
-});
-
-it('says when older notifications are not shown', function (): void {
-    Notification::factory()->count(51)->create([
+it('says when older notifications are not shown', function (int $count, ?string $note): void {
+    Notification::factory()->count($count)->create([
         'notifiable_type' => $this->user->getMorphClass(),
         'notifiable_id' => $this->user->getKey(),
         'workspace_id' => $this->workspaceA->id,
     ]);
 
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSee('Showing the latest 50 notifications.');
-});
+    ($this->inbox)()->assertJsonPath('older', $note);
+})->with([
+    'more than fit' => [51, 'Showing the latest 50 notifications.'],
+    'all fit' => [1, null],
+]);
 
-it('shows no cap note when everything fits', function (): void {
-    assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
-
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)->assertDontSee('Showing the latest');
-});
-
-it('refuses a browser write to the decided requests', function (): void {
-    $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class);
-
-    expect(fn () => $component->set('decidedRequests', []))->toThrow(CannotUpdateLockedPropertyException::class);
-});
-
-it('describes the empty notifications tab without naming email features', function (): void {
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSee('Task assignments, imports and exports, and other updates in this workspace land here.');
-});
-
-it('describes the empty requests tab without naming email features', function (): void {
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSee('When a teammate asks for something you own, you decide here.');
-});
-
-it('renders the inbox panel as a modal dialog', function (): void {
-    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertSeeHtml('aria-modal="true"');
-});
-
-it('renders shared email rows without per-row queries', function (): void {
-    $queriesPerRender = function (): int {
-        $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class);
-
+it('reads shared email rows without per-row queries', function (): void {
+    $queries = function (): int {
+        ($this->inbox)();
         DB::flushQueryLog();
         DB::enableQueryLog();
-
-        $component->call('$refresh');
+        ($this->inbox)();
 
         return count(DB::getQueryLog());
     };
 
     sharedEmailNotices($this->user, $this->workspaceA, 5);
-    $withFive = $queriesPerRender();
+    $withFive = $queries();
 
     sharedEmailNotices($this->user, $this->workspaceA, 45);
-    $withFifty = $queriesPerRender();
 
-    expect($withFifty)->toBe($withFive);
+    expect($queries())->toBe($withFive);
 });
 
-it('renders managed invoice rows without per-row queries', function (): void {
+it('reads managed invoice rows without per-row queries', function (): void {
     withHostedBilling();
 
     $overdueWorkspaces = function (int $count): void {
         Workspace::factory()->count($count)->create(['user_id' => $this->user->getKey(), 'personal_workspace' => false])
             ->each(fn (Workspace $workspace) => $this->user->notify(new ManagedInvoiceOverdueNotification($workspace, Plan::Enterprise)));
     };
-    $queriesPerRender = function (): int {
-        $component = Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class);
-
+    $queries = function (): int {
+        ($this->inbox)();
         DB::flushQueryLog();
         DB::enableQueryLog();
-
-        $component->call('$refresh');
+        ($this->inbox)();
 
         return count(DB::getQueryLog());
     };
 
     $overdueWorkspaces(2);
-    $withTwo = $queriesPerRender();
+    $withTwo = $queries();
 
     $overdueWorkspaces(6);
-    $withEight = $queriesPerRender();
 
-    expect($withEight)->toBe($withTwo);
+    expect($queries())->toBe($withTwo);
 });

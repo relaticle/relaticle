@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Collection;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
+use Relaticle\CustomAttributes\Support\SourceMark;
 use Relaticle\Enrichment\Actions\RunAutofill;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
@@ -80,12 +80,6 @@ final readonly class AutofillRuns
     public function webUnavailable(): array
     {
         return ['status' => 'warning', 'title' => __('enrichment::enrichment.autofill.web_unavailable')];
-    }
-
-    /** @return Cost */
-    public function columnCost(User $user, Workspace $workspace, CustomAttribute $attribute): array
-    {
-        return $this->recordsCost($user, $workspace, $attribute, $this->query->fillableRecordIds($attribute));
     }
 
     /**

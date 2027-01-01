@@ -36,7 +36,7 @@ final class UserDeletionScheduledNotification extends Notification implements Sh
             ->subject(__('mail.account_deletion_scheduled.subject'))
             ->markdown('mail.notifications.account-deletion-scheduled', [
                 'date' => $date,
-                'keepUrl' => route('filament.app.scheduled-deletion'),
+                'keepUrl' => route('app.scheduled-deletion'),
             ]);
     }
 }

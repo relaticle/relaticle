@@ -6,8 +6,6 @@ use App\Domain\Records\Data\RowGroup;
 use App\Domain\Records\Queries\RecordTableQuery;
 use App\Domain\Records\Support\RecordTable;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\TaskResource;
-use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -20,7 +18,6 @@ use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordCells;
 use App\Web\Records\Presenters\RecordTableProps;
 use App\Web\Records\Presenters\TaskTicks;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -31,10 +28,8 @@ mutates(RecordPage::class, RecordPageController::class, RecordTaskTickController
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = TaskResource::getUrl(tenant: $this->workspace);
+    $this->url = route('app.tasks.index', $this->workspace);
     $this->status = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'status')->load('options');
     $this->foreign = fn (): Workspace => User::factory()->withWorkspace()->create()->currentWorkspace;
     $this->withStatus = fn (string $title, ?string $status, array $values = []): Task => Task::factory()->for($this->workspace)->create([
@@ -151,8 +146,23 @@ it('deletes, restores and force deletes only tasks of the workspace', function (
         ->and($find($foreign))->not->toBeNull();
 });
 
-it('keeps the Filament page for a workspace that is not on the list', function (): void {
-    config()->set('relaticle.features.react_pages', []);
+it('groups tasks by priority and titles each group with its option', function (): void {
+    $priority = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'priority')->load('options');
+    $option = $priority->options->first();
+    Task::factory()->for($this->workspace)->create(['custom_attributes' => ['priority' => (string) $option->getKey()]]);
 
-    $this->get($this->url)->assertOk()->assertSeeLivewire(ManageTasks::class);
+    expect(($this->rows)('?grouping=priority_group:asc')['groups'])->toBe(["Priority: {$option->name}"]);
+});
+
+it('reopens a finished task into the first open status and refuses a status of another attribute', function (): void {
+    $task = ($this->withStatus)('Send the quote', 'To do');
+    $foreign = (string) WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'priority')->load('options')->options->first()->getKey();
+    $current = fn (): string => (string) $task->fresh(['customAttributeValues.customAttribute'])->getCustomAttributeValue($this->status);
+
+    $this->postJson("{$this->url}/table/{$task->id}/tick")->assertOk();
+    $this->deleteJson("{$this->url}/table/{$task->id}/tick", ['status' => $foreign])->assertOk();
+    expect($current())->toBe($this->status->terminalOptionIds()[0]);
+
+    $this->deleteJson("{$this->url}/table/{$task->id}/tick")->assertOk();
+    expect($current())->toBe((string) $this->status->options->first()->getKey());
 });

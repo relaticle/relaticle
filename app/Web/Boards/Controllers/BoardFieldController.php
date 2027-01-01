@@ -6,9 +6,9 @@ namespace App\Web\Boards\Controllers;
 
 use App\Actions\Views\SetBoardColumnField;
 use App\Attributes\ActiveWorkspace;
+use App\Data\BoardStateData;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Web\Boards\Support\BoardAddress;
 use App\Web\Boards\Support\RequestedBoard;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Requests\RecordTableRequest;
@@ -21,13 +21,12 @@ use Illuminate\Http\RedirectResponse;
  */
 final readonly class BoardFieldController
 {
-    public function update(#[RouteParameter('records')] RecordPage $records, RecordTableRequest $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RequestedBoard $boards, SetBoardColumnField $set, BoardAddress $address): RedirectResponse
+    public function update(#[RouteParameter('records')] RecordPage $records, RecordTableRequest $request, #[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, RequestedBoard $boards, SetBoardColumnField $set): RedirectResponse
     {
         $request->validate(['field' => ['required', 'string']]);
 
         $board = $boards->open($request, $records, $user, $workspace);
-        $set->execute($user, $workspace, $board->entity, $request->string('field')->toString(), $board->view);
 
-        return redirect()->to($address->of($board, $workspace));
+        return $boards->changed($board, $workspace, fn (): BoardStateData => $set->execute($user, $workspace, $board->entity, $request->string('field')->toString(), $board->view));
     }
 }

@@ -12,8 +12,7 @@ export type Host = {
 
 type Script = { init?: () => void; destroy?: () => void };
 
-// Runs a script the Alpine pages use too. It gets the few helpers Alpine would give it, and a change to its state
-// draws the component again.
+// Runs a script that keeps its own state. It gets a few helpers, and a change to its state draws the component again.
 export function useScript<Own extends object>(make: () => Own): Own & Host {
     const [runner] = useState(() => new Runner(make()));
 

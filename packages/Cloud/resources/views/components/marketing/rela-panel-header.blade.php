@@ -1,4 +1,4 @@
-{{-- Static twin of the header row of Rela's side panel (packages/Chat/resources/views/livewire/app/chat/chat-side-panel.blade.php). --}}
+{{-- Static twin of the header row of Rela's side panel (resources/js/components/frame/ChatPanel.tsx). --}}
 <div {{ $attributes->class('flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-700') }} aria-hidden="true">
     <span class="flex min-w-0 items-center gap-2">
         <x-lucide-messages-square class="h-5 w-5 shrink-0 text-primary-600 dark:text-primary-400"/>

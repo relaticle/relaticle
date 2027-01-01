@@ -17,7 +17,6 @@ use App\Web\Frame\Enums\Notice;
 use App\Web\Frame\Middleware\ServeReactPages;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
@@ -32,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * here, and a new reference kind gets a new type segment rather than a new
  * scheme.
  *
- * `RecordReferenceResolver::urlFor()` builds panel URLs for the five CRM types
+ * `RecordReferenceResolver::urlFor()` builds app URLs for the five CRM types
  * in CHIP_TYPES with no database query, so on its own it would happily return a URL
  * for a record belonging to another workspace or one that does not exist at all.
  * The ownership check for those five types therefore lives here, before the
@@ -41,7 +40,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * be used to probe whether a record exists in a tenant the caller does not
  * belong to. The URL is then built against the record's OWN workspace, not the
  * caller's current workspace, so a citation to a record in a non-current (but
- * still accessible) workspace lands on that workspace's panel.
+ * still accessible) workspace lands in that workspace.
  *
  * A record can also be soft-deleted after a chat transcript cited it: the
  * lookup is `withTrashed()` and, for a workspace member, a trashed record renders
@@ -97,13 +96,10 @@ final readonly class RecordRedirectController
         abort_unless($user->belongsToWorkspaceId($record->workspace_id), 404);
 
         if ($record->trashed()) {
-            return resolve(ServeReactPages::class)->handle(
-                $request,
-                static fn (): Response => response()->view('chat::record-gone', status: Response::HTTP_GONE),
-                NoticeController::class,
-                'show',
-                given: ['notice' => Notice::RecordGone, 'status' => Response::HTTP_GONE],
-            );
+            return resolve(ServeReactPages::class)->show($request, NoticeController::class, given: [
+                'notice' => Notice::RecordGone,
+                'status' => SymfonyResponse::HTTP_GONE,
+            ]);
         }
 
         $url = $resolver->urlFor($type, (string) $record->getKey(), $record->workspace);

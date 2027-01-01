@@ -36,8 +36,8 @@
 - A release that fixes a vulnerability also raises `RELATICLE_MINIMUM_SAFE_VERSION` on relaticle.com,
   so self-hosted installs below it show the red notice. Release notes cannot carry this, because
   they are generated and `fix(security)` also covers CSP tweaks. No test reads for it
-- A pull request that renames or removes Livewire state an open tab still sends, such as a form's
-  state path or a public property, also moves the default of `release_token` in `config/livewire.php`
+- A pull request that renames or removes Livewire state an open tab of the sysadmin panel still sends, such as
+  a form's state path or a public property, also moves the default of `release_token` in `config/livewire.php`
   to the next letter (`'a'` to `'b'`). relaticle.com and manual installs set no `APP_VERSION`, so that
   default is their token. Without the change, a tab opened before the deploy can save empty values over
   a record. Leave the letter alone otherwise, because each change makes every open tab ask for a

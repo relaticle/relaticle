@@ -8,7 +8,7 @@ one-line description rides in session context.
 | Skill | Role |
 |---|---|
 | `business-review` | **The active reviewer (v3).** A panel-of-QAs engine: environment discovery, capability preflight, blast-radius tiering, journey synthesis, persona walks, regression-ledger sweep, adversarial verification, substance-gated verdict, fix mode. Invoked via `/business-review`. |
-| `agent-browser-relaticle` | Browser cookbook for this app (panel URL derivation, login flows, Filament/Livewire `$wire` patterns, env hazards). All facts are dated cached hints that self-heal. |
+| `agent-browser-relaticle` | Browser cookbook for this app (panel URL derivation, login flows, recipes for the React app and for the Filament sysadmin panel, env hazards). All facts are dated cached hints that self-heal. |
 | `screenshot-with-callout` | Evidence-quality screenshot discipline (annotate → verify-crop → shoot → read-back). Vendored from the maintainer's dotfiles so every contributor has it; keep in sync when the upstream copy improves. |
 
 ### Prerequisites (machine setup)

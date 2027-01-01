@@ -11,7 +11,6 @@ use App\Models\Workspace;
 use App\Support\Words;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Http\Presenters\EmailSettingsFrame;
 use Relaticle\EmailIntegration\Http\Presenters\MailboxCard;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -35,11 +34,11 @@ final readonly class MailboxesViewModel implements ProvidesInertiaProperties
     {
         return [
             ...$this->frame->of($context->request),
-            'sections' => fn (): array => $this->frame->sections(EmailSettingsFrame::ACCOUNTS),
+            'sections' => fn (): array => $this->frame->sections($this->user, $this->workspace, EmailSettingsFrame::ACCOUNTS),
             'mailboxes' => fn (): array => ConnectedAccount::query()->ownedBy($this->user, $this->workspace)->defaultFirst()->get()
                 ->map(fn (ConnectedAccount $mailbox): array => $this->card->of($mailbox, $this->workspace))->all(),
             // Without room for one more mailbox, the page says so in place of the buttons.
-            'connect' => fn (): ?array => $this->workspace->hasMailboxCapacity() ? $this->links->of($this->workspace, EmailAccountsPage::getUrl()) : null,
+            'connect' => fn (): ?array => $this->workspace->hasMailboxCapacity() ? $this->links->of($this->workspace, route('app.workspace.email')) : null,
             'limit' => fn (): ?array => $this->workspace->hasMailboxCapacity() ? null : ['message' => $this->workspace->mailboxLimitMessage(), 'upgradeUrl' => $this->upgradeUrl()],
             'strings' => fn (): array => [
                 'mailboxes' => Words::of('filament/pages/email-accounts'),

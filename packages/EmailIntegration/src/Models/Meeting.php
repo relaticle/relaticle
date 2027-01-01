@@ -125,18 +125,6 @@ final class Meeting extends Model
             ->withTimestamps();
     }
 
-    public function isLinkedTo(Model $record): bool
-    {
-        $relation = match (true) {
-            $record instanceof People => $this->people(),
-            $record instanceof Company => $this->companies(),
-            $record instanceof Opportunity => $this->opportunities(),
-            default => null,
-        };
-
-        return $relation?->whereKey($record->getKey())->exists() ?? false;
-    }
-
     /** @return Attribute<string, never> */
     protected function durationLabel(): Attribute
     {

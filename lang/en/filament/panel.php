@@ -21,10 +21,6 @@ return [
         'stop' => 'Stop',
     ],
 
-    'navigation_groups' => [
-        'tasks' => 'Tasks',
-    ],
-
     'sidebar' => [
         'label' => 'Sidebar',
         'resize' => 'Resize sidebar',
@@ -314,10 +310,6 @@ return [
 
     'selects' => [
         'member_self' => ':name (You)',
-    ],
-
-    'record_chips' => [
-        'show_all_assignees' => 'Show all :count assignees',
     ],
 
     'restore_blocked' => [

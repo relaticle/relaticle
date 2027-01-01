@@ -7,11 +7,12 @@ namespace App\Mail;
 use App\Data\DigestRecord;
 use App\Data\DigestTaskItem;
 use App\Data\TaskDigest;
+use App\Enums\FilterCondition;
 use App\Enums\Notifications\NotificationType;
-use App\Filament\Pages\NotificationPreferences;
-use App\Filament\Resources\TaskResource;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\FilterBar\FilterRuleCompiler;
+use App\Services\FilterBar\FilterRules;
 use Filament\Support\Colors\Color;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -99,12 +100,23 @@ final class TaskDigestMail extends Mailable implements ShouldQueue
                     'date' => $item->dueAt->setTimezone($timezone)->settings(['locale' => app()->getLocale()])->isoFormat('ll'),
                 ])),
                 'upcoming' => $this->cards($this->digest->upcoming, fn (): string => __('mail.task_digest.due_today_chip')),
-                'tasksUrl' => TaskResource::assignedToMeUrl($this->workspace),
-                'settingsUrl' => NotificationPreferences::getUrl(panel: 'app', tenant: $this->workspace),
+                'tasksUrl' => $this->tasksUrl(),
+                'settingsUrl' => route('app.settings.notifications', $this->workspace),
                 'unsubscribeUrl' => $this->unsubscribeUrl(),
                 'workspaceName' => $this->workspaceName(),
             ],
         );
+    }
+
+    private function tasksUrl(): string
+    {
+        return route('app.tasks.index', [
+            'workspace' => $this->workspace,
+            'filters' => [FilterRules::CONDITIONS => [
+                'match' => 'all',
+                'rules' => [['field' => 'assignees', 'condition' => FilterCondition::IsAnyOf->value, 'value' => [FilterRuleCompiler::ME]]],
+            ]],
+        ]);
     }
 
     private function summary(): HtmlString

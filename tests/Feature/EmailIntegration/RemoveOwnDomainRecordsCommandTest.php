@@ -12,7 +12,6 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
-use Filament\Facades\Filament;
 use Relaticle\EmailIntegration\Console\Commands\RemoveOwnDomainRecordsCommand;
 
 mutates(RemoveOwnDomainRecordsCommand::class);
@@ -21,7 +20,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['email' => 'owner@ownco.com']);
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 
     $this->person = fn (string $name, array $emails, CreationSource $source = CreationSource::MAILBOX): People => CurrentSource::during($source, function () use ($name, $emails, $source): People {

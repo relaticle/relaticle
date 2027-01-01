@@ -25,7 +25,7 @@ use Relaticle\Chat\Support\TurnPresence;
 use Relaticle\Chat\Support\WebSources;
 
 /**
- * What a chat surface shows of one conversation. The Livewire chat and the React chat both read it here.
+ * What the chat shows of one conversation.
  *
  * @phpstan-type Message array{id?: string, role: string, content: string, created_at?: ?string, document?: array<string, mixed>, pending_actions?: array<int, mixed>, display_blocks?: list<array<string, mixed>>, tools?: list<array{name: string, count: ?int}>, next_steps?: list<array{id: ?string, kind: string, label: string, prompt: ?string, url: ?string, icon: ?string}>, sources?: list<array{url: string, title: string|null, domain: string}>, feedback?: array{rating: string, category: ?string}|null, mentions?: list<array{type: string, id: string, label: string, url?: ?string}>, page_context?: array{type: string, id: string, label: string, url?: ?string}|null, attachment?: array{id: string, name: string, kind: string, row_count: int}|null}
  */

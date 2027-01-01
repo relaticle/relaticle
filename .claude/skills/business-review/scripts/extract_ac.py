@@ -57,9 +57,9 @@ BULLET_RE = re.compile(r"^\s*[-*]\s+(?!\[)(.+)$", re.MULTILINE)
 USER_FACING_PATHS = [
     (re.compile(r"^\+\+\+ b/(routes/api\.php)"), "REST API route"),
     (re.compile(r"^\+\+\+ b/(routes/[^\s]+)"), "route"),
-    (re.compile(r"^\+\+\+ b/(app/Filament/[^\s]+Resource\.php)"), "Filament resource"),
-    (re.compile(r"^\+\+\+ b/(app/Filament/Pages/[^\s]+\.php)"), "Filament page"),
-    (re.compile(r"^\+\+\+ b/(app/Livewire/[^\s]+\.php)"), "Livewire component"),
+    (re.compile(r"^\+\+\+ b/(resources/js/pages/[^\s]+\.tsx)"), "React page"),
+    (re.compile(r"^\+\+\+ b/(resources/js/components/[^\s]+\.tsx)"), "React component"),
+    (re.compile(r"^\+\+\+ b/(app/Web/[^\s]+Controller\.php)"), "page controller"),
     (re.compile(r"^\+\+\+ b/(app/Http/Controllers/Api/[^\s]+\.php)"), "REST API controller"),
     (re.compile(r"^\+\+\+ b/(app/Models/CustomAttribute[^\s]*\.php)"), "custom attribute schema"),
     (re.compile(r"^\+\+\+ b/(packages/ImportWizard/[^\s]+\.php)"), "import wizard surface"),
@@ -178,16 +178,16 @@ Some words.
     assert items == []
     print("PASS")
 
-    print("test_infer_from_diff_finds_filament_resource ...", end=" ")
-    diff = """diff --git a/app/Filament/Resources/UserResource.php b/app/Filament/Resources/UserResource.php
-+++ b/app/Filament/Resources/UserResource.php
+    print("test_infer_from_diff_finds_react_page ...", end=" ")
+    diff = """diff --git a/resources/js/pages/Users/Index.tsx b/resources/js/pages/Users/Index.tsx
++++ b/resources/js/pages/Users/Index.tsx
 @@ -0,0 +1,10 @@
-+<?php
++export default function Index() {}
 """
     candidates = infer_ac_from_diff(diff, "Add user management")
     assert len(candidates) == 1
-    assert "Filament resource" in candidates[0]["text"]
-    assert candidates[0]["source_files"] == ["app/Filament/Resources/UserResource.php"]
+    assert "React page" in candidates[0]["text"]
+    assert candidates[0]["source_files"] == ["resources/js/pages/Users/Index.tsx"]
     print("PASS")
 
     print("test_infer_caps_at_five_candidates ...", end=" ")

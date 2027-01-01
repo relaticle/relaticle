@@ -11,7 +11,6 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Data\LinkEnd;
-use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
 
@@ -54,21 +53,20 @@ final readonly class RecordLinkQuery
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query
-     * @param  array<int, string>  $searchAttributes
      * @param  Builder<Model>|null  $targets
      * @return Builder<TModel>
      */
-    public function whereLinkedMatching(Builder $query, CustomAttribute $field, array $searchAttributes, string $search, ?Builder $targets = null): Builder
+    public function whereLinkedMatching(Builder $query, CustomAttribute $field, string $searchAttribute, string $search, ?Builder $targets = null): Builder
     {
         $definition = $field->relationshipDefinitionOrFail();
         $target = $this->targetModel($definition->farEnd($field));
 
-        if (! $target instanceof Model || $searchAttributes === []) {
+        if (! $target instanceof Model) {
             return $query;
         }
 
         $matches = $this->entitySearch
-            ->apply($targets ?? $target->newQuery(), $search, $searchAttributes, Entities::getEntity($target::class)?->getResourceClass())
+            ->apply($targets ?? $target->newQuery(), $search, $searchAttribute)
             ->select($target->getQualifiedKeyName());
 
         return $this->whereLinkedTo($query, $field, $matches);

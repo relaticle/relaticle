@@ -5,24 +5,21 @@ declare(strict_types=1);
 use App\Actions\Jetstream\DeleteWorkspace;
 use App\Actions\Jetstream\ScheduleWorkspaceDeletion;
 use App\Enums\Plan;
-use App\Livewire\App\Workspaces\WorkspaceDeletionBanner;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Notifications\WorkspaceDeletionCancelledNotification;
-use Filament\Actions\Action;
-use Filament\Notifications\Notification as Toast;
+use App\Web\Workspaces\Controllers\WorkspaceDeletionController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Relaticle\Cloud\Billing\Actions\CancelWorkspaceSubscription;
 use Relaticle\Cloud\Billing\Actions\KeepWorkspaceSubscription;
 use Relaticle\Cloud\Billing\Data\Renewal;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Stripe\Exception\ApiErrorException;
 use Tests\Helpers\StripeRecorder;
 
-mutates(CancelWorkspaceSubscription::class, StripeBilling::class, KeepWorkspaceSubscription::class);
+mutates(CancelWorkspaceSubscription::class, StripeBilling::class, KeepWorkspaceSubscription::class, WorkspaceDeletionController::class);
 
 it('does nothing when the workspace has no subscription', function (): void {
     /** @var Workspace $workspace */
@@ -205,18 +202,15 @@ it('offers the owner to keep the subscription right after undoing a scheduled de
     [$owner, $workspace] = graceDeletionWorkspace();
     $this->actingAs($owner);
 
-    $keepLabel = __('cloud::billing.keep.button', ['plan' => Plan::Pro->marketingLabel()]);
-
-    livewire(WorkspaceDeletionBanner::class, ['workspace' => $workspace])
-        ->mountAction('cancelDeletion')
-        ->callMountedAction()
-        ->assertRedirect()
-        ->assertNotified(Toast::make()
-            ->title(__('workspaces.notifications.workspace_deletion_cancelled.success'))
-            ->success()
-            ->body(subscriptionEndingNotice())
-            ->persistent()
-            ->actions([Action::make('keepSubscription')->label($keepLabel)->url(Billing::getUrl(['action' => 'keepSubscription'], panel: 'app', tenant: $workspace))->button()]));
+    $this->deleteJson(route('app.frame.deletion.destroy', $workspace))
+        ->assertOk()
+        ->assertJsonPath('status', 'success')
+        ->assertJsonPath('title', __('workspaces.notifications.workspace_deletion_cancelled.success'))
+        ->assertJsonPath('body', subscriptionEndingNotice())
+        ->assertJsonPath('links', [[
+            'label' => __('cloud::billing.keep.button', ['plan' => Plan::Pro->marketingLabel()]),
+            'url' => route('app.billing', ['workspace' => $workspace, 'action' => 'keepSubscription']),
+        ]]);
 });
 
 it('tells the owner in the deletion-cancelled email when the subscription ends and links to keep it', function (): void {

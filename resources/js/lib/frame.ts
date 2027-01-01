@@ -24,14 +24,14 @@ export type Frame = {
     workspaceMenu: { before: MenuRow[]; after: MenuRow[] };
     user: { id: string; name: string; image: string };
     userMenu: MenuRow[][];
-    navigation: { label: string | null; items: { label: string; icon: string; url: string; isActive: boolean }[] }[];
+    navigation: { label: string; icon: string; url: string; isActive: boolean }[];
     tabs: { name: string; label: string; icon: string; url: string; isActive: boolean }[];
     url: string;
     settingsUrl: string;
     reactPages: string[];
     canInvite: boolean;
     hasEmail: boolean;
-    billing: { label: string; action: string; isUrgent: boolean; url: string | null; modal: string | null } | null;
+    billing: { label: string; action: string; isUrgent: boolean; url: string | null; opensPlans: boolean } | null;
     upgrade: UpgradeOffer | null;
     strings: Strings;
 } & MemberSession;

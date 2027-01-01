@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -35,9 +34,7 @@ beforeEach(function (): void {
     $this->mate = User::factory()->create(['name' => 'Ben Osei']);
     $this->workspace->users()->attach($this->mate, ['role' => 'member']);
     $this->mate->switchWorkspace($this->workspace);
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
     $this->url = "/app/{$this->workspace->slug}/workspace/email/access-requests";
     $this->sent = "{$this->url}?tableFilters[direction][value]=outgoing";
     $this->frame = "/app/{$this->workspace->slug}/frame";

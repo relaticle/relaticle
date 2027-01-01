@@ -1,13 +1,6 @@
-// Chat events cross between scripts, React and Livewire components. Livewire's own dispatch also reaches
-// plain window listeners, so one listener hears a sender from any of them.
+// Chat events cross between the chat scripts and the React components on the window.
 
 export const announce = (name, detail = {}) => {
-    if (window.Livewire?.dispatch) {
-        window.Livewire.dispatch(name, detail);
-
-        return;
-    }
-
     window.dispatchEvent(new CustomEvent(name, { detail }));
 };
 

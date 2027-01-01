@@ -1,4 +1,5 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { usePage } from '@inertiajs/react';
 import { cn } from 'cn';
 import { MessageSquare, Plus, RefreshCw, SquarePen, Trash, X } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -20,7 +21,9 @@ export function AllChats() {
     const { isWide, isOpen: isSidebarOpen } = useSidebar();
     const [isOpen, setIsOpen] = useState(false);
     const panel = useRef<HTMLDivElement>(null);
+    const path = usePage().url.split('?')[0];
 
+    useEffect(() => setIsOpen(false), [path]);
     useWindowEvent('chat:open-all-chats', () => setIsOpen(true));
     useWindowEvent('chat:close-all-chats', () => setIsOpen(false));
 

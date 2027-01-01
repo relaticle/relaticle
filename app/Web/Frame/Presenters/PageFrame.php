@@ -5,20 +5,21 @@ declare(strict_types=1);
 namespace App\Web\Frame\Presenters;
 
 use App\Contracts\Billing;
+use App\Enums\CrmEntity;
 use App\Enums\PhoneTab;
 use App\Features\EmailIntegration;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\IconPath;
-use App\Support\PlainText;
 use App\Support\Words;
 use App\Web\Frame\Support\ReactAddresses;
-use Filament\Facades\Filament;
-use Filament\Navigation\NavigationGroup;
 use Illuminate\Http\Request;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Services\ComposerClient;
 
+/**
+ * @phpstan-import-type Link from MenuLink
+ */
 final readonly class PageFrame
 {
     public function __construct(
@@ -26,7 +27,7 @@ final readonly class PageFrame
         private ComposerClient $composer,
         private MemberSession $session,
         private ReactAddresses $addresses,
-        private PanelMenu $menu,
+        private AccountMenus $menus,
     ) {}
 
     /**
@@ -34,14 +35,14 @@ final readonly class PageFrame
      */
     public function props(Request $request, User $user, Workspace $workspace): array
     {
-        $home = rtrim((string) Filament::getUrl($workspace), '/');
+        $home = rtrim(route('app.home', $workspace), '/');
 
         return [
             'workspace' => ['id' => $workspace->getKey(), ...$this->workspace($workspace)],
             'workspaces' => $this->otherWorkspaces($user, $workspace),
-            'workspaceMenu' => $this->menu->workspace(),
-            ...$this->menu->member($user),
-            'navigation' => $this->navigation(),
+            'workspaceMenu' => $this->menus->workspace($user, $workspace),
+            ...$this->menus->member($user, $workspace),
+            'navigation' => $this->navigation($request, $user, $workspace),
             'tabs' => $this->tabs($request->fullUrl()),
             'url' => "{$home}/frame",
             'settingsUrl' => "{$home}/settings/all",
@@ -60,7 +61,7 @@ final readonly class PageFrame
      */
     private function workspace(Workspace $workspace): array
     {
-        return ['name' => $workspace->name, 'image' => Filament::getTenantAvatarUrl($workspace)];
+        return ['name' => $workspace->name, 'image' => $workspace->getFilamentAvatarUrl()];
     }
 
     /**
@@ -68,22 +69,29 @@ final readonly class PageFrame
      */
     private function otherWorkspaces(User $user, Workspace $current): array
     {
-        return array_values(collect(Filament::getUserTenants($user))
-            ->whereInstanceOf(Workspace::class)
+        return array_values($user->allWorkspaces()
             ->reject(static fn (Workspace $workspace): bool => $workspace->is($current))
-            ->map(fn (Workspace $workspace): array => [...$this->workspace($workspace), 'url' => Filament::getUrl($workspace)])
+            ->map(fn (Workspace $workspace): array => [...$this->workspace($workspace), 'url' => route('app.home', $workspace)])
             ->all());
     }
 
     /**
-     * @return list<array{label: ?string, items: list<array{label: string, icon: string, url: string, isActive: bool}>}>
+     * @return list<Link>
      */
-    private function navigation(): array
+    private function navigation(Request $request, User $user, Workspace $workspace): array
     {
-        return array_values(array_map(static fn (NavigationGroup $group): array => [
-            'label' => $group->getLabel() === null ? null : PlainText::of($group->getLabel()),
-            'items' => array_values(collect($group->getItems())->map(MenuLink::of(...))->all()),
-        ], Filament::getNavigation()));
+        $links = [MenuLink::to(PhoneTab::Home->label(), PhoneTab::Home->icon(), route('app.home', $workspace), $request->routeIs('app.home'))];
+
+        foreach ([CrmEntity::People, CrmEntity::Company, CrmEntity::Opportunity, CrmEntity::Task, CrmEntity::Note] as $type) {
+            if ($user->can('viewAny', $type->model())) {
+                $page = "app.{$type->relationName()}";
+                $links[] = MenuLink::to(__("{$type->words()}.navigation_label"), $type->icon(), route("{$page}.index", $workspace), $request->routeIs("{$page}.*"));
+            }
+        }
+
+        return Feature::active(EmailIntegration::class)
+            ? [...$links, MenuLink::to(__('filament/pages/email-inbox.navigation_label'), 'lucide-mail', route('app.email', $workspace), $request->routeIs('app.email'))]
+            : $links;
     }
 
     /**
@@ -135,7 +143,7 @@ final readonly class PageFrame
                 'back_to_app' => 'filament/panel.settings_layout.back_to_app',
                 'invite' => 'filament/pages/dashboard.activation.invite_members',
                 'find_workspace' => 'filament-panels::layout.tenant_menu.search_field.placeholder',
-            ]) + $session['ui'] + $this->menu->memberStrings(),
+            ]) + $session['ui'] + $this->menus->memberStrings(),
             'chats' => $this->chatWords(),
             'composer' => $this->composer->words(),
             'guide' => Words::of('filament/pages/dashboard.activation'),

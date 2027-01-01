@@ -3,20 +3,17 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\PeopleResource;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Web\Frame\Support\ReactAddresses;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
-use Laravel\Pennant\Feature;
 use Relaticle\ImportWizard\Actions\ChangeColumnFormat;
 use Relaticle\ImportWizard\Actions\ChangeImportValue;
 use Relaticle\ImportWizard\Actions\DeleteImport;
@@ -41,7 +38,6 @@ use Relaticle\ImportWizard\Http\Controllers\ImportRunController;
 use Relaticle\ImportWizard\Http\Controllers\ImportStepController;
 use Relaticle\ImportWizard\Http\Controllers\ImportValidationController;
 use Relaticle\ImportWizard\Http\Controllers\ImportValueController;
-use Relaticle\ImportWizard\Livewire\ImportWizard;
 use Relaticle\ImportWizard\Models\FailedImportRow;
 use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Store\ImportStore;
@@ -57,9 +53,7 @@ beforeEach(function (): void {
     $this->elsewhere = User::factory()->withWorkspace()->create()->currentWorkspace;
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
 
     $this->home = "/app/{$this->workspace->slug}";
     $this->frame = "{$this->home}/frame/imports";
@@ -252,6 +246,7 @@ it('goes back a step, never past the mapping, and starts over with another file'
 
     $this->delete("{$this->frame}/{$import->id}")->assertRedirect("{$this->home}/people/import");
     expect(Import::query()->count())->toBe(0)
+        ->and(ImportStore::forRead($import->id))->toBeNull()
         ->and($shown())->toBe('upload');
 });
 
@@ -318,30 +313,27 @@ it('does not find the import of another workspace', function (string $method, st
         ->and(($this->props)("{$this->home}/people/import?import={$foreign->id}"))->toMatchArray(['step' => 'upload', 'importId' => null]);
 })->with(array_filter($addresses, fn (array $address): bool => str_contains($address[1], '{import}')));
 
-it('asks for a new file when the import is of another record type or its rows are gone', function (): void {
+it('asks for a new file when the import is of another record type, its rows are gone or it does not exist', function (): void {
     $people = ($this->upload)("Name\nAda\n");
     $cleaned = ($this->existing)($this->workspace, ImportStatus::Mapping, ['entity_type' => ImportEntityType::Company]);
 
     expect(($this->props)("{$this->home}/companies/import?import={$people->id}")['step'])->toBe('upload')
-        ->and(($this->props)("{$this->home}/companies/import?import={$cleaned->id}")['step'])->toBe('upload');
+        ->and(($this->props)("{$this->home}/companies/import?import={$cleaned->id}")['step'])->toBe('upload')
+        ->and(($this->props)("{$this->home}/people/import?import=nonexistent-id"))->toMatchArray(['step' => 'upload', 'importId' => null]);
 });
 
-it('opens on the old page and on React', function (): void {
-    $import = ($this->upload)("Given name\nAda\n");
-    $address = PeopleResource::getUrl('index', tenant: $this->workspace)."/import?import={$import->id}";
-    config()->set('relaticle.features.react_pages', []);
-    Feature::flushCache();
-
-    $this->get($address)->assertOk()->assertSeeLivewire(ImportWizard::class)->assertSee('Given name');
-
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
-    Feature::flushCache();
-    expect(($this->props)($address)['mapping']['columns'][0]['name'])->toBe('Given name');
-});
-
-it('visits the import of each record type without a new document', function (string $records): void {
+it('visits the import of each record type without a new document, under a link back to its list', function (string $records, string $label): void {
     $this->get("{$this->home}/{$records}/import")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->component('Imports/Wizard')
         ->where('type', $records)
+        ->where('records.label', $label)
+        ->where('records.url', route("app.{$records}.index", $this->workspace))
+        ->where('frame.navigation', fn (Collection $links): bool => $links->where('isActive', true)->pluck('label')->all() === [$label])
         ->where('frame.reactPages', fn (Collection $patterns): bool => $patterns->contains(fn (string $pattern): bool => preg_match("~{$pattern}~", "{$this->home}/{$records}/import") === 1)));
-})->with(['companies', 'people', 'opportunities', 'tasks', 'notes']);
+})->with([
+    'companies' => ['companies', 'Companies'],
+    'people' => ['people', 'People'],
+    'opportunities' => ['opportunities', 'Opportunities'],
+    'tasks' => ['tasks', 'Tasks'],
+    'notes' => ['notes', 'Notes'],
+]);

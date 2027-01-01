@@ -11,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
 use RuntimeException;
 
@@ -78,9 +77,7 @@ final readonly class RedirectController
             ->danger()
             ->send();
 
-        return redirect(is_string($returnUrl) ? $returnUrl : EmailAccountsPage::getUrl([
-            'tenant' => $workspace->slug,
-        ]));
+        return redirect(is_string($returnUrl) ? $returnUrl : route('app.workspace.email', $workspace->slug));
     }
 
     /** @return array<int, string> */

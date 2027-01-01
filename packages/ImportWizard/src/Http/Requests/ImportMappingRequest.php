@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Http\Requests;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Relaticle\ImportWizard\Attributes\OpenedImport;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\MatchableField;
@@ -42,6 +44,18 @@ final class ImportMappingRequest extends FormRequest
             'columns.*.dateFormat' => ['nullable', Rule::enum(DateFormat::class)],
             'columns.*.numberFormat' => ['nullable', Rule::enum(NumberFormat::class)],
         ];
+    }
+
+    /**
+     * @return list<Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($this->collect('columns')->whereNull('entityLink')->pluck('target')->duplicates()->isNotEmpty()) {
+                $validator->errors()->add('columns', __('validation.distinct', ['attribute' => 'target']));
+            }
+        }];
     }
 
     /**

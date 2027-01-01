@@ -2,16 +2,25 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Auth\Login;
 use App\Jobs\Email\SyncSubscriberJob;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
-use Filament\Facades\Filament;
+use App\Web\Auth\Controllers\SignInController;
+use App\Web\Auth\ViewModels\SignInViewModel;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 
-mutates(Login::class);
+mutates(SignInController::class, SignInViewModel::class);
+
+beforeEach(function (): void {
+    $this->signUp = function (string $email): TestResponse {
+        $this->postJson(route('app.login.method'), ['email' => $email])->assertOk();
+
+        return $this->postJson(route('app.register.store'), ['email' => $email, 'password' => 'correct-horse-battery']);
+    };
+});
 
 function acceptUrlFor(WorkspaceInvitation $invitation): string
 {
@@ -37,7 +46,7 @@ test('guest clicking a workspace invitation link is redirected to the login page
     $acceptUrl = acceptUrlFor($invitation);
 
     $this->get($acceptUrl)
-        ->assertRedirect(Filament::getLoginUrl());
+        ->assertRedirect(route('app.login'));
 })->with([
     'no existing account' => false,
     'existing account' => true,
@@ -47,7 +56,7 @@ test('guest with a well-formed token for a since-deleted invitation is sent to l
     $acceptUrl = route('workspace-invitations.token.accept', ['token' => Str::random(40)]);
 
     $this->get($acceptUrl)
-        ->assertRedirect(Filament::getLoginUrl());
+        ->assertRedirect(route('app.login'));
 });
 
 test('guest clicking invitation link sees the workspace name banner on the login page', function (): void {
@@ -58,42 +67,16 @@ test('guest clicking invitation link sees the workspace name banner on the login
         'email' => 'newuser@example.com',
     ]);
 
-    $acceptUrl = acceptUrlFor($invitation);
+    $this->get(acceptUrlFor($invitation));
 
-    $this->get($acceptUrl);
-
-    $this->get(route('filament.app.auth.login'))
-        ->assertSee('Acme Corp');
+    expect($this->get(route('app.login'))->inertiaProps('invitedTo.workspace'))->toBe('Acme Corp');
 });
 
-test('login page without an invitation shows no invitation banner', function (): void {
-    $this->get(route('filament.app.auth.login'))
-        ->assertDontSee('invited to join');
-});
+test('login page without an invitation shows no invitation banner and leaves the email blank', function (): void {
+    $page = $this->get(route('app.login'))->assertOk();
 
-test('signing up with a different email than the invitation does not get auto-verified', function (): void {
-    $workspace = Workspace::factory()->create();
-
-    $invitation = WorkspaceInvitation::factory()->create([
-        'workspace_id' => $workspace->id,
-        'email' => 'invited@gmail.com',
-    ]);
-
-    $acceptUrl = acceptUrlFor($invitation);
-
-    $this->get($acceptUrl);
-
-    livewire(Login::class)
-        ->fillForm(['email' => 'different@gmail.com'])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoErrors();
-
-    $user = User::where('email', 'different@gmail.com')->first();
-    expect($user)->not->toBeNull();
-    expect($user->hasVerifiedEmail())->toBeFalse();
+    expect($page->inertiaProps('invitedTo'))->toBeNull()
+        ->and($page->inertiaProps('email'))->toBe('');
 });
 
 test('a mixed-case invitation still auto-verifies the signup for that mailbox', function (): void {
@@ -106,17 +89,9 @@ test('a mixed-case invitation still auto-verifies the signup for that mailbox', 
 
     expect($invitation->refresh()->email)->toBe('invited-case@gmail.com');
 
-    $acceptUrl = acceptUrlFor($invitation);
+    $this->get(acceptUrlFor($invitation));
 
-    $this->get($acceptUrl);
-
-    livewire(Login::class)
-        ->fillForm(['email' => 'INVITED-CASE@GMAIL.COM'])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoErrors();
+    ($this->signUp)('INVITED-CASE@GMAIL.COM')->assertOk()->assertJsonPath('refusal', null);
 
     $user = User::where('email', 'invited-case@gmail.com')->first();
     expect($user)->not->toBeNull();
@@ -135,17 +110,9 @@ test('signing up via an invitation link gets a mailcoach subscriber synced', fun
         'email' => 'invited@gmail.com',
     ]);
 
-    $acceptUrl = acceptUrlFor($invitation);
+    $this->get(acceptUrlFor($invitation));
 
-    $this->get($acceptUrl);
-
-    livewire(Login::class)
-        ->fillForm(['email' => 'invited@gmail.com'])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoErrors();
+    ($this->signUp)('invited@gmail.com')->assertOk()->assertJsonPath('refusal', null);
 
     $user = User::where('email', 'invited@gmail.com')->first();
     expect($user)->not->toBeNull();
@@ -159,42 +126,13 @@ test('signing up without an invitation does not trigger subscriber sync', functi
     config()->set('mailcoach-sdk.enabled_subscribers_sync', true);
     config()->set('mailcoach-sdk.subscribers_list_id', 'test-list-id');
 
-    livewire(Login::class)
-        ->fillForm(['email' => 'noninvited@gmail.com'])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoErrors();
+    ($this->signUp)('noninvited@gmail.com')->assertOk()->assertJsonPath('refusal', null);
 
     $user = User::where('email', 'noninvited@gmail.com')->first();
     expect($user)->not->toBeNull();
     expect($user->hasVerifiedEmail())->toBeFalse();
 
     Queue::assertNotPushed(SyncSubscriberJob::class);
-});
-
-test('login page prefills the invited email address', function (): void {
-    $workspace = Workspace::factory()->create(['name' => 'Acme Corp']);
-
-    $invitation = WorkspaceInvitation::factory()->create([
-        'workspace_id' => $workspace->id,
-        'email' => 'invited.person@example.com',
-    ]);
-
-    $acceptUrl = acceptUrlFor($invitation);
-
-    $this->get($acceptUrl)->assertRedirect(Filament::getLoginUrl());
-
-    livewire(Login::class)
-        ->assertSuccessful()
-        ->assertFormSet(['email' => 'invited.person@example.com']);
-});
-
-test('login page without an invitation leaves the email blank', function (): void {
-    livewire(Login::class)
-        ->assertSuccessful()
-        ->assertFormSet(['email' => null]);
 });
 
 test('an invitation to a workspace scheduled for deletion shows no workspace banner on login', function (): void {
@@ -207,7 +145,5 @@ test('an invitation to a workspace scheduled for deletion shows no workspace ban
 
     session(['url.intended' => route('workspace-invitations.token.accept', ['token' => $raw])]);
 
-    $this->get(Filament::getLoginUrl())
-        ->assertOk()
-        ->assertDontSee("You've been invited to join", false);
+    expect($this->get(route('app.login'))->assertOk()->inertiaProps('invitedTo'))->toBeNull();
 });

@@ -9,13 +9,7 @@ use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Livewire\Livewire;
 use Relaticle\ImportWizard\Commands\CleanupImportsCommand;
-use Relaticle\ImportWizard\Livewire\ImportWizard;
-use Relaticle\ImportWizard\Livewire\Steps\MappingStep;
-use Relaticle\ImportWizard\Livewire\Steps\PreviewStep;
-use Relaticle\ImportWizard\Livewire\Steps\ReviewStep;
-use Relaticle\ImportWizard\Livewire\Steps\UploadStep;
 
 final class ImportWizardNewServiceProvider extends ServiceProvider
 {
@@ -30,7 +24,6 @@ final class ImportWizardNewServiceProvider extends ServiceProvider
         $this->registerRoutes();
         $this->registerViews();
         $this->registerTranslations();
-        $this->registerLivewireComponents();
         $this->keepValuesOfAFileAsTheyAre();
     }
 
@@ -58,22 +51,10 @@ final class ImportWizardNewServiceProvider extends ServiceProvider
             });
     }
 
-    private function registerViews(): void
-    {
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'import-wizard-new');
-    }
+    private function registerViews(): void {}
 
     private function registerTranslations(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'import-wizard-new');
-    }
-
-    private function registerLivewireComponents(): void
-    {
-        Livewire::component('import-wizard-new.wizard', ImportWizard::class);
-        Livewire::component('import-wizard-new.steps.upload', UploadStep::class);
-        Livewire::component('import-wizard-new.steps.mapping', MappingStep::class);
-        Livewire::component('import-wizard-new.steps.review', ReviewStep::class);
-        Livewire::component('import-wizard-new.steps.preview', PreviewStep::class);
     }
 }

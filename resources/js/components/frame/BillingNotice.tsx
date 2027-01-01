@@ -9,13 +9,13 @@ const urgentLook = 'border-transparent bg-danger-600 px-2 py-1 text-white group-
 const offerLook =
     'border-gray-200 px-1.5 py-0.5 text-gray-600 group-hover/row:border-gray-300 group-hover/row:text-gray-900 dark:border-white/10 dark:text-gray-300 dark:group-hover/row:text-white';
 
-export function BillingNotice({ label, action, isUrgent, url, modal }: NonNullable<Frame['billing']>) {
+export function BillingNotice({ label, action, isUrgent, url, opensPlans }: NonNullable<Frame['billing']>) {
     return (
         <SidebarRow
             icon={<CircleArrowUp />}
             label={label}
             href={url ?? undefined}
-            onClick={modal ? openUpgrade : undefined}
+            onClick={opensPlans ? openUpgrade : undefined}
             end={<span className={cn('shrink-0 rounded-md border text-xs font-medium transition', isUrgent ? urgentLook : offerLook)}>{action}</span>}
         />
     );

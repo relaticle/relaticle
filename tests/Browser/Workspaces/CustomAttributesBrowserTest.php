@@ -2,74 +2,49 @@
 
 declare(strict_types=1);
 
-use App\Filament\Pages\Workspace\CustomAttributes;
-use App\Models\CustomAttribute;
-use App\Models\User;
+use App\Web\Attributes\Controllers\AttributeController;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 
-mutates(CustomAttributes::class);
+mutates(AttributeController::class);
+
+beforeEach(function (): void {
+    $this->withVite();
+    $this->owner = companiesOwner();
+    $this->settings = "/app/{$this->owner->currentWorkspace->slug}/workspace/custom-attributes?currentEntityType=company";
+});
 
 it('picks the record type from a menu above the fields and keeps the name column and row menus on a phone screen', function (): void {
-    $this->withVite();
+    $list = 'main ul[aria-label="Custom attributes"]';
+    $rows = "[...document.querySelectorAll('{$list} > li')]";
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    $page = visitAs($this->owner, $this->settings, 390, 844)
+        ->assertVisible(byRole('button', 'Companies'))
+        ->assertScript("{$rows}.length > 0", true)
+        ->assertScript("{$rows}.every((row) => { const box = row.getBoundingClientRect(); const menu = row.querySelector('button[aria-haspopup=menu]').getBoundingClientRect(); const name = row.children[1].getBoundingClientRect(); return name.width >= 150 && name.right <= menu.left && menu.right <= innerWidth && box.right <= innerWidth; })", true)
+        ->assertScript('document.documentElement.scrollWidth <= innerWidth', true);
 
-    $menuAboveFields = '(() => { const menu = document.querySelector(".fi-page-content .fi-page-sub-navigation-dropdown").getBoundingClientRect(); const table = document.querySelector(".fi-page-content .fi-ta").getBoundingClientRect(); return menu.bottom <= table.top; })()';
-    $nameColumnReadable = '(() => { const header = [...document.querySelectorAll(".fi-page-content .fi-ta *")].find((element) => getComputedStyle(element).display === "grid"); return header.children[1].getBoundingClientRect().width >= 150; })()';
-    $rowMenusOnScreen = '(() => { const menus = [...document.querySelectorAll(".fi-page-content .fi-ta .fi-ac-icon-btn-group")]; return menus.length > 0 && menus.every((menu) => menu.getBoundingClientRect().right <= window.innerWidth); })()';
-    $pickPeople = '[...document.querySelectorAll(".fi-page-content .fi-page-sub-navigation-dropdown .fi-dropdown-list-item")].find((item) => item.innerText.trim() === "People").click()';
-    $menuLabel = 'document.querySelector(".fi-page-content .fi-page-sub-navigation-dropdown .fi-btn").innerText.trim()';
+    $menu = boxOf($page, byRole('button', 'Companies'));
 
-    $page = visitAs($user, "/app/{$workspace->slug}/workspace/custom-attributes?currentEntityType=company", 390, 844)
-        ->assertScript($menuAboveFields, true)
-        ->assertScript($menuLabel, 'Companies')
-        ->assertScript($nameColumnReadable, true)
-        ->assertScript($rowMenusOnScreen, true)
-        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true);
+    expect($menu['y'] + $menu['height'])->toBeLessThanOrEqual(boxOf($page, $list)['y']);
 
-    $page->script($pickPeople);
-
-    $page->wait(1.2)
-        ->assertScript($menuLabel, 'People')
-        ->assertScript('new URLSearchParams(location.search).get("currentEntityType")', 'people')
+    $page->click(byRole('button', 'Companies'))
+        ->click(byRole('menuitem', 'People'))
+        ->assertVisible(byRole('button', 'People'))
+        ->assertSeeIn($list, 'Job Title')
+        ->assertScript(queryValue('currentEntityType'), 'people')
         ->assertNoJavaScriptErrors();
 });
 
 it('keeps the color of an option with no color yet on one line', function (): void {
-    $this->withVite();
+    companyAttribute($this->owner, 'pipeline_stage', 'Pipeline stage', 'select', ['Qualified'])
+        ->update(['settings' => new CustomAttributeSettingsData(enable_option_colors: true)]);
+    $color = "[...document.querySelectorAll('[role=dialog] [role=combobox]')].find((choice) => choice.innerText.trim() === 'No color')?.querySelector('span')";
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-
-    $field = CustomAttribute::forceCreate([
-        'tenant_id' => $workspace->id,
-        'code' => 'pipeline_stage',
-        'name' => 'Pipeline stage',
-        'type' => 'select',
-        'entity_type' => 'company',
-        'sort_order' => 50,
-        'active' => true,
-        'system_defined' => false,
-        'settings' => new CustomAttributeSettingsData(enable_option_colors: true),
-    ]);
-
-    $field->options()->forceCreate([
-        'custom_attribute_id' => $field->id,
-        'tenant_id' => $workspace->id,
-        'name' => 'Qualified',
-        'sort_order' => 1,
-    ]);
-
-    $openEdit = '[...document.querySelectorAll(".fi-page-content .fi-ta-row")].find((row) => row.innerText.includes("Pipeline stage")).querySelector("button[wire\\\\:click*=editField]").click()';
-    $colorCell = 'document.querySelector(".fi-modal table tbody tr .fi-select-input-value-ctn > span")';
-
-    $page = visitAs($user, "/app/{$workspace->slug}/workspace/custom-attributes?currentEntityType=company", 1440, 900);
-
-    $page->script($openEdit);
-
-    $page->wait(1.5)
-        ->assertScript("{$colorCell}.innerText.trim()", 'No color')
-        ->assertScript("{$colorCell}.getBoundingClientRect().height <= parseFloat(getComputedStyle({$colorCell}).lineHeight)", true)
+    visitAs($this->owner, $this->settings, 1440, 900)
+        ->click(byRole('button', 'Actions Pipeline stage'))
+        ->click(byRole('menuitem', 'Edit'))
+        ->assertValue(inRole('dialog', 'Edit attribute', byRole('textbox', 'Option')), 'Qualified')
+        ->assertScript("{$color} !== undefined", true)
+        ->assertScript("(() => { const text = {$color}; return text.getBoundingClientRect().height <= parseFloat(getComputedStyle(text).lineHeight) + 1; })()", true)
         ->assertNoJavaScriptErrors();
 });

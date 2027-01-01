@@ -17,7 +17,6 @@ mutates(ErrorPages::class, NoticeController::class, NoticeViewModel::class, Noti
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', ['guests', $this->workspace->getKey()]);
     Route::middleware(['web', 'auth'])->match(['GET', 'POST'], 'fails/{status}', fn (int $status): never => abort($status));
 });
 
@@ -89,11 +88,6 @@ it('meets a guest in the app and behind our links', function (): void {
     drawsNotice($this->get('http://app.example.com/no-such-page')->assertNotFound(), 'not_found');
 });
 
-it('leaves the website, and everybody without React, the page they had', function (): void {
+it('leaves the website the page it had', function (): void {
     $this->get('/no-such-page')->assertNotFound()->assertDontSee('data-page', false);
-
-    config()->set('relaticle.features.react_pages', []);
-
-    $this->get('/app/no/such/page')->assertNotFound()->assertDontSee('data-page', false);
-    $this->actingAs($this->user)->get('/fails/403')->assertForbidden()->assertDontSee('data-page', false);
 });

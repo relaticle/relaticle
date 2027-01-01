@@ -18,16 +18,16 @@ use App\Web\Attributes\Presenters\AutofillChoices;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
-use Relaticle\CustomAttributes\Data\EntityConfigurationData;
+use Relaticle\CustomAttributes\Data\EntityData;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\Enums\LinkSide;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
-use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Support\CurrencyProvider;
+use Relaticle\CustomAttributes\Support\Entities;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\AutofillType;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
@@ -142,14 +142,14 @@ final readonly class AttributeFormViewModel implements Arrayable
      */
     private function entities(): array
     {
-        return array_values(Entities::asLookupSources()->toBase()->map(static fn (EntityConfigurationData $entity): array => [
-            'value' => $entity->getAlias(),
-            'label' => $entity->getLabelPlural(),
-            'title' => Str::ucfirst($entity->getLabelSingular()),
-            'icon' => IconPath::for($entity->getIcon()),
-            'one' => $entity->getSentenceLabel(),
-            'many' => $entity->getSentenceLabel(plural: true),
-        ])->all());
+        return array_map(static fn (EntityData $entity): array => [
+            'value' => $entity->alias(),
+            'label' => $entity->heading(),
+            'title' => Str::ucfirst($entity->singular()),
+            'icon' => IconPath::for($entity->icon),
+            'one' => $entity->singular(),
+            'many' => $entity->plural(),
+        ], Entities::all());
     }
 
     /**

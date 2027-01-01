@@ -5,13 +5,13 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Models\User;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
-use Relaticle\EmailIntegration\Livewire\EmailComposer;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailBody;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
 
-mutates(EmailComposer::class);
+mutates(ComposerController::class);
 
 beforeEach(function (): void {
     $this->owner = companiesOwner();
@@ -25,8 +25,8 @@ beforeEach(function (): void {
 });
 
 it('writes a reply under the open email and keeps it as a draft', function (): void {
-    $reader = '.fi-email-reader-panel';
-    $editor = "{$reader} .ProseMirror >> nth=0";
+    $reader = '[data-slot=email-reader]';
+    $editor = "{$reader} [contenteditable=true]";
     $template = 'internal:label="Template name"i';
 
     openCompanyRecord($this->owner, $this->company)
@@ -38,8 +38,7 @@ it('writes a reply under the open email and keeps it as a draft', function (): v
         ->click("{$reader} >> ".byRole('button', 'Use template'))
         ->click('internal:text="Save as template"')
         ->assertVisible($template)
-        ->assertScript("document.activeElement.closest('.fi-modal, [data-slot=dialog-content]') !== null")
-        ->assertMissing('[data-tippy-root]')
+        ->assertScript("document.activeElement.closest('[data-slot=dialog-content]') !== null")
         ->keys($template, 'Escape')
         ->assertMissing($template)
         ->assertSeeIn($editor, 'We agree')
@@ -55,12 +54,8 @@ it('writes a reply under the open email and keeps it as a draft', function (): v
 });
 
 it('keeps the email open while its reply cannot be saved', function (): void {
-    if (! companiesUiIsReact()) {
-        $this->markTestSkipped('The old reader saves through Livewire.');
-    }
-
-    $reader = '.fi-email-reader-panel';
-    $editor = "{$reader} .ProseMirror >> nth=0";
+    $reader = '[data-slot=email-reader]';
+    $editor = "{$reader} [contenteditable=true]";
 
     $page = openCompanyRecord($this->owner, $this->company)
         ->click(byRole('tab', 'Emails 1'))
@@ -82,10 +77,6 @@ it('keeps the email open while its reply cannot be saved', function (): void {
 });
 
 it('says why an email cannot be shared with a member who left meanwhile', function (): void {
-    if (! companiesUiIsReact()) {
-        $this->markTestSkipped('The old window saves through Livewire.');
-    }
-
     $workspace = $this->owner->currentWorkspace;
     $member = User::factory()->create(['name' => 'Sofia Alvarez']);
     $workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
@@ -94,7 +85,7 @@ it('says why an email cannot be shared with a member who left meanwhile', functi
     $page = openCompanyRecord($this->owner, $this->company)
         ->click(byRole('tab', 'Emails 1'))
         ->click(tabPanel('Emails', 'internal:text="Data processing terms" >> nth=0'))
-        ->click('.fi-email-reader-panel >> '.byRole('button', 'Sharing'))
+        ->click('[data-slot=email-reader] >> '.byRole('button', 'Sharing'))
         ->assertSeeIn('[role=dialog]', 'Sofia Alvarez');
 
     $workspace->removeUser($member);

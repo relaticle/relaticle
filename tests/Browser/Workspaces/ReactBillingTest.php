@@ -30,7 +30,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Ada Lovelace']);
     $this->workspace = $this->user->currentWorkspace;
     $this->workspace->forceFill(['name' => 'Quiet Hill', 'slug' => 'quiet-hill', 'stripe_id' => 'cus_fake'])->save();
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
 
     $this->subscribe = function (array $more = []): Subscription {
         $subscription = $this->workspace->subscriptions()->create(['type' => 'default', 'stripe_id' => 'sub_fake', 'stripe_status' => 'active', 'stripe_price' => 'price_pro_monthly', 'quantity' => 1, ...$more]);

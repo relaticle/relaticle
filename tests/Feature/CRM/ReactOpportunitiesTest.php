@@ -8,10 +8,6 @@ use App\Domain\Records\Queries\RecordsQuery;
 use App\Domain\Records\Support\RecordColumns;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
-use App\Filament\Resources\CompanyResource;
-use App\Filament\Resources\OpportunityResource;
-use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
-use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Export;
@@ -24,7 +20,6 @@ use App\Models\Workspace;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordCells;
 use App\Web\Records\Presenters\RecordPageDetails;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -38,10 +33,8 @@ mutates(RecordPage::class, RecordColumns::class, RecordCells::class, RecordPageD
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = OpportunityResource::getUrl(tenant: $this->workspace);
+    $this->url = route('app.opportunities.index', $this->workspace);
     $this->stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage')->load('options');
     $this->foreign = fn (): Workspace => User::factory()->withWorkspace()->create()->currentWorkspace;
     $this->stored = fn (Opportunity $opportunity, string $code): mixed => $opportunity->fresh('customAttributeValues.customAttribute.options')
@@ -169,14 +162,6 @@ it('offers no email to the ticked opportunities and answers none', function (): 
     $this->postJson("{$this->url}/mass-send", ['ids' => [$opportunity->id]])->assertNotFound();
 });
 
-it('keeps the Filament pages for a workspace that is not on the list', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-    $opportunity = Opportunity::factory()->for($this->workspace)->create();
-
-    $this->get("{$this->url}?view=all")->assertOk()->assertSeeLivewire(ListOpportunities::class);
-    $this->get("{$this->url}/{$opportunity->id}")->assertOk()->assertSeeLivewire(ViewOpportunity::class);
-});
-
 it('moves an opportunity to another stage and keeps its other values', function (): void {
     $opportunity = ($this->inStage)('Qualification');
     $steps = collect($this->get("{$this->url}/{$opportunity->id}")->inertiaProps('highlights'))->firstWhere('kind', 'progress')['cell']['steps'];
@@ -199,7 +184,7 @@ it('refuses a stage that is not one of its own, a member who may only read, and 
     $another = (string) $this->stage->options->firstWhere('name', 'Closed Won')->getKey();
 
     $this->putJson("{$this->url}/{$opportunity->id}/stage", ['stage' => $foreignStage])->assertJsonValidationErrors('stage');
-    $this->putJson(CompanyResource::getUrl(tenant: $this->workspace)."/{$company->id}/stage", ['stage' => $another])->assertNotFound();
+    $this->putJson(route('app.companies.index', $this->workspace)."/{$company->id}/stage", ['stage' => $another])->assertNotFound();
     $this->actingAs($viewer)->putJson("{$this->url}/{$opportunity->id}/stage", ['stage' => $another])->assertForbidden();
 
     expect(($this->stored)($opportunity, 'stage'))->toBe($before);

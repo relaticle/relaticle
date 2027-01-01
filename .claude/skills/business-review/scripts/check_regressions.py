@@ -226,7 +226,7 @@ def _selftest() -> int:
         check("T4b written reason passes", gate_plan(review) == [])
 
         # T5: change_types trigger
-        (review / "pr-files.txt").write_text("app/Livewire/SomeForm.php\n")
+        (review / "pr-files.txt").write_text("resources/js/components/SomeForm.tsx\n")
         (review / "pr-diff.patch").write_text("+    public function store()\n")
         (review / "diff-classification.json").write_text('{"change_types": ["form"]}')
         out = run_match(review, ledger)

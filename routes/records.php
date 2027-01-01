@@ -40,7 +40,6 @@ use App\Web\Records\Controllers\RecordValueController;
 use App\Web\Records\Controllers\RelatedRecordController;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RelatedTables;
-use Filament\Panel;
 use Illuminate\Support\Facades\Route;
 use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailController;
@@ -53,11 +52,7 @@ use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
 use Relaticle\EmailIntegration\Http\Controllers\RecordMassSendController;
 use Relaticle\EmailIntegration\Http\Controllers\RecordMeetingController;
 
-/** @var Panel $panel */
-Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('records.')->middleware(array_filter([
-    $panel->isEmailVerificationRequired() ? $panel->getEmailVerifiedMiddleware() : null,
-    'react.pages',
-]))->group(function (): void {
+Route::prefix('{records}')->whereIn('records', RecordPage::cases())->name('records.')->group(function (): void {
     Route::put('table', [RecordTableController::class, 'update'])->name('update');
     Route::get('table/options', [RecordFilterOptionController::class, 'index'])->name('options');
     Route::get('table/{record}/preview', [RecordPreviewController::class, 'show'])->name('preview');

@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Livewire\App\Profile\UpdateProfileInformation as UpdateProfileInformationComponent;
+use App\Actions\Profile\RequestEmailChange;
 use App\Models\User;
-use Illuminate\Support\Facades\RateLimiter;
+use App\Support\Auth\EmailProbeLimiter;
+use App\Web\Account\Controllers\ProfileController;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Testing\TestResponse;
-use Livewire\Features\SupportTesting\Testable;
-use Livewire\Livewire;
+
+mutates(EmailProbeLimiter::class, ProfileController::class, RequestEmailChange::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create([
@@ -79,79 +81,40 @@ test('a legitimate profile update is not throttled', function (): void {
         ->timezone->toBe('Europe/Berlin');
 });
 
-function probeConfirmEmailChange(User $user, string $email): Testable
+function probeProfilePage(object $test, User $user, array $changes): TestResponse
 {
-    return Livewire::actingAs($user)
-        ->test(UpdateProfileInformationComponent::class)
-        ->set('data.email', $email)
-        ->call('mountAction', 'confirmEmailChange');
+    return $test->actingAs($user)->withoutMiddleware(ThrottleRequests::class)
+        ->putJson(route('app.frame.account.profile.update', $user->currentWorkspace), [...$user->only(['name', 'email', 'timezone', 'locale']), ...$changes]);
 }
 
-function probeUpdateProfile(User $user, string $email): Testable
-{
-    RateLimiter::clear('livewire-rate-limiter:'.sha1(UpdateProfileInformationComponent::class.'|updateProfile|'.request()->ip()));
-
-    return Livewire::actingAs($user)
-        ->test(UpdateProfileInformationComponent::class)
-        ->set('data.email', $email)
-        ->call('updateProfile');
-}
-
-test('mounting the email change action cannot probe emails past the cap', function (): void {
+test('saving the profile page cannot probe emails past the cap', function (): void {
     User::factory()->create(['email' => 'victim@example.com']);
 
     foreach (range(1, 20) as $attempt) {
-        probeConfirmEmailChange($this->user, 'victim@example.com')->assertHasErrors(['data.email']);
+        probeProfilePage($this, $this->user, ['email' => 'victim@example.com'])->assertJsonValidationErrorFor('email');
     }
 
-    probeConfirmEmailChange($this->user, 'victim@example.com')
-        ->assertHasNoErrors()
-        ->assertNotified('Too Many Requests');
+    probeProfilePage($this, $this->user, ['email' => 'victim@example.com'])->assertTooManyRequests();
 });
 
-test('saving the profile form cannot probe emails past the cap regardless of ip', function (): void {
+test('the fortify route, the profile page and the email change draw on one budget', function (): void {
     User::factory()->create(['email' => 'victim@example.com']);
 
-    foreach (range(1, 20) as $attempt) {
-        probeUpdateProfile($this->user, 'victim@example.com')->assertHasErrors(['data.email']);
-    }
-
-    probeUpdateProfile($this->user, 'victim@example.com')
-        ->assertHasNoErrors()
-        ->assertNotified('Too Many Requests');
-});
-
-test('the route and the livewire form draw on one budget', function (): void {
-    User::factory()->create(['email' => 'victim@example.com']);
-
-    foreach (range(1, 10) as $attempt) {
+    foreach (range(1, 6) as $attempt) {
         probeProfileEmail($this, $this->user, 'victim@example.com')->assertUnprocessable();
+        probeProfilePage($this, $this->user, ['email' => 'victim@example.com'])->assertUnprocessable();
+        $this->postJson(route('app.frame.account.email.store', $this->user->currentWorkspace), ['email' => 'victim@example.com'])->assertUnprocessable();
     }
 
-    foreach (range(1, 10) as $attempt) {
-        probeConfirmEmailChange($this->user, 'victim@example.com')->assertHasErrors(['data.email']);
-    }
+    probeProfileEmail($this, $this->user, 'victim@example.com')->assertUnprocessable();
+    probeProfilePage($this, $this->user, ['email' => 'victim@example.com'])->assertUnprocessable();
 
-    probeConfirmEmailChange($this->user, 'victim@example.com')->assertNotified('Too Many Requests');
+    $this->postJson(route('app.frame.account.email.store', $this->user->currentWorkspace), ['email' => 'victim@example.com'])->assertTooManyRequests();
 });
 
-test('a legitimate email change through the livewire form still works', function (): void {
-    probeUpdateProfile($this->user, 'fresh@example.com')->assertHasNoErrors();
-    probeConfirmEmailChange($this->user, 'fresh@example.com')
-        ->assertHasNoErrors()
-        ->assertActionMounted('confirmEmailChange');
-});
-
-test('saving a new name through the livewire form is not counted as a probe', function (): void {
+test('saving a new name on the profile page is not counted as a probe', function (): void {
     foreach (range(1, 25) as $attempt) {
-        RateLimiter::clear('livewire-rate-limiter:'.sha1(UpdateProfileInformationComponent::class.'|updateProfile|'.request()->ip()));
-
-        Livewire::actingAs($this->user)
-            ->test(UpdateProfileInformationComponent::class)
-            ->set('data.name', "Name {$attempt}")
-            ->call('updateProfile')
-            ->assertHasNoErrors()
-            ->assertNotNotified('Too Many Requests');
+        probeProfilePage($this, $this->user->fresh(), ['name' => "Name {$attempt}"])->assertRedirect()->assertSessionHasNoErrors();
     }
 
     expect($this->user->fresh()->name)->toBe('Name 25');

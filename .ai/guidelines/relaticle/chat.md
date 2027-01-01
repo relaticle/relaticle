@@ -65,7 +65,7 @@ production: message ordering, approval races, duplicate proposals.
   resume opener row the decision appends (`ResolvedActionText` owns both texts);
   auto-cancelled status in `<superseded_proposals>`. Never label a proposal by
   its card heading.
-- A field reachable in the Filament form must be settable from chat; the
+- A field reachable in a form of the app must be settable from chat; the
   assistant answering "that field isn't supported" is a bug, not a limitation
   to document.
 - Every tool registered on `CrmAssistant` needs a label in `ChatClient::readingLabels()` or

@@ -136,7 +136,6 @@ return [
             'assignee' => 'Zuständig',
             'unassigned' => 'Nicht zugewiesen',
         ],
-        'checklist_progress' => 'Checklistenfortschritt',
         'checklist_progress_tooltip' => '{1} :checked von :total Punkt erledigt|[2,*] :checked von :total Punkten erledigt',
     ],
 ];

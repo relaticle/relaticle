@@ -28,7 +28,6 @@ use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\ComposeRecordRecipientResolver;
 use Relaticle\EmailIntegration\Services\EmailPresenter;
@@ -86,7 +85,7 @@ final readonly class RecordPageProps
             'shape' => $records->shape(),
             'image' => $record instanceof HasAvatar ? $record->getFilamentAvatarUrl() : null,
             'deleted' => $record->trashed(),
-            'url' => $this->urls->buildOrFail($records->entity(), (string) $record->getKey(), $workspace),
+            'url' => $this->urls->build($records->entity(), (string) $record->getKey(), $workspace),
             'phoneLine' => implode(' · ', array_filter(array_map(fn (string $name): ?string => $this->fact($record, $workspace, $name), $records->phoneLine()))) ?: null,
             'call' => $number === '' ? null : 'tel:'.$this->phones->dialNumber($number),
         ];
@@ -132,7 +131,7 @@ final readonly class RecordPageProps
             return null;
         }
 
-        return ['settingsUrl' => ConnectedAccount::hasConnectedFor($user, $workspace) ? null : EmailAccountsPage::getUrl()];
+        return ['settingsUrl' => ConnectedAccount::hasConnectedFor($user, $workspace) ? null : route('app.workspace.email')];
     }
 
     /**

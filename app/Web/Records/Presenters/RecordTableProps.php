@@ -37,7 +37,6 @@ use App\Support\Words;
 use App\Web\Records\Enums\RecordPage;
 use Laravel\Pennant\Feature;
 use Relaticle\CustomAttributes\CustomAttributes;
-use Relaticle\CustomAttributes\Data\ValueAction;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -63,8 +62,11 @@ final readonly class RecordTableProps
         $rules = $state->filters['conditions']['rules'];
         $described = FilterRuleDisplay::describe($rules, $this->table->catalog($entity, $user, $workspace, $state->labels), $user);
 
+        $canRun = $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::RecordsUpdate);
+        $canManage = $user->can('manageAttributes', $workspace);
+
         return [
-            'columns' => array_map(fn (array $item): array => $this->column($item['column'], $item['shown'], $state->labels), $opened->columns),
+            'columns' => array_map(fn (array $item): array => $this->column($item['column'], $item['shown'], $state->labels, $canRun, $canManage), $opened->columns),
             'sort' => $state->sort,
             'rules' => array_map(static fn (array $rule, array $described): array => [...$rule, ...$described], $rules, $described),
             'deleted' => FilterRules::deletedMode($state->filters['trashed']['value']),
@@ -165,7 +167,7 @@ final readonly class RecordTableProps
         return array_values(array_filter([
             $records->takesMassSend() && Feature::active(EmailIntegration::class) && ConnectedAccount::hasSendableFor($user, $workspace) ? ['name' => 'massSend', 'label' => __('filament/actions/mass-send.label')] : null,
             $canAutofill ? ['name' => 'autofillSelected', 'label' => __('enrichment::enrichment.autofill.run')] : null,
-            $user->can('exportAny', $entity->model()) ? ['name' => 'export', 'label' => __('filament-actions::export.label', ['label' => __("{$entity->words()}.plural_label")])] : null,
+            $user->can('exportAny', $entity->model()) ? ['name' => 'export', 'label' => __("{$entity->words()}.pages.list.actions.export.label")] : null,
             $user->can('restoreAny', $entity->model()) ? $this->change($entity, 'restore', 'restore') : null,
             $user->can('deleteAny', $entity->model()) ? $this->change($entity, 'delete', 'delete') : null,
             $user->can('forceDeleteAny', $entity->model()) ? $this->change($entity, 'force-delete', 'delete') : null,
@@ -248,10 +250,10 @@ final readonly class RecordTableProps
      * @param  array<string, string>  $labels
      * @return array<string, mixed>
      */
-    private function column(TableColumn $column, bool $isShown, array $labels): array
+    private function column(TableColumn $column, bool $isShown, array $labels, bool $canRun, bool $canManage): array
     {
         $attribute = $column->attribute;
-        $action = $attribute instanceof CustomAttribute ? CustomAttributes::valueActionFor($attribute) : null;
+        $canFill = $attribute instanceof CustomAttribute && CustomAttributes::canFill($attribute);
 
         return [
             'name' => $column->name,
@@ -266,8 +268,8 @@ final readonly class RecordTableProps
             'attribute' => $attribute?->getKey(),
             'enriched' => $attribute instanceof CustomAttribute ? CustomAttributes::sourceTooltip($attribute, WriteSource::Enrichment) : null,
             'autofill' => $attribute instanceof CustomAttribute ? CustomAttributes::sourceTooltip($attribute, WriteSource::Ai) : null,
-            'settings' => $action instanceof ValueAction && ($action->configurable)() ? ($action->settingsLabel)() : null,
-            'run' => $action instanceof ValueAction && ($action->authorized)() ? ($action->hoverLabel)() : null,
+            'settings' => $canFill && $canManage ? __('enrichment::enrichment.autofill.settings') : null,
+            'run' => $canFill && $canRun ? __('enrichment::enrichment.autofill.run') : null,
         ];
     }
 

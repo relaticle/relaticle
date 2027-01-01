@@ -32,7 +32,7 @@ final readonly class SetupMailboxController
 
         ['provider' => $provider] = $request->validate(['provider' => ['required', 'string', Rule::in($offer->providersFor($user))]]);
 
-        return response()->json(['url' => MailboxOAuthWorkspace::redirectUrl($provider, $workspace, route('filament.app.pages.setup', ['tenant' => $workspace->slug]))]);
+        return response()->json(['url' => MailboxOAuthWorkspace::redirectUrl($provider, $workspace, route('app.setup', ['workspace' => $workspace->slug]))]);
     }
 
     public function update(#[CurrentUser] User $user, #[ActiveWorkspace] Workspace $workspace, ReturnToMailboxStep $return): JsonResponse

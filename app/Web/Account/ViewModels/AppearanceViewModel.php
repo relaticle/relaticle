@@ -25,7 +25,7 @@ final readonly class AppearanceViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'menu' => fn (): array => $this->menu->of($context->request),
+            'menu' => $this->menu->siblings(...),
             'themes' => array_column(ThemeMode::cases(), 'value'),
             'accents' => [
                 ['name' => null, 'label' => __('appearance.accent.brand_default'), 'color' => BrandColors::primary()['DEFAULT']],

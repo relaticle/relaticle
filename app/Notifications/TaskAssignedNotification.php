@@ -57,7 +57,7 @@ final class TaskAssignedNotification extends InboxNotification
     public function toMail(User $notifiable): TaskAssignedMail
     {
         $workspace = $this->task->workspace;
-        $url = resolve(CanonicalRecordUrl::class)->buildOrFail(CrmEntity::Task, (string) $this->task->getKey(), $workspace);
+        $url = resolve(CanonicalRecordUrl::class)->build(CrmEntity::Task, (string) $this->task->getKey(), $workspace);
 
         return new TaskAssignedMail($this->task->title, $url, $workspace->name)->to($notifiable->email);
     }

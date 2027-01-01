@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Filament\RichEditor\ChecklistPlugin;
+use App\Support\RichEditor\ChecklistPlugin;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Dom\Node;

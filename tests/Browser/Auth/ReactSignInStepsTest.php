@@ -22,12 +22,6 @@ pest()->group('webkit');
 
 beforeEach(function (): void {
     $this->withVite();
-    config()->set('relaticle.features.react_pages', ['guests']);
-    $this->reactFor = function (User $user, Workspace ...$others): User {
-        config()->set('relaticle.features.react_pages', ['guests', $user->current_workspace_id, ...array_map(static fn (Workspace $workspace): string => $workspace->id, $others)]);
-
-        return $user;
-    };
     $this->client = static fn (User $user, string $callback): Client => Client::query()->forceCreate([
         'id' => (string) Str::uuid(),
         'name' => 'Claude',
@@ -40,7 +34,7 @@ beforeEach(function (): void {
 });
 
 it('asks for the code after the password, and takes a recovery code instead', function (): void {
-    $user = ($this->reactFor)(User::factory()->withConfirmedMfa()->withWorkspace()->create());
+    $user = User::factory()->withConfirmedMfa()->withWorkspace()->create();
 
     $this->visit('/app/login')
         ->type('email', $user->email)
@@ -64,8 +58,35 @@ it('asks for the code after the password, and takes a recovery code instead', fu
     $this->assertAuthenticatedAs($user);
 });
 
+it('offers a passkey quietly, and says why it fails once the member asks for it', function (): void {
+    $user = User::factory()->withWorkspace()->create(['password' => null]);
+    createPasskey($user);
+
+    $page = $this->visit('/app/login')->assertSee('Continue');
+    waitForPage($page, fn (): bool => $page->script('performance.getEntriesByType("resource").some(({ name }) => name.includes("/passkeys/login/options"))'));
+
+    $page->wait(0.5)
+        ->assertDontSee('Try the passkey again')
+        ->type('email', $user->email)
+        ->press('Continue')
+        ->assertSee('Try the passkey again')
+        ->assertNoJavaScriptErrors();
+});
+
+it('says so in words when the browser cannot ask for a passkey', function (): void {
+    $user = User::factory()->withWorkspace()->create(['password' => null]);
+    createPasskey($user);
+
+    $page = $this->visit('/app/login')->type('email', $user->email);
+    $page->script('Object.defineProperty(navigator, "credentials", { value: undefined })');
+
+    $page->press('Continue')
+        ->assertSee(__('auth.login.unsupported'))
+        ->assertNoJavaScriptErrors();
+});
+
 it('asks for the password again and says when it is wrong', function (): void {
-    $user = ($this->reactFor)(User::factory()->withWorkspace()->create());
+    $user = User::factory()->withWorkspace()->create();
     createPasskey($user);
 
     visitAs($user, '/user/confirm-password', 1440, 900)
@@ -81,7 +102,7 @@ it('asks for the password again and says when it is wrong', function (): void {
 
 it('joins a workspace from the link of an invitation', function (): void {
     $host = Workspace::factory()->create(['name' => 'Harbor Freight Partners']);
-    $user = ($this->reactFor)(User::factory()->withWorkspace()->create(), $host);
+    $user = User::factory()->withWorkspace()->create();
     $token = '';
     WorkspaceInvitation::factory()->withToken($token)->create(['workspace_id' => $host->id, 'email' => $user->email, 'role' => 'member']);
 
@@ -95,7 +116,7 @@ it('joins a workspace from the link of an invitation', function (): void {
 });
 
 it('lists what an app may do in the workspace the person picks', function (): void {
-    $user = ($this->reactFor)(User::factory()->withWorkspace()->create());
+    $user = User::factory()->withWorkspace()->create();
     $shared = Workspace::factory()->create(['name' => 'Blue Ridge Advisory']);
     $shared->users()->attach($user, ['role' => 'viewer']);
 
@@ -112,7 +133,7 @@ it('lists what an app may do in the workspace the person picks', function (): vo
 });
 
 it('lets an app in again after going back', function (): void {
-    $user = ($this->reactFor)(User::factory()->withWorkspace()->create());
+    $user = User::factory()->withWorkspace()->create();
     $page = visitAs($user, '/up', 1440, 900);
     $callback = $page->url();
 

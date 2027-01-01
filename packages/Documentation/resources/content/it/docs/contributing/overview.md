@@ -2,14 +2,14 @@
 title: Contribuisci al codice di Relaticle
 description: Configura Relaticle sul tuo computer con PostgreSQL e Redis. Poi esegui i controlli della tua modifica e apri una pull request che la CI testa per intero.
 order: 4
-updated: "2026-12-06"
+updated: "2027-01-01"
 related: [docs/self-hosting/overview, docs/rest-api/overview, docs/mcp/overview]
-source: 73a7aee3ea06
+source: d5284804a84c
 ---
 
 Clona il repository, esegui `composer app-install`, poi avvia l'app con `composer dev` su `http://localhost:8000/app`. Prima del push, esegui `composer test:affected` per i test che la tua modifica raggiunge, e lascia che la CI esegua la suite completa sulla tua pull request.
 
-Relaticle è un'app Laravel 13 su PHP 8.5, con Filament 5, Livewire 4 e PostgreSQL. `AGENTS.md` nella radice del repository contiene le regole del progetto. I test di architettura in `tests/Arch` e PHPStan ne fanno rispettare molte.
+Relaticle è un'app Laravel 13 su PHP 8.5 e PostgreSQL. Le sue schermate sono pagine React 19 servite da Inertia 3, e il pannello di amministrazione di sistema usa Filament 5. `AGENTS.md` nella radice del repository contiene le regole del progetto. I test di architettura in `tests/Arch` e PHPStan ne fanno rispettare molte.
 
 ## Requisiti
 
@@ -84,7 +84,7 @@ Relaticle è un monolite modulare. Il CRM sta in `app/`, e ogni sottosistema aut
 | `packages/OnboardSeed` | I dati di esempio per i nuovi spazi di lavoro |
 | `packages/Cloud` | Il servizio in hosting dietro relaticle.com, con una licenza propria |
 
-Le operazioni di business sono classi action in `app/Actions/<Domain>/`, e ognuna ha un solo metodo `execute()`. Le letture riutilizzabili sono classi query in `app/Queries/`. Controller, classi Filament, componenti Livewire e tool MCP le chiamano e non contengono logica di business. Fa eccezione un semplice form Filament di creazione o modifica senza effetti collaterali. PHPStan segnala come errore qualsiasi altra scrittura Eloquent in queste classi, tranne nei file più vecchi elencati in `phpstan.neon`.
+Le operazioni di business sono classi action in `app/Actions/<Domain>/`, e ognuna ha un solo metodo `execute()`. Le letture riutilizzabili sono classi query in `app/Queries/`. Controller, classi Filament e tool MCP le chiamano e non contengono logica di business. Fa eccezione un semplice form Filament di creazione o modifica senza effetti collaterali. PHPStan segnala come errore qualsiasi altra scrittura Eloquent in queste classi, tranne nei file più vecchi elencati in `phpstan.neon`.
 
 `packages/Cloud` si carica solo con `RELATICLE_CLOUD=true`, e i test lo attivano. Gli attributi personalizzati stanno in `packages/CustomAttributes`.
 
@@ -125,7 +125,7 @@ php artisan test --compact tests/Browser/Path/To/PageTest.php --browser safari
 ## Scrivi i test
 
 - I test stanno nelle suite dichiarate in `phpunit.xml`: soprattutto `tests/Feature`, più `tests/Browser`, `tests/Smoke`, `tests/Arch`, `tests/PHPStan` e `packages/Cloud/tests`. `tests/Evals` esegue Rela su modelli reali e costa denaro, quindi il workflow `Tests` non lo esegue mai. Non esiste una suite unit, e `tests/Arch/TestSuiteIntegrityTest.php` fallisce per un file di test fuori da una suite dichiarata.
-- Testa una action, un service o un enum dal suo vero punto di ingresso: un endpoint API, una resource Filament o un componente Livewire.
+- Testa una action, un service o un enum dal suo vero punto di ingresso: un endpoint API, una pagina dell'app o una resource Filament.
 - Una correzione di bug arriva con un test che fallisce senza la correzione.
 - Estendi il file di test che copre già la classe prima di crearne uno nuovo.
 - Dichiara ogni tipo di parametro e di ritorno. La CI fallisce sotto il 100% di type coverage.

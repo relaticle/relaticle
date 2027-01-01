@@ -8,24 +8,35 @@ use App\Features\Billing;
 use App\Features\Documentation;
 use App\Features\OnboardSeed;
 use App\Features\SocialAuth;
-use App\Filament\Pages\EditProfile;
-use App\Livewire\App\Profile\DeleteAccount;
 use App\Models\Company;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
+use App\Web\Account\Controllers\ProfileController;
+use App\Web\Account\ViewModels\ProfileViewModel;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Testing\CachedState;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 
-mutates(AccountDeletion::class, OnboardSeed::class, SaveOnboardingUseCase::class, SocialAuth::class, Documentation::class, Billing::class, EditProfile::class);
+mutates(
+    AccountDeletion::class,
+    OnboardSeed::class,
+    SaveOnboardingUseCase::class,
+    SocialAuth::class,
+    Documentation::class,
+    Billing::class,
+    ProfileController::class,
+    ProfileViewModel::class,
+);
 
 describe('AccountDeletion', function (): void {
-    it('hides account deletion from Profile by default', function (): void {
+    it('hides account deletion from the profile and refuses it by default', function (): void {
         $this->actingAs($user = User::factory()->withWorkspace()->create());
-        Filament::setTenant($user->currentWorkspace);
+        resolve(CurrentWorkspace::class)->set($user->currentWorkspace);
 
-        livewire(EditProfile::class)->assertDontSeeLivewire(DeleteAccount::class);
+        $this->get(route('app.settings.profile', $user->currentWorkspace))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('graceDays', null));
+        $this->delete(route('app.frame.account.destroy', $user->currentWorkspace), ['confirm_email' => $user->email])->assertNotFound();
 
         expect(Feature::active(AccountDeletion::class))->toBeFalse();
     });
@@ -33,9 +44,9 @@ describe('AccountDeletion', function (): void {
     it('shows account deletion when enabled through config', function (): void {
         config()->set('relaticle.features.account_deletion', true);
         $this->actingAs($user = User::factory()->withWorkspace()->create());
-        Filament::setTenant($user->currentWorkspace);
+        resolve(CurrentWorkspace::class)->set($user->currentWorkspace);
 
-        livewire(EditProfile::class)->assertSeeLivewire(DeleteAccount::class);
+        $this->get(route('app.settings.profile', $user->currentWorkspace))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('graceDays', config('relaticle.deletion.grace_period_days')));
     });
 });
 
@@ -91,6 +102,7 @@ describe('SocialAuth', function (): void {
         RouteServiceProvider::loadCachedRoutesUsing(null);
         LoadConfiguration::alwaysUse(null);
         $this->refreshApplication();
+        $this->withoutVite();
 
         $this->get('/auth/redirect/google')
             ->assertNotFound();

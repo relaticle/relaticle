@@ -16,7 +16,6 @@ use App\Web\Account\Controllers\ProfilePhotoController;
 use App\Web\Account\Presenters\EmailChangeText;
 use App\Web\Account\Presenters\ProfileChoices;
 use App\Web\Account\ViewModels\ProfileViewModel;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -34,9 +33,7 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'timezone' => 'Europe/Berlin', 'locale' => null]);
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
     $this->page = "/app/{$this->workspace->slug}/settings/profile";
     $this->account = "/app/{$this->workspace->slug}/frame/account";
     $this->save = fn (array $changes): TestResponse => $this->from($this->page)->put("{$this->account}/profile", [...$this->user->fresh()->only(['name', 'email', 'timezone', 'locale']), ...$changes]);
@@ -136,7 +133,7 @@ it('deletes the account only with a proof and the typed email', function (): voi
     $this->deleteJson($this->account, ['confirm_email' => 'eve@example.com'])->assertJsonValidationErrorFor('confirm_email');
     expect($this->user->fresh()->scheduled_deletion_at)->toBeNull();
 
-    $this->delete($this->account, ['confirm_email' => ' ADA@example.com'])->assertRedirect(Filament::getLoginUrl());
+    $this->delete($this->account, ['confirm_email' => ' ADA@example.com'])->assertRedirect(route('app.login'));
 
     expect($this->user->fresh()->scheduled_deletion_at)->not->toBeNull();
     $this->assertGuest('web');
@@ -160,7 +157,7 @@ it('neither offers nor takes a deletion while it is switched off', function (): 
     AuthenticationSession::proveOperation($this->user, 'delete_account', null);
 
     $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('graceDays', null));
-    $this->delete($this->account, ['confirm_email' => 'ada@example.com'])->assertStatus(400);
+    $this->delete($this->account, ['confirm_email' => 'ada@example.com'])->assertNotFound();
 
     expect($this->user->fresh()->scheduled_deletion_at)->toBeNull();
 });

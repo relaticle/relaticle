@@ -13,7 +13,6 @@ it('hands a message to the chat, and ticks and opens a task', function (): void 
     $this->withVite();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     [$quote, $call] = array_map(function (string $title) use ($user, $workspace): Task {
         $task = Task::factory()->for($workspace)->create(['title' => $title]);
         $task->assignees()->attach($user);

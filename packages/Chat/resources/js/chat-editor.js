@@ -8,7 +8,7 @@ import Mention from '@tiptap/extension-mention';
 import { createMentionSuggestion } from './chat-mention-suggestion';
 import { MENTION_CHIP_CLASS } from './chat/mention-chip';
 
-// Editors live outside Alpine's reactive proxy. Wrapping a TipTap editor in a
+// Editors live outside the script's proxy (`lib/script.ts`). Wrapping a TipTap editor in a
 // Proxy breaks ProseMirror's identity checks ("Applying a mismatched
 // transaction") because internal doc/state references are compared by identity
 // when transactions are applied.
@@ -29,10 +29,8 @@ function hasContent(doc) {
 export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, mentionTexts } = {}) {
     return {
         editorEl: null,
-        // Reactive mirror of the editor's plain text. Alpine bindings depending
-        // on editor state (e.g. :disabled="isEmpty() || text.length > 5000")
-        // must read this, not call getText(), because the editor lives outside
-        // Alpine's reactive proxy.
+        // The editor's plain text. A component that draws from it reads this, not getText(),
+        // because the editor lives outside the proxy that redraws.
         text: '',
         dictating: false,
 
@@ -125,8 +123,6 @@ export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, mention
 
             editorByEl.set(this.editorEl, editor);
             this.text = editor.getText();
-
-            this.$nextTick(() => this.refocus());
         },
 
         destroy() {

@@ -6,9 +6,9 @@ namespace App\Web\Frame\ViewModels;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use App\Web\Frame\Presenters\MemberSession;
 use App\Web\Workspaces\Presenters\InvitationCard;
-use Filament\Facades\Filament;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
 
@@ -17,7 +17,7 @@ use Inertia\RenderContext;
  */
 final readonly class StandaloneViewModel implements ProvidesInertiaProperties
 {
-    public function __construct(private MemberSession $session, private InvitationCard $invitation) {}
+    public function __construct(private MemberSession $session, private InvitationCard $invitation, private CurrentWorkspace $current) {}
 
     /**
      * @return array<string, mixed>
@@ -34,13 +34,13 @@ final readonly class StandaloneViewModel implements ProvidesInertiaProperties
         }
 
         $user = $context->request->user();
-        $tenant = Filament::getTenant();
-        $workspace = $tenant instanceof Workspace ? $tenant : null;
+        // A member without an open workspace still has a stored one, which this page is not about.
+        $workspace = $context->request->route('workspace') === null ? null : $this->current->get();
 
         return [
             'session' => fn (): array => [
                 ...$user instanceof User ? $this->session->props($context->request, $user, $workspace) : [],
-                'url' => $workspace instanceof Workspace ? rtrim((string) Filament::getUrl($workspace), '/').'/frame' : null,
+                'url' => $workspace instanceof Workspace ? rtrim(route('app.home', $workspace), '/').'/frame' : null,
                 'strings' => $this->session->words(),
             ],
             // A member whose account is about to go first says whether they stay.

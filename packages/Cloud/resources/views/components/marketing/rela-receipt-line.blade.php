@@ -1,5 +1,5 @@
 {{-- Static twin of one receipt line in the transcript
-     (packages/Chat/resources/views/livewire/chat/partials/_proposal-card-body.blade.php).
+     (resources/js/components/chat/Receipts.tsx).
      A line with a record draws its chip, one without draws `label`. `left_out` renders the struck, muted line a left-out write leaves. --}}
 @props(['verb' => '', 'type' => 'opportunity', 'name' => '', 'label' => null, 'meta' => null, 'outcome' => 'applied'])
 

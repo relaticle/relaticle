@@ -6,9 +6,6 @@ namespace Relaticle\CustomAttributes\FieldTypeSystem\Definitions;
 
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldSchema;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\TextareaFormComponent;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Infolists\TextEntry;
-use Relaticle\CustomAttributes\Filament\Integration\Components\Tables\Columns\TextColumn;
 
 final class TextareaFieldType extends BaseFieldType
 {
@@ -18,9 +15,6 @@ final class TextareaFieldType extends BaseFieldType
             ->key('textarea')
             ->label(__('custom-attributes::custom-attributes.field_types.textarea'))
             ->icon('lucide-file-text')
-            ->formComponent(TextareaFormComponent::class)
-            ->tableColumn(TextColumn::class)
-            ->infolistEntry(TextEntry::class)
             ->supportsUniqueConstraint()
             ->priority(15);
     }

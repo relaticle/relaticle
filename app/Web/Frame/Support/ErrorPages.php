@@ -35,7 +35,7 @@ final readonly class ErrorPages
         Inertia::flushShared();
 
         $wait = $error->headers->get('Retry-After', '60');
-        $page = $this->pages->handle($request, static fn (): Response => $error, NoticeController::class, 'show', given: [
+        $page = $this->pages->show($request, NoticeController::class, given: [
             'notice' => $notice,
             'status' => $error->getStatusCode(),
             'seconds' => (int) $wait,

@@ -3,25 +3,23 @@
 declare(strict_types=1);
 
 use App\Models\Note;
-use App\Models\User;
 
 it('draws a note card with no row menu or checkbox and opens the note for editing from the card', function (): void {
     $this->withVite();
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $note = Note::factory()->recycle([$user, $workspace])->create(['title' => 'Renewal call notes']);
+    $owner = companiesOwner();
+    $workspace = $owner->currentWorkspace;
+    Note::factory()->recycle([$owner, $workspace])->create(['title' => 'Renewal call notes']);
 
-    $card = '.fi-ta-content-grid .fi-ta-record';
+    $card = '[data-note]';
 
-    visitAs($user, "/app/{$workspace->slug}/notes?view=cards", 1440, 900)
+    visitAs($owner, "/app/{$workspace->slug}/notes?view=cards", 1440, 900)
         ->hover($card)
         ->assertSeeIn($card, 'Renewal call notes')
-        ->assertScript("document.querySelectorAll('{$card} .fi-dropdown-trigger, {$card} .fi-ta-record-checkbox').length", 0)
-        ->assertMissing('.fi-bulk-bar')
+        ->assertScript("document.querySelectorAll('{$card} button, {$card} input, {$card} [role=checkbox]').length", 0)
+        ->assertDontSee('selected')
         ->click($card)
-        ->wait(1)
-        ->assertSee('Edit Renewal call notes')
-        ->assertScript('document.querySelector(".fi-modal input[type=text]").value', $note->title)
+        ->assertVisible(byRole('dialog', 'Edit Renewal call notes'))
+        ->assertValue('#field-title', 'Renewal call notes')
         ->assertNoJavaScriptErrors();
 });

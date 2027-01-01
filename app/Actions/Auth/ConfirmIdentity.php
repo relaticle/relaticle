@@ -83,10 +83,8 @@ final readonly class ConfirmIdentity
     }
 
     /**
-     * Shares its throttle key with ConfirmIdentityAction's own password field
-     * (confirm-identity:{id}), so an attacker cannot exhaust five attempts
-     * against this raw HTTP endpoint and five more against the Filament form:
-     * both draw down the same budget.
+     * One throttle key per account, so every page that asks for the password draws
+     * down the same five attempts.
      *
      * @param  array{password?: string}  $proof
      */

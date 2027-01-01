@@ -16,8 +16,9 @@ afterEach(function (): void {
 });
 
 it('keeps email verification required by default so cloud and production behave like before', function (): void {
+    $this->actingAs(User::factory()->unverified()->withWorkspace()->create())->get(route('app.entrance'))->assertRedirect(route('app.verification'));
+
     expect(config('app.require_email_verification'))->toBeTrue()
-        ->and(Filament::getPanel('app')->isEmailVerificationRequired())->toBeTrue()
         ->and(Filament::getPanel('sysadmin')->isEmailVerificationRequired())->toBeTrue();
 });
 
@@ -30,7 +31,7 @@ it('treats unverified users as gated when the flag is on so cloud behavior is un
         ->and($verified->hasVerifiedEmail())->toBeTrue();
 });
 
-it('reports every user as verified when the flag is off so framework, Filament, and policy checks all agree', function (): void {
+it('reports every user as verified when the flag is off so framework and policy checks all agree', function (): void {
     config(['app.require_email_verification' => false]);
 
     $unverified = User::factory()->unverified()->create();

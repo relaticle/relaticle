@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 use App\Features\Documentation;
 use App\Features\EmailIntegration;
+use App\Http\Middleware\CheckScheduledDeletion;
 use App\Http\Middleware\ConfigureTrustedProxies;
 use App\Http\Middleware\DenyIndexingOnSecondaryHosts;
+use App\Http\Middleware\DenySearchIndexing;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\EnsureAuthenticationComplete;
+use App\Http\Middleware\EnsureHostedWorkspaceAccess;
 use App\Http\Middleware\NoReferrer;
+use App\Http\Middleware\OpenWorkspace;
 use App\Http\Middleware\ReadAcrossWorkspaces;
 use App\Http\Middleware\RedirectToPrimaryHost;
+use App\Http\Middleware\RedirectToWorkspaceSetup;
 use App\Http\Middleware\RequireIdentityConfirmation;
 use App\Http\Middleware\RequireOperationGrant;
+use App\Http\Middleware\ResumeConnectorAuthorization;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetApiWorkspaceContext;
 use App\Http\Middleware\SetUserLocale;
@@ -23,6 +29,7 @@ use App\Http\Middleware\ThrottleBeforeAuthentication;
 use App\Http\Middleware\ValidateSignature;
 use App\Models\ActivityLog\Activity;
 use App\Models\Notification;
+use App\Support\AppRoutes;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Http\JsonErrors;
 use App\Support\Locales;
@@ -48,6 +55,7 @@ use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Inertia\Middleware as InertiaMiddleware;
 use Laravel\Fortify\Fortify;
 use Laravel\Pennant\Feature;
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -91,6 +99,8 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $routes->group(base_path('routes/api.php'));
+
+            AppRoutes::load(base_path('routes/app.php'));
         },
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth']])
@@ -214,6 +224,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.lifetime' => EnforceAbsoluteSessionLifetime::class,
             'signed' => ValidateSignature::class,
             'no-referrer' => NoReferrer::class,
+            'noindex' => DenySearchIndexing::class,
             'workspaces.across' => ReadAcrossWorkspaces::class,
             // Fortify and Passkeys both reference this alias by name in their own
             // route definitions; overriding it here (rather than swapping every
@@ -222,6 +233,18 @@ return Application::configure(basePath: dirname(__DIR__))
             'password.confirm' => RequireIdentityConfirmation::class,
             'require-operation' => RequireOperationGrant::class,
             'react.pages' => ServeReactPages::class,
+            'inertia' => InertiaMiddleware::class,
+        ]);
+
+        // Who asks comes first, then the workspace they open, then whether it may be used.
+        $middleware->group('workspace', [
+            'auth',
+            CheckScheduledDeletion::class,
+            'verified:app.verification',
+            OpenWorkspace::class,
+            ResumeConnectorAuthorization::class,
+            EnsureHostedWorkspaceAccess::class,
+            RedirectToWorkspaceSetup::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [
@@ -232,8 +255,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(function (Request $request): string {
             // The login page's signup branch handles both an invited email that
             // already has an account and one that does not, from the same URL.
-            if ($request->routeIs('workspace-invitations.token.accept')) {
-                return Filament::getLoginUrl();
+            if ($request->routeIs('workspace-invitations.token.accept', 'app.*')) {
+                return route('app.login');
             }
 
             return route('login');
@@ -290,23 +313,23 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // An expired or wrong-account verification link returns to the prompt, where Resend gets a working one.
         $exceptions->render(function (HttpException $e, Request $request): ?RedirectResponse {
-            if ($e->getStatusCode() !== 403 || ! $request->routeIs('filament.app.auth.email-verification.verify')) {
+            if ($e->getStatusCode() !== 403 || ! $request->routeIs('app.verification.verify')) {
                 return null;
             }
 
             FilamentNotification::make()->title(__('auth.verify_email.link_unusable'))->warning()->persistent()->send();
 
-            return to_route('filament.app.auth.email-verification.prompt');
+            return to_route('app.verification');
         });
 
         // The React app takes the new token and sends the request once more. No other site can read this answer.
-        $exceptions->render(fn (HttpException $e, Request $request): ?JsonResponse => $e->getPrevious() instanceof TokenMismatchException && ($request->expectsJson() || $request->inertia()) && $request->routeIs('filament.app.*', 'chat.*')
+        $exceptions->render(fn (HttpException $e, Request $request): ?JsonResponse => $e->getPrevious() instanceof TokenMismatchException && ($request->expectsJson() || $request->inertia()) && $request->routeIs('app.*', 'chat.*')
             ? response()->json(['message' => $e->getMessage(), 'token' => csrf_token()], $e->getStatusCode())
             : null);
 
         // The React app shows the wait as a message, beside the values the member typed.
         $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($rendersJson): JsonResponse|RedirectResponse|null {
-            if (! $request->routeIs('filament.app.frame.*', 'filament.app.records.*')) {
+            if (! $request->routeIs('app.frame.*', 'app.records.*')) {
                 return null;
             }
 
@@ -402,9 +425,8 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Throwable $e): bool => $e instanceof OAuthServerException && $e->getHttpStatusCode() < 500,
         );
 
-        // Livewire rejects an oversized body before the component hydrates, so the panel
-        // cannot notify from the server; payload-guard.js turns this into a notification
-        // instead of the full-screen error overlay.
+        // Livewire rejects an oversized body before the component hydrates, so sysadmin cannot
+        // notify from the server. payload-guard.js turns this answer into a notification.
         $exceptions->render(function (PayloadTooLargeException $e, Request $request): ?JsonResponse {
             if (! $request->hasHeader('X-Livewire')) {
                 return null;

@@ -21,17 +21,6 @@ use Pest\Browser\Support\Selector;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-function companiesUiIsReact(): bool
-{
-    $ui = getenv('COMPANIES_UI');
-
-    return match ($ui === false || $ui === '' ? 'filament' : $ui) {
-        'filament' => false,
-        'react' => true,
-        default => throw new InvalidArgumentException("COMPANIES_UI must be filament or react, got {$ui}."),
-    };
-}
-
 function companiesOwner(string $timezone = 'UTC'): User
 {
     return User::factory()->withWorkspace()->create([
@@ -139,26 +128,16 @@ function openCompaniesList(User $user, string $query = '', int $width = 1440, in
 {
     test()->withVite();
 
-    if (companiesUiIsReact()) {
-        config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
-    }
-
     return visitAs($user, "/app/{$user->currentWorkspace->slug}/companies{$query}", $width, $height)
-        ->assertVisible('internal:role=button[name="Add filter"s][include-hidden=true]')
-        ->assertScript("document.querySelector('script[data-page], [data-page]:not([data-page-heading])') !== null", companiesUiIsReact());
+        ->assertVisible('internal:role=button[name="Add filter"s][include-hidden=true]');
 }
 
 function openCompanyRecord(User $user, Company $company, string $query = '', int $width = 1440, int $height = 900): AwaitableWebpage
 {
     test()->withVite();
 
-    if (companiesUiIsReact()) {
-        config()->set('relaticle.features.react_pages', [$user->currentWorkspace->getKey()]);
-    }
-
     return visitAs($user, "/app/{$user->currentWorkspace->slug}/companies/{$company->getKey()}{$query}", $width, $height)
-        ->assertVisible('internal:role=heading[name='.json_encode($company->name).'s] >> nth=0')
-        ->assertScript("document.querySelector('script[data-page], [data-page]:not([data-page-heading])') !== null", companiesUiIsReact());
+        ->assertVisible('internal:role=heading[name='.json_encode($company->name).'s] >> nth=0');
 }
 
 /**
@@ -190,7 +169,7 @@ function inRole(string $role, string $name, string $inner): string
 
 function viewActions(string $view): string
 {
-    return byRole(companiesUiIsReact() ? 'menuitem' : 'button', "Actions for {$view}");
+    return byRole('menuitem', "Actions for {$view}");
 }
 
 function companyListRow(string $name, string $inner = ''): string

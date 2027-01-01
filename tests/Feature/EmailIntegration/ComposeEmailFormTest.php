@@ -3,31 +3,23 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributes\PeopleField;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Web\Records\Presenters\RecordPageProps;
+use App\Web\Records\ViewModels\RecordPageViewModel;
+use Inertia\Testing\AssertableInertia;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
-use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
-use Relaticle\EmailIntegration\Livewire\EmailComposer;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\ComposeRecordRecipientResolver;
-use Relaticle\EmailIntegration\Support\ComposerPageTo;
 
-mutates(EmailsRelationManager::class);
-mutates(ComposeRecordRecipientResolver::class);
-mutates(ProvidesComposerToAddress::class);
-mutates(ComposerPageTo::class);
-mutates(ViewPeople::class);
-mutates(EmailComposer::class);
+mutates(RecordPageViewModel::class, RecordPageProps::class, ComposeRecordRecipientResolver::class, ComposerController::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -41,48 +33,11 @@ beforeEach(function (): void {
         'name' => 'Jane Doe',
         'creator_id' => $this->user->id,
     ]);
+
+    $this->page = route('app.people.view', ['workspace' => $this->workspace, 'record' => $this->person]);
 });
 
-it('opens the floating composer from the browser without a server round-trip', function (): void {
-    $component = livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ]);
-
-    expect($component->instance()->getAction('composeEmail')->getLivewireClickHandler())
-        ->toBe("\$dispatch('composer:open')");
-});
-
-it('exposes the person primary email on the view page for the composer', function (): void {
-    $emailsField = CustomAttribute::query()
-        ->withoutGlobalScopes()
-        ->where('tenant_id', $this->workspace->id)
-        ->where('entity_type', 'people')
-        ->where('code', PeopleField::EMAILS->value)
-        ->firstOrFail();
-
-    $this->person->saveCustomAttributeValue($emailsField, ['jane@example.com', 'other@example.com'], $this->workspace);
-
-    expect(livewire(ViewPeople::class, ['record' => $this->person->getKey()])->instance()->getEmail())
-        ->toBe('jane@example.com');
-});
-
-it('passes the person email into the floating composer on the view page', function (): void {
-    $emailsField = CustomAttribute::query()
-        ->withoutGlobalScopes()
-        ->where('tenant_id', $this->workspace->id)
-        ->where('entity_type', 'people')
-        ->where('code', PeopleField::EMAILS->value)
-        ->firstOrFail();
-
-    $this->person->saveCustomAttributeValue($emailsField, ['jane@example.com', 'other@example.com'], $this->workspace);
-
-    livewire(ViewPeople::class, ['record' => $this->person->getKey()]);
-
-    expect(ComposerPageTo::email())->toBe('jane@example.com');
-});
-
-it('opens the composer on a record page with the record primary email and link', function (): void {
+it('starts an email on a person page with the first address of the person and a link to the person', function (): void {
     $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
@@ -92,53 +47,34 @@ it('opens the composer on a record page with the record primary email and link',
 
     $this->person->saveCustomAttributeValue($emailsField, ['jane@acme-customer.com', 'other@acme-customer.com'], $this->workspace);
 
-    livewire(ViewPeople::class, ['record' => $this->person->getKey()]);
+    $start = $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('emailStart', ['to' => ['jane@acme-customer.com'], 'linkRecordType' => People::class, 'linkRecordId' => (string) $this->person->getKey()]))
+        ->inertiaProps('emailStart');
 
-    livewire(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', true)
-        ->assertSet('to', ['jane@acme-customer.com'])
-        ->assertSet('linkRecordType', People::class)
-        ->assertSet('linkRecordId', (string) $this->person->getKey());
+    $this->postJson(route('app.frame.composer.store', $this->workspace), ['draft' => json_encode($start)])
+        ->assertOk()
+        ->assertJsonPath('draft.to', ['jane@acme-customer.com'])
+        ->assertJsonPath('draft.linkRecordType', People::class)
+        ->assertJsonPath('draft.linkRecordId', (string) $this->person->getKey());
 });
 
-it('exposes no composer email on the view page when the person has none', function (): void {
-    expect(livewire(ViewPeople::class, ['record' => $this->person->getKey()])->instance()->getEmail())
-        ->toBeNull();
+it('starts an email with nobody to write to on the page of a person without an address', function (): void {
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('emailStart', ['to' => [], 'linkRecordType' => People::class, 'linkRecordId' => (string) $this->person->getKey()]));
 });
 
-it('opens the composer with an empty to field on a record page whose person has no email', function (): void {
-    livewire(ViewPeople::class, ['record' => $this->person->getKey()]);
+it('offers to write an email while a mailbox is connected, even one that may not send', function (array $values): void {
+    $this->account->update($values);
 
-    livewire(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', true)
-        ->assertSet('to', [])
-        ->assertSet('linkRecordId', (string) $this->person->getKey());
-});
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('compose', ['settingsUrl' => null]));
+})->with([
+    'a mailbox that may only read' => [['capabilities' => ['email' => true, 'send' => false, 'calendar' => false]]],
+    'a mailbox with a sync error' => [['status' => EmailAccountStatus::ERROR]],
+]);
 
-it('keeps compose available when the mailbox cannot send', function (): void {
-    $this->account->update([
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->assertActionVisible('composeEmail');
-});
-
-it('is hidden when user has no active connected account', function (): void {
+it('points to the email settings when the member has no connected mailbox', function (): void {
     $this->account->update(['status' => EmailAccountStatus::DISCONNECTED]);
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->assertActionHidden('composeEmail');
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('compose', ['settingsUrl' => route('app.workspace.email', $this->workspace)]));
 });

@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Models\User;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\SyncErrorReason;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
-mutates(EmailAccountsPage::class, ConnectedAccount::class);
+mutates(MailboxController::class, ConnectedAccount::class);
 
 it('explains a mailbox whose google workspace has gmail switched off', function (string $theme): void {
     $user = User::factory()->withWorkspace()->create();
@@ -27,7 +27,7 @@ it('explains a mailbox whose google workspace has gmail switched off', function 
         ->waitForText($account->email_address)
         ->assertSee(__('filament/pages/email-accounts.sync_error.badge'))
         ->assertDontSee(SyncErrorReason::GoogleMailDisabled->value)
-        ->hover('[aria-label="'.SyncErrorReason::GoogleMailDisabled->getLabel().'"]')
+        ->hover('[aria-label$="'.SyncErrorReason::GoogleMailDisabled->getLabel().'"]')
         ->waitForText(SyncErrorReason::GoogleMailDisabled->getLabel())
         ->assertNoJavaScriptErrors();
 

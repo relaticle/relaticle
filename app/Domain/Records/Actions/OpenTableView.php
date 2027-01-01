@@ -13,13 +13,11 @@ use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Queries\Views\StoredTablePreferenceQuery;
 
 final readonly class OpenTableView
 {
     public function __construct(
         private RecordTable $table,
-        private StoredTablePreferenceQuery $preferences,
         private RecordViewsQuery $views,
         private SaveTableState $save,
     ) {}
@@ -31,7 +29,8 @@ final readonly class OpenTableView
     {
         abort_unless($user->can('viewAny', $entity->model()), 403);
 
-        $preference = $this->preferences->get($user, $workspace, $entity);
+        $views = $this->views->get($user, $workspace, $entity);
+        $preference = $views->preference;
 
         if ($viewId === SavedView::BUILT_IN_LIST_LINK) {
             $this->openOwnTable($user, $workspace, $entity, $preference);
@@ -39,14 +38,18 @@ final readonly class OpenTableView
             return true;
         }
 
-        $view = $this->views->get($user, $workspace, $entity)->table($viewId);
+        $view = $views->table($viewId);
 
         if (! $view instanceof SavedView) {
             return false;
         }
 
         $state = $this->table->normalized($entity, $user, $workspace, $this->table->viewState($view, $preference));
-        $this->save->execute($user, $workspace, $entity, $state, $view, $state->withoutWidths()->hash());
+        $hash = $state->withoutWidths()->hash();
+
+        if ($preference?->active_view_id !== $view->getKey() || $preference->applied_view_hash !== $hash || $preference->state->withoutWidths()->hash() !== $hash) {
+            $this->save->execute($user, $workspace, $entity, $state, $view, $hash);
+        }
 
         return true;
     }

@@ -20,28 +20,6 @@ final class CountryPhoneService
     private ?PhoneNumberUtil $util = null;
 
     /**
-     * Get country options with short codes for selected display.
-     *
-     * @return array<string, string> ['AM' => 'AM +374', 'US' => 'US +1', ...]
-     */
-    public function getCountryOptions(): array
-    {
-        $util = $this->getPhoneUtil();
-        /** @var array<int, string> $regions */
-        $regions = $util->getSupportedRegions();
-        $options = [];
-
-        foreach ($regions as $regionCode) {
-            $callingCode = $util->getCountryCodeForRegion($regionCode);
-            $options[$regionCode] = sprintf('%s +%d', $regionCode, $callingCode);
-        }
-
-        asort($options);
-
-        return $options;
-    }
-
-    /**
      * Get country options with full names for dropdown list.
      *
      * @return array<string, string> ['AM' => 'Armenia (+374)', 'US' => 'United States (+1)', ...]

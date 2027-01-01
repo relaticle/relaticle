@@ -47,6 +47,6 @@ final readonly class EnforceAbsoluteSessionLifetime
 
         abort_if($request->expectsJson() || $request->hasHeader('X-Livewire'), 419);
 
-        return redirect()->to($panel?->getLoginUrl() ?? route('login'));
+        return redirect()->to($panel?->getLoginUrl() ?? route('app.login'));
     }
 }

@@ -62,7 +62,7 @@ export function Frame({ isAccount, children }: { isAccount: boolean; children: R
                     <div
                         data-slot="frame-main"
                         inert={isCovered}
-                        className="flex min-h-0 min-w-0 flex-1 flex-col in-[.fi-chat-docked]:pr-(--chat-panel-width) in-[.fi-resizing]:transition-none motion-safe:transition-[padding] motion-safe:duration-200 motion-safe:ease-out"
+                        className="flex min-h-0 min-w-0 flex-1 flex-col in-[.chat-docked]:pr-(--chat-panel-width) in-[.resizing]:transition-none motion-safe:transition-[padding] motion-safe:duration-200 motion-safe:ease-out"
                     >
                         {isAccount ? <AccountTopbar heading={setHeading} /> : <Topbar heading={setHeading} inbox={inbox} />}
                         <HeadingPlace value={heading}>

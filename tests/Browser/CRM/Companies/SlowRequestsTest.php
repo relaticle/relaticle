@@ -9,10 +9,6 @@ use App\Web\Records\Controllers\RecordPageController;
 mutates(RecordPageController::class);
 
 beforeEach(function (): void {
-    if (! companiesUiIsReact()) {
-        $this->markTestSkipped('Livewire sends its own requests one after another.');
-    }
-
     $this->travelTo('2026-11-13 10:00:00');
     $this->owner = companiesOwner();
     $this->companies = seedCompanies($this->owner, ['Acme Robotics', 'Globex']);

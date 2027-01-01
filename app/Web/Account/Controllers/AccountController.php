@@ -8,7 +8,6 @@ use App\Actions\Jetstream\ScheduleUserDeletion;
 use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +37,6 @@ final readonly class AccountController
 
         Auth::guard('web')->logout();
 
-        return Inertia::location((string) Filament::getLoginUrl());
+        return Inertia::location(route('app.login'));
     }
 }

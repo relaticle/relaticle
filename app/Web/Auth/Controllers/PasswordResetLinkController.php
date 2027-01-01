@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Web\Auth\Requests\SignInMethodRequest;
 use App\Web\Auth\ViewModels\PasswordResetLinkViewModel;
 use App\Web\Frame\Support\StandalonePage;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +23,7 @@ final readonly class PasswordResetLinkController implements StandalonePage
     public function create(Request $request): Response|RedirectResponse
     {
         return $request->user() instanceof User
-            ? redirect()->intended(Filament::getUrl())
+            ? redirect()->intended(route('app.entrance'))
             : Inertia::render('Auth/RequestReset', resolve(PasswordResetLinkViewModel::class));
     }
 

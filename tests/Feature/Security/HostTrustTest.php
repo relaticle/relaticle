@@ -25,7 +25,7 @@ it('ignores a forged X-Forwarded-Host when building URLs', function (): void {
         ->get('https://crm.example.com/app/login');
 
     $response->assertOk()
-        ->assertSee('https://crm.example.com/livewire-', false)
+        ->assertSee('https://crm.example.com/app/page-errors', false)
         ->assertDontSee('evil.test', false);
 });
 

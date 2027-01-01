@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { chatEditor } from '../../../../packages/Chat/resources/js/chat-editor';
 import { modelPickerModule } from '../../../../packages/Chat/resources/js/chat/model-picker';
 import { handOver, type Attachment, type ChatClient } from '../../lib/chat';
@@ -30,6 +30,8 @@ export function MessageBox({ client, chatUrl }: { client: ChatClient; chatUrl: s
     });
 
     const editor = useScript(() => chatEditor({ ...client.messageEditor, onSubmit: () => send() }));
+
+    useEffect(() => editor.refocus(), [editor]);
 
     const send = () => {
         const length = editor.text.trim().length;

@@ -3,17 +3,16 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributes\TaskField;
-use App\Filament\Components\Infolists\RecordOverview;
-use App\Filament\Concerns\HasRecordPageLayout;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\Task;
+use App\Web\Records\Controllers\RecordPageController;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
-mutates(HasRecordPageLayout::class, RecordOverview::class);
+mutates(RecordPageController::class);
 
 pest()->group('webkit');
 

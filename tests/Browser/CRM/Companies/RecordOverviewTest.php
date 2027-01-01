@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Filament\Components\Infolists\RecordOverview;
-use App\Filament\Concerns\HasRecordPageLayout;
+use App\Web\Records\Controllers\RecordPageController;
 
-mutates(HasRecordPageLayout::class, RecordOverview::class);
+mutates(RecordPageController::class);
 
 beforeEach(function (): void {
     $this->travelTo('2026-11-13 10:00:00');

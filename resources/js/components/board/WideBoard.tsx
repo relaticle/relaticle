@@ -2,6 +2,7 @@ import { cn } from 'cn';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { Fragment, useEffect, useEffectEvent, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { swallowDoubleClickTail } from '../../lib/clicks';
 import { formatNumber } from '../../lib/number';
 import { openForm } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
@@ -207,7 +208,10 @@ function Rail({ state, column, onGrab, isShort = false }: { state: BoardState; c
             title={label}
             aria-label={label}
             className={cn(trayLook, 'flex w-full items-center gap-2 outline-none hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/5', isShort ? 'h-9 justify-center rounded-lg tablet:h-11' : 'mt-2 min-h-0 flex-1 flex-col rounded-2xl py-3')}
-            onClick={() => state.collapse(column.id, false)}
+            onClick={() => {
+                state.collapse(column.id, false);
+                swallowDoubleClickTail();
+            }}
             onPointerDown={onGrab}
         >
             <Dot color={column.color} isHollow={column.isNoValue} />

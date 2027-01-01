@@ -11,7 +11,6 @@ use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
 use Relaticle\Cloud\Billing\CreditPackCatalog;
-use Relaticle\Cloud\Billing\Filament\Billing;
 
 final readonly class CreateCreditPackCheckout
 {
@@ -53,7 +52,7 @@ final readonly class CreateCreditPackCheckout
     /** @return array<string, mixed> */
     private function sessionOptions(Workspace $workspace, string $priceId): array
     {
-        $billingUrl = Billing::getUrl(panel: 'app', tenant: $workspace);
+        $billingUrl = route('app.billing', $workspace);
 
         $options = [
             'success_url' => $billingUrl.'?credits={CHECKOUT_SESSION_ID}',

@@ -38,7 +38,7 @@ type PanelProps = Pick<ComponentProps<typeof PopoverContent>, 'align' | 'side' |
 };
 
 // A list or a small form that opens from its button: beside it on a wide screen, as a bottom sheet on a phone.
-export function Panel({ title, label, role, onClose, onBack, step, className, children, ...place }: PanelProps) {
+export function Panel({ title, label, role = 'dialog', onClose, onBack, step, className, children, ...place }: PanelProps) {
     const root = useRef<HTMLDivElement>(null);
     const shown = useRef(step);
     const firstStop = () => {
@@ -106,7 +106,7 @@ export function RowOptions(props: Omit<ComponentProps<typeof IconMenu>, 'trigger
                     size="icon-xs"
                     data-panel-item=""
                     data-row-menu=""
-                    className="text-gray-400 group-hover/column:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/column:text-gray-200 dark:focus-visible:text-gray-200"
+                    className="text-gray-400 group-hover/column:text-gray-700 focus-visible:text-gray-700 aria-expanded:text-gray-700 max-sm:size-11 dark:text-gray-500 dark:group-hover/column:text-gray-200 dark:focus-visible:text-gray-200 dark:aria-expanded:text-gray-200"
                     onKeyDown={stepOverMenu}
                 >
                     <EllipsisVertical className="size-menu-icon" />
@@ -154,7 +154,11 @@ export function PanelSearch({ label, onSearch, onEnter, before, className, ...pr
                 onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                         event.preventDefault();
-                        onEnter?.();
+
+                        // A held key would pick one row after another.
+                        if (!event.repeat) {
+                            onEnter?.();
+                        }
                     }
                 }}
                 {...props}

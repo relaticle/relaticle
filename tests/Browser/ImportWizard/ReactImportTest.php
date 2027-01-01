@@ -19,7 +19,6 @@ beforeEach(function (): void {
     $this->withVite();
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->csv = storage_path('framework/testing/'.uniqid('import-', true).'.csv');
     File::ensureDirectoryExists(dirname($this->csv));
     File::put($this->csv, "Full Name,Address\nAda,ada@acme.test\nBob,bob\nCyd,cyd@acme.test\n");

@@ -283,8 +283,8 @@ final readonly class AuthenticationSession
     }
 
     /**
-     * The provider round trip is a full page load, so the Livewire component
-     * holding the modal is destroyed before the user returns.
+     * The provider round trip is a full page load, so the dialog that
+     * asked is gone before the user returns.
      *
      * @param  array<string, mixed>  $arguments
      */
@@ -555,41 +555,6 @@ final readonly class AuthenticationSession
             (string) $user->getRawOriginal('two_factor_secret'),
             (string) $user->getRawOriginal('two_factor_confirmed_at'),
         ]), $key);
-    }
-
-    /**
-     * Mint a server-bound genesis marker for an always-confirm action that has no
-     * allowlisted operation of its own (account deletion, session logout). The
-     * client only ever sees the opaque id; the timestamp it names never leaves
-     * the server, so it cannot be lowered to make a stale confirmation look fresh.
-     */
-    public static function beginAttempt(): string
-    {
-        self::forgetExpiredOperation();
-
-        $id = (string) Str::ulid();
-
-        session()->put(self::ATTEMPT_KEY, [
-            'id' => $id,
-            'started_at' => now()->getTimestamp(),
-        ]);
-
-        return $id;
-    }
-
-    /**
-     * The attempt's genesis timestamp, or PHP_INT_MAX for a missing or forged id
-     * so a caller comparing "confirmed after this started" always fails safe.
-     */
-    public static function attemptStartedAt(string $id): int
-    {
-        $attempt = session()->get(self::ATTEMPT_KEY);
-
-        if (! is_array($attempt) || ($attempt['id'] ?? null) !== $id || ! is_int($attempt['started_at'] ?? null)) {
-            return PHP_INT_MAX;
-        }
-
-        return $attempt['started_at'];
     }
 
     public static function isValidFor(User $user): bool

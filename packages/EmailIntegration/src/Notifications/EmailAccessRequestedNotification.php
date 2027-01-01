@@ -6,7 +6,6 @@ namespace Relaticle\EmailIntegration\Notifications;
 
 use App\Enums\Notifications\NotificationReason;
 use App\Enums\Notifications\NotificationType;
-use App\Filament\Pages\Dashboard;
 use App\Models\Notification as NotificationRow;
 use App\Models\User;
 use App\Models\Workspace;
@@ -91,7 +90,7 @@ final class EmailAccessRequestedNotification extends InboxNotification
             ->line(MarkdownText::escape($email->accessContext($notifiable)))
             ->action(
                 __(self::LANG.'.mail.action'),
-                Dashboard::getUrl(['reviewEmail' => $this->request->id], panel: 'app', tenant: $email->workspace),
+                route('app.home', ['workspace' => $email->workspace, 'reviewEmail' => $this->request->id]),
             );
     }
 

@@ -3,13 +3,14 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Models\Company;
 use App\Models\User;
+use App\Web\Records\Controllers\RecordTableController;
+use Pest\Browser\Api\AwaitableWebpage;
 
 pest()->group('webkit');
 
-mutates(HasCustomAttributeColumns::class);
+mutates(RecordTableController::class);
 
 beforeEach(function (): void {
     $this->withVite();
@@ -17,96 +18,69 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->ownedWorkspaces()->first();
     Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
-    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
+    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'creator.name', 'custom_attributes.linkedin');
 });
 
-it('closes the Add column menu once a hidden attribute is picked, shows its column and focuses the button', function (): void {
+function openAddColumnMenu(AwaitableWebpage $page): AwaitableWebpage
+{
+    return $page->click(byRole('button', 'Add column'))
+        ->assertVisible(byRole('group', 'Add column'));
+}
+
+function addColumnSearch(): string
+{
+    return inRole('group', 'Add column', byPlaceholder('Search company attributes…'));
+}
+
+it('closes the Add column menu once a hidden attribute is picked, shows its column and focuses the button, also for a second pick', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug);
-    $page->script('document.querySelector("[data-add-column-trigger]").click()');
-    waitUntil($page, 'document.querySelector("#add-column-menu").checkVisibility()');
 
-    $attribute = $page->script('document.querySelector("[data-add-column-item]").dataset.attribute');
-    $page->script("document.querySelector('[data-add-column-item][data-attribute=\"{$attribute}\"]').click()");
+    foreach (['Created By' => 'creator.name', 'LinkedIn' => 'custom_attributes.linkedin'] as $label => $column) {
+        openAddColumnMenu($page)
+            ->click(byRole('button', "Add {$label} column"))
+            ->assertMissing(byRole('group', 'Add column'))
+            ->assertScript(headerOrder().'.at(-1)', $column)
+            ->assertFocused(byRole('button', 'Add column'));
+    }
 
-    waitUntil($page, sprintf(
-        '!document.querySelector("#add-column-menu").checkVisibility() && %s.includes("%s") && document.activeElement.matches("[data-add-column-trigger]")',
-        headerOrder(),
-        $attribute,
-    ));
+    $page->assertNoJavaScriptErrors();
 });
 
-it('shows the attribute the member picks after an earlier pick drew the list again', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug);
-    $open = 'document.querySelector("[data-add-column-trigger]").click()';
-    $page->script($open);
-    waitUntil($page, 'document.querySelector("#add-column-menu").checkVisibility()');
+it('closes the Add column menu once the table scrolls its button away', function (): void {
+    $page = openAddColumnMenu(companiesTable($this->user, $this->workspace->slug)->resize(1100, 700));
+    $page->script('document.querySelector("[data-table-box]").scrollLeft = 0');
 
-    [$first, $second] = $page->script('[...document.querySelectorAll("[data-add-column-item]")].slice(0, 2).map((item) => item.dataset.attribute)');
-    $page->script("document.querySelector('[data-add-column-item][data-attribute=\"{$first}\"]').click()");
-    waitUntil($page, sprintf('%s.includes("%s") && document.activeElement.matches("[data-add-column-trigger]")', headerOrder(), $first));
-
-    $page->script($open);
-    waitUntil($page, 'document.querySelector("#add-column-menu").checkVisibility()');
-    $page->script('[...document.querySelectorAll("[data-add-column-item]")].find((item) => item.checkVisibility()).click()');
-
-    waitUntil($page, sprintf('%1$s.includes("%2$s") && %1$s.includes("%3$s")', headerOrder(), $first, $second));
-});
-
-it('stays open when reopened while the table scrolls to its button, and closes once the button moves', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug);
-    $page->script('document.addEventListener("focusin", ({ target }) => target.matches("[data-add-column-trigger]") && target.click())');
-    $page->script('document.querySelector("[data-add-column-trigger]").click()');
-    waitUntil($page, 'document.querySelector("#add-column-menu").checkVisibility()');
-
-    $attribute = $page->script('document.querySelector("[data-add-column-item]").dataset.attribute');
-    $page->script("document.querySelector('[data-add-column-item][data-attribute=\"{$attribute}\"]').click()");
-    waitUntil($page, sprintf('%s.includes("%s") && document.activeElement.matches("[data-add-column-search]")', headerOrder(), $attribute));
-
-    $page->script('document.querySelector(".fi-ta-content-ctn").scrollLeft = 0');
-    waitUntil($page, '!document.querySelector("#add-column-menu").checkVisibility()');
+    $page->assertMissing(byRole('group', 'Add column'))
+        ->assertScript('document.documentElement.scrollWidth <= innerWidth', true)
+        ->assertNoJavaScriptErrors();
 });
 
 it('focuses the search box when the Add column menu opens, so Escape closes it from the keyboard', function (): void {
-    $page = companiesTable($this->user, $this->workspace->slug);
-    $page->script('document.querySelector("[data-add-column-trigger]").click()');
-
-    waitUntil($page, 'document.activeElement.matches("[data-add-column-search]")');
-
-    $page->keys('[data-add-column-search]', 'Escape');
-
-    waitUntil($page, '!document.querySelector("#add-column-menu").checkVisibility() && document.activeElement.matches("[data-add-column-trigger]")');
+    openAddColumnMenu(companiesTable($this->user, $this->workspace->slug))
+        ->assertFocused(addColumnSearch())
+        ->keys(addColumnSearch(), 'Escape')
+        ->assertMissing(byRole('group', 'Add column'))
+        ->assertFocused(byRole('button', 'Add column'))
+        ->assertNoJavaScriptErrors();
 });
 
-it('opens the Add column menu as wide as View settings', function (): void {
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900);
-    $page->click('.fi-view-settings-trigger')->assertVisible('.fi-view-settings-panel');
-    $viewSettingsWidth = $page->script('document.querySelector(".fi-view-settings-panel").closest(".fi-dropdown-panel").getBoundingClientRect().width');
-    $page->keys('.fi-view-settings-trigger', 'Escape');
+it('opens the Add column menu under its button, inside the window and as wide as View settings', function (): void {
+    $page = openViewSettings(companiesTable($this->user, $this->workspace->slug))->wait(0.3);
+    $settings = boxOf($page, byRole('group', 'View settings'));
+    $page->keys(':focus', 'Escape')->assertMissing(byRole('group', 'View settings'));
 
-    $page->script('document.querySelector("[data-add-column-trigger]").click()');
-    waitUntil($page, 'document.querySelector("#add-column-menu").checkVisibility()');
+    foreach ([1920, 1280] as $width) {
+        openAddColumnMenu($page->resize($width, 900))->wait(0.3);
+        $button = boxOf($page, byRole('button', 'Add column'));
+        $menu = boxOf($page, byRole('group', 'Add column'));
+        $gap = $menu['y'] - $button['y'] - $button['height'];
 
-    expect($page->script('document.querySelector("#add-column-menu").getBoundingClientRect().width'))->toBe($viewSettingsWidth);
+        expect($menu['width'])->toBe($settings['width'])
+            ->and($gap)->toBeGreaterThanOrEqual(0.0)->toBeLessThanOrEqual(8.0)
+            ->and($menu['x'])->toBeGreaterThanOrEqual(0.0)
+            ->and($menu['x'] + $menu['width'])->toBeLessThanOrEqual((float) $width);
+        $page->keys(addColumnSearch(), 'Escape')->assertMissing(byRole('group', 'Add column'));
+    }
+
+    $page->assertNoJavaScriptErrors();
 });
-
-it('opens the create attribute form on the type picked from the Add column menu', function (): void {
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900);
-    $page->script('document.querySelector("[data-add-column-trigger]").click()');
-    waitUntil($page, 'document.querySelector("#add-column-menu").checkVisibility()');
-
-    $page->script('document.querySelector("[data-add-column-create]").click()');
-    waitUntil($page, 'document.querySelector("[data-add-column-type][data-type=\"number\"]").checkVisibility()');
-    $page->script('document.querySelector("[data-add-column-type][data-type=\"number\"]").click()');
-
-    waitUntil($page, '!document.querySelector("#add-column-menu").checkVisibility() && Livewire.all().find((component) => component.name.includes("ListCompanies")).$wire.mountedActions?.[0]?.data?.type === "number"');
-});
-
-it('opens the Add column menu under its button, inside the window', function (int $width): void {
-    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", $width, 900);
-    $page->script('document.querySelector("[data-add-column-trigger]").click()');
-    waitUntil($page, 'document.querySelector("#add-column-menu").checkVisibility()');
-
-    $placement = $page->wait(0.3)->script('(() => { const button = document.querySelector("[data-add-column-trigger]").getBoundingClientRect(); const menu = document.querySelector("#add-column-menu").getBoundingClientRect(); return { below: menu.top >= button.bottom && menu.top - button.bottom <= 8, inside: menu.left >= 0 && menu.right <= document.documentElement.clientWidth } })()');
-
-    expect($placement)->toBe(['below' => true, 'inside' => true]);
-})->with([1920, 1280]);

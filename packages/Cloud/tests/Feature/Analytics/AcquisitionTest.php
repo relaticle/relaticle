@@ -4,13 +4,9 @@ declare(strict_types=1);
 
 use App\Enums\WorkspaceSetupStep;
 use App\Features\EmailIntegration;
-use App\Filament\Pages\Auth\Login;
-use App\Filament\Pages\CreateWorkspace;
-use App\Filament\Pages\SetupWorkspace;
 use App\Models\User;
-use Filament\Facades\Filament;
-use Illuminate\Foundation\Application;
-use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Pennant\Feature;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -23,20 +19,12 @@ use Relaticle\Cloud\Analytics\Models\Acquisition;
 
 mutates(Attribution::class, CaptureAcquisition::class, RecordAcquisition::class, AssociateAcquisitionWorkspace::class, CompleteAcquisitionSetup::class);
 
-beforeEach(function (): void {
-    app()->rebinding('request', fn (Application $app, Request $request) => $request->setLaravelSession($app['session.store']));
-});
-
 function registerAcquiredUser(): User
 {
     $email = 'analytics-'.uniqid().'@gmail.com';
 
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoFormErrors();
+    test()->postJson(route('app.login.method'), ['email' => $email])->assertOk();
+    test()->postJson(route('app.register.store'), ['email' => $email, 'password' => 'Password123!'])->assertOk()->assertJsonPath('refusal', null);
 
     return User::query()->where('email', $email)->sole();
 }
@@ -135,10 +123,6 @@ it('expires anonymous attribution after thirty days without inventing a source',
 it('honors acquisition privacy opt-outs through registration', function (string $header): void {
     $this->get('/pricing?utm_source=github')->assertSessionHas('analytics.acquisition');
     $this->withHeader($header, '1')->get('/contact')->assertSessionMissing('analytics.acquisition');
-    app()->rebinding('request', function (Application $app, Request $request) use ($header): void {
-        $request->setLaravelSession($app['session.store']);
-        $request->headers->set($header, '1');
-    });
 
     registerAcquiredUser();
 
@@ -190,20 +174,28 @@ it('links only the first owned workspace and records setup only when it finishes
     $this->get('/pricing?utm_source=github')->assertOk();
     $user = registerAcquiredUser();
     $user->markEmailAsVerified();
+    $this->actingAs($user);
 
-    livewire(CreateWorkspace::class)->fillForm(['name' => 'Northstar Analytics'])->call('register')->assertHasNoFormErrors();
+    $create = fn (string $name): TestResponse => $this->postJson(route('app.new.store'), [
+        'name' => $name,
+        'slug' => Str::slug($name),
+        'is_slug_derived' => true,
+        'is_first_run' => $user->ownedWorkspaces()->doesntExist(),
+    ])->assertOk();
+
+    $create('Northstar Analytics');
     $workspace = $user->fresh()->currentWorkspace;
-    Filament::setTenant($workspace);
     $workspace->update(['onboarding_step' => WorkspaceSetupStep::Invite]);
     $this->assertDatabaseHas('acquisitions', ['user_id' => $user->getKey(), 'workspace_id' => $workspace->getKey(), 'setup_completed_at' => null]);
 
-    livewire(SetupWorkspace::class)->call('finish')->assertHasNoFormErrors();
+    $this->postJson(route('app.setup.invitations.store', $workspace), ['emails' => '', 'role' => 'member'])->assertOk();
 
     $acquisition = Acquisition::query()->findOrFail($user->getKey());
     expect($acquisition->setup_completed_at)->not->toBeNull();
     expect(session('fathom.track_setup_completed'))->toBeUuid();
-    Filament::setTenant(null);
-    livewire(CreateWorkspace::class)->fillForm(['name' => 'Northstar Expansion'])->call('register')->assertHasNoFormErrors();
 
-    expect($acquisition->refresh()->workspace_id)->toBe($workspace->getKey());
+    $create('Northstar Expansion');
+
+    expect($user->ownedWorkspaces()->count())->toBe(2)
+        ->and($acquisition->refresh()->workspace_id)->toBe($workspace->getKey());
 });

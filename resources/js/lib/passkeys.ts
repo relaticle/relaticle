@@ -3,7 +3,8 @@ export type PasskeyRoutes = { options: string; submit: string };
 // Loaded by the few who press the button.
 const load = async () => (await import('@laravel/passkeys')).Passkeys;
 
-export const canUsePasskeys = () => typeof window.PublicKeyCredential === 'function';
+// Safari's engine on Linux names passkeys but has nothing to ask for one.
+export const canUsePasskeys = () => typeof window.PublicKeyCredential === 'function' && Boolean(navigator.credentials);
 
 export const isCancelled = (failure: unknown) => failure instanceof Error && failure.name === 'UserCancelledError';
 

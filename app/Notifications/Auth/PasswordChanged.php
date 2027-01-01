@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Notifications\Auth;
 
-use App\Filament\Pages\Security;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use Illuminate\Bus\Queueable;
@@ -56,7 +55,7 @@ final class PasswordChanged extends Notification implements ShouldQueueAfterComm
                     __('profile.sections.sign_in_accounts.title') => Str::squish(implode(', ', $this->signInAccounts)),
                     __('profile.sections.passkeys.title') => Str::squish(implode(', ', $this->passkeys)),
                 ]),
-                'securityUrl' => Security::urlFor($notifiable),
+                'securityUrl' => $notifiable->securityUrl(),
             ]);
     }
 }

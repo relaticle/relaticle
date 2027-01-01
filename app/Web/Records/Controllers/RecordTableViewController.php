@@ -22,6 +22,7 @@ use App\Web\Records\Support\OpenPageAddress;
 use App\Web\Records\Support\SavedViewAddress;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Container\Attributes\RouteParameter;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -54,9 +55,13 @@ final readonly class RecordTableViewController
 
         $saved = $this->views->get($user, $workspace, $records->entity())->find($view);
 
-        $saved instanceof SavedView
-            ? $this->toast('success', 'renamed', $update->execute($user, $saved, ['name' => $request->string('name')->toString()]))
-            : $this->toast('warning', 'unavailable');
+        try {
+            $saved instanceof SavedView
+                ? $this->toast('success', 'renamed', $update->execute($user, $saved, ['name' => $request->string('name')->toString()]))
+                : $this->toast('warning', 'unavailable');
+        } catch (ModelNotFoundException) {
+            $this->toast('warning', 'unavailable');
+        }
 
         return redirect()->to($this->address->of($request, $records, $user, $workspace));
     }

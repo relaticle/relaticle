@@ -7,7 +7,7 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 
 mutates(CustomAttribute::class, CustomAttributeOption::class, Activity::class);
@@ -16,7 +16,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
 
     $this->field = CustomAttribute::query()->create([
         'tenant_id' => $this->workspace->getKey(),
@@ -32,7 +31,7 @@ beforeEach(function (): void {
 });
 
 it('logs a rename against the field and its workspace, even outside a panel request', function (): void {
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     $this->field->update(['name' => 'Lead origin']);
 
@@ -68,7 +67,7 @@ it('does not log a pure reorder', function (): void {
 });
 
 it('logs a new option against the option itself, even outside a panel request', function (): void {
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
 
     $this->field->options()->create([
         'tenant_id' => $this->workspace->getKey(),

@@ -106,6 +106,7 @@ export function DataTable({ table, rows, selection, toolbar, onLabel }: Props) {
             <BulkBar actions={bulk} selection={selection} deleted={state.deleted} url={urls.list} onChanged={() => table.read()} />
             {menu && menuColumn && (
                 <ColumnMenu
+                    key={menu.name}
                     column={menuColumn}
                     header={menu.header}
                     targets={moveTargets(shown, state.pinned, menuColumn.name)}

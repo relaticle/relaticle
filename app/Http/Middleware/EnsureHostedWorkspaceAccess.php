@@ -8,8 +8,9 @@ use App\Contracts\Billing;
 use App\Contracts\Entitlements;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CurrentWorkspace;
 use Closure;
-use Filament\Facades\Filament;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -17,11 +18,11 @@ final readonly class EnsureHostedWorkspaceAccess
 {
     /** @var list<string> */
     private const array SELF_SERVICE_ROUTES = [
-        'filament.app.pages.billing',
-        'filament.app.settings.pages.profile',
-        'filament.app.settings.pages.security',
-        'filament.app.settings.pages.access-tokens',
-        'filament.app.tenant.profile',
+        'app.billing',
+        'app.settings.profile',
+        'app.settings.security',
+        'app.settings.access-tokens',
+        'app.workspace',
     ];
 
     /**
@@ -30,30 +31,30 @@ final readonly class EnsureHostedWorkspaceAccess
      * @var list<string>
      */
     private const array SELF_SERVICE_REQUESTS = [
-        'filament.app.checkout',
-        'filament.app.frame.account.destroy',
-        'filament.app.frame.account.apps.*',
-        'filament.app.frame.account.email.*',
-        'filament.app.frame.account.identity.*',
-        'filament.app.frame.account.passkeys.*',
-        'filament.app.frame.account.password.*',
-        'filament.app.frame.account.photo.*',
-        'filament.app.frame.account.profile.*',
-        'filament.app.frame.account.recovery-codes.*',
-        'filament.app.frame.account.sessions.*',
-        'filament.app.frame.account.sign-in-accounts.*',
-        'filament.app.frame.account.tokens.*',
-        'filament.app.frame.account.two-factor.*',
-        'filament.app.frame.billing.*',
-        'filament.app.frame.chat',
-        'filament.app.frame.deletion.*',
-        'filament.app.frame.inbox.*',
-        'filament.app.frame.pending-invitations.*',
-        'filament.app.frame.workspace.update',
-        'filament.app.frame.workspace.assistant.*',
-        'filament.app.frame.workspace.logo.*',
-        'filament.app.frame.workspace.membership.*',
-        'filament.app.frame.workspace.slug.*',
+        'app.checkout',
+        'app.frame.account.destroy',
+        'app.frame.account.apps.*',
+        'app.frame.account.email.*',
+        'app.frame.account.identity.*',
+        'app.frame.account.passkeys.*',
+        'app.frame.account.password.*',
+        'app.frame.account.photo.*',
+        'app.frame.account.profile.*',
+        'app.frame.account.recovery-codes.*',
+        'app.frame.account.sessions.*',
+        'app.frame.account.sign-in-accounts.*',
+        'app.frame.account.tokens.*',
+        'app.frame.account.two-factor.*',
+        'app.frame.billing.*',
+        'app.frame.chat',
+        'app.frame.deletion.*',
+        'app.frame.inbox.*',
+        'app.frame.pending-invitations.*',
+        'app.frame.workspace.update',
+        'app.frame.workspace.assistant.*',
+        'app.frame.workspace.logo.*',
+        'app.frame.workspace.membership.*',
+        'app.frame.workspace.slug.*',
     ];
 
     /**
@@ -67,7 +68,7 @@ final readonly class EnsureHostedWorkspaceAccess
      */
     private const array BROWSER_NAVIGATION_ROUTES = ['chat.record-redirect', 'chat.attachments.import'];
 
-    public function __construct(private Entitlements $entitlements) {}
+    public function __construct(private Entitlements $entitlements, private CurrentWorkspace $current) {}
 
     /**
      * Handle an incoming request.
@@ -76,7 +77,7 @@ final readonly class EnsureHostedWorkspaceAccess
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $workspace = $this->resolveWorkspace($request);
+        $workspace = $this->current->get() ?? $this->ownWorkspace($request->user());
 
         if (! $workspace instanceof Workspace || $this->entitlements->allowsAccess($workspace)) {
             return $next($request);
@@ -103,20 +104,8 @@ final readonly class EnsureHostedWorkspaceAccess
         return redirect()->to($billingUrl);
     }
 
-    private function resolveWorkspace(Request $request): ?Workspace
+    private function ownWorkspace(?Authenticatable $user): ?Workspace
     {
-        $tenant = Filament::getTenant();
-
-        if ($tenant instanceof Workspace) {
-            return $tenant;
-        }
-
-        $user = $request->user();
-
-        if (! $user instanceof User) {
-            return null;
-        }
-
-        return $user->currentWorkspace;
+        return $user instanceof User ? $user->currentWorkspace : null;
     }
 }

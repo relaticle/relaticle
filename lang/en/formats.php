@@ -10,7 +10,6 @@ return [
     'php' => [
         'date' => 'M j, Y',
         'date_time' => 'M j, Y H:i',
-        'short_date' => 'M j',
     ],
     'file_size_units' => [
         'B' => 'B',

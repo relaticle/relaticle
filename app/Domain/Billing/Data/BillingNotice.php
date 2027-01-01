@@ -7,13 +7,13 @@ namespace App\Domain\Billing\Data;
 final readonly class BillingNotice
 {
     /**
-     * @param  ?string  $modal  the window that takes the offer, when the page need not change
+     * @param  bool  $opensPlans  the plans open over the page, so the page need not change
      */
     public function __construct(
         public string $label,
         public string $action,
         public bool $isUrgent,
         public ?string $url,
-        public ?string $modal,
+        public bool $opensPlans,
     ) {}
 }

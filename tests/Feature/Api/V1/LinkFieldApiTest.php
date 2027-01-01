@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Mcp\Filters\CustomAttributeFilter;
-use App\Mcp\Filters\CustomAttributeSort;
-use App\Mcp\Schema\CustomAttributeFilterSchema;
 use App\Models\Company;
 use App\Models\CustomAttributeLink;
 use App\Models\People;
@@ -19,8 +16,6 @@ use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Tests\Helpers\RecordFieldFixture;
-
-mutates(CustomAttributeFilter::class, CustomAttributeSort::class, CustomAttributeFilterSchema::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();

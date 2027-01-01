@@ -6,4 +6,4 @@ export type VoiceRecorder = {
     toggleRecording(): Promise<void>;
 };
 
-export function voiceRecorder(options: { findEditor?: () => unknown; [option: string]: unknown }): VoiceRecorder;
+export function voiceRecorder(options: { findEditor: () => unknown; [option: string]: unknown }): VoiceRecorder;

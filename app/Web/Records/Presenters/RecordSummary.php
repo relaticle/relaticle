@@ -191,7 +191,7 @@ final readonly class RecordSummary
                 'assignee' => null,
                 'due' => null,
                 'time' => $value($opportunity, OpportunityField::AMOUNT),
-                'url' => $this->urls->buildOrFail(CrmEntity::Opportunity, (string) $opportunity->getKey(), $record->workspace),
+                'url' => $this->urls->build(CrmEntity::Opportunity, (string) $opportunity->getKey(), $record->workspace),
             ])->all(),
         ]];
     }

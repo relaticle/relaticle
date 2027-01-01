@@ -13,7 +13,6 @@ use App\Support\WorkspaceUrlPrefix;
 use App\Web\Settings\Presenters\SettingsMenu;
 use App\Web\Workspaces\Presenters\LogoUpload;
 use App\Web\Workspaces\Presenters\MembershipQuestions;
-use Filament\Facades\Filament;
 use Illuminate\Container\Attributes\CurrentUser;
 use Inertia\ProvidesInertiaProperties;
 use Inertia\RenderContext;
@@ -34,11 +33,11 @@ final readonly class WorkspaceViewModel implements ProvidesInertiaProperties
     public function toInertiaProperties(RenderContext $context): array
     {
         return [
-            'menu' => fn (): array => $this->menu->of($context->request),
+            'menu' => $this->menu->siblings(...),
             'workspace' => fn (): array => [
                 ...$this->workspace->only(['name', 'slug']),
                 'prefix' => WorkspaceUrlPrefix::get(),
-                'image' => Filament::getTenantAvatarUrl($this->workspace),
+                'image' => $this->workspace->getFilamentAvatarUrl(),
                 'logo' => $this->workspace->getFirstMediaUrl(Workspace::LOGO_MEDIA_COLLECTION) ?: null,
             ],
             'canEdit' => $this->user->can('update', $this->workspace),

@@ -17,8 +17,6 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final readonly class RecordValues
 {
-    public const int MAX_RECORDS = 100;
-
     /**
      * @return list<array{source: string, actor: string, avatar: string|null, at: string, value: string|null}>
      */
@@ -58,67 +56,9 @@ final readonly class RecordValues
         return null;
     }
 
-    /**
-     * @param  list<string>  $records
-     * @return list<string>|null the records the action started on, or null when the reader may change none of them
-     */
-    public function act(string $action, array $records, string $attribute): ?array
-    {
-        $field = CustomAttributes::newCustomAttributeModel()->newQuery()->whereKey($attribute)->first();
-
-        if (! $field instanceof CustomAttribute || $field->requiresRelationship() || $field->settings->read_only) {
-            return null;
-        }
-
-        $models = $this->updatableRecords($field, $records);
-
-        return $models === [] ? null : CustomAttributes::runValueAction($action, $field, $models);
-    }
-
     public function forbidden(): string
     {
         return __('custom-attributes::custom-attributes.value_menu.forbidden');
-    }
-
-    /**
-     * @param  list<string>  $records
-     * @return list<Model>
-     */
-    private function updatableRecords(CustomAttribute $field, array $records): array
-    {
-        $class = Relation::getMorphedModel($field->entity_type);
-
-        if ($class === null || ! is_subclass_of($class, Model::class) || ! is_subclass_of($class, HasCustomAttributes::class)) {
-            return [];
-        }
-
-        $prefix = "{$field->entity_type}:";
-        $ids = [];
-
-        foreach (array_slice(array_values(array_unique(array_filter($records, is_string(...)))), 0, self::MAX_RECORDS) as $record) {
-            if (str_starts_with($record, $prefix)) {
-                $key = substr($record, strlen($prefix));
-                if ($key !== '') {
-                    $ids[] = $key;
-                }
-            }
-        }
-
-        if ($ids === []) {
-            return [];
-        }
-
-        $models = $class::query()->whereKey($ids)->get()->keyBy(static fn (Model $model): string => (string) $model->getKey());
-        $allowed = [];
-
-        foreach ($ids as $id) {
-            $model = $models->get($id);
-            if ($model instanceof Model && Gate::allows('update', $model)) {
-                $allowed[] = $model;
-            }
-        }
-
-        return $allowed;
     }
 
     /** @return array{Model, CustomAttribute}|null */

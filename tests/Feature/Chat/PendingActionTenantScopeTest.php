@@ -7,7 +7,7 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Bus;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
@@ -69,7 +69,7 @@ it('scopes custom-attribute writes to the action tenant when approving a create'
     ]);
 
     // Reproduce the real request condition: no resolvable tenant when the action runs.
-    Filament::setTenant(null);
+    resolve(CurrentWorkspace::class)->forget();
     TenantContextService::setTenantId(null);
 
     app(PendingActionService::class)->approve($pending, $user);

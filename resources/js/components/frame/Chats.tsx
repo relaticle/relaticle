@@ -15,7 +15,7 @@ import { SidebarGroup } from './SidebarGroup';
 import { RowMenuButton, SidebarRow } from './SidebarRow';
 
 const TITLE_LENGTH = 255;
-const TAKES_KEYS = 'input, textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog], [role=menu], [role=listbox], .fi-modal';
+const TAKES_KEYS = 'input, textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]';
 
 const readChats = () => router.reload({ only: ['chats'] });
 
@@ -63,7 +63,7 @@ export function useChatKeys() {
         const page = pages[event.key];
         const isTaken = event.target instanceof Element && event.target.closest(TAKES_KEYS);
 
-        if (page && !isTaken && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && ![...document.querySelectorAll('[data-chat-side-panel]')].some(isDrawn) && !document.querySelector('.fi-modal-open')) {
+        if (page && !isTaken && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && ![...document.querySelectorAll('[data-chat-side-panel]')].some(isDrawn)) {
             event.preventDefault();
             goTo(page, frame.reactPages);
         }

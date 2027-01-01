@@ -22,12 +22,12 @@ final readonly class UnsubscribeViewModel implements ProvidesInertiaProperties
     {
         $isSubscribed = $this->user->wantsNotification($this->type, NotificationChannel::Email);
         $state = $isSubscribed ? '' : 'done_';
-        $workspace = $this->user->currentWorkspace ?? $this->user->allWorkspaces()->first();
+        $workspace = $this->user->workspaceToOpen();
 
         return [
             'action' => $isSubscribed ? $context->request->fullUrl() : null,
             'settings' => $workspace instanceof Workspace
-                ? route('filament.app.settings.pages.notifications', ['tenant' => $workspace->slug])
+                ? route('app.settings.notifications', ['workspace' => $workspace->slug])
                 : url()->getAppUrl(),
             'strings' => [
                 'title' => __('mail.unsubscribe.title'),

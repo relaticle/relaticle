@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\MediaCollection;
-use App\Filament\RichEditor\ChecklistPlugin;
 use App\Http\Requests\Api\V1\BaseCrmEntityRequest;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -16,6 +15,7 @@ use App\Models\User;
 use App\Support\ChecklistHtml;
 use App\Support\CurrentWorkspace;
 use App\Support\Media\MediaLookup;
+use App\Support\RichEditor\ChecklistPlugin;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

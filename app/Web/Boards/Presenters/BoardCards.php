@@ -119,7 +119,7 @@ final readonly class BoardCards
             $cards[$id] = [
                 'id' => $id,
                 'title' => $record->getAttribute($board->entity->titleColumn()),
-                'url' => $this->urls->buildOrFail($board->entity, $id, $workspace),
+                'url' => $this->urls->build($board->entity, $id, $workspace),
                 'cells' => (object) array_filter($cells),
                 'phone' => $this->phone->row($board, $record, $shown, $isFinished, $zone),
                 'canUpdate' => $user->can('update', $record),

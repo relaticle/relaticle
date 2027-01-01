@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Http\ViewModels;
 
+use App\Models\User;
 use App\Models\Workspace;
 use App\Support\IconPath;
 use App\Support\Words;
@@ -22,6 +23,7 @@ final readonly class EmailPrivacyViewModel implements ProvidesInertiaProperties
      * @param  'visibility'|'record_creation'  $tab
      */
     public function __construct(
+        private User $user,
         private Workspace $workspace,
         private string $tab,
         private EmailSettingsFrame $frame,
@@ -35,7 +37,7 @@ final readonly class EmailPrivacyViewModel implements ProvidesInertiaProperties
     {
         return [
             ...$this->frame->of($context->request),
-            'sections' => fn (): array => $this->frame->sections($this->tab),
+            'sections' => fn (): array => $this->frame->sections($this->user, $this->workspace, $this->tab),
             'title' => __("filament/pages/email-privacy-settings.tabs.{$this->tab}"),
             ...$this->tab === 'visibility' ? $this->visibilityProps() : $this->creationProps(),
             'strings' => fn (): array => [

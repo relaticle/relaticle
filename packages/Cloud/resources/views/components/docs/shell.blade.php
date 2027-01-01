@@ -67,7 +67,7 @@
     ])
     {{ $head ?? '' }}
 
-    @include('filament.app.analytics', ['panel' => false])
+    @include('document.analytics', ['panel' => false])
 </head>
 <body class="min-h-screen bg-white font-sans text-gray-700 antialiased dark:bg-gray-950 dark:text-gray-300">
 

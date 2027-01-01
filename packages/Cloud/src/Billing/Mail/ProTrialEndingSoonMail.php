@@ -17,7 +17,6 @@ use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
-use Relaticle\Cloud\Billing\Filament\Billing;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
 use Relaticle\Cloud\Billing\Queries\TrialUsageQuery;
 
@@ -47,7 +46,7 @@ final class ProTrialEndingSoonMail extends Mailable implements ShouldQueue
                 'endsOnShort' => $this->endsOn(__('formats.iso.date_without_year')),
                 'zone' => $this->zoneLabel(),
                 'usage' => resolve(TrialUsageQuery::class)->forWorkspace($this->workspace),
-                'billingUrl' => Billing::getUrl(panel: 'app', tenant: $this->workspace),
+                'billingUrl' => route('app.billing', $this->workspace),
                 'grandfathered' => $this->workspace->hosted_free_grandfathered_at !== null,
                 'deletesWhenInactive' => ! resolve(InactiveTrialWorkspacesQuery::class)->isExempt($this->workspace),
             ],

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
@@ -28,7 +27,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->getKey(), 'user_id' => $this->user->getKey(), 'email_address' => 'me@example.com',
         'capabilities' => ['email' => true, 'calendar' => true],
@@ -40,7 +38,7 @@ beforeEach(function (): void {
 
         return $meeting;
     };
-    $this->url = CompanyResource::getUrl(panel: 'app', tenant: $this->workspace)."/{$this->company->getKey()}/meetings";
+    $this->url = route('app.companies.index', $this->workspace)."/{$this->company->getKey()}/meetings";
 });
 
 it('lists the meetings of the company, newest first, and searches, filters and turns them round', function (): void {

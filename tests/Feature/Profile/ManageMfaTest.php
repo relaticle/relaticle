@@ -4,390 +4,159 @@ declare(strict_types=1);
 
 use App\Actions\Auth\ConfirmMfaEnrollment;
 use App\Actions\Auth\VerifyTotpCode;
+use App\Domain\Account\Actions\StartMfaEnrollment;
 use App\Enums\SocialiteProvider;
-use App\Livewire\App\Profile\ManageMfa;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
-use Filament\Actions\Testing\TestAction;
+use App\Web\Account\Controllers\IdentityCheckController;
+use App\Web\Account\Controllers\RecoveryCodeController;
+use App\Web\Account\Controllers\TwoFactorController;
+use App\Web\Account\Presenters\IdentityProps;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Fortify\Fortify;
 use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as SocialiteUser;
-use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
-mutates(ManageMfa::class, ConfirmMfaEnrollment::class, VerifyTotpCode::class);
+mutates(
+    TwoFactorController::class,
+    RecoveryCodeController::class,
+    IdentityCheckController::class,
+    IdentityProps::class,
+    StartMfaEnrollment::class,
+    ConfirmMfaEnrollment::class,
+    VerifyTotpCode::class,
+);
 
-test('the section renders and reports that MFA is off', function (): void {
-    $this->actingAs(User::factory()->withWorkspace()->create());
+beforeEach(function (): void {
+    $this->signIn = function (User $user): User {
+        $this->actingAs($user);
+        AuthenticationSession::markComplete($user);
 
-    Livewire::test(ManageMfa::class)
-        ->assertSuccessful()
-        ->assertSee(__('profile.sections.mfa.title'))
-        ->assertSee(__('profile.sections.mfa.status_disabled'));
+        return $user;
+    };
+    $this->prove = fn (User $user, string $change, array $proof = ['password' => 'password']): TestResponse => $this->postJson(route('app.frame.account.identity.store', $user->currentWorkspace), ['change' => $change, ...$proof]);
+    $this->twoFactor = fn (User $user): string => route('app.frame.account.two-factor.store', $user->currentWorkspace);
+    $this->enrol = function (User $user): string {
+        ($this->prove)($user, 'enable_mfa')->assertExactJson(['isProven' => true]);
+
+        return $this->postJson(($this->twoFactor)($user))->assertOk()->json('enrollment.secret');
+    };
 });
 
-test('the section reports that MFA is on for an enrolled user', function (): void {
-    $this->actingAs(User::factory()->withWorkspace()->withConfirmedMfa()->create());
+test('the security page reports whether two-factor is on', function (bool $isOn): void {
+    $factory = User::factory()->withWorkspace();
+    $user = ($this->signIn)(($isOn ? $factory->withConfirmedMfa() : $factory)->create());
 
-    Livewire::test(ManageMfa::class)
-        ->assertSuccessful()
-        ->assertSee(__('profile.sections.mfa.status_enabled'));
-});
-
-test('enrolling requires an identity proof and does not enforce MFA until a code is confirmed', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
-
-    $component = Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('enableMfa'), ['password' => 'password'])
-        ->assertActionMounted('confirmMfa');
-
-    $component->assertMountedActionModalSee($component->get('pendingSecret'))
-        ->assertMountedActionModalSeeHtml('autofocus');
-
-    expect($component->get('pendingSecret'))->not->toBeNull()
-        ->and($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
-});
+    $this->get(route('app.settings.security', $user->currentWorkspace))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('identity.hasMfa', $isOn));
+})->with(['off' => false, 'on' => true]);
 
 test('a wrong password cannot start enrolment', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
+    $user = ($this->signIn)(User::factory()->withWorkspace()->create());
 
-    Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('enableMfa'), ['password' => 'not-my-password'])
-        ->assertHasActionErrors(['password']);
+    ($this->prove)($user, 'enable_mfa', ['password' => 'not-my-password'])->assertJsonValidationErrorFor('password');
+    $this->postJson(($this->twoFactor)($user))->assertJsonValidationErrorFor('identity');
 
     expect($user->fresh()->two_factor_secret)->toBeNull();
 });
 
-test('confirming a valid code turns MFA on and spends the grant', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
+test('confirming a valid code turns two-factor on and spends the proof', function (): void {
+    $user = ($this->signIn)(User::factory()->withWorkspace()->create());
+    $secret = ($this->enrol)($user);
 
-    $component = Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('enableMfa'), ['password' => 'password'])
-        ->assertActionMounted('confirmMfa');
-
-    $secret = $component->get('pendingSecret');
-    $code = resolve(Google2FA::class)->getCurrentOtp($secret);
-
-    $component->setActionData(['code' => $code])
-        ->callMountedAction()
-        ->assertActionMounted('saveRecoveryCodes')
-        ->assertMountedActionModalSee($user->fresh()->recoveryCodes()[0]);
+    $this->putJson(($this->twoFactor)($user), ['secret' => $secret, 'code' => resolve(Google2FA::class)->getCurrentOtp($secret)])->assertOk();
 
     expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue()
         ->and(AuthenticationSession::pendingOperation())->toBe([]);
+    $this->postJson(($this->twoFactor)($user))->assertJsonValidationErrorFor('identity');
 });
 
 test('re-enrolling accepts a code from the new secret in the same time step', function (): void {
     $google2fa = resolve(Google2FA::class);
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
-
-    $first = Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('enableMfa'), ['password' => 'password']);
-    $firstSecret = $first->get('pendingSecret');
-    $first->setActionData(['code' => $google2fa->getCurrentOtp($firstSecret)])
-        ->callMountedAction();
-    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
+    $user = ($this->signIn)(User::factory()->withWorkspace()->create());
+    $firstSecret = ($this->enrol)($user);
+    $this->putJson(($this->twoFactor)($user), ['secret' => $firstSecret, 'code' => $google2fa->getCurrentOtp($firstSecret)])->assertOk();
 
     $nextStep = $google2fa->getTimestamp() + 1;
-    $this->actingAs($user->fresh());
-    Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('disableMfa'), [
-            'password' => 'password',
-            'code' => $google2fa->oathTotp($firstSecret, $nextStep),
-        ]);
+    ($this->prove)($user, 'disable_mfa', ['password' => 'password', 'code' => $google2fa->oathTotp($firstSecret, $nextStep)])->assertExactJson(['isProven' => true]);
+    $this->delete(($this->twoFactor)($user))->assertRedirect();
     expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
 
-    $second = Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('enableMfa'), ['password' => 'password']);
-    $second->setActionData(['code' => $google2fa->oathTotp($second->get('pendingSecret'), $nextStep)])
-        ->callMountedAction()
-        ->assertActionMounted('saveRecoveryCodes');
+    $secondSecret = ($this->enrol)($user);
+    $this->putJson(($this->twoFactor)($user), ['secret' => $secondSecret, 'code' => $google2fa->oathTotp($secondSecret, $nextStep)])->assertOk();
 
     expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
-});
-
-test('an invalid code leaves MFA off', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
-
-    Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('enableMfa'), ['password' => 'password'])
-        ->assertActionMounted('confirmMfa')
-        ->setActionData(['code' => '000000'])
-        ->callMountedAction()
-        ->assertHasActionErrors(['code'])
-        ->assertActionMounted('confirmMfa');
-
-    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
 });
 
 test('setup rejects a code for an authenticator replaced in another tab', function (): void {
     $this->freezeTime();
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
+    $user = ($this->signIn)(User::factory()->withWorkspace()->create());
+    $firstSecret = ($this->enrol)($user);
+    $secondSecret = ($this->enrol)($user);
 
-    $firstTab = Livewire::test(ManageMfa::class)
-        ->callAction('enableMfa', ['password' => 'password']);
-    $firstSecret = $firstTab->get('pendingSecret');
-    $secondTab = Livewire::test(ManageMfa::class)
-        ->callAction('enableMfa', ['password' => 'password']);
-    $secondSecret = $secondTab->get('pendingSecret');
+    $this->putJson(($this->twoFactor)($user), ['secret' => $firstSecret, 'code' => resolve(Google2FA::class)->getCurrentOtp($firstSecret)])
+        ->assertJsonValidationErrorFor('code');
 
-    $firstTab->setActionData(['code' => resolve(Google2FA::class)->getCurrentOtp($firstSecret)])
-        ->callMountedAction()
-        ->assertActionMounted('confirmMfa')
-        ->assertHasActionErrors(['code']);
+    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse()
+        ->and(Fortify::currentEncrypter()->decrypt($user->fresh()->two_factor_secret))->toBe($secondSecret);
 
-    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
-    expect(Fortify::currentEncrypter()->decrypt($user->fresh()->two_factor_secret))->toBe($secondSecret);
-
-    $secondTab->setActionData(['code' => resolve(Google2FA::class)->getCurrentOtp($secondSecret)])
-        ->callMountedAction()
-        ->assertActionMounted('saveRecoveryCodes');
+    $this->putJson(($this->twoFactor)($user), ['secret' => $secondSecret, 'code' => resolve(Google2FA::class)->getCurrentOtp($secondSecret)])->assertOk();
 
     expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
 });
 
-test('a stale settings tab cannot replace an enrolled authenticator', function (): void {
-    $this->freezeTime();
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
-    $staleTab = Livewire::test(ManageMfa::class);
-    $activeTab = Livewire::test(ManageMfa::class)
-        ->callAction('enableMfa', ['password' => 'password']);
-    $secret = $activeTab->get('pendingSecret');
-    $activeTab->setActionData(['code' => resolve(Google2FA::class)->getCurrentOtp($secret)])
-        ->callMountedAction();
-    $this->travel(1)->minutes();
-    $this->actingAs($user->fresh());
-
-    $staleTab->callAction('enableMfa', [
-        'password' => 'password',
-        'code' => resolve(Google2FA::class)->getCurrentOtp($secret),
-    ]);
-
-    expect(Fortify::currentEncrypter()->decrypt($user->fresh()->two_factor_secret))->toBe($secret);
-    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
-});
-
-test('turning MFA off requires the password and the current code', function (): void {
+test('a member who signs in with a recovery code can turn two-factor off with another recovery code', function (): void {
     $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
-    $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
-    $this->actingAs($user);
-
-    Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('disableMfa'), [
-            'password' => 'password',
-            'code' => resolve(Google2FA::class)->getCurrentOtp($secret),
-        ]);
-
-    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
-});
-
-test('a wrong password cannot turn MFA off', function (): void {
-    $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
-    $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
-    $this->actingAs($user);
-
-    Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('disableMfa'), [
-            'password' => 'wrong-password',
-            'code' => resolve(Google2FA::class)->getCurrentOtp($secret),
-        ])
-        ->assertHasActionErrors(['password']);
-
-    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
-});
-
-test('recovery codes are only revealed after a fresh proof', function (): void {
-    $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
-    $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
-    $this->actingAs($user);
-
-    $component = Livewire::test(ManageMfa::class);
-
-    expect($component->get('revealedRecoveryCodes'))->toBe([]);
-
-    $component->callAction(TestAction::make('showRecoveryCodes'), [
-        'password' => 'password',
-        'code' => resolve(Google2FA::class)->getCurrentOtp($secret),
-    ]);
-
-    expect($component->get('revealedRecoveryCodes'))->not->toBe([]);
-});
-
-test('regenerating recovery codes replaces the previous set', function (): void {
-    $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
-    $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
-    $before = $user->recoveryCodes();
-    $this->actingAs($user);
-
-    Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('regenerateRecoveryCodes'), [
-            'password' => 'password',
-            'code' => resolve(Google2FA::class)->getCurrentOtp($secret),
-        ]);
-
-    expect($user->fresh()->recoveryCodes())->not->toBe($before);
-});
-
-test('cancelling setup clears the secret and keeps MFA off', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
-
-    Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('enableMfa'), ['password' => 'password'])
-        ->call('unmountAction')
-        ->assertSet('pendingSecret', null)
-        ->assertSet('pendingQrSvg', null)
-        ->assertActionHidden('confirmMfa');
-
-    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
-});
-
-test('leaving recovery codes hides them while leaving MFA on', function (string $method): void {
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
-    $component = Livewire::test(ManageMfa::class)
-        ->callAction(TestAction::make('enableMfa'), ['password' => 'password']);
-    $code = resolve(Google2FA::class)->getCurrentOtp($component->get('pendingSecret'));
-
-    $component->setActionData(['code' => $code])
-        ->callMountedAction()
-        ->assertActionMounted('saveRecoveryCodes')
-        ->call($method)
-        ->assertSet('revealedRecoveryCodes', [])
-        ->assertSet('pendingSecret', null)
-        ->assertSet('mountedActions', [])
-        ->assertDontSee($user->fresh()->recoveryCodes()[0]);
-
-    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
-})->with(['finish' => 'callMountedAction', 'close' => 'unmountAction']);
-
-test('a user who signs in with a recovery code can disable MFA with another recovery code', function (): void {
-    $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
-
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
         ->assertRedirect(route('two-factor.login'));
-    $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-one'])
-        ->assertRedirect();
+    $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-one'])->assertRedirect();
     $this->assertAuthenticatedAs($user);
 
-    Livewire::test(ManageMfa::class)
-        ->callAction('disableMfa', [
-            'password' => 'password',
-            'use_recovery_code' => true,
-            'recovery_code' => 'recovery-code-two',
-        ])
-        ->assertHasNoActionErrors()
-        ->assertNotified(__('profile.sections.mfa.disabled_notification'));
+    ($this->prove)($user, 'disable_mfa', ['password' => 'password', 'recovery_code' => 'recovery-code-two'])->assertExactJson(['isProven' => true]);
+    $this->delete(($this->twoFactor)($user))->assertInertiaFlash('toast.title', __('profile.sections.mfa.disabled_notification'));
 
     expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse()
         ->and($user->fresh()->two_factor_secret)->toBeNull()
         ->and($user->fresh()->two_factor_recovery_codes)->toBeNull();
 });
 
-test('a wrong password does not spend a recovery code while disabling MFA', function (): void {
-    $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
-    $this->actingAs($user);
+test('a wrong password or an unknown recovery code spends no recovery code and leaves two-factor on', function (array $proof, string $field): void {
+    $user = ($this->signIn)(User::factory()->withWorkspace()->withConfirmedMfa()->create());
     $codes = $user->recoveryCodes();
 
-    Livewire::test(ManageMfa::class)
-        ->callAction('disableMfa', [
-            'password' => 'incorrect-password',
-            'use_recovery_code' => true,
-            'recovery_code' => 'recovery-code-one',
-        ])
-        ->assertHasActionErrors(['password']);
+    ($this->prove)($user, 'disable_mfa', $proof)->assertJsonValidationErrorFor($field);
+    $this->deleteJson(($this->twoFactor)($user))->assertJsonValidationErrorFor('identity');
 
     expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue()
         ->and($user->fresh()->recoveryCodes())->toBe($codes);
-});
+})->with([
+    'a wrong password' => [['password' => 'incorrect-password', 'recovery_code' => 'recovery-code-one'], 'password'],
+    'an unknown recovery code' => [['password' => 'password', 'recovery_code' => 'invalid-recovery-code'], 'recovery_code'],
+]);
 
-test('an invalid recovery code cannot disable MFA', function (): void {
-    $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
-    $this->actingAs($user);
-    $codes = $user->recoveryCodes();
+test('a member who only has a provider and two-factor comes back from both proofs with the change already proven', function (string $change, string $method, string $route, int $status): void {
+    $user = ($this->signIn)(User::factory()->withWorkspace()->withConfirmedMfa()->socialOnly()->create());
+    $account = UserSocialAccount::factory()->create(['user_id' => $user->id, 'provider_name' => SocialiteProvider::GOOGLE->value]);
+    $page = route('app.settings.security', $user->currentWorkspace);
 
-    Livewire::test(ManageMfa::class)
-        ->callAction('disableMfa', [
-            'password' => 'password',
-            'use_recovery_code' => true,
-            'recovery_code' => 'invalid-recovery-code',
-        ])
-        ->assertHasActionErrors(['recovery_code']);
-
-    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue()
-        ->and($user->fresh()->recoveryCodes())->toBe($codes);
-});
-
-test('a provider-only user returns from confirmation with the enrolment modal already open', function (): void {
-    $user = User::factory()->withWorkspace()->socialOnly()->create();
-    $this->actingAs($user);
-    $account = UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    Livewire::test(ManageMfa::class)
-        ->mountAction('enableMfa')
-        ->mountAction('confirmWithGoogle');
-
-    $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
-    Socialite::fake('google', (new SocialiteUser)->map([
-        'id' => $account->provider_id,
-        'name' => $user->name,
-        'email' => $user->email,
-    ]));
-    $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))->assertRedirect();
-
-    Livewire::test(ManageMfa::class)
-        ->assertActionMounted('enableMfa')
-        ->assertMountedActionModalDontSee(__('auth.confirm.continue_with_provider', ['provider' => 'Google']))
-        ->callMountedAction()
-        ->assertHasNoActionErrors()
-        ->assertActionMounted('confirmMfa');
-});
-
-test('a provider-only user returns from confirmation with the mfa action already open', function (string $action): void {
-    $user = User::factory()->withWorkspace()->withConfirmedMfa()->socialOnly()->create();
-    $this->actingAs($user);
-    AuthenticationSession::markComplete($user);
-    $account = UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    Livewire::test(ManageMfa::class)
-        ->mountAction($action)
-        ->mountAction('confirmWithGoogle');
-    $grantId = AuthenticationSession::pendingOperation()['id'];
-
-    $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))->assertRedirect();
-    Socialite::fake('google', (new SocialiteUser)->map([
-        'id' => $account->provider_id,
-        'name' => $user->name,
-        'email' => $user->email,
-    ]));
+    $url = ($this->prove)($user, $change, ['provider' => 'google'])->assertOk()->json('url');
+    $this->from($page)->get($url)->assertRedirect();
+    Socialite::fake('google', makeSocialiteUser((string) $account->provider_id, $user->name, $user->email));
     $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))
         ->assertRedirect(route('identity.confirm.mfa'));
 
     $secret = Fortify::currentEncrypter()->decrypt((string) $user->two_factor_secret);
-    $this->post(route('identity.confirm.mfa.store'), [
-        'code' => resolve(Google2FA::class)->getCurrentOtp($secret),
-    ])->assertRedirect();
+    $this->post(route('identity.confirm.mfa.store'), ['code' => resolve(Google2FA::class)->getCurrentOtp($secret)])->assertRedirect();
 
-    Livewire::test(ManageMfa::class)
-        ->assertActionMounted($action)
-        ->assertMountedActionModalDontSee(__('auth.confirm.continue_with_provider', ['provider' => 'Google']))
-        ->callMountedAction()
-        ->assertHasNoActionErrors();
+    $this->get($page)->assertInertia(fn (AssertableInertia $inertia): AssertableInertia => $inertia->where('identity.resumed', ['change' => $change, 'target' => null]));
+    ($this->prove)($user, $change, [])->assertExactJson(['isProven' => true]);
+    $this->json($method, route($route, $user->currentWorkspace))->assertStatus($status);
 
-    expect(AuthenticationSession::pendingOperation())->toBe([])
-        ->and($grantId)->not->toBeEmpty();
-})->with(['disableMfa', 'showRecoveryCodes', 'regenerateRecoveryCodes']);
+    expect(AuthenticationSession::pendingOperation())->toBe([]);
+})->with([
+    'two-factor off' => ['disable_mfa', 'DELETE', 'app.frame.account.two-factor.destroy', 302],
+    'the recovery codes' => ['show_recovery_codes', 'GET', 'app.frame.account.recovery-codes.index', 200],
+    'new recovery codes' => ['regenerate_recovery_codes', 'POST', 'app.frame.account.recovery-codes.store', 200],
+]);

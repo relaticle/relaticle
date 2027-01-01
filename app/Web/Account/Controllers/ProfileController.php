@@ -23,7 +23,6 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 final readonly class ProfileController
 {
-    /** As much as the old page took. */
     private const int MAX_PHOTO_KILOBYTES = 12288;
 
     public function index(): Response

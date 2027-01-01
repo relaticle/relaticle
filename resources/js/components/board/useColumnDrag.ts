@@ -1,4 +1,5 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { liftCopy, startPointerDrag } from '../../lib/pointer-drag';
 
 const TOUCH_DELAY = 200;
@@ -43,7 +44,8 @@ export function useColumnDrag(ids: string[], onDrop: (ids: string[]) => void) {
 
                 if (order.join() !== latest.join()) {
                     latest = order;
-                    setDragged({ id, order });
+                    // The next move measures the columns, and a quick drop comes before React would draw them.
+                    flushSync(() => setDragged({ id, order }));
                 }
             },
             onEnd: (isDropped) => {

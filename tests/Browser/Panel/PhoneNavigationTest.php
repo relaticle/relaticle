@@ -2,306 +2,278 @@
 
 declare(strict_types=1);
 
+use App\Enums\PhoneTab;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use App\Providers\AppServiceProvider;
+use App\Web\Frame\Presenters\PageFrame;
+use Pest\Browser\Api\AwaitableWebpage;
 
-mutates(AppServiceProvider::class);
+mutates(PhoneTab::class, PageFrame::class);
 
-const OPEN_SHEET = "[...document.querySelectorAll('.fi-dropdown-panel[x-ref=panel]')].find((panel) => panel.style.display === 'block')";
+const PHONE_SHEET_PLACE = '(() => { const sheets = document.querySelectorAll("[data-react-sheet][data-open]"); const box = [...sheets].at(-1)?.getBoundingClientRect(); return box && [Math.round(box.left), Math.round(innerWidth - box.right), Math.round(innerHeight - box.bottom), [...sheets].at(-1).contains(document.elementFromPoint(innerWidth / 2, innerHeight - 4))]; })()';
 
-const BULK_MORE_TRIGGER = '.fi-bulk-bar .fi-dropdown-trigger';
+const AT_THE_BOTTOM_EDGE = [0, 0, 0, true];
 
-const MODAL_SPANS_SCREEN = "(() => { const r = document.querySelector('.fi-modal-open .fi-modal-window').getBoundingClientRect(); return r.left === 0 && Math.round(r.right) === innerWidth; })()";
+beforeEach(function (): void {
+    $this->withVite();
+    $this->user = User::factory()->withWorkspace()->create();
+    $this->workspace = $this->user->currentWorkspace;
+    $this->home = "/app/{$this->workspace->slug}";
+    $this->markedTab = '(() => [...document.querySelectorAll("[data-slot=bottom-tabs] [aria-current=page]")].map((tab) => tab.dataset.tab))()';
+});
 
-const SHEET_HOLDS_BOTTOM_EDGE = '(() => '.OPEN_SHEET.'.contains(document.elementFromPoint(innerWidth / 2, innerHeight - 4)))()';
-
-function phoneCompaniesPage(User $user): mixed
+function phoneCompaniesPage(User $user, int $width = 393, int $height = 852, int $companies = 2): AwaitableWebpage
 {
-    $workspace = $user->ownedWorkspaces()->first();
+    Company::factory()->count($companies)->recycle([$user, $user->currentWorkspace])->create();
 
-    Company::factory()->count(2)->recycle([$user, $workspace])->create();
-
-    return visitAs($user, "/app/{$workspace->slug}/companies", 393, 852);
+    return visitAs($user, "/app/{$user->currentWorkspace->slug}/companies", $width, $height)
+        ->assertVisible(phoneRow(0));
 }
 
-function startSelecting(mixed $page): mixed
+function phoneRow(int $index, string $inner = ''): string
 {
-    return $page->click('[data-phone-tools]')
-        ->wait(0.3)
-        ->click('[data-tool=select]')
-        ->wait(0.3)
-        ->click('.fi-ta-row:first-of-type')
-        ->wait(0.3);
+    return inRole('list', 'companies', "li >> nth={$index}".($inner === '' ? '' : " >> {$inner}"));
+}
+
+function startSelecting(AwaitableWebpage $page): AwaitableWebpage
+{
+    return openPhoneTool($page, 'select')
+        ->click(phoneRow(0, 'button >> nth=0'))
+        ->assertChecked(phoneRow(0, '[role=checkbox]'));
+}
+
+function openBulkMore(AwaitableWebpage $page): AwaitableWebpage
+{
+    return startSelecting($page)
+        ->click(inRole('toolbar', 'Actions for the selected records', byRole('button', 'More')))
+        ->assertVisible(byRole('menuitem', 'Delete selected'));
 }
 
 it('goes from a list to its record and back to Records with the tab still marked', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-
-    phoneCompaniesPage($user)
-        ->assertVisible('.fi-bottom-nav')
-        ->assertScript("document.querySelector('.fi-bottom-nav [aria-current]').getAttribute('href').endsWith('/records')", true)
-        ->click('.fi-ta-row:first-of-type')
-        ->assertPathContains("/app/{$workspace->slug}/companies/")
-        ->assertScript("document.querySelector('.fi-bottom-nav .fi-active').getAttribute('href').endsWith('/records')", true)
-        ->wait(1.5)
-        ->navigate("/app/{$workspace->slug}/companies")
-        ->click('.fi-phone-back')
-        ->assertPathIs("/app/{$workspace->slug}/records")
+    phoneCompaniesPage($this->user)
+        ->assertVisible('[data-slot=bottom-tabs]')
+        ->assertScript($this->markedTab, ['records'])
+        ->click(phoneRow(0, 'a'))
+        ->assertPathContains("{$this->home}/companies/")
+        ->assertScript($this->markedTab, ['records'])
+        ->click(inRole('navigation', 'Topbar', byRole('link', 'Companies')))
+        ->assertPathIs("{$this->home}/companies")
+        ->click(inRole('navigation', 'Topbar', byRole('link', 'Back to Records')))
+        ->assertPathIs("{$this->home}/records")
+        ->assertScript($this->markedTab, ['records'])
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps a workspace name of any length on one line beside the Home buttons', function (string $name): void {
-    $this->withVite();
+it('keeps a workspace name of any length on one line beside the Home buttons', function (): void {
+    foreach (['Halden Solar', 'Internationale Handelsgesellschaft Donaudampfschifffahrt'] as $name) {
+        $this->workspace->forceFill(['name' => $name])->save();
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $workspace->forceFill(['name' => $name])->save();
+        $page = visitAs($this->user, $this->home, 320, 568);
+        $menu = boxOf($page, inRole('navigation', 'Topbar', byRole('button', $name)));
+        $inbox = boxOf($page, inRole('navigation', 'Topbar', byRole('button', 'Open Inbox')));
 
-    visitAs($user, "/app/{$workspace->slug}", 320, 568)
-        ->assertScript("document.querySelector('.fi-phone-home-only .fi-tenant-menu-trigger').offsetHeight", 44)
-        ->assertScript("document.querySelector('.fi-phone-home-only .fi-tenant-menu-trigger-tenant-name').getBoundingClientRect().right < document.querySelector('div.fi-phone-home-only.items-center').getBoundingClientRect().left", true);
-})->with(['Halden Solar', 'Internationale Handelsgesellschaft Donaudampfschifffahrt']);
+        expect($menu['height'])->toBe(44.0)
+            ->and($menu['x'] + $menu['width'])->toBeLessThanOrEqual($inbox['x']);
+    }
+});
 
 it('closes the tablet drawer on Escape', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-
-    phoneCompaniesPage($user)
-        ->resize(768, 1024)
-        ->click('.fi-topbar-open-sidebar-btn')
-        ->assertScript("Alpine.store('sidebar').isOpen", true)
-        ->keys('#fi-main-sidebar nav a >> nth=0', 'Escape')
-        ->assertScript("Alpine.store('sidebar').isOpen", false)
+    visitAs($this->user, "{$this->home}/companies", 768, 1024)
+        ->assertAttribute('[data-drawer-toggle]', 'aria-expanded', 'false')
+        ->click('[data-drawer-toggle]')
+        ->assertAttribute('[data-drawer-toggle]', 'aria-expanded', 'true')
+        ->assertScript('document.activeElement.closest("#sidebar nav") !== null')
+        ->keys(':focus', 'Escape')
+        ->assertAttribute('[data-drawer-toggle]', 'aria-expanded', 'false')
+        ->assertScript('document.querySelector("#sidebar").inert')
+        ->assertScript('document.activeElement.matches("[data-drawer-toggle]")')
         ->assertNoJavaScriptErrors();
 });
 
-it('closes the tablet drawer from a 44px close button in its header', function (): void {
-    $this->withVite();
+it('closes the tablet drawer from a 44px close button in its header, which a desktop does not show', function (): void {
+    $close = '#sidebar button[aria-label="Collapse sidebar"]:not([data-sidebar-toggle])';
+    $reach = "(() => { const button = document.querySelector('{$close}'); const box = button.getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height), button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))]; })()";
 
-    $user = User::factory()->withWorkspace()->create();
-
-    phoneCompaniesPage($user)
-        ->resize(768, 1024)
-        ->click('.fi-topbar-open-sidebar-btn')
-        ->assertScript("Alpine.store('sidebar').isOpen", true)
-        ->assertScript("(() => { const box = document.querySelector('.fi-sidebar-drawer-close-btn').getBoundingClientRect(); return Math.round(box.width) >= 44 && Math.round(box.height) >= 44 && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2).closest('.fi-sidebar-drawer-close-btn') !== null; })()", true)
-        ->click('.fi-sidebar-drawer-close-btn')
-        ->assertScript("Alpine.store('sidebar').isOpen", false)
+    $this->actingAs($this->user);
+    $this->visit("{$this->home}/companies", ['viewport' => ['width' => 768, 'height' => 1024], 'hasTouch' => true, 'isMobile' => true])
+        ->click('[data-drawer-toggle]')
+        ->assertAttribute('[data-drawer-toggle]', 'aria-expanded', 'true')
+        ->assertScript($reach, [44, 44, true])
+        ->click($close)
+        ->assertAttribute('[data-drawer-toggle]', 'aria-expanded', 'false')
+        ->resize(1440, 900)
+        ->assertVisible('[data-sidebar-toggle]')
+        ->assertMissing($close)
         ->assertNoJavaScriptErrors();
-});
-
-it('shows the drawer close button wherever the sidebar is a drawer and hides it on desktop', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $closeButtonDisplay = "getComputedStyle(document.querySelector('.fi-sidebar-drawer-close-btn')).display";
-
-    $page = phoneCompaniesPage($user)->resize(768, 1024);
-    $page->script("Alpine.store('sidebar').open()");
-
-    expect($page->script($closeButtonDisplay))->not->toBe('none');
-
-    $page->resize(1440, 900);
-
-    expect($page->script($closeButtonDisplay))->toBe('none');
 });
 
 it('keeps the drawer search reachable with the getting started checklist on a tablet', function (): void {
-    $this->withVite();
+    $page = visitAs($this->user, "{$this->home}/companies", 768, 1024);
+    $page->script('void localStorage.setItem("activation-checklist:open", "true")');
 
-    $user = User::factory()->withWorkspace()->create();
-
-    $workspace = $user->ownedWorkspaces()->first();
-    $page = phoneCompaniesPage($user);
-    $page->script("localStorage.setItem('activation-checklist:open', 'true')");
-
-    $page->resize(768, 1024)
-        ->navigate("/app/{$workspace->slug}/companies")
-        ->click('.fi-topbar-open-sidebar-btn')
-        ->assertScript("(() => { const search = document.querySelector('.fi-sidebar-search input').getBoundingClientRect(); return document.elementFromPoint(search.x + search.width / 2, search.y + search.height / 2).closest('.fi-sidebar-search') !== null; })()", true)
+    $page->refresh()
+        ->click('[data-drawer-toggle]')
+        ->assertVisible('#sidebar [data-step=import]')
+        ->assertScript('(() => { const search = document.querySelector("#sidebar [role=search]"); const box = search.getBoundingClientRect(); return box.left >= 0 && search.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)); })()')
         ->assertNoJavaScriptErrors();
 });
 
-it('keeps the tab bar and the phone controls off wider screens', function (int $width): void {
-    $this->withVite();
+it('keeps the tab bar and the phone controls off wider screens', function (): void {
+    $page = visitAs($this->user, "{$this->home}/companies", 640, 900);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    foreach ([640, 1440] as $width) {
+        $page->resize($width, 900)
+            ->assertVisible(byRole('button', 'New company'))
+            ->assertScript('[...document.querySelectorAll("[data-slot=bottom-tabs], [data-phone-tools], [data-slot=topbar] a[href$=\"/records\"], [data-slot=topbar] button[aria-haspopup=menu]")].filter((control) => control.checkVisibility()).length', 0)
+            ->click(byRole('button', 'User menu'))
+            ->assertVisible('[aria-label="User menu"][data-open] a[href$="/settings/profile"]')
+            ->assertMissing('[aria-label="User menu"][data-open] a[href$="/settings/all"]')
+            ->keys(':focus', 'Escape')
+            ->assertMissing('[aria-label="User menu"][data-open]');
+    }
 
-    visitAs($user, "/app/{$workspace->slug}/companies", $width, 900)
-        ->assertScript("[...document.querySelectorAll('.fi-bottom-nav, .fi-phone-back, .fi-phone-views-btn, [data-phone-tools]')].some((control) => control.checkVisibility())", false)
-        ->assertVisible('.fi-view-switcher')
-        ->click('.fi-topbar .fi-user-menu-trigger')
-        ->assertVisible('.fi-user-menu .fi-dropdown-panel a[href$="/settings/profile"]')
-        ->assertMissing('.fi-user-menu .fi-dropdown-panel a[href$="/settings/all"]')
-        ->assertNoJavaScriptErrors();
-})->with([640, 1440]);
+    $page->assertNoJavaScriptErrors();
+});
 
 it('keeps the tab bar, the rows and the sheets when a phone turns on its side', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-
-    phoneCompaniesPage($user)
-        ->resize(852, 393)
-        ->assertVisible('.fi-bottom-nav')
-        ->assertMissing('.fi-topbar-open-sidebar-btn')
-        ->click('[data-phone-tools]')
-        ->wait(0.4)
-        ->assertScript("(() => { const r = document.querySelector('[data-sheet][data-open=true]').getBoundingClientRect(); return r.width === innerWidth && Math.round(r.bottom) === innerHeight; })()", true)
+    phoneCompaniesPage($this->user, 852, 393)
+        ->assertVisible('[data-slot=bottom-tabs]')
+        ->assertMissing('[data-drawer-toggle]')
+        ->click(byRole('button', 'View and filter'))
+        ->assertScript(PHONE_SHEET_PLACE, AT_THE_BOTTOM_EDGE)
         ->assertNoJavaScriptErrors();
 });
 
 it('starts the next page of a list at its top', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-
-    Company::factory()->count(30)->recycle([$user, $workspace])->create();
-
-    phoneCompaniesPage($user)
-        ->click('.fi-ta-main > .fi-pagination .fi-pagination-next-btn')
-        ->assertVisible('.fi-ta-main > .fi-pagination .fi-pagination-previous-btn')
+    phoneCompaniesPage($this->user, companies: 32)
+        ->click(inRole('navigation', 'Pagination navigation', byRole('button', 'Next')))
+        ->assertVisible(inRole('navigation', 'Pagination navigation', byRole('button', 'Previous')))
         ->assertScript('scrollY', 0)
         ->assertNoJavaScriptErrors();
 });
 
 it('opens the bulk bar\'s More menu as a sheet along the bottom edge of a phone', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-
-    startSelecting(phoneCompaniesPage($user))
-        ->click(BULK_MORE_TRIGGER)
-        ->wait(0.5)
-        ->assertScript('(() => { const r = '.OPEN_SHEET.'.getBoundingClientRect(); return r.left === 0 && r.right === innerWidth && Math.round(r.bottom) === innerHeight; })()', true)
-        ->assertScript(SHEET_HOLDS_BOTTOM_EDGE, true)
+    openBulkMore(phoneCompaniesPage($this->user))
+        ->assertScript(PHONE_SHEET_PLACE, AT_THE_BOTTOM_EDGE)
         ->assertScript('getComputedStyle(document.documentElement).overflowY', 'hidden')
         ->assertNoJavaScriptErrors();
 });
 
 it('keeps a sheet opened on a record page above the tab bar', function (): void {
-    $this->withVite();
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    Task::factory()->recycle([$this->user, $this->workspace])->create()->people()->attach($person);
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $person = People::factory()->recycle([$user, $workspace])->create();
-    Task::factory()->recycle([$user, $workspace])->create()->people()->attach($person);
-
-    visitAs($user, "/app/{$workspace->slug}/people/{$person->getKey()}", 393, 852)
-        ->click('.fi-record-pane .fi-tabs-item:nth-child(3)')
-        ->click('.fi-record-pane .fi-ta-row .fi-ta-actions .fi-dropdown-trigger')
-        ->wait(0.5)
-        ->assertScript(SHEET_HOLDS_BOTTOM_EDGE, true)
+    visitAs($this->user, "{$this->home}/people/{$person->getKey()}", 393, 852)
+        ->assertVisible('[data-slot=bottom-tabs]')
+        ->click('internal:role=tab[name=/^Tasks/]')
+        ->click(inRole('list', 'Tasks', 'button[aria-haspopup=menu]'))
+        ->assertScript(PHONE_SHEET_PLACE, AT_THE_BOTTOM_EDGE)
         ->assertNoJavaScriptErrors();
 });
 
 it('closes the sheet on a tap outside it without opening the record underneath', function (): void {
-    $this->withVite();
+    $page = openBulkMore(phoneCompaniesPage($this->user));
+    $row = boxOf($page, phoneRow(1));
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
+    $page->page()->locator('html')->click(['position' => ['x' => $row['x'] + 150, 'y' => $row['y'] + 30], 'force' => true]);
 
-    startSelecting(phoneCompaniesPage($user))
-        ->click(BULK_MORE_TRIGGER)
-        ->assertScript(OPEN_SHEET.' !== undefined', true)
-        ->click('.fi-ta-row:nth-of-type(2) a.fi-ta-col >> nth=0')
-        ->wait(0.5)
-        ->assertScript(OPEN_SHEET.' === undefined', true)
-        ->assertPathIs("/app/{$workspace->slug}/companies")
+    $page->assertMissing('[data-react-sheet]')
+        ->assertVisible(inRole('toolbar', 'Actions for the selected records', byRole('button', '1 selected. Clear selection')))
+        ->assertPathIs("{$this->home}/companies")
         ->assertNoJavaScriptErrors();
 });
 
 it('docks a confirmation dialog to the bottom edge of a phone, edge to edge on a wide one', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-
-    startSelecting(phoneCompaniesPage($user)->resize(480, 852))
-        ->click(BULK_MORE_TRIGGER)
-        ->click(".fi-dropdown-panel[style*='display: block'] .fi-dropdown-list-item:last-child")
-        ->assertVisible('.fi-modal-open .fi-modal-window')
-        ->wait(0.5)
-        ->assertScript("Math.round(document.querySelector('.fi-modal-open .fi-modal-window').getBoundingClientRect().bottom) === innerHeight", true)
-        ->assertScript(MODAL_SPANS_SCREEN, true)
+    openBulkMore(phoneCompaniesPage($this->user, 480))
+        ->click(byRole('menuitem', 'Delete selected'))
+        ->assertVisible(byRole('alertdialog', 'Delete selected Companies'))
+        ->assertScript('(() => { const box = document.querySelector("[role=alertdialog]").getBoundingClientRect(); return [Math.round(box.left), Math.round(innerWidth - box.right), Math.round(innerHeight - box.bottom)]; })()', [0, 0, 0])
         ->assertNoJavaScriptErrors();
 });
 
 it('centres a notification across a phone screen', function (): void {
-    $this->withVite();
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
-    $user = User::factory()->withWorkspace()->create();
-
-    $page = phoneCompaniesPage($user)->resize(440, 956);
-
-    $page->script("new FilamentNotification().title('Saved').success().send()");
-
-    $page->wait(0.5)
-        ->assertScript('(() => { const toast = document.querySelector(".fi-no-notification").getBoundingClientRect(); return Math.round(toast.left) === Math.round(innerWidth - toast.right); })()', true)
+    visitAs($this->user, "{$this->home}/companies/{$company->getKey()}", 440, 956)
+        ->click(byRole('button', 'More actions'))
+        ->click(byRole('menuitem', 'Copy record ID'))
+        ->assertVisible('[data-slot=toast]')
+        ->assertScript('(() => { const toast = document.querySelector("[data-slot=toast]").getBoundingClientRect(); return toast.width > 300 && Math.round(toast.left) === Math.round(innerWidth - toast.right); })()')
         ->assertNoJavaScriptErrors();
 });
 
 it('ticks rows while selecting and opens them again after Cancel', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $checked = "document.querySelectorAll('.fi-ta-record-checkbox:checked').length";
-
-    startSelecting(phoneCompaniesPage($user))
-        ->assertScript($checked, 1)
-        ->assertPathIs("/app/{$workspace->slug}/companies")
-        ->click('.fi-phone-selecting button:first-child')
-        ->assertScript($checked, 0)
-        ->click('.fi-ta-row:first-of-type')
-        ->assertPathContains("/app/{$workspace->slug}/companies/")
+    startSelecting(phoneCompaniesPage($this->user))
+        ->assertCount(inRole('list', 'companies', '[role=checkbox][aria-checked=true]'), 1)
+        ->assertPathIs("{$this->home}/companies")
+        ->click(inRole('navigation', 'Topbar', byRole('button', 'Cancel')))
+        ->assertCount(inRole('list', 'companies', '[role=checkbox]'), 0)
+        ->click(phoneRow(0, 'a'))
+        ->assertPathContains("{$this->home}/companies/")
         ->assertNoJavaScriptErrors();
 });
 
 it('steps from the tools sheet to the sort sheet and back, then closes on Escape', function (): void {
-    $this->withVite();
+    $page = phoneCompaniesPage($this->user);
 
-    $user = User::factory()->withWorkspace()->create();
-    $openSheet = "document.querySelector('[data-sheet][data-open=true] .fi-sheet-title')?.textContent.trim() ?? null";
+    openPhoneTool($page, 'sort')
+        ->assertVisible(byRole('dialog', 'Sort by'))
+        ->assertMissing(byRole('dialog', 'View and filter'))
+        ->click(inRole('dialog', 'Sort by', byRole('button', 'Back')))
+        ->assertVisible(byRole('dialog', 'View and filter'))
+        ->assertMissing(byRole('dialog', 'Sort by'))
+        ->keys(':focus', 'Escape')
+        ->assertMissing('[data-react-sheet]')
+        ->assertNoJavaScriptErrors();
+});
 
-    phoneCompaniesPage($user)
-        ->click('[data-phone-tools]')
-        ->assertScript($openSheet, __('filament/panel.phone.tools'))
-        ->click('[data-tool=sort]')
-        ->assertScript($openSheet, __('filament/panel.tables.filters.sort_by'))
-        ->click('[data-sheet][data-open=true] .fi-sheet-back')
-        ->assertScript($openSheet, __('filament/panel.phone.tools'))
-        ->keys('[data-sheet][data-open=true] [data-tool=filter]', 'Escape')
-        ->assertScript($openSheet, null)
+it('closes a sheet that a finger drags down by its title, and holds it still under the grip of a row', function (): void {
+    $drag = fn (string $from): string => <<<JS
+        (() => {
+            const from = document.querySelector('{$from}');
+            const { x, y } = from.getBoundingClientRect();
+            const at = (by) => new Touch({ identifier: 1, target: from, clientX: x + 8, clientY: y + 8 + by });
+            const send = (type, touches) => from.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches, changedTouches: touches }));
+
+            send('touchstart', [at(0)]);
+            send('touchmove', [at(20)]);
+            send('touchmove', [at(400)]);
+
+            const isMoving = from.closest('[data-react-sheet]').classList.contains('sheet-dragging');
+
+            send('touchend', []);
+
+            return isMoving;
+        })()
+        JS;
+
+    Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+    openPhoneTool(visitAs($this->user, "{$this->home}/companies?sort=name:asc", 393, 852), 'sort')
+        ->assertVisible('[data-sort-grip]')
+        ->assertScript($drag('[data-sort-grip]'), false)
+        ->assertVisible(byRole('dialog', 'Sort by'))
+        ->assertScript($drag('[data-react-sheet][data-open] > :first-child'), true)
+        ->assertMissing(byRole('dialog', 'Sort by'))
         ->assertNoJavaScriptErrors();
 });
 
 it('asks before it closes a form somebody has typed in, and keeps the text', function (): void {
-    $this->withVite();
+    $name = inRole('dialog', 'Create Company', 'internal:role=textbox >> nth=0');
+    $close = inRole('dialog', 'Create Company', byRole('button', 'Close'));
 
-    $user = User::factory()->withWorkspace()->create();
-    $isOpen = "document.querySelector('.fi-modal-open .fi-modal-window') !== null";
-
-    phoneCompaniesPage($user)
-        ->click('.fi-phone-heading-end .fi-phone-bar-btn:last-child')
-        ->wait(0.6)
-        ->fill('.fi-modal-open input[type=text] >> nth=0', 'Halden Solar')
-        ->click('.fi-modal-open .fi-modal-close-btn')
-        ->assertVisible('#discard-changes')
-        ->click('#discard-changes button[value=keep]')
-        ->assertScript($isOpen, true)
-        ->assertScript("[...document.querySelectorAll('.fi-modal-open input[type=text]')].some((input) => input.value === 'Halden Solar')", true)
-        ->click('.fi-modal-open .fi-modal-close-btn')
-        ->click('#discard-changes button[value=discard]')
-        ->wait(0.6)
-        ->assertScript($isOpen, false)
+    phoneCompaniesPage($this->user)
+        ->click(byRole('button', 'New company'))
+        ->fill($name, 'Halden Solar')
+        ->click($close)
+        ->click(inRole('alertdialog', 'Discard your changes?', byRole('button', 'Keep editing')))
+        ->assertMissing('[role=alertdialog]')
+        ->assertValue($name, 'Halden Solar')
+        ->click($close)
+        ->click(inRole('alertdialog', 'Discard your changes?', byRole('button', 'Discard')))
+        ->assertMissing('[role=alertdialog]')
+        ->assertMissing($name)
         ->assertNoJavaScriptErrors();
 });

@@ -9,17 +9,17 @@ use App\Models\Note;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
-use Filament\Facades\Filament;
-use Filament\Forms\Components\Field;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Testing\TestResponse;
 use Laravel\Pennant\Feature;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
-use Livewire\Livewire;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Events\PendingActionResolved;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
+use Relaticle\Chat\Http\Controllers\ProposalDockController;
 use Relaticle\Chat\Models\PendingAction;
+use Relaticle\Chat\Services\ProposalDockDecisions;
+use Relaticle\Chat\Services\ProposalDockLeftOut;
+use Relaticle\Chat\Services\ProposalPlanService;
 use Relaticle\Chat\Support\PlanReference;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\Note\CreateNoteTool;
@@ -27,72 +27,90 @@ use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Tests\Helpers\ProposalCardFixture;
 
-mutates(ProposalCard::class);
+mutates(ProposalDockController::class, ProposalDockDecisions::class, ProposalDockLeftOut::class, ProposalPlanService::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
-    Filament::setTenant($this->workspace);
+
+    $this->dock = fn (string $act, array $detail = [], ?TestResponse $after = null): TestResponse => $this->postJson(
+        route('chat.proposals'),
+        ['act' => $act, 'state' => $after?->json('state'), ...$detail],
+    )->assertOk();
+    $this->open = fn (PendingAction $proposal): TestResponse => ($this->dock)('show', ['id' => $proposal->getKey()]);
+    $this->leaveOut = fn (TestResponse $shown, PendingAction ...$steps): TestResponse => array_reduce(
+        $steps,
+        fn (TestResponse $after, PendingAction $step): TestResponse => ($this->dock)('toggleLeftOut', ['step' => $step->getKey()], $after),
+        $shown,
+    );
 });
 
+/**
+ * @return list<string>
+ */
+function planCardTexts(?array $line): array
+{
+    return array_map(static fn (array $pair): string => (string) ($pair['text'] ?? implode(', ', $pair['values'])), [...$line['pairs'] ?? [], ...$line['long'] ?? []]);
+}
+
+/**
+ * @return list<array{event: string, pendingActionId: string|null, decision: string|null, index: int|null, cancelledBy: string|null}>
+ */
+function planCardResolutions(TestResponse $response): array
+{
+    return $response->collect('events')->where('name', 'proposal:resolved')->map(static fn (array $event): array => [
+        'pendingActionId' => $event['detail']['pendingActionId'] ?? null,
+        'decision' => $event['detail']['decision'] ?? null,
+        'index' => $event['detail']['index'] ?? null,
+        'cancelledBy' => $event['detail']['cancelledBy'] ?? null,
+    ])->values()->all();
+}
+
 describe('plan card', function (): void {
-    it('presents every step of the turn, in order, with its dependency', function (): void {
+    it('presents every step of the turn, in order', function (): void {
         Bus::fake();
         [$company] = ProposalCardFixture::planSteps($this->user);
 
-        $steps = Livewire::test(ProposalCard::class)
-            ->call('setActive', $company->getKey())
-            ->viewData('steps');
-
-        expect($steps)->toHaveCount(3)
-            ->and(array_column($steps, 'entity_type'))->toBe(['company', 'people', 'task'])
-            ->and(array_column($steps, 'recordLabel'))->toBe(['Northwind Traders', 'Priya Raman', 'Call Priya']);
+        ($this->open)($company)
+            ->assertJsonPath('card.isPlan', true)
+            ->assertJsonPath('card.steps.*.entity_type', ['company', 'people', 'task'])
+            ->assertJsonPath('card.steps.*.recordLabel', ['Northwind Traders', 'Priya Raman', 'Call Priya']);
     });
 
-    it('creates every record from one approval', function (): void {
+    it('links every record it creates to the record an earlier step created', function (): void {
         Bus::fake();
         [$company] = ProposalCardFixture::planSteps($this->user);
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $company->getKey())
-            ->call('approveAll')
-            ->assertSet('pendingActionId', null)
-            ->assertHasNoErrors();
+        ($this->dock)('approveAll', after: ($this->open)($company))->assertJsonPath('card', null)->assertJsonPath('errors', []);
 
-        $created = Company::query()->where('name', 'Northwind Traders')->firstOrFail();
+        $created = Company::query()->where('name', 'Northwind Traders')->sole();
+        $person = People::query()->where('name', 'Priya Raman')->sole();
 
-        expect(People::query()->where('name', 'Priya Raman')->value('company_id'))->toBe((string) $created->getKey())
-            ->and(Task::query()->where('title', 'Call Priya')->exists())->toBeTrue();
+        expect($person->company_id)->toBe((string) $created->getKey())
+            ->and(Task::query()->where('title', 'Call Priya')->sole()->people()->pluck('people.id')->all())->toBe([$person->getKey()]);
     });
 
-    it('refuses to decide one step of a plan on its own', function (string $method): void {
+    it('refuses to decide one step of a plan on its own', function (string $act): void {
         Bus::fake();
         [$company, $person, $task] = ProposalCardFixture::planSteps($this->user);
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $company->getKey())
-            ->call($method, $person->getKey())
-            ->assertHasNoErrors();
+        ($this->dock)($act, ['step' => $person->getKey()], ($this->open)($company))->assertJsonPath('errors', []);
 
         expect(People::query()->count())->toBe(0)
             ->and([$company->refresh()->status, $person->refresh()->status, $task->refresh()->status])
             ->each->toBe(PendingActionStatus::Pending);
-    })->with(['approveStep', 'rejectStep']);
+    })->with(['approveStep', 'rejectStep', 'approveAlways']);
 
     it('discards the whole plan without writing anything', function (): void {
         Bus::fake();
         [$company, $person, $task] = ProposalCardFixture::planSteps($this->user);
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $company->getKey())
-            ->call('discardAll')
-            ->assertSet('pendingActionId', null);
+        $discarded = ($this->dock)('discardAll', after: ($this->open)($company))->assertJsonPath('card', null);
 
-        expect($company->refresh()->status)->toBe(PendingActionStatus::Rejected)
-            ->and($person->refresh()->status)->toBe(PendingActionStatus::Rejected)
-            ->and($task->refresh()->status)->toBe(PendingActionStatus::Rejected)
+        expect(planCardResolutions($discarded)[0])->toBe(['pendingActionId' => $company->getKey(), 'decision' => 'rejected', 'index' => null, 'cancelledBy' => null])
+            ->and([$company->refresh()->status, $person->refresh()->status, $task->refresh()->status])->each->toBe(PendingActionStatus::Rejected)
             ->and(Company::query()->count())->toBe(0);
     });
 });
@@ -114,16 +132,17 @@ describe('leaving steps and rows out', function (): void {
         };
     });
 
-    it('rejects a left-out step and its dependents and approves the rest', function (): void {
+    it('rejects a left-out step and its dependents, approves the rest and tells the chat about each', function (): void {
         [$person, $task, $note] = ($this->chainedPlan)();
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->call('toggleLeftOut', (string) $person->getKey())
-            ->call('approveAll')
-            ->assertHasNoErrors();
+        $approved = ($this->dock)('approveAll', after: ($this->leaveOut)(($this->open)($person), $person))->assertJsonPath('errors', []);
 
-        expect($person->refresh()->status)->toBe(PendingActionStatus::Rejected)
+        expect(planCardResolutions($approved))->toBe([
+            ['pendingActionId' => $person->getKey(), 'decision' => 'rejected', 'index' => null, 'cancelledBy' => null],
+            ['pendingActionId' => $task->getKey(), 'decision' => 'rejected', 'index' => null, 'cancelledBy' => $person->getKey()],
+            ['pendingActionId' => $note->getKey(), 'decision' => 'approved', 'index' => null, 'cancelledBy' => null],
+        ])
+            ->and($person->refresh()->status)->toBe(PendingActionStatus::Rejected)
             ->and($task->refresh()->status)->toBe(PendingActionStatus::Rejected)
             ->and($task->result_data['cancelled_by'])->toBe((string) $person->getKey())
             ->and($note->refresh()->status)->toBe(PendingActionStatus::Approved)
@@ -132,190 +151,144 @@ describe('leaving steps and rows out', function (): void {
             ->and(Note::query()->where('title', 'Intro notes')->count())->toBe(1);
     });
 
-    it('announces every step the approval rejected', function (): void {
-        [$person, $task] = ($this->chainedPlan)();
-
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->call('toggleLeftOut', (string) $person->getKey())
-            ->call('approveAll')
-            ->assertDispatched('proposal:resolved', pendingActionId: (string) $person->getKey(), decision: 'rejected')
-            ->assertDispatched('proposal:resolved', pendingActionId: (string) $task->getKey(), decision: 'rejected', cancelledBy: (string) $person->getKey());
-    });
-
-    it('carries the recomputed outcome of every step in the plan with each announcement', function (): void {
+    it('carries the recomputed outcome of every step of the plan with the announcement', function (): void {
         [$person, $task, $note] = ($this->chainedPlan)();
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->call('toggleLeftOut', (string) $person->getKey())
-            ->call('approveAll')
-            ->assertDispatched('proposal:resolved', function (string $event, array $params) use ($person, $task, $note): bool {
-                $outcomes = array_map(fn (array $receipt): ?string => $receipt['outcome'], $params['receipts'] ?? []);
+        $approved = ($this->dock)('approveAll', after: ($this->leaveOut)(($this->open)($person), $person));
+        $receipts = $approved->collect('events')->where('name', 'proposal:resolved')->firstWhere('detail.pendingActionId', $note->getKey())['detail']['receipts'];
 
-                return $params['pendingActionId'] === (string) $note->getKey()
-                    && $outcomes === [
-                        (string) $person->getKey() => 'left_out',
-                        (string) $task->getKey() => 'left_out',
-                        (string) $note->getKey() => 'applied',
-                    ];
-            });
+        expect(array_map(static fn (array $receipt): ?string => $receipt['outcome'], $receipts))->toBe([
+            (string) $person->getKey() => 'left_out',
+            (string) $task->getKey() => 'left_out',
+            (string) $note->getKey() => 'applied',
+        ]);
     });
 
-    it('writes nothing until approve when a step is left out', function (): void {
+    it('writes nothing while a step is left out and keeps it again on a second click', function (): void {
         [$person, $task, $note] = ($this->chainedPlan)();
 
-        $component = Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->call('toggleLeftOut', (string) $person->getKey());
+        $without = ($this->leaveOut)(($this->open)($person), $person)
+            ->assertJsonPath('card.steps.1.taken.steps', [$person->getKey()]);
 
-        expect($person->refresh()->status)->toBe(PendingActionStatus::Pending)
-            ->and($task->refresh()->status)->toBe(PendingActionStatus::Pending)
-            ->and($note->refresh()->status)->toBe(PendingActionStatus::Pending);
+        expect([$person->refresh()->status, $task->refresh()->status, $note->refresh()->status])->each->toBe(PendingActionStatus::Pending);
 
-        $component->call('toggleLeftOut', (string) $person->getKey())
-            ->assertSet('leftOutSteps', []);
+        $kept = ($this->leaveOut)($without, $person)
+            ->assertJsonPath('state.leftOutSteps', [])
+            ->assertJsonPath('card.steps.*.taken', [null, null, null]);
 
-        expect($component->viewData('takenBy'))->toBe([]);
+        ($this->dock)('approveAll', after: $kept);
 
-        $component->call('approveAll');
-
-        expect($person->refresh()->status)->toBe(PendingActionStatus::Approved)
-            ->and($task->refresh()->status)->toBe(PendingActionStatus::Approved)
-            ->and($note->refresh()->status)->toBe(PendingActionStatus::Approved);
+        expect([$person->refresh()->status, $task->refresh()->status, $note->refresh()->status])->each->toBe(PendingActionStatus::Approved);
     });
 
-    it('reports the dependents a left-out step takes', function (): void {
-        [$person, $task] = ($this->chainedPlan)();
-
-        $dependents = Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->call('toggleLeftOut', (string) $person->getKey())
-            ->viewData('takenBy');
-
-        expect($dependents)->toBe([(string) $task->getKey() => [(string) $person->getKey()]]);
-    });
-
-    it('ignores a step id that is not in the plan', function (): void {
-        [$person] = ($this->chainedPlan)();
+    it('ignores a step that is not in the plan, wherever the browser names it', function (): void {
+        [$person, $task, $note] = ($this->chainedPlan)();
         $stranger = ProposalCardFixture::proposal($this->user, ['name' => 'Unrelated'], ['title' => 't', 'summary' => 's', 'fields' => []]);
+        $strangerId = (string) $stranger->getKey();
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->call('toggleLeftOut', (string) $stranger->getKey())
-            ->assertSet('leftOutSteps', [])
-            ->call('keepLeftOut', [(string) $stranger->getKey(), ['nested']])
-            ->call('approveAll');
+        $shown = ($this->open)($person);
+        ($this->dock)('toggleLeftOut', ['step' => $strangerId], $shown)->assertJsonPath('state.leftOutSteps', []);
+        ($this->dock)('keepLeftOut', ['steps' => [$strangerId]], $shown)->assertJsonPath('state.leftOutSteps', []);
+        $this->postJson(route('chat.proposals'), ['act' => 'keepLeftOut', 'state' => $shown->json('state'), 'steps' => [$strangerId, ['nested']]])->assertUnprocessable();
 
-        expect($stranger->refresh()->status)->toBe(PendingActionStatus::Pending);
+        $this->postJson(route('chat.proposals'), [
+            'act' => 'approveAll',
+            'state' => [...$shown->json('state'), 'leftOutSteps' => [$strangerId], 'leftOutRows' => [$strangerId => [0]]],
+        ])->assertOk();
+
+        expect($stranger->refresh()->status)->toBe(PendingActionStatus::Pending)
+            ->and([$person->refresh()->status, $task->refresh()->status, $note->refresh()->status])->each->toBe(PendingActionStatus::Approved);
     });
 
-    it('counts records not steps', function (): void {
+    it('counts records, not steps', function (): void {
         [$conversationId, $turnId] = ProposalCardFixture::startPlan($this->user);
-
         $batch = ProposalCardFixture::planProposal(CreateCompanyTool::class, $conversationId, $turnId, array_map(
             static fn (int $number): array => ['name' => "Company {$number}"],
             range(1, 6),
         ));
         ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [['title' => 'Review the list']]);
 
-        $component = Livewire::test(ProposalCard::class)->call('setActive', $batch->getKey());
+        $shown = ($this->open)($batch)
+            ->assertJsonPath('card.header.text', '7 changes')
+            ->assertJsonPath('card.primary.label', 'Approve 7 changes');
 
-        expect($component->viewData('approvableRecordCount'))->toBe(7);
-
-        $component->call('toggleLeftOutRow', (string) $batch->getKey(), 2);
-
-        expect($component->viewData('approvableRecordCount'))->toBe(6);
+        ($this->dock)('toggleLeftOutRow', ['step' => $batch->getKey(), 'index' => 2], $shown)
+            ->assertJsonPath('card.header.text', '6 of 7 changes')
+            ->assertJsonPath('card.primary.label', 'Approve 6 changes');
     });
 
     it('never leaves a left-out step pending after a failed approval', function (): void {
         [$conversationId, $turnId] = ProposalCardFixture::startPlan($this->user);
-
         $first = ProposalCardFixture::planProposal(CreateCompanyTool::class, $conversationId, $turnId, [['name' => 'Left Out Inc']]);
         $second = ProposalCardFixture::planProposal(CreateNoteTool::class, $conversationId, $turnId, [['title' => 'Kept note']]);
         $third = ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [['title' => 'Fails']]);
         $third->update(['action_class' => 'stdClass']);
 
-        $component = Livewire::test(ProposalCard::class)
-            ->call('setActive', $first->getKey())
-            ->call('toggleLeftOut', (string) $first->getKey())
-            ->call('approveAll')
-            ->assertHasErrors('resolve')
-            ->assertSet('leftOutSteps', []);
+        $failed = ($this->dock)('approveAll', after: ($this->leaveOut)(($this->open)($first), $first))
+            ->assertJsonPath('errors.resolve', fn (string $message): bool => $message !== '')
+            ->assertJsonPath('state.leftOutSteps', [])
+            ->assertJsonPath('card.steps.*.id', [$third->getKey()]);
 
-        expect($first->refresh()->status)->toBe(PendingActionStatus::Rejected)
+        expect($failed->collect('events')->pluck('name')->all())->toContain('proposal:resolve-failed')
+            ->and($first->refresh()->status)->toBe(PendingActionStatus::Rejected)
             ->and($second->refresh()->status)->toBe(PendingActionStatus::Approved)
             ->and($third->refresh()->status)->toBe(PendingActionStatus::Pending)
-            ->and($component->viewData('steps'))->toHaveCount(1)
             ->and(Company::query()->count())->toBe(0);
     });
 
     it('has no leave-out for a row a later step links to', function (): void {
         [$conversationId, $turnId] = ProposalCardFixture::startPlan($this->user);
-
         $batch = ProposalCardFixture::planProposal(CreatePersonTool::class, $conversationId, $turnId, [['name' => 'Priya Raman'], ['name' => 'Dev Patel']]);
         $task = ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [
             ['title' => 'Call Dev', 'people_ids' => [PlanReference::to((string) $batch->getKey(), 1)]],
         ]);
+        $stepId = (string) $batch->getKey();
 
-        $component = Livewire::test(ProposalCard::class)
-            ->call('setActive', $batch->getKey())
-            ->call('toggleLeftOutRow', (string) $batch->getKey(), 1)
-            ->assertSet('leftOutRows', []);
+        $refused = ($this->dock)('toggleLeftOutRow', ['step' => $stepId, 'index' => 1], ($this->open)($batch))
+            ->assertJsonPath('state.leftOutRows', [])
+            ->assertJsonPath('card.steps.0.groups.0.items.1.linkedFrom', 'Create task "Call Dev"');
 
-        expect($component->viewData('linkedRows'))->toBe([
-            (string) $batch->getKey() => [1 => 'Create task "Call Dev"'],
-        ]);
-
-        $component->call('toggleLeftOutRow', (string) $batch->getKey(), 0)
-            ->assertSet('leftOutRows', [(string) $batch->getKey() => [0]])
-            ->call('approveAll');
+        $without = ($this->dock)('toggleLeftOutRow', ['step' => $stepId, 'index' => 0], $refused)->assertJsonPath('state.leftOutRows', [$stepId => [0]]);
+        ($this->dock)('approveAll', after: $without);
 
         expect(People::query()->pluck('name')->all())->toBe(['Dev Patel'])
             ->and($task->refresh()->status)->toBe(PendingActionStatus::Approved);
     });
 
-    it('approves a batch whose last row is left out', function (): void {
+    it('never writes a linked row the browser claims was left out', function (): void {
         [$conversationId, $turnId] = ProposalCardFixture::startPlan($this->user);
+        $batch = ProposalCardFixture::planProposal(CreatePersonTool::class, $conversationId, $turnId, [['name' => 'Priya Raman'], ['name' => 'Dev Patel']]);
+        $task = ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [
+            ['title' => 'Call Dev', 'people_ids' => [PlanReference::to((string) $batch->getKey(), 1)]],
+        ]);
 
+        $shown = ($this->open)($batch);
+        $this->postJson(route('chat.proposals'), ['act' => 'approveAll', 'state' => [...$shown->json('state'), 'leftOutRows' => [(string) $batch->getKey() => [1]]]])->assertOk();
+
+        $dev = People::query()->where('name', 'Dev Patel')->sole();
+
+        expect(People::query()->orderBy('name')->pluck('name')->all())->toBe(['Dev Patel', 'Priya Raman'])
+            ->and($task->refresh()->status)->toBe(PendingActionStatus::Approved)
+            ->and(Task::query()->where('title', 'Call Dev')->sole()->people()->pluck('people.id')->all())->toBe([$dev->getKey()]);
+    });
+
+    it('rejects the left-out rows of a batch step and approves the others', function (int $leftOut, array $names): void {
+        [$conversationId, $turnId] = ProposalCardFixture::startPlan($this->user);
         $batch = ProposalCardFixture::planProposal(CreateCompanyTool::class, $conversationId, $turnId, [['name' => 'Alpha'], ['name' => 'Beta'], ['name' => 'Gamma']]);
         ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [['title' => 'Review']]);
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $batch->getKey())
-            ->call('toggleLeftOutRow', (string) $batch->getKey(), 2)
-            ->call('approveAll')
-            ->assertHasNoErrors();
+        $without = ($this->dock)('toggleLeftOutRow', ['step' => $batch->getKey(), 'index' => $leftOut], ($this->open)($batch));
+        $approved = ($this->dock)('approveAll', after: $without)->assertJsonPath('errors', []);
 
-        expect(Company::query()->orderBy('name')->pluck('name')->all())->toBe(['Alpha', 'Beta'])
+        expect(planCardResolutions($approved)[0])->toBe(['pendingActionId' => $batch->getKey(), 'decision' => 'rejected', 'index' => $leftOut, 'cancelledBy' => null])
+            ->and(Company::query()->orderBy('name')->pluck('name')->all())->toBe($names)
             ->and($batch->refresh()->status)->toBe(PendingActionStatus::Approved)
+            ->and($batch->result_data['items'][$leftOut]['status'])->toBe('rejected')
             ->and(Task::query()->where('title', 'Review')->exists())->toBeTrue();
-    });
-
-    it('refuses leave-out state written by the client', function (string $property): void {
-        [$person] = ($this->chainedPlan)();
-
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->set($property, [(string) $person->getKey()]);
-    })->with(['leftOutSteps', 'leftOutRows'])->throws(CannotUpdateLockedPropertyException::class);
-
-    it('rejects the left-out rows of a batch step and approves the others', function (): void {
-        [$conversationId, $turnId] = ProposalCardFixture::startPlan($this->user);
-
-        $batch = ProposalCardFixture::planProposal(CreateCompanyTool::class, $conversationId, $turnId, [['name' => 'Alpha'], ['name' => 'Beta'], ['name' => 'Gamma']]);
-        ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [['title' => 'Review']]);
-
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $batch->getKey())
-            ->call('toggleLeftOutRow', (string) $batch->getKey(), 1)
-            ->call('approveAll')
-            ->assertDispatched('proposal:resolved', pendingActionId: (string) $batch->getKey(), index: 1, decision: 'rejected');
-
-        expect(Company::query()->orderBy('name')->pluck('name')->all())->toBe(['Alpha', 'Gamma'])
-            ->and($batch->refresh()->status)->toBe(PendingActionStatus::Approved)
-            ->and($batch->result_data['items'][1]['status'])->toBe('rejected');
-    });
+    })->with([
+        'a middle row' => [1, ['Alpha', 'Gamma']],
+        'the last row' => [2, ['Alpha', 'Beta']],
+    ]);
 });
 
 describe('the change list', function (): void {
@@ -347,78 +320,59 @@ describe('the change list', function (): void {
     it('lists every value of every change under one decision', function (): void {
         [$person] = ($this->renderedPlan)();
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->assertSeeText('3 changes')
-            ->assertSeeText('Approve 3 changes')
-            ->assertSeeText('Discard all')
-            ->assertSeeText('Priya Nair')
-            ->assertSeeText('VP Engineering')
-            ->assertSeeText('priya@northwind.test')
-            ->assertSeeText('Call Priya')
-            ->assertSeeText($this->user->name)
-            ->assertSeeText('Nov 20, 2026')
-            ->assertSeeText('Intro notes')
-            ->assertSeeText('Met at the Northwind offsite')
-            ->assertSeeHtml('data-proposal-ref')
-            ->assertSeeText('new')
-            ->assertDontSeeText('Approved together, in order')
-            ->assertDontSeeText('(step 1)')
-            ->assertSeeHtml('data-proposal-shortcut');
+        $shown = ($this->open)($person)
+            ->assertJsonPath('card.header.text', '3 changes')
+            ->assertJsonPath('card.primary.label', 'Approve 3 changes')
+            ->assertJsonPath('card.primary.hasShortcut', true)
+            ->assertJsonPath('card.discard.label', 'Discard all')
+            ->assertJsonPath('card.steps.*.name', ['Priya Nair', 'Call Priya', 'Intro notes']);
+
+        $texts = array_map(static fn (array $step): array => planCardTexts($step['line']), $shown->json('card.steps'));
+        $taskParts = collect($shown->json('card.steps.1.line.pairs'))->flatMap(static fn (array $pair): array => $pair['parts']);
+        $personLink = $taskParts->firstWhere('isNew', true);
+
+        expect($texts[0])->toContain('VP Engineering')->toContain('priya@northwind.test')
+            ->and($texts[1])->toContain($this->user->name)->toContain('Nov 20, 2026')
+            ->and($texts[2])->toContain('Met at the Northwind offsite and agreed to a follow-up call.')
+            ->and($shown->json('card.steps.2.line.long.0.isLong'))->toBeTrue()
+            ->and($personLink['text'] ?? null)->toBe('Priya Nair')
+            ->and($taskParts->pluck('text')->implode(' '))->not->toContain('(step 1)');
     });
 
     it('shows what a left-out step takes with it and recounts the primary', function (): void {
         [$person, $task] = ($this->renderedPlan)();
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->call('toggleLeftOut', (string) $person->getKey())
-            ->assertSeeText('1 of 3 changes')
-            ->assertSeeText('Priya Nair is left out, so this task is left out too. It links to Priya Nair.')
-            ->assertSeeText('Keep Priya Nair')
-            ->assertSeeText('Approve 1 change')
-            ->call('toggleLeftOut', (string) $person->getKey())
-            ->assertSeeText('Approve 3 changes')
-            ->assertDontSeeText('is left out, so this task');
+        $without = ($this->leaveOut)(($this->open)($person), $person)
+            ->assertJsonPath('card.header.text', '1 of 3 changes')
+            ->assertJsonPath('card.steps.1.taken.note', 'Priya Nair is left out, so this task is left out too. It links to Priya Nair.')
+            ->assertJsonPath('card.steps.1.taken.keep', 'Keep Priya Nair')
+            ->assertJsonPath('card.primary.label', 'Approve 1 change');
+
+        ($this->leaveOut)($without, $person)
+            ->assertJsonPath('card.primary.label', 'Approve 3 changes')
+            ->assertJsonPath('card.steps.1.taken', null);
 
         expect($task->refresh()->status)->toBe(PendingActionStatus::Pending);
     });
 
-    it('hides the primary when every approvable step is left out', function (): void {
+    it('offers no approval when every approvable step is left out, not even from the shortcut', function (): void {
         [$person, $task, $note] = ($this->renderedPlan)();
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->call('toggleLeftOut', (string) $person->getKey())
-            ->call('toggleLeftOut', (string) $note->getKey())
-            ->assertSeeText('Discard all')
-            ->assertDontSeeText('Approve 0')
-            ->assertDontSeeHtml('wire:click="approveAll"')
-            ->assertDontSeeHtml('data-proposal-shortcut')
-            ->call('createCurrentFromShortcut');
+        $without = ($this->leaveOut)(($this->open)($person), $person, $note)
+            ->assertJsonPath('card.primary', null)
+            ->assertJsonPath('card.discard.label', 'Discard all');
 
-        expect($person->refresh()->status)->toBe(PendingActionStatus::Pending)
-            ->and($task->refresh()->status)->toBe(PendingActionStatus::Pending)
-            ->and($note->refresh()->status)->toBe(PendingActionStatus::Pending);
-    });
+        ($this->dock)('approveFromKeyboard', after: $without);
 
-    it('clamps a value longer than 48 characters to two lines with a more control', function (): void {
-        [$person] = ($this->renderedPlan)();
-
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->assertSeeHtml('line-clamp-2')
-            ->assertSeeText('more');
+        expect([$person->refresh()->status, $task->refresh()->status, $note->refresh()->status])->each->toBe(PendingActionStatus::Pending);
     });
 
     it('names the direct link of each taken step, and its plural for a batch', function (): void {
-        [$company, $person, $task] = ProposalCardFixture::planSteps($this->user);
+        [$company] = ProposalCardFixture::planSteps($this->user);
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $company->getKey())
-            ->call('toggleLeftOut', (string) $company->getKey())
-            ->assertSeeText('Northwind Traders is left out, so this person is left out too. It links to Northwind Traders.')
-            ->assertSeeText('Priya Raman is left out with Northwind Traders, so this task is left out too. It links to Priya Raman.');
+        ($this->leaveOut)(($this->open)($company), $company)
+            ->assertJsonPath('card.steps.1.taken.note', 'Northwind Traders is left out, so this person is left out too. It links to Northwind Traders.')
+            ->assertJsonPath('card.steps.2.taken.note', 'Priya Raman is left out with Northwind Traders, so this task is left out too. It links to Priya Raman.');
 
         [$conversationId, $turnId] = ProposalCardFixture::startPlan($this->user);
         $batch = ProposalCardFixture::planProposal(CreatePersonTool::class, $conversationId, $turnId, [['name' => 'Ada'], ['name' => 'Grace'], ['name' => 'Linus']]);
@@ -426,30 +380,18 @@ describe('the change list', function (): void {
             ['title' => 'Intro calls', 'people_ids' => [PlanReference::to((string) $batch->getKey(), 1)]],
         ]);
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $batch->getKey())
-            ->call('toggleLeftOut', (string) $batch->getKey())
-            ->assertSeeText('These 3 people are left out, so this task is left out too. It links to them.')
-            ->assertSeeText('Keep these 3 people');
+        ($this->leaveOut)(($this->open)($batch), $batch)
+            ->assertJsonPath('card.steps.1.taken.note', 'These 3 people are left out, so this task is left out too. It links to them.')
+            ->assertJsonPath('card.steps.1.taken.keep', 'Keep these 3 people');
     });
 
-    it('names the nearest left-out step on the chain and keeps that step from the note', function (array $leftOut, string $note, string $keep, int $toggles): void {
+    it('names the nearest left-out step on the chain and keeps that step from the note', function (array $leftOut, string $note, string $keep, int $keeps): void {
         $steps = ProposalCardFixture::planSteps($this->user);
-        $ids = array_map(static fn (PendingAction $step): string => (string) $step->getKey(), $steps);
 
-        $card = Livewire::test(ProposalCard::class)->call('setActive', $steps[0]->getKey());
-
-        foreach ($leftOut as $position) {
-            $card->call('toggleLeftOut', $ids[$position]);
-        }
-
-        preg_match_all('/<p[^>]*data-proposal-left-out-note.*?<\/p>/s', $card->html(), $notes);
-        $taskNote = last($notes[0]);
-
-        expect($taskNote)->toContain("{$note}, so this task is left out too. It links to Priya Raman.")
-            ->and(trim(strip_tags(substr($taskNote, (int) strrpos($taskNote, '<button')))))->toBe("Keep {$keep}")
-            ->and($taskNote)->toContain($ids[$toggles])
-            ->and(array_filter(array_diff_key($ids, [$toggles => true]), static fn (string $id): bool => str_contains($taskNote, $id)))->toBe([]);
+        ($this->leaveOut)(($this->open)($steps[0]), ...array_map(static fn (int $position): PendingAction => $steps[$position], $leftOut))
+            ->assertJsonPath('card.steps.2.taken.note', "{$note}, so this task is left out too. It links to Priya Raman.")
+            ->assertJsonPath('card.steps.2.taken.keep', "Keep {$keep}")
+            ->assertJsonPath('card.steps.2.taken.steps', [$steps[$keeps]->getKey()]);
     })->with([
         'only the first step left out' => [[0], 'Priya Raman is left out with Northwind Traders', 'Northwind Traders', 0],
         'the first and the middle step left out' => [[0, 1], 'Priya Raman is left out', 'Priya Raman', 1],
@@ -465,58 +407,33 @@ describe('the change list', function (): void {
             'people_ids' => [PlanReference::to((string) $person->getKey())],
         ]]);
 
-        $card = Livewire::test(ProposalCard::class)
-            ->call('setActive', $company->getKey())
-            ->call('toggleLeftOut', (string) $company->getKey())
-            ->assertSeeText('Keep Northwind Traders')
-            ->assertDontSeeText('Keep Northwind Traders and Priya Raman')
-            ->call('toggleLeftOut', (string) $person->getKey())
-            ->assertSeeText('Keep Northwind Traders and Priya Raman');
+        $one = ($this->leaveOut)(($this->open)($company), $company)->assertJsonPath('card.steps.2.taken.keep', 'Keep Northwind Traders');
+        $both = ($this->leaveOut)($one, $person)
+            ->assertJsonPath('card.steps.2.taken.keep', 'Keep Northwind Traders and Priya Raman')
+            ->assertJsonPath('card.steps.2.taken.steps', [$company->getKey(), $person->getKey()]);
 
-        expect($card->viewData('takenBy'))->toBe([(string) $task->getKey() => [(string) $company->getKey(), (string) $person->getKey()]]);
-
-        $card->call('keepLeftOut', [(string) $company->getKey(), (string) $person->getKey()])
-            ->assertSet('leftOutSteps', [])
-            ->assertSeeText('Approve 3 changes')
-            ->assertDontSeeText('is left out');
+        ($this->dock)('keepLeftOut', ['steps' => [$company->getKey(), $person->getKey()]], $both)
+            ->assertJsonPath('state.leftOutSteps', [])
+            ->assertJsonPath('card.primary.label', 'Approve 3 changes')
+            ->assertJsonPath('card.steps.*.isOut', [false, false, false]);
 
         expect($task->refresh()->status)->toBe(PendingActionStatus::Pending);
     });
 
-    it('gives a linked row its x back once the step that links to it is left out', function (): void {
-        [$conversationId, $turnId] = ProposalCardFixture::startPlan($this->user);
-        $batch = ProposalCardFixture::planProposal(CreatePersonTool::class, $conversationId, $turnId, [['name' => 'Ada'], ['name' => 'Grace']]);
-        $task = ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [
-            ['title' => 'Call Grace', 'people_ids' => [PlanReference::to((string) $batch->getKey(), 1)]],
-        ]);
-        $stepId = (string) $batch->getKey();
-
-        $component = Livewire::test(ProposalCard::class)
-            ->call('setActive', $batch->getKey())
-            ->assertSeeText('linked from')
-            ->call('toggleLeftOut', (string) $task->getKey())
-            ->assertDontSeeText('linked from')
-            ->call('toggleLeftOutRow', $stepId, 1)
-            ->assertSet('leftOutRows', [$stepId => [1]]);
-
-        expect($component->viewData('linkedRows'))->toBe([]);
-    });
-
-    it('writes a linked row again once the step that links to it is kept', function (): void {
-        Bus::fake();
+    it('lets a linked row be left out once the step that links to it is left out, and writes it again once that step is kept', function (): void {
         [$conversationId, $turnId] = ProposalCardFixture::startPlan($this->user);
         $batch = ProposalCardFixture::planProposal(CreatePersonTool::class, $conversationId, $turnId, [['name' => 'Ada Fp'], ['name' => 'Grace Fp']]);
         $task = ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [
             ['title' => 'Call Grace', 'people_ids' => [PlanReference::to((string) $batch->getKey(), 1)]],
         ]);
+        $stepId = (string) $batch->getKey();
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $batch->getKey())
-            ->call('toggleLeftOut', (string) $task->getKey())
-            ->call('toggleLeftOutRow', (string) $batch->getKey(), 1)
-            ->call('toggleLeftOut', (string) $task->getKey())
-            ->assertSeeText('Approve 3 changes')
-            ->call('approveAll');
+        $shown = ($this->open)($batch)->assertJsonPath('card.steps.0.groups.0.items.1.linkedFrom', 'Create task "Call Grace"');
+        $taskOut = ($this->leaveOut)($shown, $task)->assertJsonPath('card.steps.0.groups.0.items.1.linkedFrom', null);
+        $rowOut = ($this->dock)('toggleLeftOutRow', ['step' => $stepId, 'index' => 1], $taskOut)->assertJsonPath('state.leftOutRows', [$stepId => [1]]);
+
+        $kept = ($this->leaveOut)($rowOut, $task)->assertJsonPath('card.primary.label', 'Approve 3 changes');
+        ($this->dock)('approveAll', after: $kept);
 
         expect(People::query()->whereIn('name', ['Ada Fp', 'Grace Fp'])->count())->toBe(2)
             ->and(Task::query()->where('title', 'Call Grace')->exists())->toBeTrue();
@@ -531,13 +448,10 @@ describe('the change list', function (): void {
             'custom_attributes' => ['job_title' => 'Lead (step 2)'],
         ]]);
 
-        $html = Livewire::test(ProposalCard::class)
-            ->call('setActive', $company->getKey())
-            ->assertSeeText('Lead (step 2)')
-            ->assertSeeText('Acme, Inc.')
-            ->html();
+        $parts = collect(($this->open)($company)->json('card.steps.1.line.pairs'))->flatMap(static fn (array $pair): array => $pair['parts']);
 
-        expect(substr_count($html, 'data-proposal-ref'))->toBe(1);
+        expect($parts->where('isNew', true)->pluck('text')->all())->toBe(['Acme, Inc.'])
+            ->and($parts->pluck('text')->all())->toContain('Lead (step 2)');
     });
 
     it('writes a create line in sentence case and leaves out what it does not set', function (): void {
@@ -545,12 +459,9 @@ describe('the change list', function (): void {
         $person = ProposalCardFixture::planProposal(CreatePersonTool::class, $conversationId, $turnId, [['name' => 'Priya Nair']]);
         ProposalCardFixture::planProposal(CreateTaskTool::class, $conversationId, $turnId, [['title' => 'Call Priya']]);
 
-        Livewire::test(ProposalCard::class)
-            ->call('setActive', $person->getKey())
-            ->assertSeeText('Create person')
-            ->assertSeeText('Create task')
-            ->assertDontSeeText('Create Person')
-            ->assertDontSeeText('(none)');
+        ($this->open)($person)
+            ->assertJsonPath('card.steps.*.verb', ['Create person', 'Create task'])
+            ->assertDontSee('(none)');
     });
 });
 
@@ -561,18 +472,13 @@ it('still announces a left-out step it rejected when a later rejection fails', f
     $leftOut = ProposalCardFixture::planProposal(CreateCompanyTool::class, $conversationId, $turnId, [['name' => 'Left Out Co']]);
     $lapsing = ProposalCardFixture::planProposal(CreateCompanyTool::class, $conversationId, $turnId, [['name' => 'Lapsing Co']]);
 
-    $card = Livewire::test(ProposalCard::class)
-        ->call('setActive', $kept->getKey())
-        ->call('toggleLeftOut', (string) $leftOut->getKey())
-        ->call('toggleLeftOut', (string) $lapsing->getKey());
-
+    $without = ($this->leaveOut)(($this->open)($kept), $leftOut, $lapsing);
     $lapsing->update(['expires_at' => now()->subMinute()]);
 
-    $card->call('approveAll')
-        ->assertHasErrors('resolve')
-        ->assertDispatched('proposal:resolved', fn (string $name, array $params): bool => $params['pendingActionId'] === (string) $leftOut->getKey() && $params['decision'] === 'rejected');
+    $failed = ($this->dock)('approveAll', after: $without)->assertJsonPath('errors.resolve', fn (string $message): bool => $message !== '');
 
-    expect($leftOut->refresh()->status)->toBe(PendingActionStatus::Rejected)
+    expect(planCardResolutions($failed))->toContain(['pendingActionId' => $leftOut->getKey(), 'decision' => 'rejected', 'index' => null, 'cancelledBy' => null])
+        ->and($leftOut->refresh()->status)->toBe(PendingActionStatus::Rejected)
         ->and(Company::query()->where('name', 'Kept Co')->exists())->toBeFalse();
 });
 
@@ -588,10 +494,8 @@ it('broadcasts a full plan of batches small enough for Reverb, naming only the r
         range(1, (int) config('chat.max_plan_steps')),
     );
 
-    Livewire::test(ProposalCard::class)
-        ->call('setActive', $steps[0]->getKey())
-        ->call('toggleLeftOutRow', (string) $steps[0]->getKey(), 3)
-        ->call('approveAll');
+    $without = ($this->dock)('toggleLeftOutRow', ['step' => $steps[0]->getKey(), 'index' => 3], ($this->open)($steps[0]));
+    ($this->dock)('approveAll', after: $without);
 
     $final = Event::dispatched(PendingActionResolved::class)->map(fn (array $args): PendingActionResolved => $args[0])->last();
     $receipts = $final->broadcastWith()['receipts'];
@@ -603,97 +507,87 @@ it('broadcasts a full plan of batches small enough for Reverb, naming only the r
         ->and(Task::query()->where('title', 'like', 'Step %')->count())->toBe(count($steps) * 25 - 1);
 });
 
-it('refuses a client-set editing target, so one payload cannot open the same field on every step', function (): void {
-    $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
+it('opens no field on any step when the browser names a field without its step', function (): void {
+    Bus::fake();
+    [$company, $person] = ProposalCardFixture::planSteps($this->user);
+    $shown = ($this->open)($company);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation');
+    $forged = $this->postJson(route('chat.proposals'), [
+        'act' => 'show',
+        'id' => $company->getKey(),
+        'state' => [...$shown->json('state'), 'editingFieldCode' => 'name', 'editingStepId' => null],
+    ])->assertOk();
 
-    // editField() sets both together and clearing resets both; neither is ever
-    // written from the browser. Unlocked, a payload could name a field while
-    // nulling the step, and every step owning that code would render the same
-    // Filament schema against one state path.
-    expect(fn () => $component->set('editingStepId', null))->toThrow(Exception::class)
-        ->and(fn () => $component->set('editingFieldCode', 'name'))->toThrow(Exception::class);
+    expect(collect($forged->json('card.steps'))->flatMap(static fn (array $step): array => [$step['line']['editing'] ?? null])->filter()->all())->toBe([]);
+
+    $this->postJson(route('chat.proposals'), [
+        'act' => 'saveField',
+        'value' => 'Taken',
+        'state' => [...$shown->json('state'), 'editingFieldCode' => 'name', 'editingStepId' => null, 'activeStepId' => $person->getKey()],
+    ])->assertOk();
+
+    expect($company->refresh()->action_data['name'])->toBe('Northwind Traders')
+        ->and($person->refresh()->action_data['name'])->toBe('Taken');
 });
 
-it('ignores a left-out row and focusItem against another tenant\'s proposal', function (): void {
+it('ignores a left-out row and a focus on a proposal of another workspace', function (): void {
     Bus::fake();
     $stranger = User::factory()->withPersonalWorkspace()->create();
-    $foreignRecords = array_map(static fn (string $n): array => ['name' => $n], ['Contoso A', 'Contoso B']);
-    $foreign = ProposalCardFixture::proposal($stranger, ['_batch' => true, 'records' => $foreignRecords], [
+    $foreign = ProposalCardFixture::proposal($stranger, ['_batch' => true, 'records' => [['name' => 'Contoso A'], ['name' => 'Contoso B']]], [
         'title' => 'Create Companies',
         'summary' => 'Create 2 companies',
         'items' => [['summary' => 'Contoso A', 'fields' => []], ['summary' => 'Contoso B', 'fields' => []]],
     ]);
     $own = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $own->getKey(), context: 'conversation')
-        ->call('toggleLeftOutRow', (string) $foreign->getKey(), 0)
-        ->assertSet('leftOutRows', [])
-        ->assertNotDispatched('proposal:resolved')
-        ->call('focusItem', (string) $foreign->getKey(), 1)
-        ->assertSet('activeStepId', (string) $own->getKey());
-
-    expect($foreign->fresh()->result_data)->toBeNull()
-        ->and($foreign->fresh()->status)->toBe(PendingActionStatus::Pending);
-});
-
-it('shows nothing of a proposal in another workspace whose id the browser sends', function (): void {
-    $stranger = User::factory()->withPersonalWorkspace()->create();
-    $foreign = ProposalCardFixture::proposal(
-        $stranger,
-        ['name' => 'Contoso Holdings', 'account_owner_id' => (string) $stranger->getKey()],
-        [
-            'title' => 'Create Company',
-            'summary' => 'Contoso Holdings',
-            'fields' => [['label' => 'Name', 'code' => 'name', 'value' => 'Contoso Holdings']],
-        ],
-    );
-
-    $own = ProposalCardFixture::proposal(
-        $this->user,
-        ['name' => 'Acme Corp', 'account_owner_id' => (string) $this->user->getKey()],
-        [
-            'title' => 'Create Company',
-            'summary' => 'Acme Corp',
-            'fields' => [['label' => 'Name', 'code' => 'name', 'value' => 'Acme Corp']],
-        ],
-    );
-
-    $dock = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $own->getKey(), context: 'conversation')
-        ->call('focusItem', $foreign->getKey(), 0)
-        ->call('editField', 'name', $foreign->getKey())
-        ->call('toggleLeftOut', $foreign->getKey())
-        ->assertSet('editingFieldCode', null)
-        ->assertSee('Acme Corp')
+    $shown = ($this->open)($own);
+    $toggled = ($this->dock)('toggleLeftOutRow', ['step' => $foreign->getKey(), 'index' => 0], $shown)->assertJsonPath('state.leftOutRows', []);
+    ($this->dock)('editField', ['step' => $foreign->getKey(), 'index' => 1, 'code' => 'name'], $toggled)
+        ->assertJsonPath('state.activeStepId', (string) $own->getKey())
+        ->assertJsonPath('state.editingStepId', null)
         ->assertDontSee('Contoso');
 
-    $dock->call('setActive', $foreign->getKey())
-        ->assertSet('pendingActionId', null)
-        ->assertDontSee('Contoso');
+    expect($toggled->collect('events')->all())->toBe([])
+        ->and($foreign->refresh()->result_data)->toBeNull()
+        ->and($foreign->status)->toBe(PendingActionStatus::Pending);
 });
 
 it('tells an approver demoted since the plan was proposed that their role no longer allows it', function (): void {
     Bus::fake();
-
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
     $member->switchWorkspace($this->workspace);
     $this->actingAs($member->fresh());
     [$company] = ProposalCardFixture::planSteps($member->fresh());
+    $shown = ($this->open)($company);
 
     $this->workspace->users()->updateExistingPivot($member->getKey(), ['role' => WorkspaceRole::Viewer->value]);
     $this->actingAs($member->fresh());
 
-    $component = Livewire::test(ProposalCard::class)
-        ->call('setActive', $company->getKey())
-        ->call('approveAll');
+    ($this->dock)('approveAll', after: $shown)->assertJsonPath('errors.resolve', __(':step could not be completed: :message', [
+        'step' => 'Create company "Northwind Traders"',
+        'message' => __('You no longer have permission to make this change.'),
+    ]));
 
-    expect($component->errors()->get('resolve'))->toBe([
-        __(':step could not be completed: :message', ['step' => 'Create company "Northwind Traders"', 'message' => __('You no longer have permission to make this change.')]),
-    ])
-        ->and(Company::query()->where('name', 'Northwind Traders')->exists())->toBeFalse();
+    expect(Company::query()->where('name', 'Northwind Traders')->exists())->toBeFalse()
+        ->and($company->refresh()->status)->toBe(PendingActionStatus::Pending);
+});
+
+it('approves nothing for a member who left the workspace since the plan was proposed', function (): void {
+    Bus::fake();
+    $member = User::factory()->withPersonalWorkspace()->create();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $member->switchWorkspace($this->workspace);
+    $this->actingAs($member->fresh());
+    [$company, $person, $task] = ProposalCardFixture::planSteps($member->fresh());
+    $shown = ($this->open)($company);
+
+    $this->workspace->users()->detach($member);
+    $member->switchWorkspace($member->personalWorkspace());
+    $this->actingAs($member->fresh());
+
+    $this->postJson(route('chat.proposals'), ['act' => 'approveAll', 'state' => $shown->json('state')])->assertOk()->assertJsonPath('card', null);
+
+    expect(Company::query()->withoutGlobalScopes()->where('name', 'Northwind Traders')->exists())->toBeFalse()
+        ->and([$company->refresh()->status, $person->refresh()->status, $task->refresh()->status])->each->toBe(PendingActionStatus::Pending);
 });

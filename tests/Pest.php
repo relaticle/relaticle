@@ -18,18 +18,11 @@ use App\Enums\CrmEntity;
 use App\Enums\Notifications\NotificationReason;
 use App\Enums\WorkspaceSetupStep;
 use App\Features\Billing;
-use App\Filament\Pages\CreateWorkspace;
-use App\Filament\Pages\SetupWorkspace;
-use App\Filament\Resources\NoteResource\Pages\NotesCards;
 use App\Models\Notification as NotificationRow;
-use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Http\HostResolver;
-use Filament\Actions\Action;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Contracts\Broadcasting\Broadcaster as BroadcasterContract;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -150,19 +143,6 @@ if (class_exists(Playwright::class)) {
 function livewire(string $component, array $params = []): Testable
 {
     return Livewire::test($component, $params);
-}
-
-/**
- * @param  class-string  $page
- */
-function openList(string $page): Testable
-{
-    return Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test($page)->loadTable();
-}
-
-function openCards(): Testable
-{
-    return Livewire::withQueryParams(['view' => 'cards'])->test(NotesCards::class)->loadTable();
 }
 
 function openOpportunitiesOnTheList(User $user, Workspace $workspace): void
@@ -392,44 +372,8 @@ function assertMailboxOAuthRedirectUrl(string $url, string $provider, Workspace 
         ->and(Request::create($url)->hasValidSignature())->toBeTrue();
 }
 
-function assertRedirectedToMailboxOAuth(Testable $component, string $provider, Workspace $workspace): void
-{
-    $component->assertRedirect();
-
-    /** @var string $redirect */
-    $redirect = $component->effects['redirect'];
-
-    assertMailboxOAuthRedirectUrl(url($redirect), $provider, $workspace);
-}
-
-function assertActionHasMailboxOAuthUrl(
-    Testable $component,
-    string|TestAction|array $action,
-    string $provider,
-    Workspace $workspace,
-): void {
-    $component->assertActionExists(
-        $action,
-        checkActionUsing: function (Action $resolvedAction) use ($provider, $workspace): bool {
-            try {
-                assertMailboxOAuthRedirectUrl((string) $resolvedAction->getUrl(), $provider, $workspace);
-
-                return true;
-            } catch (Throwable) {
-                return false;
-            }
-        },
-    );
-}
-
-function filterRowSaveControlCount(): string
-{
-    return '[...document.querySelectorAll("[data-filter-bar] button, [data-filter-bar] a")].filter((control) => /^(save|save for everyone|discard changes)$/i.test((control.getAttribute("aria-label") ?? control.textContent).trim())).length';
-}
-
 /**
- * Log in through the real two-step login form: type the email and submit to
- * reveal the password field, then type the password and submit again.
+ * Sign in through the real form: the address first, then the password it asks for.
  */
 function loginViaBrowser(User $user, ?string $theme = null, ?AwaitableWebpage $page = null): AwaitableWebpage
 {
@@ -440,12 +384,11 @@ function loginViaBrowser(User $user, ?string $theme = null, ?AwaitableWebpage $p
     }
 
     return $page
-        ->type('[id="form.email"]', $user->email)
-        ->click('button[type="submit"]')
-        ->assertVisible('[id="form.password"]')
-        ->assertScript(asyncAlpineComponentsLoaded())
-        ->type('[id="form.password"]', 'password')
-        ->click('button[type="submit"]');
+        ->type('email', $user->email)
+        ->press('Continue')
+        ->assertVisible('[name=password]')
+        ->type('password', 'password')
+        ->press('Sign in');
 }
 
 function visitAs(User $user, string $path, ?int $width = null, ?int $height = null): AwaitableWebpage
@@ -455,11 +398,6 @@ function visitAs(User $user, string $path, ?int $width = null, ?int $height = nu
     $viewport = $width === null || $height === null ? [] : ['viewport' => ['width' => $width, 'height' => $height]];
 
     return test()->visit($path, $viewport)->assertPathIsNot('/app/login');
-}
-
-function asyncAlpineComponentsLoaded(): string
-{
-    return 'document.querySelector("[x-load][x-ignore]") === null';
 }
 
 function pdfBytes(): string
@@ -576,27 +514,23 @@ function actAsOAuthClient(User $user, array $scopes, ?Workspace $workspace): voi
  */
 function onboardWorkspace(User $user, array $workspace, array $useCase = ['onboarding_use_case' => 'other']): Workspace
 {
-    test()->actingAs($user);
-
-    livewire(CreateWorkspace::class)
-        ->fillForm($workspace)
-        ->call('register')
-        ->assertHasNoFormErrors();
+    test()->actingAs($user)->postJson(route('app.new.store'), [
+        'slug' => Str::slug($workspace['name']),
+        'is_slug_derived' => true,
+        'is_first_run' => $user->ownedWorkspaces()->doesntExist(),
+        ...$workspace,
+    ])->assertOk();
 
     $created = $user->fresh()->currentWorkspace;
 
-    Filament::setTenant($created);
-
-    $setup = livewire(SetupWorkspace::class);
-
     if ($created->onboarding_step === WorkspaceSetupStep::Email) {
-        $setup->callAction('skipMailbox');
+        test()->deleteJson(route('app.setup.mailbox.destroy', $created))->assertOk();
     }
 
-    $setup->fillForm($useCase)->call('saveUseCase')->assertHasNoFormErrors();
+    test()->putJson(route('app.setup.use-case.update', $created), $useCase)->assertOk();
 
     if ($created->fresh()->onboarding_step === WorkspaceSetupStep::Invite) {
-        $setup->call('finish');
+        test()->postJson(route('app.setup.invitations.store', $created), ['emails' => '', 'role' => 'member'])->assertOk();
     }
 
     return $created->fresh();

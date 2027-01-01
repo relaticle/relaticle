@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Web\Chats\Presenters;
 
-use App\Filament\Pages\ChatConversation;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Relaticle\Chat\Queries\ConversationsQuery;
@@ -49,7 +48,7 @@ final readonly class SidebarChats
         return array_values($chats->map(static fn (stdClass $chat): array => [
             'id' => (string) $chat->id,
             'title' => $chat->title ?: __('Untitled chat'),
-            'url' => ChatConversation::getUrl(['conversationId' => $chat->id]),
+            'url' => route('app.chats', ['conversationId' => $chat->id]),
             'renameUrl' => route('chat.rename', ['conversationId' => $chat->id]),
             'deleteUrl' => route('chat.conversations.destroy', ['conversation' => $chat->id]),
         ])->all());

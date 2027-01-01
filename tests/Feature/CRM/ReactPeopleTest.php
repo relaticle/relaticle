@@ -9,9 +9,6 @@ use App\Domain\Records\Queries\RecordTableQuery;
 use App\Domain\Records\Support\RecordColumns;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
-use App\Filament\Resources\PeopleResource;
-use App\Filament\Resources\PeopleResource\Pages\ListPeople;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
 use App\Models\Export;
 use App\Models\Note;
@@ -24,7 +21,6 @@ use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Presenters\RecordCells;
 use App\Web\Records\Presenters\RecordPageProps;
 use App\Web\Records\Presenters\RelatedTables;
-use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -38,10 +34,8 @@ mutates(RecordPage::class, RecordColumns::class, RecordCells::class, RecordPageP
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$this->workspace->getKey()]);
     $this->actingAs($this->user);
-    Filament::setCurrentPanel('app');
-    $this->url = PeopleResource::getUrl(tenant: $this->workspace);
+    $this->url = route('app.people.index', $this->workspace);
     $this->foreign = fn (): Workspace => User::factory()->withWorkspace()->create()->currentWorkspace;
 });
 
@@ -172,11 +166,22 @@ it('drafts one email to the ticked people', function (): void {
         ->assertJsonPath('draft.recipients.0.email', 'priya@example.com');
 });
 
-it('keeps the Filament pages for a workspace that is not on the list', function (): void {
-    config()->set('relaticle.features.react_pages', []);
-    $person = People::factory()->for($this->workspace)->create();
+it('restores the free people and names the one whose email another person now holds', function (): void {
+    $holding = function (string $name, string $email, bool $deleted): People {
+        $person = People::factory()->for($this->workspace)->create(['name' => $name]);
+        resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $person->update(['custom_attributes' => ['emails' => [$email]]]));
 
-    $this->get($this->url)->assertOk()->assertSeeLivewire(ListPeople::class);
-    $this->get("{$this->url}/{$person->id}")->assertOk()->assertSeeLivewire(ViewPeople::class)->assertDontSee('data-page=', false);
-    $this->getJson("{$this->url}/table/{$person->id}/preview?position=0")->assertGone();
+        return $deleted ? tap($person)->delete() : $person;
+    };
+    $free = $holding('Ada Lovelace', 'ada@example.test', true);
+    $blocked = $holding('Grace Hopper', 'grace@navy.mil', true);
+    $holding('Grace Returns', 'grace@navy.mil', false);
+
+    $this->postJson("{$this->url}/records/restore", ['ids' => [$free->id, $blocked->id]])->assertOk()
+        ->assertJsonPath('status', 'warning')
+        ->assertJsonPath('title', "1 record wasn't restored")
+        ->assertJsonPath('body', 'Grace Hopper: grace@navy.mil in Emails now belongs to Grace Returns.');
+
+    expect($free->fresh()->trashed())->toBeFalse()
+        ->and($blocked->fresh()->trashed())->toBeTrue();
 });

@@ -110,6 +110,8 @@ final readonly class RecordForm
                 'choose_record' => 'custom-attributes::custom-attributes.record.empty_state_label',
                 'no_options' => 'filament-forms::components.select.no_options_message',
                 'no_results' => 'filament-forms::components.select.no_search_results_message',
+                'all_chosen' => 'custom-attributes::custom-attributes.record.all_chosen',
+                'search_more' => 'custom-attributes::custom-attributes.record.search_more',
                 'loading' => 'filament-forms::components.select.loading_message',
                 'failed' => 'filament-forms::components.select.error_message',
                 'clear' => 'custom-attributes::custom-attributes.values.clear_selection',

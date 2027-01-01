@@ -9,7 +9,6 @@ use App\Actions\People\CreatePeople;
 use App\Actions\People\UpdatePeople;
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -18,19 +17,18 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
+use App\Web\Records\Controllers\RecordAutofillController;
+use App\Web\Records\Controllers\RecordValueController;
 use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Livewire\Features\SupportTesting\Testable;
+use Illuminate\Testing\TestResponse;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Filament\Integration\Support\ValueMenuTarget;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\CustomAttributes\Support\ValueMenuTarget;
 use Relaticle\EmailIntegration\Actions\AutoCreateCompanyAction;
 use Relaticle\EmailIntegration\Actions\AutoCreatePersonAction;
 use Relaticle\Enrichment\Actions\EnrichAsOwner;
@@ -64,6 +62,8 @@ mutates(
     RefreshEnrichmentsCommand::class,
     RunQueuedEnrichmentsCommand::class,
     SweepEnrichmentsCommand::class,
+    RecordValueController::class,
+    RecordAutofillController::class,
 );
 
 beforeEach(function (): void {
@@ -72,7 +72,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config([
         'enrichment.allowance' => 500,
@@ -440,7 +439,7 @@ it('leaves an edited or a cleared value alone and suggests nothing', function (s
     [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
     $attributes = [enrichedAttribute($this->workspace, 'people', 'job_title'), enrichedAttribute($this->workspace, 'people', 'description')];
     foreach ($attributes as $attribute) {
-        livewire(ValueMenu::class)->call($action, ValueMenuTarget::key($person), $attribute->id, ...array_filter([$kept]))->assertReturned(true);
+        enrichedValueWrite($person, $attribute, $kept);
     }
     $written = lookupOf($person)->written;
 
@@ -500,17 +499,16 @@ it('keeps a cleared value empty after its change log is pruned', function (): vo
         'enabled' => true, 'type' => 'summarize', 'prompt' => 'Summarize the person.', 'confidence' => true, 'new_options' => false,
     ]])]);
     AutofillAgent::fake([['value' => 'Filled by AI', 'confidence' => 0.8, 'reasoning' => '', 'sources' => []]]);
-    $autofill = fn (): Testable => livewire(ViewPeople::class, ['record' => $person->id])
-        ->callAction(TestAction::make('autofill')->schemaComponent('quickActions', schema: 'infolist'));
+    $autofill = fn (): TestResponse => $this->postJson(route('app.records.record.autofill.store', ['workspace' => $this->workspace, 'records' => 'people', 'record' => $person]))->assertOk();
     $autofill();
     $location = enrichedAttribute($this->workspace, 'people', 'location');
-    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($person), $location->id, 'Porto')->assertReturned(true);
+    enrichedValueWrite($person, $location, 'Porto');
     $attributes = [enrichedAttribute($this->workspace, 'people', 'job_title'), enrichedAttribute($this->workspace, 'people', 'description'), $summary->fresh(), $location];
 
     expect(array_map(fn (CustomAttribute $attribute): mixed => mappedValue($person, $attribute), $attributes))->toBe(['Founder', 'Head of Growth', 'Filled by AI', 'Porto']);
 
     foreach ($attributes as $attribute) {
-        livewire(ValueMenu::class)->call('clear', ValueMenuTarget::key($person), $attribute->id)->assertReturned(true);
+        enrichedValueWrite($person, $attribute, null);
     }
     $this->travelTo('2027-12-11 10:00:00');
     $this->artisan('activitylog:clean', ['--force' => true])->assertSuccessful();
@@ -519,6 +517,7 @@ it('keeps a cleared value empty after its change log is pruned', function (): vo
 
     refreshedWith($calls, 'CEO', 'VP of Growth', element: ['location' => ['parsed' => ['city' => 'Lisbon', 'country' => 'Portugal']]]);
     $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+    $this->flushSession();
     $autofill();
 
     expect(array_map(fn (CustomAttribute $attribute): mixed => mappedValue($person, $attribute), $attributes))->toBe([null, null, null, null])
@@ -527,6 +526,13 @@ it('keeps a cleared value empty after its change log is pruned', function (): vo
     AutofillAgent::assertPromptedTimes(1);
     [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
 });
+
+function enrichedValueWrite(People|Company $record, CustomAttribute $attribute, ?string $value): void
+{
+    $url = route('app.records.values.update', ['workspace' => test()->workspace, 'records' => $record instanceof Company ? 'companies' : 'people', 'record' => ValueMenuTarget::key($record), 'attribute' => $attribute->getKey()]);
+
+    ($value === null ? test()->deleteJson($url) : test()->putJson($url, ['value' => $value]))->assertOk();
+}
 
 function dueRow(People|Company $record, array $attributes = []): Enrichment
 {
@@ -678,8 +684,8 @@ it('keeps a value a member set back to what enrichment wrote', function (): void
     $attributes = [enrichedAttribute($this->workspace, 'people', 'job_title'), enrichedAttribute($this->workspace, 'people', 'description')];
     foreach ($attributes as $attribute) {
         $enriched = mappedValue($person, $attribute);
-        livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($person), $attribute->id, 'Typed by a member')->assertReturned(true);
-        livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($person), $attribute->id, $enriched)->assertReturned(true);
+        enrichedValueWrite($person, $attribute, 'Typed by a member');
+        enrichedValueWrite($person, $attribute, $enriched);
     }
 
     $this->travelTo('2027-06-11 10:00:00');
@@ -707,7 +713,7 @@ it('refreshes a company with one profile call, keeping an edit and a value clear
         ->and(mappedValue($company, $industry))->toBe('Software Development')
         ->and(mappedValue($company, $range))->toBeNull();
 
-    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($company), $industry->id, 'Furniture')->assertReturned(true);
+    enrichedValueWrite($company, $industry, 'Furniture');
     $options = $range->options->pluck('id', 'name');
     resolve(UpdateCompany::class)->execute($this->user, $company->fresh(), ['custom_attributes' => ['employee_range' => $options['51-200']]]);
     resolve(SetCustomAttributeOptions::class)->execute($this->user, $range, [

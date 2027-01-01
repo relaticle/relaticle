@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Data\SetupOption;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Tests\Helpers\ChatBrowser;
 use Tests\Helpers\ChatDocument;
 
-mutates(ChatInterface::class);
+mutates(ChatPageController::class);
 
 /**
  * @param  list<array<string, mixed>>  $nextSteps
@@ -74,7 +74,7 @@ it('renders the setup buttons one per row with their own icons under the latest 
             const bubble = Array.from(document.querySelectorAll('[data-assistant-bubble]')).pop();
 
             return {
-                labels: steps.map((el) => el.querySelector('.truncate').textContent.trim()),
+                labels: steps.map((el) => el.textContent.replace('(opens in a new tab)', '').trim()),
                 gap: Math.round(steps[0].getBoundingClientRect().top - bubble.getBoundingClientRect().bottom),
                 tags: steps.map((el) => el.tagName),
                 borders: steps.map((el) => parseFloat(getComputedStyle(el).borderTopWidth)),
@@ -113,13 +113,13 @@ it('renders a link button as an anchor and opens an outside page in a new tab', 
             href: el.getAttribute('href'),
             target: el.getAttribute('target'),
             rel: el.getAttribute('rel'),
-            newTabCue: el.querySelector('.sr-only')?.textContent.trim() ?? null,
+            name: el.textContent.trim(),
         })))();
     JS);
 
     expect($links)->toBe([
-        ['href' => $appUrl, 'target' => null, 'rel' => null, 'newTabCue' => null],
-        ['href' => 'https://relaticle.example/help/connect', 'target' => '_blank', 'rel' => 'noopener noreferrer', 'newTabCue' => '(opens in a new tab)'],
+        ['href' => $appUrl, 'target' => null, 'rel' => null, 'name' => 'Upload a file'],
+        ['href' => 'https://relaticle.example/help/connect', 'target' => '_blank', 'rel' => 'noopener noreferrer', 'name' => 'Connect Claude or ChatGPT(opens in a new tab)'],
     ]);
 });
 
@@ -254,26 +254,21 @@ it('keeps the setup buttons hidden when they arrive before the turn stops stream
 
     $resolve = ChatBrowser::resolveInterface();
 
-    $display = $page->script(<<<JS
+    $shown = $page->script(<<<JS
         (async () => {
             {$resolve}
             const rows = data.nextSteps;
-            const strip = document.querySelector('[aria-label="Suggested next steps"]');
             data.isStreaming = true;
             data.nextSteps = [];
-            await new Promise((resolve) => {
-                const poll = () => getComputedStyle(strip).display === 'none' ? resolve() : setTimeout(poll, 25);
-                poll();
-            });
+            await data.\$nextTick();
             data.nextSteps = rows;
             await data.\$nextTick();
-            await new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
-            return getComputedStyle(strip).display;
+            return [data.nextSteps.length, document.querySelectorAll('[data-next-step]').length];
         })();
     JS);
 
-    expect($display)->toBe('none');
+    expect($shown)->toBe([3, 0]);
 });
 
 it('clears the strip when a turn this tab did not send starts streaming', function (): void {

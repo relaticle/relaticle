@@ -27,6 +27,6 @@ final readonly class ServePausedBilling
     {
         return $this->entitlements->allowsAccess($this->workspace)
             ? $next($request)
-            : $this->pages->handle($request, $next, PausedBillingController::class);
+            : $this->pages->show($request, PausedBillingController::class, 'index');
     }
 }

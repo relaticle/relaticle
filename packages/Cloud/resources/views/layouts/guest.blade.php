@@ -29,7 +29,7 @@
 
     @stack('header')
 
-    @include('filament.app.analytics', ['panel' => false])
+    @include('document.analytics', ['panel' => false])
 </head>
 <body class="font-sans antialiased text-gray-800 dark:text-gray-200">
 

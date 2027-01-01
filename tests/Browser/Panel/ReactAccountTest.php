@@ -22,7 +22,6 @@ beforeEach(function (): void {
     $this->withVite();
     $this->user = User::factory()->withWorkspace()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     $workspace = $this->user->currentWorkspace;
-    config()->set('relaticle.features.react_pages', [$workspace->getKey()]);
     $this->settings = "/app/{$workspace->slug}/settings";
 });
 

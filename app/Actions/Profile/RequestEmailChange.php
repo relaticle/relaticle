@@ -10,9 +10,9 @@ use App\Support\Auth\EmailProbeLimiter;
 use App\Support\EmailAddress;
 use Filament\Auth\Notifications\NoticeOfEmailChangeRequest;
 use Filament\Auth\Notifications\VerifyEmailChange;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use League\Uri\Components\Query;
@@ -37,15 +37,17 @@ final readonly class RequestEmailChange
             return $lockedUser;
         });
 
-        $panel = Filament::getPanel('app');
+        $expiresAt = now()->addMinutes(config('auth.verification.expire', 60));
+        $change = ['id' => $user->getKey(), 'email' => encrypt($newEmail)];
+
         $notification = resolve(VerifyEmailChange::class);
-        $notification->url = $panel->getVerifyEmailChangeUrl($user, $newEmail);
+        $notification->url = URL::temporarySignedRoute('app.email-change.verify', $expiresAt, $change);
         $verificationSignature = Query::new($notification->url)->get('signature');
 
         cache()->put($verificationSignature, true, ttl: now()->addHour());
 
         $user->notify(resolve(NoticeOfEmailChangeRequest::class, [
-            'blockVerificationUrl' => $panel->getBlockEmailChangeVerificationUrl($user, $newEmail, $verificationSignature),
+            'blockVerificationUrl' => URL::temporarySignedRoute('app.email-change.block', $expiresAt, [...$change, 'verificationSignature' => $verificationSignature]),
             'newEmail' => $newEmail,
         ]));
 

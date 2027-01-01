@@ -49,7 +49,7 @@ export function StepHeading({ title, description, hint, isAnnounced = true }: He
             window.scrollTo(0, 0);
             heading.current?.focus({ preventScroll: true });
         }
-    }, [isAnnounced]);
+    }, [isAnnounced, title]);
 
     return (
         <div className="text-sm text-gray-500 dark:text-gray-400">

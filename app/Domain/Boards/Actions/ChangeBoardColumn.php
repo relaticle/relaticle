@@ -24,9 +24,23 @@ final readonly class ChangeBoardColumn
     {
         abort_if($column->isNoValue(), 422);
 
+        if ($this->holds($board, $column, $change)) {
+            return;
+        }
+
         $this->options->execute($user, $board->field, [
             'options' => array_map(static fn (array $option): array => $option['id'] === $column->id ? [...$option, ...$change] : $option, ColumnOptions::of($board->field)),
             'removed' => [],
         ]);
+    }
+
+    /**
+     * @param  array{name?: string, was?: string, color?: string, celebrate?: bool}  $change
+     */
+    private function holds(OpenedBoard $board, BoardColumn $column, array $change): bool
+    {
+        return ($change['name'] ?? $column->name) === $column->name
+            && ($change['celebrate'] ?? $column->celebrates) === $column->celebrates
+            && (! isset($change['color']) || ($board->field->settings->enable_option_colors && strcasecmp($change['color'], (string) $column->storedColor) === 0));
     }
 }

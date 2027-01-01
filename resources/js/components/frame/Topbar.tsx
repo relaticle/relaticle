@@ -38,7 +38,7 @@ export function Topbar({ heading, inbox }: { heading: Ref<HTMLDivElement>; inbox
                 aria-label={t('ui.expand')}
                 aria-expanded={isOpen}
                 aria-controls="sidebar"
-                className="mr-4 text-gray-500 aria-expanded:bg-transparent aria-expanded:text-gray-500 dark:aria-expanded:text-gray-400 max-sm:hidden lg:hidden pointer-coarse:size-11 dark:text-gray-400 [&_svg]:size-6!"
+                className="mr-4 text-gray-500 aria-expanded:bg-transparent dark:aria-expanded:bg-transparent aria-expanded:text-gray-500 dark:aria-expanded:text-gray-400 max-sm:hidden lg:hidden pointer-coarse:size-11 dark:text-gray-400 [&_svg]:size-6!"
                 onClick={() => setSidebarOpen(true)}
             >
                 {isOpen ? <X /> : <Menu />}
