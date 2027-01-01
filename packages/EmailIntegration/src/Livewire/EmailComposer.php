@@ -1056,7 +1056,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         Notification::make()
             ->warning()
             ->title(__("filament/emails/composer.notifications.{$key}.title"))
-            ->body(__("filament/emails/composer.notifications.{$key}.body", ['files' => implode(', ', $files), ...$replace]))
+            ->body(__("filament/emails/composer.notifications.{$key}.body", ['files' => e(implode(', ', $files)), ...$replace]))
             ->send();
     }
 
@@ -1794,7 +1794,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             ->warning()
             ->title(__('filament/emails/composer.notifications.attachment_too_large.title'))
             ->body(__('filament/emails/composer.notifications.attachment_too_large.body', [
-                'files' => implode(', ', $rejected),
+                'files' => e(implode(', ', $rejected)),
                 'max' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES),
                 'total' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES),
             ]))
@@ -1908,10 +1908,10 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         $notification = Notification::make()
             ->title(__($key.'.title'))
             ->body(__($key.'.body', [
-                'files' => implode(', ', array_map(
+                'files' => e(implode(', ', array_map(
                     fn (EmailAttachment $attachment): string => (string) $attachment->filename,
                     $attachments,
-                )),
+                ))),
             ]));
 
         $abortingSend ? $notification->danger() : $notification->warning();

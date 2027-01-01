@@ -53,7 +53,7 @@ final class MoveCardAction extends Action
     {
         Notification::make()
             ->success()
-            ->title(__('filament/pages/boards.move_to.moved', ['column' => $column instanceof Htmlable ? strip_tags($column->toHtml()) : $column]))
+            ->title(__('filament/pages/boards.move_to.moved', ['column' => $column instanceof Htmlable ? strip_tags($column->toHtml()) : e($column)]))
             ->actions($from === '' ? [] : [
                 Action::make('undo')
                     ->label(__('filament/pages/boards.view_settings.undo'))

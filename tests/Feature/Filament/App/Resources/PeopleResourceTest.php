@@ -409,6 +409,23 @@ it('refuses to restore a deleted person whose email another person now holds', f
     expect($person->fresh()->trashed())->toBeTrue();
 });
 
+it('shows record names as plain text when a restore is refused', function (): void {
+    $person = personWithEmails($this->user, '<b>Grace Hopper</b>', ['grace@navy.mil'], trashed: true);
+    personWithEmails($this->user, '<i>Grace Returns</i>', ['grace@navy.mil']);
+
+    livewire(ListPeople::class)
+        ->loadTable()
+        ->filterTable('trashed', false)
+        ->selectTableRecords([$person])
+        ->callAction([['name' => 'restore', 'context' => ['table' => true, 'bulk' => true]]])
+        ->assertNotified(
+            Notification::make()
+                ->warning()
+                ->title('1 record wasn\'t restored')
+                ->body('&lt;b&gt;Grace Hopper&lt;/b&gt;: grace@navy.mil in Emails now belongs to &lt;i&gt;Grace Returns&lt;/i&gt;.'),
+        );
+});
+
 it('bulk restores the free people and names the ones it skipped', function (): void {
     $free = personWithEmails($this->user, 'Ada Lovelace', ['ada@example.test'], trashed: true);
     $blocked = personWithEmails($this->user, 'Grace Hopper', ['grace@navy.mil'], trashed: true);

@@ -62,7 +62,7 @@ final class ManagedInvoiceOverdueNotification extends InboxNotification
         return FilamentNotification::make((string) $row->getKey())
             ->title(__('cloud::billing.managed.overdue_title', ['plan' => $plan]))
             ->body(__('cloud::billing.managed.overdue_notification_body', [
-                'workspace' => $workspace->name ?? '',
+                'workspace' => e($workspace->name ?? ''),
                 'plan' => $plan,
                 'button' => __('cloud::billing.manage.button'),
             ]))

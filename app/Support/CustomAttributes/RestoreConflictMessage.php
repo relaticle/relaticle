@@ -30,8 +30,10 @@ final readonly class RestoreConflictMessage
         $holder = $this->entitiesByFieldValue->get($record::class, $taken['customAttribute'], [$taken['value']], 1)->first();
         $holderTitle = $holder instanceof Model ? $recordTitle($holder) : null;
 
+        $names = ['value' => e($taken['value']), 'field' => e($taken['customAttribute']->name)];
+
         return $holderTitle === null
-            ? __('filament/panel.restore_blocked.conflict_with_unknown_holder', ['value' => $taken['value'], 'field' => $taken['customAttribute']->name])
-            : __('filament/panel.restore_blocked.conflict', ['value' => $taken['value'], 'field' => $taken['customAttribute']->name, 'holder' => $holderTitle]);
+            ? __('filament/panel.restore_blocked.conflict_with_unknown_holder', $names)
+            : __('filament/panel.restore_blocked.conflict', [...$names, 'holder' => e($holderTitle)]);
     }
 }

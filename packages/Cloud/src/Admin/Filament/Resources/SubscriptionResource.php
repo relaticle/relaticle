@@ -250,7 +250,7 @@ final class SubscriptionResource extends Resource
 
                 Notification::make()
                     ->title(__('cloud::admin.subscriptions.transferred'))
-                    ->body("{$source->name} to {$target->name}")
+                    ->body(e("{$source->name} to {$target->name}"))
                     ->success()
                     ->send();
             });

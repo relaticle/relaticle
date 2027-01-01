@@ -798,7 +798,7 @@ final class AppServiceProvider extends ServiceProvider
             $conflicts = $records
                 ->map(fn (Model $record): ?string => transform(
                     resolve(RestoreConflictMessage::class)->for($record, $action->getRecordTitle(...)),
-                    fn (string $conflict): string => __('filament/panel.restore_blocked.bulk_line', ['record' => $action->getRecordTitle($record), 'conflict' => $conflict]),
+                    fn (string $conflict): string => __('filament/panel.restore_blocked.bulk_line', ['record' => e($action->getRecordTitle($record)), 'conflict' => $conflict]),
                 ))
                 ->filter();
 

@@ -48,7 +48,7 @@ final readonly class AcceptWorkspaceInvitationController
 
         $workspace = $acceptWorkspaceInvitation->execute($user, $invitation);
 
-        return $this->redirectToWorkspace($workspace, __('workspaces.accept.joined', ['workspace' => $workspace->name]));
+        return $this->redirectToWorkspace($workspace, __('workspaces.accept.joined', ['workspace' => e($workspace->name)]));
     }
 
     private function emailMatches(User $user, WorkspaceInvitation $invitation): bool
@@ -121,7 +121,7 @@ final readonly class AcceptWorkspaceInvitationController
     {
         $user->switchWorkspace($workspace);
 
-        return $this->redirectToWorkspace($workspace, __('workspaces.accept.already_member', ['workspace' => $workspace->name]));
+        return $this->redirectToWorkspace($workspace, __('workspaces.accept.already_member', ['workspace' => e($workspace->name)]));
     }
 
     private function user(Request $request): User

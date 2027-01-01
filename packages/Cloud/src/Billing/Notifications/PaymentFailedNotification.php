@@ -55,7 +55,7 @@ final class PaymentFailedNotification extends InboxNotification
         $workspace = Workspace::query()->find(data_get($row->data, 'workspace_id'));
 
         return FilamentNotification::make((string) $row->getKey())
-            ->title(__('cloud::billing.payment_failed.notification_title', ['workspace' => $workspace->name ?? '']))
+            ->title(__('cloud::billing.payment_failed.notification_title', ['workspace' => e($workspace->name ?? '')]))
             ->body(data_get($row->data, 'managed') === true || data_get($row->data, 'enterprise') === true
                 ? __('cloud::billing.managed.previous_subscription_past_due')
                 : __('cloud::billing.payment_failed.notification_body'))

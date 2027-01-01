@@ -36,9 +36,9 @@ use Tests\Helpers\GroupedInboxNotification;
 
 mutates(AppDatabaseNotifications::class, ArchiveNotification::class);
 
-function assignTaskNotification(User $assignee, Workspace $workspace, string $title): void
+function assignTaskNotification(User $assignee, Workspace $workspace, string $title, string $actorName = 'Dana Okafor'): void
 {
-    $actor = User::factory()->create();
+    $actor = User::factory()->create(['name' => $actorName]);
     $workspace->users()->attach($actor, ['role' => 'member']);
 
     $task = Task::factory()->for($workspace)->create(['title' => $title]);
@@ -132,6 +132,16 @@ it('lists only the current workspace and account-level notifications', function 
         ->assertSee('Task in A')
         ->assertSee('Account level title')
         ->assertDontSee('Task in B');
+});
+
+it('shows a task title and the name of who assigned it as plain text', function (): void {
+    $title = '<b>Call Ada</b>';
+    $actorName = '<i>Dana</i>';
+    assignTaskNotification($this->user, $this->workspaceA, $title, $actorName);
+
+    Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
+        ->assertSee([$title, $actorName])
+        ->assertDontSeeHtml([$title, $actorName]);
 });
 
 it('marks all as read only in the current workspace', function (): void {

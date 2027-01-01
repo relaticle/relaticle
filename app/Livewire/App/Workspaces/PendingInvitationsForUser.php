@@ -81,7 +81,7 @@ final class PendingInvitationsForUser extends BaseLivewireComponent
         // getHomeUrl() cannot resolve {tenant} until it is primed.
         Filament::setTenant($workspace, isQuiet: true);
 
-        $this->sendNotification(__('workspaces.accept.joined', ['workspace' => $workspace->name]));
+        $this->sendNotification(__('workspaces.accept.joined', ['workspace' => e($workspace->name)]));
 
         $this->redirect(Filament::getHomeUrl());
     }
