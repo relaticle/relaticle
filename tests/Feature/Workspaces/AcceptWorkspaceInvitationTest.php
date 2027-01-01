@@ -19,7 +19,7 @@ mutates(WorkspaceInvitation::class, AcceptWorkspaceInvitation::class, Invitation
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
-    $this->workspace = Workspace::factory()->create();
+    $this->workspace = Workspace::factory()->create(['name' => 'Blue Ridge Advisory']);
 });
 
 function rawTokenFor(WorkspaceInvitation $invitation): string
@@ -230,7 +230,7 @@ test('a user scheduled for deletion is sent to the deletion interstitial instead
 });
 
 test('a workspace scheduled for deletion cannot be joined', function (): void {
-    $workspace = Workspace::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Blue Ridge Advisory']);
     $workspace->forceFill(['scheduled_deletion_at' => now()->addDays(30)])->save();
 
     /** @var WorkspaceInvitation $invitation */
@@ -252,7 +252,7 @@ test('a workspace scheduled for deletion cannot be joined', function (): void {
 });
 
 test('an invitation to a workspace scheduled for deletion says so instead of offering to join', function (): void {
-    $workspace = Workspace::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Blue Ridge Advisory']);
     $workspace->forceFill(['scheduled_deletion_at' => now()->addDays(30)])->save();
 
     /** @var WorkspaceInvitation $invitation */
