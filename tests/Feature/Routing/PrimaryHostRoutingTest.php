@@ -38,6 +38,14 @@ describe('public pages on secondary hosts', function (): void {
 });
 
 describe('app plumbing on secondary hosts', function (): void {
+    it('opens the app under an address that APP_URL does not name', function (): void {
+        $this->get('http://crm.example.test/app/login')->assertOk();
+
+        $user = User::factory()->withWorkspace()->create();
+
+        $this->actingAs($user)->get("http://crm.example.test/app/{$user->currentWorkspace->slug}/companies")->assertOk();
+    });
+
     it('leaves POST requests untouched', function (): void {
         $this->post('http://app.relaticle.test/logout')
             ->assertStatus(302)
