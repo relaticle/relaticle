@@ -11,9 +11,6 @@ use App\Domain\Auth\Actions\SendPasswordResetLink;
 use App\Domain\Auth\Actions\SignInWithPassword;
 use App\Domain\Auth\Actions\StartSignup;
 use App\Domain\Auth\Support\AttemptPace;
-use App\Filament\Pages\Auth\Login;
-use App\Filament\Pages\Auth\RequestPasswordReset;
-use App\Filament\Pages\Auth\ResetPassword as ResetPasswordPage;
 use App\Models\User;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\Auth\ResetPassword as ResetPasswordNotification;
@@ -30,11 +27,11 @@ use App\Web\Auth\Support\SignInMethods;
 use App\Web\Auth\ViewModels\SignInAnswerViewModel;
 use App\Web\Auth\ViewModels\SignInViewModel;
 use App\Web\Frame\Middleware\ServeReactPages;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passkeys\Passkey;
@@ -74,27 +71,16 @@ beforeEach(function (): void {
     $this->ask = fn (string $email): TestResponse => $this->postJson(route('app.login.method'), ['email' => $email]);
     $this->signIn = fn (string $email, string $password = 'password'): TestResponse => $this->postJson(route('app.login.store'), ['email' => $email, 'password' => $password]);
     $this->signUp = fn (string $email, array $fields = []): TestResponse => $this->postJson(route('app.register.store'), ['email' => $email, 'password' => 'correct-horse-battery', ...$fields]);
-    $this->resetLink = fn (User $user): string => Filament::getResetPasswordUrl(Password::createToken($user), $user);
+    $this->resetLink = fn (User $user, ?string $token = null): string => URL::signedRoute('app.password.reset', ['email' => $user->email, 'token' => $token ?? Password::createToken($user)]);
     $this->comeFrom = fn (string $ip): self => $this->withServerVariables(['REMOTE_ADDR' => $ip]);
     $this->address = fn (string $name = 'jane'): string => "{$name}-".uniqid().'@gmail.com';
-    $this->reactFor = function (User $user): User {
-        return $user;
-    };
 });
 
 describe('which page a visitor gets', function (): void {
-    it('draws the page in React for guests, and in the old panel without them', function (string $path, string $component): void {
+    it('draws the page in React for guests', function (string $path, string $component): void {
         $url = $path === 'reset' ? ($this->resetLink)(User::factory()->create()) : "/app/{$path}";
 
         $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component($component));
-
-        Feature::flushCache();
-
-        $this->get($url)->assertOk()->assertSeeLivewire(match ($component) {
-            'Auth/SignIn' => Login::class,
-            'Auth/RequestReset' => RequestPasswordReset::class,
-            default => ResetPasswordPage::class,
-        });
     })->with([
         'sign-in' => ['login', 'Auth/SignIn'],
         'reset request' => ['password-reset/request', 'Auth/RequestReset'],
@@ -102,11 +88,11 @@ describe('which page a visitor gets', function (): void {
     ]);
 
     it('sends a signed-in member on instead of asking again', function (): void {
-        $user = ($this->reactFor)(User::factory()->withWorkspace()->create());
+        $user = User::factory()->withWorkspace()->create();
         $reset = ($this->resetLink)($user);
 
         foreach (['/app/login', '/app/password-reset/request', $reset] as $url) {
-            $this->actingAs($user)->get($url)->assertRedirect(route('app.home', $user->currentWorkspace));
+            $this->actingAs($user)->get($url)->assertRedirect(route('app.entrance'));
         }
     });
 });
@@ -242,23 +228,6 @@ describe('the limits of a visitor', function (): void {
         $this->assertAuthenticatedAs($user);
     });
 
-    it('counts the tries on the old page and on the React page together', function (): void {
-        $user = User::factory()->create();
-        ($this->ask)($user->email);
-        foreach (range(1, 3) as $ignored) {
-            ($this->signIn)($user->email, 'wrong')->assertUnprocessable();
-        }
-
-        $old = livewire(Login::class)->fillForm(['email' => $user->email])->call('authenticate');
-        foreach (range(1, 2) as $ignored) {
-            $old->fillForm(['password' => 'wrong'])->call('authenticate')->assertHasFormErrors(['email']);
-        }
-
-        $old->fillForm(['password' => 'password'])->call('authenticate')->assertNotified(__('filament-panels::auth/pages/login.notifications.throttled.title', ['seconds' => 60]));
-        ($this->signIn)($user->email)->assertJsonPath('url', null);
-        $this->assertGuest();
-    });
-
     it('takes five sign-ups a minute', function (): void {
         $email = ($this->address)();
         ($this->ask)($email);
@@ -347,7 +316,7 @@ describe('sign-up', function (): void {
         $first = ($this->address)('first');
         ($this->ask)($first);
         ($this->signUp)($first)->assertJsonPath('refusal', null);
-        Filament::auth()->logout();
+        auth()->logout();
 
         ($this->ask)(($this->address)('second'))->assertJson(['method' => null, 'refusal' => 'ceiling']);
     });
@@ -453,7 +422,7 @@ describe('a forgotten password', function (): void {
     it('takes two new passwords a minute, from one visitor and for one address', function (): void {
         $new = ['password' => 'brand-new-password', 'password_confirmation' => 'brand-new-password'];
         [$user, $second, $third] = User::factory()->count(3)->create();
-        $stale = fn (User $user): string => Filament::getResetPasswordUrl('stale', $user);
+        $stale = fn (User $user): string => ($this->resetLink)($user, 'stale');
         $throttled = __('filament-panels::auth/pages/password-reset/reset-password.notifications.throttled.title', ['seconds' => 60]);
         $this->postJson($stale($user), $new)->assertJsonPath('notice.title', __(Password::INVALID_TOKEN));
         $this->postJson($stale($second), $new)->assertJsonPath('notice.title', __(Password::INVALID_TOKEN));
@@ -502,7 +471,7 @@ describe('a new address', function (): void {
 
 describe('an account that is about to go', function (): void {
     it('says when, and keeps the account when the member asks for it', function (): void {
-        $user = ($this->reactFor)(User::factory()->scheduledForDeletion()->withWorkspace()->create());
+        $user = User::factory()->scheduledForDeletion()->withWorkspace()->create();
         $home = route('app.home', $user->currentWorkspace);
         $this->actingAs($user)->get($home)->assertRedirect(route('app.scheduled-deletion'));
 
@@ -518,7 +487,7 @@ describe('an account that is about to go', function (): void {
     });
 
     it('lets the member sign out instead', function (): void {
-        $user = ($this->reactFor)(User::factory()->scheduledForDeletion()->withWorkspace()->create());
+        $user = User::factory()->scheduledForDeletion()->withWorkspace()->create();
 
         $this->actingAs($user)->post(route('app.logout'))->assertRedirect(route('app.login'));
         $this->assertGuest();
@@ -529,7 +498,7 @@ describe('an account that is about to go', function (): void {
 it('forgets the chat drafts of a member who signed out, once', function (): void {
     $forgets = "key.startsWith('chat.draft.')";
     $this->get('/app/login')->assertDontSee($forgets, escape: false);
-    $this->actingAs(($this->reactFor)(User::factory()->withWorkspace()->create()));
+    $this->actingAs(User::factory()->withWorkspace()->create());
     Feature::flushCache();
     $cookie = $this->post(route('app.logout'))->getCookie('chat_clear_drafts');
 

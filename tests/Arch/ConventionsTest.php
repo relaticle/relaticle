@@ -918,7 +918,6 @@ it('keeps the retired team word out of identifiers', function (): void {
     $vendorVocabularyPaths = [
         'app/Models/Concerns/HasWorkspaces.php',
         'app/Support/Migrations/TenantMigration.php',
-        'resources/views/teams/',
     ];
 
     $stripeMetadataKeyPaths = [

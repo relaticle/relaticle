@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
-use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Http\Requests\Api\V1\StoreCompanyRequest;
 use App\Http\Requests\Api\V1\StoreNoteRequest;
 use App\Http\Requests\Api\V1\StoreOpportunityRequest;
@@ -198,10 +197,11 @@ it('narrows a list to the same records through the table filter and the api', fu
     $midMarket->saveCustomAttributeValue($field, $value('Mid-Market'));
     $smb->saveCustomAttributeValue($field, $value('SMB'));
 
-    openList(ListOpportunities::class)
-        ->set('tableFilters.conditions.rules', [['field' => 'custom_attributes.segment', 'condition' => $operator === '$in' ? 'is_any_of' : 'has_any_of', 'value' => [$stored('Enterprise'), $stored('Mid-Market')]]])
-        ->assertCanSeeTableRecords([$enterprise, $midMarket])
-        ->assertCanNotSeeTableRecords([$smb, $blank]);
+    $this->workspace = $workspace;
+
+    expect(filteredNames('opportunities', [['field' => 'custom_attributes.segment', 'condition' => $operator === '$in' ? 'is_any_of' : 'has_any_of', 'value' => [$stored('Enterprise'), $stored('Mid-Market')]]]))
+        ->toBe([$enterprise->name, $midMarket->name])
+        ->not->toContain($smb->name, $blank->name);
 
     actingWithToken($user);
 

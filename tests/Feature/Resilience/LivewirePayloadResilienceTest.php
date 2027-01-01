@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Filament\Notifications\NotificationCollection;
-use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
-use App\Livewire\FilamentNotifications;
 use App\Models\Opportunity;
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
+use App\Support\CurrentWorkspace;
+use Filament\Facades\Filament;
 use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Exceptions;
@@ -21,6 +19,10 @@ use Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException;
 use Livewire\Features\SupportLifecycleHooks\DirectlyCallingLifecycleHooksNotAllowedException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Relaticle\SystemAdmin\Filament\Notifications\NotificationCollection;
+use Relaticle\SystemAdmin\Filament\Resources\OpportunityResource\Pages\EditOpportunity;
+use Relaticle\SystemAdmin\Livewire\ResilientNotifications;
+use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -43,25 +45,23 @@ it('leaves a notifications payload that is not a list to the parent 419', functi
     NotificationCollection::fromLivewire(42);
 })->throws(HttpException::class);
 
-it('resolves the panel notifications component to the resilient subclass', function (): void {
-    $panelPath = config('app.app_panel_path', 'app');
-
-    $this->get("/{$panelPath}/login")->assertOk();
+it('resolves the sysadmin panel notifications component to the resilient subclass', function (): void {
+    $this->get(route('filament.sysadmin.auth.login'))->assertOk();
 
     [$name, $class] = resolve('livewire.factory')
         ->resolveComponentNameAndClass(Notifications::class);
 
-    expect($class)->toBe(FilamentNotifications::class);
+    expect($class)->toBe(ResilientNotifications::class);
 });
 
 it('mounts the resilient collection on the notifications component', function (): void {
-    $instance = Livewire::test(FilamentNotifications::class)->instance();
+    $instance = Livewire::test(ResilientNotifications::class)->instance();
 
     expect($instance->notifications)->toBeInstanceOf(NotificationCollection::class);
 });
 
 it('survives a full livewire roundtrip with the resilient collection', function (): void {
-    Livewire::test(FilamentNotifications::class)
+    Livewire::test(ResilientNotifications::class)
         ->call('removeNotification', 'nonexistent-id')
         ->assertOk();
 });
@@ -196,18 +196,19 @@ function runRelease(string $version): void
     }
 }
 
-it('saves an open edit form only on the release that opened it', function (string $runningVersion, int $status, string $name): void {
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
-    $deal = Opportunity::factory()->recycle([$user, $user->currentWorkspace])->create(['name' => 'Before']);
+it('saves an open sysadmin edit form only on the release that opened it', function (string $runningVersion, int $status, string $name): void {
+    $owner = User::factory()->withWorkspace()->create();
+    $deal = Opportunity::factory()->for($owner->currentWorkspace)->create(['name' => 'Before', 'creator_id' => $owner->getKey()]);
+    $this->actingAs(SystemAdministrator::factory()->create(), 'sysadmin');
+    Filament::setCurrentPanel('sysadmin');
+    resolve(CurrentWorkspace::class)->readAcrossWorkspaces();
 
     runRelease('3.21.4');
-    $tab = Livewire::test(ViewOpportunity::class, ['record' => $deal->getKey()])
-        ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
+    $tab = Livewire::test(EditOpportunity::class, ['record' => $deal->getKey()])
         ->fillForm(['name' => 'After']);
 
     runRelease($runningVersion);
-    $tab->call('callMountedAction')->assertStatus($status);
+    $tab->call('save')->assertStatus($status);
 
     expect($deal->refresh()->name)->toBe($name);
 })->with([

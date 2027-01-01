@@ -10,24 +10,28 @@ use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
-use Livewire\Livewire;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Http\Controllers\ProposalDockController;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
+use Relaticle\Chat\Services\ProposalDockDecisions;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Tests\Helpers\ProposalCardFixture;
 
-mutates(ProposalDockController::class);
+mutates(ProposalDockController::class, ProposalDockDecisions::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
+
+    $this->open = fn (PendingAction $proposal): TestResponse => $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $proposal->getKey()])->assertOk();
+    $this->decide = fn (PendingAction $proposal): TestResponse => $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => ($this->open)($proposal)->json('state')])->assertOk();
+    $this->eventNames = fn (TestResponse $response): array => $response->collect('events')->pluck('name')->all();
 });
 
 it('keeps a batch open when a record fails and keeps the earlier commits', function (): void {
@@ -60,21 +64,17 @@ it('keeps a batch open when a record fails and keeps the earlier commits', funct
         'expires_at' => now()->addMinutes(15),
     ]);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolve-failed')
-        ->assertNotDispatched('proposal:resolved');
+    $failed = ($this->decide)($action)->assertJsonPath('card.steps.0.id', $action->getKey());
 
-    expect($component->errors()->first('resolve'))->toContain('Update company "Ghost"')
-        ->and($component->errors()->first('resolve'))->not->toContain('Update 2 companies');
+    expect(($this->eventNames)($failed))->toContain('proposal:resolve-failed')->not->toContain('proposal:resolved')
+        ->and($failed->json('errors.resolve'))->toContain('Update company "Ghost"')->not->toContain('Update 2 companies');
 
     expect($company->fresh()->name)->toBe('New name')
         ->and($action->fresh()->status)->toBe(PendingActionStatus::Pending)
         ->and($action->fresh()->result_data['items'][0]['status'] ?? null)->toBe('approved');
 });
 
-it('resolves a delete batch per item through the component, deleting only approved records', function (): void {
+it('deletes only the rows of a delete batch still in, and nothing before approval', function (): void {
     Bus::fake();
     $tasks = Task::factory()->count(2)->for($this->workspace)->create();
 
@@ -101,23 +101,20 @@ it('resolves a delete batch per item through the component, deleting only approv
         'expires_at' => now()->addMinutes(15),
     ]);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 1); // keep task 1
+    $without = $this->postJson(route('chat.proposals'), ['act' => 'toggleLeftOutRow', 'step' => $action->getKey(), 'index' => 1, 'state' => ($this->open)($action)->json('state')])->assertOk();
 
-    // Leaving a row out decides nothing until Approve.
     expect(Task::query()->whereKey($tasks[1]->getKey())->exists())->toBeTrue()
         ->and(Task::query()->whereKey($tasks[0]->getKey())->exists())->toBeTrue()
         ->and($action->fresh()->status)->toBe(PendingActionStatus::Pending);
 
-    $component->call('createCurrent'); // delete the rows still in -> finalize
+    $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $without->json('state')])->assertOk()->assertJsonPath('card', null);
 
     expect($action->fresh()->status)->toBe(PendingActionStatus::Approved)
         ->and(Task::query()->whereKey($tasks[0]->getKey())->exists())->toBeFalse()
         ->and(Task::query()->whereKey($tasks[1]->getKey())->exists())->toBeTrue();
 });
 
-it('offers no inline-edit codes for a delete proposal', function (): void {
+it('opens no field on a delete proposal', function (): void {
     $task = Task::factory()->for($this->workspace)->create();
 
     $action = PendingAction::query()->create([
@@ -133,11 +130,12 @@ it('offers no inline-edit codes for a delete proposal', function (): void {
         'expires_at' => now()->addMinutes(15),
     ]);
 
-    $codes = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->viewData('steps')[0]['editableCodes'];
+    $shown = ($this->open)($action);
+    $refused = $this->postJson(route('chat.proposals'), ['act' => 'editField', 'step' => $action->getKey(), 'code' => 'title', 'state' => $shown->json('state')])->assertOk();
 
-    expect($codes)->toBe([]);
+    expect(collect($shown->json('card.steps.0.rows'))->where('canEdit', true)->all())->toBe([])
+        ->and($refused->json('state.editingFieldCode'))->toBeNull()
+        ->and($refused->json('openField'))->toBeNull();
 });
 
 it('surfaces a failure when the assignee left the workspace between proposal and approval', function (): void {
@@ -159,20 +157,16 @@ it('surfaces a failure when the assignee left the workspace between proposal and
 
     $this->workspace->users()->detach($member);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolve-failed')
-        ->assertHasErrors('resolve');
+    $failed = ($this->decide)($action);
 
-    expect(Task::query()->where('title', 'Follow up call')->exists())->toBeFalse()
+    expect(($this->eventNames)($failed))->toContain('proposal:resolve-failed')
+        ->and($failed->json('errors.resolve'))->toBeString()
+        ->and(Task::query()->where('title', 'Follow up call')->exists())->toBeFalse()
         ->and($action->fresh()->status)->toBe(PendingActionStatus::Pending)
-        // The reason survives on the row, so the model can explain the failure
-        // after the proposal is eventually decided.
         ->and($action->fresh()->result_data['last_error'] ?? null)->toBeString()->not->toBe('');
 });
 
-it('renders the resolve failure in the dock so the approval is never a silent no-op', function (): void {
+it('says on the card why an approval failed, so it is never a silent no-op', function (): void {
     $action = PendingAction::query()->create([
         'workspace_id' => $this->workspace->getKey(),
         'user_id' => $this->user->getKey(),
@@ -186,27 +180,17 @@ it('renders the resolve failure in the dock so the approval is never a silent no
         'expires_at' => now()->addMinutes(15),
     ]);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertSee('not in your workspace');
+    expect(($this->decide)($action)->json('errors.resolve'))->toContain('not in your workspace');
 });
 
-it('approving a custom attribute proposal dispatches a record link to the management page', function (): void {
+it('links an approved custom attribute to its settings page', function (): void {
     Bus::fake();
     $action = ProposalCardFixture::customAttribute($this->user, 'people', 'Age', 'number');
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolved', function (string $event, array $params): bool {
-            $record = $params['record'] ?? null;
+    $record = ($this->decide)($action)->collect('events')->firstWhere('name', 'proposal:resolved')['detail']['record'] ?? null;
 
-            return is_array($record)
-                && $record['type'] === 'custom_attribute'
-                && $record['label'] === 'Age'
-                && str_contains((string) $record['url'], 'currentEntityType=people');
-        });
+    expect($record)->toMatchArray(['type' => 'custom_attribute', 'label' => 'Age'])
+        ->and((string) $record['url'])->toContain('currentEntityType=people');
 });
 
 it('surfaces a readable error on the card when the field name was taken after the proposal', function (): void {
@@ -221,39 +205,28 @@ it('surfaces a readable error on the card when the field name was taken after th
         'type' => 'number',
     ]);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolve-failed')
-        ->assertHasErrors('resolve');
+    $failed = ($this->decide)($action);
 
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Pending);
+    expect(($this->eventNames)($failed))->toContain('proposal:resolve-failed')
+        ->and($failed->json('errors.resolve'))->toBeString()
+        ->and($action->fresh()->status)->toBe(PendingActionStatus::Pending)
+        ->and(CustomAttribute::query()->withoutGlobalScopes()->where('entity_type', 'people')->where('name', 'Age')->count())->toBe(1);
 });
 
 it('never puts a database error message on the card or in the transcript', function (): void {
     Bus::fake();
 
-    // companies.name is NOT NULL and CreateCompany does not validate it, so an
-    // approval carrying a stale/emptied name reaches Postgres and raises a
-    // QueryException, whose getMessage() carries the statement, the failing row
-    // and the connection host.
     $action = ProposalCardFixture::proposal($this->user, ['name' => null], ['title' => 'Create Company', 'summary' => 'Create a company']);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolve-failed')
-        ->assertNotDispatched('proposal:resolved');
+    $failed = ($this->decide)($action);
+    $shown = $failed->getContent();
 
-    $errors = $component->errors()->get('resolve');
-    $shown = implode(' ', $errors);
-
-    expect($errors)->not->toBeEmpty()
+    expect(($this->eventNames)($failed))->toContain('proposal:resolve-failed')->not->toContain('proposal:resolved')
+        ->and($failed->json('errors.resolve'))->toBe('This change could not be saved. Please try again.')
         ->and($shown)->not->toContain('SQLSTATE')
         ->and($shown)->not->toContain('insert into')
         ->and($shown)->not->toContain('Connection: pgsql')
-        ->and($shown)->not->toContain('companies')
-        ->and($shown)->toBe('This change could not be saved. Please try again.');
+        ->and($shown)->not->toContain('companies');
 
     expect($action->fresh()->status)->toBe(PendingActionStatus::Pending);
     expect(Company::query()->where('workspace_id', $this->workspace->getKey())->count())->toBe(0);
@@ -276,8 +249,7 @@ it('leaves the winning approval untouched when a second tab approves the same pr
     ]);
     $winningResult = ['id' => '01ff0000000000000000000001', 'type' => 'company'];
 
-    $secondTab = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation');
+    $secondTab = ($this->open)($action);
 
     $firstTabWins = true;
     PendingAction::retrieved(function (PendingAction $loaded) use (&$firstTabWins, $action, $winningResult): void {
@@ -293,11 +265,12 @@ it('leaves the winning approval untouched when a second tab approves the same pr
         ]);
     });
 
-    $secondTab->call('createCurrent');
+    $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $secondTab->json('state')])->assertOk();
 
     expect($firstTabWins)->toBeFalse()
         ->and($action->fresh()->status)->toBe(PendingActionStatus::Approved)
-        ->and($action->fresh()->result_data)->toBe($winningResult);
+        ->and($action->fresh()->result_data)->toBe($winningResult)
+        ->and(Company::query()->where('name', 'Fabrikam Inc')->exists())->toBeFalse();
 });
 
 it('tells an approver demoted since the proposal that their role no longer allows it, and writes nothing', function (): void {
@@ -314,16 +287,15 @@ it('tells an approver demoted since the proposal that their role no longer allow
 
     $action = PendingAction::query()->where('user_id', $member->getKey())->sole();
 
+    $shown = ($this->open)($action);
+
     $this->workspace->users()->updateExistingPivot($member->getKey(), ['role' => WorkspaceRole::Viewer->value]);
     $this->actingAs($member->fresh());
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolve-failed')
-        ->assertNotDispatched('proposal:resolved');
+    $failed = $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $shown->json('state')])->assertOk();
 
-    expect($component->errors()->get('resolve'))->toBe([__('You no longer have permission to make this change.')])
+    expect(($this->eventNames)($failed))->toContain('proposal:resolve-failed')->not->toContain('proposal:resolved')
+        ->and($failed->json('errors.resolve'))->toBe(__('You no longer have permission to make this change.'))
         ->and($action->fresh()->result_data['last_error'] ?? null)->toBe(__('You no longer have permission to make this change.'))
         ->and($action->fresh()->status)->toBe(PendingActionStatus::Pending)
         ->and(Company::query()->where('name', 'Demoted Co')->exists())->toBeFalse();

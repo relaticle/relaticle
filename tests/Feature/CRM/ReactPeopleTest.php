@@ -165,3 +165,23 @@ it('drafts one email to the ticked people', function (): void {
         ->assertJsonCount(1, 'draft.recipients')
         ->assertJsonPath('draft.recipients.0.email', 'priya@example.com');
 });
+
+it('restores the free people and names the one whose email another person now holds', function (): void {
+    $holding = function (string $name, string $email, bool $deleted): People {
+        $person = People::factory()->for($this->workspace)->create(['name' => $name]);
+        resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $person->update(['custom_attributes' => ['emails' => [$email]]]));
+
+        return $deleted ? tap($person)->delete() : $person;
+    };
+    $free = $holding('Ada Lovelace', 'ada@example.test', true);
+    $blocked = $holding('Grace Hopper', 'grace@navy.mil', true);
+    $holding('Grace Returns', 'grace@navy.mil', false);
+
+    $this->postJson("{$this->url}/records/restore", ['ids' => [$free->id, $blocked->id]])->assertOk()
+        ->assertJsonPath('status', 'warning')
+        ->assertJsonPath('title', "1 record wasn't restored")
+        ->assertJsonPath('body', 'Grace Hopper: grace@navy.mil in Emails now belongs to Grace Returns.');
+
+    expect($free->fresh()->trashed())->toBeFalse()
+        ->and($blocked->fresh()->trashed())->toBeTrue();
+});

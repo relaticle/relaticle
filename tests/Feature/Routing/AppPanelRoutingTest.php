@@ -2,63 +2,50 @@
 
 declare(strict_types=1);
 
-use App\Filament\Clusters\Settings;
-use App\Filament\Pages\EditProfile;
-use App\Filament\Pages\NotificationPreferences;
-use App\Filament\Pages\Security;
-use App\Livewire\App\Profile\LogoutOtherBrowserSessions;
-use App\Livewire\App\Profile\ManageMfa;
-use App\Livewire\App\Profile\ManagePasskeys;
-use App\Livewire\App\Profile\UpdatePassword;
-use App\Livewire\App\Profile\UpdateProfileInformation;
 use App\Models\User;
 use App\Providers\MacroServiceProvider;
+use App\Support\AppRoutes;
 use App\Web\Account\Controllers\ProfileController;
 use App\Web\Account\Controllers\SecurityController;
-use Filament\Facades\Filament;
+use App\Web\Settings\Presenters\SettingsMenu;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Testing\CachedState;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia;
 use Relaticle\Chat\ChatServiceProvider;
 
 mutates(
     ProfileController::class,
     SecurityController::class,
+    SettingsMenu::class,
+    AppRoutes::class,
     MacroServiceProvider::class,
     ChatServiceProvider::class,
 );
 
-describe('app panel configuration - path mode (default)', function (): void {
-    it('registers panel with path prefix and no domain constraint', function (): void {
-        $panel = Filament::getPanel('app');
+describe('app routes - path mode (default)', function (): void {
+    it('registers the app routes below the app path with no domain constraint', function (): void {
+        $login = Route::getRoutes()->getByName('app.login');
 
-        expect($panel->getDomains())->toBeEmpty()
-            ->and($panel->getPath())->toBe(config('app.app_panel_path', 'app'));
+        expect($login->getDomain())->toBeNull()
+            ->and($login->uri())->toBe(config('app.app_panel_path', 'app').'/login')
+            ->and(Route::getRoutes()->getByName('app.companies.index')->uri())->toBe(config('app.app_panel_path', 'app').'/{workspace}/companies');
     });
 
-    it('serves login page at the panel path', function (): void {
+    it('serves login page at the app path', function (): void {
         $panelPath = config('app.app_panel_path', 'app');
 
         $this->get("/{$panelPath}/login")->assertOk();
     });
 
-    it('registers each Settings cluster page once so sub-nav tabs are not duplicated', function (): void {
-        $components = Filament::getPanel('app')->getClusteredComponents(Settings::class);
-
-        expect($components)
-            ->toContain(EditProfile::class, Security::class, NotificationPreferences::class)
-            ->and(array_count_values($components))->each->toBe(1);
-    });
-
-    it('heads each Settings cluster page with its nav label', function (): void {
+    it('heads each settings page of the member with its menu label', function (string $route): void {
         $user = User::factory()->withWorkspace()->create();
         $this->actingAs($user);
 
-        foreach (Filament::getPanel('app')->getClusteredComponents(Settings::class) as $page) {
-            expect(resolve($page)->getHeading())->toBe($page::getNavigationLabel(), "[{$page}] heading");
-        }
-    });
+        $this->get(route($route, $user->currentWorkspace))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('strings.title', fn (string $title): bool => collect($page->toArray()['props']['menu'])->firstWhere('isActive', true)['label'] === $title));
+    })->with(['app.settings.profile', 'app.settings.security', 'app.settings.notifications', 'app.settings.access-tokens', 'app.settings.appearance']);
 });
 
 describe('getAppUrl macro - path mode', function (): void {
@@ -219,13 +206,20 @@ describe('chat record permalinks - domain mode', function () use ($recordPermali
         CachedState::$cachedConfig = null;
     });
 
-    it('routes each permalink to the chat redirect, not to a panel resource', function (string $type): void {
+    it('routes each permalink to the chat redirect, not to a record page', function (string $type): void {
         $this->get("http://app.example.com/r/{$type}/01ABC");
 
         expect(Route::currentRouteName())->toBe('chat.record-redirect');
     })->with($recordPermalinkTypes);
 
-    it('leaves panel resource URLs to the panel', function (): void {
+    it('registers the app routes on the app domain with no path prefix', function (): void {
+        $login = Route::getRoutes()->getByName('app.login');
+
+        expect($login->getDomain())->toBe('app.example.com')
+            ->and($login->uri())->toBe('login');
+    });
+
+    it('leaves record URLs to the app', function (): void {
         $this->get('http://app.example.com/acme/people/01ABC');
 
         expect(Route::currentRouteName())->toBe('app.people.view');
@@ -280,14 +274,14 @@ test('profile and security have separate settings', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
 
-    livewire(EditProfile::class)
-        ->assertSeeLivewire(UpdateProfileInformation::class)
-        ->assertDontSeeLivewire(ManageMfa::class);
+    $this->get(route('app.settings.profile', $user->currentWorkspace))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->component('Account/Profile')
+        ->has('profile')
+        ->missing('passkeys')
+        ->missing('sessions'));
 
-    livewire(Security::class)
-        ->assertSeeLivewire(UpdatePassword::class)
-        ->assertSeeLivewire(ManagePasskeys::class)
-        ->assertSeeLivewire(ManageMfa::class)
-        ->assertSeeLivewire(LogoutOtherBrowserSessions::class)
-        ->assertDontSeeLivewire(UpdateProfileInformation::class);
+    $this->get(route('app.settings.security', $user->currentWorkspace))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->has('passkeys')
+        ->has('sessions')
+        ->missing('profile'));
 });

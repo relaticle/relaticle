@@ -11,15 +11,14 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Ai\Tools\Request;
-use Livewire\Livewire;
 use Relaticle\Chat\Data\ProposalConflict;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Http\Controllers\ProposalDockController;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
+use Relaticle\Chat\Http\Presenters\ChatClient;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Support\ProposalConflictNotice;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
@@ -29,7 +28,7 @@ use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool;
 
-mutates(ChatPageController::class, ProposalDockController::class);
+mutates(ChatPageController::class, ChatClient::class, ProposalDockController::class);
 
 beforeEach(function (): void {
     Lang::addLines([
@@ -48,23 +47,30 @@ beforeEach(function (): void {
     $this->actingAs($this->user);
 });
 
-it('renders the chat strings in the user language', function (): void {
-    Locales::apply('fr');
+it('sends the chat strings in the user language', function (): void {
+    $this->user->update(['locale' => 'fr']);
+    $inFrench = fn (string $key): string => Lang::get($key, [], 'fr');
 
-    $html = preg_replace('/\\\\+u/', '\\u', html_entity_decode(Livewire::test(ChatInterface::class)->html()));
-    $inScript = fn (string $key): string => trim(json_encode(Lang::get($key, [], 'fr'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT), '"');
+    $this->get(route('app.chats', $this->user->currentWorkspace))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->component('Chats/Show')
+        ->where('client.messageEditor.placeholder', $inFrench('Ask anything...'))
+        ->where('client.settings.stream.toolLabels.list_companies', $inFrench('Searching companies…'))
+        ->where('client.settings.stream.toolLabels.get_company', $inFrench('Reading company details…'))
+        ->where('client.settings.stream.texts.newChat', $inFrench('New chat'))
+        ->where('client.settings.send.texts.sessionExpired', $inFrench('Your session expired. Please sign in again: your message is saved locally.')));
 
-    expect($html)
-        ->toContain($inScript('Ask anything...'))
-        ->toContain($inScript('Searching companies…'))
-        ->toContain($inScript('Reading company details…'))
-        ->toContain($inScript('New chat'))
-        ->toContain($inScript('Your session expired. Please sign in again: your message is saved locally.'));
+    expect($inFrench('New chat'))->not->toBe('New chat');
 });
 
-function proposeFrenchTasks(object $test, array $titles): PendingAction
+function openFrenchProposal(object $test, PendingAction $pending): array
 {
-    $conversationId = '019df900-4444-7000-8000-0000000000aa';
+    $test->user->update(['locale' => 'fr']);
+
+    return $test->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $pending->getKey()])->assertOk()->json('card.steps.0');
+}
+
+function proposeFrenchTasks(object $test, array $titles, string $conversationId = '019df900-4444-7000-8000-0000000000aa'): PendingAction
+{
     DB::table('agent_conversations')->insert([
         'id' => $conversationId,
         'participant_type' => 'user',
@@ -87,23 +93,26 @@ function proposeFrenchTasks(object $test, array $titles): PendingAction
 it('names a single record from its data when the summary uses guillemets', function (): void {
     $pending = proposeFrenchTasks($this, ['Appeler Priya']);
 
-    $view = Locales::within('fr', fn (): array => Livewire::test(ProposalCard::class, ['context' => 'conversation'])->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')->viewData('steps')[0]);
+    $step = openFrenchProposal($this, $pending);
 
     expect($pending->display_data['summary'])->toBe('« Appeler Priya » a creer')
-        ->and($view['recordLabel'])->toBe('Appeler Priya')
-        ->and($view['title'])->toBe('Creer une tache');
+        ->and($pending->display_data['title'])->toBe('Creer une tache')
+        ->and($step['recordLabel'])->toBe('Appeler Priya')
+        ->and($step['summary'])->toBe('« Appeler Priya » a creer');
 });
 
 it('builds batch titles, row names and nouns in the user language', function (): void {
     $pending = proposeFrenchTasks($this, ['Appeler Priya', 'Envoyer le devis']);
 
-    $view = Locales::within('fr', fn (): array => Livewire::test(ProposalCard::class, ['context' => 'conversation'])->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')->viewData('steps')[0]);
+    $step = openFrenchProposal($this, $pending);
+    $single = openFrenchProposal($this, proposeFrenchTasks($this, ['Appeler Priya'], '019df900-4444-7000-8000-0000000000ab'));
 
     expect($pending->display_data['title'])->toBe('Taches a creer')
         ->and($pending->display_data['summary'])->toBe('2 taches a creer')
-        ->and(array_column($view['items'], 'label'))->toBe(['Appeler Priya', 'Envoyer le devis'])
-        ->and($view['entityNoun'])->toBe('Tache')
-        ->and($view['createLabel'])->toBe('Tache a creer');
+        ->and($step['summary'])->toBe('2 taches a creer')
+        ->and(array_column($step['groups'][0]['items'], 'label'))->toBe(['Appeler Priya', 'Envoyer le devis'])
+        ->and($step['entityNoun'])->toBe('Tache')
+        ->and($single['verb'])->toBe('Tache a creer');
 });
 
 it('builds a single delete title and summary from full-phrase keys', function (): void {
@@ -133,14 +142,12 @@ it('stores the approval error in English and shows it in the user language', fun
         'expires_at' => now()->addMinutes(15),
     ]);
 
-    Locales::apply('fr');
+    $this->user->update(['locale' => 'fr']);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolve-failed');
+    $failed = $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $action->getKey()])->json('state')])->assertOk();
 
-    expect($component->errors()->first('resolve'))->toContain(Lang::get('Action class not allowlisted', [], 'fr'))
+    expect($failed->collect('events')->pluck('name')->all())->toContain('proposal:resolve-failed')
+        ->and($failed->json('errors.resolve'))->toContain(Lang::get('Action class not allowlisted', [], 'fr'))
         ->and($action->fresh()->result_data['last_error'])->toContain('Action class not allowlisted')
         ->and($action->fresh()->result_data['last_error'])->not->toContain('Action non');
 });
@@ -161,17 +168,15 @@ function unapprovablePendingAction(User $user): PendingAction
     ]);
 }
 
-it('shows a German user the approval error in German and stores it in English', function (string $method): void {
+it('shows a German user the approval error in German and stores it in English', function (string $act): void {
     $action = unapprovablePendingAction($this->user);
-    Locales::apply('de');
+    $this->user->update(['locale' => 'de']);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call($method)
-        ->assertDispatched('proposal:resolve-failed');
+    $failed = $this->postJson(route('chat.proposals'), ['act' => $act, 'state' => $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $action->getKey()])->json('state')])->assertOk();
 
-    expect($component->errors()->first('resolve'))->toContain(Lang::get('Action class not allowlisted', [], 'de'))
-        ->and($component->errors()->first('resolve'))->not->toContain('Action class not allowlisted')
+    expect($failed->collect('events')->pluck('name')->all())->toContain('proposal:resolve-failed')
+        ->and($failed->json('errors.resolve'))->toContain(Lang::get('Action class not allowlisted', [], 'de'))
+        ->and($failed->json('errors.resolve'))->not->toContain('Action class not allowlisted')
         ->and($action->fresh()->result_data['last_error'])->toContain('Action class not allowlisted');
 })->with(['createCurrent', 'approveAll']);
 

@@ -13,7 +13,6 @@ use App\Enums\Plan;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing;
 use App\Features\SetupConversation;
-use App\Filament\Pages\CreateWorkspace;
 use App\Jobs\OpenDataArrivedTurn;
 use App\Listeners\CreateSetupConversationListener;
 use App\Listeners\StartDataArrivedTurnListener;
@@ -26,18 +25,18 @@ use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Pennant\Feature;
-use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Enums\MessageOrigin;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\CreditService;
+use Relaticle\Chat\Services\Transcript;
 use Relaticle\Chat\Support\ConversationTitleGate;
 use Relaticle\Chat\Support\TurnPresence;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
@@ -56,6 +55,7 @@ mutates(
     StartDataArrivedTurn::class,
     StartDataArrivedTurnListener::class,
     CreditService::class,
+    Transcript::class,
     SelfHostedEntitlements::class,
     PlanEntitlements::class,
 );
@@ -77,19 +77,26 @@ function personalWorkspaceFor(User $user, array $attributes = []): Workspace
     return $workspace->fresh();
 }
 
-function openSetupConversation(User $user, Workspace $workspace): Testable
+function openSetupConversation(User $user, Workspace $workspace): TestResponse
 {
-    return livewire(ChatInterface::class, ['conversationId' => $workspace->setupConversation->id]);
+    return openConversation($workspace->setupConversation->id);
+}
+
+function openConversation(string $conversationId): TestResponse
+{
+    return test()->getJson(route('chat.conversations.show', $conversationId))->assertOk();
 }
 
 it('seeds one empty setup conversation when the wizard creates a workspace', function (): void {
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    livewire(CreateWorkspace::class)
-        ->fillForm(['name' => 'Northwind'])
-        ->call('register')
-        ->assertHasNoFormErrors();
+    $this->postJson(route('app.new.store'), [
+        'name' => 'Northwind',
+        'slug' => 'northwind',
+        'is_slug_derived' => true,
+        'is_first_run' => true,
+    ])->assertOk();
 
     $workspace = $user->fresh()->personalWorkspace();
     $conversation = $workspace->setupConversation;
@@ -144,8 +151,8 @@ it('has the assistant speak first when the owner opens the setup conversation', 
     $this->actingAs($user);
 
     openSetupConversation($user, $workspace)
-        ->assertSet('turnInFlight', true)
-        ->assertSet('messages', []);
+        ->assertJsonPath('isTurnRunning', true)
+        ->assertJsonPath('messages', []);
 
     Queue::assertPushed(ProcessChatMessage::class, fn (ProcessChatMessage $job): bool => $job->conversationId === $workspace->setupConversation->id
         && $job->origin === MessageOrigin::Greeting);
@@ -157,7 +164,7 @@ it('charges the greeting turn a credit', function (): void {
     Queue::fake();
 
     $user = User::factory()->create();
-    $workspace = personalWorkspaceFor($user, ['onboarding_use_case' => OnboardingUseCase::Sales]);
+    $workspace = personalWorkspaceFor($user, ['onboarding_use_case' => OnboardingUseCase::Sales, 'trial_ends_at' => now()->addDays(14)]);
     $this->actingAs($user);
 
     openSetupConversation($user, $workspace);
@@ -182,7 +189,7 @@ it('starts the setup greeting for a self-hosted workspace with no credits', func
         'period_ends_at' => now()->endOfMonth(),
     ]);
 
-    openSetupConversation($user, $workspace)->assertSet('turnInFlight', true);
+    openSetupConversation($user, $workspace)->assertJsonPath('isTurnRunning', true);
 
     Queue::assertPushed(ProcessChatMessage::class, fn (ProcessChatMessage $job): bool => $job->origin === MessageOrigin::Greeting);
     expect(AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->value('credits_remaining'))->toBe(0);
@@ -196,7 +203,7 @@ it('greets once however often the thread is opened', function (): void {
     $this->actingAs($user);
 
     openSetupConversation($user, $workspace);
-    openSetupConversation($user, $workspace)->assertSet('turnInFlight', true);
+    openSetupConversation($user, $workspace)->assertJsonPath('isTurnRunning', true);
 
     Queue::assertPushed(ProcessChatMessage::class, 1);
 });
@@ -224,7 +231,7 @@ it('does not greet a thread that already holds messages', function (): void {
         'updated_at' => now(),
     ]);
 
-    openSetupConversation($user, $workspace)->assertSet('turnInFlight', false);
+    openSetupConversation($user, $workspace)->assertJsonPath('isTurnRunning', false);
 
     Queue::assertNothingPushed();
 });
@@ -238,7 +245,7 @@ it('does not greet while a turn is already running', function (): void {
 
     TurnPresence::begin($workspace->setupConversation->id, turnId: (string) Str::ulid(), message: 'Here are my contacts');
 
-    openSetupConversation($user, $workspace)->assertSet('turnInFlight', true);
+    openSetupConversation($user, $workspace)->assertJsonPath('isTurnRunning', true);
 
     Queue::assertNothingPushed();
 });
@@ -261,7 +268,7 @@ it('does not greet an ordinary conversation', function (): void {
         'updated_at' => now(),
     ]);
 
-    livewire(ChatInterface::class, ['conversationId' => $conversationId])->assertSet('turnInFlight', false);
+    openConversation($conversationId)->assertJsonPath('isTurnRunning', false);
 
     Queue::assertNothingPushed();
 });
@@ -276,7 +283,7 @@ it('does not greet when the flag is off', function (): void {
 
     Feature::define(SetupConversation::class, false);
 
-    livewire(ChatInterface::class, ['conversationId' => $conversationId])->assertSet('turnInFlight', false);
+    openConversation($conversationId)->assertJsonPath('isTurnRunning', false);
 
     Queue::assertNothingPushed();
 });
@@ -287,7 +294,7 @@ it('does not greet when the workspace is out of credits', function (): void {
     Queue::fake();
 
     $user = User::factory()->create();
-    $workspace = personalWorkspaceFor($user, ['onboarding_use_case' => OnboardingUseCase::Sales]);
+    $workspace = personalWorkspaceFor($user, ['onboarding_use_case' => OnboardingUseCase::Sales, 'trial_ends_at' => now()->addDays(14)]);
     $this->actingAs($user);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
@@ -297,7 +304,7 @@ it('does not greet when the workspace is out of credits', function (): void {
         'period_ends_at' => now()->endOfMonth(),
     ]);
 
-    openSetupConversation($user, $workspace)->assertSet('turnInFlight', false);
+    openSetupConversation($user, $workspace)->assertJsonPath('isTurnRunning', false);
 
     Queue::assertNothingPushed();
 });

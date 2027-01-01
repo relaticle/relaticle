@@ -35,7 +35,6 @@ use Laravel\Ai\Exceptions\RateLimitedException;
 use Laravel\Ai\Streaming\Events\Error;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
-use Livewire\Livewire;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Enums\MessageOrigin;
@@ -44,8 +43,6 @@ use Relaticle\Chat\Events\ChatStreamFailed;
 use Relaticle\Chat\Events\ChatStreamRetrying;
 use Relaticle\Chat\Exceptions\ProviderStreamRejectedException;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Models\PendingAction;
@@ -426,7 +423,7 @@ it('docks the proposals a timed-out turn kept below its note when the page is op
 
     $job->failed(new TimeoutExceededException('timed out'));
 
-    $messages = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])->get('messages');
+    $messages = $this->getJson(route('chat.conversations.show', $conversationId))->assertOk()->json('messages');
 
     expect(array_column($messages, 'role'))->toBe(['user', 'assistant', 'assistant'])
         ->and($messages[1]['content'])->toContain(TIMEOUT_NOTE_WITH_PROPOSALS)
@@ -443,10 +440,10 @@ it('applies a kept proposal when it is approved and hands the turn back to the a
 
     $job->failed(new TimeoutExceededException('timed out'));
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $own->getKey(), context: 'conversation')
-        ->call('approveAll')
-        ->assertHasNoErrors();
+    $shown = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $own->getKey()])->assertOk();
+    $this->postJson(route('chat.proposals'), ['act' => 'approveAll', 'state' => $shown->json('state')])
+        ->assertOk()
+        ->assertJsonPath('errors', []);
 
     $resumed = Queue::pushed(
         ProcessChatMessage::class,

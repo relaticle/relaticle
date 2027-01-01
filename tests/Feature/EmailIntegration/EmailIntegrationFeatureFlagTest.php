@@ -3,20 +3,21 @@
 declare(strict_types=1);
 
 use App\Features\EmailIntegration;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
-use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\People;
 use App\Models\User;
+use App\Web\Records\Presenters\RecordPageProps;
+use App\Web\Records\Presenters\RecordTabs;
+use App\Web\Records\ViewModels\RecordPageViewModel;
+use Illuminate\Support\Collection;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
-use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
-use Relaticle\EmailIntegration\Filament\Resources\EmailTemplateResource;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Policies\EmailPolicy;
 use Relaticle\EmailIntegration\Policies\MeetingPolicy;
 
-mutates(EmailIntegration::class, EmailPolicy::class, MeetingPolicy::class);
+mutates(EmailIntegration::class, EmailPolicy::class, MeetingPolicy::class, RecordTabs::class, RecordPageProps::class, RecordPageViewModel::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -41,26 +42,8 @@ it('defaults to inactive when no config or env override is set', function (): vo
     config()->set('relaticle.features.email_integration', (bool) env('RELATICLE_FEATURE_EMAIL_INTEGRATION', false));
     Feature::flushCache();
 
-    // Production ships flag-OFF; the test env opts in via RELATICLE_FEATURE_EMAIL_INTEGRATION=true.
     expect(Feature::active(EmailIntegration::class))
         ->toBe((bool) env('RELATICLE_FEATURE_EMAIL_INTEGRATION', false));
-});
-
-it('allows access to email pages and resources when active', function (): void {
-    expect(EmailInboxPage::canAccess())->toBeTrue()
-        ->and(EmailTemplateResource::canAccess())->toBeTrue();
-});
-
-it('forbids the inbox page when the feature is inactive', function (): void {
-    Feature::deactivate(EmailIntegration::class);
-
-    livewire(EmailInboxPage::class)->assertForbidden();
-});
-
-it('gates the email template resource when the feature is inactive', function (): void {
-    Feature::deactivate(EmailIntegration::class);
-
-    expect(EmailTemplateResource::canAccess())->toBeFalse();
 });
 
 it('forbids listing emails when the feature is inactive', function (): void {
@@ -73,44 +56,6 @@ it('forbids listing meetings when the feature is inactive', function (): void {
     Feature::deactivate(EmailIntegration::class);
 
     expect($this->user->can('viewAny', Meeting::class))->toBeFalse();
-});
-
-it('hides emails and meetings relation managers on a person when the feature is inactive', function (): void {
-    Feature::deactivate(EmailIntegration::class);
-
-    $person = People::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
-
-    expect(EmailsRelationManager::canViewForRecord($person, ViewPeople::class))->toBeFalse()
-        ->and(MeetingsRelationManager::canViewForRecord($person, ViewPeople::class))->toBeFalse();
-
-    $managers = livewire(ViewPeople::class, ['record' => $person->getKey()])
-        ->instance()
-        ->getRelationManagers();
-
-    expect($managers)->not->toContain(EmailsRelationManager::class)
-        ->and($managers)->not->toContain(MeetingsRelationManager::class);
-});
-
-it('hides the communication intelligence section on a person when the feature is inactive', function (): void {
-    Feature::deactivate(EmailIntegration::class);
-
-    $person = People::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
-
-    livewire(ViewPeople::class, ['record' => $person->getKey()])
-        ->assertDontSee(__('filament/communication-intelligence.heading'));
-});
-
-it('registers the emails and meetings relation managers on a person when the feature is active', function (): void {
-    Feature::activate(EmailIntegration::class);
-
-    $person = People::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
-
-    $managers = livewire(ViewPeople::class, ['record' => $person->getKey()])
-        ->instance()
-        ->getRelationManagers();
-
-    expect($managers)->toContain(EmailsRelationManager::class)
-        ->and($managers)->toContain(MeetingsRelationManager::class);
 });
 
 it('forbids listing emails when the viewer has no verified email', function (): void {
@@ -131,4 +76,29 @@ it('forbids listing meetings when the viewer has no verified email', function ()
     $this->actingAs($unverified);
 
     expect($unverified->can('viewAny', Meeting::class))->toBeFalse();
+});
+
+it('shows the emails and meetings of a person only while email is on', function (bool $isOn): void {
+    $isOn ? Feature::activate(EmailIntegration::class) : Feature::deactivate(EmailIntegration::class);
+    $person = People::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
+    $page = ['workspace' => $this->user->currentWorkspace, 'records' => 'people', 'record' => $person];
+
+    $this->get(route('app.people.view', ['workspace' => $this->user->currentWorkspace, 'record' => $person]))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('hasEmail', $isOn)
+        ->where('tabs', fn (Collection $tabs): bool => $tabs->pluck('name')->intersect(['emails', 'meetings'])->values()->all() === ($isOn ? ['emails', 'meetings'] : [])));
+
+    $this->get(route('app.records.emails.index', $page))->assertStatus($isOn ? 200 : 403);
+    $this->get(route('app.records.meetings.index', $page))->assertStatus($isOn ? 200 : 403);
+})->with(['on' => true, 'off' => false]);
+
+it('opens no email template while email is off', function (): void {
+    $template = EmailTemplate::factory()->create(['workspace_id' => $this->user->current_workspace_id, 'created_by' => $this->user->getKey()]);
+    $url = route('app.frame.composer.templates.edit', ['workspace' => $this->user->currentWorkspace, 'template' => $template]);
+    $this->getJson($url)->assertOk();
+
+    Feature::deactivate(EmailIntegration::class);
+
+    $this->getJson($url)->assertNotFound();
+    $this->postJson(route('app.frame.composer.templates.store', $this->user->currentWorkspace), ['name' => 'New', 'subject' => 'New', 'body_html' => '<p>New</p>'])->assertNotFound();
+    expect(EmailTemplate::query()->count())->toBe(1);
 });

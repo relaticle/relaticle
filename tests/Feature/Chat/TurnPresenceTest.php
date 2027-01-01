@@ -8,20 +8,20 @@ use App\Web\Chats\Controllers\ChatPageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
+use Inertia\Testing\AssertableInertia;
 use Relaticle\Chat\Enums\MessageOrigin;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
+use Relaticle\Chat\Http\Controllers\TranscriptController;
+use Relaticle\Chat\Http\Presenters\OpenedChat;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\TurnContinuationService;
 use Relaticle\Chat\Support\TurnPresence;
 use Tests\Helpers\ChatDocument;
 
-mutates(TurnPresence::class, ChatPageController::class, TurnContinuationService::class);
+mutates(TurnPresence::class, ChatPageController::class, TranscriptController::class, OpenedChat::class, TurnContinuationService::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -116,10 +116,9 @@ it('restores the in-flight user message and streaming flag on reload', function 
 
     TurnPresence::begin($conversationId, turnId: 'turn-a', message: 'random');
 
-    $component = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->assertSet('turnInFlight', true);
+    $opened = $this->getJson(route('chat.conversations.show', $conversationId))->assertOk()->assertJsonPath('isTurnRunning', true);
 
-    $messages = $component->get('messages');
+    $messages = $opened->json('messages');
     $last = end($messages);
 
     expect($last['role'])->toBe('user')
@@ -133,8 +132,7 @@ it('docks proposals whose carrying assistant message is not persisted yet', func
 
     TurnPresence::begin($conversationId, turnId: 'turn-a', message: 'random');
 
-    $messages = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->get('messages');
+    $messages = $this->getJson(route('chat.conversations.show', $conversationId))->assertOk()->json('messages');
 
     $last = end($messages);
 
@@ -154,10 +152,9 @@ it('skips the injection once the turn is persisted but the marker lingers', func
         'updated_at' => now()->addSecond(),
     ]);
 
-    $component = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->assertSet('turnInFlight', false);
+    $opened = $this->getJson(route('chat.conversations.show', $conversationId))->assertOk()->assertJsonPath('isTurnRunning', false);
 
-    expect($component->get('messages'))->toHaveCount(1);
+    expect($opened->json('messages'))->toHaveCount(1);
 });
 
 it('shows a continuation turn without injecting a user bubble', function (): void {
@@ -166,10 +163,7 @@ it('shows a continuation turn without injecting a user bubble', function (): voi
 
     TurnPresence::begin($conversationId, turnId: 'turn-a', message: '', origin: MessageOrigin::Resume);
 
-    $component = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->assertSet('turnInFlight', true);
-
-    $messages = $component->get('messages');
+    $messages = $this->getJson(route('chat.conversations.show', $conversationId))->assertOk()->assertJsonPath('isTurnRunning', true)->json('messages');
 
     expect($messages)->toHaveCount(1)
         ->and($messages[0]['role'])->toBe('assistant');
@@ -203,56 +197,32 @@ it('keeps a newer turn marker when an older turn ends', function (): void {
     expect(TurnPresence::current($conversationId)['message'] ?? null)->toBe('newer send');
 });
 
-it('anchors the dock server-side from the initial pending action id', function (): void {
-    $conversationId = turnPresenceSeedConversation($this->user);
-    $pendingId = turnPresenceSeedPendingAction($this->user, $conversationId);
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation', 'initialPendingActionId' => $pendingId])
-        ->assertSet('pendingActionId', $pendingId)
-        ->assertSee('Follow up');
-});
-
-it('ignores an initial pending action id belonging to another user', function (): void {
-    $other = User::factory()->withPersonalWorkspace()->create();
+it('never shows the turn in flight or the proposals of a chat the member cannot read', function (Closure $owner): void {
+    $other = $owner->call($this);
     $conversationId = turnPresenceSeedConversation($other);
-    $foreignId = turnPresenceSeedPendingAction($other, $conversationId);
+    $pendingId = turnPresenceSeedPendingAction($other, $conversationId);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation', 'initialPendingActionId' => $foreignId])
-        ->assertSet('pendingActionId', null);
-});
+    TurnPresence::begin($conversationId, turnId: 'turn-a', message: 'secret prompt');
 
-it('never leaks another workspace conversation in-flight turn on mount', function (): void {
-    $victim = User::factory()->withPersonalWorkspace()->create();
-    $conversationId = turnPresenceSeedConversation($victim);
-    $pendingId = turnPresenceSeedPendingAction($victim, $conversationId);
+    $read = $this->getJson(route('chat.conversations.show', $conversationId))->assertOk()
+        ->assertJsonPath('messages', [])
+        ->assertJsonPath('isTurnRunning', false)
+        ->assertJsonPath('proposal', null);
+    $page = $this->get(route('app.chats', ['workspace' => $this->workspace, 'conversationId' => $conversationId]))->assertRedirect();
 
-    TurnPresence::begin($conversationId, turnId: 'turn-a', message: 'victim secret prompt');
+    foreach ([$read, $page] as $response) {
+        expect($response->getContent())->not->toContain($pendingId)->not->toContain('secret prompt');
+    }
+})->with([
+    'a member of another workspace' => [fn (): User => User::factory()->withPersonalWorkspace()->create()],
+    'a teammate' => [function (): User {
+        $teammate = User::factory()->create();
+        $this->workspace->users()->attach($teammate, ['role' => 'member']);
+        $teammate->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
 
-    $component = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->assertSet('turnInFlight', false)
-        ->assertSet('messages', [])
-        ->assertDontSee($pendingId)
-        ->assertDontSee('victim secret prompt');
-
-    expect($component->get('messages'))->toBe([]);
-});
-
-it('never leaks a teammate conversation in-flight turn on mount', function (): void {
-    $teammate = User::factory()->create();
-    $this->workspace->users()->attach($teammate, ['role' => 'member']);
-    $teammate->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
-
-    $conversationId = turnPresenceSeedConversation($teammate);
-    $pendingId = turnPresenceSeedPendingAction($teammate, $conversationId);
-
-    TurnPresence::begin($conversationId, turnId: 'turn-a', message: 'teammate secret prompt');
-
-    Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->assertSet('turnInFlight', false)
-        ->assertSet('messages', [])
-        ->assertDontSee($pendingId)
-        ->assertDontSee('teammate secret prompt');
-});
+        return $teammate;
+    }],
+]);
 
 it('marks a continuation turn in flight when the assistant resumes', function (): void {
     Queue::fake();
@@ -272,21 +242,23 @@ it('marks a continuation turn in flight when the assistant resumes', function ()
         ->and($presence['message'])->toBe('');
 });
 
-it('hands the dock the first pending card id at render', function (): void {
+it('opens a chat on the card of its first pending proposal', function (): void {
     $conversationId = turnPresenceSeedConversation($this->user);
     turnPresenceSeedMessage($this->user, $conversationId);
     $pendingId = turnPresenceSeedPendingAction($this->user, $conversationId);
 
-    Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->assertViewHas('initialProposalId', $pendingId);
+    $this->getJson(route('chat.conversations.show', $conversationId))->assertOk()
+        ->assertJsonPath('proposal.state.pendingActionId', $pendingId)
+        ->assertJsonPath('proposal.card.steps.0.name', 'Follow up');
+    $this->get(route('app.chats', ['workspace' => $this->workspace, 'conversationId' => $conversationId]))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('start.proposal.state.pendingActionId', $pendingId));
 });
 
-it('hands the dock no card id when nothing is pending', function (): void {
+it('opens a chat with no card when nothing is pending', function (): void {
     $conversationId = turnPresenceSeedConversation($this->user);
     turnPresenceSeedMessage($this->user, $conversationId);
 
-    Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
-        ->assertViewHas('initialProposalId', null);
+    $this->getJson(route('chat.conversations.show', $conversationId))->assertOk()->assertJsonPath('proposal', null);
 });
 
 it('reports a turn in flight until it ends', function (): void {

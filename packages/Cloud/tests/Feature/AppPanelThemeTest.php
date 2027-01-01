@@ -24,14 +24,14 @@ beforeEach(function (): void {
     });
 });
 
-it('loads the cloud theme instead of the core theme on the app panel', function (): void {
+it('loads the cloud theme instead of the core theme in the app', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
     $this->actingAs($user)
         ->get(route('app.home', $user->currentWorkspace))
         ->assertOk()
-        ->assertSee('data-entrypoint="packages/Cloud/resources/css/filament/app/theme.css"', false)
-        ->assertDontSee('data-entrypoint="resources/css/filament/app/theme.css"', false);
+        ->assertSee('data-entrypoint="packages/Cloud/resources/css/react/theme.css"', false)
+        ->assertDontSee('data-entrypoint="resources/css/react/theme.css"', false);
 });
 
 it('loads the cloud theme instead of the core theme on the sysadmin panel', function (): void {
@@ -39,5 +39,5 @@ it('loads the cloud theme instead of the core theme on the sysadmin panel', func
         ->assertOk()
         ->assertSee('data-entrypoint="packages/Cloud/resources/css/filament/admin/theme.css"', false)
         ->assertDontSee('data-entrypoint="resources/css/filament/admin/theme.css"', false)
-        ->assertDontSee('packages/Cloud/resources/css/filament/app/theme.css', false);
+        ->assertDontSee('packages/Cloud/resources/css/react/theme.css', false);
 });

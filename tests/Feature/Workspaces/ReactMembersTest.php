@@ -6,7 +6,9 @@ use App\Domain\Workspaces\Actions\ResendWorkspaceInvitation;
 use App\Domain\Workspaces\Actions\RevokeWorkspaceInvitation;
 use App\Domain\Workspaces\Data\RosterEntry;
 use App\Domain\Workspaces\Queries\RosterQuery;
+use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
+use App\Features\Billing;
 use App\Features\EmailIntegration;
 use App\Mail\WorkspaceInvitationMail;
 use App\Models\Membership;
@@ -17,19 +19,26 @@ use App\Web\Frame\Support\PageSize;
 use App\Web\Frame\Support\RequestedPage;
 use App\Web\Workspaces\Controllers\MemberController;
 use App\Web\Workspaces\Controllers\WorkspaceInvitationController;
+use App\Web\Workspaces\Presenters\MembershipQuestions;
+use App\Web\Workspaces\Presenters\RoleChoices;
 use App\Web\Workspaces\ViewModels\MembersViewModel;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Cashier\Subscription;
 use Laravel\Pennant\Feature;
 
 mutates(
     MemberController::class,
     MembersViewModel::class,
+    MembershipQuestions::class,
     PageSize::class,
     RequestedPage::class,
+    RoleChoices::class,
     ResendWorkspaceInvitation::class,
     RevokeWorkspaceInvitation::class,
     RosterEntry::class,
@@ -182,12 +191,24 @@ it('reaches nobody in another workspace', function (): void {
     expect($member->fresh()->workspaces->sole()->membership->role)->toBe('member')->and($invitation->fresh())->not->toBeNull();
 });
 
+it('skips a membership whose user no longer exists', function (): void {
+    Schema::table('workspace_user', function (Blueprint $table): void {
+        $table->dropForeign(['user_id']);
+    });
+    $gone = User::factory()->create(['email' => 'gone@example.com']);
+    $this->workspace->users()->attach($gone, ['role' => 'member']);
+    $gone->delete();
+
+    expect(($this->rows)()->pluck('email'))->not->toContain('gone@example.com')->toContain('di@example.com');
+});
+
 it('finds a name or an email, and takes a wildcard by its word', function (string $search, array $names): void {
     expect(($this->rows)('?search='.urlencode($search))->pluck('name')->all())->toBe($names);
 })->with([
     'a name' => ['  di mem ', ['Di Member']],
     'an email' => ['CY@EXAMPLE', ['Cy Admin']],
     'a wildcard' => ['%', []],
+    'an underscore' => ['_', []],
     'nobody' => ['zzz', []],
 ]);
 
@@ -210,14 +231,33 @@ it('opens a page nobody can reach without an error', function (string $query): v
     $this->get($this->page.$query)->assertOk();
 })->with(['?page=0', '?page=99999999999999999999', '?page[]=2', '?search[]=x', '?perPage[]=50']);
 
-it('warns of the mailbox that goes with a member while email is on', function (bool $isOn, string $question): void {
+it('warns of the mailbox that goes with a member while email is on', function (bool $isOn, string $remove, string $leave): void {
     Feature::define(EmailIntegration::class, $isOn);
 
-    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('strings.questions.remove', __($question)));
+    $this->get($this->page)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('strings.questions.remove', __($remove))
+        ->where('strings.questions.leave', __($leave)));
 })->with([
-    'email on' => [true, 'workspaces.modals.remove_workspace_member.mailbox_notice'],
-    'email off' => [false, 'filament-actions::modal.confirmation'],
+    'email on' => [true, 'workspaces.modals.remove_workspace_member.mailbox_notice', 'workspaces.modals.leave_workspace.mailbox_notice'],
+    'email off' => [false, 'filament-actions::modal.confirmation', 'workspaces.modals.leave_workspace.notice'],
 ]);
+
+it('explains every role it offers and compares them with billing only while billing is on', function (bool $isOn): void {
+    withHostedBilling();
+    Subscription::factory()->active()->create(['workspace_id' => $this->workspace->getKey()]);
+    Feature::define(Billing::class, $isOn);
+    Feature::purge(Billing::class);
+
+    $page = $this->get($this->page)->assertOk();
+
+    expect(collect($page->inertiaProps('roles'))->pluck('description', 'value')->all())
+        ->toBe(collect(WorkspaceRole::cases())->mapWithKeys(fn (WorkspaceRole $role): array => [$role->value => $role->description()])->all())
+        ->and(collect($page->inertiaProps('compare.rows'))->pluck('label')->all())
+        ->toContain(WorkspaceCapability::FieldsManage->label())
+        ->and(in_array(WorkspaceCapability::BillingManage->label(), collect($page->inertiaProps('compare.rows'))->pluck('label')->all(), true))->toBe($isOn)
+        ->and($page->inertiaProps('compare.roles.0'))->toBe(__('workspaces.roles.owner.label'))
+        ->and($page->inertiaProps('compare.helpUrl'))->toBe(rtrim((string) config('documentation.public_url'), '/').'/help/workspace/manage-members-and-roles');
+})->with(['billing on' => true, 'billing off' => false]);
 
 it('keeps the page from a stranger and a guest', function (): void {
     $change = fn (): TestResponse => $this->putJson("{$this->frame}/workspace/members/{$this->member->id}", ['role' => 'viewer']);

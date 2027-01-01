@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
-use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Support\IconPath;
+use App\Web\Settings\Enums\SettingsPage;
 use Relaticle\Chat\Support\ImageAltTextRenderer;
 use Relaticle\Chat\Support\MarkdownRenderer;
 use Relaticle\Chat\Support\RecordChipRenderer;
@@ -187,5 +187,5 @@ it('draws its chip icons from the shared CRM entity enum, not a private copy', f
 
 it('draws a custom attribute with the icon its settings page carries in the navigation', function (): void {
     expect(RecordChipRenderer::iconPath('custom_attribute'))
-        ->toBe(IconPath::for(CustomAttributes::NAVIGATION_ICON));
+        ->toBe(IconPath::for(SettingsPage::CustomAttributes->icon()));
 });

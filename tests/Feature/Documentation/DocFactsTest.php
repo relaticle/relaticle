@@ -7,7 +7,6 @@ use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing;
 use App\Features\EmailIntegration;
-use App\Livewire\App\Workspaces\InviteWorkspaceMembers;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\CreateUploadUrlTool;
 use App\Mcp\Tools\UploadFileTool;
@@ -600,13 +599,11 @@ it('states the invitation batch cap and expiry the invite form enforces', functi
     $limit = (int) $facts->expand('{{ fact:members.max_invites }}');
     $emails = fn (int $count): string => collect(range(1, $count))->map(fn (int $i): string => "invitee{$i}@example.test")->implode("\n");
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
-        ->callAction('invitePeople', ['emails' => $emails($limit + 1), 'role' => WorkspaceRole::Member->value])
-        ->assertHasActionErrors(['emails']);
+    $this->postJson(route('app.frame.invitations.store', $workspace), ['emails' => $emails($limit + 1), 'role' => WorkspaceRole::Member->value])
+        ->assertJsonValidationErrors(['emails']);
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
-        ->callAction('invitePeople', ['emails' => $emails($limit), 'role' => WorkspaceRole::Member->value])
-        ->assertHasNoActionErrors();
+    $this->postJson(route('app.frame.invitations.store', $workspace), ['emails' => $emails($limit), 'role' => WorkspaceRole::Member->value])
+        ->assertOk();
 
     expect($workspace->fresh()->workspaceInvitations)->toHaveCount($limit)
         ->and($facts->expand('{{ fact:members.invitation_expiry_days }}'))->toBe('5');
@@ -628,8 +625,7 @@ it('states the invitation rate cap the invite form enforces', function (): void 
         $emails = collect(range($sent + 1, $sent + $count))->map(fn (int $i): string => "invitee{$i}@example.test")->implode("\n");
         $sent += $count;
 
-        livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
-            ->callAction('invitePeople', ['emails' => $emails, 'role' => WorkspaceRole::Member->value]);
+        $this->postJson(route('app.frame.invitations.store', $workspace), ['emails' => $emails, 'role' => WorkspaceRole::Member->value]);
     };
 
     while ($sent < $cap - 1) {
@@ -681,8 +677,7 @@ it('states the hourly and daily invitation ceilings the invite form enforces', f
             $sent += $size;
             $count -= $size;
 
-            livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
-                ->callAction('invitePeople', ['emails' => $emails, 'role' => WorkspaceRole::Member->value]);
+            $this->postJson(route('app.frame.invitations.store', $workspace), ['emails' => $emails, 'role' => WorkspaceRole::Member->value]);
 
             $this->travel(2)->minutes();
         }

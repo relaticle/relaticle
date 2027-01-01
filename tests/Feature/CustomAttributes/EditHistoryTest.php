@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\CustomAttributes\SetCustomAttributeValue;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\PeopleResource\Pages\ListPeople;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
@@ -13,22 +11,22 @@ use App\Models\User;
 use App\Queries\CustomAttributes\ValueHistoryQuery;
 use App\Support\ActivityLog\MergedActivityRenderer;
 use App\Support\CurrentWorkspace;
+use App\Web\Records\Controllers\RecordActivityController;
+use App\Web\Records\Controllers\RecordAutofillController;
 use App\Web\Records\Controllers\RecordValueController;
-use Dom\HTMLDocument;
-use Filament\Actions\Testing\TestAction;
-use Filament\Notifications\Notification;
+use App\Web\Records\Presenters\RecordCells;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Tools\Request;
-use Livewire\Livewire;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\People\UpdatePersonTool;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
+use Relaticle\CustomAttributes\Services\RecordValues;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Support\ValueMenuTarget;
 use Relaticle\Enrichment\Agents\AutofillAgent;
@@ -37,6 +35,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(
     RecordValueController::class,
+    RecordValues::class,
+    RecordCells::class,
+    RecordAutofillController::class,
+    RecordActivityController::class,
     ValueMenuTarget::class,
     ValueHistoryQuery::class,
     SetCustomAttributeValue::class,
@@ -52,33 +54,64 @@ beforeEach(function (): void {
     TenantContextService::setTenantId($this->workspace->getKey());
     $this->person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
     $this->jobTitle = enrichedAttribute($this->workspace, 'people', 'job_title');
-    $this->key = ValueMenuTarget::key($this->person);
 });
+
+function personValueUrl(People $person, CustomAttribute $attribute): string
+{
+    return route('app.records.values.show', ['workspace' => test()->workspace, 'records' => 'people', 'record' => ValueMenuTarget::key($person), 'attribute' => $attribute]);
+}
+
+function pasteValue(People $person, CustomAttribute $attribute, ?string $value): TestResponse
+{
+    return test()->putJson(personValueUrl($person, $attribute), ['value' => $value]);
+}
+
+function clearValue(People $person, CustomAttribute $attribute): TestResponse
+{
+    return test()->deleteJson(personValueUrl($person, $attribute));
+}
+
+/** @return list<array<string, mixed>> */
+function valueHistory(People $person, CustomAttribute $attribute): array
+{
+    return test()->getJson(personValueUrl($person, $attribute))->assertOk()->json();
+}
+
+/** @return array<string, string> */
+function personTableMarks(People $person, CustomAttribute $attribute): array
+{
+    $row = collect(test()->get(route('app.people.index', test()->workspace))->assertOk()->inertiaProps('rows.data'))->firstWhere('id', $person->id);
+
+    return $row['cells']["custom_attributes.{$attribute->code}"]['marks'] ?? [];
+}
+
+/** @return array<string, string> */
+function personPageMarks(People $person, CustomAttribute $attribute): array
+{
+    $fields = test()->get(route('app.people.view', ['workspace' => test()->workspace, 'record' => $person]))->assertOk()->inertiaProps('details.fields');
+
+    return collect($fields)->first(fn (array $field): bool => ($field['cell']['marks']['data-value-menu'] ?? null) === (string) $attribute->id)['cell']['marks'] ?? [];
+}
 
 it('lists a value\'s changes newest first with who and when', function (): void {
     $this->user->update(['timezone' => 'Asia/Tokyo']);
-    $edit = fn (string $title) => livewire(ViewPeople::class, ['record' => $this->person->id])
-        ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: [
-            'name' => 'Nora Reyes',
-            'custom_attributes' => ['job_title' => $title],
-        ])
-        ->assertHasNoActionErrors();
+    $edit = fn (string $title) => $this->putJson(route('app.records.forms.update', ['workspace' => $this->workspace, 'records' => 'people', 'entity' => 'people', 'record' => $this->person]), [
+        'name' => 'Nora Reyes',
+        'custom_attributes' => ['job_title' => $title],
+    ])->assertOk();
 
     $this->travelTo('2026-12-18 08:46:00');
     $edit('Founder');
     $this->travelTo('2026-12-18 16:23:00');
     $edit('Advisor');
 
-    $menu = livewire(ValueMenu::class)->call('loadHistory', $this->key, $this->jobTitle->id);
-
-    expect($menu->get('entries'))->toBe([
+    expect(valueHistory($this->person, $this->jobTitle))->toBe([
         ['source' => 'user', 'actor' => 'Manuk Minasyan', 'avatar' => $this->user->profile_photo_url, 'at' => '19 Dec 2026 1:23 AM', 'value' => 'Advisor'],
         ['source' => 'user', 'actor' => 'Manuk Minasyan', 'avatar' => $this->user->profile_photo_url, 'at' => '18 Dec 2026 5:46 PM', 'value' => 'Founder'],
     ]);
-    $menu->assertSeeHtml('data-value-history-entry')->assertSee(['Updated:', 'Advisor', '19 Dec 2026 1:23 AM']);
 });
 
-it('names Enrichment and AI autofill as the actor', function (): void {
+it('names Enrichment and autofill as the actor', function (): void {
     config([
         'enrichment.allowance' => 500,
         'enrichment.live' => true,
@@ -93,65 +126,51 @@ it('names Enrichment and AI autofill as the actor', function (): void {
     $pricing = mappingAttribute($this->workspace, 'people', 'Pricing model', 'text');
     $pricing->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['mode' => 'ai', 'prompt' => 'Name the pricing model.']])]);
     AutofillAgent::fake([['value' => 'Usage based', 'confidence' => 0.8, 'sources' => []]]);
-    livewire(ViewPeople::class, ['record' => $this->person->id])
-        ->callAction(TestAction::make('autofill')->schemaComponent('quickActions', schema: 'infolist'));
+    $this->postJson(route('app.records.record.autofill.store', ['workspace' => $this->workspace, 'records' => 'people', 'record' => $this->person]))->assertOk();
 
     $actor = fn (CustomAttribute $attribute): array => array_map(
         static fn (array $entry): array => [$entry['source'], $entry['actor'], $entry['avatar'], $entry['value']],
-        livewire(ValueMenu::class)->call('loadHistory', $this->key, $attribute->id)->get('entries'),
+        valueHistory($this->person, $attribute),
     );
     expect($actor($description))->toBe([['enrichment', 'Enrichment', null, 'Head of Growth']])
         ->and($actor($pricing->fresh()))->toBe([['ai_inferred', 'AI autofill', null, 'Usage based']]);
 
-    Livewire::withoutLazyLoading();
-    $feed = preg_replace('/\s+/', ' ', strip_tags(livewire(ViewPeople::class, ['record' => $this->person->id])->html()));
-    expect($feed)->toContain('Enrichment changed Description')
-        ->toContain('Head of Growth')
-        ->toContain('AI autofill changed Pricing model')
-        ->toContain('Usage based')
-        ->not->toContain('Via Enrichment')
-        ->not->toContain('Via AI autofill');
-});
+    $entries = collect($this->getJson(route('app.records.activity', ['workspace' => $this->workspace, 'records' => 'people', 'record' => $this->person]))->assertOk()->json('groups'))
+        ->flatMap(fn (array $group): array => $group['entries']);
+    $line = fn (string $actor): ?array => $entries->where('title', $actor)->map(fn (array $entry): array => [$entry['text'], $entry['changed'], array_column($entry['changes'], 'new')])->first();
 
-it('pastes and clears a value from the menu and logs both', function (): void {
-    $menu = livewire(ValueMenu::class);
-
-    $menu->call('paste', $this->key, $this->jobTitle->id, 'Founder')->assertReturned(true);
-    expect(mappedValue($this->person, $this->jobTitle))->toBe('Founder');
-
-    $menu->call('clear', $this->key, $this->jobTitle->id)->assertReturned(true);
-    expect(mappedValue($this->person, $this->jobTitle))->toBeNull();
-
-    expect(array_column($menu->call('loadHistory', $this->key, $this->jobTitle->id)->get('entries'), 'value'))->toBe([null, 'Founder']);
-    $menu->assertSee('Cleared');
+    expect($line('Enrichment'))->toBe(['changed', 'Description', ['Head of Growth']])
+        ->and($line('AI autofill'))->toBe(['changed', 'Pricing model', ['Usage based']])
+        ->and($entries->pluck('notes')->flatten()->all())->not->toContain('Via Enrichment', 'Via AI autofill');
 });
 
 it('stamps a clear from the menu, never a blank written with a new record, and lifts it when a value returns', function (): void {
     $this->travelTo('2026-12-19 09:00:00');
-    $menu = livewire(ValueMenu::class);
     $created = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ray Okafor', 'custom_attributes' => ['job_title' => null]]);
-    $stamp = fn (People $person): ?string => CustomAttributeValue::query()->where('entity_id', $person->id)
+    $stamp = fn (People $person): ?string => CustomAttributeValue::query()->withoutGlobalScopes()->where('entity_id', $person->id)
         ->where('custom_attribute_id', $this->jobTitle->id)->sole()->cleared_at?->toDateTimeString();
 
     expect($stamp($created))->toBeNull();
 
-    $menu->call('paste', $this->key, $this->jobTitle->id, 'Founder')->assertReturned(true);
+    pasteValue($this->person, $this->jobTitle, 'Founder')->assertOk();
     expect($stamp($this->person))->toBeNull();
 
-    $menu->call('clear', $this->key, $this->jobTitle->id)->assertReturned(true);
+    clearValue($this->person, $this->jobTitle)->assertOk();
     expect($stamp($this->person))->toBe('2026-12-19 09:00:00');
 
     $this->travel(1)->hour();
-    $menu->call('clear', $this->key, $this->jobTitle->id)->assertReturned(true);
+    clearValue($this->person, $this->jobTitle)->assertOk();
     expect($stamp($this->person))->toBe('2026-12-19 09:00:00');
 
-    $menu->call('paste', $this->key, $this->jobTitle->id, 'Advisor')->assertReturned(true);
+    pasteValue($this->person, $this->jobTitle, 'Advisor')->assertOk();
     expect($stamp($this->person))->toBeNull();
 });
 
 it('stamps a clear when a member approves an assistant clear', function (): void {
     $this->travelTo('2026-12-19 09:00:00');
-    livewire(ValueMenu::class)->call('paste', $this->key, $this->jobTitle->id, 'Founder')->assertReturned(true);
+    pasteValue($this->person, $this->jobTitle, 'Founder')->assertOk();
+    resolve(CurrentWorkspace::class)->set($this->workspace);
+    TenantContextService::setTenantId($this->workspace->getKey());
     $conversation = (string) str()->uuid7();
     DB::table('agent_conversations')->insert([
         'id' => $conversation, 'participant_type' => 'user', 'participant_id' => (string) $this->user->getKey(),
@@ -163,30 +182,38 @@ it('stamps a clear when a member approves an assistant clear', function (): void
 
     resolve(PendingActionService::class)->approve(PendingAction::query()->where('conversation_id', $conversation)->sole(), $this->user);
 
-    expect(CustomAttributeValue::query()->where('entity_id', $this->person->id)->where('custom_attribute_id', $this->jobTitle->id)->sole())
+    expect(CustomAttributeValue::query()->withoutGlobalScopes()->where('entity_id', $this->person->id)->where('custom_attribute_id', $this->jobTitle->id)->sole())
         ->string_value->toBeNull()
         ->source->toBe(WriteSource::Ai)
         ->cleared_at->toDateTimeString()->toBe('2026-12-19 09:00:00');
 });
 
-it('refuses to paste or clear for a viewer and on a read-only attribute', function (): void {
-    livewire(ValueMenu::class)->call('paste', $this->key, $this->jobTitle->id, 'Founder');
+it('refuses to paste or clear on a read-only attribute and marks it locked', function (): void {
+    pasteValue($this->person, $this->jobTitle, 'Founder')->assertOk();
     $this->jobTitle->update(['settings' => new CustomAttributeSettingsData(read_only: true)]);
 
-    livewire(ValueMenu::class)->call('clear', $this->key, $this->jobTitle->id)->assertReturned(false)->assertNotified();
-    expect(mappedValue($this->person, $this->jobTitle))->toBe('Founder');
+    clearValue($this->person, $this->jobTitle)->assertJsonValidationErrors(['value' => __('custom-attributes::custom-attributes.value_menu.forbidden')]);
+    pasteValue($this->person, $this->jobTitle, 'Advisor')->assertJsonValidationErrors(['value' => __('custom-attributes::custom-attributes.value_menu.forbidden')]);
 
-    $this->jobTitle->update(['settings' => new CustomAttributeSettingsData]);
+    expect(mappedValue($this->person, $this->jobTitle))->toBe('Founder')
+        ->and(personTableMarks($this->person, $this->jobTitle))->toHaveKey('data-value-menu-locked');
+});
+
+it('lets a viewer read the history but not change a value, and marks the value locked', function (): void {
+    pasteValue($this->person, $this->jobTitle, 'Founder')->assertOk();
+    expect(personTableMarks($this->person, $this->jobTitle))->not->toHaveKey('data-value-menu-locked');
+
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $viewer->switchWorkspace($this->workspace);
     $this->actingAs($viewer);
 
-    livewire(ValueMenu::class)->call('clear', $this->key, $this->jobTitle->id)->assertReturned(false)->assertNotified();
-    livewire(ValueMenu::class)->call('paste', $this->key, $this->jobTitle->id, 'Advisor')->assertReturned(false);
+    clearValue($this->person, $this->jobTitle)->assertJsonValidationErrors('value');
+    pasteValue($this->person, $this->jobTitle, 'Advisor')->assertJsonValidationErrors('value');
+
     expect(mappedValue($this->person, $this->jobTitle))->toBe('Founder')
-        ->and(livewire(ValueMenu::class)->call('loadHistory', $this->key, $this->jobTitle->id)->get('entries'))->toHaveCount(1);
-    livewire(ListPeople::class)->assertSeeHtml('data-value-menu-locked');
+        ->and(valueHistory($this->person, $this->jobTitle))->toHaveCount(1)
+        ->and(personTableMarks($this->person, $this->jobTitle))->toHaveKey('data-value-menu-locked');
 });
 
 it('pastes what it copied for every kind of value', function (string $type, array $options, mixed $value): void {
@@ -199,9 +226,8 @@ it('pastes what it copied for every kind of value', function (string $type, arra
     $this->person->saveCustomAttributes(['answer' => $stored]);
     $target = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ray Okafor']);
 
-    $html = HTMLDocument::createFromString(livewire(ListPeople::class)->loadTable()->html(), LIBXML_NOERROR);
-    $copied = $html->querySelector("[data-value-menu=\"{$attribute->id}\"][data-value-menu-record=\"{$this->key}\"]")?->getAttribute('data-value-menu-copy');
-    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($target), $attribute->id, $copied)->assertReturned(true);
+    $copied = personTableMarks($this->person, $attribute)['data-value-menu-copy'] ?? null;
+    pasteValue($target, $attribute, $copied)->assertOk();
 
     expect($copied)->not->toBeNull()
         ->and(mappedValue($target, $attribute))->not->toBeNull()->toBe(mappedValue($this->person, $attribute));
@@ -215,15 +241,13 @@ it('pastes what it copied for every kind of value', function (string $type, arra
 ]);
 
 it('pastes a copied date or time back unchanged in the member\'s locale and zone', function (string $type, string $locale, string $zone, string $stored, string $shown): void {
-    $this->user->update(['timezone' => $zone]);
-    app()->setLocale($locale);
+    $this->user->update(['timezone' => $zone, 'locale' => $locale]);
     $attribute = mappingAttribute($this->workspace, 'people', 'Answer', $type);
     $this->person->saveCustomAttributes(['answer' => $stored]);
     $target = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ray Okafor']);
 
-    $html = HTMLDocument::createFromString(livewire(ListPeople::class)->loadTable()->html(), LIBXML_NOERROR);
-    $copied = $html->querySelector("[data-value-menu=\"{$attribute->id}\"][data-value-menu-record=\"{$this->key}\"]")?->getAttribute('data-value-menu-copy');
-    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($target), $attribute->id, $copied)->assertReturned(true);
+    $copied = personTableMarks($this->person, $attribute)['data-value-menu-copy'] ?? null;
+    pasteValue($target, $attribute, $copied)->assertOk();
 
     expect($copied)->toBe($shown)
         ->and((string) mappedValue($target, $attribute))->toBe((string) mappedValue($this->person, $attribute));
@@ -239,7 +263,7 @@ it('keeps a pasted option name that holds a comma whole', function (): void {
         $attribute->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => $option, 'sort_order' => $order]);
     }
 
-    livewire(ValueMenu::class)->call('paste', $this->key, $attribute->id, 'Acme, Inc')->assertReturned(true);
+    pasteValue($this->person, $attribute, 'Acme, Inc')->assertOk();
 
     expect(mappedValue($this->person, $attribute))->toBe([$attribute->options()->where('name', 'Acme, Inc')->value('id')]);
 });
@@ -247,7 +271,7 @@ it('keeps a pasted option name that holds a comma whole', function (): void {
 it('reads a pasted yes or no in every language and as true, false, 1 or 0', function (string $pasted, bool $stored): void {
     $attribute = mappingAttribute($this->workspace, 'people', 'Answer', 'toggle');
 
-    livewire(ValueMenu::class)->call('paste', $this->key, $attribute->id, $pasted)->assertReturned(true);
+    pasteValue($this->person, $attribute, $pasted)->assertOk();
 
     expect(mappedValue($this->person, $attribute))->toBe($stored);
 })->with([
@@ -266,11 +290,9 @@ it('reads a pasted yes or no in every language and as true, false, 1 or 0', func
 it('offers the menu on email and link values in the table and on the record page', function (string $code, array $value, string $copied): void {
     $attribute = enrichedAttribute($this->workspace, 'people', $code);
     $this->person->saveCustomAttributes([$code => $value]);
-    $selector = "[data-value-menu=\"{$attribute->id}\"][data-value-menu-record=\"{$this->key}\"]";
 
-    foreach ([livewire(ListPeople::class), livewire(ViewPeople::class, ['record' => $this->person->id])] as $page) {
-        expect(HTMLDocument::createFromString($page->html(), LIBXML_NOERROR)->querySelector($selector)?->getAttribute('data-value-menu-copy'))->toBe($copied);
-    }
+    expect(personTableMarks($this->person, $attribute)['data-value-menu-copy'] ?? null)->toBe($copied)
+        ->and(personPageMarks($this->person, $attribute)['data-value-menu-copy'] ?? null)->toBe($copied);
 })->with([
     'email' => ['emails', ['nora@birch.test'], 'nora@birch.test'],
     'two emails' => ['emails', ['nora@birch.test', 'nora@home.test'], "nora@birch.test\nnora@home.test"],
@@ -280,9 +302,9 @@ it('offers the menu on email and link values in the table and on the record page
 it('shows why a paste was refused', function (): void {
     $attribute = mappingAttribute($this->workspace, 'people', 'Seats', 'number');
 
-    livewire(ValueMenu::class)->call('paste', $this->key, $attribute->id, 'twelve')
-        ->assertReturned(false)
-        ->assertNotified(Notification::make()->danger()->title('The value was not saved')->body('The Seats field must be a number.'));
+    pasteValue($this->person, $attribute, 'twelve')->assertJsonValidationErrors(['value' => 'The Seats field must be a number.']);
+
+    expect(mappedValue($this->person, $attribute))->toBeNull();
 });
 
 it('refuses an attribute from another workspace or record type', function (string $owner): void {
@@ -306,13 +328,15 @@ it('adds no query to the people table', function (): void {
     $renderQueries = function (): array {
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $html = livewire(ListPeople::class)->assertSee('Title 1 again')->html();
+        $rows = json_encode($this->get(route('app.people.index', $this->workspace))->assertOk()->inertiaProps('rows.data'));
         DB::disableQueryLog();
 
-        return [array_column(DB::getQueryLog(), 'query'), substr_count($html, 'data-value-menu=')];
+        expect($rows)->toContain('Title 1 again');
+
+        return [array_column(DB::getQueryLog(), 'query'), substr_count($rows, '"data-value-menu":')];
     };
     CustomAttributes::writeValuesUsing(null);
-    livewire(ListPeople::class);
+    $this->get(route('app.people.index', $this->workspace))->assertOk();
 
     [$withoutMenu, $plainCells] = $renderQueries();
     CustomAttributes::writeValuesUsing(fn (): null => null);
@@ -323,8 +347,8 @@ it('adds no query to the people table', function (): void {
         ->and($withMenu)->toBe($withoutMenu);
 });
 
-it('reads value history without a Filament tenant bound and rejects mismatched attributes', function (): void {
-    livewire(ValueMenu::class)->call('paste', $this->key, $this->jobTitle->id, 'Founder')->assertReturned(true);
+it('reads value history without a workspace bound and rejects mismatched attributes', function (): void {
+    pasteValue($this->person, $this->jobTitle, 'Founder')->assertOk();
     $companySameCode = mappingAttribute($this->workspace, 'company', 'Job title', 'text');
 
     resolve(CurrentWorkspace::class)->forget();
@@ -334,7 +358,7 @@ it('reads value history without a Filament tenant bound and rejects mismatched a
         ->and($query->changes($this->user, $this->person, $companySameCode))->toBe([]);
 });
 
-it('does not crash when pasting a string into an active attribute of a retired field type', function (): void {
+it('refuses a paste into an active attribute of a retired field type without a server error', function (): void {
     $retired = CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->getKey(),
         'entity_type' => 'people',
@@ -343,6 +367,7 @@ it('does not crash when pasting a string into an active attribute of a retired f
         'name' => 'Legacy file',
     ]);
 
-    livewire(ValueMenu::class)->call('paste', $this->key, $retired->id, 'resume.pdf');
-    expect(true)->toBeTrue();
+    pasteValue($this->person, $retired, 'resume.pdf')->assertJsonValidationErrors('value');
+
+    expect(CustomAttributeValue::query()->withoutGlobalScopes()->where('custom_attribute_id', $retired->id)->exists())->toBeFalse();
 });

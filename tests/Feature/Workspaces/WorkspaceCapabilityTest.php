@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
-use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 
 mutates(WorkspaceRole::class, User::class);
 
@@ -61,26 +60,28 @@ test('keeps ownership separate per workspace on one user instance', function (bo
     'foreign workspace checked first' => [false],
 ]);
 
-test('renders a 25-row companies list as a member without an ownership EXISTS query per row', function (): void {
+test('lists companies to a member without an ownership query per row', function (): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
 
     $member = User::factory()->create();
     $workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
     $member->switchWorkspace($workspace);
-
-    Company::factory()->count(25)->create(['workspace_id' => $workspace->id]);
-
     $this->actingAs($member);
-    resolve(CurrentWorkspace::class)->set($workspace);
 
-    DB::enableQueryLog();
+    $queries = function () use ($workspace): int {
+        $this->get(route('app.companies.index', $workspace))->assertOk();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get(route('app.companies.index', $workspace))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('rows.data'));
 
-    livewire(ListCompanies::class);
+        return count(DB::getQueryLog());
+    };
 
-    $queryCount = count(DB::getQueryLog());
+    Company::factory()->create(['workspace_id' => $workspace->id]);
+    $withOne = $queries();
 
-    DB::disableQueryLog();
+    Company::factory()->count(24)->create(['workspace_id' => $workspace->id]);
 
-    expect($queryCount)->toBeLessThanOrEqual(15);
+    expect($queries())->toBe($withOne);
 });

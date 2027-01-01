@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
 use Relaticle\EmailIntegration\Enums\EmailCategory;
@@ -12,8 +10,9 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailLabel;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
+use Relaticle\EmailIntegration\Services\EmailPresenter;
 
-mutates(RecordEmailController::class, Email::class, EmailCategory::class);
+mutates(RecordEmailController::class, EmailPresenter::class, Email::class, EmailCategory::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -53,12 +52,10 @@ it('shows the system category tag on a record mailbox row', function (): void {
 
     $this->person->emails()->attach($email->getKey());
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->assertSee('Q3 campaign recap')
-        ->assertSee(EmailCategory::Marketing->value);
+    $this->getJson(route('app.records.emails.index', ['workspace' => $this->workspace, 'records' => 'people', 'record' => $this->person]))
+        ->assertOk()
+        ->assertJsonPath('data.0.subject', 'Q3 campaign recap')
+        ->assertJsonPath('data.0.category', EmailCategory::Marketing->value);
 });
 
 it('resolves the classifier label the store path actually writes', function (): void {
@@ -98,10 +95,8 @@ it('hides the Other fallback instead of showing a category tag', function (): vo
 
     expect($email->fresh(['labels'])->categoryLabel())->toBeNull();
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->assertSee('Catching up next week')
-        ->assertDontSeeText(EmailCategory::Other->value);
+    $this->getJson(route('app.records.emails.index', ['workspace' => $this->workspace, 'records' => 'people', 'record' => $this->person]))
+        ->assertOk()
+        ->assertJsonPath('data.0.subject', 'Catching up next week')
+        ->assertJsonPath('data.0.category', null);
 });

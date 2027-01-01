@@ -4,221 +4,102 @@ declare(strict_types=1);
 
 use App\Enums\AuthMethod;
 use App\Enums\SocialiteProvider;
-use App\Filament\Pages\Security;
 use App\Http\Controllers\Auth\IdentityConfirmationRedirectController;
 use App\Http\Middleware\EnsureAuthenticationComplete;
-use App\Livewire\App\Profile\LogoutOtherBrowserSessions;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
-use App\Support\Locales;
 use App\Web\Account\Controllers\BrowserSessionController;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Testing\TestResponse;
 use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Passkeys\Passkey;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as SocialiteUser;
-use Livewire\Livewire;
 
 mutates(BrowserSessionController::class, IdentityConfirmation::class);
 mutates(AuthenticationSession::class, IdentityConfirmationRedirectController::class);
 mutates(EnsureAuthenticationComplete::class);
 
-test('social user can log out other sessions without confirmation', function (): void {
-    $this->actingAs(User::factory()->withWorkspace()->socialOnly()->create());
-    session()->put('auth.password_confirmed_at', time());
-
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions')
-        ->assertSuccessful();
-});
-
-test('password user can log out other sessions after confirmation', function (): void {
-    $this->actingAs(User::factory()->withWorkspace()->create());
-    session()->put('auth.password_confirmed_at', time());
-
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions')
-        ->assertSuccessful();
-});
-
-test('blocked without confirmation', function (): void {
-    $this->actingAs(User::factory()->withWorkspace()->create());
-    session()->forget('auth.password_confirmed_at');
-
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions')
-        ->assertNotified(__('profile.notifications.identity_confirmation_failed.title'));
-});
-
-test('a passkey-only user (no password, no social account) can log out other sessions through the ceremony', function (): void {
-    config(['session.driver' => 'database']);
-
-    $user = User::factory()->withWorkspace()->create(['password' => null]);
-    $this->actingAs($user);
-
-    Passkey::create([
-        'user_id' => $user->id,
-        'name' => 'Only Key',
-        'credential_id' => 'cred-'.uniqid(),
-        'credential' => [],
+function otherSessionFor(User $user, string $id): void
+{
+    DB::table(config('session.table', 'sessions'))->insert([
+        'id' => $id,
+        'user_id' => $user->getAuthIdentifier(),
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'Mozilla/5.0',
+        'payload' => base64_encode('test'),
+        'last_activity' => time(),
     ]);
+}
 
-    $component = Livewire::test(LogoutOtherBrowserSessions::class)
-        ->callAction('deleteBrowserSessions')
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony');
+function endOtherSessions(User $user): TestResponse
+{
+    return test()->delete(route('app.frame.account.sessions.destroy', $user->currentWorkspace));
+}
 
-    IdentityConfirmation::markConfirmed();
-
-    $component->callMountedAction()
-        ->assertNotified(__('profile.notifications.logged_out_other_sessions.success'));
-});
-
-test('a social-only user can log out other sessions through the real modal after a realistic delay', function (): void {
+test('ends the other sessions after a recent proof, whatever way the member proves it', function (Closure $makeUser, Closure $prove): void {
     config(['session.driver' => 'database']);
-
-    $user = User::factory()->withWorkspace()->socialOnly()->create();
+    $user = $makeUser();
     $this->actingAs($user);
-    session()->put('auth.password_confirmed_at', time());
+    AuthenticationSession::markComplete($user);
+    $prove();
 
-    $this->travel(10)->seconds();
+    endOtherSessions($user)->assertRedirect()->assertSessionHasNoErrors();
 
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->callAction('deleteBrowserSessions')
-        ->assertNotified(__('profile.notifications.logged_out_other_sessions.success'));
-});
+    expect(session('inertia.flash_data.toast.title'))->toBe(__('profile.notifications.logged_out_other_sessions.success'));
+})->with([
+    'a provider-only member' => [fn (): User => User::factory()->withWorkspace()->socialOnly()->create(), fn () => session()->put('auth.password_confirmed_at', time())],
+    'a member with a password' => [fn (): User => User::factory()->withWorkspace()->create(), fn () => session()->put('auth.password_confirmed_at', time())],
+    'a member with only a passkey, after the ceremony' => [function (): User {
+        $user = User::factory()->withWorkspace()->create(['password' => null]);
+        Passkey::create(['user_id' => $user->id, 'name' => 'Only Key', 'credential_id' => 'cred-'.uniqid(), 'credential' => []]);
 
-test('password user with a passkey triggers the ceremony', function (): void {
-    $this->actingAs($user = User::factory()->withWorkspace()->create());
+        return $user;
+    }, fn () => IdentityConfirmation::markConfirmed()],
+    'a provider-only member ten seconds later' => [fn (): User => User::factory()->withWorkspace()->socialOnly()->create(), function (): void {
+        session()->put('auth.password_confirmed_at', time());
+        test()->travel(10)->seconds();
+    }],
+    'a proof a minute old' => [fn (): User => User::factory()->withWorkspace()->create(), fn () => session()->put('auth.password_confirmed_at', time() - 60)],
+]);
+
+test('refuses to end the other sessions without a proof, or with one older than the window', function (?int $age): void {
+    config(['session.driver' => 'database']);
+    $user = User::factory()->withWorkspace()->create();
+    $this->actingAs($user);
+    AuthenticationSession::markComplete($user);
+    Passkey::create(['user_id' => $user->id, 'name' => 'My MacBook', 'credential_id' => 'cred-'.uniqid(), 'credential' => []]);
     session()->forget('auth.password_confirmed_at');
+    if ($age !== null) {
+        session()->put('auth.password_confirmed_at', time() - $age);
+    }
+    otherSessionFor($user, 'other-session-1');
 
-    Passkey::create([
-        'user_id' => $user->id,
-        'name' => 'My MacBook',
-        'credential_id' => 'cred-'.uniqid(),
-        'credential' => [],
-    ]);
+    endOtherSessions($user)->assertSessionHasErrors(['identity' => __('profile.notifications.identity_confirmation_failed.title')]);
 
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->callAction('deleteBrowserSessions')
-        ->assertActionHalted()
-        ->assertDispatched('confirm-identity-ceremony');
-});
+    expect(DB::table('sessions')->where('id', 'other-session-1')->exists())->toBeTrue();
+})->with(['no proof' => null, 'a proof of about seventeen minutes' => 1000]);
 
-test('confirmed passkey logout rotates the remember token', function (): void {
+test('deletes the other sessions, keeps the current one and rotates the remember token', function (): void {
     config(['session.driver' => 'database']);
     session()->put('auth.password_confirmed_at', time());
-
     $this->actingAs($user = User::factory()->withWorkspace()->create());
+    AuthenticationSession::markComplete($user);
     $user->forceFill(['remember_token' => 'original-token'])->save();
-
-    Passkey::create([
-        'user_id' => $user->id,
-        'name' => 'My MacBook',
-        'credential_id' => 'cred-'.uniqid(),
-        'credential' => [],
-    ]);
-
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions');
-
-    expect($user->refresh()->remember_token)->not->toBe('original-token');
-});
-
-test('deletes other sessions and sends success notification', function (): void {
-    config(['session.driver' => 'database']);
-    session()->put('auth.password_confirmed_at', time());
-
-    $this->actingAs($user = User::factory()->withWorkspace()->create());
-
     $currentSessionId = Session::getId();
-
-    DB::table(config('session.table', 'sessions'))->insert([
-        'id' => 'other-session-1',
-        'user_id' => $user->getAuthIdentifier(),
-        'ip_address' => '127.0.0.1',
-        'user_agent' => 'Mozilla/5.0',
-        'payload' => base64_encode('test'),
-        'last_activity' => time(),
-    ]);
-
-    DB::table(config('session.table', 'sessions'))->insert([
-        'id' => 'other-session-2',
-        'user_id' => $user->getAuthIdentifier(),
-        'ip_address' => '127.0.0.1',
-        'user_agent' => 'Mozilla/5.0',
-        'payload' => base64_encode('test'),
-        'last_activity' => time(),
-    ]);
-
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions')
-        ->assertNotified(__('profile.notifications.logged_out_other_sessions.success'));
-
-    expect(
-        DB::table(config('session.table', 'sessions'))
-            ->where('user_id', $user->getAuthIdentifier())
-            ->where('id', '!=', $currentSessionId)
-            ->count()
-    )->toBe(0);
-});
-
-test('keeps the current session while deleting the others', function (): void {
-    config(['session.driver' => 'database']);
-    session()->put('auth.password_confirmed_at', time());
-
-    $this->actingAs($user = User::factory()->withWorkspace()->create());
-
-    $currentSessionId = Session::getId();
-
-    foreach ([$currentSessionId, 'other-session-1'] as $id) {
-        DB::table(config('session.table', 'sessions'))->insert([
-            'id' => $id,
-            'user_id' => $user->getAuthIdentifier(),
-            'ip_address' => '127.0.0.1',
-            'user_agent' => 'Mozilla/5.0',
-            'payload' => base64_encode('test'),
-            'last_activity' => time(),
-        ]);
+    foreach ([$currentSessionId, 'other-session-1', 'other-session-2'] as $id) {
+        otherSessionFor($user, $id);
     }
 
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions');
+    $this->withCookie(config('session.cookie'), $currentSessionId);
+    endOtherSessions($user)->assertRedirect();
 
-    expect(DB::table(config('session.table', 'sessions'))->where('id', $currentSessionId)->exists())->toBeTrue()
-        ->and(DB::table(config('session.table', 'sessions'))->where('id', 'other-session-1')->exists())->toBeFalse();
-});
-
-test('browser sessions component renders correctly', function (): void {
-    $this->actingAs(User::factory()->withWorkspace()->create());
-
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->assertSuccessful()
-        ->assertSee('Browser Sessions');
-});
-
-test('a confirmation older than the confirmation window no longer satisfies the gate', function (): void {
-    $this->actingAs(User::factory()->withWorkspace()->create());
-    session()->put('auth.password_confirmed_at', time() - 1000); // ~16.6 min > 900s window
-
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions')
-        ->assertNotified(__('profile.notifications.identity_confirmation_failed.title'));
-});
-
-test('a confirmation inside the confirmation window still satisfies the gate', function (): void {
-    config(['session.driver' => 'database']);
-    $this->actingAs(User::factory()->withWorkspace()->create());
-    session()->put('auth.password_confirmed_at', time() - 60);
-
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions')
-        ->assertNotified(__('profile.notifications.logged_out_other_sessions.success'));
+    expect(DB::table('sessions')->where('id', $currentSessionId)->exists())->toBeTrue()
+        ->and(DB::table('sessions')->whereIn('id', ['other-session-1', 'other-session-2'])->exists())->toBeFalse()
+        ->and($user->refresh()->remember_token)->not->toBe('original-token');
 });
 
 test('a restored session with enrolled MFA is suspended before reaching a protected page', function (): void {
@@ -323,70 +204,32 @@ test('a restored session with enrolled MFA dispatches the same challenge event e
     );
 });
 
-test('a provider-only user returns from confirmation with the log-out modal already open', function (): void {
+test('opening the dialog without starting the round trip records nothing to reopen', function (): void {
     $user = User::factory()->withWorkspace()->socialOnly()->create();
     $this->actingAs($user);
-    $account = UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-    $settingsUrl = route('app.settings.security', $user->currentWorkspace);
+    AuthenticationSession::markComplete($user);
+    UserSocialAccount::factory()->create(['user_id' => $user->id, 'provider_name' => SocialiteProvider::GOOGLE->value]);
+    $security = route('app.settings.security', $user->currentWorkspace);
 
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->mountAction('deleteBrowserSessions')
-        ->mountAction('confirmWithGoogle');
-
-    $this->from($settingsUrl)
-        ->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))
-        ->assertRedirect();
-
-    Socialite::fake('google', (new SocialiteUser)->map([
-        'id' => $account->provider_id,
-        'name' => $user->name,
-        'email' => $user->email,
-    ]));
-
-    $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertRedirect($settingsUrl);
-
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->assertActionMounted('deleteBrowserSessions')
-        ->callMountedAction()
-        ->assertHasNoActionErrors();
-});
-
-test('opening the modal without starting the round trip records nothing to reopen', function (): void {
-    $user = User::factory()->withWorkspace()->socialOnly()->create();
-    $this->actingAs($user);
-    UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
-
-    Livewire::test(LogoutOtherBrowserSessions::class)->mountAction('deleteBrowserSessions');
-
+    $this->postJson(route('app.frame.account.identity.store', $user->currentWorkspace), ['change' => 'end_sessions'])->assertExactJson(['isProven' => false]);
     IdentityConfirmation::markConfirmed();
 
-    Livewire::test(LogoutOtherBrowserSessions::class)->assertActionNotMounted();
+    expect($this->get($security)->inertiaProps('identity.resumed'))->toBeNull();
 });
 
 test('a round trip that returns without the proof is not reopened by a later unrelated confirmation', function (): void {
     $user = User::factory()->withWorkspace()->socialOnly()->create();
     $this->actingAs($user);
-    UserSocialAccount::factory()->create([
-        'user_id' => $user->id,
-        'provider_name' => SocialiteProvider::GOOGLE->value,
-    ]);
+    AuthenticationSession::markComplete($user);
+    UserSocialAccount::factory()->create(['user_id' => $user->id, 'provider_name' => SocialiteProvider::GOOGLE->value]);
+    $security = route('app.settings.security', $user->currentWorkspace);
 
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->mountAction('deleteBrowserSessions')
-        ->mountAction('confirmWithGoogle');
-
-    Livewire::test(LogoutOtherBrowserSessions::class)->assertActionNotMounted();
+    $this->postJson(route('app.frame.account.identity.store', $user->currentWorkspace), ['change' => 'end_sessions', 'provider' => 'google'])->assertOk();
+    expect($this->get($security)->inertiaProps('identity.resumed'))->toBeNull();
 
     IdentityConfirmation::markConfirmed();
 
-    Livewire::test(LogoutOtherBrowserSessions::class)->assertActionNotMounted();
+    expect($this->get($security)->inertiaProps('identity.resumed'))->toBeNull();
 });
 
 test('rotates the remember token and does not claim other sessions ended when the session driver cannot list them', function (): void {
@@ -394,20 +237,12 @@ test('rotates the remember token and does not claim other sessions ended when th
     session()->put('auth.password_confirmed_at', time());
 
     $this->actingAs($user = User::factory()->withWorkspace()->create());
+    AuthenticationSession::markComplete($user);
     $user->forceFill(['remember_token' => 'other-device-token'])->save();
 
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions')
-        ->assertNotified(__('profile.notifications.logged_out_other_sessions.remembered_only', ['minutes' => config('session.lifetime')]));
+    endOtherSessions($user)->assertRedirect();
+
+    expect(session('inertia.flash_data.toast.title'))->toBe(__('profile.notifications.logged_out_other_sessions.remembered_only', ['minutes' => config('session.lifetime')]));
 
     expect($user->refresh()->remember_token)->not->toBe('other-device-token');
-});
-
-it('labels the security sections in the user language for screen readers', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $this->actingAs($user);
-    Locales::apply('de');
-
-    Livewire::test(Security::class)
-        ->assertDontSee('Browser sessions');
 });

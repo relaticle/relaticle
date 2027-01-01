@@ -14,17 +14,18 @@ use App\Services\FilterBar\FilterFieldCatalog;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
-use Livewire\Livewire;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Http\Controllers\ProposalDockController;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ProposalConflictsQuery;
 use Relaticle\Chat\Queries\ProposalRepeatsQuery;
 use Relaticle\Chat\Services\PendingActionService;
+use Relaticle\Chat\Services\ProposalDockDecisions;
+use Relaticle\Chat\Services\ProposalDockView;
 use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
@@ -38,325 +39,256 @@ use Relaticle\Chat\Tools\Task\UpdateTaskTool;
 use Relaticle\Chat\Tools\Workspace\InviteWorkspaceMemberTool;
 use Tests\Helpers\ProposalCardFixture;
 
-mutates(ProposalDockController::class, ProposalConflictsQuery::class, ProposalRepeatsQuery::class);
+mutates(ProposalDockController::class, ProposalDockDecisions::class, ProposalDockView::class, ProposalConflictsQuery::class, ProposalRepeatsQuery::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
     $this->actingAs($this->user);
+
+    $this->dock = fn (string $act, array $detail = [], ?TestResponse $after = null): TestResponse => $this->postJson(
+        route('chat.proposals'),
+        ['act' => $act, 'state' => $after?->json('state'), ...$detail],
+    )->assertOk();
+    $this->open = fn (PendingAction $proposal): TestResponse => ($this->dock)('show', ['id' => $proposal->getKey()]);
+    $this->companyNames = fn (): array => Company::query()->where('workspace_id', $this->workspace->getKey())->orderBy('name')->pluck('name')->all();
 });
 
-it('renders nothing when no active proposal id is set', function (): void {
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->assertSet('pendingActionId', null)
-        ->assertDontSee('Acme Corp');
+function lifecycleConversationFor(User $user): string
+{
+    $conversationId = (string) Str::uuid7();
+
+    DB::table('agent_conversations')->insert([
+        'id' => $conversationId,
+        'participant_type' => 'user',
+        'participant_id' => (string) $user->getKey(),
+        'workspace_id' => $user->currentWorkspace->getKey(),
+        'title' => '',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    return $conversationId;
+}
+
+/**
+ * @param  array<string, mixed>  $records
+ */
+function lifecycleProposeIn(string $tool, string $conversationId, array $records): PendingAction
+{
+    resolve($tool)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => $records]));
+
+    return PendingAction::query()->where('conversation_id', $conversationId)->latest('id')->firstOrFail();
+}
+
+/**
+ * @return list<string>
+ */
+function lifecycleTexts(?array $line): array
+{
+    return array_map(static fn (array $pair): string => (string) ($pair['text'] ?? implode(', ', $pair['values'])), [...$line['pairs'] ?? [], ...$line['long'] ?? []]);
+}
+
+/**
+ * @return list<array<string, mixed>>
+ */
+function lifecycleItems(TestResponse $shown): array
+{
+    return array_merge(...array_column($shown->json('card.steps.0.groups'), 'items'));
+}
+
+it('shows no card when no proposal is asked for', function (): void {
+    ($this->dock)('show')->assertJsonPath('card', null)->assertJsonPath('state.pendingActionId', null);
 });
 
-it('loads and renders the active pending action summary', function (): void {
+it('shows the record a proposal creates with the icon of its kind', function (string $entity): void {
     $action = ProposalCardFixture::proposal($this->user,
         ['name' => 'Acme Corp'],
-        ['title' => 'Create Company', 'summary' => 'Create company "Acme Corp"', 'fields' => [['label' => 'Name', 'value' => 'Acme Corp']]],
+        ['title' => 'Create', 'summary' => 'Create "Acme Corp"', 'fields' => [['label' => 'Name', 'value' => 'Acme Corp']]],
     );
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSet('pendingActionId', $action->getKey())
-        ->assertSeeHtml('data-proposal-record-chip')
-        ->assertSeeHtml('data-record-type="company"')
-        ->assertSee('Acme Corp');
-});
+    if ($entity === 'custom_attribute') {
+        $action->update(['entity_type' => 'custom_attribute', 'action_class' => CreateCustomAttribute::class, 'action_data' => ['entity_type' => 'company', 'name' => 'Acme Corp', 'type' => 'text']]);
+    }
 
-it('leads a custom attribute proposal with the custom attribute icon and the field name', function (): void {
-    $action = ProposalCardFixture::proposal($this->user,
-        ['entity_type' => 'company', 'name' => 'Tier', 'type' => 'text'],
-        ['title' => 'Create Custom Attribute', 'summary' => 'Create "Tier" (text) on company', 'fields' => [['label' => 'Name', 'value' => 'Tier']]],
-    );
-    $action->update(['entity_type' => 'custom_attribute', 'action_class' => CreateCustomAttribute::class]);
+    ($this->open)($action)
+        ->assertJsonPath('state.pendingActionId', $action->getKey())
+        ->assertJsonPath('card.steps.0.recordType', $entity)
+        ->assertJsonPath('card.steps.0.recordLabel', 'Acme Corp')
+        ->assertJsonPath('card.steps.0.entityIcon', RecordChipRenderer::iconPath($entity));
+})->with(['company', 'custom_attribute']);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSeeHtml('data-proposal-record-chip')
-        ->assertSeeHtml('data-record-type="custom_attribute"')
-        ->assertSeeHtml(RecordChipRenderer::iconPath('custom_attribute'));
-});
-
-it('refuses a pending action from another tenant', function (): void {
-    $other = User::factory()->withPersonalWorkspace()->create();
-    $foreign = ProposalCardFixture::proposal($other, ['name' => 'Foreign'], ['title' => 'x', 'summary' => 'x', 'fields' => []]);
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $foreign->getKey(), context: 'conversation')
-        ->assertSet('pendingActionId', null);
-});
-
-it('ignores set-active events targeted at a different chat context', function (): void {
-    $action = ProposalCardFixture::proposal($this->user, ['name' => 'Acme'], ['title' => 't', 'summary' => 's', 'fields' => []]);
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'side-panel')
-        ->assertSet('pendingActionId', null);
-});
-
-it('focuses a clicked batch record and snaps a resolved index to the first unresolved', function (): void {
+it('focuses a clicked batch record and moves a decided one to the first record still open', function (): void {
     $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta', 'Gamma']);
+    $stepId = (string) $action->getKey();
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSet('cursor', 0)
-        ->call('focusItem', (string) $action->getKey(), 2)->assertSet('cursor', 2)
-        ->call('focusItem', (string) $action->getKey(), 1)->assertSet('cursor', 1);
+    $shown = ($this->open)($action)->assertJsonPath('state.cursor', 0);
+    $focused = ($this->dock)('editField', ['step' => $stepId, 'index' => 2, 'code' => 'name'], $shown)->assertJsonPath('state.cursor', 2);
+    ($this->dock)('editField', ['step' => $stepId, 'index' => 1, 'code' => 'name'], $focused)->assertJsonPath('state.cursor', 1);
 
     $action->update(['result_data' => ['items' => ['0' => ['status' => 'approved']]]]);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('focusItem', (string) $action->getKey(), 0)
-        ->assertSet('cursor', 1);
+    $reopened = ($this->open)($action)->assertJsonPath('state.cursor', 1);
+    ($this->dock)('editField', ['step' => $stepId, 'index' => 0, 'code' => 'name'], $reopened)->assertJsonPath('state.cursor', 1);
 });
 
-it('starts the cursor at the first unresolved record', function (): void {
-    $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta', 'Gamma']);
-    $action->update(['result_data' => ['items' => ['0' => ['status' => 'approved']]]]);
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSet('cursor', 1);
-});
-
-it('does not surface an expired pending action', function (): void {
+it('shows no card for a proposal that expired', function (): void {
     $action = ProposalCardFixture::proposal($this->user, ['name' => 'Stale'], ['title' => 't', 'summary' => 's', 'fields' => []]);
     $action->update(['expires_at' => now()->subMinute()]);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSet('pendingActionId', null);
+    ($this->open)($action)->assertJsonPath('card', null)->assertJsonPath('state.pendingActionId', null);
 });
 
-it('tells the page when the proposal lapsed before the approve or discard click', function (string $method): void {
+it('tells the page when the proposal lapsed before the decision', function (string $act, bool $namesStep): void {
     $action = ProposalCardFixture::proposal($this->user, ['name' => 'Stale'], ['title' => 't', 'summary' => 's', 'fields' => []]);
-
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation');
+    $shown = ($this->open)($action);
 
     $action->update(['expires_at' => now()->subMinute()]);
 
-    $component->call($method)
-        ->assertDispatched('proposal:lapsed', pendingActionId: $action->getKey(), context: 'conversation');
+    $decided = ($this->dock)($act, $namesStep ? ['step' => $action->getKey()] : [], $shown);
 
-    expect(Company::query()->where('name', 'Stale')->exists())->toBeFalse();
-})->with(['createCurrent', 'discardCurrent', 'approveAll', 'discardAll']);
+    expect($decided->collect('events')->where('name', 'proposal:lapsed')->pluck('detail.pendingActionId')->all())->toBe([$action->getKey()])
+        ->and(Company::query()->where('name', 'Stale')->exists())->toBeFalse()
+        ->and($action->refresh()->status)->toBe(PendingActionStatus::Pending);
+})->with([
+    'create' => ['createCurrent', false],
+    'discard' => ['discardCurrent', false],
+    'approve all' => ['approveAll', false],
+    'discard all' => ['discardAll', false],
+    'approve a step' => ['approveStep', true],
+    'reject a step' => ['rejectStep', true],
+]);
 
-it('tells the page when a step lapsed before its own approve or reject click', function (string $method): void {
-    $action = ProposalCardFixture::proposal($this->user, ['name' => 'Stale'], ['title' => 't', 'summary' => 's', 'fields' => []]);
-
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation');
-
-    $action->update(['expires_at' => now()->subMinute()]);
-
-    $component->call($method, (string) $action->getKey())
-        ->assertDispatched('proposal:lapsed', pendingActionId: $action->getKey(), context: 'conversation');
-
-    expect(Company::query()->where('name', 'Stale')->exists())->toBeFalse();
-})->with(['approveStep', 'rejectStep']);
-
-it('creates every batch record from one footer click and collapses the dock', function (): void {
+it('approves a proposal from one click and closes the card', function (string $kind, string $act, array $names): void {
     Bus::fake();
-    $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
+    $action = $kind === 'single'
+        ? ProposalCardFixture::proposal($this->user, ['name' => 'Acme Corp'], ['title' => 'Create Company', 'summary' => 'Create company "Acme Corp"', 'fields' => [['label' => 'Name', 'value' => 'Acme Corp']]])
+        : ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolved')
-        ->assertSet('pendingActionId', null);
+    $decided = ($this->dock)($act, after: ($this->open)($action))
+        ->assertJsonPath('card', null)
+        ->assertJsonPath('state.pendingActionId', null);
 
-    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->orderBy('name')->pluck('name')->all())
-        ->toBe(['Alpha', 'Beta']);
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Approved);
-});
+    expect($decided->collect('events')->pluck('name')->all())->toContain('proposal:resolved')
+        ->and(($this->companyNames)())->toBe($names)
+        ->and($action->refresh()->status)->toBe(PendingActionStatus::Approved);
+})->with([
+    'a single record' => ['single', 'createCurrent', ['Acme Corp']],
+    'every batch record' => ['batch', 'createCurrent', ['Alpha', 'Beta']],
+    'every batch record from the primary button' => ['batch', 'approveAll', ['Alpha', 'Beta']],
+]);
 
-it('creates the single proposal record and collapses the dock', function (): void {
-    Bus::fake();
-    $action = ProposalCardFixture::proposal($this->user,
-        ['name' => 'Acme Corp'],
-        ['title' => 'Create Company', 'summary' => 'Create company "Acme Corp"', 'fields' => [['label' => 'Name', 'value' => 'Acme Corp']]],
-    );
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolved')
-        ->assertSet('pendingActionId', null);
-
-    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->where('name', 'Acme Corp')->exists())->toBeTrue();
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Approved);
-});
-
-it('finalizes the batch on the last item and collapses the dock', function (): void {
+it('finishes a batch on its last open record', function (): void {
     Bus::fake();
     $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
     $action->update(['result_data' => ['items' => ['0' => ['status' => 'approved', 'id' => 'x']], 'ids' => ['x']]]);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSet('cursor', 1)
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolved')
-        ->assertSet('pendingActionId', null);
+    $shown = ($this->open)($action)->assertJsonPath('state.cursor', 1);
+    ($this->dock)('createCurrent', after: $shown)->assertJsonPath('card', null);
 
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Approved);
+    expect($action->refresh()->status)->toBe(PendingActionStatus::Approved)
+        ->and(($this->companyNames)())->toBe(['Beta']);
 });
 
-it('discards the whole batch from one footer click', function (): void {
+it('discards the whole batch from one click', function (): void {
     Bus::fake();
     $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('discardCurrent')
-        ->assertDispatched('proposal:resolved')
-        ->assertSet('pendingActionId', null);
+    $discarded = ($this->dock)('discardCurrent', after: ($this->open)($action))->assertJsonPath('card', null);
 
-    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->count())->toBe(0);
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Rejected);
+    expect($discarded->collect('events')->where('name', 'proposal:resolved')->pluck('detail.decision')->all())->toBe(['rejected'])
+        ->and(($this->companyNames)())->toBe([])
+        ->and($action->refresh()->status)->toBe(PendingActionStatus::Rejected);
 });
 
-it('finalizes after leaving a row out plus approving without dispatching a continuation', function (): void {
-    Bus::fake();
-    $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 1)
-        ->call('createCurrent')
-        ->assertSet('pendingActionId', null);
-    expect($action->fresh()->status)->not->toBe(PendingActionStatus::Pending);
-
-    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->pluck('name')->all())
-        ->toBe(['Alpha']);
-});
-
-it('emits proposal:resolve-failed and does not advance when the service rejects the resolution', function (): void {
-    Bus::fake();
-    $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
-
-    // A non-allowlisted action_class makes the service reject the approve for a valid
-    // (in-range, unresolved) item, exercising the catch -> resolve-failed path rather
-    // than the stale-cursor guard.
-    $action->update(['action_class' => 'stdClass']);
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('createCurrent') // cursor 0 is a valid unresolved item; the service throws
-        ->assertDispatched('proposal:resolve-failed')
-        ->assertNotDispatched('proposal:resolved')
-        ->assertSet('pendingActionId', $action->getKey()); // not cleared
-
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Pending);
-    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->count())->toBe(0);
-});
-
-it('writes nothing for a left-out row and keeps the cursor where it was', function (): void {
+it('writes nothing for a left-out row and creates the rest', function (int $leftOut, array $names): void {
     Bus::fake();
     $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta', 'Gamma']);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 0);
-
-    $component->assertViewHas('remainingCount', 3)
-        ->assertViewHas('approvableRecordCount', 2)
-        ->assertSet('cursor', 0);
+    $without = ($this->dock)('toggleLeftOutRow', ['step' => $action->getKey(), 'index' => $leftOut], ($this->open)($action))
+        ->assertJsonPath('state.cursor', 0)
+        ->assertJsonPath('card.primary.label', 'Approve 2 changes');
 
     expect(Company::query()->count())->toBe(0);
 
-    $component->call('createCurrent');
+    ($this->dock)('createCurrent', after: $without)->assertJsonPath('card', null);
 
-    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->orderBy('name')->pluck('name')->all())
-        ->toBe(['Beta', 'Gamma']);
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Approved);
+    expect(($this->companyNames)())->toBe($names)
+        ->and($action->refresh()->status)->not->toBe(PendingActionStatus::Pending);
+})->with([
+    'the first row' => [0, ['Beta', 'Gamma']],
+    'the last row' => [2, ['Alpha', 'Beta']],
+]);
+
+it('reports a failed approval on the card and keeps the proposal open', function (): void {
+    Bus::fake();
+    $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
+    $action->update(['action_class' => 'stdClass']);
+
+    $failed = ($this->dock)('createCurrent', after: ($this->open)($action))
+        ->assertJsonPath('state.pendingActionId', $action->getKey())
+        ->assertJsonPath('card.steps.0.id', $action->getKey());
+
+    expect($failed->collect('events')->pluck('name')->all())->toContain('proposal:resolve-failed')->not->toContain('proposal:resolved')
+        ->and($failed->json('errors.resolve'))->toBeString()
+        ->and($action->refresh()->status)->toBe(PendingActionStatus::Pending)
+        ->and(Company::query()->count())->toBe(0);
 });
 
-it('does nothing when createCurrent is called while a field edit is open', function (): void {
+it('decides nothing while a field is open for editing', function (string $act): void {
     Bus::fake();
     $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('editField', 'name')
-        ->call('createCurrent')
-        ->assertNotDispatched('proposal:resolved');
+    $editing = ($this->dock)('editField', ['step' => $action->getKey(), 'index' => 0, 'code' => 'name'], ($this->open)($action))
+        ->assertJsonPath('state.editingFieldCode', 'name')
+        ->assertJsonPath('card.primary.isBlocked', true)
+        ->assertJsonPath('card.discard.isBlocked', true);
 
-    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->count())->toBe(0);
-});
+    expect(($this->dock)($act, after: $editing)->collect('events')->all())->toBe([])
+        ->and($action->refresh()->status)->toBe(PendingActionStatus::Pending)
+        ->and(Company::query()->count())->toBe(0);
+})->with(['createCurrent', 'approveAll', 'discardCurrent', 'discardAll', 'approveFromKeyboard']);
 
-it('routes the create-current shortcut to the whole batch for the matching context', function (): void {
+it('approves the whole batch from the keyboard shortcut', function (): void {
     Bus::fake();
     $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->dispatch('proposal:create-current', context: 'conversation')
-        ->assertSet('pendingActionId', null);
+    ($this->dock)('approveFromKeyboard', after: ($this->open)($action))->assertJsonPath('card', null);
 
-    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->orderBy('name')->pluck('name')->all())
-        ->toBe(['Alpha', 'Beta']);
+    expect(($this->companyNames)())->toBe(['Alpha', 'Beta']);
 });
 
-it('does nothing on the create-current shortcut when every row of a batch is left out', function (): void {
+it('approves nothing from the shortcut when every row of a batch is left out', function (): void {
     Bus::fake();
     $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
+    $stepId = (string) $action->getKey();
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 0)
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 1)
-        ->dispatch('proposal:create-current', context: 'conversation')
-        ->assertSet('pendingActionId', (string) $action->getKey());
+    $first = ($this->dock)('toggleLeftOutRow', ['step' => $stepId, 'index' => 0], ($this->open)($action));
+    $both = ($this->dock)('toggleLeftOutRow', ['step' => $stepId, 'index' => 1], $first)->assertJsonPath('card.primary', null);
 
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Pending);
-});
+    ($this->dock)('approveFromKeyboard', after: $both)->assertJsonPath('state.pendingActionId', $stepId);
 
-it('ignores the create-current shortcut for a different context', function (): void {
-    Bus::fake();
-    $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->dispatch('proposal:create-current', context: 'side-panel')
-        ->assertSet('cursor', 0);
-
-    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->count())->toBe(0);
-});
-
-it('offers no paging on a batch and counts the records it will create', function (): void {
-    $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta', 'Gamma']);
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertDontSee('1/3')
-        ->assertDontSeeHtml('wire:click="nextItem"')
-        ->assertDontSeeHtml('wire:click="prevItem"')
-        ->assertViewHas('approvableRecordCount', 3);
+    expect($action->refresh()->status)->toBe(PendingActionStatus::Pending);
 });
 
 it('leaves a batch row out and keeps it again, never a decided row', function (): void {
     $action = ProposalCardFixture::batchCompany($this->user, ['Alpha', 'Beta']);
     $stepId = (string) $action->getKey();
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleLeftOutRow', $stepId, 1)
-        ->assertSet('leftOutRows', [$stepId => [1]])
-        ->assertViewHas('approvableRecordCount', 1)
-        ->call('toggleLeftOutRow', $stepId, 1)
-        ->assertSet('leftOutRows', [$stepId => []])
-        ->call('toggleLeftOutRow', $stepId, 7)
-        ->assertSet('leftOutRows', [$stepId => []]);
+    $without = ($this->dock)('toggleLeftOutRow', ['step' => $stepId, 'index' => 1], ($this->open)($action))
+        ->assertJsonPath('state.leftOutRows', [$stepId => [1]])
+        ->assertJsonPath('card.primary.label', 'Approve 1 change');
+    $kept = ($this->dock)('toggleLeftOutRow', ['step' => $stepId, 'index' => 1], $without)
+        ->assertJsonPath('state.leftOutRows', [$stepId => []])
+        ->assertJsonPath('card.primary.label', 'Approve 2 changes');
+    ($this->dock)('toggleLeftOutRow', ['step' => $stepId, 'index' => 7], $kept)->assertJsonPath('state.leftOutRows', [$stepId => []]);
 });
 
-it('excludes an unchecked field from the write and records it in result_data', function (): void {
+it('leaves an unchecked field out of the write and records it', function (): void {
     Bus::fake();
     $action = ProposalCardFixture::proposal($this->user,
         ['name' => 'Acme Corp', 'account_owner_id' => $this->user->getKey()],
@@ -366,33 +298,32 @@ it('excludes an unchecked field from the write and records it in result_data', f
         ]],
     );
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleField', 'account_owner_id')
-        ->assertSet('excludedFields', ['account_owner_id'])
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolved');
+    $without = ($this->dock)('toggleField', ['code' => 'account_owner_id'], ($this->open)($action))
+        ->assertJsonPath('state.excludedFields', ['account_owner_id'])
+        ->assertJsonPath('card.steps.0.rows.1.isLeftOut', true);
 
-    $company = Company::query()->where('workspace_id', $this->workspace->getKey())->where('name', 'Acme Corp')->first();
+    ($this->dock)('createCurrent', after: $without)->assertJsonPath('card', null);
 
-    expect($company)->not->toBeNull()
-        ->and($company->account_owner_id)->toBeNull()
-        ->and($action->fresh()->result_data['excluded'] ?? null)->toBe(['account_owner_id'])
-        ->and($action->fresh()->action_data)->toHaveKey('account_owner_id');
+    $company = Company::query()->where('workspace_id', $this->workspace->getKey())->where('name', 'Acme Corp')->sole();
+
+    expect($company->account_owner_id)->toBeNull()
+        ->and($action->refresh()->result_data['excluded'] ?? null)->toBe(['account_owner_id'])
+        ->and($action->action_data)->toHaveKey('account_owner_id');
 });
 
-it('never lets the title field be unchecked', function (): void {
+it('leaves a field out and keeps it again, but never the title', function (): void {
     $action = ProposalCardFixture::proposal($this->user,
         ['name' => 'Acme Corp', 'account_owner_id' => $this->user->getKey()],
         ['title' => 'Create Company', 'summary' => 'Create company "Acme Corp"', 'fields' => [
             ['label' => 'Name', 'code' => 'name', 'value' => 'Acme Corp'],
+            ['label' => 'Account owner', 'code' => 'account_owner_id', 'value' => 'Someone'],
         ]],
     );
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleField', 'name')
-        ->assertSet('excludedFields', []);
+    $shown = ($this->open)($action);
+    ($this->dock)('toggleField', ['code' => 'name'], $shown)->assertJsonPath('state.excludedFields', []);
+    $without = ($this->dock)('toggleField', ['code' => 'account_owner_id'], $shown)->assertJsonPath('state.excludedFields', ['account_owner_id']);
+    ($this->dock)('toggleField', ['code' => 'account_owner_id'], $without)->assertJsonPath('state.excludedFields', []);
 });
 
 it('offers no field exclusion on a batch, which leaves out whole rows instead', function (): void {
@@ -409,48 +340,17 @@ it('offers no field exclusion on a batch, which leaves out whole rows instead', 
             ['label' => 'Account owner', 'code' => 'account_owner_id', 'value' => 'Someone'],
         ],
     ], $records);
-    $action = ProposalCardFixture::proposal(
-        $this->user,
-        ['_batch' => true, 'records' => $records],
-        ['title' => 'Create Companies', 'summary' => 'Create 2 companies', 'items' => $items],
-    );
+    $action = ProposalCardFixture::proposal($this->user, ['_batch' => true, 'records' => $records], ['title' => 'Create Companies', 'summary' => 'Create 2 companies', 'items' => $items]);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleField', 'account_owner_id')
-        ->assertSet('excludedFields', [])
-        ->call('createCurrent');
+    $toggled = ($this->dock)('toggleField', ['code' => 'account_owner_id'], ($this->open)($action))->assertJsonPath('state.excludedFields', []);
+    ($this->dock)('createCurrent', after: $toggled);
 
-    $owners = Company::query()
-        ->where('workspace_id', $this->workspace->getKey())
-        ->pluck('account_owner_id', 'name')
-        ->all();
-
-    expect($owners['Alpha'])->not->toBeNull()
-        ->and($owners['Beta'])->not->toBeNull();
+    expect(Company::query()->where('workspace_id', $this->workspace->getKey())->pluck('account_owner_id', 'name')->filter()->keys()->sort()->values()->all())->toBe(['Alpha', 'Beta']);
 });
 
-it('leaves a field out and keeps it again', function (): void {
-    $action = ProposalCardFixture::proposal($this->user,
-        ['name' => 'Acme Corp', 'account_owner_id' => $this->user->getKey()],
-        ['title' => 'Create Company', 'summary' => 'Create company "Acme Corp"', 'fields' => [
-            ['label' => 'Name', 'code' => 'name', 'value' => 'Acme Corp'],
-            ['label' => 'Account owner', 'code' => 'account_owner_id', 'value' => 'Someone'],
-        ]],
-    );
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleField', 'account_owner_id')
-        ->assertSet('excludedFields', ['account_owner_id'])
-        ->call('toggleField', 'account_owner_id')
-        ->assertSet('excludedFields', []);
-});
-
-it('refuses to approve an update whose every change is unchecked', function (): void {
+it('refuses to approve an update whose every change is left out', function (string $act): void {
     Bus::fake();
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Stable Inc', 'account_owner_id' => null]);
-
     $action = PendingAction::query()->create([
         'workspace_id' => $this->workspace->getKey(),
         'user_id' => $this->user->getKey(),
@@ -468,155 +368,123 @@ it('refuses to approve an update whose every change is unchecked', function (): 
         'expires_at' => now()->addMinutes(15),
     ]);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->call('toggleField', 'account_owner_id')
-        ->call('createCurrent')
-        ->assertNotDispatched('proposal:resolved');
+    $without = ($this->dock)('toggleField', ['code' => 'account_owner_id'], ($this->open)($action))->assertJsonPath('card.primary.isBlocked', true);
+    ($this->dock)($act, after: $without);
 
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Pending)
-        ->and($company->fresh()->account_owner_id)->toBeNull();
-});
+    expect($action->refresh()->status)->toBe(PendingActionStatus::Pending)
+        ->and($company->refresh()->account_owner_id)->toBeNull();
+})->with(['createCurrent', 'approveFromKeyboard']);
 
-it('shows the old value in the dock when a setting changes from zero', function (): void {
+it('shows the old value when a setting changes from zero', function (): void {
     $action = ProposalCardFixture::proposal($this->user,
         ['name' => 'Acme Corp'],
         ['title' => 'Update Custom Attribute', 'summary' => 'Update custom attribute "Amount"', 'fields' => [['label' => 'Decimal Places', 'old' => '0', 'new' => '2']]],
     );
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSeeHtml('class="chat-value-old">0</span>');
+    expect(collect(($this->open)($action)->json('card.steps.0.rows'))->firstWhere('label', 'Decimal Places'))->toMatchArray(['before' => '0', 'text' => '2']);
 });
 
-it('renders a single (non-batch) proposal without a stepper', function (): void {
+it('names the record a single proposal creates on its buttons and offers the shortcut', function (): void {
     $action = ProposalCardFixture::proposal($this->user, ['name' => 'Solo Inc'], ['title' => 'Create Company', 'summary' => 'Solo Inc', 'fields' => [['label' => 'Name', 'value' => 'Solo Inc']]]);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSee('Solo Inc')
-        ->assertSeeText('Create company')
-        ->assertSeeText('Discard')
-        ->assertSeeHtml('data-proposal-shortcut');
+    ($this->open)($action)
+        ->assertJsonPath('card.isPlan', false)
+        ->assertJsonPath('card.steps.0.name', 'Solo Inc')
+        ->assertJsonPath('card.primary.label', 'Create company')
+        ->assertJsonPath('card.primary.hasShortcut', true)
+        ->assertJsonPath('card.discard.label', 'Discard');
 });
 
-it('lists every record of a standalone batch with its own x and one decision', function (): void {
+it('lists every record of a standalone batch with one decision', function (): void {
     $names = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'];
     $action = ProposalCardFixture::batchCompany($this->user, $names);
 
-    $component = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation');
+    $shown = ($this->open)($action)
+        ->assertJsonPath('card.primary.label', 'Approve 6 changes')
+        ->assertJsonPath('card.primary.hasShortcut', true)
+        ->assertJsonPath('card.discard.label', 'Discard all');
 
-    foreach ($names as $name) {
-        $component->assertSeeText($name);
-    }
+    expect(array_column(lifecycleItems($shown), 'label'))->toBe($names);
 
-    $component->assertSeeText('Approve 6 changes')
-        ->assertSeeText('Discard all')
-        ->assertSeeHtml('data-proposal-shortcut')
-        ->assertDontSeeHtml('wire:click="nextItem"')
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 4)
-        ->assertSeeText('Approve 5 changes')
-        ->assertSeeHtml('aria-label="Keep Epsilon"');
+    $without = ($this->dock)('toggleLeftOutRow', ['step' => $action->getKey(), 'index' => 4], $shown)
+        ->assertJsonPath('card.primary.label', 'Approve 5 changes');
 
-    expect(substr_count($component->html(), 'data-proposal-batch-row'))->toBe(6);
+    expect(array_column(lifecycleItems($without), 'isLeftOut', 'label'))->toBe(['Alpha' => false, 'Beta' => false, 'Gamma' => false, 'Delta' => false, 'Epsilon' => true, 'Zeta' => false]);
 });
 
-it('says a value every new record shares once under the header, each with its field icon', function (): void {
-    $conversationId = startConversationFor($this->user);
+it('says a value every new record shares once above the rows, with its field icon', function (): void {
     $companies = collect(['Fernhill Logistics', 'Marlow Dental'])
         ->map(fn (string $name): Company => Company::factory()->for($this->workspace)->create(['name' => $name]));
+    $step = lifecycleProposeIn(CreateTaskTool::class, lifecycleConversationFor($this->user), $companies->map(fn (Company $company): array => [
+        'title' => "Follow up with {$company->name}",
+        'company_ids' => [(string) $company->getKey()],
+        'assignee_ids' => [(string) $this->user->getKey()],
+    ])->all());
 
-    resolve(CreateTaskTool::class)
-        ->setConversationId($conversationId)
-        ->setTurnId((string) Str::ulid())
-        ->handle(new Request(['records' => $companies->map(fn (Company $company): array => [
-            'title' => "Follow up with {$company->name}",
-            'company_ids' => [(string) $company->getKey()],
-            'assignee_ids' => [(string) $this->user->getKey()],
-        ])->all()]));
+    $shown = ($this->open)($step);
+    $assignee = collect($shown->json('card.steps.0.shared.pairs'))->firstWhere('text', $this->user->name);
+    $rows = array_merge(...array_map(static fn (array $item): array => lifecycleTexts($item['line']), lifecycleItems($shown)));
 
-    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
-    $assignee = Str::after(sharedHeaderOf($html), 'data-attribute-icon');
-    $rows = Str::after($html, 'data-proposal-batch-row');
-
-    expect($assignee)->toContain('d="'.AttributeIcon::path(FilterFieldCatalog::columnIcon('assignees.name')).'"')
-        ->toContain(e($this->user->name))
-        ->and($rows)->not->toContain(e($this->user->name))
-        ->and($rows)->toContain('Fernhill Logistics')
-        ->and($rows)->toContain('Marlow Dental');
+    expect($assignee['glyph'] ?? null)->toBe(AttributeIcon::path(FilterFieldCatalog::columnIcon('assignees.name')))
+        ->and($rows)->not->toContain($this->user->name)
+        ->and(implode(' ', $rows))->toContain('Fernhill Logistics')->toContain('Marlow Dental');
 });
 
 it('says a change every updated record shares once, never again on its rows', function (): void {
     $tasks = Task::factory()->count(3)->for($this->workspace)->create();
-
     resolve(UpdateTaskTool::class)->handle(new Request(['records' => $tasks->map(fn (Task $task): array => [
         'id' => (string) $task->getKey(),
         'custom_attributes' => ['priority' => 'High'],
     ])->all()]));
 
-    $html = openedProposalHtml(PendingAction::query()->where('user_id', $this->user->getKey())->sole());
+    $shown = ($this->open)(PendingAction::query()->where('user_id', $this->user->getKey())->sole());
 
-    expect(sharedHeaderOf($html))->toContain('High')
-        ->and(Str::after($html, 'data-proposal-batch-row'))->not->toContain('High');
+    expect(lifecycleTexts($shown->json('card.steps.0.shared')))->toContain('High');
+
+    foreach (lifecycleItems($shown) as $item) {
+        expect(lifecycleTexts($item['line']))->not->toContain('High');
+    }
 });
 
 it('keeps a custom attribute named like a built-in row on every row when only the built-in value is shared', function (): void {
     CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'people', 'code' => 'company_alias', 'name' => 'Company', 'type' => 'text']);
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Acme']);
-    $conversationId = startConversationFor($this->user);
+    $step = lifecycleProposeIn(CreatePersonTool::class, lifecycleConversationFor($this->user), [
+        ['name' => 'Jane Doe', 'company_id' => (string) $company->getKey(), 'custom_attributes' => ['company_alias' => 'Acme East']],
+        ['name' => 'John Roe', 'company_id' => (string) $company->getKey(), 'custom_attributes' => ['company_alias' => 'Acme West']],
+    ]);
 
-    resolve(CreatePersonTool::class)
-        ->setConversationId($conversationId)
-        ->setTurnId((string) Str::ulid())
-        ->handle(new Request(['records' => [
-            ['name' => 'Jane Doe', 'company_id' => (string) $company->getKey(), 'custom_attributes' => ['company_alias' => 'Acme East']],
-            ['name' => 'John Roe', 'company_id' => (string) $company->getKey(), 'custom_attributes' => ['company_alias' => 'Acme West']],
-        ]]));
+    $shown = ($this->open)($step);
 
-    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
-
-    expect(sharedHeaderOf($html))->toContain('Acme')
-        ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme East')
-        ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme West');
+    expect(lifecycleTexts($shown->json('card.steps.0.shared')))->toContain('Acme')
+        ->and(array_map(static fn (array $item): array => lifecycleTexts($item['line']), lifecycleItems($shown)))->toBe([['Acme East'], ['Acme West']]);
 });
 
 it('labels a row value whose icon the shared header already shows', function (): void {
     CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'opportunity', 'code' => 'renewal_date', 'name' => 'Renewal date', 'type' => 'date']);
-    $conversationId = startConversationFor($this->user);
+    $step = lifecycleProposeIn(CreateOpportunityTool::class, lifecycleConversationFor($this->user), [
+        ['name' => 'Acme renewal', 'custom_attributes' => ['close_date' => '2027-03-01', 'renewal_date' => '2027-06-01']],
+        ['name' => 'Globex renewal', 'custom_attributes' => ['close_date' => '2027-03-01', 'renewal_date' => '2027-09-01']],
+    ]);
 
-    resolve(CreateOpportunityTool::class)
-        ->setConversationId($conversationId)
-        ->setTurnId((string) Str::ulid())
-        ->handle(new Request(['records' => [
-            ['name' => 'Acme renewal', 'custom_attributes' => ['close_date' => '2027-03-01', 'renewal_date' => '2027-06-01']],
-            ['name' => 'Globex renewal', 'custom_attributes' => ['close_date' => '2027-03-01', 'renewal_date' => '2027-09-01']],
-        ]]));
+    $shown = ($this->open)($step);
+    $rowLabels = array_merge(...array_map(static fn (array $item): array => array_column($item['line']['pairs'], 'hidesLabel', 'label') === [] ? [] : [array_column($item['line']['pairs'], 'hidesLabel', 'label')], lifecycleItems($shown)));
 
-    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
-
-    expect(sharedHeaderOf($html))->toContain('>Close Date</span>')
-        ->and($html)->not->toContain('sr-only">Close Date</span>')
-        ->and($html)->not->toContain('sr-only">Renewal date</span>')
-        ->and(substr_count($html, '>Renewal date</span>'))->toBe(2);
+    expect(array_column($shown->json('card.steps.0.shared.pairs'), 'hidesLabel', 'label'))->toBe(['Close Date' => false])
+        ->and($rowLabels)->toBe([['Renewal date' => false], ['Renewal date' => false]]);
 });
 
 it('shows every value of an invitation batch on its own row, labelled', function (): void {
-    $conversationId = startConversationFor($this->user);
+    $step = lifecycleProposeIn(InviteWorkspaceMemberTool::class, lifecycleConversationFor($this->user), [
+        ['email' => 'dana@example.com', 'role' => 'member'],
+        ['email' => 'eli@example.com', 'role' => 'member'],
+    ]);
 
-    resolve(InviteWorkspaceMemberTool::class)
-        ->setConversationId($conversationId)
-        ->setTurnId((string) Str::ulid())
-        ->handle(new Request(['records' => [
-            ['email' => 'dana@example.com', 'role' => 'member'],
-            ['email' => 'eli@example.com', 'role' => 'member'],
-        ]]));
+    $shown = ($this->open)($step)->assertJsonPath('card.steps.0.shared', null);
 
-    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
-
-    expect($html)->not->toContain('data-proposal-shared-values')
-        ->and($html)->not->toContain('sr-only">Role</span>')
-        ->and(substr_count(Str::after($html, 'data-proposal-batch-row'), '>Member</span>'))->toBe(2);
+    foreach (lifecycleItems($shown) as $item) {
+        expect(collect($item['line']['pairs'])->firstWhere('label', 'Role'))->toMatchArray(['text' => 'Member', 'hidesLabel' => false]);
+    }
 });
 
 it('lets an icon stand in only for a label that names nothing the value does not', function (): void {
@@ -625,142 +493,76 @@ it('lets an icon stand in only for a label that names nothing the value does not
     $teammate = User::factory()->create(['name' => 'Maya Chen']);
     $this->workspace->users()->attach($teammate, ['role' => 'member']);
     [$acme, $globex] = [Company::factory()->for($this->workspace)->create(['name' => 'Acme']), Company::factory()->for($this->workspace)->create(['name' => 'Globex'])];
-    $conversationId = startConversationFor($this->user);
+    $conversationId = lifecycleConversationFor($this->user);
 
-    resolve(CreateTaskTool::class)
-        ->setConversationId($conversationId)
-        ->setTurnId((string) Str::ulid())
-        ->handle(new Request(['records' => [
-            ['title' => 'Call Acme', 'company_ids' => [(string) $acme->getKey()], 'assignee_ids' => [(string) $this->user->getKey()], 'custom_attributes' => ['priority' => 'High', 'billable' => true, 'due_date' => '2027-01-10T09:00:00Z', 'follow_up_at' => '2027-06-01T10:00:00Z']],
-            ['title' => 'Call Globex', 'company_ids' => [(string) $globex->getKey()], 'assignee_ids' => [(string) $teammate->getKey()], 'custom_attributes' => ['priority' => 'Low', 'billable' => false, 'due_date' => '2027-01-11T09:00:00Z', 'follow_up_at' => '2027-09-01T10:00:00Z']],
-        ]]));
-    resolve(CreateCompanyTool::class)
-        ->setConversationId($conversationId)
-        ->setTurnId((string) Str::ulid())
-        ->handle(new Request(['records' => [
-            ['name' => 'Initech', 'account_owner_id' => (string) $this->user->getKey()],
-            ['name' => 'Umbrella', 'account_owner_id' => (string) $teammate->getKey()],
-        ]]));
+    $tasks = lifecycleProposeIn(CreateTaskTool::class, $conversationId, [
+        ['title' => 'Call Acme', 'company_ids' => [(string) $acme->getKey()], 'assignee_ids' => [(string) $this->user->getKey()], 'custom_attributes' => ['priority' => 'High', 'billable' => true, 'due_date' => '2027-01-10T09:00:00Z', 'follow_up_at' => '2027-06-01T10:00:00Z']],
+        ['title' => 'Call Globex', 'company_ids' => [(string) $globex->getKey()], 'assignee_ids' => [(string) $teammate->getKey()], 'custom_attributes' => ['priority' => 'Low', 'billable' => false, 'due_date' => '2027-01-11T09:00:00Z', 'follow_up_at' => '2027-09-01T10:00:00Z']],
+    ]);
+    $companies = lifecycleProposeIn(CreateCompanyTool::class, $conversationId, [
+        ['name' => 'Initech', 'account_owner_id' => (string) $this->user->getKey()],
+        ['name' => 'Umbrella', 'account_owner_id' => (string) $teammate->getKey()],
+    ]);
 
-    [$tasks, $companies] = PendingAction::query()->where('conversation_id', $conversationId)->orderBy('id')->get()->map(openedProposalHtml(...))->all();
+    $hidden = fn (PendingAction $step): array => collect(lifecycleItems(($this->open)($step)))
+        ->flatMap(static fn (array $item): array => $item['line']['pairs'])
+        ->mapWithKeys(static fn (array $pair): array => [$pair['label'] => $pair['hidesLabel']])
+        ->all();
 
-    expect($tasks)->toContain('sr-only">Linked companies</span>');
-
-    foreach (['Priority', 'Billable', 'Assignees', 'Due Date', 'Follow-up at'] as $label) {
-        expect($tasks)->toContain(">{$label}</span>")->not->toContain("sr-only\">{$label}</span>");
-    }
-
-    expect($companies)->toContain('>Account Owner</span>')->not->toContain('sr-only">Account Owner</span>');
+    expect($hidden($tasks))->toMatchArray(['Linked companies' => true, 'Priority' => false, 'Billable' => false, 'Assignees' => false, 'Due Date' => false, 'Follow-up at' => false])
+        ->and($hidden($companies))->toMatchArray(['Account Owner' => false]);
 });
 
 it('never opens the field editor on a value the batch header states once', function (): void {
-    $conversationId = startConversationFor($this->user);
+    $step = lifecycleProposeIn(CreateTaskTool::class, lifecycleConversationFor($this->user), [
+        ['title' => 'Call Jane', 'custom_attributes' => ['priority' => 'High']],
+        ['title' => 'Call John', 'custom_attributes' => ['priority' => 'High']],
+    ]);
 
-    resolve(CreateTaskTool::class)
-        ->setConversationId($conversationId)
-        ->setTurnId((string) Str::ulid())
-        ->handle(new Request(['records' => [
-            ['title' => 'Call Jane', 'custom_attributes' => ['priority' => 'High']],
-            ['title' => 'Call John', 'custom_attributes' => ['priority' => 'High']],
-        ]]));
+    $shown = ($this->open)($step);
 
-    $step = PendingAction::query()->where('conversation_id', $conversationId)->sole();
-    $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $step->getKey(), context: 'conversation');
+    expect(collect($shown->json('card.steps.0.shared.pairs'))->firstWhere('text', 'High')['canEdit'] ?? null)->toBeFalse();
 
-    expect(sharedHeaderOf($card->html()))->toContain('High');
-
-    $card->call('editField', 'priority', (string) $step->getKey());
-
-    expect(sharedHeaderOf($card->html()))->not->toContain('wire:click="saveField"');
+    ($this->dock)('editField', ['step' => $step->getKey(), 'code' => 'priority'], $shown)->assertJsonPath('card.steps.0.shared.editing', null);
 });
 
 it('words a delete as the count it deletes and gives it no shortcut', function (): void {
     $tasks = Task::factory()->count(2)->for($this->workspace)->create();
     app(DeleteTaskTool::class)->handle(new Request(['ids' => $tasks->pluck('id')->all()]));
-    $action = PendingAction::query()->where('user_id', $this->user->getKey())->firstOrFail();
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSeeText('Delete 2 tasks')
-        ->assertSeeText('Discard')
-        ->assertDontSeeHtml('data-proposal-shortcut')
-        ->assertDontSeeHtml('<kbd');
+    ($this->open)(PendingAction::query()->where('user_id', $this->user->getKey())->sole())
+        ->assertJsonPath('card.primary.label', 'Delete 2 tasks')
+        ->assertJsonPath('card.primary.isDestructive', true)
+        ->assertJsonPath('card.primary.hasShortcut', false)
+        ->assertJsonPath('card.discard.label', 'Discard');
 });
 
 it('shows a row warning without the shortcut until that row is left out', function (): void {
+    $warning = 'Removes 3 options from Stage for good.';
     $action = ProposalCardFixture::proposal($this->user,
         ['_batch' => true, 'records' => [['name' => 'Acme'], ['name' => 'Globex']]],
         ['title' => 'Create Companies', 'summary' => 'Create 2 companies', 'items' => [
             ['summary' => 'Create company "Acme"', 'fields' => [['label' => 'Name', 'value' => 'Acme']]],
-            ['summary' => 'Create company "Globex"', 'fields' => [['label' => 'Name', 'value' => 'Globex']], 'warning' => 'Removes 3 options from Stage for good.'],
+            ['summary' => 'Create company "Globex"', 'fields' => [['label' => 'Name', 'value' => 'Globex']], 'warning' => $warning],
         ]],
     );
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSee('Removes 3 options from Stage for good.')
-        ->assertDontSeeHtml('data-proposal-shortcut')
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 1)
-        ->assertDontSee('Removes 3 options from Stage for good.')
-        ->assertSeeHtml('data-proposal-shortcut');
+    $shown = ($this->open)($action)->assertJsonPath('card.primary.hasShortcut', false)->assertSee($warning);
+    ($this->dock)('toggleLeftOutRow', ['step' => $action->getKey(), 'index' => 1], $shown)
+        ->assertJsonPath('card.primary.hasShortcut', true)
+        ->assertDontSee($warning);
 });
 
-it('deletes nothing when the shortcut event reaches a single delete card', function (): void {
+it('deletes nothing when the shortcut reaches a single delete card', function (): void {
     $task = Task::factory()->for($this->workspace)->create();
     app(DeleteTaskTool::class)->handle(new Request(['ids' => [$task->getKey()]]));
-    $action = PendingAction::query()->where('user_id', $this->user->getKey())->firstOrFail();
+    $action = PendingAction::query()->where('user_id', $this->user->getKey())->sole();
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->dispatch('proposal:create-current', context: 'conversation');
+    ($this->dock)('approveFromKeyboard', after: ($this->open)($action));
 
-    expect($action->fresh()->status)->toBe(PendingActionStatus::Pending)
+    expect($action->refresh()->status)->toBe(PendingActionStatus::Pending)
         ->and(Task::query()->whereKey($task->getKey())->exists())->toBeTrue();
 });
-
-it('keeps the arrow with the new value so a long change wraps as one', function (): void {
-    $action = ProposalCardFixture::proposal($this->user,
-        ['name' => 'Acme Corp'],
-        ['title' => 'Update Company', 'summary' => 'Update company "Acme Corp"', 'fields' => [
-            ['label' => 'Industry', 'old' => 'Enterprise software', 'new' => 'Industrial automation'],
-            ['label' => 'Size', 'old' => '10', 'new' => '50'],
-        ]],
-    );
-    $action->update(['operation' => PendingActionOperation::Update]);
-
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $action->getKey(), context: 'conversation')
-        ->assertSeeHtmlInOrder([
-            'class="chat-value-old">Enterprise software</span>',
-            '<span class="flex min-w-0 max-w-full items-center gap-x-1.5">',
-            'chat-value-arrow',
-            'Industrial automation',
-        ])
-        ->assertSeeText('Update company');
-});
-
-function proposeOpportunityUpdate(User $user, array $records): PendingAction
-{
-    resolve(UpdateOpportunityTool::class)->handle(new Request(['records' => $records]));
-
-    return PendingAction::query()->where('user_id', $user->getKey())->latest()->firstOrFail();
-}
-
-function editAsTeammate(User $teammate, Opportunity $opportunity, array $data): void
-{
-    $viewer = auth()->user();
-    test()->actingAs($teammate);
-    resolve(UpdateOpportunity::class)->execute($teammate, $opportunity->fresh(), $data);
-    test()->actingAs($viewer);
-}
-
-function amountOf(Opportunity $opportunity): mixed
-{
-    return $opportunity->fresh()->load('customAttributeValues.customAttribute.options')->getCustomAttributeValue(
-        $opportunity->customAttributes()->where('code', 'amount')->firstOrFail(),
-    );
-}
 
 describe('an edit made after the proposal', function (): void {
     beforeEach(function (): void {
@@ -773,274 +575,208 @@ describe('an edit made after the proposal', function (): void {
             'custom_attributes' => ['amount' => 10000],
         ]);
         $this->travel(5)->seconds();
+
+        $this->propose = function (array $records): PendingAction {
+            resolve(UpdateOpportunityTool::class)->handle(new Request(['records' => $records]));
+
+            return PendingAction::query()->where('user_id', $this->user->getKey())->latest()->firstOrFail();
+        };
+        $this->editAs = function (User $editor, array $data): void {
+            $viewer = auth()->user();
+            $this->actingAs($editor);
+            resolve(UpdateOpportunity::class)->execute($editor, $this->opportunity->fresh(), $data);
+            $this->actingAs($viewer);
+        };
+        $this->amount = fn (): float => (float) $this->opportunity->fresh()->load('customAttributeValues.customAttribute.options')->getCustomAttributeValue(
+            $this->opportunity->customAttributes()->where('code', 'amount')->firstOrFail(),
+        );
     });
 
     it('names who set the field and when, and asks for Overwrite without the shortcut', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
-
+        $proposal = ($this->propose)([['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
+        ($this->editAs)($this->teammate, ['custom_attributes' => ['amount' => 20000]]);
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('Maya Chen set Amount to $20,000.00 at 2:32 PM, after Rela proposed this. Approving replaces that change.')
-            ->assertSeeHtml('class="chat-value-old">$20,000.00</span>')
-            ->assertDontSee('$10,000.00')
-            ->assertSee('Overwrite')
-            ->assertDontSeeHtml('data-proposal-shortcut')
-            ->call('createCurrent')
-            ->assertHasNoErrors()
-            ->assertDispatched('proposal:resolved');
+        $shown = ($this->open)($proposal)
+            ->assertJsonPath('card.steps.0.overwrite', 'Maya Chen set Amount to $20,000.00 at 2:32 PM, after Rela proposed this. Approving replaces that change.')
+            ->assertJsonPath('card.primary.label', 'Overwrite')
+            ->assertJsonPath('card.primary.hasShortcut', false)
+            ->assertDontSee('$10,000.00');
 
-        expect($proposal->fresh()->status)->toBe(PendingActionStatus::Approved)
-            ->and((float) amountOf($this->opportunity))->toBe(48000.0);
+        expect(collect($shown->json('card.steps.0.rows'))->firstWhere('code', 'amount')['before'] ?? null)->toBe('$20,000.00');
+
+        ($this->dock)('createCurrent', after: $shown)->assertJsonPath('errors', [])->assertJsonPath('card', null);
+
+        expect($proposal->refresh()->status)->toBe(PendingActionStatus::Approved)
+            ->and(($this->amount)())->toBe(48000.0);
     });
 
-    it('keeps Approve and its shortcut when the edit landed before the proposal', function (): void {
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
-        $this->travel(2)->minutes();
+    it('keeps Approve and its shortcut when the edit cannot be overwritten', function (string $when): void {
+        if ($when === 'before') {
+            ($this->editAs)($this->teammate, ['custom_attributes' => ['amount' => 20000]]);
+            $this->travel(2)->minutes();
+        }
 
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
+        $proposal = ($this->propose)([['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertDontSeeHtml('data-proposal-overwrite-notice')
-            ->assertDontSee('Overwrite')
-            ->assertSeeHtml('data-proposal-shortcut');
-    });
+        if ($when === 'other field') {
+            $this->travel(2)->minutes();
+            ($this->editAs)($this->teammate, ['name' => 'Figma Renewal 2027']);
+        }
 
-    it('keeps Approve and its shortcut when the edit touched a field the proposal does not write', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
-
-        $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['name' => 'Figma Renewal 2027']);
-
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertDontSeeHtml('data-proposal-overwrite-notice')
-            ->assertDontSee('Overwrite')
-            ->assertSeeHtml('data-proposal-shortcut');
-    });
+        ($this->open)($proposal)
+            ->assertJsonPath('card.steps.0.overwrite', null)
+            ->assertJsonPath('card.primary.hasShortcut', true)
+            ->assertJsonPath('card.primary.label', fn (string $label): bool => $label !== 'Overwrite');
+    })->with(['before', 'other field']);
 
     it('refuses an approval that would overwrite an edit the card never showed, then shows it', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
-
-        $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertDontSeeHtml('data-proposal-overwrite-notice');
+        $proposal = ($this->propose)([['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
+        $shown = ($this->open)($proposal)->assertJsonPath('card.steps.0.overwrite', null);
 
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
+        ($this->editAs)($this->teammate, ['custom_attributes' => ['amount' => 20000]]);
 
-        $card->call('createCurrent')
-            ->assertHasErrors('resolve')
-            ->assertNotDispatched('proposal:resolved')
+        $refused = ($this->dock)('createCurrent', after: $shown)
+            ->assertJsonPath('errors.resolve', 'This record changed while you were reviewing. Check the change, then decide again.')
             ->assertSee('Maya Chen set Amount to $20,000.00 at 2:32 PM');
 
-        expect($proposal->fresh()->status)->toBe(PendingActionStatus::Pending)
-            ->and((float) amountOf($this->opportunity))->toBe(20000.0);
+        expect($refused->collect('events')->pluck('name')->all())->not->toContain('proposal:resolved')
+            ->and($proposal->refresh()->status)->toBe(PendingActionStatus::Pending)
+            ->and(($this->amount)())->toBe(20000.0);
 
-        $card->call('createCurrent')->assertDispatched('proposal:resolved');
+        ($this->dock)('createCurrent', after: $refused)->assertJsonPath('card', null);
 
-        expect((float) amountOf($this->opportunity))->toBe(48000.0);
+        expect(($this->amount)())->toBe(48000.0);
     });
 
     it('never overwrites from the keyboard shortcut', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
-
+        $proposal = ($this->propose)([['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
+        ($this->editAs)($this->teammate, ['custom_attributes' => ['amount' => 20000]]);
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->dispatch('proposal:create-current', context: 'conversation')
-            ->assertNotDispatched('proposal:resolved');
+        ($this->dock)('approveFromKeyboard', after: ($this->open)($proposal));
 
-        expect($proposal->fresh()->status)->toBe(PendingActionStatus::Pending);
+        expect($proposal->refresh()->status)->toBe(PendingActionStatus::Pending)
+            ->and(($this->amount)())->toBe(20000.0);
     });
 
     it('drops the warning once the edited field is left out of the write', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [[
+        $proposal = ($this->propose)([[
             'id' => $this->opportunity->getKey(),
             'name' => 'Figma Enterprise Renewal 2027',
             'custom_attributes' => ['amount' => 48000],
         ]]);
-
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
+        ($this->editAs)($this->teammate, ['custom_attributes' => ['amount' => 20000]]);
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSeeHtml('data-proposal-overwrite-notice')
-            ->call('toggleField', 'amount')
-            ->assertDontSeeHtml('data-proposal-overwrite-notice')
-            ->assertSeeHtml('data-proposal-shortcut');
+        $shown = ($this->open)($proposal)->assertJsonPath('card.steps.0.overwrite', fn (?string $notice): bool => $notice !== null);
+        ($this->dock)('toggleField', ['code' => 'amount'], $shown)
+            ->assertJsonPath('card.steps.0.overwrite', null)
+            ->assertJsonPath('card.primary.hasShortcut', true);
     });
 
-    it('warns when a teammate renamed the record the proposal renames', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'name' => 'Figma Enterprise Renewal 2027']]);
-
-        $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['name' => 'Figma Renewal FY27']);
-
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('Maya Chen set Name to Figma Renewal FY27 at 2:32 PM, after Rela proposed this.')
-            ->assertSeeHtml('class="chat-value-old">Figma Renewal FY27</span>')
-            ->assertSee('Overwrite');
-    });
-
-    it('warns when a teammate relinked the company the proposal sets', function (): void {
+    it('warns when somebody changed the field the proposal sets', function (string $field, string $shownBefore): void {
         $figma = Company::factory()->for($this->workspace)->create(['name' => 'Figma']);
         $notion = Company::factory()->for($this->workspace)->create(['name' => 'Notion']);
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'company_id' => $figma->getKey()]]);
-
+        [$proposed, $edited, $label] = match ($field) {
+            'name' => [['name' => 'Figma Enterprise Renewal 2027'], ['name' => 'Figma Renewal FY27'], 'Name'],
+            'company' => [['company_id' => $figma->getKey()], ['company_id' => $notion->getKey()], 'Company'],
+        };
+        $proposal = ($this->propose)([['id' => $this->opportunity->getKey(), ...$proposed]]);
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['company_id' => $notion->getKey()]);
+        ($this->editAs)($this->teammate, $edited);
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('Maya Chen set Company to Notion at 2:32 PM, after Rela proposed this.')
-            ->assertSeeHtml('class="chat-value-old">Notion</span>')
-            ->assertSee('Overwrite');
-    });
+        $shown = ($this->open)($proposal)
+            ->assertJsonPath('card.steps.0.overwrite', "Maya Chen set {$label} to {$shownBefore} at 2:32 PM, after Rela proposed this. Approving replaces that change.")
+            ->assertJsonPath('card.primary.label', 'Overwrite');
+
+        expect(collect($shown->json('card.steps.0.rows'))->firstWhere('label', $label)['before'] ?? null)->toBe($shownBefore);
+    })->with([
+        'a rename' => ['name', 'Figma Renewal FY27'],
+        'a relinked company' => ['company', 'Notion'],
+    ]);
 
     it('says you made the change when the viewer edited the record', function (): void {
-        $proposal = proposeOpportunityUpdate($this->user, [['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
-
+        $proposal = ($this->propose)([['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]]]);
         $this->travel(2)->minutes();
-        resolve(UpdateOpportunity::class)->execute($this->user, $this->opportunity->fresh(), ['custom_attributes' => ['amount' => 20000]]);
+        ($this->editAs)($this->user, ['custom_attributes' => ['amount' => 20000]]);
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('You set Amount to $20,000.00 at 2:32 PM, after Rela proposed this.');
+        ($this->open)($proposal)->assertSee('You set Amount to $20,000.00 at 2:32 PM, after Rela proposed this.');
     });
 
     it('warns on the batch row whose record changed and drops the shortcut for the whole batch', function (): void {
         $other = Opportunity::factory()->for($this->workspace)->create(['name' => 'Notion Expansion']);
-
-        $proposal = proposeOpportunityUpdate($this->user, [
+        $proposal = ($this->propose)([
             ['id' => $this->opportunity->getKey(), 'custom_attributes' => ['amount' => 48000]],
             ['id' => $other->getKey(), 'custom_attributes' => ['amount' => 9000]],
         ]);
-
         $this->travel(2)->minutes();
-        editAsTeammate($this->teammate, $this->opportunity, ['custom_attributes' => ['amount' => 20000]]);
+        ($this->editAs)($this->teammate, ['custom_attributes' => ['amount' => 20000]]);
 
-        $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $proposal->getKey(), context: 'conversation')
-            ->assertSee('Maya Chen set Amount to $20,000.00 at 2:32 PM')
-            ->assertSee('Approve 2 changes')
-            ->assertDontSeeHtml('data-proposal-shortcut');
+        $shown = ($this->open)($proposal)
+            ->assertJsonPath('card.primary.label', 'Approve 2 changes')
+            ->assertJsonPath('card.primary.hasShortcut', false);
 
-        expect(substr_count($card->html(), 'data-proposal-overwrite-notice'))->toBe(1);
+        expect(array_values(array_filter(array_column(lifecycleItems($shown), 'overwrite'))))->toHaveCount(1)
+            ->and(lifecycleItems($shown)[0]['overwrite'])->toStartWith('Maya Chen set Amount to $20,000.00 at 2:32 PM');
 
-        $card->call('toggleLeftOutRow', (string) $proposal->getKey(), 0)
-            ->assertDontSeeHtml('data-proposal-overwrite-notice')
-            ->assertSeeHtml('data-proposal-shortcut');
+        $without = ($this->dock)('toggleLeftOutRow', ['step' => $proposal->getKey(), 'index' => 0], $shown)
+            ->assertJsonPath('card.primary.hasShortcut', true);
+
+        expect(array_filter(array_column(lifecycleItems($without), 'overwrite')))->toBe([]);
     });
 });
-
-function startConversationFor(User $user): string
-{
-    $conversationId = (string) Str::uuid7();
-
-    DB::table('agent_conversations')->insert([
-        'id' => $conversationId,
-        'participant_type' => 'user',
-        'participant_id' => (string) $user->getKey(),
-        'workspace_id' => $user->currentWorkspace->getKey(),
-        'title' => '',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
-    return $conversationId;
-}
-
-function openedProposalHtml(PendingAction $step): string
-{
-    return Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $step->getKey(), context: 'conversation')
-        ->html();
-}
-
-function sharedHeaderOf(string $html): string
-{
-    expect($html)->toContain('data-proposal-shared-values');
-
-    return Str::before(Str::after($html, 'data-proposal-shared-values'), 'data-proposal-batch-row');
-}
-
-/** @param  list<string>  $titles */
-function proposeTasksIn(string $conversationId, array $titles): PendingAction
-{
-    resolve(CreateTaskTool::class)
-        ->setConversationId($conversationId)
-        ->setTurnId((string) Str::ulid())
-        ->handle(new Request(['records' => array_map(static fn (string $title): array => ['title' => $title], $titles)]));
-
-    return PendingAction::query()->where('conversation_id', $conversationId)->latest('id')->firstOrFail();
-}
 
 describe('a create that repeats a record approved earlier in the conversation', function (): void {
     beforeEach(function (): void {
         Bus::fake();
-        $this->conversationId = startConversationFor($this->user);
-        $this->approved = proposeTasksIn($this->conversationId, ['Call Jane']);
-        resolve(PendingActionService::class)->approve($this->approved, $this->user);
+        $this->conversationId = lifecycleConversationFor($this->user);
+        $this->proposeTasks = fn (array $titles, ?string $conversationId = null): PendingAction => lifecycleProposeIn(
+            CreateTaskTool::class,
+            $conversationId ?? $this->conversationId,
+            array_map(static fn (string $title): array => ['title' => $title], $titles),
+        );
+        resolve(PendingActionService::class)->approve(($this->proposeTasks)(['Call Jane']), $this->user);
         $this->task = Task::query()->where('title', 'Call Jane')->sole();
     });
 
     it('says the record exists, links to it and still creates the second one on approval', function (): void {
-        $again = proposeTasksIn($this->conversationId, ['  call jane']);
+        $again = ($this->proposeTasks)(['  call jane']);
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $again->getKey(), context: 'conversation')
-            ->assertSee('"Call Jane" was created earlier in this conversation. Approving adds another task with that name.')
-            ->assertSeeHtml('href="'.resolve(RecordReferenceResolver::class)->referenceUrl('task', (string) $this->task->getKey()).'"')
-            ->assertSeeHtml('data-proposal-shortcut')
-            ->call('approveAll');
+        $shown = ($this->open)($again)
+            ->assertJsonPath('card.steps.0.repeat.text', '"Call Jane" was created earlier in this conversation. Approving adds another task with that name.')
+            ->assertJsonPath('card.steps.0.repeat.url', resolve(RecordReferenceResolver::class)->referenceUrl('task', (string) $this->task->getKey()))
+            ->assertJsonPath('card.primary.hasShortcut', true);
+
+        ($this->dock)('approveAll', after: $shown);
 
         expect(Task::query()->whereRaw('lower(trim(title)) = ?', ['call jane'])->count())->toBe(2);
     });
 
     it('marks only the repeated row of a batch', function (): void {
-        $batch = proposeTasksIn($this->conversationId, ['Send the contract', 'Call Jane']);
+        $shown = ($this->open)(($this->proposeTasks)(['Send the contract', 'Call Jane']));
 
-        $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $batch->getKey(), context: 'conversation');
-
-        expect(substr_count($card->html(), 'data-proposal-repeat-notice'))->toBe(1);
+        expect(array_column(lifecycleItems($shown), 'repeat', 'label'))->toMatchArray(['Send the contract' => null])
+            ->and(lifecycleItems($shown)[1]['repeat'])->not->toBeNull();
     });
 
-    it('stays quiet for a task of that name made in another conversation', function (): void {
-        $elsewhere = proposeTasksIn(startConversationFor($this->user), ['Call Jane']);
+    it('stays quiet when the earlier record does not stand in this conversation', function (string $case): void {
+        $title = 'Call Jane';
 
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $elsewhere->getKey(), context: 'conversation')
-            ->assertSee('Call Jane')
-            ->assertDontSeeHtml('data-proposal-repeat-notice');
-    });
+        if ($case === 'another conversation') {
+            $again = ($this->proposeTasks)([$title], lifecycleConversationFor($this->user));
+        } elseif ($case === 'deleted') {
+            $this->task->delete();
+            $again = ($this->proposeTasks)([$title]);
+        } else {
+            $title = 'Send the contract';
+            resolve(PendingActionService::class)->reject(($this->proposeTasks)([$title]), $this->user);
+            $again = ($this->proposeTasks)([$title]);
+        }
 
-    it('stays quiet once the earlier record is deleted', function (): void {
-        $this->task->delete();
-        $again = proposeTasksIn($this->conversationId, ['Call Jane']);
-
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $again->getKey(), context: 'conversation')
-            ->assertSee('Call Jane')
-            ->assertDontSeeHtml('data-proposal-repeat-notice');
-    });
-
-    it('stays quiet when the earlier proposal of that name was discarded', function (): void {
-        $discarded = proposeTasksIn($this->conversationId, ['Send the contract']);
-        resolve(PendingActionService::class)->reject($discarded, $this->user);
-        $again = proposeTasksIn($this->conversationId, ['Send the contract']);
-
-        Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-            ->dispatch('proposal:set-active', id: $again->getKey(), context: 'conversation')
-            ->assertSee('Send the contract')
-            ->assertDontSeeHtml('data-proposal-repeat-notice');
-    });
+        ($this->open)($again)
+            ->assertJsonPath('card.steps.0.recordLabel', $title)
+            ->assertJsonPath('card.steps.0.repeat', null);
+    })->with(['another conversation', 'deleted', 'discarded']);
 });

@@ -20,7 +20,7 @@ it('resolves a people record reference to id, type, and url', function (): void 
     expect($ref)->toMatchArray([
         'id' => (string) $person->getKey(),
         'type' => 'people',
-        'url' => route('app.people.view', ['record' => (string) $person->getKey()]),
+        'url' => route('app.people.view', ['workspace' => $user->currentWorkspace, 'record' => (string) $person->getKey()]),
     ]);
 });
 

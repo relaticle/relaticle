@@ -3,15 +3,16 @@
 declare(strict_types=1);
 
 use App\Actions\Auth\RevokeUserTokens;
-use App\Filament\Pages\Auth\ResetPassword;
-use App\Livewire\App\Profile\LogoutOtherBrowserSessions;
-use App\Livewire\App\Profile\UpdatePassword;
 use App\Models\User;
+use App\Support\Auth\AuthenticationSession;
+use App\Support\Auth\IdentityConfirmation;
 use App\Web\Account\Controllers\BrowserSessionController;
 use App\Web\Account\Controllers\PasswordController;
 use App\Web\Auth\Controllers\NewPasswordController;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 
@@ -110,34 +111,26 @@ test('the action leaves another user\'s tokens alone', function (): void {
 
 test('changing the password revokes tokens and keeps the current session', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
+    AuthenticationSession::markComplete($user);
     issueTokensFor($user);
 
-    Livewire::test(UpdatePassword::class)
-        ->fillForm([
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
-        ])
-        ->call('updatePassword')
-        ->setActionData(['password' => 'password'])
-        ->callMountedAction()
-        ->assertNotified();
+    $this->postJson(route('app.frame.account.identity.store', $user->currentWorkspace), ['change' => 'set_password', 'password' => 'password'])->assertOk();
+    $this->put(route('app.frame.account.password.update', $user->currentWorkspace), ['password' => 'new-password', 'password_confirmation' => 'new-password'])
+        ->assertInertiaFlash('toast.title', __('Saved'));
 
     expectNoUsableTokens($user);
     $this->assertAuthenticatedAs($user);
 });
 
-test('resetting the password through the panel revokes tokens', function (): void {
+test('resetting the password through the emailed link revokes tokens', function (): void {
     $user = User::factory()->withWorkspace()->create();
     issueTokensFor($user);
     $token = Password::broker('users')->createToken($user);
 
-    livewire(ResetPassword::class, ['email' => $user->email, 'token' => $token])
-        ->fillForm([
-            'password' => 'new-secure-password',
-            'passwordConfirmation' => 'new-secure-password',
-        ])
-        ->call('resetPassword')
-        ->assertRedirect();
+    $this->postJson(URL::signedRoute('app.password.reset', ['email' => $user->email, 'token' => $token]), [
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'new-secure-password',
+    ])->assertOk();
 
     expectNoUsableTokens($user);
 });
@@ -146,26 +139,24 @@ test('a failed password reset keeps tokens', function (): void {
     $user = User::factory()->withWorkspace()->create();
     issueTokensFor($user);
 
-    livewire(ResetPassword::class, ['email' => $user->email, 'token' => 'invalid-token'])
-        ->fillForm([
-            'password' => 'new-secure-password',
-            'passwordConfirmation' => 'new-secure-password',
-        ])
-        ->call('resetPassword');
+    $this->postJson(URL::signedRoute('app.password.reset', ['email' => $user->email, 'token' => 'invalid-token']), [
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'new-secure-password',
+    ]);
 
-    expect($user->tokens()->count())->toBe(1);
+    expect($user->tokens()->count())->toBe(1)
+        ->and(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });
 
 test('logging out other browsers revokes tokens and keeps the current session', function (): void {
     config(['session.driver' => 'array']);
 
     $this->actingAs($user = User::factory()->withWorkspace()->create());
-    session()->put('auth.password_confirmed_at', time());
+    AuthenticationSession::markComplete($user);
+    IdentityConfirmation::markConfirmed();
     issueTokensFor($user);
 
-    Livewire::test(LogoutOtherBrowserSessions::class)
-        ->call('logoutOtherBrowserSessions')
-        ->assertSuccessful();
+    $this->delete(route('app.frame.account.sessions.destroy', $user->currentWorkspace))->assertRedirect();
 
     expectNoUsableTokens($user);
     $this->assertAuthenticatedAs($user);

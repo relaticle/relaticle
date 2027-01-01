@@ -10,7 +10,6 @@ use App\Enums\CustomAttributes\TaskField;
 use App\Enums\OnboardingUseCase;
 use App\Enums\OptionColor;
 use App\Features\OnboardSeed;
-use App\Filament\Pages\CreateWorkspace;
 use App\Listeners\CreateWorkspaceCustomAttributes;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
@@ -135,12 +134,12 @@ it('creates all custom attributes for the first workspace', function (): void {
 
     $this->actingAs($user);
 
-    livewire(CreateWorkspace::class)
-        ->fillForm([
-            'name' => 'Custom Attributes Workspace',
-        ])
-        ->call('register')
-        ->assertHasNoFormErrors();
+    $this->postJson(route('app.new.store'), [
+        'name' => 'Custom Attributes Workspace',
+        'slug' => 'custom-attributes-workspace',
+        'is_slug_derived' => true,
+        'is_first_run' => true,
+    ])->assertOk();
 
     $workspace = $user->fresh()->personalWorkspace();
 
@@ -290,11 +289,9 @@ it('generates a fallback handle for names that transliterate to nothing', functi
 
     $this->actingAs($user);
 
-    $state = livewire(CreateWorkspace::class)
-        ->fillForm(['name' => '株式会社テスト'])
-        ->get('data');
+    $handle = $this->getJson(route('app.new.preview', ['name' => '株式会社テスト']))->assertOk()->json('handle');
 
-    expect($state['slug'] ?? null)->toBeString()
+    expect($handle)->toBeString()
         ->not->toBe('')
         ->toMatch(Workspace::SLUG_REGEX);
 });

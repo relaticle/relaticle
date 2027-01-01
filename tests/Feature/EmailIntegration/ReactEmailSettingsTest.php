@@ -7,7 +7,6 @@ use App\Enums\Plan;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Models\User;
-use App\Models\Workspace;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -69,11 +68,6 @@ beforeEach(function (): void {
         return $member;
     };
 });
-
-function settingsMailbox(User $user, Workspace $workspace, array $values = []): ConnectedAccount
-{
-    return ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['user_id' => $user->getKey(), 'workspace_id' => $workspace->getKey(), ...$values]));
-}
 
 function blockedIn(ConnectedAccount $mailbox, string $address): EmailBlocklist
 {

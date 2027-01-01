@@ -11,10 +11,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
-use Livewire\Livewire;
 use Relaticle\Chat\Actions\CreateSavedViewFromRules;
 use Relaticle\Chat\Actions\UpdateSavedViewFromRules;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Services\Tools\SavedViewRules;
@@ -109,12 +107,11 @@ it('creates a personal board view on approval, storing option labels as ids and 
 it('links the view an approved card created, from the card itself', function (): void {
     $result = runSavedViewTool(CreateSavedViewTool::class, $this->conversationId, ['records' => [['entity_type' => 'opportunity', 'name' => 'Early deals', 'type' => 'board']]]);
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $result['pending_action_id'], context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolved', fn (string $event, array $params): bool => str_contains((string) ($params['record']['url'] ?? ''), 'view='.SavedView::query()->sole()->getKey()));
+    $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $result['pending_action_id']])->assertOk()->json('state');
+    $approved = $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $state])->assertOk();
 
-    expect($result['display']['record_type'])->toBe('board_view');
+    expect((string) ($approved->collect('events')->firstWhere('name', 'proposal:resolved')['detail']['record']['url'] ?? ''))->toContain('view='.SavedView::query()->sole()->getKey())
+        ->and($result['display']['record_type'])->toBe('board_view');
 });
 
 it('proposes several views as one card and creates each on approval', function (): void {

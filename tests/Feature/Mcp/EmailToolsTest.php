@@ -26,7 +26,6 @@ use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
-use Filament\Actions\Testing\TestAction;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -59,8 +58,6 @@ use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Jobs\SendEmailJob;
-use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
-use Relaticle\EmailIntegration\Livewire\OutboxTable;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
@@ -1360,10 +1357,7 @@ it('sends an email an agent queued once its demoted sender retries it from the o
 
     $this->actingAs($member->fresh());
     resolve(CurrentWorkspace::class)->set($this->workspace);
-    livewire(OutboxTable::class)
-        ->filterTable('status_tab', 'failed')
-        ->callAction(TestAction::make('retry')->table($email))
-        ->assertNotified();
+    $this->postJson(route('app.frame.outbox.retry', ['workspace' => $this->workspace, 'email' => $email]))->assertOk();
 
     $factory = Mockery::mock(MailServiceFactoryInterface::class);
     $factory->shouldReceive('make')->once()->andThrow(new RuntimeException('provider reached'));
@@ -1424,10 +1418,7 @@ it('sends an email its owner retries from the outbox after the connection that q
     runSendJob($email);
 
     $this->actingAs($this->viewer);
-    livewire(OutboxTable::class)
-        ->filterTable('status_tab', 'failed')
-        ->callAction(TestAction::make('retry')->table($email))
-        ->assertNotified();
+    $this->postJson(route('app.frame.outbox.retry', ['workspace' => $this->workspace, 'email' => $email]))->assertOk();
 
     $factory = Mockery::mock(MailServiceFactoryInterface::class);
     $factory->shouldReceive('make')->once()->andThrow(new RuntimeException('provider reached'));
@@ -1494,16 +1485,24 @@ it('releases a held email to the dispatcher only after the hold passes', functio
     expect(Email::query()->findOrFail($data['id'])->status)->toBe(EmailStatus::SENDING);
 });
 
+/**
+ * @return list<string>
+ */
+function outboxIds(object $test, Workspace $workspace, ?string $status = null): array
+{
+    $address = route('app.email', $workspace).'?tab=outbox'.($status === null ? '' : "&tableFilters[status_tab][value]={$status}");
+
+    return array_column($test->get($address)->assertOk()->inertiaProps('list.data'), 'id');
+}
+
 it('shows a held email in the default view of its owner outbox', function (): void {
     $data = emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));
     $held = Email::query()->findOrFail($data['id']);
 
     $this->actingAs($this->viewer);
 
-    livewire(OutboxTable::class)
-        ->assertCanSeeTableRecords([$held])
-        ->filterTable('status_tab', 'scheduled')
-        ->assertCanNotSeeTableRecords([$held]);
+    expect(outboxIds($this, $this->workspace))->toBe([$held->getKey()])
+        ->and(outboxIds($this, $this->workspace, 'scheduled'))->toBe([]);
 });
 
 it('schedules email sent through rela like composer mail in the owner outbox', function (): void {
@@ -1529,12 +1528,8 @@ it('schedules email sent through rela like composer mail in the owner outbox', f
 
     $this->actingAs($this->viewer);
 
-    livewire(OutboxTable::class)
-        ->assertCanSeeTableRecords([$inUndoWindow])
-        ->assertCanNotSeeTableRecords([$scheduled])
-        ->filterTable('status_tab', 'scheduled')
-        ->assertCanSeeTableRecords([$scheduled])
-        ->assertCanNotSeeTableRecords([$inUndoWindow]);
+    expect(outboxIds($this, $this->workspace))->toBe([$inUndoWindow->getKey()])
+        ->and(outboxIds($this, $this->workspace, 'scheduled'))->toBe([$scheduled->getKey()]);
 });
 
 it('sends with the sender default sharing level', function (): void {
@@ -1691,8 +1686,9 @@ it('cancels a held email from the notification', function (): void {
 
     $this->actingAs($this->viewer);
 
-    livewire(EmailAccessNotificationHandler::class)
-        ->dispatch('undo-queued-send', emailId: $data['id']);
+    expect(EmailSendHeldNotification::present($this->viewer->notifications()->sole())->getActions())->toHaveCount(1);
+
+    $this->deleteJson(route('app.frame.composer.emails.destroy', ['workspace' => $this->workspace, 'email' => $data['id']]))->assertOk();
 
     expect(Email::query()->findOrFail($data['id'])->status)->toBe(EmailStatus::CANCELLED);
 });
@@ -1918,8 +1914,7 @@ it('cancels a held email from another workspace of the same user', function (): 
     $this->actingAs($this->viewer->fresh());
     resolve(CurrentWorkspace::class)->set($elsewhere);
 
-    livewire(EmailAccessNotificationHandler::class)
-        ->dispatch('undo-queued-send', emailId: $data['id']);
+    $this->deleteJson(route('app.frame.composer.emails.destroy', ['workspace' => $elsewhere, 'email' => $data['id']]))->assertOk();
 
     expect(Email::query()->findOrFail($data['id'])->status)->toBe(EmailStatus::CANCELLED);
 });

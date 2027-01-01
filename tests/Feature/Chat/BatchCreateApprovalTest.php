@@ -12,17 +12,16 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Laravel\Pennant\Feature;
-use Livewire\Livewire;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Events\PendingActionResolved;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
+use Relaticle\Chat\Services\ProposalDockDecisions;
 use Relaticle\Chat\Services\ProposalEditor;
 
-mutates(PendingActionService::class);
+mutates(PendingActionService::class, ProposalDockDecisions::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -110,11 +109,9 @@ it('approves every row of a standalone batch except left-out rows', function ():
         ['title' => 'Row A'], ['title' => 'Row B'], ['title' => 'Row C'],
     ]);
 
-    Livewire::test(ProposalCard::class)
-        ->call('setActive', $action->getKey())
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 1)
-        ->call('createCurrent')
-        ->assertSet('pendingActionId', null);
+    $shown = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $action->getKey()])->assertOk();
+    $without = $this->postJson(route('chat.proposals'), ['act' => 'toggleLeftOutRow', 'step' => $action->getKey(), 'index' => 1, 'state' => $shown->json('state')])->assertOk();
+    $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $without->json('state')])->assertOk()->assertJsonPath('state.pendingActionId', null);
 
     $fresh = $action->fresh();
 
@@ -126,12 +123,13 @@ it('approves every row of a standalone batch except left-out rows', function ():
 it('rejects a standalone batch when every row is left out', function (): void {
     $action = makeBatchProposal($this->convId, $this->user, [['title' => 'Row A'], ['title' => 'Row B']]);
 
-    Livewire::test(ProposalCard::class)
-        ->call('setActive', $action->getKey())
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 0)
-        ->call('toggleLeftOutRow', (string) $action->getKey(), 1)
-        ->call('createCurrent')
-        ->assertSet('pendingActionId', null);
+    $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $action->getKey()])->assertOk()->json('state');
+
+    foreach ([0, 1] as $index) {
+        $state = $this->postJson(route('chat.proposals'), ['act' => 'toggleLeftOutRow', 'step' => $action->getKey(), 'index' => $index, 'state' => $state])->assertOk()->json('state');
+    }
+
+    $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $state])->assertOk()->assertJsonPath('state.pendingActionId', null);
 
     expect($action->fresh()->status)->toBe(PendingActionStatus::Rejected)
         ->and(Task::query()->where('workspace_id', $this->user->currentWorkspace->getKey())->count())->toBe(0);

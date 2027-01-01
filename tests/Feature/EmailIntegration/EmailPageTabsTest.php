@@ -3,44 +3,28 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
-use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
-use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
+use Illuminate\Support\Collection;
+use Inertia\Testing\AssertableInertia;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
-use Relaticle\EmailIntegration\Enums\EmailPageTab;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
-use Relaticle\EmailIntegration\Enums\SendFailureRemedy;
-use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
-use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
-use Relaticle\EmailIntegration\Http\Controllers\EmailDraftController;
 use Relaticle\EmailIntegration\Http\Controllers\EmailPageController;
-use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
-use Relaticle\EmailIntegration\Livewire\DraftsTable;
-use Relaticle\EmailIntegration\Livewire\EmailComposer;
-use Relaticle\EmailIntegration\Livewire\OutboxTable;
-use Relaticle\EmailIntegration\Livewire\TemplatesTable;
+use Relaticle\EmailIntegration\Http\Presenters\EmailListRows;
+use Relaticle\EmailIntegration\Http\ViewModels\EmailPageViewModel;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
-use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
+use Relaticle\EmailIntegration\Services\MailboxLinks;
 
-use function Pest\Laravel\actingAs;
-
-mutates(
-    EmailPageController::class,
-    EmailAccessRequestController::class,
-    EmailDraftController::class,
-    EmailPageTab::class,
-);
+mutates(EmailPageController::class, EmailPageViewModel::class, EmailListRows::class, MailboxLinks::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->currentWorkspace;
-    actingAs($this->user);
+    $this->actingAs($this->user);
+    $this->url = route('app.email', $this->workspace);
 
     $this->account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -52,7 +36,7 @@ beforeEach(function (): void {
 function makeDraft(User $user, ConnectedAccount $account, array $overrides = []): Email
 {
     return Email::query()->create(array_merge([
-        'workspace_id' => $user->currentWorkspace->id,
+        'workspace_id' => $account->workspace_id,
         'user_id' => $user->id,
         'connected_account_id' => $account->id,
         'subject' => 'Half-written pitch',
@@ -63,342 +47,48 @@ function makeDraft(User $user, ConnectedAccount $account, array $overrides = [])
     ], $overrides));
 }
 
-it('uses an outlined key for the requests empty state', function (): void {
-    expect(Livewire::test(AccessRequestsTable::class)->instance()->getTable()->getEmptyStateIcon())
-        ->toBe('lucide-key');
-});
-
-it('shows the emails icon beside the page title', function (): void {
-    Livewire::test(EmailInboxPage::class)
-        ->assertSeeHtml('fi-topbar-page-icon');
-});
-
-it('defaults to the first tab and switches between tabs', function (): void {
-    Livewire::test(EmailInboxPage::class)
-        ->assertSet('tab', EmailPageTab::DRAFTS->value)
-        ->call('setTab', 'outbox')
-        ->assertSet('tab', EmailPageTab::OUTBOX->value)
-        ->call('setTab', 'templates')
-        ->assertSet('tab', EmailPageTab::TEMPLATES->value);
-});
-
-it('sends a link to the retired failed tab to the failed outbox filter', function (): void {
-    Livewire::withQueryParams(['tab' => 'failed'])
-        ->test(EmailInboxPage::class)
-        ->assertRedirect(SendFailureRemedy::Retry->url($this->workspace));
-});
-
-it('shows drafts for an unknown tab in the URL', function (): void {
-    Livewire::withQueryParams(['tab' => 'archive'])
-        ->test(EmailInboxPage::class)
-        ->assertOk()
-        ->assertSeeLivewire(DraftsTable::class);
-});
-
-it('counts drafts, pending outbox mail and available templates for the tab badges', function (): void {
+it('counts the drafts, the email still waiting to go out and the templates the member may use', function (): void {
     makeDraft($this->user, $this->account);
     makeDraft($this->user, $this->account, ['subject' => 'Second draft']);
+    makeDraft($this->user, $this->account, ['subject' => 'Waiting to go out', 'status' => EmailStatus::QUEUED]);
+    makeDraft($this->user, $this->account, ['subject' => 'Could not be delivered', 'status' => EmailStatus::FAILED]);
 
-    Email::query()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'subject' => 'Waiting to go out',
-        'direction' => EmailDirection::OUTBOUND,
-        'status' => EmailStatus::QUEUED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'creation_source' => EmailCreationSource::COMPOSE,
-    ]);
+    $teammate = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
+    EmailTemplate::factory()->create(['workspace_id' => $this->workspace->id, 'created_by' => $this->user->id, 'is_shared' => false]);
+    EmailTemplate::factory()->create(['workspace_id' => $this->workspace->id, 'created_by' => $teammate->id, 'is_shared' => true]);
+    EmailTemplate::factory()->create(['workspace_id' => $this->workspace->id, 'created_by' => $teammate->id, 'is_shared' => false]);
 
-    Email::query()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'subject' => 'Could not be delivered',
-        'direction' => EmailDirection::OUTBOUND,
-        'status' => EmailStatus::FAILED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'creation_source' => EmailCreationSource::COMPOSE,
-    ]);
-
-    EmailTemplate::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'created_by' => $this->user->id,
-        'is_shared' => false,
-    ]);
-
-    $counts = Livewire::test(EmailInboxPage::class)->instance()->tabCounts();
-
-    expect($counts)->toBe([
-        'drafts' => 2,
-        'outbox' => 1,
-        'templates' => 1,
-    ]);
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('tabs', fn (Collection $tabs): bool => $tabs->pluck('count', 'name')->all() === ['drafts' => '2', 'outbox' => '1', 'templates' => '2']));
 });
 
-it('refreshes the tab badges when the composer saves a draft', function (): void {
-    $page = Livewire::test(EmailInboxPage::class);
-
-    expect($page->instance()->tabCounts()['drafts'])->toBe(0);
-
-    // What closing the floating composer on a half-written message does.
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Saved on close')
-        ->call('close')
-        ->assertDispatched('drafts:changed');
-
-    $page->dispatch('drafts:changed');
-
-    expect($page->instance()->tabCounts()['drafts'])->toBe(1);
-});
-
-it('refreshes the outbox badge when a failed email is retried', function (): void {
-    $failed = Email::query()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'subject' => 'Retry me',
-        'direction' => EmailDirection::OUTBOUND,
-        'status' => EmailStatus::FAILED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'creation_source' => EmailCreationSource::COMPOSE,
-    ]);
-
-    $page = Livewire::test(EmailInboxPage::class);
-
-    expect($page->instance()->tabCounts()['outbox'])->toBe(0);
-
-    Livewire::test(OutboxTable::class)
-        ->loadTable()
-        ->filterTable('status_tab', 'failed')
-        ->callAction(TestAction::make('retry')->table($failed))
-        ->assertDispatched('outbox:changed');
-
-    $page->dispatch('outbox:changed');
-
-    expect($page->instance()->tabCounts()['outbox'])->toBe(1);
-});
-
-it('draws the drafts skeleton without the add column slot of a list page', function (): void {
-    Livewire::test(DraftsTable::class)
-        ->assertSeeHtml('fi-ta-skeleton')
-        ->assertDontSeeHtml('fi-ta-resizable-table')
-        ->assertDontSeeHtml('fi-ta-skeleton-trailing-cell');
-});
-
-it('offers a direct gmail connect on drafts when no mailbox is connected', function (): void {
-    $this->account->forceDelete();
-
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertSee(__('filament/pages/email-accounts.not_connected.inbox.heading'))
-        ->assertSee(__('filament/pages/email-accounts.actions.connect_gmail'))
-        ->tap(fn ($component) => assertActionHasMailboxOAuthUrl(
-            $component,
-            TestAction::make('connectMailbox')->table(),
-            'gmail',
-            $this->account->workspace,
-        ))
-        ->assertDontSee(__('filament/pages/email-inbox.drafts.empty.heading'))
-        ->assertDontSee(__('filament/emails/composer.grant_send.description'))
-        ->assertDontSee(__('filament/concerns/email-compose.actions.compose.label'))
-        ->assertTableEmptyStateActionsExistInOrder(['composeEmail', 'connectMailbox', 'connectAzure']);
-});
-
-it('opens the composer from the drafts empty state when a mailbox is connected', function (): void {
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertSee(__('filament/pages/email-inbox.drafts.empty.heading'))
-        ->assertSee(__('filament/concerns/email-compose.actions.compose.label'))
-        ->assertTableHeaderActionsExistInOrder(['composeEmail'])
-        ->assertTableEmptyStateActionsExistInOrder(['composeEmail', 'connectMailbox', 'connectAzure'])
-        ->assertTableActionHidden('connectMailbox')
-        ->assertTableActionHidden('connectAzure');
-});
-
-it('offers a microsoft mailbox on drafts once its client is configured', function (): void {
+it('offers a microsoft mailbox beside gmail once its client is configured', function (): void {
+    config()->set('services.gmail', ['client_id' => 'gmail', 'client_secret' => 'secret', 'redirect' => 'https://example.com']);
     config()->set('services.azure.client_id', 'azure-client');
     $this->account->forceDelete();
 
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertSee(__('filament/pages/email-accounts.actions.connect_azure'))
-        ->tap(fn ($component) => assertActionHasMailboxOAuthUrl(
-            $component,
-            TestAction::make('connectAzure')->table(),
-            'azure',
-            $this->account->workspace,
-        ));
+    $connect = $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('connect', fn (Collection $links): bool => $links->pluck('provider')->all() === ['gmail', 'azure']))
+        ->inertiaProps('connect');
+
+    assertMailboxOAuthRedirectUrl($connect[0]['url'], 'gmail', $this->workspace);
+    assertMailboxOAuthRedirectUrl($connect[1]['url'], 'azure', $this->workspace);
 });
 
-it('hides the microsoft mailbox on drafts without a microsoft client', function (): void {
-    config()->set('services.azure.client_id');
-    $this->account->forceDelete();
+it('lists the drafts of a mailbox that may only read', function (): void {
+    $this->account->update(['capabilities' => ['email' => true, 'send' => false, 'calendar' => false]]);
+    makeDraft($this->user, $this->account);
 
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertDontSee(__('filament/pages/email-accounts.actions.connect_azure'))
-        ->assertTableActionHidden('connectAzure');
-});
-
-it('keeps the drafts empty copy when the mailbox cannot send', function (): void {
-    $this->account->update([
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertSee(__('filament/pages/email-inbox.drafts.empty.heading'))
-        ->assertDontSee(__('filament/pages/email-accounts.not_connected.inbox.heading'))
-        ->assertDontSee(__('filament/emails/composer.grant_send.description'));
-});
-
-it('keeps the drafts empty copy when the mailbox has a sync error', function (): void {
-    $this->account->update([
-        'status' => EmailAccountStatus::ERROR,
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertSee(__('filament/pages/email-inbox.drafts.empty.heading'))
-        ->assertDontSee(__('filament/pages/email-accounts.not_connected.inbox.heading'));
-});
-
-it('keeps the drafts empty copy when the mailbox can send', function (): void {
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertSee(__('filament/pages/email-inbox.drafts.empty.heading'))
-        ->assertDontSee(__('filament/emails/composer.grant_send.description'));
-});
-
-it('lists drafts even when the mailbox cannot send', function (): void {
-    $this->account->update([
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    $draft = makeDraft($this->user, $this->account);
-
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertCanSeeTableRecords([$draft])
-        ->assertDontSee(__('filament/emails/composer.grant_send.description'));
-});
-
-it('lists only the signed-in user\'s own drafts', function (): void {
-    $mine = makeDraft($this->user, $this->account);
-
-    $teammate = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
-    $theirAccount = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $teammate->id,
-        'status' => 'active',
-    ]));
-    $theirs = makeDraft($teammate, $theirAccount, ['subject' => 'Not yours']);
-
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertCanSeeTableRecords([$mine])
-        ->assertCanNotSeeTableRecords([$theirs]);
-});
-
-it('previews the draft body on one line under its subject', function (): void {
-    $draft = makeDraft($this->user, $this->account, ['snippet' => "Hi Dana,\n\n  thanks &amp; talk soon"]);
-
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertTableColumnHasDescription('subject', 'Hi Dana, thanks & talk soon', $draft)
-        ->assertTableColumnDoesNotExist('participants_to');
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('connect', null)
+        ->where('list.data.0.subject', 'Half-written pitch'));
 });
 
 it('names who a draft without a subject is for', function (): void {
-    $draft = makeDraft($this->user, $this->account, ['subject' => null]);
-    $draft->participants()->create(['email_address' => 'dana@halden.test', 'role' => EmailParticipantRole::TO]);
+    makeDraft($this->user, $this->account, ['subject' => null])
+        ->participants()->create(['email_address' => 'dana@halden.test', 'role' => EmailParticipantRole::TO]);
 
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->assertSee([__('filament/pages/email-inbox.subject.none'), 'dana@halden.test']);
-});
-
-it('opens a draft in the composer', function (): void {
-    $draft = makeDraft($this->user, $this->account);
-
-    $openDraft = Livewire::test(DraftsTable::class)->instance()->getTable()->getAction('openDraft');
-
-    expect($openDraft->record($draft)->getLivewireClickHandler())
-        ->toStartWith("\$dispatch('composer:open'")
-        ->toContain((string) $draft->getKey());
-});
-
-it('opens a draft in the composer from a click on its row', function (): void {
-    $draft = makeDraft($this->user, $this->account);
-
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->call('mountTableAction', 'openDraft', (string) $draft->getKey())
-        ->assertDispatched('composer:open', draftId: (string) $draft->getKey());
-});
-
-it('deletes a draft from the drafts table, attachment rows and files included', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    // Save through the composer so the draft carries a real stored attachment.
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Delete from the list')
-        ->set('attachments', [fakePdf('attached.pdf', 15)])
-        ->call('close');
-
-    $draft = Email::query()->where('subject', 'Delete from the list')->sole();
-    $path = (string) $draft->attachments->first()->storage_path;
-
-    Livewire::test(DraftsTable::class)
-        ->loadTable()
-        ->callAction(TestAction::make('deleteDraft')->table($draft))
-        ->assertNotified();
-
-    expect(Email::withTrashed()->whereKey($draft->getKey())->exists())->toBeFalse()
-        ->and(EmailAttachment::query()->where('email_id', $draft->getKey())->exists())->toBeFalse();
-
-    Storage::disk(EmailAttachment::disk())->assertMissing($path);
-});
-
-it('shows create on the templates empty state', function (): void {
-    Livewire::test(TemplatesTable::class)
-        ->loadTable()
-        ->assertSee(__('filament/resources/email-template.empty.heading'))
-        ->assertSee(__('filament/resources/email-template.empty.description'))
-        ->assertSee(__('filament/resources/email-template.actions.create.label'))
-        ->assertTableEmptyStateActionsExistInOrder(['create']);
-});
-
-it('lists shared and own templates in the templates tab', function (): void {
-    $mine = EmailTemplate::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'created_by' => $this->user->id,
-        'is_shared' => false,
-    ]);
-
-    $foreign = EmailTemplate::factory()->create([
-        'workspace_id' => User::factory()->withWorkspace()->create()->current_workspace_id,
-        'is_shared' => true,
-    ]);
-
-    Livewire::test(TemplatesTable::class)
-        ->loadTable()
-        ->assertCanSeeTableRecords([$mine])
-        ->assertCanNotSeeTableRecords([$foreign]);
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('list.data.0.subject', '')
+        ->where('list.data.0.to', 'dana@halden.test'));
 });

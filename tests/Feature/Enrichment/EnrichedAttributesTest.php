@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Mcp\Resources\CompanySchemaResource;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\ListCustomAttributesTool;
@@ -15,8 +14,11 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
-use Filament\Actions\Testing\TestAction;
-use Filament\Forms\Components\Select;
+use App\Web\Attributes\Controllers\AttributeActivationController;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Attributes\ViewModels\AttributesViewModel;
+use App\Web\Records\Controllers\RecordFormController;
+use App\Web\Records\Controllers\RecordValueController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -24,6 +26,8 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\CustomAttribute\DeleteCustomAttributeTool;
@@ -31,7 +35,6 @@ use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Support\ValueMenuTarget;
 use Relaticle\Enrichment\Actions\CreateEnrichedAttributes;
@@ -54,6 +57,11 @@ mutates(
     EnrichmentServiceProvider::class,
     FillEnrichedAttributes::class,
     FillMappedAttributes::class,
+    AttributeController::class,
+    AttributeActivationController::class,
+    AttributesViewModel::class,
+    RecordFormController::class,
+    RecordValueController::class,
 );
 
 beforeEach(function (): void {
@@ -152,14 +160,10 @@ it('refuses to delete, rename or switch off an enriched attribute', function ():
     $industry = enrichedAttribute($this->workspace, 'company', 'industry');
     $name = $industry->name;
 
-    livewire('manage-fields-table', ['entityType' => 'company'])
-        ->callAction('deleteField', arguments: ['fieldId' => $industry->id])
-        ->assertNotified()
-        ->callAction('deactivateField', arguments: ['fieldId' => $industry->id])
-        ->assertNotified();
-    livewire('manage-fields-table', ['entityType' => 'company'])
-        ->call('mountAction', 'editField', ['fieldId' => $industry->id])
-        ->assertForbidden();
+    enrichedAttributeCall('delete', $industry);
+    enrichedAttributeCall('delete', $industry, '/activation');
+    enrichedAttributeCall('get', $industry, '/edit')->assertForbidden();
+    enrichedAttributeCall('put', $industry, '', ['name' => 'Sector', 'type' => 'text'])->assertForbidden();
 
     $conversation = enrichedSetConversation($this->user);
     $rename = json_decode(enrichedSetTool(UpdateCustomAttributeTool::class, $conversation)->handle(new Request(['records' => [['entity_type' => 'company', 'code' => 'industry', 'name' => 'Sector']]])), true);
@@ -197,63 +201,41 @@ it('locks the attributes a lookup writes and lists the enriched set after the bu
         ->and($locked($other))->toBe(['company.linkedin' => false, 'people.job_title' => false, 'people.linkedin' => false]);
 });
 
-it('offers only Copy ID and Copy code on a locked enriched attribute', function (): void {
+it('locks an enriched attribute the lookup writes and leaves the others editable', function (): void {
     $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
     $tier = mappingAttribute($this->workspace, 'company', 'Tier', 'text');
-    $html = livewire('manage-fields-table', ['entityType' => 'company'])->html();
-    $row = fn (string $id): string => Str::before(Str::after($html, 'wire:key="field-'.$id.'"'), 'wire:key="field-');
-    $copy = [__('custom-attributes::custom-attributes.field.actions.copy_id'), __('custom-attributes::custom-attributes.field.actions.copy_code')];
-    $edit = __('filament-actions::edit.single.label');
+    $rows = enrichedAttributeRows();
 
+    expect(array_map(fn (string $code): bool => $rows[$code]['isLocked'], ['industry', 'linkedin', 'domains', 'tier']))->toBe([true, true, false, false]);
     foreach (['industry', 'linkedin'] as $code) {
-        $locked = $row(enrichedAttribute($this->workspace, 'company', $code)->id);
-        expect($locked)->toContain(...$copy)->not->toContain($edit);
+        enrichedAttributeCall('get', enrichedAttribute($this->workspace, 'company', $code), '/edit')->assertForbidden();
     }
-
-    expect($row(enrichedAttribute($this->workspace, 'company', 'domains')->id))->toContain($edit)->not->toContain($copy[0])
-        ->and($row($tier->id))->toContain($edit)->not->toContain($copy[0]);
-});
-
-it('refuses to mount editField for a locked enriched attribute or missing fieldId', function (): void {
-    $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
-    $locked = enrichedAttribute($this->workspace, 'company', 'industry');
-
-    livewire('manage-fields-table', ['entityType' => 'company'])
-        ->call('mountAction', 'editField', ['fieldId' => $locked->id])
-        ->assertForbidden();
-
-    livewire('manage-fields-table', ['entityType' => 'company'])
-        ->call('mountAction', 'editField', [])
-        ->assertForbidden();
+    enrichedAttributeCall('get', enrichedAttribute($this->workspace, 'company', 'domains'), '/edit')->assertOk();
+    enrichedAttributeCall('get', $tier, '/edit')->assertOk();
 });
 
 it('badges the enriched set always and the attributes a lookup writes while the allowance lasts', function (): void {
     $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
     mappingAttribute($this->workspace, 'company', 'Tier', 'text');
-    $row = fn (string $code): string => Str::before(
-        Str::after(livewire('manage-fields-table', ['entityType' => 'company'])->html(), 'wire:key="field-'.enrichedAttribute($this->workspace, 'company', $code)->id.'"'),
-        'wire:key="field-',
-    );
-    $badges = fn (string $code): int => substr_count($row($code), 'data-attribute-badge');
+    $marked = fn (string $code): array => [enrichedAttributeRows()[$code]['isSystem'], enrichedAttributeRows()[$code]['badges']];
+    $enriched = [true, [__('enrichment::enrichment.badge')]];
 
-    livewire('manage-fields-table', ['entityType' => 'company'])
-        ->assertSeeInOrder([__('enrichment::enrichment.attributes.industry'), __('custom-attributes::custom-attributes.common.system'), __('enrichment::enrichment.badge')]);
-    expect($badges('industry'))->toBe(2)
-        ->and($badges('linkedin'))->toBe(2)
-        ->and($badges('domains'))->toBe(0)
-        ->and($row('domains'))->toContain(__('custom-attributes::custom-attributes.common.system'))
-        ->and($badges('tier'))->toBe(0);
+    expect(enrichedAttributeRows()['industry']['name'])->toBe(__('enrichment::enrichment.attributes.industry'))
+        ->and($marked('industry'))->toBe($enriched)
+        ->and($marked('linkedin'))->toBe($enriched)
+        ->and($marked('domains'))->toBe([true, []])
+        ->and($marked('tier'))->toBe([false, []]);
 
     config(['enrichment.allowance' => 0]);
 
-    expect($badges('industry'))->toBe(2)
-        ->and($badges('revenue_range'))->toBe(2)
-        ->and($badges('linkedin'))->toBe(2)
-        ->and($badges('domains'))->toBe(0);
+    expect($marked('industry'))->toBe($enriched)
+        ->and($marked('revenue_range'))->toBe($enriched)
+        ->and($marked('linkedin'))->toBe($enriched)
+        ->and($marked('domains'))->toBe([true, []]);
 
     enrichedAttribute($this->workspace, 'company', 'linkedin')->forceFill(['system_defined' => false])->saveQuietly();
 
-    expect($badges('linkedin'))->toBe(0);
+    expect($marked('linkedin'))->toBe([false, []]);
 });
 
 it('fills the set from a profile stored before it existed without a call', function (): void {
@@ -312,9 +294,9 @@ it('keeps a value cleared from the value menu empty, whoever wrote it', function
     dispatch_sync(new FillEnrichedAttributes($this->workspace->id));
     expect(mappedValue($enriched, $description))->toBe('Head of Growth');
 
-    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($typed), $description->id, 'Typed by a member')->assertReturned(true);
+    $this->putJson(enrichedValueUrl($typed, $description), ['value' => 'Typed by a member'])->assertOk();
     foreach ([$enriched, $typed] as $person) {
-        livewire(ValueMenu::class)->call('clear', ValueMenuTarget::key($person), $description->id)->assertReturned(true);
+        $this->deleteJson(enrichedValueUrl($person, $description))->assertOk();
     }
     foreach ([$typed, $blank] as $person) {
         storedProfile($person, ['headline' => 'Head of Sales']);
@@ -366,27 +348,24 @@ it('saves a member edit to an enriched value', function (): void {
     $description = enrichedAttribute($this->workspace, 'people', 'description');
     expect(mappedValue($person, $description))->toBe('Head of Growth');
 
-    livewire(ViewPeople::class, ['record' => $person->getKey()])
-        ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
-        ->fillForm(['custom_attributes.description' => 'Growth lead, EMEA'])
-        ->callMountedAction()
-        ->assertHasNoFormErrors();
+    $form = $this->getJson(route('app.records.forms.edit', ['workspace' => $this->workspace, 'records' => 'people', 'entity' => 'people', 'record' => $person]))->assertOk()->json();
+    $this->putJson(route('app.records.forms.update', ['workspace' => $this->workspace, 'records' => 'people', 'entity' => 'people', 'record' => $person]), [
+        ...$form['values'],
+        'custom_attributes' => [...$form['values']['custom_attributes'], 'description' => 'Growth lead, EMEA'],
+        'originals' => $form['originals'],
+    ])->assertOk();
 
     expect(mappedValue($person, $description))->toBe('Growth lead, EMEA');
 });
 
-it('offers no From enrichment choice and no AI choice on an enriched attribute', function (): void {
+it('offers no From enrichment choice and no autofill choice on an enriched attribute', function (): void {
     $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
     $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
     $industry = enrichedAttribute($this->workspace, 'company', 'industry');
     $settings = $industry->settings->toArray();
 
-    mappingForm($headline)
-        ->fillForm(['settings.additional.autofill.enabled' => true])
-        ->assertFormFieldExists('settings.additional.autofill.type', fn (Select $type): bool => array_keys($type->getOptions()) === ['web_agent', 'prompt_completion', 'summarize']);
-    livewire('manage-fields-table', ['entityType' => 'company'])
-        ->call('mountAction', 'editField', ['fieldId' => $industry->id])
-        ->assertForbidden();
+    expect(enrichedAttributeCall('get', $headline, '/edit')->assertOk()->json('types.0.autofill'))->toBe(['web_agent', 'prompt_completion', 'summarize']);
+    enrichedAttributeCall('get', $industry, '/edit')->assertForbidden();
 
     $conversation = enrichedSetConversation($this->user);
     $refusal = json_decode(enrichedSetTool(UpdateCustomAttributeTool::class, $conversation)->handle(new Request(['records' => [[
@@ -420,7 +399,7 @@ it('leaves a member\'s own attribute with an enriched code alone and keeps an ad
         ->and(array_keys(enrichedSet($this->workspace)))->not->toContain('people.description')
         ->and($location->fresh()->only(['code', 'system_defined', 'active']))->toBe(['code' => 'location', 'system_defined' => true, 'active' => false])
         ->and(mappedValue($person, $location))->toBeNull();
-    mappingForm($own)->assertFormFieldEnabled('name');
+    expect(enrichedAttributeCall('get', $own, '/edit')->assertOk()->json('saved'))->toMatchArray(['name' => 'Description', 'isSystem' => false]);
 });
 
 it('keeps the other values when another fill adds the same revenue range first', function (): void {
@@ -470,4 +449,33 @@ function enrichedSetWrite(People|Company $record, array $values): void
 function enrichedSetSource(People|Company $record, CustomAttribute $attribute): ?WriteSource
 {
     return $record->fresh()->customAttributeValues()->where('custom_attribute_id', $attribute->id)->first()?->source;
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function enrichedAttributeCall(string $method, CustomAttribute $attribute, string $path = '', array $data = []): TestResponse
+{
+    $url = '/app/'.test()->workspace->slug."/frame/workspace/attributes/{$attribute->getKey()}{$path}";
+
+    return test()->{$method.'Json'}($url, $data);
+}
+
+/**
+ * @return array<string, array<string, mixed>>
+ */
+function enrichedAttributeRows(string $entity = 'company'): array
+{
+    $rows = [];
+    test()->get(route('app.workspace.custom-attributes', ['workspace' => test()->workspace, 'currentEntityType' => $entity]))
+        ->assertInertia(function (AssertableInertia $page) use (&$rows): void {
+            $rows = collect($page->toArray()['props']['attributes'])->keyBy('code')->all();
+        });
+
+    return $rows;
+}
+
+function enrichedValueUrl(People $person, CustomAttribute $attribute): string
+{
+    return route('app.records.values.update', ['workspace' => test()->workspace, 'records' => 'people', 'record' => ValueMenuTarget::key($person), 'attribute' => $attribute->getKey()]);
 }

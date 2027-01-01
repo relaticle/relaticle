@@ -8,11 +8,14 @@ use App\Enums\WorkspaceRole;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Web\Workspaces\Controllers\InvitationLinkController;
+use App\Web\Workspaces\ViewModels\InvitationLinkViewModel;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(WorkspaceInvitation::class, AcceptWorkspaceInvitation::class);
+mutates(WorkspaceInvitation::class, AcceptWorkspaceInvitation::class, InvitationLinkController::class, InvitationLinkViewModel::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -98,8 +101,7 @@ test('expired invitation shows the expired state', function (): void {
     $this->actingAs($this->user)
         ->get($acceptUrl)
         ->assertOk()
-        ->assertViewIs('workspaces.accept-invitation')
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 
     expect($this->workspace->fresh()->hasUser($this->user))->toBeFalse();
 });
@@ -118,8 +120,7 @@ test('null expires_at is treated as expired', function (): void {
     $this->actingAs($this->user)
         ->get($acceptUrl)
         ->assertOk()
-        ->assertViewIs('workspaces.accept-invitation')
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 });
 
 test('invitation with wrong email shows the wrong-account screen, not a 403', function (): void {
@@ -136,8 +137,7 @@ test('invitation with wrong email shows the wrong-account screen, not a 403', fu
     $this->actingAs($wrongUser)
         ->get($acceptUrl)
         ->assertOk()
-        ->assertViewIs('workspaces.accept-invitation')
-        ->assertViewHas('state', 'wrong-account');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'wrong-account'));
 
     expect($this->workspace->fresh()->hasUser($wrongUser))->toBeFalse();
 });
@@ -188,8 +188,7 @@ test('an unknown token shows the expired state rather than leaking whether it ex
     $this->actingAs($this->user)
         ->get(route('workspace-invitations.token.accept', ['token' => Str::random(40)]))
         ->assertOk()
-        ->assertViewIs('workspaces.accept-invitation')
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 });
 
 test('accepting invitation deletes the invitation record', function (): void {
@@ -281,7 +280,9 @@ test('a GET on the accept link never joins the workspace', function (): void {
     $this->actingAs($invitee)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
         ->assertOk()
-        ->assertSee($this->workspace->name);
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('state', 'ready')
+            ->where('card.heading', __('workspaces.accept.ready.heading', ['workspace' => $this->workspace->name])));
 
     expect($invitee->fresh()->belongsToWorkspace($this->workspace))->toBeFalse();
 });
@@ -427,7 +428,7 @@ test('a used invitation link reads as no longer valid once it would have expired
     $this->actingAs($invitee)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
         ->assertOk()
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 });
 
 test('an accepted invitation link still reads as no longer valid to anyone who is not a member', function (): void {
@@ -439,14 +440,14 @@ test('an accepted invitation link still reads as no longer valid to anyone who i
     $this->actingAs($this->user)
         ->get(route('workspace-invitations.token.accept', ['token' => $raw]))
         ->assertOk()
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 
     $this->workspace->users()->detach($invitee);
 
     $this->actingAs($invitee->fresh())
         ->post(route('workspace-invitations.token.join', ['token' => $raw]))
         ->assertOk()
-        ->assertViewHas('state', 'expired');
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'expired'));
 
     expect($this->workspace->fresh()->hasUser($invitee->fresh()))->toBeFalse();
 });
@@ -693,8 +694,10 @@ test('the wrong-account screen offers the switch route, not a bare logout', func
     $this->actingAs($this->user)
         ->get(route('workspace-invitations.token.accept', ['token' => $rawToken]))
         ->assertOk()
-        ->assertViewHas('state', 'wrong-account')
-        ->assertSee(route('workspace-invitations.token.switch', ['token' => $rawToken]), escape: false);
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->component('Steps/Invitation')
+            ->where('state', 'wrong-account')
+            ->where('action', route('workspace-invitations.token.switch', ['token' => $rawToken])));
 });
 
 test('after switching, the invitation link sends a guest to login and back again', function (): void {
@@ -715,7 +718,7 @@ test('after switching, the invitation link sends a guest to login and back again
 
     expect(session('url.intended'))->toBe($acceptUrl);
 
-    $this->actingAs($invitee)->get($acceptUrl)->assertOk()->assertViewHas('state', 'ready');
+    $this->actingAs($invitee)->get($acceptUrl)->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Steps/Invitation')->where('state', 'ready'));
 });
 
 test('the accept page explains what the invited role allows', function (): void {

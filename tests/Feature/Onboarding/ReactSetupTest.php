@@ -16,7 +16,6 @@ use App\Enums\WorkspaceSetupStep;
 use App\Features\EmailIntegration;
 use App\Features\OnboardSeed;
 use App\Features\SetupConversation;
-use App\Filament\Pages\SetupWorkspace;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
@@ -199,16 +198,13 @@ describe('a new workspace', function (): void {
 });
 
 describe('the setup of a workspace', function (): void {
-    it('opens the step the workspace is on, in React or in the old panel', function (WorkspaceSetupStep $step): void {
+    it('opens the step the workspace is on', function (WorkspaceSetupStep $step): void {
         $workspace = ($this->inSetup)($step);
         if ($step === WorkspaceSetupStep::Sharing) {
             ($this->mailbox)($workspace);
         }
 
         $this->get(($this->setupUrl)($workspace))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Onboarding/Setup')->where('step', $step->view()));
-
-        Feature::flushCache();
-        $this->get(($this->setupUrl)($workspace))->assertSeeLivewire(SetupWorkspace::class);
     })->with(WorkspaceSetupStep::cases());
 
     it('sends home whoever has nothing to set up', function (): void {

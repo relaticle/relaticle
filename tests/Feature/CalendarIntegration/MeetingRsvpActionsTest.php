@@ -2,14 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
-use Filament\Actions\Testing\TestAction;
-use Livewire\Features\SupportTesting\Testable;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
+use Relaticle\EmailIntegration\Http\Controllers\MeetingController;
 use Relaticle\EmailIntegration\Http\Controllers\MeetingResponseController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
@@ -19,7 +16,7 @@ use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceFactoryInterfac
 use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceInterface;
 use Relaticle\EmailIntegration\Services\MeetingRespondentResolver;
 
-mutates(MeetingResponseController::class, MeetingPolicy::class, MeetingRespondentResolver::class);
+mutates(MeetingController::class, MeetingResponseController::class, MeetingPolicy::class, MeetingRespondentResolver::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -58,43 +55,33 @@ function meetingRsvpInvitation(ConnectedAccount $account, array $overrides = [])
     return $meeting;
 }
 
-it('renders the RSVP dropdown as Pending when the mailbox has not answered', function (): void {
+it('reports the answer as pending when the mailbox has not answered', function (): void {
     $meeting = meetingRsvpInvitation($this->account);
 
-    meetingRsvpOnRecord($meeting)
-        ->mountAction(TestAction::make('view')->table($meeting))
-        ->assertSee(AttendeeResponseStatus::NEEDS_ACTION->getLabel());
+    $this->getJson(meetingRsvpOnRecord($meeting))
+        ->assertOk()
+        ->assertJsonPath('response.value', AttendeeResponseStatus::NEEDS_ACTION->value)
+        ->assertJsonPath('response.label', AttendeeResponseStatus::NEEDS_ACTION->getLabel());
 });
 
-it('labels the RSVP dropdown with the current response after the mailbox answers', function (): void {
+it('reports the current answer after the mailbox answers', function (): void {
     $meeting = meetingRsvpInvitation($this->account, [
         'response_status' => AttendeeResponseStatus::ACCEPTED,
     ]);
 
-    meetingRsvpOnRecord($meeting)
-        ->mountAction(TestAction::make('view')->table($meeting))
-        ->assertSee(AttendeeResponseStatus::ACCEPTED->getLabel());
+    $this->getJson(meetingRsvpOnRecord($meeting))
+        ->assertOk()
+        ->assertJsonPath('response.value', AttendeeResponseStatus::ACCEPTED->value)
+        ->assertJsonPath('response.label', AttendeeResponseStatus::ACCEPTED->getLabel());
 });
 
-it('shows RSVP actions on the meeting card for invitations the mailbox owner can answer', function (): void {
+it('lets the mailbox owner answer an invitation', function (): void {
     $meeting = meetingRsvpInvitation($this->account);
 
-    meetingRsvpOnRecord($meeting)
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('acceptMeeting'),
-        ])
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('maybeMeeting'),
-        ])
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('declineMeeting'),
-        ]);
+    $this->getJson(meetingRsvpOnRecord($meeting))->assertOk()->assertJsonPath('canRespond', true);
 });
 
-it('shows RSVP actions when the signed-in user is the host even without a self attendee', function (): void {
+it('lets the host answer even without a self attendee', function (): void {
     $meeting = Meeting::factory()->create([
         'workspace_id' => $this->account->workspace_id,
         'connected_account_id' => $this->account->getKey(),
@@ -103,40 +90,16 @@ it('shows RSVP actions when the signed-in user is the host even without a self a
         'organizer_email' => $this->account->email_address,
     ]);
 
-    meetingRsvpOnRecord($meeting)
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('acceptMeeting'),
-        ])
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('maybeMeeting'),
-        ])
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('declineMeeting'),
-        ]);
+    $this->getJson(meetingRsvpOnRecord($meeting))->assertOk()->assertJsonPath('canRespond', true);
 });
 
-it('shows RSVP actions when the signed-in user is the host', function (): void {
+it('lets the host answer', function (): void {
     $meeting = meetingRsvpInvitation($this->account, ['is_organizer' => true]);
 
-    meetingRsvpOnRecord($meeting)
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('acceptMeeting'),
-        ])
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('maybeMeeting'),
-        ])
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('declineMeeting'),
-        ]);
+    $this->getJson(meetingRsvpOnRecord($meeting))->assertOk()->assertJsonPath('canRespond', true);
 });
 
-it('hides RSVP actions for a teammate who is not listed on the guest list', function (): void {
+it('refuses an answer from a member who is not on the guest list', function (): void {
     $meeting = meetingRsvpInvitation($this->account);
 
     MeetingAttendee::factory()->create([
@@ -152,15 +115,14 @@ it('hides RSVP actions for a teammate who is not listed on the guest list', func
     $this->actingAs($teammate);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    meetingRsvpOnRecord($meeting)
-        ->assertCanSeeTableRecords([$meeting])
-        ->assertActionHidden([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('acceptMeeting'),
-        ]);
+    $url = meetingRsvpOnRecord($meeting);
+
+    $this->getJson($url)->assertOk()->assertJsonPath('canRespond', false);
+    $this->putJson("{$url}/answer", ['answer' => 'accepted'])->assertForbidden();
+    expect($meeting->fresh()?->response_status)->toBe(AttendeeResponseStatus::NEEDS_ACTION);
 });
 
-it('hides RSVP actions when only the workspace email is invited but no matching calendar account is connected', function (): void {
+it('refuses an answer when only the sign-in email is invited and no matching calendar is connected', function (): void {
     $meeting = meetingRsvpInvitation($this->account);
 
     MeetingAttendee::factory()->create([
@@ -192,15 +154,14 @@ it('hides RSVP actions when only the workspace email is invited but no matching 
     $this->actingAs($teammate);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    meetingRsvpOnRecord($meeting)
-        ->assertCanSeeTableRecords([$meeting])
-        ->assertActionHidden([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('acceptMeeting'),
-        ]);
+    $url = meetingRsvpOnRecord($meeting);
+
+    $this->getJson($url)->assertOk()->assertJsonPath('canRespond', false);
+    $this->putJson("{$url}/answer", ['answer' => 'accepted'])->assertForbidden();
+    expect($meeting->fresh()?->response_status)->toBe(AttendeeResponseStatus::NEEDS_ACTION);
 });
 
-it('shows RSVP actions when the workspace email is invited and the matching calendar account is connected', function (): void {
+it('lets a member answer when the sign-in email is invited and its calendar is connected', function (): void {
     $meeting = meetingRsvpInvitation($this->account);
 
     $teammate = User::factory()->create(['email' => 'mail2asmitnepali@gmail.com']);
@@ -225,15 +186,10 @@ it('shows RSVP actions when the workspace email is invited and the matching cale
     $this->actingAs($teammate);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    meetingRsvpOnRecord($meeting)
-        ->assertCanSeeTableRecords([$meeting])
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('acceptMeeting'),
-        ]);
+    $this->getJson(meetingRsvpOnRecord($meeting))->assertOk()->assertJsonPath('canRespond', true);
 });
 
-it('shows RSVP actions when only the connected mailbox email is on the guest list', function (): void {
+it('lets a member answer when only their connected mailbox is on the guest list', function (): void {
     $meeting = meetingRsvpInvitation($this->account);
 
     MeetingAttendee::factory()->create([
@@ -264,15 +220,10 @@ it('shows RSVP actions when only the connected mailbox email is on the guest lis
     $this->actingAs($teammate);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    meetingRsvpOnRecord($meeting)
-        ->assertCanSeeTableRecords([$meeting])
-        ->assertActionVisible([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('acceptMeeting'),
-        ]);
+    $this->getJson(meetingRsvpOnRecord($meeting))->assertOk()->assertJsonPath('canRespond', true);
 });
 
-it('accepts an invitation from the meeting card and updates the calendar', function (): void {
+it('accepts an invitation and updates the calendar', function (): void {
     $meeting = meetingRsvpInvitation($this->account);
 
     $service = Mockery::mock(CalendarServiceInterface::class);
@@ -285,20 +236,17 @@ it('accepts an invitation from the meeting card and updates the calendar', funct
 
     app()->instance(CalendarServiceFactoryInterface::class, $factory);
 
-    meetingRsvpOnRecord($meeting)
-        ->callAction([
-            TestAction::make('view')->table($meeting),
-            TestAction::make('acceptMeeting'),
-        ])
-        ->assertNotified();
+    $this->putJson(meetingRsvpOnRecord($meeting).'/answer', ['answer' => 'accepted'])
+        ->assertOk()
+        ->assertJsonPath('status', 'success');
 
     expect($meeting->fresh()?->response_status)->toBe(AttendeeResponseStatus::ACCEPTED);
 });
 
-function meetingRsvpOnRecord(Meeting $meeting): Testable
+function meetingRsvpOnRecord(Meeting $meeting): string
 {
     $person = People::factory()->create(['workspace_id' => $meeting->workspace_id]);
     $meeting->people()->attach($person, ['link_source' => 'manual']);
 
-    return livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class]);
+    return route('app.records.meetings.show', ['workspace' => $meeting->workspace, 'records' => 'people', 'record' => $person->getKey(), 'meeting' => $meeting->getKey()]);
 }

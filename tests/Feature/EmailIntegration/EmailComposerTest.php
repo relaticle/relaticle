@@ -10,20 +10,18 @@ use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Forms\Components\RichEditor;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
-use Relaticle\EmailIntegration\Actions\DeleteEmailDraftAction;
+use Illuminate\Testing\TestResponse;
+use Relaticle\EmailIntegration\Actions\SaveComposerDraft;
 use Relaticle\EmailIntegration\Actions\SaveEmailDraftAction;
+use Relaticle\EmailIntegration\Actions\SendComposedEmail;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
@@ -32,9 +30,10 @@ use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Http\Controllers\ComposerController;
-use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
-use Relaticle\EmailIntegration\Livewire\EmailComposer;
-use Relaticle\EmailIntegration\Livewire\TemplatesTable;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerDraftController;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerReplyController;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerSendController;
+use Relaticle\EmailIntegration\Http\Controllers\ComposerTemplateTextController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
@@ -43,26 +42,35 @@ use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
+use Relaticle\EmailIntegration\Services\ComposerFiles;
+use Relaticle\EmailIntegration\Services\ComposerMailboxes;
+use Relaticle\EmailIntegration\Services\ComposerOpener;
+use Relaticle\EmailIntegration\Services\ComposerRecipients;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceInterface;
+use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
 use Relaticle\EmailIntegration\Services\RecipientSuggestionService;
-use Relaticle\EmailIntegration\Support\ComposerInlineImage;
-use Relaticle\EmailIntegration\Support\QueuedSendNotifier;
 use Relaticle\EmailIntegration\Support\SignatureBlock;
 
 use function Pest\Laravel\actingAs;
 
 mutates(
     ComposerController::class,
-    SaveEmailDraftAction::class,
-    DeleteEmailDraftAction::class,
+    ComposerDraftController::class,
+    ComposerReplyController::class,
+    ComposerSendController::class,
+    ComposerTemplateTextController::class,
+    ComposerOpener::class,
+    ComposerMailboxes::class,
+    ComposerFiles::class,
+    ComposerRecipients::class,
     RecipientSuggestionService::class,
-    ConnectedAccount::class,
-    QueuedSendNotifier::class,
-    ComposerInlineImage::class,
+    SaveComposerDraft::class,
+    SendComposedEmail::class,
 );
 
 beforeEach(function (): void {
+    Storage::fake(EmailAttachment::disk());
     $this->user = User::factory()->withWorkspace()->create();
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'user_id' => $this->user->id,
@@ -70,1721 +78,90 @@ beforeEach(function (): void {
         'status' => 'active',
     ]));
     actingAs($this->user);
+    $this->url = Str::beforeLast(route('app.companies.index', $this->user->currentWorkspace), '/').'/frame/composer';
 });
 
-it('opens via the composer:open event with the default account preselected', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->assertSet('isOpen', false)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', true)
-        ->assertSet('accountId', $this->account->id);
-});
+/**
+ * @param  list<UploadedFile>  $files
+ */
+function composerFrame(string $path, array $draft, array $files = []): TestResponse
+{
+    return test()->post(test()->url.$path, ['draft' => json_encode($draft), 'fileCount' => count($files), 'files' => $files], ['Accept' => 'application/json']);
+}
 
-it('prefills to from the current page when compose opens without a payload', function (): void {
-    Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])
-        ->dispatch('composer:open')
-        ->assertSet('to', ['jane@example.com']);
-});
+/**
+ * @return array<string, mixed>
+ */
+function composerOpened(array $start = []): array
+{
+    return composerFrame('', $start)->assertOk()->json('draft');
+}
 
-it('uses the payload to instead of the page email', function (): void {
-    Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])
-        ->dispatch('composer:open', payload: ['to' => ['other@example.com']])
-        ->assertSet('to', ['other@example.com']);
-});
+/**
+ * @return array<string, mixed>
+ */
+function composerLetter(array $values = []): array
+{
+    return [
+        'accountId' => (string) test()->account->getKey(),
+        'to' => ['lead@example.com'],
+        'subject' => 'Quarterly sync',
+        'bodyHtml' => '<p>Hello there</p>',
+        ...$values,
+    ];
+}
 
-it('keeps a mass send opened on a record page unlinked from that record', function (): void {
-    $person = People::factory()->for($this->user->currentWorkspace)->create(['creator_id' => $this->user->getKey()]);
+function composerSavedDraft(array $values = [], array $files = []): Email
+{
+    composerFrame('/drafts', composerLetter($values), $files)->assertOk();
 
-    Livewire::test(EmailComposer::class, [
-        'pageTo' => 'jane@example.com',
-        'pageRecordType' => People::class,
-        'pageRecordId' => (string) $person->getKey(),
-    ])
-        ->dispatch('composer:open', payload: ['massSend' => true, 'recipients' => [], 'linkRecordType' => null, 'linkRecordId' => null])
-        ->assertSet('isMassSend', true)
-        ->assertSet('linkRecordType', null)
-        ->assertSet('linkRecordId', null);
-});
+    return Email::query()->where('status', EmailStatus::DRAFT)->latest()->firstOrFail();
+}
 
-it('leaves to blank when the current page has no email', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSet('to', []);
-});
+function composerSignatureBlock(string $signatureId): string
+{
+    return '<div data-type="customBlock" data-id="'.SignatureBlock::ID.'" data-config="'.e(json_encode(['signature_id' => $signatureId])).'"></div>';
+}
 
-it('puts merge tags last on the message toolbar instead of the footer', function (): void {
-    $html = Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->html();
-
-    expect($html)
-        ->toContain("togglePanel('mergeTags')")
-        ->not->toContain(__('filament/emails/composer.actions.variable'));
-
-    expect(strpos($html, "togglePanel('mergeTags')"))
-        ->toBeGreaterThan(strpos($html, 'redo().run()'));
-});
-
-it('opens the composer on a grant permission empty state when the mailbox cannot send', function (): void {
-    $this->account->update([
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
+function composerSignatureOf(ConnectedAccount $mailbox, string $html, bool $isDefault = true): EmailSignature
+{
+    return EmailSignature::query()->create([
+        'workspace_id' => $mailbox->workspace_id,
+        'connected_account_id' => $mailbox->getKey(),
+        'user_id' => $mailbox->user_id,
+        'name' => Str::random(8),
+        'content_html' => $html,
+        'is_default' => $isDefault,
     ]);
+}
 
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', true)
-        ->assertSet('accountId', $this->account->id)
-        ->assertSee(__('filament/emails/composer.grant_send.heading', ['email' => $this->account->email_address]))
-        ->assertSee(__('filament/emails/composer.grant_send.description'))
-        ->assertSee(__('filament/emails/composer.actions.grant_send.label'))
-        ->assertDontSee(__('filament/emails/composer.actions.send'))
-        ->assertDontSee(__('filament/emails/composer.fields.subject_placeholder'));
-});
-
-it('opens the composer when a sync-error mailbox cannot send', function (): void {
-    $this->account->update([
-        'status' => EmailAccountStatus::ERROR,
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', true)
-        ->assertSet('accountId', $this->account->id)
-        ->assertSee(__('filament/emails/composer.grant_send.heading', ['email' => $this->account->email_address]));
-});
-
-it('opens the grant permission empty state when a sync-error mailbox still has send', function (): void {
-    $this->account->update(
-        ConnectedAccount::factory()->error()->make()->only(['status', 'last_error']),
-    );
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', true)
-        ->assertSet('accountId', $this->account->id)
-        ->assertSee(__('filament/emails/composer.grant_send.heading', ['email' => $this->account->email_address]))
-        ->assertSee(__('filament/emails/composer.actions.grant_send.label'))
-        ->assertDontSee(__('filament/emails/composer.actions.send'));
-});
-
-it('redirects to oauth when grant permission is clicked on a mailbox that needs reconnect', function (): void {
-    $this->account->update(
-        ConnectedAccount::factory()->error()->make()->only(['status', 'last_error']),
-    );
-
-    $component = Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->callAction('grantSendPermission');
-
-    assertRedirectedToMailboxOAuth($component, 'gmail', $this->account->workspace);
-});
-
-it('does not queue mail from send when the mailbox has a sync error', function (): void {
-    $this->account->update(
-        ConnectedAccount::factory()->error()->make()->only(['status', 'last_error']),
-    );
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Should not send')
-        ->set('bodyHtml', '<p>Hello</p>')
-        ->call('send')
-        ->assertSet('isOpen', true);
-
-    expect(Email::query()->where('subject', 'Should not send')->exists())->toBeFalse();
-});
-
-it('redirects to oauth when grant permission is clicked', function (): void {
-    $this->account->update([
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    $component = Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->callAction('grantSendPermission');
-
-    assertRedirectedToMailboxOAuth($component, 'gmail', $this->account->workspace);
-});
-
-it('opens from a sendable mailbox when another connected account cannot send', function (): void {
-    $this->account->update([
-        'is_default' => true,
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    $sendable = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $this->user->current_workspace_id,
-        'status' => 'active',
-        'is_default' => false,
-        'capabilities' => [
-            'email' => true,
-            'send' => true,
-            'calendar' => false,
-        ],
-    ]));
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', true)
-        ->assertSet('accountId', $sendable->id);
-});
-
-it('opens from a sendable mailbox when the default mailbox has a sync error', function (): void {
-    $this->account->update([
-        'is_default' => true,
-        ...ConnectedAccount::factory()->error()->make()->only(['status', 'last_error']),
-    ]);
-
-    $sendable = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $this->user->current_workspace_id,
-        'status' => 'active',
-        'is_default' => false,
-    ]));
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', true)
-        ->assertSet('accountId', $sendable->id);
-});
-
-it('does not queue mail from send when the mailbox cannot send', function (): void {
-    $this->account->update([
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Should not send')
-        ->set('bodyHtml', '<p>Hello</p>')
-        ->call('send')
-        ->assertSet('isOpen', true);
-
-    expect(Email::query()->where('subject', 'Should not send')->exists())->toBeFalse();
-});
-
-it('queues an email through SendEmailAction on send with the persisted body and undo-send window', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Quarterly sync')
-        ->set('bodyHtml', '<p>Hello there</p>')
-        ->call('send')
-        ->assertSet('isOpen', false)
-        ->assertDispatched('outbox:changed');
-
-    $email = Email::query()->where('subject', 'Quarterly sync')->sole();
-    expect($email->status)->toBe(EmailStatus::QUEUED)
-        ->and($email->connected_account_id)->toBe($this->account->id)
-        ->and($email->body->body_html)->toContain('Hello there')
-        // Interactive sends must keep the priority queue's undo-send window
-        // (EmailPriority::PRIORITY), not fall back to the bulk default.
-        ->and($email->scheduled_for)->not->toBeNull();
-});
-
-it('tells the user when the outbox is full and keeps the composer open', function (): void {
-    config(['email-integration.outbox.max_queued_per_user' => 0]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Cannot queue')
-        ->set('bodyHtml', '<p>Hello there</p>')
-        ->call('send')
-        ->assertNotified(__('filament/emails/composer.notifications.outbox_full.title'))
-        ->assertSet('isOpen', true)
-        ->assertSet('subject', 'Cannot queue')
-        ->assertNotDispatched('composer:sent');
-
-    expect(Email::query()->where('subject', 'Cannot queue')->exists())->toBeFalse();
-});
-
-it('resolves merge tags from the primary To recipient when compose was not opened from a record', function (): void {
-    $person = People::factory()->for($this->user->currentWorkspace)->create([
-        'name' => 'Laravel Projects',
-        'creator_id' => $this->user->getKey(),
-    ]);
-
-    $emailsField = CustomAttribute::query()
+function composerPersonEmail(People $person, array $addresses): void
+{
+    $attribute = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $person->workspace_id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomAttributeValue($emailsField, ['crm@example.com'], $person->workspace);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['crm@example.com'])
-        ->set('subject', 'Hi {{ full name }}')
-        ->set('bodyHtml', '<p>Hello <span data-type="mergeTag" data-id="name">Full name</span></p>')
-        ->call('send')
-        ->assertHasNoErrors()
-        ->assertSet('isOpen', false);
-
-    $email = Email::query()->where('subject', 'Hi Laravel Projects')->sole();
-
-    expect($email->body?->body_html)->toContain('Hello Laravel Projects');
-});
-
-it('persists rich editor inline images when sending from the composer', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $uploadId = 'a2b7d3cd-2222-4ac2-b3aa-6a12efe24763';
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Inline editor image')
-        ->set('bodyHtml', '<p><img data-id="'.$uploadId.'" width="100" height="100"></p><p>Inline image body</p>')
-        ->set('componentFileAttachments.bodyHtml.'.$uploadId, UploadedFile::fake()->image('inline.jpg', 100, 100))
-        ->call('send')
-        ->assertHasNoErrors()
-        ->assertSet('isOpen', false);
-
-    $email = Email::query()->where('subject', 'Inline editor image')->sole();
-
-    expect($email->attachments)->toHaveCount(1)
-        ->and($email->attachments->first()->is_inline)->toBeTrue()
-        ->and($email->body?->body_html)->toContain('cid:')
-        ->and($email->body?->body_html)->not->toContain($uploadId);
-});
-
-it('restores a saved inline image when a draft is reopened', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $uploadId = 'a2b7d3cd-3333-4ac2-b3aa-6a12efe24763';
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['draft@example.com'])
-        ->set('subject', 'Draft with inline image')
-        ->set('bodyHtml', '<p><img data-id="'.$uploadId.'" width="100" height="100"></p><p>Keep this image</p>')
-        ->set('componentFileAttachments.bodyHtml.'.$uploadId, UploadedFile::fake()->image('inline.jpg', 100, 100))
-        ->call('close')
-        ->assertHasNoErrors();
-
-    $draft = Email::query()->where('subject', 'Draft with inline image')->sole();
-    $storedHtml = (string) $draft->body?->body_html;
-
-    expect($storedHtml)->toMatch('/data-id="email-attachments\/[^"]+"/')
-        ->and($storedHtml)->not->toContain('/storage/');
-
-    preg_match('/data-id="([^"]+)"/', $storedHtml, $matches);
-    $path = $matches[1];
-
-    $reopened = Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id);
-
-    /** @var array<string, mixed> $document */
-    $document = json_decode((string) json_encode($reopened->get('bodyHtml')), true);
-    $src = null;
-
-    $walk = function (mixed $node) use (&$walk, &$src): void {
-        if ($src !== null || ! is_array($node)) {
-            return;
-        }
-
-        if (($node['type'] ?? null) === 'image') {
-            $candidate = $node['attrs']['src'] ?? null;
-            $src = is_string($candidate) ? $candidate : null;
-
-            return;
-        }
-
-        foreach ($node as $child) {
-            $walk($child);
-        }
-    };
-
-    $walk($document);
-
-    expect($src)->toBe(route('email-compose-images.show', ['path' => $path]));
-
-    $this->get($src)
-        ->assertSuccessful()
-        ->assertHeader('content-type', 'image/jpeg');
-});
-
-it('does not attach a storage file referenced by a composer image url', function (): void {
-    Storage::fake(EmailAttachment::disk());
-    Storage::fake('public');
-    Storage::disk('public')->put('private.csv', 'secret,tenant,data');
-    Storage::disk(EmailAttachment::disk())->put('private.csv', 'secret,tenant,data');
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Composer image leak')
-        ->set('bodyHtml', '<p><img src="/storage/private.csv"></p><p>Hello</p>')
-        ->call('send')
-        ->assertHasNoErrors()
-        ->assertSet('isOpen', false);
-
-    $email = Email::query()->where('subject', 'Composer image leak')->sole();
-
-    expect($email->attachments)->toHaveCount(0)
-        ->and($email->body?->body_html)->not->toContain('cid:')
-        ->and(Storage::disk('public')->get('private.csv'))->toBe('secret,tenant,data');
-});
-
-it('links a queued send to the record the composer was opened from', function (): void {
-    $person = People::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
-
-    Livewire::test(EmailComposer::class)
-        ->call('open', [
-            'linkRecordType' => People::class,
-            'linkRecordId' => $person->getKey(),
-        ])
-        ->assertSet('linkRecordType', People::class)
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Linked to person')
-        ->set('bodyHtml', '<p>Hello</p>')
-        ->call('send')
-        ->assertDispatched('composer:sent');
-
-    $email = Email::query()->where('subject', 'Linked to person')->sole();
-
-    expect($person->emails()->whereKey($email->getKey())->exists())->toBeTrue();
-});
-
-it('does not link a queued send to a record from another workspace', function (): void {
-    $foreign = User::factory()->withWorkspace()->create();
-    $person = People::factory()->recycle([$foreign, $foreign->currentWorkspace])->create();
-
-    Livewire::test(EmailComposer::class)
-        ->call('open', [
-            'linkRecordType' => People::class,
-            'linkRecordId' => $person->getKey(),
-        ])
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Should not link')
-        ->set('bodyHtml', '<p>Hello</p>')
-        ->call('send');
-
-    $email = Email::query()->where('subject', 'Should not link')->sole();
-
-    expect($person->emails()->whereKey($email->getKey())->exists())->toBeFalse();
-});
-
-it('offers undo on the queued toast for the undo window', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Undo me')
-        ->set('bodyHtml', '<p>Hello</p>')
-        ->call('send');
-
-    $email = Email::query()->where('subject', 'Undo me')->sole();
-    $notification = flashedNotifications()
-        ->firstWhere('title', __('filament/concerns/email-compose.notifications.queued.title'));
-
-    expect($notification)->not->toBeNull()
-        ->and($notification['duration'])->toBe(5_000)
-        ->and(collect($notification['actions'])->pluck('name')->all())->toContain('undo');
-
-    expect(collect($notification['actions'])->firstWhere('name', 'undo'))
-        ->toMatchArray([
-            'label' => __('filament/concerns/email-compose.actions.undo.label'),
-            'event' => 'undo-queued-send',
-            'eventData' => ['emailId' => (string) $email->getKey()],
-            'dispatchToComponent' => EmailAccessNotificationHandler::LIVEWIRE_ALIAS,
-        ]);
-});
-
-it('includes the default signature content in the sent body_html', function (): void {
-    EmailSignature::withoutEvents(fn () => EmailSignature::factory()->create([
-        'connected_account_id' => $this->account->id,
-        'content_html' => '<p>Best, Test Sender</p>',
-        'is_default' => true,
-    ]));
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Signature roundtrip')
-        ->call('send');
-
-    $email = Email::query()->where('subject', 'Signature roundtrip')->sole();
-
-    expect($email->body->body_html)->toContain('Best, Test Sender');
-});
-
-it('swaps the visible signature when the sending account changes', function (): void {
-    EmailSignature::withoutEvents(fn () => EmailSignature::factory()->create([
-        'connected_account_id' => $this->account->id,
-        'content_html' => '<p>Best, Account A</p>',
-        'is_default' => true,
-    ]));
-    $secondAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $this->user->current_workspace_id,
-        'status' => 'active',
-    ]));
-    EmailSignature::withoutEvents(fn () => EmailSignature::factory()->create([
-        'connected_account_id' => $secondAccount->id,
-        'content_html' => '<p>Best, Account B</p>',
-        'is_default' => true,
-    ]));
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('accountId', $secondAccount->id)
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Signature after account switch')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $email = Email::query()->where('subject', 'Signature after account switch')->sole();
-
-    expect($email->connected_account_id)->toBe($secondAccount->id)
-        ->and($email->body->body_html)->toContain('Best, Account B')
-        ->and($email->body->body_html)->not->toContain('Best, Account A');
-});
-
-it('shows validation errors instead of sending when recipients are missing', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'No recipients')
-        ->set('bodyHtml', '<p>Body</p>')
-        ->call('send')
-        ->assertHasErrors(['to'])
-        ->assertSet('isOpen', true);
-
-    expect(Email::query()->where('subject', 'No recipients')->exists())->toBeFalse();
-});
-
-it('surfaces a validation error for a malformed recipient and sends nothing', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['not-an-email'])
-        ->set('subject', 'Malformed recipient')
-        ->set('bodyHtml', '<p>Body</p>')
-        ->call('send')
-        ->assertHasErrors(['to.0'])
-        ->assertSet('isOpen', true);
-
-    expect(Email::query()->where('subject', 'Malformed recipient')->exists())->toBeFalse();
-});
-
-it('sends to a typed address that is not on a record or in suggestions', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['random@example.com'])
-        ->set('subject', 'Random recipient')
-        ->set('bodyHtml', '<p>Body</p>')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    expect(Email::query()->where('subject', 'Random recipient')->exists())->toBeTrue();
-});
-
-it('sends to a CRM address outside the autocomplete cap', function (): void {
-    $seedEmail = function (People $person, string $email): void {
-        $emailsField = CustomAttribute::query()
-            ->withoutGlobalScopes()
-            ->where('tenant_id', $person->workspace_id)
-            ->where('entity_type', 'people')
-            ->where('code', PeopleField::EMAILS->value)
-            ->firstOrFail();
-
-        $person->saveCustomAttributeValue($emailsField, [$email], $person->workspace);
-    };
-
-    foreach (range(1, 300) as $i) {
-        $person = People::factory()->for($this->user->currentWorkspace)->create([
-            'name' => sprintf('Person %03d', $i),
-            'creator_id' => $this->user->getKey(),
-        ]);
-
-        $seedEmail($person, "cap{$i}@example.com");
-    }
-
-    $overflow = People::factory()->for($this->user->currentWorkspace)->create([
-        'name' => 'Z Overflow Contact',
-        'creator_id' => $this->user->getKey(),
-    ]);
-    $seedEmail($overflow, 'overflow@example.com');
-
-    $component = Livewire::test(EmailComposer::class)->dispatch('composer:open');
-
-    $optionEmails = collect($component->instance()->recipientOptions())
-        ->pluck('email')
-        ->filter()
-        ->all();
-
-    expect($optionEmails)->not->toContain('overflow@example.com');
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['overflow@example.com'])
-        ->set('subject', 'Overflow recipient')
-        ->set('bodyHtml', '<p>Body</p>')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    expect(Email::query()->where('subject', 'Overflow recipient')->exists())->toBeTrue();
-});
-
-it('rejects an empty body with no signature block and sends nothing', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Empty body')
-        ->call('send')
-        ->assertHasErrors(['bodyHtml'])
-        ->assertSet('isOpen', true);
-
-    expect(Email::query()->where('subject', 'Empty body')->exists())->toBeFalse();
-});
-
-it('passes uploaded attachments through to the send action', function (): void {
-    config()->set('email-integration.attachments_disk', 'mail');
-    $disk = Storage::fake('mail');
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['a@example.com'])
-        ->set('subject', 'With attachment')
-        ->set('bodyHtml', '<p>see attached</p>')
-        ->set('attachments', [fakePdf('quote.pdf', 12)])
-        ->call('send');
-
-    $email = Email::query()->where('subject', 'With attachment')->sole();
-
-    expect($email->has_attachments)->toBeTrue()
-        ->and($email->attachments()->count())->toBe(1)
-        ->and($email->attachments()->first()->filename)->toBe('quote.pdf');
-
-    $disk->assertExists($email->attachments()->sole()->storage_path);
-});
-
-it('accepts a real pdf', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('attachments', [fakePdf('quote.pdf')])
-        ->assertCount('attachments', 1);
-});
-
-it('accepts each allowed file family', function (string $name, string $kind): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('attachments', [UploadedFile::fake()->createWithContent($name, emailAttachmentFixture($kind))])
-        ->assertCount('attachments', 1);
-})->with([
-    'docx' => ['brief.docx', 'docx'],
-    'xlsx' => ['sheet.xlsx', 'xlsx'],
-    'doc' => ['legacy.doc', 'doc'],
-    'odt' => ['brief.odt', 'odt'],
-    'csv' => ['contacts.csv', 'csv'],
-    'txt' => ['notes.txt', 'txt'],
-    'txt that reads like source' => ['notes.txt', 'txt-source-like'],
-    'ics' => ['invite.ics', 'ics'],
-    'png' => ['pixel.png', 'png'],
-    'jpg' => ['pixel.jpg', 'jpg'],
-    'zip' => ['bundle.zip', 'zip'],
-    'uppercase extension' => ['QUOTE.PDF', 'pdf'],
-]);
-
-it('refuses an empty attachment', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('attachments', [UploadedFile::fake()->createWithContent('empty.txt', '')])
-        ->assertCount('attachments', 0)
-        ->assertNotified(__('filament/emails/composer.notifications.attachment_empty.title'));
-});
-
-it('refuses an attachment that is not an allowed type', function (string $name, string $content): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('attachments', [UploadedFile::fake()->createWithContent($name, $content)])
-        ->assertCount('attachments', 0)
-        ->assertNotified(__('filament/emails/composer.notifications.attachment_type_not_allowed.title'));
-})->with([
-    'svg' => ['logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
-    'html' => ['page.html', '<html><body><script>alert(1)</script></body></html>'],
-    'exe' => ['setup.exe', "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xFF\xFF\x00\x00"],
-    'html renamed to txt' => ['notes.txt', '<!doctype html><html><body><script>alert(1)</script></body></html>'],
-    'svg renamed to csv' => ['data.csv', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
-    'pdf renamed to png' => ['photo.png', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"],
-]);
-
-it('keeps the allowed files when one in the same batch is refused', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('attachments', [fakePdf('quote.pdf'), UploadedFile::fake()->createWithContent('setup.exe', 'MZ'.str_repeat("\x00", 64))])
-        ->assertCount('attachments', 1);
-});
-
-it('does not render for users without an active connected account', function (): void {
-    $this->account->update(['status' => EmailAccountStatus::DISCONNECTED]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', false);
-});
-
-it('restores an already-open composer instead of resetting it when composer:open fires again', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'In progress')
-        ->call('minimize')
-        ->assertSet('isMinimized', true)
-        ->dispatch('composer:open')
-        ->assertSet('isOpen', true)
-        ->assertSet('isMinimized', false)
-        ->assertSet('subject', 'In progress');
-});
-
-it('does not leak another team\'s signature content via a foreign signatureId', function (): void {
-    $otherUser = User::factory()->withWorkspace()->create();
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $otherUser->id,
-        'workspace_id' => $otherUser->current_workspace_id,
-        'status' => 'active',
-    ]));
-    $otherSignature = EmailSignature::withoutEvents(fn () => EmailSignature::factory()->create([
-        'connected_account_id' => $otherAccount->id,
-        'content_html' => '<p>Confidential other-team signature</p>',
-    ]));
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['victim@example.com'])
-        ->set('subject', 'IDOR probe')
-        ->set('bodyHtml', '<p>hello</p>')
-        ->set('signatureId', $otherSignature->id)
-        ->call('send');
-
-    $email = Email::query()->where('subject', 'IDOR probe')->sole();
-
-    expect($email->body->body_html)->not->toContain('Confidential other-team signature');
-});
-
-it('rejects a client-posted accountId that does not belong to the user', function (): void {
-    $otherUser = User::factory()->withWorkspace()->create();
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $otherUser->id,
-        'workspace_id' => $otherUser->current_workspace_id,
-        'status' => 'active',
-    ]));
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('accountId', $otherAccount->id)
-        ->assertSet('accountId', null);
-});
-
-it('steps aside with its text when the person moves to another page', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Half-written')
-        ->call('movedToPage', 'jane@example.com', null, null)
-        ->assertSet('isMinimized', true)
-        ->assertSet('subject', 'Half-written')
-        ->assertSet('to', [])
-        ->call('close')
-        ->dispatch('composer:open')
-        ->assertSet('to', ['jane@example.com']);
-});
-
-it('does not save a draft when minimized', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['draft@example.com'])
-        ->set('subject', 'Half-written')
-        ->set('bodyHtml', '<p>wip</p>')
-        ->call('minimize')
-        ->assertSet('isMinimized', true)
-        ->assertSet('subject', 'Half-written')
-        ->assertNotNotified(__('filament/emails/composer.notifications.draft_saved.title'));
-
-    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
-});
-
-it('notifies when a draft is saved on close', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['draft@example.com'])
-        ->set('subject', 'Parked draft')
-        ->set('bodyHtml', '<p>Come back later</p>')
-        ->call('close')
-        ->assertNotified(__('filament/emails/composer.notifications.draft_saved.title'))
-        ->assertSet('isOpen', false);
-
-    expect(Email::query()->where('status', EmailStatus::DRAFT)->where('subject', 'Parked draft')->exists())->toBeTrue();
-});
-
-it('does not notify when closing an empty composer', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->call('close')
-        ->assertNotNotified(__('filament/emails/composer.notifications.draft_saved.title'))
-        ->assertSet('isOpen', false);
-
-    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
-});
-
-it('notifies when an inline reply draft is saved on dismiss', function (): void {
-    $email = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-    ]);
-
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->dispatch('composer:reply', emailId: $email->id, mode: 'reply')
-        ->set('to', ['recipient@example.com'])
-        ->set('subject', 'Inline draft')
-        ->set('bodyHtml', '<p>Reply in progress</p>')
-        ->dispatch('composer:dismiss-inline')
-        ->assertNotified(__('filament/emails/composer.notifications.draft_saved.title'))
-        ->assertSet('isOpen', false);
-});
-
-it('subscribes each dock only to the events it answers', function (): void {
-    expect(Livewire::test(EmailComposer::class)->effects['listeners'])
-        ->toBe(['composer:open'])
-        ->and(Livewire::test(EmailComposer::class, ['dock' => 'inline'])->effects['listeners'])
-        ->toBe(['composer:reply', 'composer:dismiss-inline', 'composer:resume-draft']);
-});
-
-it('opens a saved draft that has no body', function (): void {
-    $draft = Email::query()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'subject' => 'Subject only',
-        'direction' => EmailDirection::OUTBOUND,
-        'status' => EmailStatus::DRAFT,
-        'privacy_tier' => EmailPrivacyTier::PRIVATE,
-        'creation_source' => EmailCreationSource::COMPOSE,
-    ]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: (string) $draft->getKey())
-        ->assertSet('isOpen', true)
-        ->assertSet('draftId', (string) $draft->getKey())
-        ->assertSet('subject', 'Subject only');
-});
-
-it('deletes the draft after a successful send', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['x@example.com'])
-        ->set('subject', 'From draft')
-        ->set('bodyHtml', '<p>b</p>')
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id)
-        ->call('send');
-
-    // Email uses SoftDeletes — assert the row is actually gone (forceDelete()),
-    // not merely soft-deleted, which a plain ->whereKey()->exists() would miss.
-    expect(Email::query()->withTrashed()->whereKey($draft->id)->exists())->toBeFalse()
-        ->and(Email::query()->where('subject', 'From draft')->where('status', EmailStatus::QUEUED)->exists())->toBeTrue();
-});
-
-it('does not save empty drafts on close', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->call('close');
-
-    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
-});
-
-it('saves no draft when an email opened from a record is closed untouched', function (): void {
-    $signature = EmailSignature::withoutEvents(fn () => EmailSignature::factory()->create([
-        'connected_account_id' => $this->account->id,
-        'content_html' => '<p>Jane, Acme</p>',
-        'is_default' => true,
-    ]));
-
-    Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])
-        ->dispatch('composer:open')
-        ->assertSet('to', ['jane@example.com'])
-        ->assertSet('signatureId', $signature->getKey())
-        ->call('close')
-        ->assertNotNotified(__('filament/emails/composer.notifications.draft_saved.title'))
-        ->assertSet('isOpen', false);
-
-    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
-});
-
-it('saves a draft once the person adds something to an email opened from a record', function (array $changes): void {
-    $component = Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])->dispatch('composer:open');
-
-    foreach ($changes as $property => $value) {
-        $component->set($property, $value);
-    }
-
-    $component->call('close')->assertNotified(__('filament/emails/composer.notifications.draft_saved.title'));
-
-    expect(Email::query()->where('status', EmailStatus::DRAFT)->count())->toBe(1);
-})->with([
-    'a subject' => [['subject' => 'Pricing']],
-    'a message' => [['bodyHtml' => '<p>Hi Jane</p>']],
-    'an image' => [['bodyHtml' => '<p><img src="https://example.com/chart.png"></p>']],
-    'an image and no recipient' => [['to' => [], 'bodyHtml' => '<p><img src="https://example.com/chart.png"></p>']],
-    'a second recipient' => [['to' => ['jane@example.com', 'sam@example.com']]],
-    'a copy' => [['cc' => ['sam@example.com']]],
-    'a hidden copy' => [['bcc' => ['sam@example.com']]],
-]);
-
-it('saves no draft when a reply or forward is closed untouched', function (string $mode): void {
-    $email = Email::factory()->inbound()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'subject' => 'Contract',
-    ]);
-    EmailParticipant::factory()->create([
-        'email_id' => $email->id,
-        'email_address' => 'sender@contact.com',
-        'role' => EmailParticipantRole::FROM,
-    ]);
-    EmailAttachment::factory()->create([
-        'email_id' => $email->id,
-        'filename' => 'contract.pdf',
-        'size' => 18,
-        'is_inline' => false,
-    ]);
-
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->dispatch('composer:reply', emailId: $email->id, mode: $mode)
-        ->assertSet('isOpen', true)
-        ->dispatch('composer:dismiss-inline')
-        ->assertNotNotified(__('filament/emails/composer.notifications.draft_saved.title'))
-        ->assertSet('isOpen', false);
-
-    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
-})->with(['reply', 'reply_all', 'forward']);
-
-it('keeps a saved draft when it is opened and closed again', function (): void {
-    Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])
-        ->dispatch('composer:open')
-        ->set('subject', 'Pricing')
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-
-    Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])
-        ->dispatch('composer:open', draftId: (string) $draft->getKey())
-        ->set('subject', null)
-        ->call('close')
-        ->assertNotified(__('filament/emails/composer.notifications.draft_saved.title'));
-
-    expect(Email::query()->where('status', EmailStatus::DRAFT)->sole()->subject)->toBeNull();
-});
-
-it('does not load another user\'s draft into the composer', function (): void {
-    $otherUser = User::factory()->withWorkspace()->create();
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $otherUser->id,
-        'workspace_id' => $otherUser->current_workspace_id,
-        'status' => 'active',
-    ]));
-
-    actingAs($otherUser);
-
-    $foreignDraft = Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['victim@example.com'])
-        ->set('subject', 'Confidential draft')
-        ->set('bodyHtml', '<p>secret</p>')
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->where('subject', 'Confidential draft')->sole();
-    expect($draft->connected_account_id)->toBe($otherAccount->id);
-
-    actingAs($this->user);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id)
-        ->assertSet('draftId', null)
-        ->assertSet('subject', null)
-        ->assertSet('to', []);
-});
-
-it('closes and queues exactly once even when the draft row was already deleted before send completes', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['x@example.com'])
-        ->set('subject', 'Racing draft')
-        ->set('bodyHtml', '<p>b</p>')
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-
-    $reopened = Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id)
-        ->assertSet('draftId', $draft->id);
-
-    // Simulate a second tab on the same draft (or a retried request) having
-    // already cleaned it up by the time this instance's send() runs.
-    Email::query()->whereKey($draft->id)->forceDelete();
-
-    $reopened->call('send')
-        ->assertSet('isOpen', false);
-
-    expect(Email::query()->where('status', EmailStatus::QUEUED)->where('subject', 'Racing draft')->count())->toBe(1);
-});
-
-it('does not load a draft that belongs to a different team of the same user', function (): void {
-    $otherTeam = Workspace::factory()->create(['user_id' => $this->user->getKey()]);
-    $this->user->workspaces()->attach($otherTeam, ['role' => 'admin']);
-
-    $otherTeamAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $otherTeam->id,
-        'status' => 'active',
-    ]));
-
-    $draft = Email::factory()->create([
-        'workspace_id' => $otherTeam->id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $otherTeamAccount->id,
-        'status' => EmailStatus::DRAFT,
-        'direction' => EmailDirection::OUTBOUND,
-        'folder' => EmailFolder::Drafts,
-        'sent_at' => null,
-        'subject' => 'Other-team draft',
-    ]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id)
-        ->assertSet('draftId', null)
-        ->assertSet('subject', null)
-        ->assertSet('to', []);
-});
-
-it('excludes a teammate\'s unsent draft recipients from recipient suggestions', function (): void {
-    $teammate = User::factory()->create(['current_workspace_id' => $this->user->current_workspace_id]);
-
-    $teammateAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $teammate->id,
-        'workspace_id' => $this->user->current_workspace_id,
-        'status' => 'active',
-    ]));
-
-    resolve(SaveEmailDraftAction::class)->execute(
-        user: $teammate,
-        data: [
-            'connected_account_id' => $teammateAccount->id,
-            'subject' => 'Teammate secret draft',
-            'body_html' => '<p>hi</p>',
-            'to' => ['hidden-recipient@example.com'],
-            'cc' => [],
-            'bcc' => [],
-        ],
-    );
-
-    $suggestions = Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->instance()
-        ->recipientSuggestions();
-
-    expect($suggestions)->not->toContain('hidden-recipient@example.com');
-});
-
-it('suggests the most recent correspondents first', function (): void {
-    foreach (['aaron@older.example' => now()->subDays(3), 'zoe@newer.example' => now()->subHour()] as $address => $sentAt) {
-        $email = Email::factory()->create([
-            'workspace_id' => $this->user->current_workspace_id,
-            'user_id' => $this->user->id,
-            'connected_account_id' => $this->account->id,
-            'status' => EmailStatus::SYNCED,
-            'sent_at' => $sentAt,
-        ]);
-
-        EmailParticipant::factory()->create([
-            'email_id' => $email->id,
-            'email_address' => $address,
-            'role' => EmailParticipantRole::FROM,
-        ]);
-    }
-
-    $suggestions = composerRecipientSuggestions();
-
-    expect(array_search('zoe@newer.example', $suggestions, true))
-        ->toBeLessThan(array_search('aaron@older.example', $suggestions, true));
-});
-
-it('reads recipient suggestions and options once across composer round-trips', function (): void {
-    $suggestionQueries = 0;
-    $optionQueries = 0;
-
-    DB::listen(function (QueryExecuted $query) use (&$suggestionQueries, &$optionQueries): void {
-        if (str_contains($query->sql, 'recent_emails')) {
-            $suggestionQueries++;
-        }
-
-        if (str_contains($query->sql, 'from "people"') && str_contains($query->sql, 'limit 300')) {
-            $optionQueries++;
-        }
-    });
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->call('toggleCc')
-        ->call('toggleBcc');
-
-    expect($suggestionQueries)->toBe(1)
-        ->and($optionQueries)->toBe(1);
-});
-
-it('keeps suggesting the viewer\'s correspondents when a teammate\'s private mail is newer', function (): void {
-    $email = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'status' => EmailStatus::SYNCED,
-        'sent_at' => now()->subDays(2),
-    ]);
-
-    EmailParticipant::factory()->create([
-        'email_id' => $email->id,
-        'email_address' => 'old-friend@client.example',
-        'role' => EmailParticipantRole::FROM,
-    ]);
-
-    $privateEmail = teammateSentEmailReturningEmail($this->user, EmailPrivacyTier::PRIVATE, 'secret@teammate.example', EmailParticipantRole::TO);
-
-    collect(range(1, 1000))
-        ->map(fn (int $index): array => [
-            'id' => (string) Str::ulid(),
-            'workspace_id' => $privateEmail->workspace_id,
-            'user_id' => $privateEmail->user_id,
-            'connected_account_id' => $privateEmail->connected_account_id,
-            'rfc_message_id' => "<private-{$index}@teammate.example>",
-            'provider_message_id' => "private-{$index}",
-            'thread_id' => "private-thread-{$index}",
-            'subject' => 'Private',
-            'sent_at' => now()->subMinutes($index),
-            'direction' => EmailDirection::INBOUND->value,
-            'folder' => EmailFolder::Inbox->value,
-            'privacy_tier' => EmailPrivacyTier::PRIVATE->value,
-            'status' => EmailStatus::SYNCED->value,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ])
-        ->chunk(250)
-        ->each(fn (Collection $rows) => DB::table('emails')->insert($rows->values()->all()));
-
-    expect(composerRecipientSuggestions())->toContain('old-friend@client.example');
-});
-
-it('excludes a teammate\'s private mail recipients from recipient suggestions', function (): void {
-    $address = 'private-only@example.com';
-    teammateSentEmail($this->user, EmailPrivacyTier::PRIVATE, $address, EmailParticipantRole::TO);
-
-    expect(composerRecipientSuggestions())->not->toContain($address);
-});
-
-it('excludes recipients from mail hidden by a private per-teammate share override', function (): void {
-    $address = 'hidden-by-private-share@example.com';
-    $email = teammateSentEmailReturningEmail($this->user, EmailPrivacyTier::FULL, $address, EmailParticipantRole::TO);
-
-    EmailShare::factory()->tier(EmailPrivacyTier::PRIVATE)->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'email_id' => $email->id,
-        'shared_by' => $email->user_id,
-        'shared_with' => $this->user->id,
-    ]);
-
-    expect(composerRecipientSuggestions())->not->toContain($address);
-});
-
-it('excludes protected-recipient addresses from recipient suggestions', function (): void {
-    $address = 'vip@protected.example';
-
-    WorkspaceEmailBlocklist::factory()->protected()->email($address)->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'created_by' => $this->user->id,
-    ]);
-
-    teammateSentEmail($this->user, EmailPrivacyTier::FULL, $address, EmailParticipantRole::TO);
-
-    expect(composerRecipientSuggestions())->not->toContain($address);
-});
-
-it('excludes a teammate\'s BCC addresses from recipient suggestions', function (): void {
-    $bcc = 'secret-bcc@example.com';
-    teammateSentEmail($this->user, EmailPrivacyTier::FULL, $bcc, EmailParticipantRole::BCC);
-
-    expect(composerRecipientSuggestions())->not->toContain($bcc);
-});
-
-it('excludes a teammate\'s internal mail recipients from recipient suggestions', function (): void {
-    $address = 'internal-only@example.com';
-    teammateSentEmail($this->user, EmailPrivacyTier::FULL, $address, EmailParticipantRole::TO, isInternal: true);
-
-    expect(composerRecipientSuggestions())->not->toContain($address);
-});
-
-it('includes recipients from a teammate\'s workspace-visible mail in recipient suggestions', function (): void {
-    $address = 'shared-to@acme.test';
-    teammateSentEmail($this->user, EmailPrivacyTier::METADATA_ONLY, $address, EmailParticipantRole::TO);
-
-    expect(composerRecipientSuggestions())->toContain($address);
-});
-
-it('includes the owner\'s own private and BCC addresses in recipient suggestions', function (): void {
-    $to = 'own-private@example.com';
-    $bcc = 'own-bcc@example.com';
-
-    $email = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::PRIVATE,
-        'is_internal' => false,
-    ]);
-
-    EmailParticipant::factory()->create([
-        'email_id' => $email->id,
-        'email_address' => $to,
-        'role' => EmailParticipantRole::TO,
-    ]);
-
-    EmailParticipant::factory()->create([
-        'email_id' => $email->id,
-        'email_address' => $bcc,
-        'role' => EmailParticipantRole::BCC,
-    ]);
-
-    $suggestions = composerRecipientSuggestions();
-
-    expect($suggestions)->toContain($to)
-        ->and($suggestions)->toContain($bcc);
-});
-
-it('adds every company team member primary email to recipients', function (): void {
-    $company = Company::factory()->for($this->user->currentWorkspace)->create(['name' => 'Basepoint']);
-
-    $people = People::factory()
-        ->count(2)
-        ->for($this->user->currentWorkspace)
-        ->for($company)
-        ->sequence(
-            ['name' => 'Natalie Hughes'],
-            ['name' => 'Asha Gupta'],
-        )
-        ->create();
-
-    $emailField = CustomAttribute::query()
-        ->withoutGlobalScopes()
-        ->where('tenant_id', $this->user->current_workspace_id)
-        ->where('entity_type', 'people')
-        ->where('code', 'emails')
-        ->sole();
-
-    CustomAttributeValue::query()->create([
-        'custom_attribute_id' => $emailField->id,
-        'entity_type' => 'people',
-        'entity_id' => $people[0]->id,
-        'tenant_id' => $this->user->current_workspace_id,
-        'json_value' => ['natalie@example.com', 'natalie.personal@example.com'],
-    ]);
-
-    CustomAttributeValue::query()->create([
-        'custom_attribute_id' => $emailField->id,
-        'entity_type' => 'people',
-        'entity_id' => $people[1]->id,
-        'tenant_id' => $this->user->current_workspace_id,
-        'json_value' => ['asha@example.com'],
-    ]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['existing@example.com'])
-        ->call('addCompanyTeamRecipients', $company->id)
-        ->assertSet('to', fn (array $to): bool => $to[0] === 'existing@example.com'
-            && collect($to)->slice(1)->sort()->values()->all() === ['asha@example.com', 'natalie@example.com']);
-});
-
-it('includes company team recipient options outside the first person option page', function (): void {
-    $earlyCompany = Company::factory()->for($this->user->currentWorkspace)->create(['name' => 'Alpha']);
-    $targetCompany = Company::factory()->for($this->user->currentWorkspace)->create(['name' => 'Zephyr']);
-
-    People::factory()
-        ->count(300)
-        ->for($this->user->currentWorkspace)
-        ->for($earlyCompany)
-        ->sequence(fn (Sequence $sequence): array => [
-            'name' => sprintf('A Contact %03d', $sequence->index),
-        ])
-        ->create();
-
-    $person = People::factory()
-        ->for($this->user->currentWorkspace)
-        ->for($targetCompany)
-        ->create(['name' => 'Zoe Late']);
-
-    $emailField = CustomAttribute::query()
-        ->withoutGlobalScopes()
-        ->where('tenant_id', $this->user->current_workspace_id)
-        ->where('entity_type', 'people')
-        ->where('code', 'emails')
-        ->sole();
-
-    CustomAttributeValue::query()->create([
-        'custom_attribute_id' => $emailField->id,
-        'entity_type' => 'people',
-        'entity_id' => $person->id,
-        'tenant_id' => $this->user->current_workspace_id,
-        'json_value' => ['zoe@example.com'],
-    ]);
-
-    $options = Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->instance()
-        ->recipientOptions();
-
-    expect(collect($options)
-        ->first(fn (array $option): bool => $option['type'] === 'company_team' && $option['label'] === 'Zephyr'))
-        ->toMatchArray([
-            'count' => 1,
-            'emails' => ['zoe@example.com'],
-        ]);
-});
-
-it('presents composer recipient options as record chips', function (): void {
-    $company = Company::factory()->for($this->user->currentWorkspace)->create(['name' => 'Northwind']);
-    $person = People::factory()
-        ->for($this->user->currentWorkspace)
-        ->for($company)
-        ->create([
-            'name' => 'Ada Lovelace',
-            'creator_id' => $this->user->getKey(),
-        ]);
-
-    $emailsField = CustomAttribute::query()
-        ->withoutGlobalScopes()
-        ->where('tenant_id', $this->user->current_workspace_id)
-        ->where('entity_type', 'people')
-        ->where('code', PeopleField::EMAILS->value)
-        ->firstOrFail();
-
-    $person->saveCustomAttributeValue($emailsField, ['ada@northwind.test'], $person->workspace);
-
-    $options = collect(
-        Livewire::test(EmailComposer::class)
-            ->dispatch('composer:open')
-            ->instance()
-            ->recipientOptions()
-    );
-
-    $personOption = $options->firstWhere('email', 'ada@northwind.test');
-    $companyOption = $options->first(
-        fn (array $option): bool => $option['type'] === 'company_team' && $option['label'] === 'Northwind',
-    );
-
-    expect($personOption)->toBeArray();
-    expect($companyOption)->toBeArray();
-    expect($personOption)->toMatchArray([
-        'type' => 'person',
-        'label' => 'Ada Lovelace',
-        'circular' => true,
-        'avatarUrl' => null,
-        'iconPath' => CrmEntity::People->iconPath(),
-    ]);
-    expect($companyOption)->toMatchArray([
-        'circular' => false,
-        'iconPath' => CrmEntity::Company->iconPath(),
-        'avatarUrl' => null,
-    ]);
-});
-
-it('saves pending attachments onto the draft when the composer is closed', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['x@example.com'])
-        ->set('subject', 'Has an attachment')
-        ->set('bodyHtml', '<p>b</p>')
-        ->set('attachments', [fakePdf('quote.pdf', 12)])
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->where('subject', 'Has an attachment')->sole();
-
-    expect($draft->has_attachments)->toBeTrue()
-        ->and($draft->attachments)->toHaveCount(1)
-        ->and($draft->attachments->first()->filename)->toBe('quote.pdf');
-
-    Storage::disk(EmailAttachment::disk())->assertExists((string) $draft->attachments->first()->storage_path);
-});
-
-it('reopens a draft with its saved attachments listed', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Reopen me')
-        ->set('attachments', [fakePdf('brief.pdf', 20)])
-        ->call('close');
-
-    $draft = Email::query()->where('subject', 'Reopen me')->sole();
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: (string) $draft->getKey())
-        ->assertSet('savedAttachments', [[
-            'id' => (string) $draft->attachments->first()->getKey(),
-            'filename' => 'brief.pdf',
-            'size' => (int) $draft->attachments->first()->size,
-        ]])
-        ->assertSee('brief.pdf');
-});
-
-it('does not attach a saved draft file twice when the draft is saved again', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Saved twice')
-        ->set('attachments', [fakePdf('once.pdf', 10)])
-        ->call('close');
-
-    $draft = Email::query()->where('subject', 'Saved twice')->sole();
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: (string) $draft->getKey())
-        ->call('close');
-
-    expect($draft->refresh()->attachments)->toHaveCount(1);
-});
-
-it('removes a saved attachment from the draft and from disk', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Drop the file')
-        ->set('attachments', [fakePdf('oops.pdf', 10)])
-        ->call('close');
-
-    $draft = Email::query()->where('subject', 'Drop the file')->sole();
-    $attachment = $draft->attachments->first();
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: (string) $draft->getKey())
-        ->call('removeSavedAttachment', (string) $attachment->getKey())
-        ->assertSet('savedAttachments', []);
-
-    Storage::disk(EmailAttachment::disk())->assertMissing((string) $attachment->storage_path);
-    expect($draft->refresh()->attachments)->toHaveCount(0)
-        ->and($draft->has_attachments)->toBeFalse();
-});
-
-it('sends a reopened draft with its saved attachments and leaves no orphaned files', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Send with attachment')
-        ->set('attachments', [fakePdf('contract.pdf', 30)])
-        ->call('close');
-
-    $draft = Email::query()->where('subject', 'Send with attachment')->sole();
-    $draftPath = (string) $draft->attachments->first()->storage_path;
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: (string) $draft->getKey())
-        ->set('to', ['lead@example.com'])
-        ->set('bodyHtml', '<p>Signed copy attached</p>')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $sent = Email::query()->where('subject', 'Send with attachment')->where('status', EmailStatus::QUEUED)->sole();
-    $sentAttachment = $sent->attachments->sole();
-
-    expect($sentAttachment->filename)->toBe('contract.pdf')
-        // The queued email holds its own copy: deleting the draft (which send()
-        // does straight after) must not strip the bytes out from under it.
-        ->and($sentAttachment->storage_path)->not->toBe($draftPath);
-
-    Storage::disk(EmailAttachment::disk())->assertExists((string) $sentAttachment->storage_path);
-    Storage::disk(EmailAttachment::disk())->assertMissing($draftPath);
-    expect(Email::query()->whereKey($draft->getKey())->exists())->toBeFalse();
-});
-
-it('does not copy another user\'s saved draft attachment from client-controlled state', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $otherUser = User::factory()->withWorkspace()->create();
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $otherUser->id,
-        'workspace_id' => $otherUser->current_workspace_id,
-        'status' => 'active',
-    ]));
-    $foreignDraft = Email::factory()->create([
-        'workspace_id' => $otherUser->current_workspace_id,
-        'user_id' => $otherUser->id,
-        'connected_account_id' => $otherAccount->id,
-        'status' => EmailStatus::DRAFT,
-        'direction' => EmailDirection::OUTBOUND,
-        'folder' => EmailFolder::Drafts,
-        'subject' => 'Foreign draft',
-    ]);
-
-    Storage::disk(EmailAttachment::disk())->put('email-attachments/secret.pdf', 'secret');
-
-    $foreignAttachment = EmailAttachment::factory()->create([
-        'email_id' => $foreignDraft->getKey(),
-        'filename' => 'secret.pdf',
-        'storage_path' => 'email-attachments/secret.pdf',
-        'size' => 6,
-    ]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Forged saved attachment')
-        ->set('bodyHtml', '<p>Body</p>')
-        ->set('draftId', (string) $foreignDraft->getKey())
-        ->set('savedAttachments', [[
-            'id' => (string) $foreignAttachment->getKey(),
-            'filename' => 'secret.pdf',
-            'size' => 6,
-        ]])
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $email = Email::query()
-        ->where('subject', 'Forged saved attachment')
-        ->where('status', EmailStatus::QUEUED)
-        ->sole();
-
-    expect($email->attachments)->toHaveCount(0);
-});
-
-it('does not copy another email\'s attachments from client-controlled forward state', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $otherUser = User::factory()->withWorkspace()->create();
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $otherUser->id,
-        'workspace_id' => $otherUser->current_workspace_id,
-        'status' => 'active',
-    ]));
-    $foreignEmail = Email::factory()->create([
-        'workspace_id' => $otherUser->current_workspace_id,
-        'user_id' => $otherUser->id,
-        'connected_account_id' => $otherAccount->id,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-    ]);
-
-    Storage::disk(EmailAttachment::disk())->put('email-attachments/secret.pdf', 'secret');
-
-    $foreignAttachment = EmailAttachment::factory()->create([
-        'email_id' => $foreignEmail->getKey(),
-        'filename' => 'secret.pdf',
-        'storage_path' => 'email-attachments/secret.pdf',
-        'size' => 6,
-    ]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Forged forward attachment')
-        ->set('bodyHtml', '<p>Body</p>')
-        ->set('replyMode', 'forward')
-        ->set('sourceEmailId', (string) $foreignEmail->getKey())
-        ->set('savedAttachments', [[
-            'id' => (string) $foreignAttachment->getKey(),
-            'filename' => 'secret.pdf',
-            'size' => 6,
-        ]])
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $email = Email::query()
-        ->where('subject', 'Forged forward attachment')
-        ->where('status', EmailStatus::QUEUED)
-        ->sole();
-
-    expect($email->attachments)->toHaveCount(0);
-});
-
-it('downloads a provider-stored attachment when forwarding', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $this->account->update(['email_address' => 'me@example.com']);
+    $person->saveCustomAttributeValue($attribute, $addresses, $person->workspace);
+}
+
+function forwardedContract(User $user, ConnectedAccount $mailbox): Email
+{
+    $mailbox->update(['email_address' => 'me@example.com']);
 
     $inbound = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
+        'workspace_id' => $user->current_workspace_id,
+        'user_id' => $user->id,
+        'connected_account_id' => $mailbox->id,
         'status' => EmailStatus::SYNCED,
         'privacy_tier' => EmailPrivacyTier::FULL,
         'provider_message_id' => 'provider-msg-1',
         'rfc_message_id' => '<original@example.com>',
         'subject' => 'Has a contract',
     ]);
-
-    EmailParticipant::factory()->create([
-        'email_id' => $inbound->id,
-        'email_address' => 'sender@contact.com',
-        'role' => EmailParticipantRole::FROM,
-    ]);
-
-    $attachment = EmailAttachment::factory()->create([
-        'email_id' => $inbound->getKey(),
-        'filename' => 'contract.pdf',
-        'storage_path' => null,
-        'provider_attachment_id' => 'provider-att-1',
-        'size' => 18,
-        'is_inline' => false,
-    ]);
-
-    $mail = Mockery::mock(MailServiceInterface::class);
-    $mail->shouldReceive('downloadAttachment')
-        ->once()
-        ->with('provider-msg-1', 'provider-att-1')
-        ->andReturn('gmail-contract-bytes');
-
-    $factory = Mockery::mock(MailServiceFactoryInterface::class);
-    $factory->shouldReceive('make')->once()->andReturn($mail);
-    app()->instance(MailServiceFactoryInterface::class, $factory);
-
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', (string) $inbound->getKey(), 'forward')
-        ->assertSet('savedAttachments', [[
-            'id' => (string) $attachment->getKey(),
-            'filename' => 'contract.pdf',
-            'size' => 18,
-        ]])
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>See attached</p>')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
-    $sentPath = (string) $forward->attachments->sole()->storage_path;
-
-    expect($forward->attachments->sole()->filename)->toBe('contract.pdf');
-    Storage::disk(EmailAttachment::disk())->assertExists($sentPath);
-    expect(Storage::disk(EmailAttachment::disk())->get($sentPath))->toBe('gmail-contract-bytes');
-});
-
-it('does not queue a forward when a provider attachment cannot be downloaded', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $this->account->update(['email_address' => 'me@example.com']);
-
-    $inbound = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'provider_message_id' => 'provider-msg-1',
-        'rfc_message_id' => '<original@example.com>',
-        'subject' => 'Has a contract',
-    ]);
-
-    EmailParticipant::factory()->create([
-        'email_id' => $inbound->id,
-        'email_address' => 'sender@contact.com',
-        'role' => EmailParticipantRole::FROM,
-    ]);
-
-    $attachment = EmailAttachment::factory()->create([
-        'email_id' => $inbound->getKey(),
-        'filename' => 'contract.pdf',
-        'storage_path' => null,
-        'provider_attachment_id' => 'provider-att-1',
-        'size' => 18,
-        'is_inline' => false,
-    ]);
-
-    $mail = Mockery::mock(MailServiceInterface::class);
-    $mail->shouldReceive('downloadAttachment')
-        ->once()
-        ->with('provider-msg-1', 'provider-att-1')
-        ->andThrow(new RuntimeException('provider unavailable'));
-
-    $factory = Mockery::mock(MailServiceFactoryInterface::class);
-    $factory->shouldReceive('make')->once()->andReturn($mail);
-    app()->instance(MailServiceFactoryInterface::class, $factory);
-
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', (string) $inbound->getKey(), 'forward')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>See attached</p>')
-        ->call('send')
-        ->assertSet('isOpen', true)
-        ->assertSet('savedAttachments', [[
-            'id' => (string) $attachment->getKey(),
-            'filename' => 'contract.pdf',
-            'size' => 18,
-        ]])
-        ->assertNotified(__('filament/emails/composer.notifications.send_attachment_unavailable.title'));
-
-    expect(Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->exists())->toBeFalse();
-});
-
-it('keeps an undownloadable forwarded attachment on a saved draft', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $this->account->update(['email_address' => 'me@example.com']);
-
-    $inbound = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'provider_message_id' => 'provider-msg-1',
-        'rfc_message_id' => '<original@example.com>',
-        'subject' => 'Has a contract',
-    ]);
-
-    EmailParticipant::factory()->create([
-        'email_id' => $inbound->id,
-        'email_address' => 'sender@contact.com',
-        'role' => EmailParticipantRole::FROM,
-    ]);
-
+    EmailParticipant::factory()->create(['email_id' => $inbound->id, 'email_address' => 'sender@contact.com', 'role' => EmailParticipantRole::FROM]);
     EmailAttachment::factory()->create([
         'email_id' => $inbound->getKey(),
         'filename' => 'contract.pdf',
@@ -1794,605 +171,56 @@ it('keeps an undownloadable forwarded attachment on a saved draft', function ():
         'is_inline' => false,
     ]);
 
+    return $inbound;
+}
+
+/**
+ * @param  list<string|Throwable>  $answers
+ */
+function mailboxDownloads(array $answers): void
+{
     $mail = Mockery::mock(MailServiceInterface::class);
     $mail->shouldReceive('downloadAttachment')
-        ->once()
+        ->times(count($answers))
         ->with('provider-msg-1', 'provider-att-1')
-        ->andThrow(new RuntimeException('provider unavailable'));
+        ->andReturnUsing(function () use (&$answers): string {
+            $answer = array_shift($answers);
 
-    $factory = Mockery::mock(MailServiceFactoryInterface::class);
-    $factory->shouldReceive('make')->once()->andReturn($mail);
-    app()->instance(MailServiceFactoryInterface::class, $factory);
+            throw_if($answer instanceof Throwable, $answer);
 
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', (string) $inbound->getKey(), 'forward')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>Passing this on</p>')
-        ->call('close')
-        ->assertNotified(__('filament/emails/composer.notifications.attachment_unavailable.title'));
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-    $draftAttachment = $draft->attachments->sole();
-
-    expect($draft->has_attachments)->toBeTrue()
-        ->and($draftAttachment->filename)->toBe('contract.pdf')
-        ->and($draftAttachment->storage_path)->toBeNull()
-        ->and($draftAttachment->provider_attachment_id)->toBe('provider-att-1');
-});
-
-it('does not send a reopened forward when a saved attachment is still unavailable', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $this->account->update(['email_address' => 'me@example.com']);
-
-    $inbound = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'provider_message_id' => 'provider-msg-1',
-        'rfc_message_id' => '<original@example.com>',
-        'subject' => 'Has a contract',
-    ]);
-
-    EmailParticipant::factory()->create([
-        'email_id' => $inbound->id,
-        'email_address' => 'sender@contact.com',
-        'role' => EmailParticipantRole::FROM,
-    ]);
-
-    EmailAttachment::factory()->create([
-        'email_id' => $inbound->getKey(),
-        'filename' => 'contract.pdf',
-        'storage_path' => null,
-        'provider_attachment_id' => 'provider-att-1',
-        'size' => 18,
-        'is_inline' => false,
-    ]);
-
-    $mail = Mockery::mock(MailServiceInterface::class);
-    $mail->shouldReceive('downloadAttachment')
-        ->twice()
-        ->with('provider-msg-1', 'provider-att-1')
-        ->andThrow(new RuntimeException('provider unavailable'));
-
-    $factory = Mockery::mock(MailServiceFactoryInterface::class);
-    $factory->shouldReceive('make')->twice()->andReturn($mail);
-    app()->instance(MailServiceFactoryInterface::class, $factory);
-
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', (string) $inbound->getKey(), 'forward')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>Passing this on</p>')
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id)
-        ->assertSee('contract.pdf')
-        ->call('send')
-        ->assertSet('isOpen', true)
-        ->assertNotified(__('filament/emails/composer.notifications.send_attachment_unavailable.title'));
-
-    expect(Email::query()
-        ->where('status', EmailStatus::QUEUED)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->exists())->toBeFalse();
-});
-
-it('sends a reopened forward once an unavailable attachment can be downloaded', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $this->account->update(['email_address' => 'me@example.com']);
-
-    $inbound = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'provider_message_id' => 'provider-msg-1',
-        'rfc_message_id' => '<original@example.com>',
-        'subject' => 'Has a contract',
-    ]);
-
-    EmailParticipant::factory()->create([
-        'email_id' => $inbound->id,
-        'email_address' => 'sender@contact.com',
-        'role' => EmailParticipantRole::FROM,
-    ]);
-
-    EmailAttachment::factory()->create([
-        'email_id' => $inbound->getKey(),
-        'filename' => 'contract.pdf',
-        'storage_path' => null,
-        'provider_attachment_id' => 'provider-att-1',
-        'size' => 18,
-        'is_inline' => false,
-    ]);
-
-    $mail = Mockery::mock(MailServiceInterface::class);
-    $mail->shouldReceive('downloadAttachment')
-        ->twice()
-        ->with('provider-msg-1', 'provider-att-1')
-        ->andReturnUsing(function (): string {
-            static $attempt = 0;
-            $attempt++;
-
-            throw_if($attempt === 1, RuntimeException::class, 'provider unavailable');
-
-            return 'gmail-contract-bytes';
+            return $answer;
         });
 
     $factory = Mockery::mock(MailServiceFactoryInterface::class);
-    $factory->shouldReceive('make')->twice()->andReturn($mail);
+    $factory->shouldReceive('make')->times(count($answers))->andReturn($mail);
     app()->instance(MailServiceFactoryInterface::class, $factory);
-
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', (string) $inbound->getKey(), 'forward')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>Passing this on</p>')
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id)
-        ->call('send')
-        ->assertHasNoErrors()
-        ->assertSet('isOpen', false);
-
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
-    $sentPath = (string) $forward->attachments->sole()->storage_path;
-
-    expect($forward->attachments->sole()->filename)->toBe('contract.pdf');
-    Storage::disk(EmailAttachment::disk())->assertExists($sentPath);
-    expect(Storage::disk(EmailAttachment::disk())->get($sentPath))->toBe('gmail-contract-bytes');
-});
-
-it('downloads a reopened forward attachment through the sender own copy when a teammate holds a restricted copy', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    $this->account->update(['email_address' => 'me@example.com']);
-
-    $inbound = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'provider_message_id' => 'provider-msg-1',
-        'rfc_message_id' => '<original@example.com>',
-        'subject' => 'Has a contract',
-    ]);
-
-    EmailParticipant::factory()->create([
-        'email_id' => $inbound->id,
-        'email_address' => 'sender@contact.com',
-        'role' => EmailParticipantRole::FROM,
-    ]);
-
-    EmailAttachment::factory()->create([
-        'email_id' => $inbound->getKey(),
-        'filename' => 'contract.pdf',
-        'storage_path' => null,
-        'provider_attachment_id' => 'provider-att-1',
-        'size' => 18,
-        'is_inline' => false,
-    ]);
-
-    $mail = Mockery::mock(MailServiceInterface::class);
-    $mail->shouldReceive('downloadAttachment')
-        ->twice()
-        ->with('provider-msg-1', 'provider-att-1')
-        ->andReturnUsing(function (): string {
-            static $attempt = 0;
-            $attempt++;
-
-            throw_if($attempt === 1, RuntimeException::class, 'provider unavailable');
-
-            return 'gmail-contract-bytes';
-        });
-
-    $factory = Mockery::mock(MailServiceFactoryInterface::class);
-    $factory->shouldReceive('make')->twice()->andReturn($mail);
-    app()->instance(MailServiceFactoryInterface::class, $factory);
-
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', (string) $inbound->getKey(), 'forward')
-        ->set('to', ['forward-to@example.com'])
-        ->set('bodyHtml', '<p>Passing this on</p>')
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-
-    $teammate = User::factory()->create(['current_workspace_id' => $this->user->current_workspace_id]);
-    $this->user->currentWorkspace->users()->attach($teammate, ['role' => 'member']);
-
-    $teammateAccount = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
-        'user_id' => $teammate->id,
-        'workspace_id' => $this->user->current_workspace_id,
-    ]));
-
-    Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $teammate->id,
-        'connected_account_id' => $teammateAccount->id,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
-        'provider_message_id' => 'teammate-msg-1',
-        'rfc_message_id' => '<original@example.com>',
-        'is_internal' => false,
-    ]);
-
-    $inbound->touch();
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id)
-        ->call('send')
-        ->assertHasNoErrors()
-        ->assertSet('isOpen', false);
-
-    $forward = Email::query()
-        ->where('direction', EmailDirection::OUTBOUND)
-        ->where('creation_source', EmailCreationSource::FORWARD)
-        ->sole();
-    $sentPath = (string) $forward->attachments->sole()->storage_path;
-
-    expect($forward->attachments->sole()->filename)->toBe('contract.pdf');
-    Storage::disk(EmailAttachment::disk())->assertExists($sentPath);
-    expect(Storage::disk(EmailAttachment::disk())->get($sentPath))->toBe('gmail-contract-bytes');
-});
-
-it('deletes a draft\'s attachment files when the draft is deleted', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Delete me')
-        ->set('attachments', [fakePdf('gone.pdf', 10)])
-        ->call('close');
-
-    $draft = Email::query()->where('subject', 'Delete me')->sole();
-    $path = (string) $draft->attachments->first()->storage_path;
-
-    resolve(DeleteEmailDraftAction::class)->execute($this->user, (string) $draft->getKey());
-
-    Storage::disk(EmailAttachment::disk())->assertMissing($path);
-    expect(EmailAttachment::query()->where('email_id', $draft->getKey())->exists())->toBeFalse();
-});
-
-it('falls back to the default account and warns when a draft\'s connected account is no longer active', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['x@example.com'])
-        ->set('subject', 'Stale account draft')
-        ->set('bodyHtml', '<p>b</p>')
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-
-    $fallbackAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $this->user->current_workspace_id,
-        'status' => 'active',
-    ]));
-
-    $this->account->update(['status' => EmailAccountStatus::DISCONNECTED]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id)
-        ->assertSet('draftId', $draft->id)
-        ->assertSet('subject', 'Stale account draft')
-        ->assertSet('accountId', $fallbackAccount->id)
-        ->assertNotified('Original account no longer connected');
-
-    expect(Email::query()->where('status', EmailStatus::DRAFT)->whereKey($draft->id)->value('connected_account_id'))
-        ->toBe($this->account->id);
-});
-
-it('sends a reopened draft at the sharing level of the mailbox it was saved on', function (): void {
-    $this->user->currentWorkspace->update(['default_email_sharing_tier' => EmailPrivacyTier::PRIVATE]);
-    $second = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $this->user->current_workspace_id,
-        'status' => 'active',
-        'sharing_tier' => EmailPrivacyTier::FULL,
-        'created_at' => now()->addMinute(),
-    ]));
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('accountId', $second->id)
-        ->set('to', ['x@example.com'])
-        ->set('subject', 'Second mailbox draft')
-        ->set('bodyHtml', '<p>b</p>')
-        ->call('close');
-
-    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: $draft->id)
-        ->assertSet('accountId', $second->id)
-        ->call('send');
-
-    $queued = Email::query()->where('status', EmailStatus::QUEUED)->sole();
-
-    expect($queued->connected_account_id)->toBe($second->id)
-        ->and($queued->privacy_tier)->toBe(EmailPrivacyTier::FULL)
-        ->and($queued->privacy_tier_customized)->toBeFalse();
-});
-
-it('sends a resumed reply draft at the sharing level of the mailbox it was saved on', function (): void {
-    $this->user->currentWorkspace->update(['default_email_sharing_tier' => EmailPrivacyTier::PRIVATE]);
-    $second = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'user_id' => $this->user->id,
-        'workspace_id' => $this->user->current_workspace_id,
-        'status' => 'active',
-        'sharing_tier' => EmailPrivacyTier::FULL,
-        'created_at' => now()->addMinute(),
-    ]));
-    $inbound = Email::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'user_id' => $this->user->id,
-        'connected_account_id' => $this->account->id,
-        'status' => EmailStatus::SYNCED,
-        'privacy_tier' => EmailPrivacyTier::FULL,
-        'rfc_message_id' => '<original@example.com>',
-    ]);
-    EmailParticipant::factory()->create([
-        'email_id' => $inbound->id,
-        'email_address' => 'sender@contact.com',
-        'role' => EmailParticipantRole::FROM,
-    ]);
-
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->call('openReply', (string) $inbound->getKey(), 'reply')
-        ->set('accountId', $second->id)
-        ->set('bodyHtml', '<p>On my way</p>')
-        ->call('close');
-
-    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
-        ->call('resumeDraftFor', (string) $inbound->getKey())
-        ->assertSet('accountId', $second->id)
-        ->call('send');
-
-    $queued = Email::query()->where('status', EmailStatus::QUEUED)->sole();
-
-    expect($queued->connected_account_id)->toBe($second->id)
-        ->and($queued->privacy_tier)->toBe(EmailPrivacyTier::FULL)
-        ->and($queued->privacy_tier_customized)->toBeFalse();
-});
-
-it('fills subject and body from a template and keeps the signature below it', function (): void {
-    $signature = EmailSignature::factory()->create([
-        'connected_account_id' => $this->account->id,
-        'content_html' => '<p>— Ada</p>',
-    ]);
-
-    $template = EmailTemplate::factory()->create([
-        'workspace_id' => $this->user->current_workspace_id,
-        'created_by' => $this->user->id,
-        'is_shared' => true,
-        'subject' => 'Renewal options',
-        'body_html' => '<p>Here are your options.</p>',
-    ]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('signatureId', $signature->id)
-        ->call('applyTemplate', $template->id)
-        ->assertSet('subject', 'Renewal options')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $email = Email::query()->where('subject', 'Renewal options')->sole();
-    expect($email->body->body_html)->toContain('Here are your options.')
-        ->and($email->body->body_html)->toContain('Ada');
-});
-
-it('saves a template from the composer with the templates page message editor', function (): void {
-    $fromTemplates = null;
-
-    Livewire::test(TemplatesTable::class)
-        ->mountTableAction('create')
-        ->assertSchemaComponentExists('body_html', checkComponentUsing: function (RichEditor $editor) use (&$fromTemplates): bool {
-            $fromTemplates = [
-                'toolbar' => $editor->getToolbarButtons(),
-                'tags' => $editor->getMergeTags(),
-                'panel' => $editor->getActivePanel(),
-            ];
-
-            return $fromTemplates['panel'] === null
-                && in_array('mergeTags', Arr::flatten($fromTemplates['toolbar']), true);
-        });
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Renewal outreach')
-        ->set('bodyHtml', '<p>Here are your options.</p><div data-type="customBlock" data-id="'.SignatureBlock::ID.'"></div>')
-        ->mountAction('createTemplate')
-        ->assertSchemaComponentExists('name', checkComponentUsing: fn (TextInput $field): bool => $field->getLabel() === __('filament/resources/email-template.fields.name.label'))
-        ->assertSchemaComponentExists('subject', checkComponentUsing: fn (TextInput $field): bool => $field->getLabel() === __('filament/resources/email-template.fields.subject.label'))
-        ->assertSchemaComponentExists('is_shared', checkComponentUsing: fn (Toggle $field): bool => $field->getLabel() === __('filament/resources/email-template.fields.is_shared.label'))
-        ->assertSchemaStateSet([
-            'name' => 'Renewal outreach',
-            'subject' => 'Renewal outreach',
-            'body_html' => '<p>Here are your options.</p>',
-        ])
-        ->assertSchemaComponentExists('body_html', checkComponentUsing: function (RichEditor $editor) use ($fromTemplates): bool {
-            return $editor->getToolbarButtons() === $fromTemplates['toolbar']
-                && $editor->getMergeTags() === $fromTemplates['tags']
-                && $editor->getActivePanel() === $fromTemplates['panel'];
-        });
-});
-
-it('saves the current message as a template from the composer', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Renewal outreach')
-        ->set('bodyHtml', '<p>Here are your options.</p>')
-        ->callAction('createTemplate', [
-            'name' => 'Renewal outreach',
-            'subject' => 'Renewal outreach',
-            'body_html' => '<p>Here are your options.</p>',
-            'is_shared' => true,
-        ])
-        ->assertHasNoActionErrors();
-
-    $template = EmailTemplate::query()->where('name', 'Renewal outreach')->sole();
-    expect($template->workspace_id)->toBe($this->user->current_workspace_id)
-        ->and($template->created_by)->toBe($this->user->id)
-        ->and($template->is_shared)->toBeTrue()
-        ->and($template->body_html)->toContain('Here are your options.');
-});
-
-it('creates a signature from the composer and applies it to the message', function (): void {
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Signature on the fly')
-        ->set('bodyHtml', '<p>Hello there</p>')
-        ->callAction('createSignature', [
-            'name' => 'Work',
-            'content_html' => '<p>— Ada, CEO</p>',
-            'is_default' => true,
-        ])
-        ->assertHasNoActionErrors()
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $signature = EmailSignature::query()->where('name', 'Work')->sole();
-    expect($signature->connected_account_id)->toBe($this->account->id)
-        ->and($signature->is_default)->toBeTrue();
-
-    $email = Email::query()->where('subject', 'Signature on the fly')->sole();
-    expect($email->body->body_html)->toContain('Ada, CEO');
-});
-
-it('ignores a template belonging to another team', function (): void {
-    $foreign = EmailTemplate::factory()->create([
-        'workspace_id' => Workspace::factory()->create()->id,
-        'is_shared' => true,
-        'subject' => 'Not yours',
-    ]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->call('applyTemplate', $foreign->id)
-        ->assertSet('subject', null);
-});
-
-it('rejects attachments over the per-file and total size caps', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'Too heavy')
-        ->set('bodyHtml', '<p>Body</p>')
-        ->set('attachments', [
-            fakePdf('small.pdf', 100),
-            // Over the 10 MB per-file cap.
-            fakePdf('huge.pdf', 11 * 1024),
-            // Fits on its own, but pushes the message past the 15 MB total.
-            fakePdf('big-a.pdf', 9 * 1024),
-            fakePdf('big-b.pdf', 9 * 1024),
-        ])
-        ->assertSee('small.pdf')
-        ->assertSee('big-a.pdf')
-        ->assertDontSee('huge.pdf')
-        ->assertDontSee('big-b.pdf')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $email = Email::query()->where('subject', 'Too heavy')->sole();
-    expect($email->attachments->pluck('filename')->all())->toEqualCanonicalizing(['small.pdf', 'big-a.pdf']);
-});
-
-it('counts saved draft attachments against the total size cap', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('subject', 'Saved plus pending')
-        ->set('attachments', [fakePdf('saved.pdf', 9 * 1024)])
-        ->call('close');
-
-    $draft = Email::query()->where('subject', 'Saved plus pending')->sole();
-    $draft->attachments()->firstOrFail()->update(['size' => 9 * 1024 * 1024]);
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open', draftId: (string) $draft->getKey())
-        ->set('to', ['lead@example.com'])
-        ->set('bodyHtml', '<p>Body</p>')
-        ->set('attachments', [fakePdf('too-much.pdf', 9 * 1024)])
-        ->assertSee('saved.pdf')
-        ->assertDontSee('too-much.pdf')
-        ->call('send')
-        ->assertHasNoErrors();
-
-    $email = Email::query()
-        ->where('subject', 'Saved plus pending')
-        ->where('status', EmailStatus::QUEUED)
-        ->sole();
-
-    expect($email->attachments->pluck('filename')->all())->toBe(['saved.pdf']);
-});
-
-it('drops a pending attachment when it is removed before sending', function (): void {
-    Storage::fake(EmailAttachment::disk());
-
-    Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->set('to', ['lead@example.com'])
-        ->set('subject', 'No attachment after all')
-        ->set('bodyHtml', '<p>Body</p>')
-        ->set('attachments', [
-            fakePdf('keep.pdf', 12),
-            fakePdf('drop.pdf', 12),
-        ])
-        // Each pending attachment is listed with its name and human-readable size.
-        ->assertSee('keep.pdf')
-        ->assertSee('drop.pdf')
-        ->assertSee('12 KB')
-        ->call('removeAttachment', 1)
-        ->assertSee('keep.pdf')
-        ->assertDontSee('drop.pdf')
-        ->call('send');
-
-    $email = Email::query()->where('subject', 'No attachment after all')->sole();
-    expect($email->attachments()->pluck('filename')->all())->toBe(['keep.pdf']);
-});
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function composerForward(Email $inbound, array $values = []): array
+{
+    return [...test()->postJson(test()->url."/replies/{$inbound->getKey()}", ['mode' => 'forward'])->assertOk()->json('draft'), 'to' => ['forward-to@example.com'], 'bodyHtml' => '<p>Passing this on</p>', ...$values];
+}
 
 /**
  * @return list<string>
  */
 function composerRecipientSuggestions(): array
 {
-    return Livewire::test(EmailComposer::class)
-        ->dispatch('composer:open')
-        ->instance()
-        ->recipientSuggestions();
+    return test()->getJson(test()->url)->assertOk()->json('suggestions');
+}
+
+/**
+ * @return Collection<int, array<string, mixed>>
+ */
+function composerRecipientOptions(): Collection
+{
+    return collect(test()->getJson(test()->url)->assertOk()->json('people'));
 }
 
 function teammateSentEmail(
-    User $viewer,
-    EmailPrivacyTier $privacyTier,
-    string $address,
-    EmailParticipantRole $role,
-    bool $isInternal = false,
-): void {
-    teammateSentEmailReturningEmail($viewer, $privacyTier, $address, $role, $isInternal);
-}
-
-function teammateSentEmailReturningEmail(
     User $viewer,
     EmailPrivacyTier $privacyTier,
     string $address,
@@ -2416,31 +244,742 @@ function teammateSentEmailReturningEmail(
         'is_internal' => $isInternal,
     ]);
 
-    EmailParticipant::factory()->create([
-        'email_id' => $email->id,
-        'email_address' => $address,
-        'role' => $role,
-    ]);
+    EmailParticipant::factory()->create(['email_id' => $email->id, 'email_address' => $address, 'role' => $role]);
 
     return $email;
 }
 
-it('loads recipient photos in one query', function (): void {
+it('starts from a mailbox that can send when the default one cannot', function (array $default): void {
+    $this->account->update(['is_default' => true, ...$default]);
+    $sendable = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
+        'user_id' => $this->user->id,
+        'workspace_id' => $this->user->current_workspace_id,
+        'status' => 'active',
+        'is_default' => false,
+    ]));
+
+    expect(composerOpened()['accountId'])->toBe((string) $sendable->getKey());
+})->with([
+    'it has no permission to send' => [['capabilities' => ['email' => true, 'send' => false, 'calendar' => false]]],
+    'it has a sync error' => [fn (): array => ConnectedAccount::factory()->error()->make()->only(['status', 'last_error'])],
+]);
+
+it('opens on a mailbox that cannot send with the address that grants it, and sends nothing from it', function (array $state): void {
+    $this->account->update($state);
+
+    $answer = composerFrame('', [])->assertOk();
+
+    expect($answer->json('draft.accountId'))->toBe((string) $this->account->getKey())
+        ->and($answer->json('choices.mailboxes.0.grantUrl'))->toContain('email-accounts/redirect', 'gmail');
+
+    composerFrame('/emails', composerLetter(['subject' => 'Should not send']))->assertForbidden();
+
+    expect(Email::query()->where('subject', 'Should not send')->exists())->toBeFalse();
+})->with([
+    'no permission to send' => [['capabilities' => ['email' => true, 'send' => false, 'calendar' => false]]],
+    'a sync error and no permission to send' => [['status' => EmailAccountStatus::ERROR, 'capabilities' => ['email' => true, 'send' => false, 'calendar' => false]]],
+    'a sync error' => [fn (): array => ConnectedAccount::factory()->error()->make()->only(['status', 'last_error'])],
+]);
+
+it('opens nothing for a member whose mailbox is disconnected', function (): void {
+    $this->account->update(['status' => EmailAccountStatus::DISCONNECTED]);
+
+    composerFrame('', [])->assertOk()->assertJsonPath('draft', null);
+});
+
+it('says the outbox is full and queues nothing', function (): void {
+    config(['email-integration.outbox.max_queued_per_user' => 0]);
+
+    composerFrame('/emails', composerLetter(['subject' => 'Cannot queue']))
+        ->assertOk()
+        ->assertJsonPath('isSent', false)
+        ->assertJsonPath('notice.title', __('filament/emails/composer.notifications.outbox_full.title'));
+
+    expect(Email::query()->where('subject', 'Cannot queue')->exists())->toBeFalse();
+});
+
+it('fills the variables from the first person in To when the email is linked to no record', function (): void {
+    $person = People::factory()->for($this->user->currentWorkspace)->create(['name' => 'Laravel Projects', 'creator_id' => $this->user->getKey()]);
+    composerPersonEmail($person, ['crm@example.com']);
+
+    composerFrame('/emails', composerLetter([
+        'to' => ['crm@example.com'],
+        'subject' => 'Hi {{ full name }}',
+        'bodyHtml' => '<p>Hello <span data-type="mergeTag" data-id="name">Full name</span></p>',
+    ]))->assertOk()->assertJsonPath('isSent', true);
+
+    expect(Email::query()->where('subject', 'Hi Laravel Projects')->sole()->body?->body_html)->toContain('Hello Laravel Projects');
+});
+
+it('sends an image put in the text as an inline file', function (): void {
+    $image = $this->post("{$this->url}/images", ['image' => UploadedFile::fake()->image('inline.jpg', 100, 100)], ['Accept' => 'application/json'])->assertCreated()->json();
+
+    composerFrame('/emails', composerLetter([
+        'subject' => 'Inline editor image',
+        'bodyHtml' => '<p><img data-id="'.$image['id'].'" width="100" height="100"></p><p>Inline image body</p>',
+    ]))->assertOk()->assertJsonPath('isSent', true);
+
+    $email = Email::query()->where('subject', 'Inline editor image')->sole();
+
+    expect($email->attachments)->toHaveCount(1)
+        ->and($email->attachments->first()->is_inline)->toBeTrue()
+        ->and($email->body?->body_html)->toContain('cid:')->not->toContain($image['id']);
+});
+
+it('shows a saved image again when its draft is reopened', function (): void {
+    $image = $this->post("{$this->url}/images", ['image' => UploadedFile::fake()->image('inline.jpg', 100, 100)], ['Accept' => 'application/json'])->assertCreated()->json();
+    $draft = composerSavedDraft(['subject' => 'Draft with inline image', 'bodyHtml' => '<p><img data-id="'.$image['id'].'"></p><p>Keep this image</p>']);
+
+    expect((string) $draft->body?->body_html)->toContain('data-id="'.$image['id'].'"')->not->toContain('/storage/');
+
+    $reopened = composerOpened(['draftId' => (string) $draft->getKey()]);
+    preg_match('/src="([^"]+)"/', $reopened['bodyHtml'], $matches);
+
+    $this->get(html_entity_decode($matches[1]))->assertSuccessful()->assertHeader('content-type', 'image/jpeg');
+});
+
+it('attaches no stored file that an image in the text points at', function (): void {
+    Storage::fake('public');
+    Storage::disk('public')->put('private.csv', 'secret,tenant,data');
+    Storage::disk(EmailAttachment::disk())->put('private.csv', 'secret,tenant,data');
+
+    composerFrame('/emails', composerLetter(['subject' => 'Composer image leak', 'bodyHtml' => '<p><img src="/storage/private.csv"></p><p>Hello</p>']))
+        ->assertOk()->assertJsonPath('isSent', true);
+
+    $email = Email::query()->where('subject', 'Composer image leak')->sole();
+
+    expect($email->attachments)->toHaveCount(0)
+        ->and($email->body?->body_html)->not->toContain('cid:')
+        ->and(Storage::disk('public')->get('private.csv'))->toBe('secret,tenant,data');
+});
+
+it('links the sent email to the record it was written from, and never to a record of another workspace', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
+    $foreigner = User::factory()->withWorkspace()->create();
+    $foreign = People::factory()->recycle([$foreigner, $foreigner->currentWorkspace])->create();
+
+    composerFrame('/emails', composerLetter(['subject' => 'Linked to person', 'linkRecordType' => People::class, 'linkRecordId' => (string) $person->getKey()]))->assertOk();
+    composerFrame('/emails', composerLetter(['subject' => 'Should not link', 'linkRecordType' => People::class, 'linkRecordId' => (string) $foreign->getKey()]))->assertOk();
+
+    expect($person->emails()->whereKey(Email::query()->where('subject', 'Linked to person')->sole()->getKey())->exists())->toBeTrue()
+        ->and($foreign->emails()->whereKey(Email::query()->where('subject', 'Should not link')->sole()->getKey())->exists())->toBeFalse();
+});
+
+it('links no mass email to the record it was written from', function (): void {
+    $person = People::factory()->for($this->user->currentWorkspace)->create(['name' => 'Ada Lovelace', 'creator_id' => $this->user->getKey()]);
+    composerPersonEmail($person, ['ada@example.com']);
+    $company = Company::factory()->for($this->user->currentWorkspace)->create(['creator_id' => $this->user->getKey()]);
+    $recipients = $this->postJson("{$this->url}/recipients", ['addresses' => ['ada@example.com']])->assertOk()->json('recipients');
+
+    composerFrame('/emails', composerLetter(['to' => [], 'isMassSend' => true, 'massRecipients' => $recipients, 'linkRecordType' => Company::class, 'linkRecordId' => (string) $company->getKey()]))
+        ->assertOk()->assertJsonPath('isSent', true);
+
+    expect(Email::query()->where('creation_source', EmailCreationSource::MASS_SEND)->count())->toBe(1)
+        ->and($company->emails()->exists())->toBeFalse();
+});
+
+it('sends the signature its block names, from the mailbox the member picked', function (): void {
+    composerSignatureOf($this->account, '<p>Best, Account A</p>');
+    $second = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['user_id' => $this->user->id, 'workspace_id' => $this->user->current_workspace_id, 'status' => 'active']));
+    $signature = composerSignatureOf($second, '<p>Best, Account B</p>');
+
+    $opened = composerOpened(['to' => ['lead@example.com']]);
+    composerFrame('/emails', [...$opened, 'subject' => 'Signature roundtrip'])->assertOk()->assertJsonPath('isSent', true);
+    composerFrame('/emails', composerLetter(['accountId' => (string) $second->getKey(), 'subject' => 'Signature after account switch', 'bodyHtml' => '<p>Hi</p>'.composerSignatureBlock((string) $signature->getKey())]))
+        ->assertOk()->assertJsonPath('isSent', true);
+
+    $fromSecond = Email::query()->where('subject', 'Signature after account switch')->sole();
+
+    expect(Email::query()->where('subject', 'Signature roundtrip')->sole()->body->body_html)->toContain('Best, Account A')
+        ->and($fromSecond->connected_account_id)->toBe($second->id)
+        ->and($fromSecond->body->body_html)->toContain('Best, Account B')->not->toContain('Best, Account A');
+});
+
+it('sends no signature of another workspace that the text names', function (): void {
+    $other = User::factory()->withWorkspace()->create();
+    $otherMailbox = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['user_id' => $other->id, 'workspace_id' => $other->current_workspace_id, 'status' => 'active']));
+    $signature = composerSignatureOf($otherMailbox, '<p>Confidential other-workspace signature</p>');
+
+    composerFrame('/emails', composerLetter(['subject' => 'Foreign signature probe', 'bodyHtml' => '<p>hello</p>'.composerSignatureBlock((string) $signature->getKey())]))->assertOk();
+
+    expect(Email::query()->where('subject', 'Foreign signature probe')->sole()->body->body_html)->not->toContain('Confidential other-workspace signature');
+});
+
+it('sends and saves nothing from a mailbox of another workspace', function (): void {
+    $other = User::factory()->withWorkspace()->create();
+    $otherMailbox = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['user_id' => $other->id, 'workspace_id' => $other->current_workspace_id, 'status' => 'active']));
+
+    composerFrame('/emails', composerLetter(['accountId' => (string) $otherMailbox->getKey()]))->assertForbidden();
+    composerFrame('/drafts', composerLetter(['accountId' => (string) $otherMailbox->getKey()]))->assertOk()->assertExactJson(['notices' => []]);
+
+    expect(Email::query()->count())->toBe(0);
+});
+
+it('sends to a typed address that belongs to no record', function (): void {
+    composerFrame('/emails', composerLetter(['to' => ['random@example.com'], 'subject' => 'Random recipient']))->assertOk()->assertJsonPath('isSent', true);
+
+    expect(Email::query()->where('subject', 'Random recipient')->exists())->toBeTrue();
+});
+
+it('sends each kind of file the email may carry', function (string $name, string $kind): void {
+    composerFrame('/emails', composerLetter(), [UploadedFile::fake()->createWithContent($name, emailAttachmentFixture($kind))])->assertOk()->assertJsonPath('isSent', true);
+
+    expect(Email::query()->sole()->attachments->pluck('filename')->all())->toBe([$name]);
+})->with([
+    'pdf' => ['quote.pdf', 'pdf'],
+    'docx' => ['brief.docx', 'docx'],
+    'xlsx' => ['sheet.xlsx', 'xlsx'],
+    'doc' => ['legacy.doc', 'doc'],
+    'odt' => ['brief.odt', 'odt'],
+    'csv' => ['contacts.csv', 'csv'],
+    'txt' => ['notes.txt', 'txt'],
+    'txt that reads like source' => ['notes.txt', 'txt-source-like'],
+    'ics' => ['invite.ics', 'ics'],
+    'png' => ['pixel.png', 'png'],
+    'jpg' => ['pixel.jpg', 'jpg'],
+    'zip' => ['bundle.zip', 'zip'],
+    'uppercase extension' => ['QUOTE.PDF', 'pdf'],
+]);
+
+it('refuses a file the email may not carry and sends nothing', function (array $files, string $reason): void {
+    $refused = composerFrame('/emails', composerLetter(), $files)->assertUnprocessable()->assertJsonValidationErrors('attachments');
+
+    expect($refused->json('errors.attachments.0'))->toBe(__("filament/emails/composer.notifications.{$reason}.body", [
+        'files' => $files[array_key_last($files)]->getClientOriginalName(),
+        'max' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES),
+        'total' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES),
+    ]));
+    expect(Email::query()->count())->toBe(0);
+})->with([
+    'an empty file' => [fn (): array => [UploadedFile::fake()->createWithContent('empty.txt', '')], 'attachment_empty'],
+    'svg' => [fn (): array => [UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')], 'attachment_type_not_allowed'],
+    'html' => [fn (): array => [UploadedFile::fake()->createWithContent('page.html', '<html><body><script>alert(1)</script></body></html>')], 'attachment_type_not_allowed'],
+    'exe' => [fn (): array => [UploadedFile::fake()->createWithContent('setup.exe', "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xFF\xFF\x00\x00")], 'attachment_type_not_allowed'],
+    'html renamed to txt' => [fn (): array => [UploadedFile::fake()->createWithContent('notes.txt', '<!doctype html><html><body><script>alert(1)</script></body></html>')], 'attachment_type_not_allowed'],
+    'svg renamed to csv' => [fn (): array => [UploadedFile::fake()->createWithContent('data.csv', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')], 'attachment_type_not_allowed'],
+    'pdf renamed to png' => [fn (): array => [UploadedFile::fake()->createWithContent('photo.png', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n")], 'attachment_type_not_allowed'],
+    'an allowed file beside one that is not' => [fn (): array => [fakePdf('quote.pdf'), UploadedFile::fake()->createWithContent('setup.exe', 'MZ'.str_repeat("\x00", 64))], 'attachment_type_not_allowed'],
+    'a file over the size cap' => [fn (): array => [fakePdf('small.pdf', 100), fakePdf('huge.pdf', 11 * 1024)], 'attachment_too_large'],
+    'files over the total cap' => [fn (): array => [fakePdf('big-a.pdf', 9 * 1024), fakePdf('big-b.pdf', 9 * 1024)], 'attachment_too_large'],
+]);
+
+it('counts the files saved on a draft against the total size cap', function (): void {
+    $draft = composerSavedDraft(['subject' => 'Saved plus pending'], [fakePdf('saved.pdf', 9 * 1024)]);
+    $draft->attachments()->firstOrFail()->update(['size' => 9 * 1024 * 1024]);
+    $reopened = composerOpened(['draftId' => (string) $draft->getKey()]);
+
+    composerFrame('/emails', [...$reopened, 'to' => ['lead@example.com'], 'bodyHtml' => '<p>Body</p>'], [fakePdf('too-much.pdf', 9 * 1024)])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('attachments');
+
+    composerFrame('/emails', [...$reopened, 'to' => ['lead@example.com'], 'bodyHtml' => '<p>Body</p>'])->assertOk()->assertJsonPath('isSent', true);
+
+    expect(Email::query()->where('status', EmailStatus::QUEUED)->sole()->attachments->pluck('filename')->all())->toBe(['saved.pdf']);
+});
+
+it('opens a saved draft that has no text', function (): void {
+    $draft = Email::query()->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'user_id' => $this->user->id,
+        'connected_account_id' => $this->account->id,
+        'subject' => 'Subject only',
+        'direction' => EmailDirection::OUTBOUND,
+        'status' => EmailStatus::DRAFT,
+        'privacy_tier' => EmailPrivacyTier::PRIVATE,
+        'creation_source' => EmailCreationSource::COMPOSE,
+    ]);
+
+    expect(composerOpened(['draftId' => (string) $draft->getKey()]))
+        ->draftId->toBe((string) $draft->getKey())
+        ->subject->toBe('Subject only');
+});
+
+it('deletes the draft once it is sent', function (): void {
+    $draft = composerSavedDraft(['subject' => 'From draft']);
+
+    composerFrame('/emails', composerOpened(['draftId' => (string) $draft->getKey()]))->assertOk()->assertJsonPath('isSent', true);
+
+    expect(Email::query()->withTrashed()->whereKey($draft->id)->exists())->toBeFalse()
+        ->and(Email::query()->where('subject', 'From draft')->where('status', EmailStatus::QUEUED)->exists())->toBeTrue();
+});
+
+it('queues the email once when its draft was already deleted', function (): void {
+    $draft = composerSavedDraft(['subject' => 'Racing draft']);
+    $reopened = composerOpened(['draftId' => (string) $draft->getKey()]);
+    Email::query()->whereKey($draft->id)->forceDelete();
+
+    composerFrame('/emails', $reopened)->assertOk()->assertJsonPath('isSent', true);
+
+    expect(Email::query()->where('status', EmailStatus::QUEUED)->where('subject', 'Racing draft')->count())->toBe(1);
+});
+
+it('saves no draft of an email opened with a signature and an address and left untouched', function (): void {
+    composerSignatureOf($this->account, '<p>Jane, Acme</p>');
+    $opened = composerOpened(['to' => ['jane@example.com']]);
+
+    expect($opened['bodyHtml'])->toContain('data-id="signature"');
+
+    composerFrame('/drafts', $opened)->assertOk()->assertExactJson(['notices' => []]);
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
+});
+
+it('saves a draft once the member adds something to an email opened with an address', function (array $changes): void {
+    composerFrame('/drafts', [...composerOpened(['to' => ['jane@example.com']]), ...$changes])
+        ->assertOk()
+        ->assertJsonPath('notices.0.title', __('filament/emails/composer.notifications.draft_saved.title'));
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->count())->toBe(1);
+})->with([
+    'a subject' => [['subject' => 'Pricing']],
+    'a message' => [['bodyHtml' => '<p>Hi Jane</p>']],
+    'an image' => [['bodyHtml' => '<p><img src="https://example.com/chart.png"></p>']],
+    'an image and no recipient' => [['to' => [], 'bodyHtml' => '<p><img src="https://example.com/chart.png"></p>']],
+    'a second recipient' => [['to' => ['jane@example.com', 'sam@example.com']]],
+    'a copy' => [['cc' => ['sam@example.com']]],
+    'a hidden copy' => [['bcc' => ['sam@example.com']]],
+]);
+
+it('saves no draft of a reply or forward left untouched', function (string $mode): void {
+    $email = Email::factory()->inbound()->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'user_id' => $this->user->id,
+        'connected_account_id' => $this->account->id,
+        'privacy_tier' => EmailPrivacyTier::FULL,
+        'subject' => 'Contract',
+    ]);
+    EmailParticipant::factory()->create(['email_id' => $email->id, 'email_address' => 'sender@contact.com', 'role' => EmailParticipantRole::FROM]);
+    EmailAttachment::factory()->create(['email_id' => $email->id, 'filename' => 'contract.pdf', 'size' => 18, 'is_inline' => false]);
+
+    $opened = $this->postJson("{$this->url}/replies/{$email->getKey()}", ['mode' => $mode])->assertOk()->json('draft');
+
+    composerFrame('/drafts', $opened)->assertOk()->assertExactJson(['notices' => []]);
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
+})->with(['reply', 'reply_all', 'forward']);
+
+it('keeps a saved draft when the member clears its subject', function (): void {
+    composerFrame('/drafts', [...composerOpened(['to' => ['jane@example.com']]), 'subject' => 'Pricing'])->assertOk();
+    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
+
+    composerFrame('/drafts', [...composerOpened(['draftId' => (string) $draft->getKey()]), 'subject' => null])
+        ->assertOk()
+        ->assertJsonPath('notices.0.title', __('filament/emails/composer.notifications.draft_saved.title'));
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->sole()->subject)->toBeNull();
+});
+
+it('opens no draft of another member, nor one of the member in another workspace', function (): void {
+    $otherUser = User::factory()->withWorkspace()->create();
+    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['user_id' => $otherUser->id, 'workspace_id' => $otherUser->current_workspace_id, 'status' => 'active']));
+    $theirs = resolve(SaveEmailDraftAction::class)->execute($otherUser, ['connected_account_id' => $otherAccount->id, 'subject' => 'Confidential draft', 'body_html' => '<p>secret</p>', 'to' => ['victim@example.com'], 'cc' => [], 'bcc' => []]);
+
+    $otherWorkspace = Workspace::factory()->create(['user_id' => $this->user->getKey()]);
+    $this->user->workspaces()->attach($otherWorkspace, ['role' => 'admin']);
+    $elsewhere = Email::factory()->create([
+        'workspace_id' => $otherWorkspace->id,
+        'user_id' => $this->user->id,
+        'connected_account_id' => ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['user_id' => $this->user->id, 'workspace_id' => $otherWorkspace->id, 'status' => 'active']))->id,
+        'status' => EmailStatus::DRAFT,
+        'direction' => EmailDirection::OUTBOUND,
+        'folder' => EmailFolder::Drafts,
+        'sent_at' => null,
+        'subject' => 'Other-workspace draft',
+    ]);
+
+    foreach ([$theirs, $elsewhere] as $draft) {
+        $answer = composerFrame('', ['draftId' => (string) $draft->getKey()])->assertOk()
+            ->assertDontSee('Confidential draft')->assertDontSee('secret')->assertDontSee('victim@example.com')->assertDontSee('Other-workspace draft');
+
+        expect($answer->json('draft'))->subject->toBeNull()->to->toBe([])->accountId->toBe((string) $this->account->getKey());
+    }
+});
+
+it('saves the files of a draft, lists them when it is reopened, and keeps each one once', function (): void {
+    $draft = composerSavedDraft(['subject' => 'Has an attachment'], [fakePdf('quote.pdf', 12)]);
+    $file = $draft->attachments->sole();
+
+    expect($draft->has_attachments)->toBeTrue()->and($file->filename)->toBe('quote.pdf');
+    Storage::disk(EmailAttachment::disk())->assertExists((string) $file->storage_path);
+
+    $reopened = composerOpened(['draftId' => (string) $draft->getKey()]);
+    expect($reopened['savedAttachments'])->toBe([['id' => (string) $file->getKey(), 'filename' => 'quote.pdf', 'size' => (int) $file->size]]);
+
+    composerFrame('/drafts', [...$reopened, 'subject' => 'Saved twice'])->assertOk();
+
+    expect($draft->refresh()->attachments)->toHaveCount(1);
+});
+
+it('removes a file of a draft from the disk, and every file when the draft is deleted', function (): void {
+    $draft = composerSavedDraft(['subject' => 'Drop the file'], [fakePdf('oops.pdf', 10), fakePdf('gone.pdf', 10)]);
+    $oops = $draft->attachments->firstWhere('filename', 'oops.pdf');
+    $gone = $draft->attachments->firstWhere('filename', 'gone.pdf');
+
+    $this->deleteJson("{$this->url}/drafts/{$draft->getKey()}/files/{$oops->getKey()}")->assertOk();
+
+    Storage::disk(EmailAttachment::disk())->assertMissing((string) $oops->storage_path);
+    expect($draft->refresh()->attachments->pluck('filename')->all())->toBe(['gone.pdf']);
+
+    $this->deleteJson("{$this->url}/drafts/{$draft->getKey()}")->assertOk();
+
+    Storage::disk(EmailAttachment::disk())->assertMissing((string) $gone->storage_path);
+    expect(EmailAttachment::query()->where('email_id', $draft->getKey())->exists())->toBeFalse();
+});
+
+it('sends a reopened draft with its own copy of each saved file and leaves none behind', function (): void {
+    $draft = composerSavedDraft(['subject' => 'Send with attachment'], [fakePdf('contract.pdf', 30)]);
+    $draftPath = (string) $draft->attachments->sole()->storage_path;
+
+    composerFrame('/emails', [...composerOpened(['draftId' => (string) $draft->getKey()]), 'to' => ['lead@example.com'], 'bodyHtml' => '<p>Signed copy attached</p>'])
+        ->assertOk()->assertJsonPath('isSent', true);
+
+    $sentAttachment = Email::query()->where('subject', 'Send with attachment')->where('status', EmailStatus::QUEUED)->sole()->attachments->sole();
+
+    expect($sentAttachment->filename)->toBe('contract.pdf')
+        ->and($sentAttachment->storage_path)->not->toBe($draftPath);
+    Storage::disk(EmailAttachment::disk())->assertExists((string) $sentAttachment->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertMissing($draftPath);
+    expect(Email::query()->whereKey($draft->getKey())->exists())->toBeFalse();
+});
+
+it('copies no file of another member\'s draft or email that the browser names', function (array $values): void {
+    $otherUser = User::factory()->withWorkspace()->create();
+    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['user_id' => $otherUser->id, 'workspace_id' => $otherUser->current_workspace_id, 'status' => 'active']));
+    $theirs = Email::factory()->create([
+        'workspace_id' => $otherUser->current_workspace_id,
+        'user_id' => $otherUser->id,
+        'connected_account_id' => $otherAccount->id,
+        'privacy_tier' => EmailPrivacyTier::FULL,
+        ...$values['email'],
+    ]);
+    Storage::disk(EmailAttachment::disk())->put('email-attachments/secret.pdf', 'secret');
+    $secret = EmailAttachment::factory()->create(['email_id' => $theirs->getKey(), 'filename' => 'secret.pdf', 'storage_path' => 'email-attachments/secret.pdf', 'size' => 6]);
+
+    composerFrame('/emails', composerLetter([
+        'subject' => 'Forged attachment',
+        $values['key'] => (string) $theirs->getKey(),
+        ...$values['draft'],
+        'savedAttachments' => [['id' => (string) $secret->getKey(), 'filename' => 'secret.pdf', 'size' => 6]],
+    ]))->assertOk()->assertJsonPath('isSent', true);
+
+    expect(Email::query()->where('subject', 'Forged attachment')->where('status', EmailStatus::QUEUED)->sole()->attachments)->toHaveCount(0);
+})->with([
+    'a draft' => [['email' => ['status' => EmailStatus::DRAFT, 'direction' => EmailDirection::OUTBOUND, 'folder' => EmailFolder::Drafts], 'key' => 'draftId', 'draft' => []]],
+    'a forwarded email' => [['email' => ['status' => EmailStatus::SYNCED], 'key' => 'sourceEmailId', 'draft' => ['replyMode' => 'forward']]],
+]);
+
+it('fetches a file the mailbox keeps when an email is forwarded', function (): void {
+    $inbound = forwardedContract($this->user, $this->account);
+    mailboxDownloads(['gmail-contract-bytes']);
+    $forward = composerForward($inbound);
+
+    expect($forward['savedAttachments'])->toBe([['id' => (string) $inbound->attachments->sole()->getKey(), 'filename' => 'contract.pdf', 'size' => 18]]);
+
+    composerFrame('/emails', $forward)->assertOk()->assertJsonPath('isSent', true);
+
+    $sentPath = (string) Email::query()->where('direction', EmailDirection::OUTBOUND)->where('creation_source', EmailCreationSource::FORWARD)->sole()->attachments->sole()->storage_path;
+    expect(Storage::disk(EmailAttachment::disk())->get($sentPath))->toBe('gmail-contract-bytes');
+});
+
+it('queues no forward while a file the mailbox keeps cannot be fetched', function (): void {
+    mailboxDownloads([new RuntimeException('provider unavailable')]);
+
+    composerFrame('/emails', composerForward(forwardedContract($this->user, $this->account)))
+        ->assertOk()
+        ->assertJsonPath('isSent', false)
+        ->assertJsonPath('notice.title', __('filament/emails/composer.notifications.send_attachment_unavailable.title'));
+
+    expect(Email::query()->where('direction', EmailDirection::OUTBOUND)->where('creation_source', EmailCreationSource::FORWARD)->exists())->toBeFalse();
+});
+
+it('keeps a file that could not be fetched on the saved forward, and sends it only once it can be fetched', function (): void {
+    $inbound = forwardedContract($this->user, $this->account);
+    mailboxDownloads([new RuntimeException('provider unavailable'), new RuntimeException('provider unavailable'), 'gmail-contract-bytes']);
+
+    composerFrame('/drafts', composerForward($inbound))->assertOk()->assertJsonPath('notices.0.title', __('filament/emails/composer.notifications.attachment_unavailable.title'));
+
+    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
+    expect($draft->has_attachments)->toBeTrue()
+        ->and($draft->attachments->sole())->filename->toBe('contract.pdf')->storage_path->toBeNull()->provider_attachment_id->toBe('provider-att-1');
+
+    $reopened = composerOpened(['draftId' => (string) $draft->getKey()]);
+    expect($reopened['savedAttachments'][0]['filename'])->toBe('contract.pdf');
+
+    composerFrame('/emails', $reopened)->assertOk()->assertJsonPath('isSent', false)
+        ->assertJsonPath('notice.title', __('filament/emails/composer.notifications.send_attachment_unavailable.title'));
+    expect(Email::query()->where('status', EmailStatus::QUEUED)->exists())->toBeFalse();
+
+    composerFrame('/emails', $reopened)->assertOk()->assertJsonPath('isSent', true);
+
+    $sentPath = (string) Email::query()->where('direction', EmailDirection::OUTBOUND)->where('creation_source', EmailCreationSource::FORWARD)->sole()->attachments->sole()->storage_path;
+    expect(Storage::disk(EmailAttachment::disk())->get($sentPath))->toBe('gmail-contract-bytes');
+});
+
+it('fetches a file of a reopened forward through the member\'s own copy when a teammate holds a restricted one', function (): void {
+    $inbound = forwardedContract($this->user, $this->account);
+    mailboxDownloads([new RuntimeException('provider unavailable'), 'gmail-contract-bytes']);
+    composerFrame('/drafts', composerForward($inbound))->assertOk();
+    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
+
+    $teammate = User::factory()->create(['current_workspace_id' => $this->user->current_workspace_id]);
+    $this->user->currentWorkspace->users()->attach($teammate, ['role' => 'member']);
+    Email::factory()->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'user_id' => $teammate->id,
+        'connected_account_id' => ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['user_id' => $teammate->id, 'workspace_id' => $this->user->current_workspace_id]))->id,
+        'status' => EmailStatus::SYNCED,
+        'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
+        'provider_message_id' => 'teammate-msg-1',
+        'rfc_message_id' => '<original@example.com>',
+        'is_internal' => false,
+    ]);
+    $inbound->touch();
+
+    composerFrame('/emails', composerOpened(['draftId' => (string) $draft->getKey()]))->assertOk()->assertJsonPath('isSent', true);
+
+    $sentPath = (string) Email::query()->where('direction', EmailDirection::OUTBOUND)->where('creation_source', EmailCreationSource::FORWARD)->sole()->attachments->sole()->storage_path;
+    expect(Storage::disk(EmailAttachment::disk())->get($sentPath))->toBe('gmail-contract-bytes');
+});
+
+it('reopens a draft on another mailbox and says so when its own mailbox is disconnected', function (): void {
+    $draft = composerSavedDraft(['subject' => 'Stale account draft']);
+    $fallback = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['user_id' => $this->user->id, 'workspace_id' => $this->user->current_workspace_id, 'status' => 'active']));
+    $this->account->update(['status' => EmailAccountStatus::DISCONNECTED]);
+
+    composerFrame('', ['draftId' => (string) $draft->getKey()])
+        ->assertOk()
+        ->assertJsonPath('draft.draftId', (string) $draft->getKey())
+        ->assertJsonPath('draft.subject', 'Stale account draft')
+        ->assertJsonPath('draft.accountId', (string) $fallback->getKey())
+        ->assertJsonPath('notices.0.title', __('filament/emails/composer.notifications.draft_account_disconnected.title'));
+
+    expect($draft->refresh()->connected_account_id)->toBe($this->account->id);
+});
+
+it('sends a reopened draft or reply draft at the sharing level of the mailbox it was saved on', function (bool $isReply): void {
+    $this->user->currentWorkspace->update(['default_email_sharing_tier' => EmailPrivacyTier::PRIVATE]);
+    $second = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
+        'user_id' => $this->user->id,
+        'workspace_id' => $this->user->current_workspace_id,
+        'status' => 'active',
+        'sharing_tier' => EmailPrivacyTier::FULL,
+        'created_at' => now()->addMinute(),
+    ]));
+    $inbound = Email::factory()->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'user_id' => $this->user->id,
+        'connected_account_id' => $this->account->id,
+        'status' => EmailStatus::SYNCED,
+        'privacy_tier' => EmailPrivacyTier::FULL,
+        'rfc_message_id' => '<original@example.com>',
+    ]);
+    EmailParticipant::factory()->create(['email_id' => $inbound->id, 'email_address' => 'sender@contact.com', 'role' => EmailParticipantRole::FROM]);
+    $replies = "{$this->url}/replies/{$inbound->getKey()}";
+
+    $started = $isReply ? $this->postJson($replies, ['mode' => 'reply'])->json('draft') : composerOpened(['to' => ['x@example.com']]);
+    composerFrame('/drafts', [...$started, 'accountId' => (string) $second->getKey(), 'subject' => 'Second mailbox draft', 'bodyHtml' => '<p>On my way</p>'])->assertOk();
+    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
+    $reopened = $isReply ? $this->getJson($replies)->json('draft') : composerOpened(['draftId' => (string) $draft->getKey()]);
+
+    expect($reopened['accountId'])->toBe((string) $second->getKey());
+
+    composerFrame('/emails', $reopened)->assertOk()->assertJsonPath('isSent', true);
+
+    expect(Email::query()->where('status', EmailStatus::QUEUED)->sole())
+        ->connected_account_id->toBe($second->id)
+        ->privacy_tier->toBe(EmailPrivacyTier::FULL)
+        ->privacy_tier_customized->toBeFalse();
+})->with(['a new email' => false, 'a reply' => true]);
+
+it('puts no template of another workspace in the email', function (): void {
+    $foreign = EmailTemplate::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'is_shared' => true, 'subject' => 'Not yours']);
+
+    composerFrame("/templates/{$foreign->getKey()}/text", ['accountId' => (string) $this->account->getKey(), 'subject' => null, 'bodyHtml' => '<p>Mine</p>'])
+        ->assertOk()
+        ->assertExactJson(['subject' => null, 'bodyHtml' => '<p>Mine</p>']);
+});
+
+it('suggests no address from a teammate\'s unsent draft', function (): void {
+    $teammate = User::factory()->create(['current_workspace_id' => $this->user->current_workspace_id]);
+    $teammateAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['user_id' => $teammate->id, 'workspace_id' => $this->user->current_workspace_id, 'status' => 'active']));
+
+    resolve(SaveEmailDraftAction::class)->execute($teammate, ['connected_account_id' => $teammateAccount->id, 'subject' => 'Teammate secret draft', 'body_html' => '<p>hi</p>', 'to' => ['hidden-recipient@example.com'], 'cc' => [], 'bcc' => []]);
+
+    expect(composerRecipientSuggestions())->not->toContain('hidden-recipient@example.com');
+});
+
+it('suggests the most recent correspondents first', function (): void {
+    foreach (['aaron@older.example' => now()->subDays(3), 'zoe@newer.example' => now()->subHour()] as $address => $sentAt) {
+        $email = Email::factory()->create([
+            'workspace_id' => $this->user->current_workspace_id,
+            'user_id' => $this->user->id,
+            'connected_account_id' => $this->account->id,
+            'status' => EmailStatus::SYNCED,
+            'sent_at' => $sentAt,
+        ]);
+        EmailParticipant::factory()->create(['email_id' => $email->id, 'email_address' => $address, 'role' => EmailParticipantRole::FROM]);
+    }
+
+    $suggestions = composerRecipientSuggestions();
+
+    expect(array_search('zoe@newer.example', $suggestions, true))->toBeLessThan(array_search('aaron@older.example', $suggestions, true));
+});
+
+it('reads the suggestions and the people offered once when the composer loads', function (): void {
+    $suggestionQueries = 0;
+    $optionQueries = 0;
+
+    DB::listen(function (QueryExecuted $query) use (&$suggestionQueries, &$optionQueries): void {
+        $suggestionQueries += (int) str_contains($query->sql, 'recent_emails');
+        $optionQueries += (int) (str_contains($query->sql, 'from "people"') && str_contains($query->sql, 'limit 300'));
+    });
+
+    $this->getJson($this->url)->assertOk();
+
+    expect($suggestionQueries)->toBe(1)->and($optionQueries)->toBe(1);
+});
+
+it('keeps suggesting the member\'s correspondents when a teammate\'s private mail is newer', function (): void {
+    $email = Email::factory()->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'user_id' => $this->user->id,
+        'connected_account_id' => $this->account->id,
+        'status' => EmailStatus::SYNCED,
+        'sent_at' => now()->subDays(2),
+    ]);
+    EmailParticipant::factory()->create(['email_id' => $email->id, 'email_address' => 'old-friend@client.example', 'role' => EmailParticipantRole::FROM]);
+
+    $privateEmail = teammateSentEmail($this->user, EmailPrivacyTier::PRIVATE, 'secret@teammate.example', EmailParticipantRole::TO);
+
+    collect(range(1, 1000))
+        ->map(fn (int $index): array => [
+            'id' => (string) Str::ulid(),
+            'workspace_id' => $privateEmail->workspace_id,
+            'user_id' => $privateEmail->user_id,
+            'connected_account_id' => $privateEmail->connected_account_id,
+            'rfc_message_id' => "<private-{$index}@teammate.example>",
+            'provider_message_id' => "private-{$index}",
+            'thread_id' => "private-thread-{$index}",
+            'subject' => 'Private',
+            'sent_at' => now()->subMinutes($index),
+            'direction' => EmailDirection::INBOUND->value,
+            'folder' => EmailFolder::Inbox->value,
+            'privacy_tier' => EmailPrivacyTier::PRIVATE->value,
+            'status' => EmailStatus::SYNCED->value,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ])
+        ->chunk(250)
+        ->each(fn (Collection $rows) => DB::table('emails')->insert($rows->values()->all()));
+
+    expect(composerRecipientSuggestions())->toContain('old-friend@client.example')->not->toContain('secret@teammate.example');
+});
+
+it('suggests an address from a teammate\'s email only when the member may see who it went to', function (EmailPrivacyTier $tier, EmailParticipantRole $role, bool $isInternal, bool $isSuggested): void {
+    teammateSentEmail($this->user, $tier, 'teammate-address@example.com', $role, $isInternal);
+
+    expect(in_array('teammate-address@example.com', composerRecipientSuggestions(), true))->toBe($isSuggested);
+})->with([
+    'private mail' => [EmailPrivacyTier::PRIVATE, EmailParticipantRole::TO, false, false],
+    'a hidden copy' => [EmailPrivacyTier::FULL, EmailParticipantRole::BCC, false, false],
+    'internal mail' => [EmailPrivacyTier::FULL, EmailParticipantRole::TO, true, false],
+    'mail the workspace may see' => [EmailPrivacyTier::METADATA_ONLY, EmailParticipantRole::TO, false, true],
+]);
+
+it('suggests no address from mail a teammate made private for the member', function (): void {
+    $email = teammateSentEmail($this->user, EmailPrivacyTier::FULL, 'hidden-by-private-share@example.com', EmailParticipantRole::TO);
+
+    EmailShare::factory()->tier(EmailPrivacyTier::PRIVATE)->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'email_id' => $email->id,
+        'shared_by' => $email->user_id,
+        'shared_with' => $this->user->id,
+    ]);
+
+    expect(composerRecipientSuggestions())->not->toContain('hidden-by-private-share@example.com');
+});
+
+it('suggests no protected address', function (): void {
+    WorkspaceEmailBlocklist::factory()->protected()->email('vip@protected.example')->create(['workspace_id' => $this->user->current_workspace_id, 'created_by' => $this->user->id]);
+    teammateSentEmail($this->user, EmailPrivacyTier::FULL, 'vip@protected.example', EmailParticipantRole::TO);
+
+    expect(composerRecipientSuggestions())->not->toContain('vip@protected.example');
+});
+
+it('suggests the member\'s own private and hidden copy addresses', function (): void {
+    $email = Email::factory()->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'user_id' => $this->user->id,
+        'connected_account_id' => $this->account->id,
+        'status' => EmailStatus::SYNCED,
+        'privacy_tier' => EmailPrivacyTier::PRIVATE,
+        'is_internal' => false,
+    ]);
+    EmailParticipant::factory()->create(['email_id' => $email->id, 'email_address' => 'own-private@example.com', 'role' => EmailParticipantRole::TO]);
+    EmailParticipant::factory()->create(['email_id' => $email->id, 'email_address' => 'own-bcc@example.com', 'role' => EmailParticipantRole::BCC]);
+
+    expect(composerRecipientSuggestions())->toContain('own-private@example.com', 'own-bcc@example.com');
+});
+
+it('offers each company with the first address of each person at it, also past the first page of people', function (): void {
+    $earlyCompany = Company::factory()->for($this->user->currentWorkspace)->create(['name' => 'Alpha']);
+    $company = Company::factory()->for($this->user->currentWorkspace)->create(['name' => 'Zephyr']);
+
+    People::factory()
+        ->count(300)
+        ->for($this->user->currentWorkspace)
+        ->for($earlyCompany)
+        ->sequence(fn (Sequence $sequence): array => ['name' => sprintf('A Person %03d', $sequence->index)])
+        ->create();
+
+    $people = People::factory()->count(2)->for($this->user->currentWorkspace)->for($company)->sequence(['name' => 'Zoe Late'], ['name' => 'Zack Later'])->create();
+    $emailField = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $this->user->current_workspace_id)->where('entity_type', 'people')->where('code', 'emails')->sole();
+
+    foreach ([['zoe@example.com', 'zoe.personal@example.com'], ['zack@example.com']] as $index => $addresses) {
+        CustomAttributeValue::query()->create([
+            'custom_attribute_id' => $emailField->id,
+            'entity_type' => 'people',
+            'entity_id' => $people[$index]->id,
+            'tenant_id' => $this->user->current_workspace_id,
+            'json_value' => $addresses,
+        ]);
+    }
+
+    $option = composerRecipientOptions()->first(fn (array $option): bool => $option['type'] === 'company_team' && $option['label'] === 'Zephyr');
+
+    expect($option['count'])->toBe(2)
+        ->and($option['emails'])->toEqualCanonicalizing(['zoe@example.com', 'zack@example.com']);
+});
+
+it('offers people and companies with their own look', function (): void {
+    $company = Company::factory()->for($this->user->currentWorkspace)->create(['name' => 'Northwind']);
+    $person = People::factory()->for($this->user->currentWorkspace)->for($company)->create(['name' => 'Ada Lovelace', 'creator_id' => $this->user->getKey()]);
+    composerPersonEmail($person, ['ada@northwind.test']);
+
+    $options = composerRecipientOptions();
+
+    expect($options->firstWhere('email', 'ada@northwind.test'))->toMatchArray([
+        'type' => 'person',
+        'label' => 'Ada Lovelace',
+        'circular' => true,
+        'avatarUrl' => null,
+        'iconPath' => CrmEntity::People->iconPath(),
+    ])->and($options->first(fn (array $option): bool => $option['type'] === 'company_team' && $option['label'] === 'Northwind'))->toMatchArray([
+        'circular' => false,
+        'iconPath' => CrmEntity::Company->iconPath(),
+        'avatarUrl' => null,
+    ]);
+});
+
+it('loads the photos of the people offered in one query', function (): void {
     Storage::fake('local');
-    $emailsField = CustomAttribute::query()
-        ->withoutGlobalScopes()
-        ->where('tenant_id', $this->user->current_workspace_id)
-        ->where('entity_type', 'people')
-        ->where('code', PeopleField::EMAILS->value)
-        ->firstOrFail();
     $people = People::factory(3)->for($this->user->currentWorkspace)->withAvatar()->create();
-    $people->each(fn (People $person, int $index) => $person->saveCustomAttributeValue($emailsField, ["person{$index}@example.test"], $person->workspace));
-    $component = Livewire::test(EmailComposer::class)->dispatch('composer:open');
+    $people->each(fn (People $person, int $index) => composerPersonEmail($person, ["person{$index}@example.test"]));
     $photo = $people->first()->getFilamentAvatarUrl();
 
     DB::flushQueryLog();
     DB::enableQueryLog();
-    $options = collect($component->instance()->recipientOptions());
+    $options = composerRecipientOptions();
     $mediaQueries = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], '"media"'))->count();
     DB::disableQueryLog();
 

@@ -3,34 +3,37 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Web\Chats\Controllers\ChatPageController;
+use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia;
+use Relaticle\Chat\Http\Presenters\ChatClient;
+use Relaticle\Chat\Models\AgentConversation;
 
-it('dashboard does not embed legacy ?message= URL anymore', function (): void {
+mutates(ChatClient::class, ChatPageController::class);
+
+it('starts a chat from the home page through the address that creates a conversation', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $this->actingAs($user);
 
-    $response = $this->get("/app/{$workspace->slug}");
-    $response->assertOk();
-
-    $response->assertDontSee("searchParams.set('message'", false);
-
-    // The dashboard's submit() POSTs to the resolved chat.conversations.create
-    // URL. We assert the path as @js() renders it, with escaped slashes, so that
-    // renaming or removing the route causes the assertion to fail.
-    $createPath = parse_url(route('chat.conversations.create'), PHP_URL_PATH);
-    $response->assertSee(str_replace('/', '\\/', $createPath), false);
-    // The legacy submit() built a URL with `new URL(chatUrl, ...)`. The new
-    // submit() POSTs to chat.conversations.create instead. Catch regression:
-    $response->assertDontSee('new URL(chatUrl', false);
+    $this->get("/app/{$workspace->slug}")->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('chat.settings.send.createConversationUrl', route('chat.conversations.create'))
+        ->where('chat.settings.send.sendUrl', route('chat.send')));
 });
 
-it('chat conversation page no longer reads ?message= query param', function (): void {
+it('neither fills nor sends a message passed to the chat page as a query parameter', function (): void {
+    Queue::fake();
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $this->actingAs($user);
 
-    $response = $this->get("/app/{$workspace->slug}/chats?message=hello&model=claude-opus");
-    $response->assertOk();
+    $this->get("/app/{$workspace->slug}/chats?message=hello&model=claude-opus")
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('start.prompt', null)
+            ->where('start.messages', [])
+            ->where('start.conversationId', null));
 
-    $response->assertDontSee('hello');
+    Queue::assertNothingPushed();
+    expect(AgentConversation::query()->count())->toBe(0);
 });

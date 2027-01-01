@@ -2,25 +2,24 @@
 
 declare(strict_types=1);
 
+use App\Domain\Auth\Actions\SignInWithPassword;
 use App\Enums\SocialiteProvider;
-use App\Filament\Pages\Auth\Login;
-use App\Filament\Pages\Auth\ResetPassword;
 use App\Listeners\Auth\PasswordGuessLimitListener;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passkeys\Passkey;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
-use Livewire\Features\SupportTesting\Testable;
 use Relaticle\SystemAdmin\Filament\Pages\Auth\Login as SysadminLogin;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 use Tests\Helpers\PasskeyAssertionFixture;
 
-mutates(PasswordGuessLimitListener::class);
+mutates(PasswordGuessLimitListener::class, SignInWithPassword::class);
 
 function passwordAttemptFromIp(object $test, string $email, string $password, int $ipSuffix): TestResponse
 {
@@ -36,16 +35,12 @@ function guessesAcrossIps(object $test, string $email, int $count): void
     }
 }
 
-function panelPasswordAttempt(object $test, string $email, string $password, int $ipSuffix): Testable
+function signInPageAttempt(object $test, string $email, string $password, int $ipSuffix): TestResponse
 {
     $test->withServerVariables(['REMOTE_ADDR' => '198.51.100.'.$ipSuffix]);
+    $test->postJson(route('app.login.method'), ['email' => $email])->assertOk();
 
-    return livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'password')
-        ->fillForm(['password' => $password])
-        ->call('authenticate');
+    return $test->postJson(route('app.login.store'), ['email' => $email, 'password' => $password]);
 }
 
 test('guesses against one account from many ips hit the per-account cap', function (): void {
@@ -97,18 +92,15 @@ test('case and whitespace variants of the email share one counter', function ():
     $this->assertGuest('web');
 });
 
-test('the panel login page shares the per-account counter with the fortify route', function (): void {
+test('the sign-in page shares the per-account counter with the fortify route', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
     guessesAcrossIps($this, $user->email, 9);
 
-    panelPasswordAttempt($this, $user->email, 'wrong-password', 10)
-        ->assertHasErrors(['data.email']);
+    expect(signInPageAttempt($this, $user->email, 'wrong-password', 10)->assertUnprocessable()->json('errors.email.0'))->toBe(__('auth.failed'));
 
-    panelPasswordAttempt($this, $user->email, 'password', 11)
-        ->assertHasErrors(['data.email'])
-        ->assertNoRedirect();
-
+    expect(signInPageAttempt($this, $user->email, 'password', 11)->assertUnprocessable()->json('errors.email.0'))
+        ->toMatch('/^Too many login attempts\. Please try again in \d+ seconds\.$/');
     $this->assertGuest('web');
 });
 
@@ -146,13 +138,10 @@ test('a locked account that resets its password signs in immediately', function 
 
     $token = Password::broker('users')->createToken($user);
 
-    livewire(ResetPassword::class, ['email' => $user->email, 'token' => $token])
-        ->fillForm([
-            'password' => 'new-secure-password',
-            'passwordConfirmation' => 'new-secure-password',
-        ])
-        ->call('resetPassword')
-        ->assertRedirect();
+    $this->postJson(URL::signedRoute('app.password.reset', ['email' => $user->email, 'token' => $token]), [
+        'password' => 'new-secure-password',
+        'password_confirmation' => 'new-secure-password',
+    ])->assertOk();
 
     Auth::guard('web')->logout();
     $this->flushSession();

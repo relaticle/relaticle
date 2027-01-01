@@ -64,6 +64,18 @@ it('lists the imports of the workspace that run or ran, the newest first', funct
         ->and($imports[2]['created']['full'])->toContain('Nov 13, 2026');
 });
 
+it('names the status of an import in the language of the member', function (string $locale, ImportStatus $status, string $label): void {
+    ($this->import)('people.csv', ['status' => $status]);
+    $this->user->forceFill(['locale' => $locale])->save();
+
+    expect(array_column(array_column(($this->props)()['imports']['data'], 'status'), 'label'))->toBe([$label]);
+})->with([
+    'de completed' => ['de', ImportStatus::Completed, 'Abgeschlossen'],
+    'es failed' => ['es', ImportStatus::Failed, 'Fallida'],
+    'fr importing' => ['fr', ImportStatus::Importing, 'Import en cours'],
+    'en completed' => ['en', ImportStatus::Completed, 'Completed'],
+]);
+
 it('finds imports by file name, type and status, and turns the order around', function (): void {
     ($this->import)('Leads 100%.csv', ['created_at' => now()->subDays(3)]);
     ($this->import)('leads 1000.csv', ['created_at' => now()->subDays(2), 'entity_type' => ImportEntityType::Company]);

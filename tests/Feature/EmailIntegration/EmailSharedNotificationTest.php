@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\Notifications\NotificationReason;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\Notification as NotificationRow;
 use App\Models\People;
 use App\Models\User;
@@ -15,14 +13,16 @@ use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
-use Livewire\Features\SupportTesting\Testable;
+use Illuminate\Testing\TestResponse;
+use Relaticle\EmailIntegration\Actions\UpdateEmailSharingAction;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Http\Controllers\EmailSharingController;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Notifications\EmailSharedNotification;
 use Relaticle\EmailIntegration\Services\EmailSharingService;
 
-mutates(EmailSharedNotification::class);
+mutates(EmailSharedNotification::class, EmailSharingController::class, UpdateEmailSharingAction::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
@@ -60,20 +60,19 @@ beforeEach(function (): void {
 });
 
 /** @param  list<array{tier: EmailPrivacyTier, members: list<User>}>  $rows */
-function saveSharingRows(array $rows, EmailPrivacyTier $emailTier = EmailPrivacyTier::METADATA_ONLY): Testable
+function saveSharingRows(array $rows, EmailPrivacyTier $emailTier = EmailPrivacyTier::METADATA_ONLY): TestResponse
 {
-    return livewire(EmailsRelationManager::class, ['ownerRecord' => test()->person, 'pageClass' => ViewPeople::class])
-        ->callAction('manageSharing', data: [
-            'privacy_tier' => $emailTier->value,
-            'shares' => array_map(fn (array $row): array => [
-                'tier' => $row['tier']->value,
-                'shared_with' => array_map(fn (User $member): string => $member->getKey(), $row['members']),
-            ], $rows),
-        ], arguments: ['emailId' => test()->email->getKey()]);
+    return test()->putJson(route('app.records.emails.sharing.update', ['workspace' => test()->workspace, 'records' => 'people', 'record' => test()->person->getKey(), 'email' => test()->email->getKey()]), [
+        'tier' => $emailTier->value,
+        'shares' => array_map(fn (array $row): array => [
+            'tier' => $row['tier']->value,
+            'shared_with' => array_map(fn (User $member): string => $member->getKey(), $row['members']),
+        ], $rows),
+    ]);
 }
 
 /** @param  list<User>  $members */
-function saveSharing(array $members, EmailPrivacyTier $tier = EmailPrivacyTier::FULL, EmailPrivacyTier $emailTier = EmailPrivacyTier::METADATA_ONLY): Testable
+function saveSharing(array $members, EmailPrivacyTier $tier = EmailPrivacyTier::FULL, EmailPrivacyTier $emailTier = EmailPrivacyTier::METADATA_ONLY): TestResponse
 {
     return saveSharingRows($members === [] ? [] : [['tier' => $tier, 'members' => $members]], $emailTier);
 }
@@ -114,7 +113,7 @@ it('refuses a member listed in two rows and notifies nobody', function (): void 
     saveSharingRows([
         ['tier' => EmailPrivacyTier::FULL, 'members' => [$this->alice]],
         ['tier' => EmailPrivacyTier::SUBJECT, 'members' => [$this->alice]],
-    ])->assertHasActionErrors();
+    ])->assertUnprocessable();
 
     Notification::assertNothingSent();
 });
@@ -122,7 +121,7 @@ it('refuses a member listed in two rows and notifies nobody', function (): void 
 it('offers the sharer no share and notifies nobody when the sharer is submitted', function (): void {
     Notification::fake();
 
-    saveSharing([$this->owner, $this->alice])->assertHasActionErrors();
+    saveSharing([$this->owner, $this->alice])->assertUnprocessable();
 
     Notification::assertNothingSent();
 });
@@ -134,7 +133,7 @@ it('notifies nobody and keeps the old shares when a member is outside the worksp
 
     Notification::fake();
 
-    saveSharing([$this->bob, $outsider])->assertHasActionErrors();
+    saveSharing([$this->bob, $outsider])->assertUnprocessable();
 
     Notification::assertNothingSent();
     $this->assertDatabaseHas('email_shares', ['email_id' => $this->email->getKey(), 'shared_with' => $this->alice->getKey()]);
@@ -275,7 +274,7 @@ it('keeps quotes and ampersands readable in the mail', function (): void {
 it('leaves the email tier unchanged when a member is rejected', function (): void {
     $outsider = User::factory()->withWorkspace()->create();
 
-    saveSharing([$outsider])->assertHasActionErrors();
+    saveSharing([$outsider])->assertUnprocessable();
 
     expect($this->email->fresh()->privacy_tier)->toBe(EmailPrivacyTier::PRIVATE);
 });

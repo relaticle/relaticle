@@ -15,12 +15,10 @@ use App\Models\Workspace;
 use App\Support\Locales;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
-use Livewire\Livewire;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\Company\ListCompaniesTool;
@@ -90,10 +88,10 @@ it('removes every sample record when approved from the card, even with no record
 
     $pending = PendingAction::query()->where('workspace_id', $this->workspace->getKey())->sole();
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')
-        ->call('createCurrent')
-        ->assertDispatched('proposal:resolved');
+    $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $pending->getKey()])->assertOk()->json('state');
+    $approved = $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $state])->assertOk();
+
+    expect($approved->collect('events')->pluck('name')->all())->toContain('proposal:resolved');
 
     expect(remainingSampleRecords($this->workspace))->toBe(0)
         ->and($pending->fresh()->status)->toBe(PendingActionStatus::Approved);
@@ -105,10 +103,10 @@ it('labels the removal button for what it removes', function (): void {
 
     $pending = PendingAction::query()->where('workspace_id', $this->workspace->getKey())->sole();
 
-    Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: $pending->getKey(), context: 'conversation')
-        ->assertSeeText('Remove sample data')
-        ->assertDontSeeText('1 sample data');
+    $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $pending->getKey()])
+        ->assertOk()
+        ->assertJsonPath('card.primary.label', 'Remove sample data')
+        ->assertDontSee('1 sample data');
 });
 
 it('keeps the user\'s own records when the sample data is removed', function (): void {

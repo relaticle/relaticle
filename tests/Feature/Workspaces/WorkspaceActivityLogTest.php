@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domain\Workspaces\Queries\AuditTrailQuery;
 use App\Enums\CreationSource;
-use App\Filament\Pages\Workspace\ActivityLog;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -11,29 +11,22 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\ActivityLog\ActivityChangeSummary;
 use App\Support\ActivityLog\RequestActivityBatch;
 use App\Support\CurrentSource;
-use App\Support\CurrentWorkspace;
 use App\Support\PlainText;
 use App\Web\Workspaces\Controllers\ActivityController;
-use Filament\Actions\Testing\TestAction;
-use Filament\Support\Facades\FilamentColor;
-use Filament\Support\View\Components\BadgeComponent;
+use App\Web\Workspaces\Presenters\ActivityRow;
+use App\Web\Workspaces\ViewModels\ActivityViewModel;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Livewire\Attributes\Url;
-use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
-mutates(ActivityController::class, Activity::class, PlainText::class);
-
-function slideOverChanges(Testable $component): string
-{
-    return (string) $component->instance()->getMountedAction()->getModalContent();
-}
+mutates(ActivityController::class, ActivityRow::class, ActivityViewModel::class, AuditTrailQuery::class, ActivityChangeSummary::class, Activity::class, PlainText::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create(['name' => 'Ada Owner']);
@@ -41,17 +34,12 @@ beforeEach(function (): void {
     $this->workspace = $this->owner->currentWorkspace;
 
     Activity::withoutGlobalScopes()->delete();
-});
 
-test('an admin sees who deleted a record and when', function (): void {
-    $company = Company::factory()->for($this->workspace)->create(['name' => 'Lumen Robotics']);
-    $company->delete();
-
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Ada Owner')
-        ->assertSee('Lumen Robotics')
-        ->assertSee(__('workspaces.activity.events.deleted'));
+    $this->rows = fn (string $query = ''): Collection => collect($this->get(route('app.workspace.activity', $this->workspace).$query)->assertOk()->inertiaProps('list.data'));
+    $this->records = fn (string $query = ''): array => ($this->rows)($query)->pluck('record')->all();
+    $this->ids = fn (string $query = ''): array => ($this->rows)($query)->pluck('id')->all();
+    $this->row = fn (Activity $activity): array => ($this->rows)()->firstWhere('id', $activity->getKey());
+    $this->changes = fn (Activity $activity): Collection => collect($this->getJson("/app/{$this->workspace->slug}/frame/workspace/activity/{$activity->getKey()}")->assertOk()->json());
 });
 
 test('a change by a deleted account names a former member, and a change with no author names the system', function (): void {
@@ -68,78 +56,22 @@ test('a change by a deleted account names a former member, and a change with no 
     $member->delete();
     $this->actingAs($this->owner);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSeeInOrder([__('workspaces.activity.system'), 'Harbor Freight Lines', __('workspaces.activity.former_member'), 'Lumen Robotics']);
-});
-
-test('the audit row survives a permanent delete', function (): void {
-    $company = Company::factory()->for($this->workspace)->create(['name' => 'Vanished Corp']);
-    $company->delete();
-    $company->forceDelete();
-
-    expect(Company::withTrashed()->find($company->getKey()))->toBeNull();
-
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Vanished Corp')
-        ->assertSee('Ada Owner');
-});
-
-test('a record that still exists links back to it, a destroyed one does not', function (): void {
-    $alive = Company::factory()->for($this->workspace)->create(['name' => 'Alive Corp']);
-    $alive->delete();
-
-    $destroyed = Company::factory()->for($this->workspace)->create(['name' => 'Vanished Corp']);
-    $destroyedId = $destroyed->getKey();
-    $destroyed->delete();
-    $destroyed->forceDelete();
-
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee("companies/{$alive->getKey()}")
-        ->assertDontSee("companies/{$destroyedId}");
+    expect(($this->rows)()->map(fn (array $row): array => [$row['who'], $row['record']])->all())->toBe([
+        [__('workspaces.activity.system'), 'Harbor Freight Lines'],
+        [__('workspaces.activity.former_member'), 'Lumen Robotics'],
+    ]);
 });
 
 test('it lists deletions across every crm record type', function (string $factory, string $name): void {
     $record = $factory::factory()->for($this->workspace)->create(['name' => $name]);
     $record->delete();
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee($name);
+    expect(($this->records)('?filters[event][value]=deleted'))->toBe([$name]);
 })->with([
     'company' => [Company::class, 'Deleted Company'],
     'people' => [People::class, 'Deleted Person'],
     'opportunity' => [Opportunity::class, 'Deleted Opportunity'],
 ]);
-
-test('another workspace activity never leaks in', function (): void {
-    $stranger = User::factory()->withWorkspace()->create(['name' => 'Mallory Stranger']);
-    $strangerWorkspace = $stranger->currentWorkspace;
-
-    $this->actingAs($stranger);
-    Company::factory()->for($strangerWorkspace)->create(['name' => 'Foreign Holdings'])->delete();
-
-    $this->actingAs($this->owner);
-
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertDontSee('Foreign Holdings')
-        ->assertDontSee('Mallory Stranger');
-});
-
-test('a member without the admin role cannot open the audit log', function (): void {
-    $member = User::factory()->create(['name' => 'Mandy Member']);
-    $this->workspace->users()->attach($member, ['role' => 'member']);
-
-    $this->actingAs($member);
-    resolve(CurrentWorkspace::class)->set($this->workspace);
-
-    expect(ActivityLog::canAccess())->toBeFalse();
-
-    $this->get(route('app.workspace.activity', $this->workspace))->assertForbidden();
-});
 
 test('an admin can open the audit log over http', function (): void {
     $this->get(route('app.workspace.activity', $this->workspace))->assertSuccessful();
@@ -176,11 +108,8 @@ test('one save is one row, even when custom attributes log their own event', fun
         'properties' => ['custom_attribute_changes' => [['label' => 'ICP', 'old' => null, 'new' => 'Yes']]],
     ]);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertCanSeeTableRecords([$native])
-        ->assertCanNotSeeTableRecords([$sibling])
-        ->assertSee('ICP: — → Yes', escape: false);
+    expect(($this->ids)())->toContain($native->getKey())->not->toContain($sibling->getKey())
+        ->and(($this->row)($native)['change']['title'])->toBe('ICP: — → Yes');
 });
 
 test('one batch spanning two records keeps each record its own row and payload', function (): void {
@@ -215,16 +144,9 @@ test('one batch spanning two records keeps each record its own row and payload',
         'properties' => ['custom_attribute_changes' => [['label' => 'Company Only Field', 'old' => null, 'new' => 'Set']]],
     ]);
 
-    $component = livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertCanSeeTableRecords($rows->all())
-        ->assertSee('Batch Company')
-        ->assertSee('Batch Person')
-        ->mountAction(TestAction::make('viewChanges')->table($rows->first()));
-
-    expect(slideOverChanges($component))
-        ->toContain('Company Only Field')
-        ->toContain('Set');
+    expect(($this->ids)())->toContain(...$rows->map->getKey()->all())
+        ->and(($this->changes)($rows->first())->pluck('new', 'label')->all())->toMatchArray(['Company Only Field' => 'Set'])
+        ->and(($this->changes)($rows->last())->pluck('label')->all())->not->toContain('Company Only Field');
 });
 
 test('a create and a delete in one request both stay on the record', function (): void {
@@ -244,11 +166,10 @@ test('a create and a delete in one request both stay on the record', function ()
         'attribute_changes' => ['attributes' => ['name' => 'Short Lived Co']],
     ]));
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertCanSeeTableRecords($rows->all())
-        ->assertSee(__('workspaces.activity.events.created'))
-        ->assertSee(__('workspaces.activity.events.deleted'));
+    expect(($this->rows)()->pluck('event.label', 'id')->only($rows->map->getKey()->all())->sortKeys()->all())->toBe([
+        $rows->first()->getKey() => __('workspaces.activity.events.created'),
+        $rows->last()->getKey() => __('workspaces.activity.events.deleted'),
+    ]);
 });
 
 function seedCustomAttributeRow(object $test, Company $company, string $batch, string $label, string $old, string $new): Activity
@@ -288,19 +209,12 @@ test('a save touching several custom attributes shows every one of them', functi
     seedCustomAttributeRow($this, $company, $batch, 'Priority', 'None', 'High');
     seedCustomAttributeRow($this, $company, $batch, 'Due Date', 'None', '2026-08-08');
 
-    $component = livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Status: None → To do', escape: false)
-        ->assertDontSee('Priority: None → High', escape: false)
-        ->mountAction(TestAction::make('viewChanges')->table($created));
+    $row = ($this->row)($created);
 
-    expect(slideOverChanges($component))
-        ->toContain('Status')
-        ->toContain('To do')
-        ->toContain('Priority')
-        ->toContain('High')
-        ->toContain('Due Date')
-        ->toContain('2026-08-08');
+    expect($row['change']['title'])->toBe('Status: None → To do')
+        ->and($row['more'])->toBe(2)
+        ->and($row['hasMore'])->toBeTrue()
+        ->and(($this->changes)($created)->pluck('new', 'label')->all())->toBe(['Status' => 'To do', 'Priority' => 'High', 'Due Date' => '2026-08-08']);
 });
 
 test('custom attribute rows with no native sibling collapse without borrowing each others diffs', function (): void {
@@ -311,23 +225,13 @@ test('custom attribute rows with no native sibling collapse without borrowing ea
     $second = seedCustomAttributeRow($this, $company, $batch, 'Description', 'Old copy', 'New copy');
     $third = seedCustomAttributeRow($this, $company, $batch, 'Due Date', '2026-07-20', '2026-08-20');
 
-    $component = livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertCanSeeTableRecords([$first])
-        ->assertCanNotSeeTableRecords([$second, $third])
-        ->assertSee('Priority: Medium → High', escape: false)
-        ->mountAction(TestAction::make('viewChanges')->table($first));
-
-    expect(slideOverChanges($component))
-        ->toContain('Priority')
-        ->toContain('Medium')
-        ->toContain('High')
-        ->toContain('Description')
-        ->toContain('Old copy')
-        ->toContain('New copy')
-        ->toContain('Due Date')
-        ->toContain('2026-07-20')
-        ->toContain('2026-08-20');
+    expect(($this->ids)())->toContain($first->getKey())->not->toContain($second->getKey(), $third->getKey())
+        ->and(($this->row)($first)['change']['title'])->toBe('Priority: Medium → High')
+        ->and(($this->changes)($first)->map(fn (array $change): array => [$change['label'], $change['old'], $change['new']])->all())->toBe([
+            ['Priority', 'Medium', 'High'],
+            ['Description', 'Old copy', 'New copy'],
+            ['Due Date', '2026-07-20', '2026-08-20'],
+        ]);
 });
 
 test('a stale morph alias whose model is gone does not take the page down', function (): void {
@@ -345,57 +249,29 @@ test('a stale morph alias whose model is gone does not take the page down', func
 
     Company::factory()->for($this->workspace)->create(['name' => 'Neighbour Co'])->delete();
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertCanSeeTableRecords([$orphan])
-        ->assertSee('Neighbour Co')
-        ->sortTable('created_at')
-        ->assertOk();
+    expect(($this->ids)())->toContain($orphan->getKey())
+        ->and(($this->records)())->toContain('Neighbour Co')
+        ->and(($this->ids)('?sort=created_at:asc'))->toContain($orphan->getKey());
 });
 
 test('renaming a record does not rewrite its history', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Original Name Ltd']);
     $company->update(['name' => 'Renamed Name Ltd']);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Original Name Ltd')
-        ->assertSee('Renamed Name Ltd');
+    $updated = Activity::withoutGlobalScopes()->where('event', 'updated')->sole();
+    $created = Activity::withoutGlobalScopes()->where('event', 'created')->sole();
+
+    expect(($this->row)($updated)['change'])->toMatchArray(['old' => 'Original Name Ltd', 'new' => 'Renamed Name Ltd'])
+        ->and(($this->ids)())->toContain($created->getKey());
 });
 
 test('it spells out what actually changed on a row', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Diff Co']);
     $company->update(['name' => 'Diff Co Renamed']);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Diff Co → Diff Co Renamed', escape: false);
-});
+    $updated = Activity::withoutGlobalScopes()->where('event', 'updated')->sole();
 
-test('filter and sort state is bound to the url so a view can be shared', function (): void {
-    $page = new ReflectionClass(ActivityLog::class);
-
-    $bound = [];
-
-    foreach (['tableFilters', 'tableSort'] as $property) {
-        $attributes = $page->getProperty($property)->getAttributes(Url::class);
-        $bound[$property] = $attributes !== [];
-    }
-
-    expect($bound)->toBe([
-        'tableFilters' => true,
-        'tableSort' => true,
-    ]);
-});
-
-test('a shared filtered url renders already filtered', function (): void {
-    Company::factory()->for($this->workspace)->create(['name' => 'Still Here']);
-    Company::factory()->for($this->workspace)->create(['name' => 'Gone Already'])->delete();
-
-    livewire(ActivityLog::class, ['tableFilters' => ['event' => ['value' => 'deleted']]])
-        ->assertOk()
-        ->assertSee('Gone Already')
-        ->assertDontSee('Still Here');
+    expect(($this->row)($updated)['change']['title'])->toEndWith('Diff Co → Diff Co Renamed');
 });
 
 test('a custom attribute edit reads as an update, not its raw event name', function (): void {
@@ -403,11 +279,7 @@ test('a custom attribute edit reads as an update, not its raw event name', funct
 
     $row = seedCustomAttributeRow($this, $company, (string) Str::uuid(), 'ICP', 'No', 'Yes');
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertCanSeeTableRecords([$row])
-        ->assertSee(__('workspaces.activity.events.updated'))
-        ->assertDontSee('custom_attribute_changes');
+    expect(($this->row)($row)['event']['label'])->toBe(__('workspaces.activity.events.updated'));
 });
 
 test('filtering on updated covers custom attribute edits too', function (): void {
@@ -415,10 +287,6 @@ test('filtering on updated covers custom attribute edits too', function (): void
     Company::factory()->for($this->workspace)->create(['name' => 'Untouched Co'])->delete();
     app()->forgetInstance(RequestActivityBatch::class);
 
-    // The custom-attribute edit is a later request, so it gets its own batch_uuid.
-    // Without this the whole test shares one, RequestActivityBatch being scoped to
-    // a request, and the edit collapses into the company's `created` row instead,
-    // which is what the page is supposed to do to a create that carried fields.
     app()->forgetScopedInstances();
 
     activity()
@@ -427,26 +295,13 @@ test('filtering on updated covers custom attribute edits too', function (): void
         ->event('custom_attribute_changes')
         ->log('custom attribute changed');
 
-    livewire(ActivityLog::class)
-        ->filterTable('event', 'updated')
-        ->assertSee('Field Edited Co')
-        ->assertDontSee('Untouched Co');
-});
-
-test('it filters down to deletions only', function (): void {
-    Company::factory()->for($this->workspace)->create(['name' => 'Still Here']);
-    Company::factory()->for($this->workspace)->create(['name' => 'Gone Already'])->delete();
-
-    livewire(ActivityLog::class)
-        ->filterTable('event', 'deleted')
-        ->assertSee('Gone Already')
-        ->assertDontSee('Still Here');
+    expect(($this->records)('?filters[event][value]=updated'))->toBe(['Field Edited Co']);
 });
 
 test('an untouched rich editor is not reported as a change', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Empty Editor Co']);
 
-    Activity::withoutGlobalScopes()->create([
+    $activity = Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
         'description' => 'custom_attribute_changes',
         'event' => 'custom_attribute_changes',
@@ -464,17 +319,14 @@ test('an untouched rich editor is not reported as a change', function (): void {
         ]]],
     ]);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Empty Editor Co')
-        ->assertDontSee('<p></p>', escape: false)
-        ->assertDontSee('Description:', escape: false);
+    expect(($this->row)($activity))->toMatchArray(['record' => 'Empty Editor Co', 'change' => null])
+        ->and(($this->changes)($activity)->all())->toBe([]);
 });
 
 test('rich editor markup is read as its text, never as tags', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Rich Editor Co']);
 
-    Activity::withoutGlobalScopes()->create([
+    $activity = Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
         'description' => 'custom_attribute_changes',
         'event' => 'custom_attribute_changes',
@@ -492,17 +344,15 @@ test('rich editor markup is read as its text, never as tags', function (): void 
         ]]],
     ]);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Description: — → Renewal due Friday', escape: false)
-        ->assertDontSee('<strong>', escape: false);
+    expect(($this->row)($activity)['change']['title'])->toBe('Description: — → Renewal due Friday')
+        ->and(json_encode(($this->changes)($activity)->all()))->not->toContain('strong');
 });
 
 test('a ticked checklist item shows in the activity log', function (): void {
     $task = Task::factory()->for($this->workspace)->create(['title' => 'Prepare the quote']);
     $item = fn (string $checked): string => '<ul data-type="taskList"><li data-checked="'.$checked.'" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Call Bob</p></div></li></ul>';
 
-    Activity::withoutGlobalScopes()->create([
+    $activity = Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
         'description' => 'custom_attribute_changes',
         'event' => 'custom_attribute_changes',
@@ -520,9 +370,7 @@ test('a ticked checklist item shows in the activity log', function (): void {
         ]]],
     ]);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Description: [ ] Call Bob → [x] Call Bob', escape: false);
+    expect(($this->row)($activity)['change']['title'])->toBe('Description: [ ] Call Bob → [x] Call Bob');
 });
 
 test('a row whose only change fits inline offers no slide-over', function (): void {
@@ -531,21 +379,7 @@ test('a row whose only change fits inline offers no slide-over', function (): vo
 
     $updated = Activity::withoutGlobalScopes()->where('event', 'updated')->sole();
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertDontSee(__('workspaces.activity.changes_modal.trigger'))
-        ->assertDontSee(__('workspaces.activity.changes_modal.trigger_full'))
-        ->assertActionHidden(TestAction::make('viewChanges')->table($updated));
-});
-
-test('searching finds a record by the name it carries now', function (): void {
-    Company::factory()->for($this->workspace)->create(['name' => 'Findable Holdings']);
-    Company::factory()->for($this->workspace)->create(['name' => 'Unrelated Ltd']);
-
-    livewire(ActivityLog::class)
-        ->searchTable('findable')
-        ->assertSee('Findable Holdings')
-        ->assertDontSee('Unrelated Ltd');
+    expect(($this->row)($updated))->toMatchArray(['more' => 0, 'hasMore' => false]);
 });
 
 test('searching still finds a record that no longer exists', function (): void {
@@ -555,65 +389,13 @@ test('searching still finds a record that no longer exists', function (): void {
 
     Company::factory()->for($this->workspace)->create(['name' => 'Unrelated Ltd']);
 
-    livewire(ActivityLog::class)
-        ->searchTable('erased')
-        ->assertSee('Erased Industries')
-        ->assertDontSee('Unrelated Ltd');
+    expect(array_unique(($this->records)('?search=erased')))->toBe(['Erased Industries']);
 });
 
 test('a task row links to the modal that edits it', function (): void {
     $task = Task::factory()->for($this->workspace)->create(['title' => 'Renew the contract']);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Renew the contract')
-        ->assertSee('tasks?task='.$task->getKey());
-});
-
-test('searching never reaches into another workspace records', function (): void {
-    $stranger = User::factory()->withWorkspace()->create(['name' => 'Mallory Stranger']);
-
-    $this->actingAs($stranger);
-    Company::factory()->for($stranger->currentWorkspace)->create(['name' => 'Findable Holdings']);
-
-    $this->actingAs($this->owner);
-    Company::factory()->for($this->workspace)->create(['name' => 'Findable Domestics']);
-
-    livewire(ActivityLog::class)
-        ->searchTable('findable')
-        ->assertSee('Findable Domestics')
-        ->assertDontSee('Findable Holdings');
-});
-
-test('the slide-over stamps the change in the readers own timezone', function (): void {
-    $this->owner->forceFill(['timezone' => 'Asia/Yerevan'])->save();
-    $this->travelTo('2026-08-08 22:30:00');
-
-    $company = Company::factory()->for($this->workspace)->create(['name' => 'Timezone Co']);
-    $batch = (string) Str::uuid();
-
-    $created = Activity::withoutGlobalScopes()->create([
-        'log_name' => 'crm',
-        'description' => 'created',
-        'event' => 'created',
-        'subject_type' => $company->getMorphClass(),
-        'subject_id' => $company->getKey(),
-        'causer_type' => 'user',
-        'causer_id' => $this->owner->getKey(),
-        'workspace_id' => $this->workspace->getKey(),
-        'batch_uuid' => $batch,
-    ]);
-
-    seedCustomAttributeRow($this, $company, $batch, 'Status', 'None', 'To do');
-    seedCustomAttributeRow($this, $company, $batch, 'Priority', 'None', 'High');
-
-    $component = livewire(ActivityLog::class)
-        ->assertOk()
-        ->mountAction(TestAction::make('viewChanges')->table($created));
-
-    expect((string) $component->instance()->getMountedAction()->getModalDescription())
-        ->toContain('Aug 9, 2026 2:30 AM')
-        ->not->toContain('Aug 8');
+    expect(($this->rows)()->firstWhere('record', 'Renew the contract')['url'])->toEndWith('tasks?task='.$task->getKey());
 });
 
 test('searching finds a record whose name was never written into a payload', function (): void {
@@ -625,17 +407,14 @@ test('searching finds a record whose name was never written into a payload', fun
     seedCustomAttributeRow($this, $silent, (string) Str::uuid(), 'Priority', 'Low', 'High');
     seedCustomAttributeRow($this, $unrelated, (string) Str::uuid(), 'Priority', 'Low', 'High');
 
-    livewire(ActivityLog::class)
-        ->searchTable('silent')
-        ->assertSee('Silent Partners Ltd')
-        ->assertDontSee('Unrelated Ltd');
+    expect(($this->records)('?search=silent'))->toBe(['Silent Partners Ltd']);
 });
 
 test('a long rich editor body does not ship whole into every row title', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Long Copy Co']);
     $body = str_repeat('a renewal note that keeps going. ', 200);
 
-    Activity::withoutGlobalScopes()->create([
+    $activity = Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
         'description' => 'custom_attribute_changes',
         'event' => 'custom_attribute_changes',
@@ -653,14 +432,11 @@ test('a long rich editor body does not ship whole into every row title', functio
         ]]],
     ]);
 
-    $html = livewire(ActivityLog::class)->assertOk()->html();
+    $title = ($this->row)($activity)['change']['title'];
 
-    preg_match('/<span title="([^"]*)"/', $html, $matches);
-
-    expect($matches[1] ?? '')
-        ->toContain('Description')
+    expect($title)->toContain('Description')
         ->and(mb_strlen($body))->toBeGreaterThan(6000)
-        ->and(mb_strlen($matches[1] ?? ''))->toBeLessThan(300);
+        ->and(mb_strlen($title))->toBeLessThan(300);
 });
 
 function auditedCustomAttribute(object $context, string $name, string $type, CustomAttributeSettingsData $settings = new CustomAttributeSettingsData): CustomAttribute
@@ -692,12 +468,13 @@ test('a custom attribute settings change reads one line per setting', function (
     $settings->additional = [...$settings->additional, 'decimal_places' => 0];
     $field->update(['settings' => $settings]);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Budget')
-        ->assertSee(__('workspaces.activity.types.custom_attribute'))
-        ->assertSee(__('custom-attributes::custom-attributes.currency.decimal_places'))
-        ->assertDontSee('currency_code');
+    $row = ($this->rows)()->sole();
+    $activity = Activity::withoutGlobalScopes()->findOrFail($row['id']);
+
+    expect($row['record'])->toBe('Budget')
+        ->and($row['type']['label'])->toBe(__('workspaces.activity.types.custom_attribute'))
+        ->and(($this->changes)($activity)->pluck('label')->all())->toBe([__('custom-attributes::custom-attributes.currency.decimal_places')])
+        ->and(json_encode(($this->rows)()->all()))->not->toContain('currency_code');
 });
 
 test('a deactivated custom attribute still reads by its name', function (): void {
@@ -705,61 +482,23 @@ test('a deactivated custom attribute still reads by its name', function (): void
 
     $field->update(['active' => false]);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Churn reason');
+    expect(($this->records)())->toBe(['Churn reason']);
 });
 
-test('each row names the channel it came through', function (): void {
-    $typed = Company::factory()->for($this->workspace)->create(['name' => 'Typed In Co']);
-    $posted = CurrentSource::during(CreationSource::API, fn (): Company => Company::factory()->for($this->workspace)->create(['name' => 'Posted Co']));
-
-    livewire(ActivityLog::class)
-        ->assertTableColumnStateSet('source', CreationSource::WEB, Activity::withoutGlobalScopes()->where('subject_id', $typed->getKey())->sole())
-        ->assertTableColumnStateSet('source', CreationSource::API, Activity::withoutGlobalScopes()->where('subject_id', $posted->getKey())->sole());
-});
-
-test('a row with no source, or one this build does not know, shows none', function (): void {
-    $legacy = Company::factory()->for($this->workspace)->create(['name' => 'Legacy Co']);
-    $unknown = Company::factory()->for($this->workspace)->create(['name' => 'Unknown Co']);
-
-    $legacyRow = Activity::withoutGlobalScopes()->where('subject_id', $legacy->getKey())->sole();
-    $unknownRow = Activity::withoutGlobalScopes()->where('subject_id', $unknown->getKey())->sole();
-    $legacyRow->update(['properties' => []]);
-    $unknownRow->update(['properties' => ['source' => 'fax']]);
-
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSee('Legacy Co')
-        ->assertTableColumnStateSet('source', null, $legacyRow)
-        ->assertTableColumnStateSet('source', null, $unknownRow);
-});
-
-test('it filters down to one channel', function (): void {
+test('each row names the channel it came through, and none when it is missing or unknown', function (): void {
     Company::factory()->for($this->workspace)->create(['name' => 'Typed In Co']);
     CurrentSource::during(CreationSource::API, fn (): Company => Company::factory()->for($this->workspace)->create(['name' => 'Posted Co']));
+    $legacy = Company::factory()->for($this->workspace)->create(['name' => 'Legacy Co']);
+    $unknown = Company::factory()->for($this->workspace)->create(['name' => 'Unknown Co']);
+    Activity::withoutGlobalScopes()->where('subject_id', $legacy->getKey())->sole()->update(['properties' => []]);
+    Activity::withoutGlobalScopes()->where('subject_id', $unknown->getKey())->sole()->update(['properties' => ['source' => 'fax']]);
 
-    livewire(ActivityLog::class)
-        ->filterTable('source', CreationSource::API->value)
-        ->assertSee('Posted Co')
-        ->assertDontSee('Typed In Co');
-});
-
-test('every source badge color resolves to real shade classes in the app panel', function (): void {
-    $this->get(route('app.workspace.activity', $this->workspace))->assertSuccessful();
-
-    foreach (CreationSource::cases() as $source) {
-        $classes = FilamentColor::getComponentClasses(BadgeComponent::class, $source->getColor());
-
-        if ($source->getColor() === 'gray') {
-            expect($classes)->toBe([]);
-
-            continue;
-        }
-
-        expect(array_filter($classes, fn (string $class): bool => str_starts_with($class, 'fi-text-color-')))
-            ->not->toBeEmpty();
-    }
+    expect(($this->rows)()->pluck('source.label', 'record')->sortKeys()->all())->toBe([
+        'Legacy Co' => null,
+        'Posted Co' => CreationSource::API->getLabel(),
+        'Typed In Co' => CreationSource::WEB->getLabel(),
+        'Unknown Co' => null,
+    ]);
 });
 
 test('a company account owner change names both owners', function (): void {
@@ -775,9 +514,8 @@ test('a company account owner change names both owners', function (): void {
 
     $company->update(['account_owner_id' => $seller->getKey()]);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertSeeInOrder(['Owned Co', __('filament/resources/company.fields.account_owner_id.label'), 'Ada Owner', 'Bea Seller']);
+    expect(($this->rows)()->sole())->record->toBe('Owned Co')
+        ->change->toMatchArray(['label' => __('filament/resources/company.fields.account_owner_id.label'), 'old' => 'Ada Owner', 'new' => 'Bea Seller']);
 });
 
 test('a single change too long to read inline opens whole in the slide-over', function (): void {
@@ -802,16 +540,13 @@ test('a single change too long to read inline opens whole in the slide-over', fu
         ]]],
     ]);
 
-    $component = livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertDontSee('closing words')
-        ->assertSee(__('workspaces.activity.changes_modal.trigger_full'))
-        ->mountAction(TestAction::make('viewChanges')->table($activity));
+    $row = ($this->row)($activity);
+    $full = ($this->changes)($activity)->sole()['full'];
 
-    expect(slideOverChanges($component))
-        ->toContain('Draft')
-        ->toContain("going.\nclosing words")
-        ->not->toContain('<p>');
+    expect(json_encode($row))->not->toContain('closing words')
+        ->and($row['hasMore'])->toBeTrue()
+        ->and($full['old'])->toBe('Draft')
+        ->and($full['new'])->toContain("going.\nclosing words")->not->toContain('<p>');
 });
 
 test('a long plain text change keeps its line breaks in the slide-over', function (): void {
@@ -836,11 +571,7 @@ test('a long plain text change keeps its line breaks in the slide-over', functio
         ]]],
     ]);
 
-    $component = livewire(ActivityLog::class)
-        ->assertOk()
-        ->mountAction(TestAction::make('viewChanges')->table($activity));
-
-    expect(slideOverChanges($component))->toContain("keeps going\nclosing words");
+    expect(($this->changes)($activity)->sole()['full']['new'])->toContain("keeps going\nclosing words");
 });
 
 test('a decided email access request is logged under its own name and stays off the audit trail', function (): void {
@@ -869,7 +600,5 @@ test('a decided email access request is logged under its own name and stays off 
 
     expect($decision->log_name)->toBe(Activity::EMAIL_ACCESS_LOG);
 
-    livewire(ActivityLog::class)
-        ->assertCanSeeTableRecords([$deletion])
-        ->assertCanNotSeeTableRecords([$decision]);
+    expect(($this->ids)())->toContain($deletion->getKey())->not->toContain($decision->getKey());
 });

@@ -246,6 +246,7 @@ it('goes back a step, never past the mapping, and starts over with another file'
 
     $this->delete("{$this->frame}/{$import->id}")->assertRedirect("{$this->home}/people/import");
     expect(Import::query()->count())->toBe(0)
+        ->and(ImportStore::forRead($import->id))->toBeNull()
         ->and($shown())->toBe('upload');
 });
 
@@ -312,17 +313,27 @@ it('does not find the import of another workspace', function (string $method, st
         ->and(($this->props)("{$this->home}/people/import?import={$foreign->id}"))->toMatchArray(['step' => 'upload', 'importId' => null]);
 })->with(array_filter($addresses, fn (array $address): bool => str_contains($address[1], '{import}')));
 
-it('asks for a new file when the import is of another record type or its rows are gone', function (): void {
+it('asks for a new file when the import is of another record type, its rows are gone or it does not exist', function (): void {
     $people = ($this->upload)("Name\nAda\n");
     $cleaned = ($this->existing)($this->workspace, ImportStatus::Mapping, ['entity_type' => ImportEntityType::Company]);
 
     expect(($this->props)("{$this->home}/companies/import?import={$people->id}")['step'])->toBe('upload')
-        ->and(($this->props)("{$this->home}/companies/import?import={$cleaned->id}")['step'])->toBe('upload');
+        ->and(($this->props)("{$this->home}/companies/import?import={$cleaned->id}")['step'])->toBe('upload')
+        ->and(($this->props)("{$this->home}/people/import?import=nonexistent-id"))->toMatchArray(['step' => 'upload', 'importId' => null]);
 });
 
-it('visits the import of each record type without a new document', function (string $records): void {
+it('visits the import of each record type without a new document, under a link back to its list', function (string $records, string $label): void {
     $this->get("{$this->home}/{$records}/import")->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->component('Imports/Wizard')
         ->where('type', $records)
+        ->where('records.label', $label)
+        ->where('records.url', route("app.{$records}.index", $this->workspace))
+        ->where('frame.navigation', fn (Collection $links): bool => $links->where('isActive', true)->pluck('label')->all() === [$label])
         ->where('frame.reactPages', fn (Collection $patterns): bool => $patterns->contains(fn (string $pattern): bool => preg_match("~{$pattern}~", "{$this->home}/{$records}/import") === 1)));
-})->with(['companies', 'people', 'opportunities', 'tasks', 'notes']);
+})->with([
+    'companies' => ['companies', 'Companies'],
+    'people' => ['people', 'People'],
+    'opportunities' => ['opportunities', 'Opportunities'],
+    'tasks' => ['tasks', 'Tasks'],
+    'notes' => ['notes', 'Notes'],
+]);

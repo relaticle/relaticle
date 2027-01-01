@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Exceptions\InvalidApiKeyException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Exceptions\RateLimitedException;
@@ -17,6 +16,7 @@ use Laravel\Ai\Responses\TextResponse;
 use Relaticle\EmailIntegration\Agents\ThreadSummarizer;
 use Relaticle\EmailIntegration\Enums\EmailCategory;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Http\Controllers\EmailSummaryController;
 use Relaticle\EmailIntegration\Models\AiSummary;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -39,7 +39,7 @@ function fakeSummary(string $text, int $promptTokens, int $completionTokens): Te
     );
 }
 
-mutates(EmailThreadSummaryService::class);
+mutates(EmailThreadSummaryService::class, EmailSummaryController::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
@@ -52,6 +52,11 @@ beforeEach(function (): void {
 
     $this->actingAs($this->owner);
 });
+
+function summarizeOnPerson(People $person, Email $email): TestResponse
+{
+    return test()->postJson(route('app.records.emails.summary', ['workspace' => test()->workspace, 'records' => 'people', 'record' => $person->getKey(), 'email' => $email->getKey()]));
+}
 
 function makeThreadWithEmail(): EmailThread
 {
@@ -179,24 +184,13 @@ it('does not expose cached private content to a viewer of one shared message', f
         ? 'Confidential acquisition budget summary'
         : 'Shared message summary');
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->mountAction('summarizeThread', arguments: ['emailId' => $shared->getKey()])
-        ->assertMountedActionModalSee('Confidential acquisition budget summary');
+    summarizeOnPerson($person, $shared)->assertOk()->assertJsonPath('text', 'Confidential acquisition budget summary');
 
     $private->shares()->delete();
     $this->actingAs($viewer->refresh());
     expect($viewer->can('viewBody', $shared->fresh()))->toBeTrue();
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->mountAction('summarizeThread', arguments: ['emailId' => $shared->getKey()])
-        ->assertMountedActionModalSee('Shared message summary')
-        ->assertMountedActionModalDontSee('Confidential acquisition budget summary');
+    summarizeOnPerson($person, $shared)->assertOk()->assertJsonPath('text', 'Shared message summary')->assertDontSee('Confidential acquisition budget');
 })->with(['another viewer' => false, 'revoked share' => true]);
 
 it('omits hidden message metadata from the summary prompt', function (): void {
@@ -296,16 +290,10 @@ it('regenerates legacy summaries without a permission fingerprint', function ():
     ]);
     ThreadSummarizer::fake(['Verified summary']);
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->mountAction('summarizeThread', arguments: ['emailId' => $email->getKey()])
-        ->assertMountedActionModalSee('Verified summary')
-        ->assertMountedActionModalDontSee('Legacy unscoped summary');
+    summarizeOnPerson($person, $email)->assertOk()->assertJsonPath('text', 'Verified summary')->assertDontSee('Legacy unscoped summary');
 });
 
-it('shows a failure notice instead of erroring when the AI provider rejects the summary request', function (int $status, string $reported): void {
+it('says the summary failed instead of erroring when the AI provider rejects the summary request', function (int $status, string $reported): void {
     config(['services.email_summary.provider' => 'openai', 'ai.providers.openai.key' => 'test-key']);
     Http::preventStrayRequests();
     Http::fake(['api.openai.com/*' => Http::response(['error' => ['message' => 'Provider rejected the request.']], $status)]);
@@ -315,12 +303,7 @@ it('shows a failure notice instead of erroring when the AI provider rejects the 
     $person = People::factory()->create(['workspace_id' => $this->workspace->id, 'creator_id' => $this->owner->id]);
     $person->emails()->attach($email->getKey());
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->mountAction('summarizeThread', arguments: ['emailId' => $email->getKey()])
-        ->assertMountedActionModalSee(__('filament/pages/record-emails.actions.summarize_thread.failed'));
+    summarizeOnPerson($person, $email)->assertOk()->assertExactJson(['text' => null, 'note' => __('filament/pages/record-emails.actions.summarize_thread.failed'), 'isFailed' => true]);
 
     Exceptions::assertReported($reported);
     expect($thread->aiSummary()->exists())->toBeFalse();

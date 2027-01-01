@@ -3,14 +3,15 @@
 declare(strict_types=1);
 
 use App\Enums\CreationSource;
-use App\Filament\Pages\Workspace\ActivityLog;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\ActivityLog\ActivityValue;
 use App\Support\ActivityLog\MergedActivityRenderer;
+use App\Web\Workspaces\Presenters\ActivityRow;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportStatus;
@@ -20,13 +21,19 @@ use Relaticle\ImportWizard\Models\Import;
 use Relaticle\ImportWizard\Store\ImportStore;
 use Tests\Helpers\ImportExecutionFixture;
 
-mutates(ExecuteImportJob::class);
+mutates(ExecuteImportJob::class, ActivityRow::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
 });
+
+/** @return list<array<string, mixed>> */
+function workspaceActivityRows(Workspace $workspace): array
+{
+    return test()->get(route('app.workspace.activity', $workspace))->assertOk()->inertiaProps('list.data');
+}
 
 afterEach(function (): void {
     if (property_exists($this, 'import') && $this->import !== null) {
@@ -273,19 +280,20 @@ it('records an import that exhausts its attempts as one failed entry', function 
         ->and($summary->properties['created'])->toBe(1)
         ->and($summary->properties['source'])->toBe('import');
 
-    livewire(ActivityLog::class)
-        ->assertCountTableRecords(1)
-        ->assertSee(__('workspaces.activity.events.import_failed'));
+    $rows = workspaceActivityRows($this->workspace);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['event']['label'])->toBe(__('workspaces.activity.events.import_failed'));
 });
 
 it('shows the import as one entry on the workspace activity page', function (): void {
     runThreePersonImport($this);
 
-    livewire(ActivityLog::class)
-        ->assertOk()
-        ->assertCountTableRecords(1)
-        ->assertSee('test.csv')
-        ->assertSee(__('workspaces.activity.events.imported'));
+    $rows = workspaceActivityRows($this->workspace);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['record'])->toContain('test.csv')
+        ->and($rows[0]['event']['label'])->toBe(__('workspaces.activity.events.imported'));
 });
 
 it('keeps each imported record its own created entry, marked with the import', function (): void {

@@ -10,7 +10,6 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
-use Filament\Actions\EditAction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
@@ -43,7 +42,7 @@ it('redirects to the exact panel url for each mapped type', function (string $ty
         'people' => route('app.people.view', ['workspace' => $workspace, 'record' => $record->getKey()]),
         'opportunity' => route('app.opportunities.view', ['workspace' => $workspace, 'record' => $record->getKey()]),
         'task' => route('app.tasks.index', ['workspace' => $workspace, 'task' => $record->getKey()]),
-        'note' => route('app.notes.index', ['workspace' => $workspace, 'tableAction' => EditAction::getDefaultName(), 'tableActionRecord' => $record->getKey()]),
+        'note' => route('app.notes.index', ['workspace' => $workspace, 'note' => $record->getKey()]),
     };
 
     $this->actingAs($user)
@@ -76,15 +75,7 @@ it('shows a gone page for a soft deleted record in the user workspace', function
     $company = Company::factory()->for($workspace)->create();
     $company->delete();
 
-    $this->actingAs($user)
-        ->get("/r/company/{$company->getKey()}")
-        ->assertStatus(410)
-        ->assertViewIs('chat::record-gone')
-        ->assertSee(__('This record no longer exists'));
-
-    Feature::flushCache();
-
-    $this->get("/r/company/{$company->getKey()}")
+    $this->actingAs($user)->get("/r/company/{$company->getKey()}")
         ->assertStatus(410)
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Steps/Notice')
@@ -94,14 +85,14 @@ it('shows a gone page for a soft deleted record in the user workspace', function
 
 it('404s for a record outside every workspace the user belongs to', function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $other = Company::factory()->create(); // unrelated workspace
+    $other = Company::factory()->create();
 
     $this->actingAs($user)->get("/r/company/{$other->getKey()}")->assertNotFound();
 });
 
 it('still 404s a soft deleted record outside every workspace the user belongs to', function (): void {
     $user = User::factory()->withWorkspace()->create();
-    $other = Company::factory()->create(); // unrelated workspace
+    $other = Company::factory()->create();
     $other->delete();
 
     $this->actingAs($user)->get("/r/company/{$other->getKey()}")->assertNotFound();

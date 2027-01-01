@@ -3,88 +3,44 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\RequireIdentityConfirmation;
-use App\Livewire\App\Profile\ManageMfa;
 use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
-use Illuminate\Support\Facades\Exceptions;
+use App\Web\Account\Controllers\IdentityCheckController;
+use App\Web\Account\Controllers\TwoFactorController;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
-use Laravel\Jetstream\Http\Livewire\TwoFactorAuthenticationForm;
-use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
-mutates(User::class, RequireIdentityConfirmation::class);
+mutates(User::class, RequireIdentityConfirmation::class, TwoFactorController::class, IdentityCheckController::class);
 
-test('two factor authentication can be enabled', function (): void {
-    $this->actingAs($user = User::factory()->create()->fresh());
+test('two factor authentication can be disabled with its own proof', function (): void {
+    $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
+    $this->actingAs($user);
+    AuthenticationSession::markComplete($user);
+    $account = route('app.frame.account.two-factor.destroy', $user->currentWorkspace);
 
-    $this->withSession(['auth.password_confirmed_at' => time()]);
-
-    Livewire::test(TwoFactorAuthenticationForm::class)
-        ->call('enableTwoFactorAuthentication');
-
-    $user = $user->fresh();
-
-    expect($user->two_factor_secret)->not->toBeNull();
-    expect($user->recoveryCodes())->toHaveCount(8);
-})->skip(function (): bool {
-    return ! Features::canManageTwoFactorAuthentication();
-}, 'Two factor authentication is not enabled.');
-
-test('recovery codes can be regenerated', function (): void {
-    $this->actingAs($user = User::factory()->withConfirmedMfa()->create()->fresh());
-
-    $this->withSession(['auth.password_confirmed_at' => time()]);
-
-    $component = Livewire::test(TwoFactorAuthenticationForm::class)
-        ->call('regenerateRecoveryCodes');
-
-    $user = $user->fresh();
-
-    $component->call('regenerateRecoveryCodes');
-
-    expect($user->recoveryCodes())->toHaveCount(8);
-    expect(array_diff($user->recoveryCodes(), $user->fresh()->recoveryCodes()))->toHaveCount(8);
-})->skip(function (): bool {
-    return ! Features::canManageTwoFactorAuthentication();
-}, 'Two factor authentication is not enabled.');
-
-test('two factor authentication can be disabled', function (): void {
-    $this->actingAs($user = User::factory()->withConfirmedMfa()->create()->fresh());
-
-    $this->withSession(['auth.password_confirmed_at' => time()]);
-
-    $component = Livewire::test(TwoFactorAuthenticationForm::class);
-
-    expect($user->fresh()->two_factor_secret)->not->toBeNull();
-
-    $component->call('disableTwoFactorAuthentication');
+    $this->deleteJson($account)->assertJsonValidationErrorFor('identity');
+    AuthenticationSession::startOperation($user, 'manage_mfa', 'disable');
+    AuthenticationSession::proveOperation($user, 'manage_mfa', 'disable');
+    $this->delete($account)->assertRedirect();
 
     expect($user->fresh()->two_factor_secret)->toBeNull();
-})->skip(function (): bool {
-    return ! Features::canManageTwoFactorAuthentication();
-}, 'Two factor authentication is not enabled.');
+});
 
 test('confirming TOTP enrollment marks the session complete so the next request is not force-logged-out', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
-    $this->withSession(['auth.password_confirmed_at' => time()]);
+    AuthenticationSession::markComplete($user);
+    AuthenticationSession::startOperation($user, 'manage_mfa', 'enable');
+    AuthenticationSession::proveOperation($user, 'manage_mfa', 'enable');
 
-    $component = Livewire::test(TwoFactorAuthenticationForm::class)
-        ->call('enableTwoFactorAuthentication');
-
-    $secret = Fortify::currentEncrypter()->decrypt($user->fresh()->two_factor_secret);
-    $code = resolve(Google2FA::class)->getCurrentOtp($secret);
-
-    $component->set('code', $code)->call('confirmTwoFactorAuthentication');
+    $secret = $this->postJson(route('app.frame.account.two-factor.store', $user->currentWorkspace))->assertOk()->json('enrollment.secret');
+    $this->putJson(route('app.frame.account.two-factor.update', $user->currentWorkspace), ['secret' => $secret, 'code' => resolve(Google2FA::class)->getCurrentOtp($secret)])->assertOk();
 
     expect($user->fresh()->two_factor_confirmed_at)->not->toBeNull();
-
     $this->get(route('app.home', $user->currentWorkspace))->assertOk();
     $this->assertAuthenticatedAs($user);
-})->skip(function (): bool {
-    return ! Features::canManageTwoFactorAuthentication();
-}, 'Two factor authentication is not enabled.');
+});
 
 test('disabling MFA through the direct Fortify route requires its own proven manage_mfa grant, not just a generic confirmation', function (): void {
     $user = User::factory()->withConfirmedMfa()->create();
@@ -187,9 +143,7 @@ test('a recovery-code viewing confirmation cannot authorize another MFA operatio
     AuthenticationSession::markComplete($user);
     $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
     $recoveryCodes = $user->recoveryCodes();
-    $exceptionHandler = Exceptions::handler();
-    Livewire::test(ManageMfa::class)->mountAction('showRecoveryCodes');
-    Exceptions::setHandler($exceptionHandler);
+    $this->postJson(route('app.frame.account.identity.store', $user->currentWorkspace), ['change' => 'show_recovery_codes'])->assertOk();
 
     $this->postJson(route('password.confirm.store'), [
         'password' => 'password',

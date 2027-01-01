@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Domain\Notes\Queries\NotePeriodsQuery;
 use App\Domain\Records\Queries\RecordTableQuery;
 use App\Enums\CreationSource;
@@ -237,4 +238,16 @@ it('deletes, restores and force deletes only notes of the workspace', function (
     $change('force-delete');
     expect($find($note))->toBeNull()
         ->and($find($foreign))->not->toBeNull();
+});
+
+it('shows no text on the card of a note without a body, even when a retired attribute holds a value, and marks a deleted note', function (): void {
+    $retired = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Source', 'type' => 'text']);
+    $empty = ($this->note)('Empty note', ['custom_attributes' => [$retired->code => 'Webinar']]);
+    $retired->update(['active' => false]);
+    $deleted = ($this->note)('Gone', ['deleted_at' => now()]);
+
+    $cards = collect(($this->cards)(['filters' => ['trashed' => ['value' => '1']]])['data'])->keyBy('id');
+
+    expect($cards[$empty->id])->text->toBe('')->deleted->toBeFalse()
+        ->and($cards[$deleted->id]['deleted'])->toBeTrue();
 });

@@ -18,7 +18,6 @@ use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Events\NextStepsSuggested;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Jobs\SuggestNextSteps;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Models\PendingAction;
@@ -462,8 +461,7 @@ it('paints the persisted steps back onto a reloading page', function (): void {
         'next_steps' => [['label' => 'Import your companies', 'prompt' => 'Help me import my companies']],
     ]);
 
-    $messages = Livewire::test(ChatInterface::class, ['conversationId' => $this->conversationId])
-        ->get('messages');
+    $messages = $this->getJson(route('chat.conversations.show', $this->conversationId))->assertOk()->json('messages');
 
     expect($messages[0]['next_steps'])->toBe([])
         ->and($messages[1]['next_steps'])->toBe([

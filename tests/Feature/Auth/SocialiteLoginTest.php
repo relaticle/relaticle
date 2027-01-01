@@ -6,7 +6,6 @@ use App\Actions\Auth\DeleteUnclaimedAccount;
 use App\Actions\Auth\LinkSocialAccount;
 use App\Enums\AuthMethod;
 use App\Enums\SocialiteProvider;
-use App\Filament\Pages\Auth\Login;
 use App\Http\Controllers\Auth\CallbackController;
 use App\Http\Controllers\Auth\LinkSocialAccountCallbackController;
 use App\Http\Controllers\Auth\LinkSocialAccountRedirectController;
@@ -31,6 +30,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -482,7 +482,7 @@ test('the sign-in form is pre-filled with the address a provider just matched', 
 
     $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']));
 
-    livewire(Login::class)->assertSet('data.email', 'maya@example.com');
+    expect($this->get(route('app.login'))->inertiaProps('email'))->toBe('maya@example.com');
 });
 
 test('an existing linked account still signs in when the provider now reports a different email', function (): void {
@@ -534,12 +534,10 @@ test('a throttled social callback returns to the sign-in page instead of a bare 
         $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value]));
     }
 
-    $this->followingRedirects()
-        ->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value]))
-        ->assertOk()
-        ->assertSee(__('auth.provider.failed_title'))
-        ->assertSee(__('auth.throttle', ['seconds' => 60]))
-        ->assertDontSee(__('auth.login.social_reset'));
+    $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value]))->assertRedirect(route('login'));
+    $this->get(route('app.login'))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('error', __('auth.throttle', ['seconds' => 60]))
+        ->where('canResetLinkedAccount', false));
 });
 
 test('a refused provider sign-in explains itself once on the sign-in page and links to the password reset', function (): void {
@@ -548,13 +546,13 @@ test('a refused provider sign-in explains itself once on the sign-in page and li
     Socialite::fake('google', makeSocialiteUser('new-id', 'Nora', 'ceo@agency.test'));
     $message = __('auth.link.account_exists_same_provider', ['provider' => 'Google']);
 
-    $this->followingRedirects()
-        ->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']))
-        ->assertOk()
-        ->assertSee($message)
-        ->assertSeeInOrder([route('app.password.request'), __('auth.login.social_reset')]);
+    $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']))->assertRedirect();
 
-    $this->get(url()->getAppUrl('login'))->assertOk()->assertDontSee($message);
+    $this->get(route('app.login'))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('error', $message)
+        ->where('canResetLinkedAccount', true)
+        ->where('urls.reset', route('app.password.request')));
+    expect($this->get(route('app.login'))->inertiaProps('error'))->toBeNull();
 });
 
 test('a throttled provider step returns a signed-in user to the page that started it', function (string $routeName): void {
@@ -1155,7 +1153,7 @@ describe('callback destinations - domain-routed panel', function (): void {
         CachedState::$cachedConfig = null;
     });
 
-    it('sends a new social user to workspace creation on the panel domain', function (): void {
+    it('sends a new social user to workspace creation on the app domain', function (): void {
         Socialite::fake(
             SocialiteProvider::GOOGLE->value,
             makeSocialiteUser('123456789', 'Test User', 'test@example.com'),
@@ -1168,7 +1166,7 @@ describe('callback destinations - domain-routed panel', function (): void {
         $this->get(url()->getAppUrl())->assertRedirect(url()->getAppUrl('new'));
     });
 
-    it('sends a returning social user to their dashboard on the panel domain', function (): void {
+    it('sends a returning social user to their dashboard on the app domain', function (): void {
         $user = User::factory()->withWorkspace()->create(['email' => 'returning@example.com']);
 
         UserSocialAccount::factory()->create([

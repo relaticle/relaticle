@@ -95,7 +95,7 @@ it('approved actions expose record.url after conversation reload', function (): 
     expect($action['record'] ?? null)->toMatchArray([
         'id' => (string) $angel->id,
         'type' => 'people',
-        'url' => route('app.people.view', ['record' => (string) $angel->id]),
+        'url' => route('app.people.view', ['workspace' => $user->currentWorkspace, 'record' => (string) $angel->id]),
     ]);
 });
 
@@ -180,7 +180,7 @@ it('reconstructs per-item batch chips so resolved items survive reload', functio
     expect($itemResults['0']['record'])->toMatchArray([
         'id' => (string) $angel->id,
         'type' => 'people',
-        'url' => route('app.people.view', ['record' => (string) $angel->id]),
+        'url' => route('app.people.view', ['workspace' => $user->currentWorkspace, 'record' => (string) $angel->id]),
         'label' => 'Angel',
     ]);
 

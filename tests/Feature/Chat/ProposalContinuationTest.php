@@ -15,25 +15,22 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
-use Livewire\Livewire;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Enums\MessageOrigin;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Relaticle\Chat\Services\AiModelResolver;
 use Relaticle\Chat\Services\CreditService;
-use Relaticle\Chat\Services\PendingActionService;
-use Relaticle\Chat\Services\ProposalPlanService;
+use Relaticle\Chat\Services\ProposalDockDecisions;
 use Relaticle\Chat\Services\TurnContinuationService;
 use Relaticle\Chat\Support\TurnPresence;
 use Tests\Helpers\AnthropicSse;
 
-mutates(TurnContinuationService::class);
+mutates(TurnContinuationService::class, ProposalDockDecisions::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -86,9 +83,8 @@ it('resumes the assistant when an approval leaves nothing pending', function ():
     $turnId = (string) Str::ulid();
     $proposal = continuationProposal($this->user, $this->convId, $turnId, 'Continuation Co');
 
-    Livewire::test(ProposalCard::class)
-        ->dispatch('proposal:set-active', id: (string) $proposal->getKey(), context: 'conversation')
-        ->call('createCurrent', resolve(PendingActionService::class));
+    $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $proposal->getKey()])->assertOk()->json('state');
+    $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $state])->assertOk();
 
     Queue::assertPushed(
         ProcessChatMessage::class,
@@ -106,9 +102,8 @@ it('does not resume a turn that is retrying, which reports the decided card itse
     TurnPresence::begin($this->convId, turnId: $turnId, message: 'Create it');
     TurnPresence::markRetried($this->convId, $turnId);
 
-    Livewire::test(ProposalCard::class)
-        ->dispatch('proposal:set-active', id: (string) $proposal->getKey(), context: 'conversation')
-        ->call('createCurrent', resolve(PendingActionService::class));
+    $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $proposal->getKey()])->assertOk()->json('state');
+    $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $state])->assertOk();
 
     Queue::assertNotPushed(ProcessChatMessage::class);
 
@@ -124,9 +119,8 @@ it('still resumes behind a turn that is streaming and has not retried', function
     $proposal = continuationProposal($this->user, $this->convId, $turnId, 'Streaming Co');
     TurnPresence::begin($this->convId, turnId: $turnId, message: 'Create it');
 
-    Livewire::test(ProposalCard::class)
-        ->dispatch('proposal:set-active', id: (string) $proposal->getKey(), context: 'conversation')
-        ->call('createCurrent', resolve(PendingActionService::class));
+    $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $proposal->getKey()])->assertOk()->json('state');
+    $this->postJson(route('chat.proposals'), ['act' => 'createCurrent', 'state' => $state])->assertOk();
 
     Queue::assertPushed(ProcessChatMessage::class, fn (ProcessChatMessage $job): bool => $job->origin === MessageOrigin::Resume);
 });
@@ -137,9 +131,8 @@ it('resumes after a rejection too, so a discarded card is not a dead end', funct
     $turnId = (string) Str::ulid();
     $proposal = continuationProposal($this->user, $this->convId, $turnId, 'Rejected Co');
 
-    Livewire::test(ProposalCard::class)
-        ->dispatch('proposal:set-active', id: (string) $proposal->getKey(), context: 'conversation')
-        ->call('discardCurrent', resolve(PendingActionService::class));
+    $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $proposal->getKey()])->assertOk()->json('state');
+    $this->postJson(route('chat.proposals'), ['act' => 'discardCurrent', 'state' => $state])->assertOk();
 
     Queue::assertPushed(
         ProcessChatMessage::class,
@@ -310,9 +303,8 @@ it('does not resume while another step of the plan is still pending', function (
     $first = continuationProposal($this->user, $this->convId, $turnId, 'Step One Co');
     continuationProposal($this->user, $this->convId, $turnId, 'Step Two Co')->update(['entity_type' => 'workspace_invitations']);
 
-    Livewire::test(ProposalCard::class)
-        ->dispatch('proposal:set-active', id: (string) $first->getKey(), context: 'conversation')
-        ->call('approveAll', resolve(ProposalPlanService::class));
+    $state = $this->postJson(route('chat.proposals'), ['act' => 'show', 'id' => $first->getKey()])->assertOk()->json('state');
+    $this->postJson(route('chat.proposals'), ['act' => 'approveAll', 'state' => $state])->assertOk();
 
     expect($first->refresh()->status)->toBe(PendingActionStatus::Approved);
     Queue::assertNotPushed(ProcessChatMessage::class);

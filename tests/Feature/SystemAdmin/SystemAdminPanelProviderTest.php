@@ -37,12 +37,6 @@ it('lets administrators toggle every sysadmin table column', function (): void {
     expect($column->isToggleable())->toBeTrue();
 });
 
-it('leaves customer table columns un-toggleable', function (): void {
-    $column = TextColumn::make('name');
-
-    expect($column->isToggleable())->toBeFalse();
-});
-
 it('keeps the chat assistant out of the staff panel', function (): void {
     $this->actingAs(SystemAdministrator::factory()->create(), 'sysadmin');
     Filament::setCurrentPanel(Filament::getPanel('sysadmin'));
@@ -126,9 +120,12 @@ it('keeps showing every workspace when the staff companies table updates', funct
         ->assertSee('Northwind Traders');
 });
 
-it('gives the websocket client to the app panel only', function (): void {
-    expect(Filament::getPanel('app')->hasBroadcasting())->toBeTrue()
-        ->and(Filament::getPanel('sysadmin')->hasBroadcasting())->toBeFalse();
+it('gives the websocket client to the app pages only', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+
+    $this->actingAs($user)->get(route('app.home', $user->currentWorkspace))->assertOk()->assertSee('window.echoSettings', false);
+
+    expect(Filament::getPanel('sysadmin')->hasBroadcasting())->toBeFalse();
 });
 
 it('ends a staff session 24 hours after sign-in when the panel is served from a path', function (): void {

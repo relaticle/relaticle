@@ -4,29 +4,26 @@ declare(strict_types=1);
 
 use App\Contracts\Billing;
 use App\Enums\Plan;
-use App\Enums\WorkspaceRole;
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Relaticle\EmailIntegration\Actions\ConnectAccountAction;
 use Relaticle\EmailIntegration\Actions\DisconnectConnectedAccountAction;
 use Relaticle\EmailIntegration\Data\ConnectAccountData;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailProvider;
 use Relaticle\EmailIntegration\Enums\SyncErrorReason;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
-use Relaticle\EmailIntegration\Filament\Pages\EmailSignaturesPage;
-use Relaticle\EmailIntegration\Filament\Resources\EmailTemplateResource;
+use Relaticle\EmailIntegration\Http\Controllers\DefaultMailboxController;
 use Relaticle\EmailIntegration\Http\Controllers\MailboxController;
-use Relaticle\EmailIntegration\Jobs\IncrementalEmailSyncJob;
-use Relaticle\EmailIntegration\Jobs\InitialEmailSyncJob;
-use Relaticle\EmailIntegration\Jobs\RelinkMailboxHistoryJob;
+use Relaticle\EmailIntegration\Http\Presenters\MailboxCard;
+use Relaticle\EmailIntegration\Http\ViewModels\MailboxesViewModel;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
@@ -35,6 +32,9 @@ use Relaticle\EmailIntegration\Services\ProviderGrantRevoker;
 
 mutates(
     MailboxController::class,
+    DefaultMailboxController::class,
+    MailboxesViewModel::class,
+    MailboxCard::class,
     ConnectedAccount::class,
     DisconnectConnectedAccountAction::class,
     ProviderGrantRevoker::class,
@@ -44,6 +44,8 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
+    $this->url = route('app.workspace.email', $this->workspace);
+    $this->frame = "/app/{$this->workspace->slug}/frame";
 
     $this->account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -51,158 +53,88 @@ beforeEach(function (): void {
     ]));
 });
 
-it('replaces the connect buttons with an upgrade banner once the workspace reaches its mailbox limit', function (): void {
+function disconnectMailbox(ConnectedAccount $mailbox): TestResponse
+{
+    return test()->deleteJson(test()->frame."/mailboxes/{$mailbox->getKey()}")->assertOk();
+}
+
+function firstMailboxCard(): array
+{
+    return test()->get(test()->url)->assertOk()->inertiaProps('mailboxes.0');
+}
+
+it('says the workspace has reached its mailbox limit, with a way to upgrade', function (): void {
     withHostedBilling();
+    $this->workspace->forceFill(['plan' => Plan::Baseline])->save();
+    $this->workspace->subscriptions()->create(['type' => 'default', 'stripe_id' => 'sub_baseline', 'stripe_status' => 'active', 'stripe_price' => 'price_baseline_monthly_test', 'quantity' => 1]);
 
-    livewire(EmailAccountsPage::class)
-        ->assertSee('Mailbox limit reached. This workspace can connect 1 mailbox. Upgrade to connect more.')
-        ->assertSee(resolve(Billing::class)->url($this->workspace))
-        ->assertDontSee(__('filament/pages/email-accounts.actions.connect_gmail'));
-});
-
-it('tells a trialing workspace at its limit that the free trial connects one account', function (): void {
-    withHostedBilling();
-    $this->workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(7)])->save();
-
-    livewire(EmailAccountsPage::class)
-        ->assertSee('Free trial account limit reached. Upgrade now to sync more accounts.')
-        ->assertDontSee(__('filament/pages/email-accounts.actions.connect_gmail'));
-});
-
-it('shows the mailbox limit without an upgrade link to a member who cannot manage billing', function (): void {
-    withHostedBilling();
-
-    $member = User::factory()->create();
-    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
-    $member->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
-    $this->actingAs($member);
-
-    $page = livewire(EmailAccountsPage::class)
-        ->assertSee('Mailbox limit reached. This workspace can connect 1 mailbox. Upgrade to connect more.');
-
-    expect($page->instance()->upgradeUrl())->toBeNull();
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('connect', null)
+        ->where('limit', ['message' => 'Mailbox limit reached. This workspace can connect 1 mailbox. Upgrade to connect more.', 'upgradeUrl' => resolve(Billing::class)->url($this->workspace)]));
 });
 
 it('keeps the connect buttons while the workspace has room for another mailbox', function (): void {
     withHostedBilling();
     $this->workspace->forceFill(['plan' => Plan::Pro])->save();
 
-    livewire(EmailAccountsPage::class)
-        ->assertSee(__('filament/pages/email-accounts.actions.connect_gmail'))
-        ->assertDontSee('Mailbox limit reached');
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('limit', null)
+        ->where('connect.0.provider', 'gmail'));
 });
 
-it('links reconnect to the mailbox oauth redirect for the account provider', function (EmailProvider $provider): void {
-    $this->account->update(['provider' => $provider]);
+it('offers gmail, and microsoft only once its client is configured', function (?string $client, array $providers): void {
+    config()->set('services.gmail', ['client_id' => 'gmail', 'client_secret' => 'secret', 'redirect' => 'https://example.com']);
+    config()->set('services.azure.client_id', $client);
 
-    $component = livewire(EmailAccountsPage::class)
-        ->assertActionVisible(TestAction::make('reconnect')->arguments(['account_id' => $this->account->id]));
+    $connect = $this->get($this->url)->inertiaProps('connect');
 
-    assertActionHasMailboxOAuthUrl(
-        $component,
-        TestAction::make('reconnect')->arguments(['account_id' => $this->account->id]),
-        $provider->value,
-        $this->workspace,
-    );
-
-    $component->assertActionDoesNotExist('reAuth');
+    expect(array_column($connect, 'provider'))->toBe($providers);
+    foreach ($connect as $link) {
+        assertMailboxOAuthRedirectUrl($link['url'], $link['provider'], $this->workspace);
+    }
 })->with([
-    'gmail' => EmailProvider::GMAIL,
-    'microsoft' => EmailProvider::AZURE,
+    'without a microsoft client' => [null, ['gmail']],
+    'with a microsoft client' => ['azure-client', ['gmail', 'azure']],
 ]);
 
-it('keeps reconnect visible when the mailbox cannot send', function (): void {
-    $this->account->update(
-        ConnectedAccount::factory()->withoutSend()->make()->only(['capabilities']),
-    );
+it('links reconnect to the sign-in of the provider of the mailbox, whatever its state', function (EmailProvider $provider, array $values): void {
+    $this->account->update(['provider' => $provider, ...$values]);
 
-    livewire(EmailAccountsPage::class)
-        ->assertActionVisible(TestAction::make('reconnect')->arguments(['account_id' => $this->account->id]));
-});
-
-it('keeps reconnect available when the mailbox has a sync error', function (): void {
-    $this->account->update(
-        ConnectedAccount::factory()->error()->make()->only(['status', 'last_error']),
-    );
-
-    $component = livewire(EmailAccountsPage::class)
-        ->assertActionVisible(TestAction::make('reconnect')->arguments(['account_id' => $this->account->id]));
-
-    assertActionHasMailboxOAuthUrl(
-        $component,
-        TestAction::make('reconnect')->arguments(['account_id' => $this->account->id]),
-        EmailProvider::GMAIL->value,
-        $this->workspace,
-    );
-
-    $component->assertActionDoesNotExist('reAuth');
-});
-
-it('keeps reconnect available when re-authentication is required', function (): void {
-    $this->account->update(['status' => EmailAccountStatus::REAUTH_REQUIRED]);
-
-    livewire(EmailAccountsPage::class)
-        ->assertActionVisible(TestAction::make('reconnect')->arguments(['account_id' => $this->account->id]))
-        ->assertActionDoesNotExist('reAuth');
-});
-
-it('does not expose reconnect for another user\'s account', function (): void {
-    $otherUser = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $otherUser->id,
-    ]));
-
-    livewire(EmailAccountsPage::class)
-        ->assertActionHidden(TestAction::make('reconnect')->arguments(['account_id' => $otherAccount->id]));
-});
-
-it('opens the mailbox settings from the account row', function (): void {
-    livewire(EmailAccountsPage::class)
-        ->assertSeeHtml('href="'.e(route('app.workspace.email.account', ['account' => $this->account->id])).'"')
-        ->assertActionDoesNotExist(TestAction::make('accountSettings')->arguments(['account_id' => $this->account->id]));
-});
-
-it('deletes the authenticated user\'s account on disconnect', function (): void {
-    Http::fake(['https://oauth2.googleapis.com/revoke' => Http::response()]);
-    livewire(EmailAccountsPage::class)
-        ->callAction('disconnect', arguments: ['account_id' => $this->account->id]);
-
-    $this->assertSoftDeleted(ConnectedAccount::class, [
-        'id' => $this->account->id,
-    ]);
-});
+    assertMailboxOAuthRedirectUrl(firstMailboxCard()['urls']['reconnect'], $provider->value, $this->workspace);
+})->with([
+    'gmail' => [EmailProvider::GMAIL, []],
+    'microsoft' => [EmailProvider::AZURE, []],
+    'a mailbox that may only read' => [EmailProvider::GMAIL, ['capabilities' => ['email' => true, 'send' => false, 'calendar' => false]]],
+    'a mailbox with a sync error' => [EmailProvider::GMAIL, ['status' => EmailAccountStatus::ERROR, 'last_error' => 'Boom']],
+    'a mailbox that lost its access' => [EmailProvider::GMAIL, ['status' => EmailAccountStatus::REAUTH_REQUIRED]],
+]);
 
 it('revokes the google grant and clears the stored tokens on disconnect', function (): void {
     Http::fake(['https://oauth2.googleapis.com/revoke' => Http::response()]);
     $this->account->update(['provider' => EmailProvider::GMAIL, 'refresh_token' => 'refresh-to-revoke']);
 
-    livewire(EmailAccountsPage::class)
-        ->callAction('disconnect', arguments: ['account_id' => $this->account->id]);
+    disconnectMailbox($this->account);
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://oauth2.googleapis.com/revoke'
         && $request->isForm()
         && $request['token'] === 'refresh-to-revoke');
 
-    $disconnected = ConnectedAccount::withTrashed()->findOrFail($this->account->id);
-
-    expect($disconnected->trashed())->toBeTrue()
-        ->and($disconnected->access_token)->toBeNull()
-        ->and($disconnected->refresh_token)->toBeNull()
-        ->and($disconnected->token_expires_at)->toBeNull();
+    expect(ConnectedAccount::withTrashed()->findOrFail($this->account->id))
+        ->trashed()->toBeTrue()
+        ->access_token->toBeNull()
+        ->refresh_token->toBeNull()
+        ->token_expires_at->toBeNull();
 });
 
 it('still disconnects when google fails to revoke the grant', function (): void {
     Http::fake(['https://oauth2.googleapis.com/revoke' => Http::response(status: 500)]);
     $this->account->update(['provider' => EmailProvider::GMAIL, 'refresh_token' => 'refresh-to-revoke']);
 
-    livewire(EmailAccountsPage::class)
-        ->callAction('disconnect', arguments: ['account_id' => $this->account->id]);
+    disconnectMailbox($this->account);
 
-    $disconnected = ConnectedAccount::withTrashed()->findOrFail($this->account->id);
-
-    expect($disconnected->trashed())->toBeTrue()
-        ->and($disconnected->refresh_token)->toBeNull();
+    expect(ConnectedAccount::withTrashed()->findOrFail($this->account->id))
+        ->trashed()->toBeTrue()
+        ->refresh_token->toBeNull();
 });
 
 it('still disconnects when the google revoke times out', function (): void {
@@ -210,8 +142,7 @@ it('still disconnects when the google revoke times out', function (): void {
     Log::spy();
     $this->account->update(['provider' => EmailProvider::GMAIL, 'refresh_token' => 'refresh-to-revoke']);
 
-    livewire(EmailAccountsPage::class)
-        ->callAction('disconnect', arguments: ['account_id' => $this->account->id]);
+    disconnectMailbox($this->account);
 
     expect(ConnectedAccount::withTrashed()->findOrFail($this->account->id))
         ->trashed()->toBeTrue()
@@ -234,8 +165,7 @@ it('keeps the google grant when the same mailbox is still connected in another w
         'refresh_token' => 'shared-refresh',
     ]));
 
-    livewire(EmailAccountsPage::class)
-        ->callAction('disconnect', arguments: ['account_id' => $this->account->id]);
+    disconnectMailbox($this->account);
 
     Http::assertNothingSent();
     expect($sibling->fresh()->refresh_token)->toBe('shared-refresh');
@@ -245,14 +175,13 @@ it('clears microsoft tokens on disconnect without calling a revoke endpoint', fu
     Http::fake();
     $this->account->update(['provider' => EmailProvider::AZURE, 'refresh_token' => 'graph-refresh']);
 
-    livewire(EmailAccountsPage::class)
-        ->callAction('disconnect', arguments: ['account_id' => $this->account->id]);
+    disconnectMailbox($this->account);
 
     Http::assertNothingSent();
     expect(ConnectedAccount::withTrashed()->findOrFail($this->account->id)->refresh_token)->toBeNull();
 });
 
-it('deletes dependent signatures and refreshes the listing on disconnect', function (): void {
+it('deletes the signatures of a mailbox it disconnects and lists the mailbox no more', function (): void {
     Http::fake(['https://oauth2.googleapis.com/revoke' => Http::response()]);
     $signature = EmailSignature::withoutEvents(fn () => EmailSignature::factory()->create([
         'connected_account_id' => $this->account->id,
@@ -260,203 +189,52 @@ it('deletes dependent signatures and refreshes the listing on disconnect', funct
         'user_id' => $this->user->id,
     ]));
 
-    livewire(EmailAccountsPage::class)
-        ->callAction('disconnect', arguments: ['account_id' => $this->account->id])
-        ->assertSet('connectedAccounts', fn ($accounts): bool => $accounts->isEmpty());
+    disconnectMailbox($this->account);
 
     $this->assertSoftDeleted(ConnectedAccount::class, ['id' => $this->account->id]);
     $this->assertDatabaseMissing(EmailSignature::class, ['id' => $signature->id]);
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('mailboxes', 0));
 });
 
-it('does not delete another user\'s account on disconnect', function (): void {
-    $otherUser = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $otherUser->id,
-    ]));
+it('reads the mailboxes with as many queries for three mailboxes as for one', function (): void {
+    $reads = function (int $count): int {
+        DB::flushQueryLog();
+        $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('mailboxes', $count));
 
-    livewire(EmailAccountsPage::class)
-        ->callAction('disconnect', arguments: ['account_id' => $otherAccount->id])
-        ->assertNotFound();
+        return count(DB::getQueryLog());
+    };
+    DB::enableQueryLog();
+    $reads(1);
+    $one = $reads(1);
 
-    $this->assertNotSoftDeleted(ConnectedAccount::class, [
-        'id' => $otherAccount->id,
-    ]);
-});
-
-it('only loads the authenticated user\'s accounts in the current team on mount', function (): void {
-    $otherUser = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $otherUser->id,
-    ]));
-
-    $ids = livewire(EmailAccountsPage::class)
-        ->get('connectedAccounts')
-        ->pluck('id')
-        ->all();
-
-    expect($ids)->toContain($this->account->id)
-        ->not->toContain($otherAccount->id);
-});
-
-it('reads the accounts once, not again for every account menu', function (): void {
     ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->count(2)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
     ]));
 
-    DB::enableQueryLog();
-    livewire(EmailAccountsPage::class)->assertCount('connectedAccounts', 3);
-
-    $reads = collect(DB::getQueryLog())->pluck('query')
-        ->filter(fn (string $sql): bool => str_starts_with($sql, 'select * from "connected_accounts"'));
-
-    expect($reads)->toHaveCount(1);
+    expect($reads(3))->toBe($one);
 });
 
-it('promotes an account to default and demotes the previous default on setDefault', function (): void {
-    $current = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->default()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-    ]));
-
-    livewire(EmailAccountsPage::class)
-        ->callAction('setDefault', arguments: ['account_id' => $this->account->id])
-        ->assertNotified();
-
-    expect($this->account->fresh()->is_default)->toBeTrue()
-        ->and($current->fresh()->is_default)->toBeFalse();
-});
-
-it('renders set as default in the account menu when the mailbox is not default', function (): void {
-    livewire(EmailAccountsPage::class)
-        ->assertSee(__('filament/pages/email-accounts.actions.set_default'));
-});
-
-it('does not render set as default in the account menu when the mailbox is already default', function (): void {
-    $this->account->update(['is_default' => true]);
-
-    livewire(EmailAccountsPage::class)
-        ->assertDontSee(__('filament/pages/email-accounts.actions.set_default'));
-});
-
-it('hides setDefault for the account that is already default', function (): void {
-    $default = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->default()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-    ]));
-
-    livewire(EmailAccountsPage::class)
-        ->assertActionHidden(TestAction::make('setDefault')->arguments(['account_id' => $default->id]))
-        ->assertActionVisible(TestAction::make('setDefault')->arguments(['account_id' => $this->account->id]));
-});
-
-it('hides setDefault for an account that was disconnected in another tab', function (): void {
-    $page = livewire(EmailAccountsPage::class)
-        ->assertActionVisible(TestAction::make('setDefault')->arguments(['account_id' => $this->account->id]));
-
+it('makes no disconnected mailbox the default one', function (): void {
     ConnectedAccount::withoutEvents(fn () => $this->account->delete());
 
-    $page->call('$refresh')
-        ->assertActionHidden(TestAction::make('setDefault')->arguments(['account_id' => $this->account->id]));
+    $this->putJson("{$this->frame}/mailboxes/{$this->account->getKey()}/default")->assertNotFound();
+
+    expect(ConnectedAccount::withTrashed()->findOrFail($this->account->id)->is_default)->toBeFalse();
 });
 
-it('does not expose setDefault for another user\'s account', function (): void {
-    $otherUser = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $otherUser->id,
-    ]));
+it('names what a mailbox can do and warns when it may not send', function (): void {
+    $this->account->update(['sync_cursor' => 'done', 'capabilities' => ['email' => true, 'send' => false, 'calendar' => false]]);
 
-    livewire(EmailAccountsPage::class)
-        ->assertActionHidden(TestAction::make('setDefault')->arguments(['account_id' => $otherAccount->id]));
-
-    expect($otherAccount->fresh()->is_default)->toBeFalse();
+    expect(firstMailboxCard())
+        ->capabilities->toBe($this->account->fresh()->capabilitiesLabel())->toContain(__('filament/pages/email-accounts.capabilities.email'))
+        ->cannotSend->toBe(__('filament/emails/composer.grant_send.heading', ['email' => $this->account->email_address]).' '.__('filament/emails/composer.grant_send.description'))
+        ->status->label->toBe(__('filament/pages/email-accounts.in_sync'));
 });
 
-it('promotes the remaining account to default when the default is disconnected', function (): void {
-    Http::fake(['https://oauth2.googleapis.com/revoke' => Http::response()]);
-    $default = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->default()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-    ]));
-
-    livewire(EmailAccountsPage::class)
-        ->callAction('disconnect', arguments: ['account_id' => $default->id]);
-
-    $this->assertSoftDeleted(ConnectedAccount::class, ['id' => $default->id]);
-    expect($this->account->fresh()->is_default)->toBeTrue();
-});
-
-it('lists the default account first', function (): void {
-    $default = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->default()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $this->user->id,
-    ]));
-
-    $ids = livewire(EmailAccountsPage::class)
-        ->get('connectedAccounts')
-        ->pluck('id')
-        ->all();
-
-    expect($ids[0])->toBe($default->id);
-});
-
-it('queues mailbox history import from the account menu', function (): void {
+it('shows a mailbox as syncing again after it is reconnected', function (): void {
     Bus::fake();
-
-    $this->account->update(['sync_cursor' => 'mail-cursor']);
-
-    livewire(EmailAccountsPage::class)
-        ->callAction('reimportHistory', arguments: ['account_id' => $this->account->id])
-        ->assertNotified();
-
-    Bus::assertDispatched(fn (RelinkMailboxHistoryJob $job): bool => $job->connectedAccount->is($this->account));
-    Bus::assertDispatched(fn (InitialEmailSyncJob $job): bool => $job->connectedAccount->is($this->account));
-    Bus::assertNotDispatched(IncrementalEmailSyncJob::class);
-});
-
-it('does not re-import another user\'s account', function (): void {
-    $otherUser = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
-    $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'user_id' => $otherUser->id,
-    ]));
-
-    livewire(EmailAccountsPage::class)
-        ->callAction('reimportHistory', arguments: ['account_id' => $otherAccount->id])
-        ->assertNotFound();
-});
-
-it('shows mailbox capabilities on each connected account', function (): void {
-    livewire(EmailAccountsPage::class)
-        ->assertSee(__('filament/pages/email-accounts.capabilities.email'));
-});
-
-it('warns when a connected mailbox cannot send', function (): void {
-    $this->account->update([
-        'sync_cursor' => 'done',
-        'capabilities' => [
-            'email' => true,
-            'send' => false,
-            'calendar' => false,
-        ],
-    ]);
-
-    livewire(EmailAccountsPage::class)
-        ->assertSee(__('filament/emails/composer.grant_send.heading', ['email' => $this->account->email_address]).' '.__('filament/emails/composer.grant_send.description'))
-        ->assertSee(__('filament/pages/email-accounts.in_sync'));
-});
-
-it('shows syncing after reconnecting a live mailbox', function (): void {
-    Bus::fake();
-
-    $this->account->update([
-        'sync_cursor' => 'mail-cursor',
-        'history_import_batch_id' => 'batch-before-reconnect',
-        'status' => EmailAccountStatus::ACTIVE,
-    ]);
+    $this->account->update(['sync_cursor' => 'mail-cursor', 'history_import_batch_id' => 'batch-before-reconnect', 'status' => EmailAccountStatus::ACTIVE]);
 
     resolve(ConnectAccountAction::class)->execute(new ConnectAccountData(
         userId: (string) $this->user->getKey(),
@@ -472,155 +250,42 @@ it('shows syncing after reconnecting a live mailbox', function (): void {
         hasSend: $this->account->hasSend(),
     ));
 
-    livewire(EmailAccountsPage::class)
-        ->assertSee(__('filament/pages/email-accounts.importing'));
+    expect(firstMailboxCard()['progress'])->not->toBeNull();
 });
 
-it('does not show the syncing badge during background incremental email sync', function (): void {
-    $this->account->update([
-        'sync_cursor' => 'done',
-        'last_synced_at' => now(),
-    ]);
+it('shows no syncing while new mail or meetings come in after the first import', function (string $kind): void {
+    $this->account->update(['sync_cursor' => 'done', 'calendar_sync_cursor' => 'done', 'last_synced_at' => now(), 'capabilities' => ['email' => true, 'calendar' => true]]);
 
-    MailboxSyncTracker::markEmailStarted($this->account);
+    $kind === 'email' ? MailboxSyncTracker::markEmailStarted($this->account) : MailboxSyncTracker::markCalendarStarted($this->account);
 
-    livewire(EmailAccountsPage::class)
-        ->assertDontSee(__('filament/pages/email-accounts.importing'));
-});
+    expect(firstMailboxCard())
+        ->progress->toBeNull()
+        ->status->label->toBe(__('filament/pages/email-accounts.in_sync'));
+})->with(['email', 'calendar']);
 
-it('does not show the syncing badge during background incremental calendar sync', function (): void {
-    $this->account->update([
-        'sync_cursor' => 'done',
-        'calendar_sync_cursor' => 'done',
-        'last_synced_at' => now(),
-        'capabilities' => ['email' => true, 'calendar' => true],
-    ]);
+it('says how a mailbox is doing from the error it stored', function (array $values, string $label, ?string $hint): void {
+    $this->account->update(['sync_cursor' => 'mail-cursor', 'last_synced_at' => null, ...$values]);
 
-    MailboxSyncTracker::markCalendarStarted($this->account);
+    $card = firstMailboxCard();
 
-    livewire(EmailAccountsPage::class)
-        ->assertSee(__('filament/pages/email-accounts.in_sync'))
-        ->assertDontSee(__('filament/pages/email-accounts.importing'));
-});
+    expect($card['status']['label'])->toBe($label)
+        ->and($card['status']['hint'])->toBe($hint)
+        ->and(json_encode($card))->not->toContain('UNAUTHENTICATED', SyncErrorReason::GoogleMailDisabled->value);
+})->with([
+    'mail it could not store' => fn (): array => [['last_error' => '3 email(s) could not be stored during sync.'], __('filament/pages/email-accounts.sync_error.badge'), null],
+    'gmail switched off' => fn (): array => [['status' => EmailAccountStatus::ERROR, 'last_error' => SyncErrorReason::GoogleMailDisabled->value], __('filament/pages/email-accounts.sync_error.badge'), SyncErrorReason::GoogleMailDisabled->getLabel()],
+    'a rejected token' => fn (): array => [['status' => EmailAccountStatus::REAUTH_REQUIRED, 'last_error' => '{"error":{"code":401,"message":"Request had invalid authentication credentials.","status":"UNAUTHENTICATED"}}'], EmailAccountStatus::REAUTH_REQUIRED->getLabel(), null],
+]);
 
-it('shows a sync issue badge when incremental sync could not store mail', function (): void {
-    $this->account->update([
-        'sync_cursor' => 'mail-cursor',
-        'last_error' => '3 email(s) could not be stored during sync.',
-    ]);
-
-    livewire(EmailAccountsPage::class)
-        ->assertSee(__('filament/pages/email-accounts.sync_error.badge'))
-        ->assertDontSee(__('filament/pages/email-accounts.sync_error.heading'))
-        ->assertDontSee(__('filament/pages/email-accounts.in_sync'));
-});
-
-it('explains on the sync issue badge that Gmail is switched off', function (): void {
-    $reason = SyncErrorReason::GoogleMailDisabled;
-
-    $this->account->update([
-        'status' => EmailAccountStatus::ERROR,
-        'sync_cursor' => 'mail-cursor',
-        'last_synced_at' => now(),
-        'last_error' => $reason->value,
-    ]);
-
-    livewire(EmailAccountsPage::class)
-        ->assertSee(__('filament/pages/email-accounts.sync_error.badge'))
-        ->assertSeeHtml(e($reason->getLabel()))
-        ->assertDontSee($reason->value);
-});
-
-it('asks for a reconnect instead of a sync issue when the stored error is a rejected token', function (): void {
-    $this->account->update([
-        'status' => EmailAccountStatus::REAUTH_REQUIRED,
-        'sync_cursor' => 'mail-cursor',
-        'last_synced_at' => now()->subDays(3),
-        'last_error' => '{"error":{"code":401,"message":"Request had invalid authentication credentials.","status":"UNAUTHENTICATED"}}',
-    ]);
-
-    livewire(EmailAccountsPage::class)
-        ->assertSee(EmailAccountStatus::REAUTH_REQUIRED->getLabel())
-        ->assertDontSee(__('filament/pages/email-accounts.sync_error.badge'));
-});
-
-it('stays in sync after history import store failures', function (): void {
+it('stays in sync after the history import could not store some mail', function (?string $error): void {
     $batch = resolve(MailboxHistoryImportService::class)->startBatch($this->account);
+    $this->account->update(['sync_cursor' => 'history-done', 'history_import_batch_id' => $batch->id, 'last_error' => $error]);
+    DB::table('job_batches')->where('id', $batch->id)->update(['total_jobs' => 5, 'pending_jobs' => 0, 'failed_jobs' => 2, 'failed_job_ids' => json_encode(['failed-1', 'failed-2']), 'finished_at' => now()->getTimestamp()]);
 
-    $this->account->update([
-        'sync_cursor' => 'history-done',
-        'history_import_batch_id' => $batch->id,
-    ]);
-
-    DB::table('job_batches')->where('id', $batch->id)->update([
-        'total_jobs' => 5,
-        'pending_jobs' => 0,
-        'failed_jobs' => 2,
-        'failed_job_ids' => json_encode(['failed-1', 'failed-2']),
-        'finished_at' => now()->getTimestamp(),
-    ]);
-
-    livewire(EmailAccountsPage::class)
-        ->assertDontSeeText(__('filament/pages/email-accounts.actions.retry_failed_import.label'))
-        ->assertDontSee(__('filament/pages/email-accounts.sync_error.heading'))
-        ->assertSee(__('filament/pages/email-accounts.in_sync'));
-});
-
-it('does not show a retry control after history import store failures', function (): void {
-    $batch = resolve(MailboxHistoryImportService::class)->startBatch($this->account);
-
-    $this->account->update([
-        'sync_cursor' => 'history-done',
-        'history_import_batch_id' => $batch->id,
-        'last_error' => 'This message could not be stored after several tries.',
-    ]);
-
-    DB::table('job_batches')->where('id', $batch->id)->update([
-        'total_jobs' => 5,
-        'pending_jobs' => 0,
-        'failed_jobs' => 1,
-        'failed_job_ids' => json_encode(['failed-1']),
-        'finished_at' => now()->getTimestamp(),
-    ]);
-
-    livewire(EmailAccountsPage::class)
-        ->assertDontSeeText(__('filament/pages/email-accounts.actions.retry_failed_import.label'))
-        ->assertSee(__('filament/pages/email-accounts.in_sync'));
-});
-
-it('shows in sync when the mailbox has no recorded error', function (): void {
-    $this->account->update(['sync_cursor' => 'mail-cursor']);
-
-    livewire(EmailAccountsPage::class)
-        ->assertDontSee(__('filament/pages/email-accounts.sync_error.heading'))
-        ->assertSee(__('filament/pages/email-accounts.in_sync'));
-});
-
-it('renders Connect Gmail and hides Connect Microsoft without a Microsoft mailbox client', function (): void {
-    config()->set('services.azure.client_id');
-
-    livewire(EmailAccountsPage::class)
-        ->assertActionExists('connectGmail')
-        ->assertActionVisible('connectGmail')
-        ->assertActionHidden('connectAzure');
-});
-
-it('offers Connect Microsoft once a Microsoft mailbox client is configured', function (): void {
-    config()->set('services.azure.client_id', 'azure-client');
-
-    livewire(EmailAccountsPage::class)
-        ->assertActionVisible('connectAzure')
-        ->assertSee(__('filament/pages/email-accounts.actions.connect_azure'));
-});
-
-it('keeps email settings out of the sidebar', function (): void {
-    expect(EmailAccountsPage::shouldRegisterNavigation())->toBeFalse()
-        ->and(EmailTemplateResource::shouldRegisterNavigation())->toBeFalse()
-        ->and(EmailSignaturesPage::shouldRegisterNavigation())->toBeFalse()
-        ->and(EmailAccessRequestsPage::shouldRegisterNavigation())->toBeFalse();
-
-    $this->get(route('app.workspace.email', $this->workspace))
-        ->assertSuccessful()
-        ->assertDontSee(__('filament/pages/email-access-requests.navigation_label'), false)
-        ->assertDontSee(__('filament/pages/email-privacy-settings.navigation_label'), false);
-});
+    $this->get($this->url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('mailboxes.0.status.label', __('filament/pages/email-accounts.in_sync'))
+        ->where('mailboxes.0.urls', fn (Collection $urls): bool => $urls->keys()->all() === ['settings', 'reconnect']));
+})->with([
+    'without an error' => [null],
+    'with the error of one message' => ['This message could not be stored after several tries.'],
+]);

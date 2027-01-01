@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
-use Livewire\Livewire;
+use Inertia\Testing\AssertableInertia;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
-use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Tests\Helpers\ChatDocument;
@@ -26,8 +25,8 @@ beforeEach(function (): void {
 });
 
 it('gives the chat the address that creates a conversation', function (): void {
-    expect(Livewire::test(ChatInterface::class)->viewData('settings')['send']['createConversationUrl'])
-        ->toBe(route('chat.conversations.create'));
+    $this->get(route('app.chats', $this->workspace))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('client.settings.send.createConversationUrl', route('chat.conversations.create')));
 });
 
 it('chat-interface view does not POST {message, mentions} on subsequent sends anymore', function (): void {

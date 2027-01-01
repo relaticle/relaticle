@@ -4,177 +4,133 @@ declare(strict_types=1);
 
 use App\Actions\Jetstream\AcceptWorkspaceInvitation;
 use App\Actions\Jetstream\DeclineWorkspaceInvitation;
-use App\Http\Middleware\ApplyTenantScopes;
-use App\Livewire\App\Workspaces\PendingInvitationsForUser;
+use App\Domain\Workspaces\Queries\PendingInvitationsQuery;
+use App\Enums\WorkspaceRole;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Web\Frame\ViewModels\StandaloneViewModel;
 use App\Web\Workspaces\Controllers\PendingInvitationController;
+use App\Web\Workspaces\Presenters\InvitationCard;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Jetstream\Events\TeamMemberAdded;
-use Laravel\Jetstream\Jetstream;
-use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-mutates(PendingInvitationController::class, AcceptWorkspaceInvitation::class, DeclineWorkspaceInvitation::class);
+mutates(
+    PendingInvitationController::class,
+    AcceptWorkspaceInvitation::class,
+    DeclineWorkspaceInvitation::class,
+    PendingInvitationsQuery::class,
+    InvitationCard::class,
+    StandaloneViewModel::class,
+);
 
-test('an independently registered invitee sees their pending invitation', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $workspace->workspaceInvitations()->create([
+beforeEach(function (): void {
+    $this->workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
+    $this->invite = fn (array $fields = []): WorkspaceInvitation => $this->workspace->workspaceInvitations()->create([
         'email' => 'later@example.test',
         'role' => 'member',
         'expires_at' => now()->addDays(5),
+        ...$fields,
     ]);
+    $this->card = fn (): ?array => $this->get(route('app.new'))->assertOk()->inertiaProps('invitation');
+    $this->accept = fn (WorkspaceInvitation $invitation): TestResponse => $this->putJson(route('app.pending-invitations.update', $invitation->id));
+    $this->decline = fn (WorkspaceInvitation $invitation): TestResponse => $this->deleteJson(route('app.pending-invitations.destroy', $invitation->id));
+    $this->joined = fn (User $user): bool => $user->fresh()->belongsToWorkspace($this->workspace);
+    $this->stillThere = fn (WorkspaceInvitation $invitation): bool => WorkspaceInvitation::query()->whereKey($invitation->id)->exists();
+});
 
-    $invitee = User::factory()->create(['email' => 'later@example.test']);
-    $this->actingAs($invitee);
+test('an independently registered invitee sees their pending invitation', function (): void {
+    $invitation = ($this->invite)();
 
-    livewire(PendingInvitationsForUser::class)->assertSee($workspace->name);
+    $this->actingAs(User::factory()->create(['email' => 'later@example.test']));
+
+    expect(($this->card)())
+        ->id->toBe($invitation->id)
+        ->heading->toBe(__('workspaces.accept.ready.heading', ['workspace' => $this->workspace->name]))
+        ->url->toBe(route('app.pending-invitations.update', $invitation->id));
 });
 
 test('the card names who invited them and what access they get', function (): void {
-    $owner = User::factory()->withWorkspace()->create(['name' => 'Dana Okafor']);
-    $workspace = $owner->currentWorkspace;
-    $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'viewer',
-        'inviter_id' => $owner->id,
-        'expires_at' => now()->addDays(5),
-    ]);
+    $owner = $this->workspace->owner;
+    $owner->update(['name' => 'Dana Okafor']);
+    ($this->invite)(['role' => 'viewer', 'inviter_id' => $owner->id]);
 
-    $invitee = User::factory()->create(['email' => 'later@example.test']);
-    $this->actingAs($invitee);
+    $this->actingAs(User::factory()->create(['email' => 'later@example.test']));
 
-    livewire(PendingInvitationsForUser::class)
-        ->assertSee(__('workspaces.accept.ready.body_with_inviter', [
+    expect(($this->card)())
+        ->text->toBe(__('workspaces.accept.ready.body_with_inviter', [
             'inviter' => 'Dana Okafor',
-            'workspace' => $workspace->name,
-            'role' => Jetstream::findRole('viewer')?->name,
-        ]));
+            'workspace' => $this->workspace->name,
+            'role' => WorkspaceRole::labelFor('viewer'),
+        ]))
+        ->role->toBe(WorkspaceRole::Viewer->description());
 });
 
 test('the card still renders when the inviter account is gone', function (): void {
-    $owner = User::factory()->withWorkspace()->create();
-    $workspace = $owner->currentWorkspace;
-    $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'inviter_id' => null,
-        'expires_at' => now()->addDays(5),
-    ]);
+    ($this->invite)(['inviter_id' => null]);
 
-    $invitee = User::factory()->create(['email' => 'later@example.test']);
-    $this->actingAs($invitee);
+    $this->actingAs(User::factory()->create(['email' => 'later@example.test']));
 
-    livewire(PendingInvitationsForUser::class)
-        ->assertSee(__('workspaces.accept.ready.body', [
-            'workspace' => $workspace->name,
-            'role' => Jetstream::findRole('member')?->name,
-        ]));
+    expect(($this->card)()['text'])->toBe(__('workspaces.accept.ready.body', [
+        'workspace' => $this->workspace->name,
+        'role' => WorkspaceRole::labelFor('member'),
+    ]));
 });
 
-test('a workspaceless invitee sees the card on the tenant-registration page', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
-
-    $invitee = User::factory()->create(['email' => 'later@example.test']);
-    $this->actingAs($invitee);
-
-    $response = $this->get(route('app.new'))->assertOk();
-    $response->assertSee($workspace->name);
-
-    expect(substr_count($response->getContent(), 'data-fi-modal-id="'.PendingInvitationsForUser::MODAL_ID.'"'))->toBe(1);
-});
-
-test('the card still renders exactly once on an ordinary panel page', function (): void {
-    $inviter = User::factory()->withWorkspace()->create();
-    $inviter->currentWorkspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
+test('a page of another workspace names the inviter and counts the members of the inviting workspace', function (): void {
+    $inviter = $this->workspace->owner;
+    $inviter->update(['name' => 'Dana Okafor']);
+    $this->workspace->users()->attach(User::factory()->create(), ['role' => 'member']);
+    $invitation = ($this->invite)(['inviter_id' => $inviter->id]);
 
     $invitee = User::factory()->withWorkspace()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
 
-    $html = $this->get(route('app.home', $invitee->currentWorkspace))->assertOk()->getContent();
-
-    expect(substr_count($html, 'data-fi-modal-id="'.PendingInvitationsForUser::MODAL_ID.'"'))->toBe(1);
-});
-
-test('a panel page names an inviter from another workspace and counts its members', function (): void {
-    $inviter = User::factory()->withWorkspace()->create(['name' => 'Dana Okafor']);
-    $workspace = $inviter->currentWorkspace;
-    $workspace->users()->attach(User::factory()->create(), ['role' => 'member']);
-    $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'inviter_id' => $inviter->id,
-        'expires_at' => now()->addDays(5),
-    ]);
-
-    $invitee = User::factory()->withWorkspace()->create(['email' => 'later@example.test']);
-    $this->actingAs($invitee);
-
-    $this->get(route('app.home', $invitee->currentWorkspace))
-        ->assertOk()
-        ->assertSee(__('workspaces.accept.ready.body_with_inviter', [
+    expect($this->get(route('app.home', $invitee->currentWorkspace))->assertOk()->inertiaProps('invitation'))
+        ->id->toBe($invitation->id)
+        ->text->toBe(__('workspaces.accept.ready.body_with_inviter', [
             'inviter' => 'Dana Okafor',
-            'workspace' => $workspace->name,
-            'role' => Jetstream::findRole('member')?->name,
+            'workspace' => $this->workspace->name,
+            'role' => WorkspaceRole::labelFor('member'),
         ]))
-        ->assertSee(trans_choice('workspaces.invitation.members', 2, ['count' => 2]));
+        ->members->toBe(trans_choice('workspaces.invitation.members', 2, ['count' => 2]))
+        ->url->toBe(route('app.frame.pending-invitations.update', ['workspace' => $invitee->currentWorkspace, 'invitation' => $invitation->id]));
 });
 
 test('accepting from the card joins the workspace', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
+    $invitation = ($this->invite)();
 
     $invitee = User::factory()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
 
-    livewire(PendingInvitationsForUser::class)->call('accept', $invitation->id);
+    ($this->accept)($invitation)->assertOk()->assertJsonPath('url', route('app.home', $this->workspace));
 
-    expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeTrue();
-    expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeFalse();
+    expect(($this->joined)($invitee))->toBeTrue()
+        ->and(($this->stillThere)($invitation))->toBeFalse();
 });
 
 test('the emailed link for an invitation accepted from the card lands in the workspace', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->make(['email' => 'later@example.test', 'role' => 'member']);
+    $invitation = $this->workspace->workspaceInvitations()->make(['email' => 'later@example.test', 'role' => 'member']);
     $raw = $invitation->issueToken();
     $invitation->save();
 
-    $invitee = User::factory()->create(['email' => 'later@example.test']);
-    $this->actingAs($invitee);
+    $this->actingAs(User::factory()->create(['email' => 'later@example.test']));
 
-    livewire(PendingInvitationsForUser::class)->call('accept', $invitation->id);
+    ($this->accept)($invitation)->assertOk();
 
     $this->get(route('workspace-invitations.token.accept', ['token' => $raw]))
-        ->assertRedirect(route('app.home', $workspace));
+        ->assertRedirect(route('app.home', $this->workspace));
 });
 
 test('a cache outage does not stop the card from joining the workspace', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->make(['email' => 'later@example.test', 'role' => 'member']);
-    $invitation->issueToken();
-    $invitation->save();
+    $invitation = ($this->invite)();
 
     $invitee = User::factory()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
-
-    $card = livewire(PendingInvitationsForUser::class);
 
     config([
         'database.redis.unreachable' => [...config('database.redis.default'), 'port' => 1],
@@ -182,61 +138,48 @@ test('a cache outage does not stop the card from joining the workspace', functio
         'cache.default' => 'unreachable',
     ]);
 
-    $card->call('accept', $invitation->id)
-        ->assertRedirect(route('app.home', $workspace));
+    ($this->accept)($invitation);
 
-    expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeTrue();
+    expect(($this->joined)($invitee))->toBeTrue();
 });
 
-test('accepting still joins a workspace other than the ambient panel tenant', function (): void {
+test('accepting from a page of another workspace still joins the invited workspace', function (): void {
     $originalScopes = User::getAllGlobalScopes();
 
     try {
-        $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-        $invitation = $workspace->workspaceInvitations()->create([
-            'email' => 'later@example.test',
-            'role' => 'member',
-            'expires_at' => now()->addDays(5),
-        ]);
+        $invitation = ($this->invite)();
 
         $invitee = User::factory()->withWorkspace()->create(['email' => 'later@example.test']);
         $this->actingAs($invitee);
 
-        (new ApplyTenantScopes)->handle(request(), fn (Request $request): Request => $request);
+        $this->putJson(route('app.frame.pending-invitations.update', ['workspace' => $invitee->currentWorkspace, 'invitation' => $invitation->id]))
+            ->assertJsonPath('url', route('app.home', $this->workspace));
 
-        livewire(PendingInvitationsForUser::class)->call('accept', $invitation->id);
-
-        expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeTrue();
-        expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeFalse();
+        expect(($this->joined)($invitee))->toBeTrue()
+            ->and(($this->stillThere)($invitation))->toBeFalse();
     } finally {
         User::setAllGlobalScopes($originalScopes);
     }
 });
 
-test('suspending the User tenancy scope during accept does not affect other models', function (): void {
+test('suspending the User workspace scope during accept does not affect other models', function (): void {
     $originalUserScopes = User::getAllGlobalScopes();
     $markerScope = 'regression-marker-'.Str::random(8);
 
     try {
-        $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-        $invitation = $workspace->workspaceInvitations()->create([
-            'email' => 'later@example.test',
-            'role' => 'member',
-            'expires_at' => now()->addDays(5),
-        ]);
+        $invitation = ($this->invite)();
 
         $invitee = User::factory()->withWorkspace()->create(['email' => 'later@example.test']);
         $this->actingAs($invitee);
-
-        (new ApplyTenantScopes)->handle(request(), fn (Request $request): Request => $request);
 
         Event::listen(TeamMemberAdded::class, function () use ($markerScope): void {
             Workspace::addGlobalScope($markerScope, fn (Builder $query): Builder => $query);
         });
 
-        livewire(PendingInvitationsForUser::class)->call('accept', $invitation->id);
+        $this->putJson(route('app.frame.pending-invitations.update', ['workspace' => $invitee->currentWorkspace, 'invitation' => $invitation->id]))
+            ->assertJsonPath('url', route('app.home', $this->workspace));
 
-        expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeTrue()
+        expect(($this->joined)($invitee))->toBeTrue()
             ->and(Workspace::hasGlobalScope($markerScope))->toBeTrue();
     } finally {
         User::setAllGlobalScopes($originalUserScopes);
@@ -244,278 +187,132 @@ test('suspending the User tenancy scope during accept does not affect other mode
 });
 
 test('declining revokes the invitation without joining', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
+    $invitation = ($this->invite)();
 
     $invitee = User::factory()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
 
-    livewire(PendingInvitationsForUser::class)->call('decline', $invitation->id);
+    ($this->decline)($invitation)->assertJsonPath('notice.status', 'success');
 
-    expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeFalse()
-        ->and($invitee->fresh()->belongsToWorkspace($workspace))->toBeFalse();
+    expect(($this->stillThere)($invitation))->toBeFalse()
+        ->and(($this->joined)($invitee))->toBeFalse();
 });
 
-test('declining shows the next invitation and closes the modal after the last', function (): void {
-    $first = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $second = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitations = collect([$first, $second])->map(fn (Workspace $workspace, int $index): WorkspaceInvitation => WorkspaceInvitation::factory()->for($workspace)->create([
-        'email' => 'later@example.test',
-        'created_at' => now()->subMinutes(2 - $index),
-    ]));
+test('declining shows the next invitation and no card after the last', function (): void {
+    $invitations = collect([$this->workspace, User::factory()->withWorkspace()->create()->currentWorkspace])
+        ->map(fn (Workspace $workspace, int $index): WorkspaceInvitation => WorkspaceInvitation::factory()->for($workspace)->create([
+            'email' => 'later@example.test',
+            'created_at' => now()->subMinutes(2 - $index),
+        ]));
 
     $this->actingAs(User::factory()->create(['email' => 'later@example.test']));
 
-    $modal = livewire(PendingInvitationsForUser::class)
-        ->assertSee($first->name)
-        ->assertDontSee($second->name)
-        ->call('decline', $invitations->first()->id)
-        ->assertSee($second->name)
-        ->assertNotDispatched('close-modal');
+    expect(($this->card)()['id'])->toBe($invitations->first()->id);
 
-    $modal->call('decline', $invitations->last()->id)
-        ->assertDispatched('close-modal', id: PendingInvitationsForUser::MODAL_ID);
+    ($this->decline)($invitations->first());
+    expect(($this->card)()['id'])->toBe($invitations->last()->id);
+
+    ($this->decline)($invitations->last());
+    expect(($this->card)())->toBeNull();
 });
 
 test('a card whose invitation was revoked meanwhile says so on either button', function (string $button): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
+    $invitation = ($this->invite)();
 
     $invitee = User::factory()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
 
-    $card = livewire(PendingInvitationsForUser::class)->assertSee($workspace->name);
+    expect(($this->card)())->not->toBeNull();
     $invitation->delete();
 
-    $card->call($button, $invitation->id)
-        ->assertNotified(__('workspaces.accept.no_longer_valid'))
-        ->assertDispatched('close-modal', id: PendingInvitationsForUser::MODAL_ID)
-        ->assertDontSee($workspace->name);
+    ($this->{$button})($invitation)->assertJsonPath('notice', ['status' => 'danger', 'title' => __('workspaces.accept.no_longer_valid'), 'body' => null, 'links' => []]);
 
-    expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeFalse();
+    expect(($this->card)())->toBeNull()
+        ->and(($this->joined)($invitee))->toBeFalse();
 })->with(['accept', 'decline']);
 
-test('another users invitation is invisible and cannot be accepted', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'someone@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
+test('another users invitation is invisible and can be neither accepted nor declined', function (): void {
+    $invitation = ($this->invite)(['email' => 'someone@example.test']);
 
-    $stranger = User::factory()->withWorkspace()->create();
+    $stranger = User::factory()->create();
     $this->actingAs($stranger);
 
-    livewire(PendingInvitationsForUser::class)
-        ->assertDontSee($workspace->name)
-        ->call('accept', $invitation->id);
+    expect(($this->card)())->toBeNull();
 
-    expect($stranger->fresh()->belongsToWorkspace($workspace))->toBeFalse();
-    expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
-});
+    ($this->accept)($invitation)->assertJsonPath('notice.status', 'danger');
+    ($this->decline)($invitation)->assertJsonPath('notice.status', 'danger');
 
-test('another users invitation cannot be declined either', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'someone@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
-
-    $stranger = User::factory()->withWorkspace()->create();
-    $this->actingAs($stranger);
-
-    livewire(PendingInvitationsForUser::class)->call('decline', $invitation->id);
-
-    expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
+    expect(($this->joined)($stranger))->toBeFalse()
+        ->and(($this->stillThere)($invitation))->toBeTrue();
 });
 
 test('an invitation email matching only by case can still be accepted', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
+    $invitation = ($this->invite)();
 
     $invitee = User::factory()->create(['email' => 'LATER@Example.Test']);
     $this->actingAs($invitee);
 
-    livewire(PendingInvitationsForUser::class)
-        ->assertSee($workspace->name)
-        ->call('accept', $invitation->id);
+    expect(($this->card)()['id'])->toBe($invitation->id);
 
-    expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeTrue();
+    ($this->accept)($invitation)->assertJsonPath('url', route('app.home', $this->workspace));
+
+    expect(($this->joined)($invitee))->toBeTrue();
 });
 
-test('an expired invitation is neither listed nor acceptable', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => now()->subDay(),
-    ]);
+test('an invitation that is :dataset is neither listed nor acceptable', function (Closure $prepare): void {
+    $invitation = ($this->invite)();
+    $prepare($this->workspace, $invitation);
 
     $invitee = User::factory()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
 
-    livewire(PendingInvitationsForUser::class)
-        ->assertDontSee($workspace->name)
-        ->call('accept', $invitation->id);
+    expect(($this->card)())->toBeNull();
 
-    expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeFalse();
-    expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
-});
+    ($this->accept)($invitation)->assertJsonPath('notice.status', 'danger');
 
-test('an invitation with a null expiry is neither listed nor acceptable', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => null,
-    ]);
+    expect(($this->joined)($invitee))->toBeFalse()
+        ->and(($this->stillThere)($invitation))->toBeTrue();
+})->with([
+    'expired' => [fn (Workspace $workspace, WorkspaceInvitation $invitation): bool => $invitation->update(['expires_at' => now()->subDay()])],
+    'without an expiry' => [fn (Workspace $workspace, WorkspaceInvitation $invitation): bool => $invitation->update(['expires_at' => null])],
+    'to a workspace scheduled for deletion' => [fn (Workspace $workspace, WorkspaceInvitation $invitation): bool => $workspace->forceFill(['scheduled_deletion_at' => now()->addDays(30)])->save()],
+]);
 
-    $invitee = User::factory()->create(['email' => 'later@example.test']);
-    $this->actingAs($invitee);
-
-    livewire(PendingInvitationsForUser::class)
-        ->assertDontSee($workspace->name)
-        ->call('accept', $invitation->id);
-
-    expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeFalse();
-});
-
-test('a user scheduled for deletion cannot accept from the card', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
+test('a user scheduled for deletion is offered no card and cannot accept', function (): void {
+    $invitation = ($this->invite)();
 
     $invitee = User::factory()->scheduledForDeletion()->create(['email' => 'later@example.test']);
     $this->actingAs($invitee);
 
-    livewire(PendingInvitationsForUser::class)
-        ->call('accept', $invitation->id)
-        ->assertNotified(__('workspaces.accept.account_deleting'));
+    $this->get(route('app.new'))->assertRedirect(route('app.scheduled-deletion'));
+    ($this->accept)($invitation);
 
-    expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeFalse();
-    expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
+    expect(($this->joined)($invitee))->toBeFalse()
+        ->and(($this->stillThere)($invitation))->toBeTrue();
 });
 
-test('an invitation to a workspace scheduled for deletion is neither listed nor acceptable', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $workspace->forceFill(['scheduled_deletion_at' => now()->addDays(30)])->save();
-
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'later@example.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(5),
-    ]);
-
-    $invitee = User::factory()->create(['email' => 'later@example.test']);
-    $this->actingAs($invitee);
-
-    livewire(PendingInvitationsForUser::class)
-        ->assertDontSee($workspace->name)
-        ->call('accept', $invitation->id);
-
-    expect($invitee->fresh()->belongsToWorkspace($workspace))->toBeFalse();
-    expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
-});
-
-test('a user with no pending invitations gets no modal on the page', function (): void {
+test('a user with no pending invitations gets no card on the page', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
 
-    livewire(PendingInvitationsForUser::class)
-        ->assertOk()
-        ->assertDontSeeHtml(PendingInvitationsForUser::MODAL_ID)
-        ->assertDontSee(__('workspaces.invitation.joining_as'))
-        ->assertDontSee(__('workspaces.pending_for_user.decline'));
+    expect(($this->card)())->toBeNull()
+        ->and($this->get(route('app.home', $user->currentWorkspace))->assertOk()->inertiaProps('invitation'))->toBeNull();
 });
 
-test('an unverified account cannot accept an invitation from the card', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'newhire@acme.test',
-        'role' => 'admin',
-        'expires_at' => now()->addDays(7),
-    ]);
+test('an unverified account is offered no invitation and can neither accept nor decline one', function (): void {
+    $invitation = ($this->invite)(['email' => 'newhire@acme.test', 'role' => 'admin']);
 
     $intruder = User::factory()->unverified()->create(['email' => 'newhire@acme.test']);
     $this->actingAs($intruder);
 
-    livewire(PendingInvitationsForUser::class)->call('accept', $invitation->id);
+    expect(resolve(PendingInvitationsQuery::class)->for($intruder))->toBeEmpty();
 
-    expect($intruder->fresh()->belongsToWorkspace($workspace))->toBeFalse()
-        ->and(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
-});
-
-test('an unverified account cannot accept by replaying a snapshot rendered for a verified user', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'newhire@acme.test',
-        'role' => 'admin',
-        'expires_at' => now()->addDays(7),
-    ]);
-
-    $attacker = User::factory()->create();
-    $this->actingAs($attacker);
-
-    $html = $this->get(route('app.new'))->assertOk()->getContent();
-    preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
-    $snapshot = collect($matches[1])
-        ->map(fn (string $value): string => html_entity_decode($value, ENT_QUOTES))
-        ->first(fn (string $value): bool => str_contains(
-            (string) json_decode($value, true, flags: JSON_THROW_ON_ERROR)['memo']['name'],
-            'pending-invitations',
-        ));
-
-    expect($snapshot)->not->toBeNull();
-
-    $intruder = User::factory()->unverified()->create(['email' => 'newhire@acme.test']);
-    auth()->logout();
-    $this->actingAs($intruder);
-
-    $this->postJson(Livewire::getUpdateUri(), [
-        'components' => [[
-            'snapshot' => $snapshot,
-            'updates' => [],
-            'calls' => [['path' => '', 'method' => 'accept', 'params' => [$invitation->id]]],
-        ]],
-    ], ['X-Livewire' => 'true']);
-
-    expect($intruder->fresh()->belongsToWorkspace($workspace))->toBeFalse()
-        ->and(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
-});
-
-test('an unverified account sees no invitations and cannot decline one', function (): void {
-    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
-    $invitation = $workspace->workspaceInvitations()->create([
-        'email' => 'newhire@acme.test',
-        'role' => 'member',
-        'expires_at' => now()->addDays(7),
-    ]);
-
-    $intruder = User::factory()->unverified()->create(['email' => 'newhire@acme.test']);
-    $this->actingAs($intruder);
-
-    livewire(PendingInvitationsForUser::class)
-        ->assertDontSee($workspace->name)
-        ->call('decline', $invitation->id);
+    ($this->accept)($invitation);
+    ($this->decline)($invitation);
 
     expect(fn () => resolve(DeclineWorkspaceInvitation::class)->decline($intruder, $invitation))
         ->toThrow(HttpException::class);
 
-    expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeTrue();
+    expect(($this->joined)($intruder))->toBeFalse()
+        ->and(($this->stillThere)($invitation))->toBeTrue();
 });

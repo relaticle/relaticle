@@ -2,14 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
+use App\Web\Records\Presenters\RecordTabs;
+use Illuminate\Support\Collection;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Http\Controllers\EmailController;
 use Relaticle\EmailIntegration\Http\Controllers\RecordEmailController;
+use Relaticle\EmailIntegration\Http\ViewModels\RecordEmailsViewModel;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailShare;
@@ -21,7 +25,10 @@ mutates(
     PreferredEmailCopyService::class,
     PrivacyService::class,
     RecordEmailController::class,
+    RecordEmailsViewModel::class,
+    EmailController::class,
     EmailVisibilityService::class,
+    RecordTabs::class,
 );
 
 /**
@@ -105,36 +112,40 @@ beforeEach(function (): void {
     $this->person->emails()->attach([$this->ownerCopy->getKey(), $this->workspacemateCopy->getKey()]);
 });
 
-it('shows one record mailbox row when two teammates synced the same message', function (): void {
+/**
+ * @return list<array<string, mixed>>
+ */
+function personEmailRows(): array
+{
+    return test()->getJson(route('app.records.emails.index', ['workspace' => test()->workspace, 'records' => 'people', 'record' => test()->person]))->assertOk()->json('data');
+}
+
+function openPersonEmail(Email $email): TestResponse
+{
+    return test()->getJson(route('app.records.emails.show', ['workspace' => test()->workspace, 'records' => 'people', 'record' => test()->person, 'email' => $email]));
+}
+
+it('shows one row and offers no access request when two teammates synced the same message', function (): void {
     $this->actingAs($this->owner);
 
-    $page = livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ]);
+    $rows = personEmailRows();
 
-    expect(substr_count($page->html(), 'wire:key="email-list-row-'))->toBe(1);
-
-    $page
-        ->assertSee('Acme renewal thread')
-        ->assertDontSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->owner->name]))
-        ->assertDontSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->workspacemate->name]))
-        ->call('selectEmail', $this->ownerCopy->getKey())
-        ->assertSet('selectedEmailId', $this->ownerCopy->getKey());
+    expect(array_column($rows, 'id'))->toBe([$this->ownerCopy->getKey()])
+        ->and($rows[0]['subject'])->toBe('Acme renewal thread')
+        ->and($rows[0]['canRead'])->toBeTrue()
+        ->and($rows[0]['ask'])->toBeNull();
+    openPersonEmail($this->ownerCopy)->assertOk()->assertJsonPath('id', $this->ownerCopy->getKey());
 });
 
 it('does not ask a teammate to request access when the message is already in their mailbox', function (): void {
     $this->actingAs($this->workspacemate);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->assertDontSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->owner->name]))
-        ->assertDontSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->workspacemate->name]))
-        ->call('selectEmail', $this->workspacemateCopy->getKey())
-        ->assertSet('selectedEmailId', $this->workspacemateCopy->getKey());
+    $rows = personEmailRows();
+
+    expect(array_column($rows, 'id'))->toBe([$this->workspacemateCopy->getKey()])
+        ->and($rows[0]['ask'])->toBeNull();
+    openPersonEmail($this->workspacemateCopy)->assertOk()->assertJsonPath('id', $this->workspacemateCopy->getKey());
 });
 
 it('still asks a teammate without a mailbox copy to request access once', function (): void {
@@ -144,12 +155,11 @@ it('still asks a teammate without a mailbox copy to request access once', functi
     $this->actingAs($outsider);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->assertSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->owner->name]))
-        ->assertDontSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->workspacemate->name]));
+    $rows = personEmailRows();
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['canRead'])->toBeFalse()
+        ->and($rows[0]['ask']['owner'])->toBe($this->owner->name);
 });
 
 it('shows a teammate the copy shared with them over a more open copy of the same message', function (): void {
@@ -168,12 +178,7 @@ it('shows a teammate the copy shared with them over a more open copy of the same
     $this->actingAs($outsider);
     resolve(CurrentWorkspace::class)->set($this->workspace);
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->assertSeeHtml("email-list-row-{$this->ownerCopy->getKey()}")
-        ->assertDontSeeHtml("email-list-row-{$this->workspacemateCopy->getKey()}");
+    expect(array_column(personEmailRows(), 'id'))->toBe([$this->ownerCopy->getKey()]);
 });
 
 it('keeps distinct messages as separate record mailbox rows', function (): void {
@@ -191,39 +196,13 @@ it('keeps distinct messages as separate record mailbox rows', function (): void 
 
     $this->actingAs($this->owner);
 
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->assertSee('Acme renewal thread')
-        ->assertSee('Kickoff notes');
+    expect(collect(personEmailRows())->pluck('subject')->sort()->values()->all())->toBe(['Acme renewal thread', 'Kickoff notes']);
 });
 
 it('counts a duplicated synced message once on the emails tab badge', function (): void {
     $this->actingAs($this->owner);
 
-    expect(EmailsRelationManager::getBadge($this->person, ViewPeople::class))->toBe('1');
-});
-
-it('hides the duplicate row from the emails relation manager', function (): void {
-    $this->actingAs($this->owner);
-
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->assertSeeHtml("email-list-row-{$this->ownerCopy->getKey()}")
-        ->assertDontSeeHtml("email-list-row-{$this->workspacemateCopy->getKey()}")
-        ->assertActionHidden('requestAccess', ['emailId' => $this->ownerCopy->getKey()]);
-});
-
-it('opens the sent email on the record mailbox after compose', function (): void {
-    $this->actingAs($this->owner);
-
-    livewire(EmailsRelationManager::class, [
-        'ownerRecord' => $this->person,
-        'pageClass' => ViewPeople::class,
-    ])
-        ->dispatch('composer:sent', emailId: $this->ownerCopy->getKey())
-        ->assertSet('selectedEmailId', $this->ownerCopy->getKey());
+    $this->get(route('app.people.view', ['workspace' => $this->workspace, 'record' => $this->person]))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->loadDeferredProps(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('lateBadges', fn (Collection $badges): bool => $badges->values()->all() === ['1'])));
 });

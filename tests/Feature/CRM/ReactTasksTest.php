@@ -145,3 +145,24 @@ it('deletes, restores and force deletes only tasks of the workspace', function (
     expect($find($task))->toBeNull()
         ->and($find($foreign))->not->toBeNull();
 });
+
+it('groups tasks by priority and titles each group with its option', function (): void {
+    $priority = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'priority')->load('options');
+    $option = $priority->options->first();
+    Task::factory()->for($this->workspace)->create(['custom_attributes' => ['priority' => (string) $option->getKey()]]);
+
+    expect(($this->rows)('?grouping=priority_group:asc')['groups'])->toBe(["Priority: {$option->name}"]);
+});
+
+it('reopens a finished task into the first open status and refuses a status of another attribute', function (): void {
+    $task = ($this->withStatus)('Send the quote', 'To do');
+    $foreign = (string) WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'priority')->load('options')->options->first()->getKey();
+    $current = fn (): string => (string) $task->fresh(['customAttributeValues.customAttribute'])->getCustomAttributeValue($this->status);
+
+    $this->postJson("{$this->url}/table/{$task->id}/tick")->assertOk();
+    $this->deleteJson("{$this->url}/table/{$task->id}/tick", ['status' => $foreign])->assertOk();
+    expect($current())->toBe($this->status->terminalOptionIds()[0]);
+
+    $this->deleteJson("{$this->url}/table/{$task->id}/tick")->assertOk();
+    expect($current())->toBe((string) $this->status->options->first()->getKey());
+});

@@ -14,6 +14,7 @@ use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Passkey;
 use Laravel\Socialite\Facades\Socialite;
@@ -87,15 +88,13 @@ test('the confirm-identity mfa page renders', function (): void {
     $this->actingAs($user);
     IdentityConfirmation::markMfaPending($user, null);
 
-    $this->get(route('identity.confirm.mfa'))
-        ->assertOk()
-        ->assertSee(__('auth.confirm.heading'))
-        ->assertSee('autocomplete="one-time-code"', false)
-        ->assertDontSee('name="recovery_code"', false);
+    $this->get(route('identity.confirm.mfa'))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->component('Steps/CodeChallenge')
+        ->where('heading', __('auth.confirm.heading'))
+        ->where('action', route('identity.confirm.mfa.store'))
+        ->where('asksRecoveryCode', false));
 
-    $this->get(route('identity.confirm.mfa', ['recovery' => 1]))
-        ->assertOk()
-        ->assertSee('name="recovery_code"', false);
+    expect($this->get(route('identity.confirm.mfa', ['recovery' => 1]))->inertiaProps('asksRecoveryCode'))->toBeTrue();
 });
 
 test('redirecting to google for a fresh provider confirmation requests account selection', function (): void {

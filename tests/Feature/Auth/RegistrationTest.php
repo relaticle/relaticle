@@ -3,91 +3,57 @@
 declare(strict_types=1);
 
 use App\Actions\Fortify\CreateNewUser;
-use App\Filament\Pages\Auth\Login;
 use App\Models\User;
 use App\Rules\IndisposableMailHost;
 use App\Support\Email\MailExchangers;
 use App\Support\Locales;
-use App\Web\Auth\Controllers\SignInController;
+use App\Web\Auth\Controllers\SignUpController;
+use App\Web\Auth\Requests\SignUpRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
+use Illuminate\Testing\TestResponse;
 use Propaganistas\LaravelDisposableEmail\Facades\DisposableDomains;
 
-mutates(SignInController::class, IndisposableMailHost::class);
+mutates(SignUpController::class, SignUpRequest::class, IndisposableMailHost::class);
+
+function signUpWithPassword(string $email, string $password = 'Password123!'): TestResponse
+{
+    test()->postJson(route('app.login.method'), ['email' => $email])->assertOk();
+
+    return test()->postJson(route('app.register.store'), ['email' => $email, 'password' => $password]);
+}
 
 it('flags the session for signup analytics tracking on signup', function (): void {
-    $email = 'jane-track-'.uniqid().'@gmail.com';
-
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoFormErrors();
+    signUpWithPassword('jane-track-'.uniqid().'@gmail.com')->assertOk()->assertJsonPath('refusal', null);
 
     expect(session()->get('fathom.track_signup'))->toBeTrue();
 });
 
-it('names a user who signs up with a plus address without the tag', function (): void {
-    $email = 'jane.doe+trial-'.uniqid().'@gmail.com';
+it('names a user after the address without its plus tag, or after the whole local part when it starts with one', function (string $local, string $name): void {
+    $email = $local.uniqid().'@gmail.com';
 
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate');
+    signUpWithPassword($email)->assertJsonPath('refusal', null);
 
-    expect(User::query()->where('email', $email)->sole()->name)->toBe('Jane Doe');
-});
+    expect(User::query()->where('email', $email)->sole()->name)->toStartWith($name);
+})->with([
+    'a tag after the name' => ['jane.doe+trial-', 'Jane Doe'],
+    'a tag at the start' => ['+trial', '+Trial'],
+]);
 
-it('names a user whose address starts with a plus tag after the whole local part', function (): void {
-    $email = '+trial'.uniqid().'@gmail.com';
-
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoFormErrors();
-
-    expect(User::query()->where('email', $email)->sole()->name)->toStartWith('+Trial');
-});
-
-it('throttles repeated signup submissions on one discovery', function (): void {
-    $component = livewire(Login::class)
-        ->fillForm(['email' => 'throttle-'.uniqid().'@gmail.com'])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup');
-
-    foreach (range(1, 5) as $attempt) {
-        $component->fillForm(['password' => 'short'])->call('authenticate');
-    }
-
-    $component->fillForm(['password' => 'short'])
-        ->call('authenticate')
-        ->assertNotified(__('auth.login.signup_throttled_title'));
-});
-
-it('creates no account from a throttled signup submission', function (): void {
+it('stops the sixth sign-up of a minute, makes no account and names it for analytics', function (): void {
     $email = 'throttled-'.uniqid().'@gmail.com';
-
-    $component = livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup');
-
-    foreach (range(1, 5) as $attempt) {
-        $component->fillForm(['password' => 'short'])->call('authenticate');
+    signUpWithPassword($email, 'short');
+    foreach (range(1, 4) as $attempt) {
+        $this->postJson(route('app.register.store'), ['email' => $email, 'password' => 'short']);
     }
 
-    $component->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertNotified(__('auth.login.signup_throttled_title'));
+    $this->postJson(route('app.register.store'), ['email' => $email, 'password' => 'Password123!'])
+        ->assertOk()
+        ->assertJsonPath('refusal', 'throttled')
+        ->assertJsonPath('notice.title', __('auth.login.signup_throttled_title'));
 
-    expect(User::where('email', $email)->exists())->toBeFalse();
+    expect(User::query()->where('email', $email)->exists())->toBeFalse();
 });
 
 it('renders the signup event once and clears the flag', function (): void {
@@ -108,7 +74,7 @@ it('renders the signup event once and clears the flag', function (): void {
     expect(json_decode(Str::betweenFirst($again, 'data-relaticle-analytics>', '</script>'), true, flags: JSON_THROW_ON_ERROR)['events'])->toBe([]);
 });
 
-it('provides the configured panel prefix for browser URL normalization', function (): void {
+it('provides the configured app prefix for browser URL normalization', function (): void {
     $this->app['env'] = 'production';
     config(['services.fathom.site_id' => 'TESTSITE', 'app.app_panel_domain' => null, 'app.app_panel_path' => 'crm']);
 
@@ -118,7 +84,7 @@ it('provides the configured panel prefix for browser URL normalization', functio
     expect($payload)->toMatchArray(['site' => 'TESTSITE', 'panel' => true, 'prefix' => '/crm']);
 });
 
-it('omits a panel prefix on a domain-routed panel', function (): void {
+it('omits the app prefix when the app has its own domain', function (): void {
     $this->app['env'] = 'production';
     config(['services.fathom.site_id' => 'TESTSITE', 'app.app_panel_domain' => 'app.relaticle.test']);
 
@@ -137,102 +103,34 @@ it('loads Fathom on the sign-in page', function (): void {
         ->assertSee('https://cdn.usefathom.com/script.js', escape: false);
 });
 
-it('rejects a signup from a disposable email domain', function (): void {
-    $email = 'burner-'.uniqid().'@mailinator.com';
+it('refuses a disposable address and names only the field that failed for analytics', function (string $email, string $password, string $failed, string $passed): void {
+    signUpWithPassword($email, $password)->assertJsonValidationErrors($failed)->assertJsonMissingValidationErrors($passed);
 
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasFormErrors(['email']);
+    expect(User::query()->where('email', $email)->exists())->toBeFalse();
+})->with([
+    'a disposable address' => [fn (): string => 'burner-'.uniqid().'@mailinator.com', 'Password123!', 'email', 'password'],
+    'a short password' => [fn (): string => 'weak-event-'.uniqid().'@gmail.com', 'short', 'password', 'email'],
+]);
 
-    expect(User::where('email', $email)->exists())->toBeFalse();
-});
-
-it('reports a refused email to analytics', function (): void {
-    livewire(Login::class)
-        ->fillForm(['email' => 'burner-event-'.uniqid().'@mailinator.com'])
-        ->call('authenticate')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasFormErrors(['email'])
-        ->assertDispatched('analytics-event', name: 'signup_refused_email')
-        ->assertNotDispatched('analytics-event', name: 'signup_refused_password');
-});
-
-it('reports a refused password to analytics', function (): void {
-    livewire(Login::class)
-        ->fillForm(['email' => 'weak-event-'.uniqid().'@gmail.com'])
-        ->call('authenticate')
-        ->fillForm(['password' => 'short'])
-        ->call('authenticate')
-        ->assertHasFormErrors(['password'])
-        ->assertDispatched('analytics-event', name: 'signup_refused_password')
-        ->assertNotDispatched('analytics-event', name: 'signup_refused_email');
-});
-
-it('reports a throttled signup to analytics', function (): void {
-    $component = livewire(Login::class)
-        ->fillForm(['email' => 'throttle-event-'.uniqid().'@gmail.com'])
-        ->call('authenticate');
-
-    foreach (range(1, 5) as $attempt) {
-        $component->fillForm(['password' => 'short'])->call('authenticate');
-    }
-
-    $component->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertDispatched('analytics-event', name: 'signup_refused_throttled');
-});
-
-it('reports a signup for an existing account to analytics', function (): void {
+it('names a sign-up for an existing account for analytics, and no refusal for one that succeeds', function (): void {
     $email = 'exists-event-'.uniqid().'@gmail.com';
-
-    $component = livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate');
-
+    $this->postJson(route('app.login.method'), ['email' => $email]);
     User::factory()->create(['email' => $email]);
 
-    $component->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertDispatched('analytics-event', name: 'signup_refused_existing_account');
-});
-
-it('reports no refusal for a signup that succeeds', function (): void {
-    livewire(Login::class)
-        ->fillForm(['email' => 'accepted-event-'.uniqid().'@gmail.com'])
-        ->call('authenticate')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoFormErrors()
-        ->assertNotDispatched('analytics-event', fn (string $event, array $params): bool => str_starts_with((string) $params['name'], 'signup_refused_'));
+    $this->postJson(route('app.register.store'), ['email' => $email, 'password' => 'Password123!'])->assertJsonPath('refusal', 'existing_account');
+    signUpWithPassword('accepted-event-'.uniqid().'@gmail.com')->assertOk()->assertJsonPath('refusal', null);
 });
 
 it('rejects a disposable email in the active locale', function (): void {
-    app()->setLocale('fr');
+    $this->withCredentials()->withUnencryptedCookie(Locales::COOKIE, 'fr');
 
     $email = 'burner-fr-'.uniqid().'@mailinator.com';
 
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasFormErrors(['email' => 'Les adresses e-mail jetables ne sont pas autorisées.']);
+    signUpWithPassword($email)->assertJsonValidationErrors(['email' => 'Les adresses e-mail jetables ne sont pas autorisées.']);
 });
 
 it('rejects a signup from a subdomain of a disposable email domain', function (string $email): void {
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasFormErrors(['email' => 'indisposable']);
+    signUpWithPassword($email)->assertJsonValidationErrors(['email' => __('validation.indisposable')]);
 
     expect(User::where('email', $email)->exists())->toBeFalse();
 })->with([
@@ -255,13 +153,7 @@ it('never treats a whitelisted domain as disposable, even when the upstream list
     DisposableDomains::clearResolvedInstance('disposable_email.domains');
 
     try {
-        livewire(Login::class)
-            ->fillForm(['email' => $email])
-            ->call('authenticate')
-            ->assertSet('authMethod', 'signup')
-            ->fillForm(['password' => 'Password123!'])
-            ->call('authenticate')
-            ->assertHasNoFormErrors();
+        signUpWithPassword($email)->assertJsonMissingValidationErrors();
     } finally {
         File::delete($storagePath);
     }
@@ -293,13 +185,7 @@ it('rejects a signup from a domain only the local disposable list carries', func
     try {
         $this->artisan('disposable:update')->assertSuccessful();
 
-        livewire(Login::class)
-            ->fillForm(['email' => $email])
-            ->call('authenticate')
-            ->assertSet('authMethod', 'signup')
-            ->fillForm(['password' => 'Password123!'])
-            ->call('authenticate')
-            ->assertHasFormErrors(['email' => 'indisposable']);
+        signUpWithPassword($email)->assertJsonValidationErrors(['email' => __('validation.indisposable')]);
     } finally {
         File::delete($storagePath);
     }
@@ -312,13 +198,7 @@ it('rejects a signup whose domain receives mail on a disposable mail host', func
 
     $email = 'setv'.Str::lower(Str::random(10)).'@gmail.com';
 
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasFormErrors(['email' => __('validation.indisposable')]);
+    signUpWithPassword($email)->assertJsonValidationErrors(['email' => __('validation.indisposable')]);
 
     expect(User::where('email', $email)->exists())->toBeFalse();
 })->with([
@@ -332,13 +212,7 @@ it('creates the account when the mail host only resembles a disposable one', fun
 
     $email = 'jane-lookalike-'.uniqid().'@gmail.com';
 
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoFormErrors();
+    signUpWithPassword($email)->assertJsonMissingValidationErrors();
 
     expect(User::where('email', $email)->exists())->toBeTrue();
 });
@@ -353,39 +227,10 @@ it('skips the mail host lookup once the domain has failed its dns check', functi
 
     $email = 'jane-'.uniqid().'@no-mail-server.invalid';
 
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertSet('authMethod', 'signup')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasFormErrors(['email']);
+    signUpWithPassword($email)->assertJsonValidationErrors(['email']);
 
     expect($lookups)->toBe(0)
         ->and(User::where('email', $email)->exists())->toBeFalse();
-});
-
-it('rejects a signup submitted faster than a human could type', function (): void {
-    config(['honeypot.enabled' => true]);
-    $this->freezeTime();
-
-    $email = 'bot-instant-'.uniqid().'@gmail.com';
-
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->assertForbidden()
-        ->assertSet('authMethod', null);
-
-    expect(User::where('email', $email)->exists())->toBeFalse();
-});
-
-it('renders the honeypot fields on the login page', function (): void {
-    config(['honeypot.enabled' => true]);
-
-    livewire(Login::class)
-        ->assertSee('name="my_name', escape: false)
-        ->assertSee('name="valid_from"', escape: false);
 });
 
 it('does not expose a fortify registration endpoint', function (): void {
@@ -403,7 +248,7 @@ it('redirects the bare register path to the login page', function (): void {
     $this->get('/register')->assertRedirect(url()->getAppUrl('login'));
 });
 
-it('redirects the old panel register url to the login page', function (): void {
+it('redirects the register url to the login page', function (): void {
     $this->get(url()->getAppUrl('register'))->assertRedirect(url()->getAppUrl('login'));
 });
 
@@ -449,22 +294,12 @@ it('does not consume analytics flags when tracking is disabled', function (): vo
     expect(session()->get('fathom.track_signup'))->toBeTrue();
 });
 
-function signUpWithPassword(string $email): void
-{
-    livewire(Login::class)
-        ->fillForm(['email' => $email])
-        ->call('authenticate')
-        ->fillForm(['password' => 'Password123!'])
-        ->call('authenticate')
-        ->assertHasNoFormErrors();
-}
-
 it('stores the guest language on email sign-up', function (): void {
     $email = 'lang-'.uniqid().'@gmail.com';
 
-    Livewire::withCookie(Locales::COOKIE, 'de');
+    $this->withCredentials()->withUnencryptedCookie(Locales::COOKIE, 'de');
 
-    signUpWithPassword($email);
+    signUpWithPassword($email)->assertJsonPath('refusal', null);
 
     expect(User::query()->where('email', $email)->sole()->locale)->toBe('de');
 });

@@ -29,6 +29,7 @@ use Relaticle\EmailIntegration\Queries\OpenedMeetingQuery;
 use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceFactoryInterface;
 use Relaticle\EmailIntegration\Services\Contracts\CalendarServiceInterface;
 use Relaticle\EmailIntegration\Services\MeetingDayPresenter;
+use Relaticle\OnboardSeed\OnboardSeedManager;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(HomeController::class, HomeViewModel::class, Greeting::class, ReactAddresses::class, MeetingDayController::class, MeetingController::class, MeetingLinkController::class, MeetingResponseController::class, MeetingDayPresenter::class, OpenedMeetingQuery::class);
@@ -75,6 +76,16 @@ it('greets the member by the clock of their own time zone', function (?string $z
     'six in the evening' => ['Asia/Singapore', 'Good evening, Dana.'],
     'not known yet' => [null, 'Welcome, Dana.'],
 ]);
+
+it('greets a freshly seeded workspace by the clock, with no assistant message in its place', function (): void {
+    $this->travelTo(new DateTimeImmutable('2026-08-25 08:00:00', new DateTimeZone('UTC')));
+    $owner = User::factory()->withPersonalWorkspace()->create(['name' => 'Dana Reed', 'timezone' => 'UTC']);
+    expect(resolve(OnboardSeedManager::class)->generateFor($owner, $owner->currentWorkspace, 'sales'))->toBeTrue();
+
+    $this->actingAs($owner)->get(route('app.home', $owner->currentWorkspace))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->component('Home/Index')
+        ->where('greeting', 'Good morning, Dana.'));
+});
 
 it('lists the open tasks of the member, the most pressing first', function (): void {
     $colleague = User::factory()->create();

@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
-use Livewire\Livewire;
 use Relaticle\EmailIntegration\Actions\CompleteMailboxHistoryImportAction;
 use Relaticle\EmailIntegration\Actions\RetryMailboxHistoryImportFailuresAction;
 use Relaticle\EmailIntegration\Actions\StartMailboxHistoryImportAction;
@@ -23,12 +22,11 @@ use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Enums\MailboxImportPass;
-use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Http\Controllers\EmailAccessRequestController;
+use Relaticle\EmailIntegration\Http\Controllers\MailboxImportRetryController;
 use Relaticle\EmailIntegration\Jobs\InitialEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\RelinkMailboxHistoryJob;
 use Relaticle\EmailIntegration\Jobs\StoreEmailJob;
-use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Notifications\MailboxHistoryImportCompletedNotification;
@@ -42,6 +40,7 @@ mutates(
     ConnectedAccount::class,
     EmailAccessRequestController::class,
     InitialEmailSyncJob::class,
+    MailboxImportRetryController::class,
     RetryMailboxHistoryImportFailuresAction::class,
     StartMailboxHistoryImportAction::class,
     MailboxHistoryImportService::class,
@@ -1086,9 +1085,10 @@ it('retries a mailbox import from the notification action', function (): void {
     insertHistoryImportFailedJob($account, $batchId, 'failed-job');
     fakeHistoryImportQueueRetry('failed-job');
 
-    Livewire::test(EmailAccessNotificationHandler::class)
-        ->dispatch('retry-mailbox-history-import', accountId: (string) $account->getKey(), batchId: $batchId)
-        ->assertNotified(__('filament/notifications/mailbox-import-complete.retry.queued.title'));
+    $this->postJson("/app/{$user->currentWorkspace->slug}/frame/mailboxes/{$account->getKey()}/retry", ['batchId' => $batchId])
+        ->assertOk()
+        ->assertJsonPath('status', 'success')
+        ->assertJsonPath('title', __('filament/notifications/mailbox-import-complete.retry.queued.title'));
 
     expect(resolve(MailboxHistoryImportService::class)->hasAwaitingRetrySuccessNotice($batchId))->toBeTrue();
 });
@@ -1178,8 +1178,7 @@ it('recovers the failed email through the notification retry using the real queu
     expect(resolve(RetryMailboxHistoryImportFailuresAction::class)->execute($user, $account->fresh(), $batchId))->toBeFalse();
     expect($user->notifications()->count())->toBe(1);
 
-    livewire(EmailAccountsPage::class)
-        ->assertSee(__('filament/pages/email-accounts.in_sync'));
+    expect($this->get("/app/{$user->currentWorkspace->slug}/workspace/email")->assertOk()->inertiaProps('mailboxes.0.status.label'))->toBe(__('filament/pages/email-accounts.in_sync'));
 });
 
 it('does not send a retry-success notice until every failed import job succeeds', function (): void {

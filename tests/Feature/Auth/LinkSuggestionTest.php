@@ -3,15 +3,13 @@
 declare(strict_types=1);
 
 use App\Actions\Auth\AcceptLinkSuggestion;
-use App\Filament\Pages\Auth\Login;
-use App\Filament\Pages\Auth\ResetPassword as ResetPasswordPage;
 use App\Http\Controllers\Auth\LinkSuggestionController;
 use App\Models\User;
 use App\Notifications\Auth\ResetPassword;
 use App\Support\Auth\AuthenticationSession;
-use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Tests\TestCase;
 
@@ -58,11 +56,12 @@ it('connects the refused account after the person signs in the old way', functio
 it('offers the account after a password sign-in on the login page', function (): void {
     refuseGoogle();
 
-    livewire(Login::class)
-        ->call('authenticate')
-        ->fillForm(['password' => 'password'])
-        ->call('authenticate')
-        ->assertRedirect(route('auth.link-suggestion.show'));
+    $this->get(route('app.login'))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->where('email', 'ceo@agency.test')
+        ->where('canResetLinkedAccount', true));
+    $this->postJson(route('app.login.method'), ['email' => 'ceo@agency.test']);
+    $this->postJson(route('app.login.store'), ['email' => 'ceo@agency.test', 'password' => 'password'])
+        ->assertJsonPath('url', route('auth.link-suggestion.show'));
 });
 
 it('offers the account only once two-factor authentication is done', function (): void {
@@ -105,11 +104,9 @@ it('gets someone back in who lost the old account', function (): void {
     $this->user->forceFill(['password' => null])->save();
     refuseGoogle();
 
-    livewire(RequestPasswordReset::class)->fillForm(['email' => 'ceo@agency.test'])->call('request');
-    $token = Notification::sent($this->user, ResetPassword::class)->sole()->token;
-    livewire(ResetPasswordPage::class, ['email' => 'ceo@agency.test', 'token' => $token])
-        ->fillForm(['password' => 'a-new-password-1', 'passwordConfirmation' => 'a-new-password-1'])
-        ->call('resetPassword');
+    $this->postJson(route('app.password.request.store'), ['email' => 'ceo@agency.test'])->assertOk();
+    $link = Notification::sent($this->user, ResetPassword::class)->sole()->url;
+    $this->postJson($link, ['password' => 'a-new-password-1', 'password_confirmation' => 'a-new-password-1'])->assertJsonPath('url', route('app.login'));
 
     $this->post(route('login.store'), ['email' => 'ceo@agency.test', 'password' => 'a-new-password-1'])
         ->assertRedirect(route('auth.link-suggestion.show'));

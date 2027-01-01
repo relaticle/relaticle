@@ -108,7 +108,7 @@ it('sends the page its menus, favorites and chats', function (): void {
         ->where('frame.workspaces.0.name', 'Second')
         ->where('frame.user.name', $this->user->name)
         ->where('frame.canInvite', true)
-        ->where('frame.navigation', fn ($groups): bool => collect($groups)->flatMap(fn (array $group): array => $group['items'])->where('isActive', true)->pluck('url')->all() === [$this->page])
+        ->where('frame.navigation', fn ($links): bool => collect($links)->where('isActive', true)->pluck('url')->all() === [$this->page])
         ->where('frame.userMenu', fn ($groups): bool => collect($groups)->flatten(1)->where('isPost', true)->pluck('url')->all() === [route('app.logout')])
         ->where('favorites.0.name', 'Renewals')
         ->where('favorites.0.items.0.name', 'Acme')
@@ -385,10 +385,6 @@ it('says what another page left behind once, on a page the member opens', functi
     $this->get($this->page, ['X-Inertia' => 'true', 'X-Inertia-Version' => $version])->assertOk()->assertJsonMissingPath('flash.waiting');
     $this->get($this->page, ['Purpose' => 'prefetch'])->assertOk();
     expect($load()['waiting'][0]['title'])->toBe('View deleted')->and($load())->toBe([]);
-});
-
-it('opens as a document of its own from a page of the old panel', function (): void {
-    $this->get($this->page, ['X-Livewire-Navigate' => '1'])->assertNoContent();
 });
 
 it('sends the new token to a page that still holds an old one', function (): void {

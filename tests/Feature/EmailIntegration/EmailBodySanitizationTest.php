@@ -2,19 +2,20 @@
 
 declare(strict_types=1);
 
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
-use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Models\People;
 use App\Models\User;
-use Livewire\Features\SupportTesting\Testable;
+use Illuminate\Testing\TestResponse;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Http\Controllers\EmailController;
+use Relaticle\EmailIntegration\Http\ViewModels\OpenedEmailViewModel;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
+use Relaticle\EmailIntegration\Services\EmailPresenter;
 use Relaticle\EmailIntegration\Support\EmailHtmlSanitizer;
 
-mutates(Email::class, EmailHtmlSanitizer::class);
+mutates(Email::class, EmailHtmlSanitizer::class, EmailController::class, OpenedEmailViewModel::class, EmailPresenter::class);
 
 beforeEach(function (): void {
     $this->owner = User::factory()->withWorkspace()->create();
@@ -74,16 +75,9 @@ function makeEmailWithPlainText(string $text): Email
     return $email->fresh(['body', 'participants', 'labels', 'attachments']);
 }
 
-/**
- * Render the email reader through the relation-manager overlay, the same
- * `x-email-integration::email-view` used on company and people Emails tabs.
- */
-function mountEmailView(Email $email): Testable
+function openEmail(Email $email): TestResponse
 {
-    return livewire(EmailsRelationManager::class, [
-        'ownerRecord' => test()->person,
-        'pageClass' => ViewPeople::class,
-    ])->call('selectEmail', $email->getKey());
+    return test()->getJson(route('app.records.emails.show', ['workspace' => test()->workspace, 'records' => 'people', 'record' => test()->person, 'email' => $email]))->assertOk();
 }
 
 const MALICIOUS_BODY = '<p>hello <b>world</b></p>'
@@ -95,12 +89,9 @@ const MALICIOUS_BODY = '<p>hello <b>world</b></p>'
 it('strips scripts, event handlers and javascript urls from the email view', function (): void {
     $email = makeEmailWithBody(MALICIOUS_BODY);
 
-    mountEmailView($email)
-        ->assertDontSeeHtml('onerror')
-        ->assertDontSeeHtml('onload="alert')
-        ->assertDontSeeHtml('javascript:')
-        ->assertDontSeeHtml('document.cookie')
-        ->assertSeeHtml('hello');
+    expect(openEmail($email)->json('html'))
+        ->toContain('hello')
+        ->not->toContain('onerror', 'onload="alert', 'javascript:', 'document.cookie', '<script');
 });
 
 it('preserves inline styles and presentational attributes used by email layouts', function (): void {
@@ -111,14 +102,11 @@ it('preserves inline styles and presentational attributes used by email layouts'
         .'</td></tr></table>'
     );
 
-    mountEmailView($email)
-        ->assertSeeHtml('bgcolor=&quot;#eeeeee&quot;')
-        ->assertSeeHtml('style=&quot;color:#ff0000;padding:10px&quot;')
-        ->assertSeeHtml('class=&quot;lead&quot;')
-        ->assertSeeHtml('align=&quot;center&quot;');
+    expect(openEmail($email)->json('html'))
+        ->toContain('bgcolor="#eeeeee"', 'style="color:#ff0000;padding:10px"', 'class="lead"', 'align="center"');
 });
 
-it('renders email participants and ai label through the email view helpers', function (): void {
+it('names who an email is from, to and copied to, and its category', function (): void {
     $email = makeEmailWithBody('<p>body</p>');
 
     $email->participants()->createMany([
@@ -144,15 +132,14 @@ it('renders email participants and ai label through the email view helpers', fun
         'label' => 'Sales',
     ]);
 
-    mountEmailView($email->fresh(['body', 'participants', 'labels', 'attachments']))
-        ->assertSeeHtml('Alice Sender')
-        ->assertSeeHtml('alice@example.test')
-        ->assertSeeHtml('Tara Recipient')
-        ->assertSeeHtml('tara@example.test')
-        ->assertSeeHtml('Cal Copy')
-        ->assertSeeHtml('cal@example.test')
-        ->assertSeeHtml(__('filament/pages/email-inbox.recipients.details'))
-        ->assertSeeHtml('Sales');
+    $opened = openEmail($email)->json();
+
+    expect($opened['people'])->toBe([
+        ['label' => __('filament/pages/email-inbox.recipients.from'), 'people' => [['name' => 'Alice Sender', 'email' => 'alice@example.test']]],
+        ['label' => __('filament/pages/email-inbox.recipients.to_heading'), 'people' => [['name' => 'Tara Recipient', 'email' => 'tara@example.test']]],
+        ['label' => __('filament/pages/email-inbox.recipients.cc_heading'), 'people' => [['name' => 'Cal Copy', 'email' => 'cal@example.test']]],
+    ])->and($opened['sender']['name'])->toBe('Alice Sender')
+        ->and($opened['category'])->toBe('Sales');
 });
 
 it('shows only the address when a recipient has no distinct name', function (): void {
@@ -171,15 +158,13 @@ it('shows only the address when a recipient has no distinct name', function (): 
         ],
     ]);
 
-    mountEmailView($email->fresh(['body', 'participants', 'labels', 'attachments']))
-        ->assertSeeHtml('White Shark')
-        ->assertSeeHtml('white@example.test')
-        ->assertSeeHtml('zzz-private-leak@example.test');
+    expect(openEmail($email)->json('people.*.people.0'))->toBe([
+        ['name' => 'White Shark', 'email' => 'white@example.test'],
+        ['name' => null, 'email' => 'zzz-private-leak@example.test'],
+    ]);
 });
 
 it('does not truncate email bodies larger than the sanitizer default input cap', function (): void {
-    // Symfony HtmlSanitizer truncates input at 20 KB by default; real email
-    // bodies routinely exceed that, so the tail of the message must survive.
     $body = '<p>START-MARKER</p>'
         .str_repeat('<p>filler paragraph to exceed the twenty kilobyte input cap</p>', 600)
         .'<p>END-MARKER-9F3A</p>';
@@ -188,9 +173,7 @@ it('does not truncate email bodies larger than the sanitizer default input cap',
 
     $email = makeEmailWithBody($body);
 
-    mountEmailView($email)
-        ->assertSeeHtml('START-MARKER')
-        ->assertSeeHtml('END-MARKER-9F3A');
+    expect(openEmail($email)->json('html'))->toContain('START-MARKER', 'END-MARKER-9F3A');
 });
 
 it('wraps sanitized email html in a scriptless dark-mode preview document', function (): void {
@@ -240,33 +223,16 @@ it('splits inline attachments and sanitizes body html from the email model', fun
         ->not->toContain('cid:logo@example.test');
 });
 
-it('renders a plain-text-only body in the email view without an iframe', function (): void {
+it('shows a body of plain text as text and no html', function (): void {
     $email = makeEmailWithPlainText('Please review the invoice by Friday.');
 
-    mountEmailView($email)
-        ->assertSee('Please review the invoice by Friday.')
-        ->assertDontSeeHtml('<iframe');
+    openEmail($email)->assertJsonPath('text', 'Please review the invoice by Friday.')->assertJsonPath('html', null);
 });
 
-it('renders the email view iframe without scripts and with same-origin height measurement', function (): void {
-    $email = makeEmailWithBody('<p>body</p>');
-
-    mountEmailView($email)
-        ->assertSeeHtml('<iframe')
-        ->assertSeeHtml('sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"')
-        ->assertSeeHtml('referrerpolicy="no-referrer"')
-        ->assertSeeHtml('px-6 py-6 sm:px-8 lg:px-10')
-        ->assertSeeHtml('dark:bg-gray-900 dark:[color-scheme:dark]')
-        ->assertSeeHtml('dark:bg-gray-900')
-        ->assertDontSeeHtml('allow-scripts');
-});
-
-it('renders the sent time in the viewer timezone', function (): void {
+it('shows the time an email was sent in the time zone of the viewer', function (): void {
     $this->owner->forceFill(['timezone' => 'Asia/Yerevan'])->save();
     $email = makeEmailWithBody('<p>when</p>');
     $email->forceFill(['sent_at' => '2026-03-10 20:30:00'])->save();
 
-    mountEmailView($email)
-        ->assertSee('Mar 11, 2026 · 12:30 AM')
-        ->assertDontSee('Mar 10, 2026 · 8:30 PM');
+    openEmail($email)->assertJsonPath('time', 'Mar 11, 2026 · 12:30 AM');
 });

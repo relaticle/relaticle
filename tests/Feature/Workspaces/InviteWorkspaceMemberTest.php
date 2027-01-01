@@ -4,21 +4,18 @@ declare(strict_types=1);
 
 use App\Actions\Jetstream\InviteWorkspaceMember;
 use App\Actions\Workspace\CreateWorkspaceInvitation;
+use App\Domain\Workspaces\Actions\SendWorkspaceInvitations;
+use App\Domain\Workspaces\Rules\InvitableEmails;
 use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
 use App\Exceptions\WorkspaceInvitationRateLimitedException;
-use App\Features\Billing;
-use App\Livewire\App\Workspaces\InviteWorkspaceMembers;
-use App\Livewire\App\Workspaces\InviteWorkspaceMembersModal;
-use App\Livewire\App\Workspaces\WorkspaceMembers;
 use App\Mail\WorkspaceInvitationMail;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
-use App\Support\CurrentWorkspace;
-use Filament\Actions\Testing\TestAction;
-use Filament\Forms\Components\Select;
-use Filament\Notifications\Notification;
+use App\Web\Workspaces\Controllers\WorkspaceInvitationController;
+use App\Web\Workspaces\Presenters\RoleChoices;
+use App\Web\Workspaces\ViewModels\InvitationFormViewModel;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\DB;
@@ -26,17 +23,17 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
+use Laravel\Cashier\Subscription;
 use Laravel\Jetstream\Events\InvitingTeamMember;
-use Laravel\Pennant\Feature;
-use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\Workspace\InviteWorkspaceMemberTool;
 
-mutates(User::class, InviteWorkspaceMember::class, CreateWorkspaceInvitation::class);
+mutates(User::class, InviteWorkspaceMember::class, CreateWorkspaceInvitation::class, SendWorkspaceInvitations::class, InvitableEmails::class, WorkspaceInvitationController::class, InvitationFormViewModel::class, RoleChoices::class);
 
 beforeEach(function (): void {
     Mail::fake();
@@ -44,26 +41,11 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-});
-
-test('an invite with only an email defaults to the member role', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->mountAction('invitePeople')
-        ->assertActionDataSet(['role' => WorkspaceRole::Member->value])
-        ->setActionData(['emails' => 'default-role@example.com'])
-        ->callMountedAction();
-
-    $invitation = $this->workspace->fresh()->workspaceInvitations->sole();
-    expect($invitation->email)->toBe('default-role@example.com')
-        ->and($invitation->role)->toBe(WorkspaceRole::Member->value);
+    $this->invite = fn (string $emails, string $role = 'member'): TestResponse => $this->postJson(route('app.frame.invitations.store', $this->workspace), ['emails' => $emails, 'role' => $role]);
 });
 
 test('workspace members can be invited to workspace', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'test@example.com',
-            'role' => 'admin',
-        ]);
+    ($this->invite)('test@example.com', 'admin')->assertOk();
 
     expect($this->workspace->fresh()->workspaceInvitations)->toHaveCount(1);
 
@@ -77,11 +59,7 @@ test('workspace members can be invited to workspace', function (): void {
 test('invitation expires_at is set based on config', function (): void {
     config(['jetstream.invitation_expiry_days' => 14]);
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'test@example.com',
-            'role' => 'member',
-        ]);
+    ($this->invite)('test@example.com')->assertOk();
 
     $invitation = $this->workspace->fresh()->workspaceInvitations->first();
     expect((int) round($invitation->expires_at->diffInDays(now(), absolute: true)))->toBe(14);
@@ -90,11 +68,7 @@ test('invitation expires_at is set based on config', function (): void {
 test('an invitation expires 48 hours after it is sent', function (): void {
     $this->travelTo(now()->startOfSecond());
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'test@example.com',
-            'role' => 'member',
-        ]);
+    ($this->invite)('test@example.com')->assertOk();
 
     $invitation = $this->workspace->fresh()->workspaceInvitations->sole();
     expect($invitation->expires_at->equalTo(now()->addHours(48)))->toBeTrue();
@@ -107,12 +81,8 @@ test('an invitation expires 48 hours after it is sent', function (): void {
 });
 
 test('inviting several people at once confirms how many were sent', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'first@example.com, second@example.com, third@example.com',
-            'role' => 'member',
-        ])
-        ->assertNotified(__('workspaces.notifications.workspace_invitation_sent.success_many', ['count' => 3]));
+    ($this->invite)('first@example.com, second@example.com, third@example.com')
+        ->assertExactJson([['status' => 'success', 'title' => __('workspaces.notifications.workspace_invitation_sent.success_many', ['count' => 3]), 'body' => null, 'links' => []]]);
 });
 
 test('inviting an address whose invitation expired sends it a fresh one', function (): void {
@@ -154,30 +124,36 @@ test('a re-invite that another request reissued first is refused instead of sent
     Mail::assertQueued(WorkspaceInvitationMail::class, 1);
 });
 
-test('workspace member invitations can be revoked', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'test@example.com',
-            'role' => 'admin',
-        ]);
+test('invites one address per line and takes at most ten in one submission', function (int $count, bool $isTaken): void {
+    $emails = collect(range(1, $count))->map(fn (int $i): string => "batch{$i}@example.test");
 
-    expect($this->workspace->fresh()->workspaceInvitations)->toHaveCount(1);
+    $response = ($this->invite)($emails->implode("\n"));
 
-    $invitation = $this->workspace->fresh()->workspaceInvitations->first();
+    $isTaken ? $response->assertOk() : $response->assertJsonValidationErrors(['emails' => __('workspaces.validation.too_many_invites', ['max' => 10])]);
+    expect($this->workspace->fresh()->workspaceInvitations->pluck('email')->sort()->values()->all())
+        ->toBe($isTaken ? $emails->sort()->values()->all() : []);
+})->with([
+    'two' => [2, true],
+    'ten' => [10, true],
+    'eleven' => [11, false],
+]);
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction(TestAction::make('revokeWorkspaceInvitation')->table($invitation->id));
+test('cumulative invite volume beyond the window cap is throttled, not just the call count', function (): void {
+    $batch = fn (string $prefix): string => collect(range(1, 10))->map(fn (int $i): string => "{$prefix}{$i}@example.test")->implode("\n");
 
-    expect($this->workspace->fresh()->workspaceInvitations)->toBeEmpty();
+    ($this->invite)($batch('first'))->assertOk();
+    ($this->invite)($batch('second'))->assertOk();
+
+    expect($this->workspace->fresh()->workspaceInvitations)->toHaveCount(20);
+
+    ($this->invite)('onemore@example.test')->assertJsonPath('0.status', 'danger');
+
+    expect($this->workspace->fresh()->workspaceInvitations)->toHaveCount(20);
 });
 
 test('workspace members cannot be invited with a disposable email address', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'burner@mailinator.com',
-            'role' => 'admin',
-        ])
-        ->assertNotified(__('workspaces.notifications.some_invites_failed.title'));
+    expect(($this->invite)('burner@mailinator.com', 'admin')->assertOk()->json('*.title'))
+        ->toBe([__('workspaces.notifications.some_invites_failed.title')]);
 
     expect($this->workspace->fresh()->workspaceInvitations)->toBeEmpty();
 });
@@ -231,12 +207,7 @@ test('admin cannot invite a new member as admin', function (): void {
 
     $this->actingAs($admin);
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'newadmin@example.com',
-            'role' => 'admin',
-        ])
-        ->assertHasActionErrors();
+    ($this->invite)('newadmin@example.com', 'admin')->assertJsonValidationErrors('role');
 
     expect($this->workspace->fresh()->workspaceInvitations)->toHaveCount(0);
 });
@@ -325,11 +296,7 @@ test('viewer cannot manage members', function (): void {
 });
 
 test('inviting records the inviter and mints a token', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'new@example.test',
-            'role' => 'member',
-        ]);
+    ($this->invite)('new@example.test')->assertOk();
 
     $invitation = $this->workspace->fresh()->workspaceInvitations->first();
 
@@ -338,11 +305,7 @@ test('inviting records the inviter and mints a token', function (): void {
 });
 
 test('inviting lowercases a mixed-case email', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'Mixed-Case@Example.Test',
-            'role' => 'member',
-        ]);
+    ($this->invite)('Mixed-Case@Example.Test')->assertOk();
 
     $invitation = $this->workspace->fresh()->workspaceInvitations->first();
 
@@ -350,23 +313,10 @@ test('inviting lowercases a mixed-case email', function (): void {
 });
 
 test('inviting a case-variant of an already-invited email is rejected as a duplicate', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'bob@example.test',
-            'role' => 'member',
-        ]);
+    ($this->invite)('bob@example.test')->assertOk();
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'Bob@Example.Test',
-            'role' => 'member',
-        ])
-        ->assertNotified(
-            Notification::make()
-                ->title(__('workspaces.notifications.some_invites_failed.title'))
-                ->body('Bob@Example.Test: '.__('workspaces.validation.email_already_invited'))
-                ->warning()
-        );
+    ($this->invite)('Bob@Example.Test')
+        ->assertJsonFragment(['status' => 'warning', 'title' => __('workspaces.notifications.some_invites_failed.title'), 'body' => 'Bob@Example.Test: '.__('workspaces.validation.email_already_invited')]);
 
     expect($this->workspace->fresh()->workspaceInvitations)->toHaveCount(1);
 });
@@ -374,36 +324,18 @@ test('inviting a case-variant of an already-invited email is rejected as a dupli
 test('inviting an address longer than the database holds is reported, not thrown', function (): void {
     $address = str_repeat('a', 250).'@northwind.test';
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => $address,
-            'role' => 'member',
-        ])
-        ->assertNotified(
-            Notification::make()
-                ->title(__('workspaces.notifications.some_invites_failed.title'))
-                ->body("{$address}: ".__('validation.max.string', ['attribute' => __('validation.attributes.email'), 'max' => 255]))
-                ->warning()
-        );
+    ($this->invite)($address)
+        ->assertJsonFragment(['status' => 'warning', 'title' => __('workspaces.notifications.some_invites_failed.title'), 'body' => "{$address}: ".__('validation.max.string', ['attribute' => __('validation.attributes.email'), 'max' => 255])]);
 
     expect($this->workspace->fresh()->workspaceInvitations)->toHaveCount(0);
 });
 
-test('inviting someone who already belongs to the workspace names the workspace, not the workspace', function (): void {
+test('inviting someone who already belongs to the workspace says so', function (): void {
     $member = User::factory()->create(['email' => 'member@example.test']);
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'member@example.test',
-            'role' => 'member',
-        ])
-        ->assertNotified(
-            Notification::make()
-                ->title(__('workspaces.notifications.some_invites_failed.title'))
-                ->body('member@example.test: '.__('workspaces.validation.email_already_member'))
-                ->warning()
-        );
+    ($this->invite)('member@example.test')
+        ->assertJsonFragment(['status' => 'warning', 'title' => __('workspaces.notifications.some_invites_failed.title'), 'body' => 'member@example.test: '.__('workspaces.validation.email_already_member')]);
 
     expect($this->workspace->fresh()->workspaceInvitations)->toHaveCount(0);
 });
@@ -411,11 +343,7 @@ test('inviting someone who already belongs to the workspace names the workspace,
 test('invitation email names the inviter and the role', function (): void {
     $this->user->update(['name' => 'Ana Reyes']);
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'new@example.test',
-            'role' => 'member',
-        ]);
+    ($this->invite)('new@example.test')->assertOk();
 
     Mail::assertQueued(WorkspaceInvitationMail::class, function (WorkspaceInvitationMail $mail): bool {
         return $mail->hasTo('new@example.test')
@@ -425,11 +353,7 @@ test('invitation email names the inviter and the role', function (): void {
 });
 
 test('invitation email accept URL resolves to the token route and carries the raw token, not the hash', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'new@example.test',
-            'role' => 'member',
-        ]);
+    ($this->invite)('new@example.test')->assertOk();
 
     $invitation = $this->workspace->fresh()->workspaceInvitations->sole();
 
@@ -493,122 +417,54 @@ test('an administrator can invite someone as a member', function (): void {
 test('inviting into a workspace scheduled for deletion is refused with the reason and sends no mail', function (): void {
     $this->workspace->forceFill(['scheduled_deletion_at' => now()->addDays(30)])->save();
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction('invitePeople', [
-            'emails' => 'closing@example.com',
-            'role' => WorkspaceRole::Member->value,
-        ])
-        ->assertNotified(
-            Notification::make()
-                ->title(__('workspaces.notifications.some_invites_failed.title'))
-                ->body('closing@example.com: '.__('workspaces.validation.workspace_scheduled_for_deletion'))
-                ->warning(),
-        );
+    ($this->invite)('closing@example.com')
+        ->assertJsonFragment(['status' => 'warning', 'title' => __('workspaces.notifications.some_invites_failed.title'), 'body' => 'closing@example.com: '.__('workspaces.validation.workspace_scheduled_for_deletion')]);
 
     expect($this->workspace->workspaceInvitations()->exists())->toBeFalse();
     Mail::assertNothingQueued();
 });
 
-test('explains the chosen role under the invite modal role select', function (WorkspaceRole $role): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->mountAction('invitePeople')
-        ->setActionData(['role' => $role->value])
-        ->assertSchemaComponentExists('role', checkComponentUsing: fn (Select $component): bool => $component->getChildSchema($component::BELOW_CONTENT_SCHEMA_KEY)?->toHtml() !== null
-            && str_contains((string) $component->getChildSchema($component::BELOW_CONTENT_SCHEMA_KEY)->toHtml(), e($role->description())));
-})->with(WorkspaceRole::cases());
-
-test('the sidebar invite row opens the invite modal in place and sends the invitation', function (): void {
-    livewire(InviteWorkspaceMembersModal::class, ['workspace' => $this->workspace])
-        ->dispatch('open-invite-workspace-members')
-        ->assertActionMounted('invitePeople')
-        ->setActionData(['emails' => 'from-sidebar@example.com'])
-        ->callMountedAction()
-        ->assertHasNoActionErrors()
-        ->assertDispatched('workspaceInvitationSent');
-
-    expect($this->workspace->fresh()->workspaceInvitations->sole()->email)->toBe('from-sidebar@example.com');
+test('the invite form explains every role it offers', function (): void {
+    expect(collect($this->getJson(route('app.frame.invitations.create', $this->workspace))->assertOk()->json('roles'))->pluck('description', 'value')->all())
+        ->toBe(collect(WorkspaceRole::cases())->mapWithKeys(fn (WorkspaceRole $role): array => [$role->value => $role->description()])->all());
 });
 
-test('a member cannot open the invite modal', function (): void {
-    $member = User::factory()->create();
-    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
-    $member->switchWorkspace($this->workspace);
-    $this->actingAs($member->fresh());
-
-    livewire(InviteWorkspaceMembersModal::class, ['workspace' => $this->workspace])
-        ->dispatch('open-invite-workspace-members')
-        ->assertActionNotMounted();
-});
-
-test('offers an admin every role but admin in the invite modal', function (): void {
+test('offers an admin every role but admin in the invite form', function (): void {
     $admin = User::factory()->create();
     $this->workspace->users()->attach($admin, ['role' => WorkspaceRole::Admin->value]);
     $admin->switchWorkspace($this->workspace);
     $this->actingAs($admin->fresh());
 
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->mountAction('invitePeople')
-        ->assertSchemaComponentExists('role', checkComponentUsing: fn (Select $component): bool => array_keys($component->getOptions()) === [WorkspaceRole::Member->value, WorkspaceRole::Viewer->value]);
+    expect($this->getJson(route('app.frame.invitations.create', $this->workspace))->assertOk()->json('roles.*.value'))
+        ->toBe([WorkspaceRole::Member->value, WorkspaceRole::Viewer->value]);
 });
 
-test('offers no invite link on the members page', function (): void {
-    livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->assertSee(__('workspaces.actions.invite_people'))
-        ->assertDontSee('Invite link');
-});
+test('the role comparison marks every cell exactly as the role capabilities say', function (): void {
+    withHostedBilling();
+    Subscription::factory()->active()->create(['workspace_id' => $this->workspace->getKey()]);
 
-test('the compare-roles modal marks every cell exactly as WorkspaceRole::capabilities() says, not a hand-written copy', function (): void {
-    Feature::define(Billing::class, true);
-    $component = livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->mountAction([
-            TestAction::make('invitePeople'),
-            TestAction::make('compareRoles')->schemaComponent('role'),
-        ]);
-
-    $content = (string) $component->instance()->getMountedAction()->getModalContent();
+    $compare = $this->getJson(route('app.frame.invitations.create', $this->workspace))->assertOk()->json('compare');
 
     $roleCapabilities = [
-        'owner' => WorkspaceCapability::forOwner(),
-        WorkspaceRole::Admin->value => WorkspaceRole::Admin->capabilities(),
-        WorkspaceRole::Member->value => WorkspaceRole::Member->capabilities(),
-        WorkspaceRole::Viewer->value => WorkspaceRole::Viewer->capabilities(),
+        WorkspaceCapability::forOwner(),
+        WorkspaceRole::Admin->capabilities(),
+        WorkspaceRole::Member->capabilities(),
+        WorkspaceRole::Viewer->capabilities(),
     ];
 
-    foreach (WorkspaceCapability::cases() as $capability) {
-        foreach ($roleCapabilities as $roleKey => $capabilities) {
-            $cellPattern = sprintf(
-                '/data-capability="%s" data-role="%s">(.*?)<\/td>/s',
-                preg_quote($capability->value, '/'),
-                preg_quote($roleKey, '/'),
-            );
-
-            expect($content)->toMatch($cellPattern);
-
-            preg_match($cellPattern, $content, $cellMatch);
-
-            $granted = in_array($capability, $capabilities, true);
-            $expectedText = $granted
-                ? __('workspaces.role_matrix.granted')
-                : __('workspaces.role_matrix.not_granted');
-            $otherText = $granted
-                ? __('workspaces.role_matrix.not_granted')
-                : __('workspaces.role_matrix.granted');
-
-            expect($cellMatch[1])
-                ->toContain($expectedText)
-                ->not->toContain($otherText);
-        }
-    }
+    expect($compare['roles'])->toBe([__('workspaces.roles.owner.label'), ...array_map(fn (WorkspaceRole $role): string => $role->label(), WorkspaceRole::cases())])
+        ->and($compare['rows'])->toBe(array_map(fn (WorkspaceCapability $capability): array => [
+            'label' => $capability->label(),
+            'granted' => array_map(fn (array $granted): bool => in_array($capability, $granted, true), $roleCapabilities),
+        ], WorkspaceCapability::cases()));
 });
 
 /** @param  list<string>  $emails */
-function inviteThroughForm(User $actor, Workspace $workspace, array $emails): Testable
+function inviteThroughForm(User $actor, Workspace $workspace, array $emails): TestResponse
 {
     test()->actingAs($actor);
-    resolve(CurrentWorkspace::class)->set($workspace);
 
-    return livewire(InviteWorkspaceMembers::class, ['workspace' => $workspace])
-        ->callAction('invitePeople', ['emails' => implode(',', $emails), 'role' => WorkspaceRole::Member->value]);
+    return test()->postJson(route('app.frame.invitations.store', $workspace), ['emails' => implode(',', $emails), 'role' => WorkspaceRole::Member->value]);
 }
 
 /** @return list<string> */
@@ -652,7 +508,7 @@ test('invitations are capped per workspace across different inviting users', fun
     Mail::assertQueuedCount(20);
 
     inviteThroughForm($this->user, $this->workspace, ['one-too-many@example.com'])
-        ->assertNotified(__('workspaces.notifications.invite_rate_limited.title'));
+        ->assertJsonPath('0.title', __('workspaces.notifications.invite_rate_limited.title'));
 
     expect($this->workspace->workspaceInvitations()->count())->toBe(20);
 });
@@ -673,14 +529,13 @@ test('a batch the ceiling cuts lists the addresses that were not sent', function
     $batch = invitationEmails('batch', 8);
 
     inviteThroughForm($this->user, $this->workspace, $batch)
-        ->assertNotified(
-            Notification::make()
-                ->title(__('workspaces.notifications.some_invites_failed.title'))
-                ->body(collect(array_slice($batch, 5))
-                    ->map(fn (string $email): string => "{$email}: ".__('workspaces.notifications.some_invites_failed.not_sent_limit'))
-                    ->implode("\n"))
-                ->warning(),
-        );
+        ->assertJsonFragment([
+            'status' => 'warning',
+            'title' => __('workspaces.notifications.some_invites_failed.title'),
+            'body' => collect(array_slice($batch, 5))
+                ->map(fn (string $email): string => "{$email}: ".__('workspaces.notifications.some_invites_failed.not_sent_limit'))
+                ->implode("\n"),
+        ]);
 
     expect($this->workspace->workspaceInvitations()->where('email', 'like', 'batch%')->pluck('email')->sort()->values()->all())
         ->toBe(collect(array_slice($batch, 0, 5))->sort()->values()->all());
@@ -694,7 +549,7 @@ test('the hourly ceiling resets after an hour and the daily ceiling holds', func
     }
 
     inviteThroughForm($this->user, $this->workspace, ['over-day@example.com'])
-        ->assertNotified(__('workspaces.notifications.invite_rate_limited.title'));
+        ->assertJsonPath('0.title', __('workspaces.notifications.invite_rate_limited.title'));
 
     expect($this->workspace->workspaceInvitations()->where('email', 'over-day@example.com')->exists())->toBeFalse();
 });
@@ -705,12 +560,11 @@ test('the wait is shown as a duration, not raw seconds', function (): void {
     fillWorkspaceHourlyCeiling($this->user, 20);
 
     inviteThroughForm($this->user, $this->workspace, ['wait@example.com'])
-        ->assertNotified(
-            Notification::make()
-                ->title(__('workspaces.notifications.invite_rate_limited.title'))
-                ->body(__('workspaces.notifications.invite_rate_limited.body', ['time' => '1 hour']))
-                ->danger(),
-        );
+        ->assertJsonFragment([
+            'status' => 'danger',
+            'title' => __('workspaces.notifications.invite_rate_limited.title'),
+            'body' => __('workspaces.notifications.invite_rate_limited.body', ['time' => '1 hour']),
+        ]);
 });
 
 test('one workspace reaching its ceiling does not block another workspace', function (): void {
@@ -737,7 +591,7 @@ test('one inviter is capped across all the workspaces they own and the trip is l
     }
 
     inviteThroughForm($this->user, $owned[2], ['inviter-over@example.com'])
-        ->assertNotified(__('workspaces.notifications.invite_rate_limited.title'));
+        ->assertJsonPath('0.title', __('workspaces.notifications.invite_rate_limited.title'));
 
     expect($owned[2]->workspaceInvitations()->count())->toBe(0);
 
@@ -772,9 +626,8 @@ test('resending an invitation counts against the workspace ceiling', function ()
 
     $invitation = $this->workspace->workspaceInvitations()->orderBy('email')->firstOrFail();
 
-    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
-        ->callAction(TestAction::make('resendWorkspaceInvitation')->table($invitation->id))
-        ->assertNotified(__('workspaces.notifications.invite_rate_limited.title'));
+    $this->put(route('app.frame.invitations.update', ['workspace' => $this->workspace, 'invitation' => $invitation->id]))
+        ->assertInertiaFlash('toast.title', __('workspaces.notifications.invite_rate_limited.title'));
 
     Mail::assertQueuedCount(20);
 });

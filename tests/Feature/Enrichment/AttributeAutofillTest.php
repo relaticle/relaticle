@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 use App\Data\AiSettings;
 use App\Enums\WorkspaceRole;
-use App\Filament\Pages\Workspace\CustomAttributes as CustomAttributesPage;
-use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
-use App\Filament\Resources\PeopleResource\Pages\ListPeople;
-use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
+use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\Note;
@@ -16,11 +13,10 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\CustomAttributeMerger;
+use App\Web\Attributes\Controllers\AttributeController;
+use App\Web\Attributes\Presenters\AutofillChoices;
 use App\Web\Records\Controllers\RecordAutofillController;
-use Dom\HTMLDocument;
-use Filament\Actions\Testing\TestAction;
-use Filament\Forms\Components\Select;
-use Filament\Notifications\Notification;
+use App\Web\Records\Controllers\RecordTableAutofillController;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
@@ -28,11 +24,11 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Tools\Request;
-use Livewire\Features\SupportTesting\Testable;
-use Livewire\Livewire;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Models\PendingAction;
@@ -41,17 +37,16 @@ use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\CustomAttributes\Support\SourceMark;
 use Relaticle\CustomAttributes\Support\ValueMenuTarget;
 use Relaticle\Enrichment\Actions\RunAutofill;
 use Relaticle\Enrichment\Agents\AutofillAgent;
+use Relaticle\Enrichment\AutofillRuns;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\AutofillType;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
-use Relaticle\Enrichment\Filament\PromptEditor;
 use Relaticle\Enrichment\Jobs\FillWithAi;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
 use Relaticle\Enrichment\Models\Enrichment;
@@ -61,6 +56,10 @@ use Relaticle\Enrichment\Queries\RecordFactsQuery;
 mutates(
     AttributesAutofill::class,
     RecordAutofillController::class,
+    RecordTableAutofillController::class,
+    AttributeController::class,
+    AutofillChoices::class,
+    AutofillRuns::class,
     AutofillAgent::class,
     AutofillQuery::class,
     AutofillSetting::class,
@@ -84,16 +83,7 @@ beforeEach(function (): void {
 it('offers each type only on its attribute types', function (string $type, array $offered): void {
     $attribute = mappingAttribute($this->workspace, 'people', 'Answer', $type);
 
-    $form = mappingForm($attribute);
-
-    if ($offered === []) {
-        $form->assertFormFieldHidden('settings.additional.autofill.enabled');
-
-        return;
-    }
-
-    $form->fillForm(['settings.additional.autofill.enabled' => true])
-        ->assertFormFieldExists('settings.additional.autofill.type', fn (Select $select): bool => array_keys($select->getOptions()) === $offered);
+    expect(autofillForm($attribute)['types'][0]['autofill'])->toBe($offered);
 })->with([
     'text' => ['text', ['web_agent', 'prompt_completion', 'summarize']],
     'number' => ['number', ['web_agent', 'prompt_completion']],
@@ -111,20 +101,15 @@ it('hides Web agent while the web search switch is off or the provider is not An
     $news = mappingAttribute($this->workspace, 'people', 'News', 'text');
     $off($this->workspace);
 
-    mappingForm($news)
-        ->fillForm(['settings.additional.autofill.enabled' => true])
-        ->assertFormFieldExists('settings.additional.autofill.type', fn (Select $select): bool => array_keys($select->getOptions()) === ['prompt_completion', 'summarize']);
+    expect(autofillForm($news)['types'][0]['autofill'])->toBe(['prompt_completion', 'summarize']);
 })->with('web unavailable');
 
 it('keeps a Web agent attribute saving while the web is unavailable', function (Closure $off): void {
     $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
     $off($this->workspace);
 
-    mappingForm($news)
-        ->assertFormFieldExists('settings.additional.autofill.type', fn (Select $select): bool => array_keys($select->getOptions()) === ['web_agent', 'prompt_completion', 'summarize'])
-        ->fillForm(['settings.additional.autofill.prompt' => 'Find the latest funding round.'])
-        ->callMountedAction()
-        ->assertHasNoFormErrors();
+    expect(autofillForm($news)['types'][0]['autofill'])->toBe(['web_agent', 'prompt_completion', 'summarize']);
+    autofillSave($news, ['enabled' => true, 'type' => 'web_agent', 'prompt' => 'Find the latest funding round.'])->assertSessionHasNoErrors();
 
     expect(AutofillSetting::of($news->fresh())->type)->toBe(AutofillType::WebAgent)
         ->and(AutofillSetting::of($news->fresh())->prompt)->toBe('Find the latest funding round.');
@@ -134,16 +119,12 @@ it('saves a type, its prompt and its checkboxes from the form', function (): voi
     $focus = mappingAttribute($this->workspace, 'people', 'Focus', 'text');
     $news = mappingAttribute($this->workspace, 'people', 'News', 'text');
 
-    mappingForm($news)
-        ->fillForm([
-            'settings.additional.autofill.enabled' => true,
-            'settings.additional.autofill.type' => 'web_agent',
-            'settings.additional.autofill.prompt' => "Find the latest news about {{{$focus->code}}}",
-            'settings.additional.autofill.confidence' => false,
-        ])
-        ->assertFormFieldDoesNotExist('autofill_variable')
-        ->callMountedAction()
-        ->assertHasNoFormErrors();
+    autofillSave($news, [
+        'enabled' => true,
+        'type' => 'web_agent',
+        'prompt' => "Find the latest news about {{{$focus->code}}}",
+        'confidence' => false,
+    ])->assertSessionHasNoErrors();
 
     expect($news->fresh()->settings->additional['autofill'])->toBe([
         'enabled' => true, 'type' => 'web_agent', 'prompt' => 'Find the latest news about {{focus}}', 'confidence' => false, 'new_options' => false,
@@ -153,14 +134,11 @@ it('saves a type, its prompt and its checkboxes from the form', function (): voi
 it('refuses a variable that is not an attribute of the record', function (string $variable): void {
     $pitch = mappingAttribute($this->workspace, 'people', 'Pitch', 'text');
 
-    mappingForm($pitch)
-        ->fillForm([
-            'settings.additional.autofill.enabled' => true,
-            'settings.additional.autofill.type' => 'prompt_completion',
-            'settings.additional.autofill.prompt' => "Write a pitch about {$variable}.",
-        ])
-        ->callMountedAction()
-        ->assertHasFormErrors(['settings.additional.autofill.prompt']);
+    autofillSave($pitch, [
+        'enabled' => true,
+        'type' => 'prompt_completion',
+        'prompt' => "Write a pitch about {$variable}.",
+    ])->assertJsonValidationErrors('settings.additional.autofill.prompt');
 
     expect(AutofillSetting::of($pitch->fresh())->on())->toBeFalse();
 })->with([
@@ -169,52 +147,16 @@ it('refuses a variable that is not an attribute of the record', function (string
     'on a record type it has no link to' => ['{{people.name}}'],
 ]);
 
-it('resets an incompatible autofill type when switching attribute type on create', function (): void {
-    livewire('manage-fields-table', ['entityType' => 'people'])
-        ->mountAction('createField')
-        ->fillForm([
-            'type' => 'text',
-            'settings.additional.autofill.enabled' => true,
-            'settings.additional.autofill.type' => 'web_agent',
-        ])
-        ->assertFormFieldVisible('settings.additional.autofill.confidence')
-        ->fillForm(['type' => 'select'])
-        ->assertSchemaStateSet(['settings.additional.autofill.type' => 'classify'])
-        ->assertFormFieldHidden('settings.additional.autofill.confidence')
-        ->assertFormFieldVisible('settings.additional.autofill.new_options');
-});
-
-it('updates the prompt editor key when the autofill type changes', function (): void {
-    $pitch = mappingAttribute($this->workspace, 'people', 'Pitch', 'text');
-
-    $form = mappingForm($pitch)
-        ->fillForm([
-            'settings.additional.autofill.enabled' => true,
-            'settings.additional.autofill.type' => 'web_agent',
-        ]);
-    $beforeKey = HTMLDocument::createFromString($form->getMountedActionModalHtml(), LIBXML_NOERROR)->querySelector('[data-prompt-editor]')?->getAttribute('wire:key');
-
-    $form->fillForm(['settings.additional.autofill.type' => 'summarize']);
-    $afterKey = HTMLDocument::createFromString($form->getMountedActionModalHtml(), LIBXML_NOERROR)->querySelector('[data-prompt-editor]')?->getAttribute('wire:key');
-
-    expect($beforeKey)->not->toBeNull()
-        ->and($afterKey)->not->toBeNull()
-        ->and($afterKey)->not->toBe($beforeKey);
-});
-
 it('converts the settings saved before the four types', function (string $type, array $saved, array $shown): void {
     $attribute = mappingAttribute($this->workspace, 'people', 'Answer', $type);
     $attribute->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => $saved])]);
 
-    mappingForm($attribute->fresh())->assertSchemaStateSet(array_combine(
-        array_map(static fn (string $key): string => "settings.additional.autofill.{$key}", array_keys($shown)),
-        $shown,
-    ));
+    expect(autofillForm($attribute->fresh())['saved']['autofill'])->toMatchArray($shown);
 })->with([
     'a prompt with the web' => ['text', ['mode' => 'ai', 'prompt' => 'Find the news.', 'web' => true], ['enabled' => true, 'type' => 'web_agent', 'prompt' => 'Find the news.']],
     'a select' => ['select', ['mode' => 'ai', 'prompt' => 'Pick a tier.', 'web' => true], ['enabled' => true, 'type' => 'classify', 'prompt' => 'Pick a tier.']],
     'any other' => ['number', ['mode' => 'ai', 'prompt' => 'Count the staff.', 'web' => false], ['enabled' => true, 'type' => 'prompt_completion', 'every_attribute' => true]],
-    'a type with none left' => ['date', ['mode' => 'ai', 'prompt' => 'Find the founding date.'], []],
+    'a type with none left' => ['date', ['mode' => 'ai', 'prompt' => 'Find the founding date.'], ['enabled' => false]],
 ]);
 
 it('reads every attribute for a converted prompt completion', function (): void {
@@ -237,16 +179,13 @@ it('tells a converted prompt completion reads every attribute until a variable i
     $staff = mappingAttribute($this->workspace, 'people', 'Staff', 'number');
     $staff->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['mode' => 'ai', 'prompt' => 'Count the staff.', 'web' => false]])]);
 
-    mappingForm($staff)
-        ->assertFormFieldExists('settings.additional.autofill.prompt', fn (PromptEditor $prompt): bool => str_contains((string) $prompt->getChildSchema(PromptEditor::BELOW_CONTENT_SCHEMA_KEY)?->toHtml(), __('enrichment::enrichment.autofill.reads_every_attribute')))
-        ->fillForm(['settings.additional.autofill.prompt' => "Count the staff working on {{{$focus->code}}}."])
-        ->callMountedAction()
-        ->assertHasNoFormErrors();
+    expect(autofillForm($staff)['saved']['autofill'])->toMatchArray(['every_attribute' => true]);
+
+    autofillSave($staff, ['enabled' => true, 'type' => 'prompt_completion', 'prompt' => "Count the staff working on {{{$focus->code}}}."])->assertSessionHasNoErrors();
 
     expect(data_get($staff->fresh()->settings->additional, 'autofill.every_attribute'))->toBeNull()
-        ->and(AutofillSetting::of($staff->fresh())->readsEveryAttribute())->toBeFalse();
-    mappingForm($staff->fresh())
-        ->assertFormFieldExists('settings.additional.autofill.prompt', fn (PromptEditor $prompt): bool => ! str_contains((string) $prompt->getChildSchema(PromptEditor::BELOW_CONTENT_SCHEMA_KEY)?->toHtml(), __('enrichment::enrichment.autofill.reads_every_attribute')));
+        ->and(AutofillSetting::of($staff->fresh())->readsEveryAttribute())->toBeFalse()
+        ->and(autofillForm($staff->fresh())['saved']['autofill'])->not->toHaveKey('every_attribute');
 });
 
 it('lets prompt completion read only its variables', function (): void {
@@ -310,7 +249,7 @@ it('sends a company\'s people only when the prompt names them', function (string
     autofillAttribute($this->workspace, 'Summary', kind: AutofillType::Summarize, prompt: $prompt, entity: 'company');
     AutofillAgent::fake([autofillAnswer('A summary')]);
 
-    livewire(ViewCompany::class, ['record' => $company->id])->callAction(autofillRecordAction());
+    autofillOnPage($company);
 
     AutofillAgent::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Birch Works')
         && str_contains($prompt->prompt, 'Nora Reyes') === $sent
@@ -457,7 +396,7 @@ it('queues only what the balance covers and says so', function (): void {
     $second = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
     AutofillAgent::fake([autofillAnswer('Only one')]);
 
-    autofillSelection([$first, $second], $news)->assertNotified(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
+    expect(autofillTitles(autofillSelection([$first, $second], $news)))->toContain(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
 
     AutofillAgent::assertPromptedTimes(1);
     expect(Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->count())->toBe(1);
@@ -470,8 +409,8 @@ it('holds the price at queue time, so back to back runs cannot spend the same cr
     $second = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
     Queue::fake();
 
-    autofillOnPage($first)->assertNotified(autofillRequested(1));
-    autofillOnPage($second)->assertNotified(__('enrichment::enrichment.autofill.credits'));
+    expect(autofillOnPage($first)->json())->toBe([autofillRequested(1)])
+        ->and(autofillTitles(autofillOnPage($second)))->toContain(__('enrichment::enrichment.autofill.credits'));
 
     Queue::assertPushed(FillWithAi::class, 1);
     expect(autofillBalance($this->workspace))->toBe(0)
@@ -500,7 +439,7 @@ it('refuses before the run on an empty balance', function (): void {
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     AutofillAgent::fake();
 
-    autofillOnPage($person)->assertNotified(__('enrichment::enrichment.autofill.credits'));
+    expect(autofillTitles(autofillOnPage($person)))->toContain(__('enrichment::enrichment.autofill.credits'));
 
     AutofillAgent::assertNeverPrompted();
     expect(Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->exists())->toBeFalse()
@@ -548,9 +487,9 @@ it('keeps a value cleared from the value menu empty, whoever wrote it', function
     autofillOnPage($filled);
     expect(mappedValue($filled, $summary))->toBe('Filled by AI');
 
-    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($typed), $summary->id, 'Typed by a member')->assertReturned(true);
+    $this->putJson(autofillValueUrl($typed, $summary), ['value' => 'Typed by a member'])->assertOk();
     foreach ([$filled, $typed] as $person) {
-        livewire(ValueMenu::class)->call('clear', ValueMenuTarget::key($person), $summary->id)->assertReturned(true);
+        $this->deleteJson(autofillValueUrl($person, $summary))->assertOk();
     }
     autofillOnPage($filled);
     autofillSelection([$filled, $typed], $summary);
@@ -600,9 +539,9 @@ it('never offers email or phone attributes', function (string $type): void {
     $contact->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['mode' => 'ai', 'prompt' => 'Find it.', 'web' => false]])]);
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
 
-    mappingForm($text)->assertFormFieldVisible('settings.additional.autofill.enabled');
-    mappingForm($contact)->assertFormFieldHidden('settings.additional.autofill.enabled');
-    livewire(ViewPeople::class, ['record' => $person->id])->assertActionDoesNotExist(autofillRecordAction());
+    expect(autofillForm($text)['types'][0]['autofill'])->not->toBe([])
+        ->and(autofillForm($contact)['types'][0]['autofill'])->toBe([])
+        ->and(autofillRecordPage($person)['can']['autofill'])->toBeFalse();
 })->with(['email', 'phone']);
 
 it('never offers or fills an encrypted attribute', function (): void {
@@ -611,9 +550,10 @@ it('never offers or fills an encrypted attribute', function (): void {
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     AutofillAgent::fake();
 
-    mappingForm($memo->fresh())->assertFormFieldHidden('settings.additional.autofill.enabled');
-    livewire(ViewPeople::class, ['record' => $person->id])->assertActionDoesNotExist(autofillRecordAction());
-    livewire(ListPeople::class)->assertActionHidden(TestAction::make('autofillColumn')->arguments(['attribute' => $memo->getKey()]));
+    expect(autofillForm($memo->fresh())['types'][0]['autofill'])->toBe([])
+        ->and(autofillRecordPage($person)['can']['autofill'])->toBeFalse()
+        ->and(autofillColumn(autofillListPage(), $memo)['run'] ?? null)->toBeNull();
+    $this->postJson(autofillListUrl('autofill'), ['attribute' => $memo->getKey(), 'ids' => [$person->getKey()]])->assertNotFound();
 
     AutofillAgent::assertNeverPrompted();
     expect(AttributesAutofill::fills($memo->fresh()))->toBeFalse();
@@ -649,7 +589,7 @@ it('refuses a Web agent run while the web is unavailable and charges nothing', f
 
     autofillOnPage($waiting);
     $off($this->workspace);
-    autofillOnPage($person)->assertNotified(__('enrichment::enrichment.autofill.web_unavailable'));
+    expect(autofillTitles(autofillOnPage($person)))->toContain(__('enrichment::enrichment.autofill.web_unavailable'));
     Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call($job->handle(...)));
 
     AutofillAgent::assertNeverPrompted();
@@ -668,13 +608,9 @@ it('keeps a record run going past a Web agent attribute without the web', functi
     $off($this->workspace);
     Queue::fake();
 
-    livewire(ViewPeople::class, ['record' => $person->id])
-        ->mountAction(autofillRecordAction())
-        ->assertMountedActionModalSee(['By confirming the recalculation, 1 value will be updated.', '1 credit will be used'])
-        ->assertMountedActionModalDontSee('11 credits')
-        ->callMountedAction();
+    autofillConfirmation($person)->assertJson(['body' => 'By confirming the recalculation, 1 value will be updated.', 'credits' => '1 credit will be used']);
 
-    expect(flashedNotifications()->pluck('title')->all())->toBe([__('enrichment::enrichment.autofill.web_unavailable'), __('enrichment::enrichment.autofill.requested')]);
+    expect(autofillTitles(autofillOnPage($person)))->toBe([__('enrichment::enrichment.autofill.web_unavailable'), __('enrichment::enrichment.autofill.requested')]);
     Queue::assertPushed(FillWithAi::class, 1);
     expect(autofillRow($person, $summary)->status)->toBe(EnrichmentStatus::Queued)
         ->and(Enrichment::query()->forRecord($person)->where('custom_attribute_id', $news->getKey())->exists())->toBeFalse()
@@ -687,10 +623,7 @@ it('explains web unavailability in the record modal when no autofill attribute c
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     $off($this->workspace);
 
-    livewire(ViewPeople::class, ['record' => $person->id])
-        ->mountAction(autofillRecordAction())
-        ->assertMountedActionModalSee(__('enrichment::enrichment.autofill.web_unavailable'))
-        ->assertMountedActionModalDontSee(__('enrichment::enrichment.autofill.nothing'));
+    autofillConfirmation($person)->assertJson(['body' => __('enrichment::enrichment.autofill.web_unavailable'), 'credits' => null]);
 })->with('web unavailable');
 
 it('counts unaffordable open attributes in the partial credits notice on a record run', function (): void {
@@ -700,7 +633,7 @@ it('counts unaffordable open attributes in the partial credits notice on a recor
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     Queue::fake();
 
-    autofillOnPage($person)->assertNotified(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
+    expect(autofillTitles(autofillOnPage($person)))->toContain(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
 });
 
 it('skips an unaffordable Web agent attribute and still runs cheaper attributes in the same record run', function (): void {
@@ -710,7 +643,7 @@ it('skips an unaffordable Web agent attribute and still runs cheaper attributes 
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     Queue::fake();
 
-    autofillOnPage($person)->assertNotified(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
+    expect(autofillTitles(autofillOnPage($person)))->toContain(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
 
     Queue::assertPushed(FillWithAi::class, 1);
     expect(autofillRow($person, $summary)->status)->toBe(EnrichmentStatus::Queued)
@@ -724,38 +657,37 @@ it('leaves a value already in flight out of the record confirmation', function (
     autofillAttribute($this->workspace, 'Pitch');
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     Queue::fake();
-    livewire(ValueMenu::class)->call('act', 'autofill', [ValueMenuTarget::key($person)], (string) $summary->getKey());
+    autofillSelection([$person], $summary);
 
-    livewire(ViewPeople::class, ['record' => $person->id])
-        ->mountAction(autofillRecordAction())
-        ->assertMountedActionModalSee(['By confirming the recalculation, 1 value will be updated.', '1 credit will be used']);
+    autofillConfirmation($person)->assertJson(['body' => 'By confirming the recalculation, 1 value will be updated.', 'credits' => '1 credit will be used']);
 });
 
-it('refuses value menu actions for viewers and read-only attributes without leaking credit state', function (): void {
+it('refuses a run of chosen values for a viewer without leaking credit state', function (): void {
     autofillMeter($this->workspace, 0);
     $summary = autofillAttribute($this->workspace, 'Summary');
-    $readOnly = autofillAttribute($this->workspace, 'Locked Summary');
-    $readOnly->update(['settings' => [...$readOnly->settings->toArray(), 'read_only' => true]]);
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     Queue::fake();
-
-    livewire(ValueMenu::class)
-        ->call('act', 'autofill', [ValueMenuTarget::key($person)], (string) $readOnly->getKey())
-        ->assertReturned(false)
-        ->assertNotified(__('custom-attributes::custom-attributes.value_menu.not_saved'));
-
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $viewer->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
     $this->actingAs($viewer);
 
-    livewire(ValueMenu::class)
-        ->call('act', 'autofill', [ValueMenuTarget::key($person)], (string) $summary->getKey())
-        ->assertReturned(false)
-        ->assertNotified(__('custom-attributes::custom-attributes.value_menu.not_saved'))
-        ->assertNotNotified(__('enrichment::enrichment.autofill.credits'));
+    autofillSelection([$person], $summary, assertOk: false)->assertForbidden()->assertDontSee(__('enrichment::enrichment.autofill.credits'));
 
     Queue::assertNothingPushed();
+});
+
+it('offers no fill in the cell menu of a read-only attribute', function (): void {
+    autofillMeter($this->workspace, 100);
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $readOnly = autofillAttribute($this->workspace, 'Locked Summary');
+    $readOnly->update(['settings' => [...$readOnly->settings->toArray(), 'read_only' => true]]);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+
+    $cells = collect(autofillListPage()['rows']['data'])->firstWhere('id', $person->getKey())['cells'];
+
+    expect($cells["custom_attributes.{$summary->code}"]['marks'])->toHaveKey('data-value-fill')->not->toHaveKey('data-value-menu-locked')
+        ->and($cells["custom_attributes.{$readOnly->code}"]['marks'])->toHaveKey('data-value-menu-locked')->not->toHaveKey('data-value-fill');
 });
 
 it('hides column and bulk autofill actions from viewers and strips non-http citations in the record modal', function (): void {
@@ -768,20 +700,16 @@ it('hides column and bulk autofill actions from viewers and strips non-http cita
         'citations' => json_encode(['https://example.test/profile', 'javascript:alert(1)']),
     ]);
 
-    livewire(ViewPeople::class, ['record' => $person->id])
-        ->mountAction(autofillRecordAction())
-        ->assertMountedActionModalSee('https://example.test/profile')
-        ->assertMountedActionModalDontSee('javascript:alert(1)');
+    expect(autofillConfirmation($person)->json('items'))->toContain(['name' => 'Summary', 'filled' => true, 'level' => null, 'reasoning' => null, 'sources' => ['https://example.test/profile']]);
 
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $viewer->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
     $this->actingAs($viewer);
 
-    livewire(ListPeople::class)
-        ->assertActionHidden(TestAction::make('autofillColumn')->arguments(['attribute' => $summary->getKey()]))
-        ->assertActionHidden(TestAction::make('autofillSelected')->table()->bulk())
-        ->assertDontSeeHtml('data-column-menu-item="autofillColumn"');
+    $page = autofillListPage();
+    expect(array_column($page['bulk'], 'name'))->not->toContain('autofillSelected')
+        ->and(autofillColumn($page, $summary)['run'] ?? null)->toBeNull();
 });
 
 it('keeps sibling attribute sources, confidence, reasoning and citations intact when autofilling one attribute', function (): void {
@@ -812,7 +740,7 @@ it('keeps sibling attribute sources, confidence, reasoning and citations intact 
         'new_options' => [],
     ]]);
 
-    livewire(ValueMenu::class)->call('act', 'autofill', [ValueMenuTarget::key($person)], (string) $summary->getKey())->assertReturned(true);
+    autofillSelection([$person], $summary);
 
     $values = $person->fresh()->customAttributeValues()->get()->keyBy('custom_attribute_id');
     expect($values->get($summary->getKey()))->source->toBe(WriteSource::Ai)
@@ -864,15 +792,9 @@ it('refuses a column or selection run of a Web agent attribute without the web b
     $off($this->workspace);
     Queue::fake();
 
-    livewire(ListPeople::class)
-        ->mountAction(TestAction::make('autofillColumn')->arguments(['attribute' => $news->getKey()]))
-        ->assertNotified(__('enrichment::enrichment.autofill.web_unavailable'))
-        ->assertActionNotMounted();
-    livewire(ListPeople::class)
-        ->selectTableRecords([$person->getKey()])
-        ->mountAction(TestAction::make('autofillSelected')->table()->bulk())
-        ->assertNotified(__('enrichment::enrichment.autofill.web_unavailable'))
-        ->assertActionNotMounted();
+    $this->postJson(autofillListUrl('autofill/quote'), ['attribute' => $news->getKey()])->assertOk()->assertJson(['refusal' => ['status' => 'warning', 'title' => __('enrichment::enrichment.autofill.web_unavailable')]]);
+    $this->postJson(autofillListUrl('autofill/quote'), ['attribute' => $news->getKey(), 'ids' => [$person->getKey()]])->assertOk()->assertJson(['refusal' => ['status' => 'warning', 'title' => __('enrichment::enrichment.autofill.web_unavailable')]]);
+    $this->getJson(autofillListUrl('autofill'))->assertOk()->assertJsonPath('refusal.title', __('enrichment::enrichment.autofill.web_unavailable'));
 
     Queue::assertNothingPushed();
     expect(Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->exists())->toBeFalse()
@@ -931,19 +853,16 @@ it('states the records and credits before a column run', function (): void {
     $typed = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
     autofillWrite($typed, $news, 'Typed by a member');
     $cleared = enrichablePerson($this->user, 'sam@example.test', 'Sam Thomas');
-    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($cleared), $news->id, 'Typed then cleared')->assertReturned(true);
-    livewire(ValueMenu::class)->call('clear', ValueMenuTarget::key($cleared), $news->id)->assertReturned(true);
+    $this->putJson(autofillValueUrl($cleared, $news), ['value' => 'Typed then cleared'])->assertOk();
+    $this->deleteJson(autofillValueUrl($cleared, $news))->assertOk();
     foreach (range(1, 15) as $number) {
         enrichablePerson($this->user, "person{$number}@example.test", "Person {$number}");
     }
     AutofillAgent::fake(array_fill(0, 15, autofillAnswer('Opened a second office.')));
 
-    livewire(ListPeople::class)
-        ->mountAction(TestAction::make('autofillColumn')->arguments(['attribute' => $news->getKey()]))
-        ->assertMountedActionModalSee(['Recalculate values', 'By confirming the recalculation, 15 records will be updated.', '150 credits will be used'])
-        ->callMountedAction()
-        ->assertNotified(autofillRequested(15))
-        ->assertDispatched('value-action-started');
+    $this->postJson(autofillListUrl('autofill/quote'), ['attribute' => $news->getKey()])->assertOk()
+        ->assertJson(['refusal' => null, 'body' => 'By confirming the recalculation, 15 records will be updated.', 'credits' => '150 credits will be used']);
+    expect($this->postJson(autofillListUrl('autofill'), ['attribute' => $news->getKey()])->assertOk()->json())->toBe([autofillRequested(15)]);
 
     AutofillAgent::assertPromptedTimes(15);
     expect(autofillLedger($this->workspace)->sum('credits_charged'))->toBe(150)
@@ -952,39 +871,36 @@ it('states the records and credits before a column run', function (): void {
         ->and(mappedValue($cleared, $news))->toBeNull();
 });
 
-it('recalculates the chosen values from the value menu and reads AI is thinking until they land', function (): void {
+it('recalculates the chosen values and marks them as filling until they land', function (): void {
     $summary = autofillAttribute($this->workspace, 'Summary');
     $first = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     $second = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
-    $keys = [ValueMenuTarget::key($first), ValueMenuTarget::key($second)];
-    $thinking = 'data-value-pending="'.__('enrichment::enrichment.autofill.thinking').'"';
+    $thinking = __('enrichment::enrichment.autofill.thinking');
+    $cells = fn (): array => array_column(array_column(autofillListPage()['rows']['data'], 'cells'), "custom_attributes.{$summary->code}");
     AutofillAgent::fake([autofillAnswer('First summary'), autofillAnswer('Second summary')]);
     Queue::fake();
-    $table = livewire(ListPeople::class)->assertSeeHtml('data-value-actions="autofill"')->assertDontSeeHtml($thinking);
+    expect(array_column($cells(), 'pending'))->toBe([]);
 
-    livewire(ValueMenu::class)
-        ->call('act', 'autofill', $keys, (string) $summary->getKey())
-        ->assertReturned(true)
-        ->assertDispatched('value-action-started', attribute: (string) $summary->getKey(), records: $keys)
-        ->assertNotified(autofillRequested(2));
-    $table->dispatch('value-action-started', attribute: (string) $summary->getKey(), records: $keys)->assertSeeHtml($thinking);
+    expect(autofillSelection([$first, $second], $summary)->json())->toBe([autofillRequested(2)])
+        ->and(array_column($cells(), 'pending'))->toBe([$thinking, $thinking]);
 
     Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call($job->handle(...)));
 
-    $table->call('$refresh')->assertDontSeeHtml($thinking)->assertSee(['First summary', 'Second summary']);
+    expect(array_column($cells(), 'pending'))->toBe([])
+        ->and(array_column(array_column($cells(), 'value'), 'text') ?: array_column($cells(), 'text'))->toEqualCanonicalizing(['First summary', 'Second summary']);
 });
 
-it('offers Recalculate with AI and the hover button only on an empty or AI value', function (): void {
+it('offers a recalculation only on an empty or generated value', function (): void {
     $summary = autofillAttribute($this->workspace, 'Summary');
     $typed = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
     autofillWrite($typed, $summary, 'Typed by a member');
     $empty = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
 
-    $html = livewire(ListPeople::class)->html();
+    $marks = collect(autofillListPage()['rows']['data'])->mapWithKeys(fn (array $row): array => [$row['id'] => $row['cells']["custom_attributes.{$summary->code}"]['marks'] ?? []]);
 
-    expect(substr_count($html, 'data-value-actions="autofill"'))->toBe(2)
-        ->and(substr_count($html, 'data-value-hover="autofill"'))->toBe(1)
-        ->and($html)->toContain('data-value-menu-record="'.ValueMenuTarget::key($empty).'"');
+    expect($marks->filter(fn (array $mark): bool => isset($mark['data-value-fill']))->keys()->all())->toEqualCanonicalizing([$typed->getKey(), $empty->getKey()])
+        ->and($marks->filter(fn (array $mark): bool => isset($mark['data-value-hover']))->keys()->all())->toBe([$empty->getKey()])
+        ->and($marks[$empty->getKey()]['data-value-menu-record'])->toBe(ValueMenuTarget::key($empty));
 });
 
 it('shows the confidence dot only when confidence levels are on', function (bool $on): void {
@@ -994,10 +910,11 @@ it('shows the confidence dot only when confidence levels are on', function (bool
 
     autofillOnPage($person);
 
-    $html = livewire(ListPeople::class)->assertSee('Opened a second office.')->html();
-    expect(str_contains($html, 'data-confidence="high"'))->toBe($on)
-        ->and(str_contains($html, 'data-confidence-reasoning="The company blog says so."'))->toBe($on)
-        ->and(str_contains($html, 'https:\/\/news.example.test\/nora') || str_contains($html, 'https://news.example.test/nora'))->toBe($on)
+    $cell = autofillListPage()['rows']['data'][0]['cells']["custom_attributes.{$news->code}"];
+    expect(json_encode($cell))->toContain('Opened a second office.')
+        ->and(($cell['marks']['data-confidence'] ?? null) === 'high')->toBe($on)
+        ->and(($cell['marks']['data-confidence-reasoning'] ?? null) === 'The company blog says so.')->toBe($on)
+        ->and(str_contains(json_encode($cell['marks'], JSON_UNESCAPED_SLASHES), 'https://news.example.test/nora'))->toBe($on)
         ->and(CustomAttributeValue::query()->where('custom_attribute_id', $news->getKey())->sole())
         ->confidence->toBe(0.9)->reasoning->toBe('The company blog says so.')->citations->toBe(['https://news.example.test/nora']);
 })->with([
@@ -1011,10 +928,10 @@ it('reads the confidence of every row without a query of its own', function (): 
         autofillWrite(enrichablePerson($this->user, "person{$number}@example.test", "Person {$number}"), $news, "News {$number}");
     }
     $renderQueryCount = function (): int {
-        livewire(ListPeople::class);
+        autofillListPage();
         DB::flushQueryLog();
         DB::enableQueryLog();
-        livewire(ListPeople::class)->assertSee(['News 1', 'News 5']);
+        autofillListPage();
         DB::disableQueryLog();
 
         return count(DB::getQueryLog());
@@ -1025,13 +942,14 @@ it('reads the confidence of every row without a query of its own', function (): 
         'source' => WriteSource::Ai->value, 'confidence' => 0.5, 'reasoning' => 'Read on the web.', 'citations' => json_encode(['https://news.example.test']),
     ]);
 
-    livewire(ListPeople::class)->assertSeeHtml('data-confidence="medium"');
-    expect($renderQueryCount())->toBe($plain);
+    expect(array_column(array_column(array_column(autofillListPage()['rows']['data'], 'cells'), "custom_attributes.{$news->code}"), 'marks')[0]['data-confidence'])->toBe('medium')
+        ->and($renderQueryCount())->toBe($plain);
 });
 
 it('hides the type and the run actions without the entitlement', function (): void {
     withHostedBilling();
     config(['hq.workspace_id' => Workspace::factory()->create()->getKey()]);
+    $this->workspace->forceFill(['trial_ends_at' => now()->addDays(14)])->save();
     $summary = autofillAttribute($this->workspace, 'Summary');
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
 
@@ -1044,45 +962,20 @@ it('hides the type and the run actions without the entitlement', function (): vo
     expect($enabled['error'] ?? '')->toContain(__('enrichment::enrichment.autofill.type_unavailable', ['types' => __('enrichment::enrichment.autofill.off')]))
         ->and(PendingAction::query()->where('conversation_id', $conversation)->exists())->toBeFalse()
         ->and(AutofillSetting::of($pitch->fresh())->on())->toBeFalse();
-    mappingForm($summary)->assertFormFieldHidden('settings.additional.autofill.enabled');
-    livewire(ViewPeople::class, ['record' => $person->id])->assertActionDoesNotExist(autofillRecordAction());
-    livewire(ListPeople::class)
-        ->assertActionHidden(TestAction::make('autofillColumn')->arguments(['attribute' => $summary->getKey()]))
-        ->assertActionHidden(TestAction::make('autofillSettings')->arguments(['attribute' => $summary->getKey()]))
-        ->assertActionHidden(TestAction::make('autofillSelected')->table()->bulk())
-        ->assertDontSeeHtml('data-value-actions=');
+    $page = autofillListPage();
+    expect(autofillForm($summary)['types'][0]['autofill'])->toBe([])
+        ->and(autofillRecordPage($person)['can']['autofill'])->toBeFalse()
+        ->and(autofillColumn($page, $summary)['run'] ?? null)->toBeNull()
+        ->and(autofillColumn($page, $summary)['settings'] ?? null)->toBeNull()
+        ->and(array_column($page['bulk'], 'name'))->not->toContain('autofillSelected')
+        ->and($page['rows']['data'][0]['cells']["custom_attributes.{$summary->code}"]['marks'] ?? [])->not->toHaveKey('data-value-fill');
+    $this->postJson(autofillRecordUrl($person))->assertOk()->assertJson([['status' => 'warning', 'title' => __('enrichment::enrichment.autofill.nothing')]]);
 
     config(['hq.workspace_id' => $this->workspace->getKey()]);
 
-    mappingForm($summary)->assertFormFieldVisible('settings.additional.autofill.enabled');
-    livewire(ViewPeople::class, ['record' => $person->id])->assertActionVisible(autofillRecordAction());
-    livewire(ListPeople::class)->assertActionVisible(TestAction::make('autofillColumn')->arguments(['attribute' => $summary->getKey()]));
-});
-
-it('edits AI autofill settings from the column and opens the attribute form from Edit attribute', function (): void {
-    $summary = autofillAttribute($this->workspace, 'Summary');
-    $query = ['action' => 'editField', 'actionArguments' => ['fieldId' => (string) $summary->getKey()], 'actionComponent' => 'fields'];
-
-    livewire(ListPeople::class)
-        ->mountAction(TestAction::make('autofillSettings')->arguments(['attribute' => $summary->getKey()]))
-        ->assertSchemaStateSet(['settings.additional.autofill.type' => 'summarize'])
-        ->fillForm(['settings.additional.autofill.type' => 'prompt_completion', 'settings.additional.autofill.prompt' => 'Sum up {{name|the person}}.'])
-        ->callMountedAction()
-        ->assertHasNoFormErrors();
-
-    $saved = AutofillSetting::of($summary->fresh());
-    expect($saved->type)->toBe(AutofillType::PromptCompletion)
-        ->and($saved->prompt)->toBe('Sum up {{name|the person}}.');
-
-    livewire(ListPeople::class)
-        ->callAction(TestAction::make('editAttribute')->arguments(['attribute' => $summary->getKey()]))
-        ->assertRedirect(CustomAttributesPage::getUrl(['currentEntityType' => 'people', ...$query]));
-
-    Livewire::withQueryParams($query)
-        ->test('manage-fields-table', ['entityType' => 'people'])
-        ->call('mountDefaultActions')
-        ->assertSet('mountedActions.0.name', 'editField')
-        ->assertSchemaStateSet(['settings.additional.autofill.type' => 'prompt_completion']);
+    expect(autofillForm($summary)['types'][0]['autofill'])->not->toBe([])
+        ->and(autofillRecordPage($person)['can']['autofill'])->toBeTrue()
+        ->and(autofillColumn(autofillListPage(), $summary)['run'] ?? null)->not->toBeNull();
 });
 
 it('removes the rows of a deleted attribute', function (): void {
@@ -1092,9 +985,8 @@ it('removes the rows of a deleted attribute', function (): void {
     autofillOnPage($person);
     expect(autofillRow($person, $summary)->status)->toBe(EnrichmentStatus::Applied);
 
-    livewire('manage-fields-table', ['entityType' => 'people'])
-        ->callAction('deactivateField', arguments: ['fieldId' => $summary->getKey()])
-        ->callAction('deleteField', arguments: ['fieldId' => $summary->getKey()]);
+    $this->deleteJson("/app/{$this->workspace->slug}/frame/workspace/attributes/{$summary->getKey()}/activation")->assertRedirect();
+    $this->deleteJson("/app/{$this->workspace->slug}/frame/workspace/attributes/{$summary->getKey()}")->assertRedirect();
 
     expect(CustomAttribute::query()->whereKey($summary->getKey())->exists())->toBeFalse()
         ->and(Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->exists())->toBeFalse();
@@ -1107,12 +999,9 @@ it('shows the confidence, the reasoning and the sources on the record', function
 
     autofillOnPage($person);
 
-    livewire(ViewPeople::class, ['record' => $person->id])
-        ->mountAction(autofillRecordAction())
-        ->assertMountedActionModalSeeHtml('data-autofill-confidence="high"')
-        ->assertMountedActionModalSee('Two articles agree.')
-        ->assertMountedActionModalSeeHtml('href="https://news.example.test/nora"')
-        ->assertMountedActionModalDontSee('javascript:alert(1)');
+    expect(autofillConfirmation($person)->json('items'))->toBe([
+        ['name' => 'Summary', 'filled' => true, 'level' => 'high', 'reasoning' => 'Two articles agree.', 'sources' => ['https://news.example.test/nora']],
+    ]);
 });
 
 it('writes nothing after the setting is switched off or its attribute deleted', function (Closure $change): void {
@@ -1317,28 +1206,104 @@ function autofillAnswer(mixed $value, float $confidence = 0.8, array $sources = 
     return ['value' => $value, 'confidence' => $confidence, 'reasoning' => $reasoning, 'sources' => $sources];
 }
 
-function autofillRequested(int $values): Notification
+/**
+ * @return array{status: string, title: string, body: string}
+ */
+function autofillRequested(int $values): array
 {
-    return Notification::make()->success()->title(__('enrichment::enrichment.autofill.requested'))
-        ->body(trans_choice('enrichment::enrichment.autofill.recalculating', $values, ['count' => $values]));
+    return ['status' => 'success', 'title' => __('enrichment::enrichment.autofill.requested'), 'body' => trans_choice('enrichment::enrichment.autofill.recalculating', $values, ['count' => $values])];
 }
 
-function autofillRecordAction(): TestAction
+/**
+ * @return list<string>
+ */
+function autofillTitles(TestResponse $answer): array
 {
-    return TestAction::make('autofill')->schemaComponent('quickActions', schema: 'infolist');
+    return array_column($answer->json(), 'title');
 }
 
-function autofillOnPage(People $person): Testable
+function autofillRecordUrl(People|Company $record): string
 {
-    return livewire(ViewPeople::class, ['record' => $person->id])->callAction(autofillRecordAction());
+    return route('app.records.record.autofill.store', ['workspace' => $record->workspace, 'records' => $record instanceof Company ? 'companies' : 'people', 'record' => $record]);
+}
+
+function autofillListUrl(string $path): string
+{
+    return '/app/'.test()->workspace->slug."/people/{$path}";
+}
+
+function autofillValueUrl(People $person, CustomAttribute $attribute): string
+{
+    return autofillListUrl('values/'.ValueMenuTarget::key($person).'/'.$attribute->getKey());
+}
+
+function autofillOnPage(People|Company $record): TestResponse
+{
+    return test()->postJson(autofillRecordUrl($record))->assertOk();
+}
+
+function autofillConfirmation(People|Company $record): TestResponse
+{
+    return test()->getJson(autofillRecordUrl($record))->assertOk();
 }
 
 /** @param  list<People>  $people */
-function autofillSelection(array $people, CustomAttribute $attribute): Testable
+function autofillSelection(array $people, CustomAttribute $attribute, bool $assertOk = true): TestResponse
 {
-    return livewire(ListPeople::class)
-        ->selectTableRecords(array_map(static fn (People $person): string => $person->getKey(), $people))
-        ->callAction([['name' => 'autofillSelected', 'context' => ['table' => true, 'bulk' => true]]], data: ['attribute' => $attribute->getKey()]);
+    $answer = test()->postJson(autofillListUrl('autofill'), ['attribute' => $attribute->getKey(), 'ids' => array_map(static fn (People $person): string => $person->getKey(), $people)]);
+
+    return $assertOk ? $answer->assertOk() : $answer;
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function autofillForm(CustomAttribute $attribute): array
+{
+    return test()->getJson('/app/'.test()->workspace->slug."/frame/workspace/attributes/{$attribute->getKey()}/edit")->assertOk()->json();
+}
+
+/**
+ * @param  array<string, mixed>  $autofill
+ */
+function autofillSave(CustomAttribute $attribute, array $autofill): TestResponse
+{
+    return test()->putJson('/app/'.test()->workspace->slug."/frame/workspace/attributes/{$attribute->getKey()}", ['settings' => ['additional' => ['autofill' => $autofill]]]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function autofillRecordPage(People $person): array
+{
+    $props = [];
+    test()->get(route('app.people.view', ['workspace' => test()->workspace, 'record' => $person]))->assertInertia(function (AssertableInertia $page) use (&$props): void {
+        $props = $page->toArray()['props'];
+    });
+
+    return $props;
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function autofillListPage(): array
+{
+    $props = [];
+    test()->get(route('app.people.index', test()->workspace))->assertInertia(function (AssertableInertia $page) use (&$props): void {
+        $props = $page->toArray()['props'];
+    });
+
+    return $props;
+}
+
+/**
+ * @param  array<string, mixed>  $page
+ * @return array<string, mixed>
+ */
+function autofillColumn(array $page, CustomAttribute $attribute): array
+{
+    return collect($page['table']['columns'])->firstWhere('attribute', $attribute->getKey()) ?? [];
 }
 
 function autofillWrite(People $person, CustomAttribute $attribute, string $value): bool
@@ -1374,6 +1339,7 @@ function autofillMeter(Workspace $workspace, int $credits): void
 {
     withHostedBilling();
     config(['hq.workspace_id' => $workspace->getKey()]);
+    $workspace->forceFill(['trial_ends_at' => now()->addDays(14)])->save();
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => $credits, 'credits_used' => 0, 'purchased_credits' => 0,
         'period_starts_at' => now()->startOfMonth(), 'period_ends_at' => now()->endOfMonth(),
