@@ -283,8 +283,8 @@ final readonly class AuthenticationSession
     }
 
     /**
-     * The provider round trip is a full page load, so the Livewire component
-     * holding the modal is destroyed before the user returns.
+     * The provider round trip is a full page load, so the dialog that
+     * asked is gone before the user returns.
      *
      * @param  array<string, mixed>  $arguments
      */

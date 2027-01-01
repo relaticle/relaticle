@@ -195,7 +195,7 @@ the REST guide. Update those by hand.
   records with an empty value under $not").
   The inner matched set reads deleted rows when the model soft-deletes. The outer query alone
   decides which rows are listed.
-  `FilterBarTest` "lists neither the live nor the deleted record when a negated name rule matches
+  `RecordFilterBarTest` "lists neither the live nor the deleted record when a negated title rule matches
   both" is the gate.
 - A record custom attribute counts an id only when it names a live record of its lookup type in the
   field's workspace. A link to a deleted record is no link. Restoring the record brings the link back.

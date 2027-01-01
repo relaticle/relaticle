@@ -16,7 +16,7 @@ use App\Web\Account\Enums\GuardedChange;
  */
 final readonly class IdentityCheck
 {
-    /** The page a trip to a provider comes back to, where the old panel names the Livewire component. */
+    /** The page a trip to a provider comes back to. */
     public const string PAGE = 'react-account';
 
     public function __construct(private ConfirmIdentity $confirmIdentity) {}

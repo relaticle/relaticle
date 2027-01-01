@@ -22,7 +22,7 @@ use RuntimeException;
 /**
  * The card where a member decides what the assistant proposed: the steps of a turn that are still open, and what the
  * member left out of them or has open for editing. ProposalDockView says how it looks and ProposalDockDecisions
- * carries out the decision. The Livewire card and the React card both stand on it.
+ * carries out the decision.
  */
 final readonly class ProposalDock
 {

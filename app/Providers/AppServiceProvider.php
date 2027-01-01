@@ -714,9 +714,8 @@ final class AppServiceProvider extends ServiceProvider
 
     /**
      * The AI list tools memoise which custom attributes are filterable, per tenant and
-     * entity, for a minute. Hooking the model rather than the actions keeps the
-     * Filament management page, which writes definitions directly, from leaving
-     * the assistant insisting a field the user just added does not exist.
+     * entity, for a minute. Hooking the model covers every writer, so the assistant
+     * never insists that a field the user just added does not exist.
      */
     private function configureCustomAttributeSchemaInvalidation(): void
     {

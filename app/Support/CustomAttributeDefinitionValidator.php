@@ -26,7 +26,7 @@ use Relaticle\CustomAttributes\Rules\RequiresCompletedOption;
 use Relaticle\CustomAttributes\Support\Entities;
 
 /**
- * The single rule set for custom-attribute definitions written outside a Filament form.
+ * The single rule set for custom-attribute definitions written outside the settings page.
  *
  * The management form enforces per-tenant, per-entity uniqueness on a field's name
  * and code (see the package's FieldForm); nothing enforced it on the chat/action

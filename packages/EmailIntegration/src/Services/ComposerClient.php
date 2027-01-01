@@ -17,7 +17,7 @@ use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Support\MailboxOAuthWorkspace;
 
 /**
- * What the React composer is told. The Livewire one reads the same services itself.
+ * What the composer is told.
  */
 final readonly class ComposerClient
 {

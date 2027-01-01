@@ -19,7 +19,7 @@ use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Models\MeetingAttendee;
 
 /**
- * What a reader sees of a meeting, for the Filament window and the React one.
+ * What a reader sees of a meeting.
  *
  * @phpstan-import-type MeetingTime from MeetingTimePresenter
  *

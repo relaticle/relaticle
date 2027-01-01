@@ -32,4 +32,4 @@ in PR #654 and reached production. `getPublicUrl` puts the primary host in the h
 
 A test only catches this when the two hosts differ. Set `config()->set('app.url', 'https://marketing.test')`
 before the request and assert the absolute address, as
-`packages/Cloud/tests/Feature/Billing/BillingPageTest.php` does.
+`packages/Cloud/tests/Feature/Billing/ReactBillingTest.php` does.

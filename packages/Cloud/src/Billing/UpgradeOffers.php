@@ -15,7 +15,7 @@ use Illuminate\Support\Number;
 use Laravel\Pennant\Feature;
 
 /**
- * What the upgrade window sells and to whom, for the Livewire pages and the React ones.
+ * What the upgrade window sells and to whom.
  *
  * @phpstan-import-type PlanChoice from UpgradeOffer
  */

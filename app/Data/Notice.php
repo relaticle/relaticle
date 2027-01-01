@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Data;
 
 /**
- * What a member is told after an action. The Filament pages and the React ones each show it their own way.
+ * What a member is told after an action.
  */
 final readonly class Notice
 {

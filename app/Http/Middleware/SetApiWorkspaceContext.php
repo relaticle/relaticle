@@ -57,14 +57,14 @@ final readonly class SetApiWorkspaceContext
         }
 
         // Set workspace in memory only. Do NOT call switchWorkspace(), which persists
-        // current_workspace_id to the database, corrupting the web panel's workspace state
+        // current_workspace_id to the database, corrupting the web app's workspace state
         // when API calls target a different workspace than the active web session.
         $user->forceFill(['current_workspace_id' => $workspace->getKey()]);
         $user->setRelation('currentWorkspace', $workspace);
 
         TenantContextService::setTenantId($workspace->getKey());
 
-        // Override to web guard because Filament policies and observers check
+        // Override to web guard because policies and observers check
         // auth('web')->user(). Without this, API requests through Sanctum would not be
         // recognized by the existing authorization layer.
         auth()->guard('web')->setUser($user);

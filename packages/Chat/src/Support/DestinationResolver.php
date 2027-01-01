@@ -38,11 +38,7 @@ final readonly class DestinationResolver
     ];
 
     /**
-     * Query parameters that open the record list's export modal on page load.
-     *
-     * Filament binds `?action=` to `InteractsWithActions::$defaultAction`, so this
-     * lands the user in the export dialog itself rather than on the list page with
-     * the export button still hidden inside the "Import / Export" dropdown.
+     * Query parameters that open the record list's export dialog on page load.
      *
      * @var array<string, string>
      */
@@ -62,11 +58,8 @@ final readonly class DestinationResolver
     }
 
     /**
-     * Resolve a destination key to an absolute app-panel URL for the given workspace.
-     *
-     * Passes the panel and tenant explicitly so this works inside the queued chat
-     * job, where no Filament panel/tenant is bound. Returns null when the
-     * destination is unknown or the URL cannot be built.
+     * Resolve a destination key to an absolute app URL for the given workspace.
+     * Returns null when the destination is unknown or the URL cannot be built.
      */
     public function resolve(string $destination, Workspace $workspace): ?string
     {

@@ -18,7 +18,7 @@ use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
 
 /**
- * What a reader sees of an email, for the Filament page and the React one.
+ * What a reader sees of an email.
  *
  * @phpstan-type Sender array{name: string, image: string|null}
  * @phpstan-type AccessLevel array{value: EmailPrivacyTier, label: string, description: string, icon: string}

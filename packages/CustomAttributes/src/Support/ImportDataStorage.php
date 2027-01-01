@@ -10,7 +10,7 @@ use WeakMap;
 /**
  * Stores custom attribute data during import process using WeakMap for automatic memory management.
  *
- * This class solves the problem of Filament trying to set custom_attributes_* as model attributes,
+ * An importer would otherwise set custom_attributes_* as model attributes,
  * which causes SQL errors. WeakMap ensures automatic cleanup when models are garbage collected.
  */
 final class ImportDataStorage

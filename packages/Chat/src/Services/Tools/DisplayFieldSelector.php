@@ -10,7 +10,7 @@ use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 /**
  * Which custom attributes represent an entity in a chat display block: every active
- * field, in the workspace's own `sort_order`, as the Filament list and record page show them.
+ * field, in the workspace's own `sort_order`, as the list and the record page show them.
  *
  * The workspace is always passed explicitly, so the read filters by it instead of
  * whatever TenantScope finds bound in the queued chat job.

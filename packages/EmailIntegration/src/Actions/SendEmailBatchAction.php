@@ -45,8 +45,7 @@ final readonly class SendEmailBatchAction
         $accountId = $payload['connected_account_id'];
 
         // Authorize the sender owns the chosen account in the current workspace; the
-        // per-recipient People records are this workspace's own selection from the
-        // PeopleResource table, already tenant-scoped by Filament.
+        // caller reads the recipients from that workspace.
         ConnectedAccount::query()
             ->ownedBy($user, $user->currentWorkspace)
             ->whereKey($accountId)

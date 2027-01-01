@@ -13,7 +13,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Date;
 
 /**
- * The part of the audit trail the address asks for, in the words the old page wrote into it, so a kept link still works.
+ * The part of the audit trail the address asks for, in words older links already carry, so a kept link still works.
  * What it does not know, it leaves out.
  */
 final class ActivityRequest extends FormRequest

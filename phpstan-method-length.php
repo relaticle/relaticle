@@ -23,7 +23,7 @@ return [
                 'Relaticle\Chat\Jobs\ProcessChatMessage::process' => 124,
                 'Relaticle\Chat\Jobs\ProcessChatMessage::persistFailedTurn' => 69,
                 'Relaticle\Chat\Jobs\ProcessChatMessage::streamTurn' => 137,
-                'Relaticle\Chat\Services\ChatContextService::getContextForUrl' => 64,
+                'Relaticle\Chat\Services\ChatContextService::getContextForUrl' => 63,
                 'Relaticle\Chat\Services\TipTapDocumentParser::walkDocument' => 66,
                 'Relaticle\Chat\Tools\Activity\ListActivityTool::handle' => 74,
                 'Relaticle\Chat\Tools\BaseReadListTool::handle' => 75,

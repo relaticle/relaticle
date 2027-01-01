@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * here, and a new reference kind gets a new type segment rather than a new
  * scheme.
  *
- * `RecordReferenceResolver::urlFor()` builds panel URLs for the five CRM types
+ * `RecordReferenceResolver::urlFor()` builds app URLs for the five CRM types
  * in CHIP_TYPES with no database query, so on its own it would happily return a URL
  * for a record belonging to another workspace or one that does not exist at all.
  * The ownership check for those five types therefore lives here, before the
@@ -40,7 +40,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * be used to probe whether a record exists in a tenant the caller does not
  * belong to. The URL is then built against the record's OWN workspace, not the
  * caller's current workspace, so a citation to a record in a non-current (but
- * still accessible) workspace lands on that workspace's panel.
+ * still accessible) workspace lands in that workspace.
  *
  * A record can also be soft-deleted after a chat transcript cited it: the
  * lookup is `withTrashed()` and, for a workspace member, a trashed record renders

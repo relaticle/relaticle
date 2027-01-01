@@ -29,7 +29,7 @@ final readonly class RecordReferenceResolver
      * Entity types the render-time chip sweep will style as chips, and the
      * only types `referenceUrl()` is ever asked for. Every other type
      * (e.g. custom_attribute, which has no per-record route) is reached through
-     * `urlFor()`'s absolute panel URL instead.
+     * `urlFor()`'s absolute app URL instead.
      *
      * Public because it is the list both render pipelines are held to: every
      * type here needs an icon in `RecordChipRenderer` and in the matching JS
@@ -92,11 +92,11 @@ final readonly class RecordReferenceResolver
     }
 
     /**
-     * @param  Workspace|null  $workspace  The tenant to build the panel URL against. Defaults to the
+     * @param  Workspace|null  $workspace  The workspace to build the URL against. Defaults to the
      *                                     authenticated user's current workspace. Pass the record's own workspace
      *                                     explicitly when the caller already resolved a specific record
      *                                     (e.g. the `/r/{type}/{id}` redirect) so a citation for a record
-     *                                     in a non-current workspace still lands on that workspace's panel.
+     *                                     in a non-current workspace still lands in that workspace.
      */
     public function urlFor(string $entityType, string $recordId, ?Workspace $workspace = null): ?string
     {
@@ -135,14 +135,14 @@ final readonly class RecordReferenceResolver
     }
 
     /**
-     * The entity's Filament list page: where a display block's `open_url`
+     * The entity's list page: where a display block's `open_url`
      * sends the user when a list tool page has more rows than it returned.
      * Tier 1 only (the unfiltered list), not the chat call's own filters:
-     * mapping a chat filter to a Filament table filter, including custom
-     * fields, is deferred. Restricted to CHIP_TYPES; every other citation type
+     * mapping a chat filter to a list filter, including custom attributes,
+     * is deferred. Restricted to CHIP_TYPES; every other citation type
      * (e.g. custom_attribute) has no standalone list page.
      *
-     * @param  Workspace|null  $workspace  The tenant to build the panel URL against. Defaults to the
+     * @param  Workspace|null  $workspace  The workspace to build the URL against. Defaults to the
      *                                     authenticated user's current workspace, mirroring urlFor().
      */
     public function indexUrlFor(string $entityType, ?Workspace $workspace = null): ?string

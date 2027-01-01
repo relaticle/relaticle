@@ -174,8 +174,7 @@ final class CustomAttributes
     /**
      * Set the display format for date custom attributes.
      *
-     * This format is used across all Filament components (forms, tables, infolists)
-     * when rendering date custom attribute values.
+     * This format is used when rendering date custom attribute values.
      *
      * Example:
      * ```
@@ -192,8 +191,7 @@ final class CustomAttributes
     /**
      * Set the display format for date-time custom attributes.
      *
-     * This format is used across all Filament components (forms, tables, infolists)
-     * when rendering date-time custom attribute values.
+     * This format is used when rendering date-time custom attribute values.
      *
      * Example:
      * ```

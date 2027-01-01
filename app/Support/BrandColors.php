@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * Filament resolves colors per panel, so a view rendered outside panel
- * middleware falls back to its default amber unless the same palette is
- * registered globally. This is the single source both registrations read.
+ * Filament resolves colors per panel, so what it draws outside the system admin
+ * panel falls back to its default amber unless the palette is registered globally.
  */
 final readonly class BrandColors
 {

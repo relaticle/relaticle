@@ -13,7 +13,7 @@ use RuntimeException;
  * The tenant boundary for a proposal, in one place.
  *
  * A proposal is a one-click CRM write, so the workspace that owns it is the security
- * boundary. The Livewire dock already scopes its lookup by workspace and user, but
+ * boundary. The dock already scopes its lookup by workspace and user, but
  * the invariant belongs below the UI: a future caller (an API route, a job, an
  * MCP tool) must not be able to resolve or edit another tenant's proposal.
  *

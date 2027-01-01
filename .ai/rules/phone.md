@@ -68,8 +68,8 @@ reviewer does.
 ## Sheets and pickers
 
 - `Panel` and `IconMenu` open as a bottom sheet on a phone, with a handle, a name and Close, with no code of
-  yours. The name is their `title` or `label`. `FormSheet` fills the screen, and `Dialog` stays a window in
-  the middle
+  yours. The name is their `title` or `label`. `FormSheet` fills the screen, and `Dialog` docks to the
+  bottom edge
 - A popover or menu with content of its own puts a `SheetBar` on top. `SheetBar` tells `sheet-drag.js` what
   a finger closes, through `window.sheetUnder`
 - What is fixed to the bottom of the screen reads `--keyboard-height` and `--visible-top`. A `100dvh` box
