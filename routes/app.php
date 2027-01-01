@@ -125,7 +125,8 @@ AppRoutes::inWorkspace(static function (): void {
     });
 
     Route::middleware('react.pages')->group(static function (): void {
-        Route::get('/', [HomeController::class, 'index'])->name('home');
+        // On its own domain this address is one free segment, and a fixed one such as /two-factor-challenge wins over it.
+        Route::get('/', [HomeController::class, 'index'])->fallback()->name('home');
         Route::get('setup', [WorkspaceSetupController::class, 'show'])->name('setup');
         Route::get('records', [RecordTypesController::class, 'index'])->name('records');
         Route::get('search', [SearchPageController::class, 'show'])->name('search');

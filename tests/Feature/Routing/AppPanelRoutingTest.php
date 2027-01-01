@@ -173,12 +173,12 @@ describe('getPublicUrl macro', function (): void {
 
 /**
  * Chat cites every record as a `/r/{type}/{id}` chip. Production subdomain-routes
- * the app panel (APP_PANEL_DOMAIN), which strips the "/app" prefix off the tenant
- * routes and leaves `{tenant:slug}/{resource}/{record}` matching `/r/people/{id}`
- * as tenant "r" plus the People resource. Panel routes carry the domain and
+ * the app (APP_PANEL_DOMAIN), which strips the "/app" prefix off the workspace
+ * routes and leaves `{workspace:slug}/people/{record}` matching `/r/people/{id}`
+ * as a person of workspace "r". App routes carry the domain and
  * Laravel matches every domain route ahead of every domainless one, so the chip
  * resolved locally and 404'd in production until ChatServiceProvider started
- * registering its routes on the panel domain during the register phase.
+ * registering its routes on the app domain during the register phase.
  */
 $recordPermalinkTypes = ['company', 'people', 'opportunity', 'task', 'note', 'custom_attribute'];
 
@@ -224,6 +224,16 @@ describe('chat record permalinks - domain mode', function () use ($recordPermali
 
         expect(Route::currentRouteName())->toBe('app.people.view');
     });
+
+    it('reads one segment as a workspace only when no fixed address has it', function (string $path, string $route): void {
+        $this->get("http://app.example.com/{$path}");
+
+        expect(Route::currentRouteName())->toBe($route);
+    })->with([
+        'the second step of a sign-in' => ['two-factor-challenge', 'two-factor.login'],
+        'a forgotten password' => ['forgot-password', 'password.request'],
+        'a workspace' => ['acme', 'app.home'],
+    ]);
 });
 
 it('gives every chat route throttle its own bucket so limiters cannot starve each other', function (): void {
