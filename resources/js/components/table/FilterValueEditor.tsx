@@ -8,7 +8,7 @@ import { request } from '../../lib/http';
 import { useStrings } from '../../lib/strings';
 import { tellProblem } from '../../lib/toast';
 import { PanelItem, PanelNote, PanelSearch } from '../Panel';
-import { ME, isLookup, isListEditor, labelFor, optionColor, summary, valueIds, type Chip, type ChipContext } from './chips';
+import { ME, isLookup, isListEditor, isNumeric, labelFor, optionColor, summary, valueIds, type Chip, type ChipContext } from './chips';
 import { FilterMark } from './FilterMark';
 import type { Option, Period, PeriodUnit } from './types';
 
@@ -52,19 +52,20 @@ export function FilterValueEditor(props: Props) {
         return <PeriodEditor {...props} onKeyDown={done} />;
     }
 
-    return field.kind === 'date' ? <DateEditor {...props} onKeyDown={done} /> : <TextEditor {...props} isNumber={field.kind === 'number'} onKeyDown={done} />;
+    return field.kind === 'date' ? <DateEditor {...props} onKeyDown={done} /> : <TextEditor {...props} isNumber={isNumeric(field.kind)} countsDays={field.kind === 'inactivity'} onKeyDown={done} />;
 }
 
 type InputProps = Props & { onKeyDown: (event: KeyboardEvent) => void };
 
-function TextEditor({ chip, label, isNumber, onChange, onKeyDown }: InputProps & { isNumber: boolean }) {
+function TextEditor({ chip, label, isNumber, countsDays, onChange, onKeyDown }: InputProps & { isNumber: boolean; countsDays: boolean }) {
     const t = useStrings();
 
     return (
         <div className="flex gap-1.5 p-1">
             <Input
                 type={isNumber ? 'number' : 'text'}
-                step={isNumber ? 'any' : undefined}
+                min={countsDays ? 1 : undefined}
+                step={isNumber && !countsDays ? 'any' : undefined}
                 value={(chip.value as string | number | null) ?? ''}
                 maxLength={255}
                 className={cn(fieldLook, isNumber ? 'w-28' : 'w-56')}

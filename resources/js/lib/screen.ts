@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 
 declare global {
     interface Window {
@@ -24,6 +24,23 @@ const watchPhone = (changed: () => void) => {
 };
 
 export const useIsPhone = () => useSyncExternalStore(watchPhone, isPhone, () => false);
+
+// A menu leaves together with its button, once a list scrolls the button out of sight. On a phone it is a sheet of its own.
+export function useLeaveWith(button: RefObject<Element | null>, isOpen: boolean, leave: () => void) {
+    const onLeave = useEffectEvent(leave);
+
+    useEffect(() => {
+        if (!isOpen || !button.current || isPhone()) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(([seen]) => !seen?.isIntersecting && onLeave());
+
+        observer.observe(button.current);
+
+        return () => observer.disconnect();
+    }, [button, isOpen]);
+}
 
 // Whether the place has less room than what should stand in it. The first picture already knows it.
 export function useIsNarrow<Place extends HTMLElement>(needed: number) {

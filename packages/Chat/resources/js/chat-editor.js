@@ -123,8 +123,6 @@ export function chatEditor({ placeholder, onSubmit, onChange, onArrowUp, mention
 
             editorByEl.set(this.editorEl, editor);
             this.text = editor.getText();
-
-            this.$nextTick(() => this.refocus());
         },
 
         destroy() {

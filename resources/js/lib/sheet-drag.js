@@ -1,7 +1,8 @@
 // A finger drags a sheet or a dialog down to close it. Each page tells what lies under the finger with
 // window.sheetUnder: the sheet and how it closes, or null.
 const FLICK_SPEED = 0.5
-const HOLDS_THE_FINGER = 'input, textarea, select, [contenteditable], [x-sortable], [x-sort]'
+// A grip that drags a row, and a photo that is moved, carry touch-none.
+const HOLDS_THE_FINGER = 'input, textarea, select, [contenteditable], .touch-none'
 let drag = null
 
 const dragTarget = (target) => (window.phoneScreen.matches && !target.closest(HOLDS_THE_FINGER) ? window.sheetUnder(target) : null)

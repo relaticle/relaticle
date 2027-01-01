@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentProps } from 'react';
+import { useEffect, useEffectEvent, useRef, type ComponentProps } from 'react';
 import { ChatContext, conversation, type Chat, type ChatClient, type ComposerEditor, type ConversationStart } from '../../lib/chat';
 import { useFrame } from '../../lib/frame';
 import { useScript } from '../../lib/script';
@@ -18,9 +18,10 @@ type Props = {
     record: PageRecord;
     // Set where the chat has a page of its own.
     page?: ComponentProps<typeof PageTools>;
+    takesFocus?: () => boolean;
 };
 
-export function Conversation({ client, start, record, page }: Props) {
+export function Conversation({ client, start, record, page, takesFocus }: Props) {
     const { reactPages } = useFrame();
     const editor = useRef<ComposerEditor | null>(null);
     const shownRecord = useRef(record.id);
@@ -51,12 +52,16 @@ export function Conversation({ client, start, record, page }: Props) {
         chat.pageContextConsumed = false;
     }, [chat, record]);
 
-    // The page of a chat leaves it to the editor, which raises no keyboard on a touch screen.
-    useEffect(() => {
-        if (chat.context === 'side-panel') {
+    // The page of a chat raises no keyboard on a touch screen. A panel the member opened does.
+    const focusWhenDrawn = useEffectEvent(() => {
+        if (!takesFocus) {
+            editor.current?.refocus();
+        } else if (takesFocus()) {
             editor.current?.focus();
         }
-    }, [chat]);
+    });
+
+    useEffect(() => focusWhenDrawn(), [chat]);
 
     useWindowEvent<{ context?: string } | null>('chat:focus-editor', (detail) => {
         if (detail?.context === chat.context) {

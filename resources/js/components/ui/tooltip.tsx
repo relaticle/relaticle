@@ -41,7 +41,7 @@ function TooltipContent({
 
 function Hint({ text, children }: { text: ReactNode; children: ReactElement }) {
   return (
-    <Tooltip disabled={!text}>
+    <Tooltip disabled={!text} disableHoverablePopup>
       <TooltipTrigger render={children} />
       <TooltipContent side="right">{text}</TooltipContent>
     </Tooltip>

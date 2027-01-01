@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { openNewAttribute } from '../../lib/new-attribute';
+import { useLeaveWith } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { Panel, PanelItem, whenChanged } from '../Panel';
 import { PathIcon } from '../PathIcon';
@@ -17,14 +18,17 @@ export function AddColumn({ table, types }: { table: RecordTable; types: Attribu
     const [isCreating, setIsCreating] = useState(false);
     const hidden = table.state.columns.filter((column) => !column.shown);
 
-    if (hidden.length === 0 && types.length === 0) {
-        return null;
-    }
-
     const close = () => {
         setIsOpen(false);
         setIsCreating(false);
     };
+
+    useLeaveWith(trigger, isOpen, close);
+
+    if (hidden.length === 0 && types.length === 0) {
+        return null;
+    }
+
     const onBack = isCreating ? () => setIsCreating(false) : undefined;
 
     return (

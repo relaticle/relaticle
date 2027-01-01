@@ -38,7 +38,7 @@ type PanelProps = Pick<ComponentProps<typeof PopoverContent>, 'align' | 'side' |
 };
 
 // A list or a small form that opens from its button: beside it on a wide screen, as a bottom sheet on a phone.
-export function Panel({ title, label, role, onClose, onBack, step, className, children, ...place }: PanelProps) {
+export function Panel({ title, label, role = 'dialog', onClose, onBack, step, className, children, ...place }: PanelProps) {
     const root = useRef<HTMLDivElement>(null);
     const shown = useRef(step);
     const firstStop = () => {
@@ -154,7 +154,11 @@ export function PanelSearch({ label, onSearch, onEnter, before, className, ...pr
                 onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                         event.preventDefault();
-                        onEnter?.();
+
+                        // A held key would pick one row after another.
+                        if (!event.repeat) {
+                            onEnter?.();
+                        }
                     }
                 }}
                 {...props}

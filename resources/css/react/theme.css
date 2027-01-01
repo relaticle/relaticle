@@ -143,6 +143,11 @@ html.resizing {
         overflow-x: clip;
     }
 
+    /* The page holds still under an open sheet. */
+    html:has([data-react-sheet]) {
+        overflow: hidden;
+    }
+
     body:has([data-slot='frame']) {
         padding-top: 0;
         padding-bottom: 0;

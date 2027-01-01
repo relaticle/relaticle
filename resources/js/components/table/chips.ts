@@ -40,6 +40,10 @@ const isPeriodComplete = (value: Period | null, needsAmount: boolean, units: Per
     return unit !== undefined && (!needsAmount || (String(value?.amount ?? '').trim() !== '' && Number.isInteger(amount) && amount >= 1 && amount <= unit.max));
 };
 
+export const isNumeric = (kind: Field['kind'] | undefined) => kind === 'number' || kind === 'inactivity';
+
+const fits = (value: number, kind: Field['kind'] | undefined) => (kind === 'inactivity' ? Number.isInteger(value) && value >= 1 : kind !== 'number' || Number.isFinite(value));
+
 export const isComplete = (chip: Chip, context: ChipContext): boolean => {
     const condition = context.conditionOf(chip);
 
@@ -52,7 +56,7 @@ export const isComplete = (chip: Chip, context: ChipContext): boolean => {
     }
 
     if (typeof chip.value === 'string') {
-        return chip.value.trim() !== '' && (context.fieldOf(chip)?.kind !== 'number' || Number.isFinite(Number(chip.value)));
+        return chip.value.trim() !== '' && fits(Number(chip.value), context.fieldOf(chip)?.kind);
     }
 
     return Array.isArray(chip.value) ? chip.value.length > 0 : chip.value !== null;
@@ -70,7 +74,7 @@ export const toRule = (chip: Chip, context: ChipContext): Rule => {
         case 'period':
             return { ...rule, value: { amount: Number(period.amount), unit: period.unit } };
         default:
-            return { ...rule, value: typeof chip.value === 'string' ? (context.fieldOf(chip)?.kind === 'number' ? Number(chip.value) : chip.value.trim()) : chip.value };
+            return { ...rule, value: typeof chip.value === 'string' ? (isNumeric(context.fieldOf(chip)?.kind) ? Number(chip.value) : chip.value.trim()) : chip.value };
     }
 };
 

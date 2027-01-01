@@ -59,7 +59,7 @@ const NO_FILTERS: Filters = { event: null, type: null, causer: null, source: nul
 
 const labelOf = (name: keyof Filters, t: Translate) => t(`activity.filters.${name === 'type' ? 'subject_type' : name}`);
 
-// The words of the old page, so an address that somebody kept still shows the same rows.
+// Words older links already carry, so an address that somebody kept still shows the same rows.
 const queryOf = ({ sort, filters: { event, type, causer, source, from, until } }: Asks) => {
     const picked = { event, subject_type: type, causer, source };
     const days = { ...(from && { from }), ...(until && { until }) };

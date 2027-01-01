@@ -126,11 +126,6 @@
     @apply fixed inset-0 z-50 bg-gray-950/50 sm:hidden;
 }
 
-/* The page holds still under an open sheet. */
-html:has([data-react-sheet]) {
-    @apply max-sm:overflow-hidden;
-}
-
 @theme inline {
     --color-background: var(--surface-page-bg);
     --color-foreground: var(--shadcn-foreground);

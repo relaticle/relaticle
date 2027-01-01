@@ -45,7 +45,8 @@ function NewAttributeDialog({ table, asked, onClose }: { table: RecordTable; ask
                 asked.onCreated({ code, name, fitsOnCards });
             } else {
                 showToast(toast);
-                table.read();
+                // A table that knows its columns takes the new one last.
+                table.change({}, { keepPage: true });
             }
 
             onClose();
