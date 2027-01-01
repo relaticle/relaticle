@@ -1717,8 +1717,8 @@ packages:
   dompurify@3.5.2:
     resolution: {integrity: sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==}
 
-  electron-to-chromium@1.5.516:
-    resolution: {integrity: sha512-qcVQGedSRCTGwKH73iaJeqt8zolKv69/exvw/V3bQrXvsMdlHtN39bQyXd9VbiqnItnpdrpB4Bod6+YSJHIRXg==}
+  electron-to-chromium@1.5.517:
+    resolution: {integrity: sha512-xLabu7/GolFWpERFLb/RNIVTAsOEmMfWHcCwFnv0I5yqs9O5FMpMxrmSiceqan+qmqLP9JxM9BLVB0TCzVGAqw==}
 
   enhanced-resolve@5.27.3:
     resolution: {integrity: sha512-2NjfiEb9rnQdwYRribMsOKy+XV7pCs4tMw3Irqmdfw6re4dHxGdTkrbdXH54kdkOy2SOPN191ORPDpWN4K9zQQ==}
@@ -1880,8 +1880,8 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  js-base64@3.9.11:
-    resolution: {integrity: sha512-5reCJYPiIOJl+K3uUO/++s/Rylw+aoMSHur11GZ2vN85gJ0/gYyNxUU6Zi6oKABmrmvJTwpme3Z8pCGLcOVu9A==}
+  js-base64@3.9.12:
+    resolution: {integrity: sha512-6QZK1zm1hRkTzgYmTR9tJ5VJ4VEA42XWiE5/gx0l4VauWaLrGSix8tqTvwYMP3P8ibhE2HlRULGbKLjtgOdiew==}
 
   json-schema@0.4.0:
     resolution: {integrity: sha512-es94M3nTIfsEPisRafak+HDLfHXnKBhV3vU5eqPcS3flIWqcxJWgXHXiey3YrpaNsanY5ei1VoYEbOzijuq9BA==}
@@ -3155,7 +3155,7 @@ snapshots:
       '@scalar/workspace-store': 0.81.2(typescript@7.1.2)
       '@vueuse/core': 15.1.0(vue@3.5.48(typescript@7.1.2))
       ai: 7.1.5(zod@4.6.7)
-      js-base64: 3.9.11
+      js-base64: 3.9.12
       neverpanic: 0.0.8
       truncate-json: 3.0.1
       vue: 3.5.48(typescript@7.1.2)
@@ -3193,7 +3193,7 @@ snapshots:
       '@scalar/workspace-store': 0.81.2(typescript@7.1.2)
       '@vueuse/core': 15.1.0(vue@3.5.48(typescript@7.1.2))
       fuse.js: 7.5.0
-      js-base64: 3.9.11
+      js-base64: 3.9.12
       jsonc-parser: 3.3.1
       nanoid: 6.0.2
       pretty-ms: 10.0.0
@@ -3299,7 +3299,7 @@ snapshots:
       '@scalar/use-toasts': 0.11.3(typescript@7.1.2)
       '@scalar/workspace-store': 0.81.2(typescript@7.1.2)
       '@vueuse/core': 15.1.0(vue@3.5.48(typescript@7.1.2))
-      js-base64: 3.9.11
+      js-base64: 3.9.12
       vue: 3.5.48(typescript@7.1.2)
     transitivePeerDependencies:
       - '@nuxt/kit'
@@ -3444,7 +3444,7 @@ snapshots:
     dependencies:
       '@scalar/helpers': 0.21.5
       '@scalar/types': 0.37.0
-      js-base64: 3.9.11
+      js-base64: 3.9.12
 
   '@scalar/themes@0.24.0':
     dependencies:
@@ -3517,7 +3517,7 @@ snapshots:
       '@scalar/typebox': 0.1.4
       '@scalar/types': 0.37.0
       '@scalar/validation': 0.6.11
-      js-base64: 3.9.11
+      js-base64: 3.9.12
       type-fest: 5.10.0
       vue: 3.5.48(typescript@7.1.2)
       yaml: 2.9.1
@@ -4108,7 +4108,7 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001835
-      electron-to-chromium: 1.5.516
+      electron-to-chromium: 1.5.517
       node-releases: 2.0.71
       update-browserslist-db: 1.4.1(browserslist@4.30.0)
 
@@ -4172,7 +4172,7 @@ snapshots:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
-  electron-to-chromium@1.5.516: {}
+  electron-to-chromium@1.5.517: {}
 
   enhanced-resolve@5.27.3:
     dependencies:
@@ -4383,7 +4383,7 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  js-base64@3.9.11: {}
+  js-base64@3.9.12: {}
 
   json-schema@0.4.0: {}
 
