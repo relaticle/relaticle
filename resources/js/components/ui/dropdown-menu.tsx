@@ -26,13 +26,14 @@ function DropdownMenuContent({
   className,
   heading,
   anchor,
+  collisionAvoidance,
   isFloating = false,
   children,
   ...props
 }: MenuPrimitive.Popup.Props & { heading?: React.ReactNode; isFloating?: boolean } &
   Pick<
     MenuPrimitive.Positioner.Props,
-    "anchor" | "align" | "alignOffset" | "side" | "sideOffset"
+    "anchor" | "align" | "alignOffset" | "side" | "sideOffset" | "collisionAvoidance"
   >) {
   return (
     <MenuPrimitive.Portal>
@@ -45,6 +46,7 @@ function DropdownMenuContent({
         side={side}
         sideOffset={sideOffset}
         collisionPadding={{ top: 16, bottom: 16, left: 8, right: 8 }}
+        collisionAvoidance={collisionAvoidance}
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"

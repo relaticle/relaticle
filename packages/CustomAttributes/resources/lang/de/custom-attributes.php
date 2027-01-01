@@ -154,6 +154,8 @@ return [
         'empty_state_label' => 'Eintrag auswählen…',
         'no_results' => 'Keine Einträge gefunden',
         'no_options' => 'Keine Einträge verfügbar',
+        'all_chosen' => 'Hier ist bereits alles ausgewählt.',
+        'search_more' => 'Suchen Sie, um einen weiteren Eintrag zu verknüpfen.',
         'more_records' => '{1} :count weiterer|[2,*] :count weitere',
         'search_label' => 'Datensätze suchen',
         'clear' => 'Auswahl aufheben',

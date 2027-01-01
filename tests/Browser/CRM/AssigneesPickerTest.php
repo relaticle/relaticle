@@ -5,74 +5,46 @@ declare(strict_types=1);
 use App\Models\Task;
 use App\Models\User;
 
-it('assigns members from the search panel and keeps the closed field on one row', function (): void {
+it('assigns members from the search box with the keyboard, lists the member first and opens from a chip', function (): void {
     $this->withVite();
 
-    $user = User::factory()->withWorkspace()->create(['name' => 'Olivia Owner']);
-    $workspace = $user->ownedWorkspaces()->first();
-    $members = User::factory()
-        ->count(5)
-        ->sequence(fn ($sequence): array => ['name' => "Maximilian Montgomery {$sequence->index}"])
-        ->create();
+    $owner = companiesOwner();
+    $workspace = $owner->currentWorkspace;
+    $members = User::factory()->count(3)->sequence(fn ($sequence): array => ['name' => "Maximilian Montgomery {$sequence->index}"])->create();
     $workspace->users()->attach($members, ['role' => 'member']);
-    $task = Task::factory()->recycle([$user, $workspace])->create(['title' => 'Send the proposal']);
+    $task = Task::factory()->recycle([$owner, $workspace])->create(['title' => 'Send the proposal']);
 
-    $picker = '.fi-linked-records:has([id$="assignees"])';
-    $search = "{$picker} .fi-linked-records-search input";
-    $options = "[...document.querySelectorAll('{$picker} [role=option]')].map((option) => option.innerText.replace(/\\s+/g, ' ').trim()).join('|')";
-    $chips = "[...document.querySelectorAll('{$picker} .fi-linked-records-chips > a')].map((chip) => chip.innerText.trim()).join('|')";
-    $editTask = "/app/{$workspace->slug}/tasks?tableAction=edit&tableActionRecord={$task->getKey()}";
+    $field = '#field-assignee_ids';
+    $search = 'input[role=combobox]:focus';
+    $options = visibleNamesOf('option', 'Assignees');
+    $chips = "[...document.querySelectorAll('{$field} ~ div li')].map((chip) => chip.textContent.trim())";
 
-    $page = visitAs($user, $editTask, 1440, 900)
-        ->waitForText('Assignees')
-        ->assertScript("document.querySelector('{$picker} .fi-linked-records-placeholder').textContent.trim()", 'Assign a member')
-        ->click("{$picker} .fi-linked-records-field")
-        ->assertScript("document.activeElement === document.querySelector('{$search}')", true)
-        ->assertScript("{$options}.split('|')[0].endsWith('Olivia Owner (You)')", true)
-        ->keys($search, 'ArrowDown')
-        ->keys($search, 'Enter');
+    $page = visitAs($owner, "/app/{$workspace->slug}/tasks?task={$task->getKey()}", 1440, 900)
+        ->assertSeeIn($field, 'Assign a member')
+        ->click($field)
+        ->assertVisible($search)
+        ->assertScript("{$options}[0]", 'Avery Owner (You)')
+        ->assertScript("{$options}.length", 4)
+        ->keys($search, ['ArrowDown', 'Enter']);
 
-    foreach ([5, 4, 3, 2, 1] as $remaining) {
-        $page->type($search, 'montgomery')
-            ->assertScript("document.querySelector('{$picker} [role=option].fi-active') !== null", true)
-            ->assertScript("{$options}.split('|').filter(Boolean).length", $remaining)
-            ->keys($search, 'Enter');
+    foreach ([0, 1, 2] as $number) {
+        $page->typeSlowly($search, "montgomery {$number}", 10)
+            ->assertScript($options, ["Maximilian Montgomery {$number}"])
+            ->keys($search, 'Enter')
+            ->assertValue($search, '');
     }
 
-    $page->assertScript("{$chips}.split('|').length", 6)
+    $page->assertScript($chips, ['Avery Owner (You)', 'Maximilian Montgomery 0', 'Maximilian Montgomery 1', 'Maximilian Montgomery 2'])
         ->keys($search, 'Escape')
-        ->click('Save changes')
-        ->assertScript("document.querySelector('{$picker}') === null", true)
+        ->click(byRole('button', 'Save changes'))
+        ->assertMissing(byRole('dialog', 'Edit Send the proposal'))
         ->assertNoJavaScriptErrors();
 
-    expect($task->assignees()->count())->toBe(6);
+    expect($task->assignees()->pluck('users.id')->all())->toEqualCanonicalizing([$owner->getKey(), ...$members->modelKeys()]);
 
-    $layout = <<<JS
-        (() => {
-            const chips = [...document.querySelectorAll('{$picker} .fi-linked-records-chips > a')];
-            const shown = chips.filter((chip) => getComputedStyle(chip).visibility !== 'hidden');
+    $page->navigate("/app/{$workspace->slug}/tasks?task={$task->getKey()}")->assertVisible("{$field} ~ div li >> nth=0");
+    $chip = boxOf($page, "{$field} ~ div li >> nth=0");
 
-            return {
-                total: chips.length,
-                shown: shown.length,
-                counter: document.querySelector('{$picker} .fi-linked-records-count').textContent,
-                oneRow: new Set(shown.map((chip) => Math.round(chip.getBoundingClientRect().top))).size === 1,
-                matchesInputs: document.querySelector('{$picker} .fi-linked-records-field').offsetHeight === document.querySelector('.fi-modal input[id$="title"]').offsetHeight,
-            };
-        })();
-    JS;
-
-    $page->navigate($editTask)
-        ->waitForText('Assignees')
-        ->assertScript("document.querySelector('{$picker} .fi-linked-records-count').textContent.startsWith('+')", true);
-
-    $closed = $page->script($layout);
-
-    expect($closed)->toMatchArray(['total' => 6, 'oneRow' => true, 'matchesInputs' => true])
-        ->and($closed['shown'])->toBeGreaterThan(0)->toBeLessThan(6)
-        ->and($closed['counter'])->toBe('+'.(6 - $closed['shown']));
-
-    $page->click("{$picker} .fi-linked-records-chips > a:first-of-type")
-        ->assertScript("document.querySelector('{$picker} .fi-linked-records-panel')._x_isShown", true)
-        ->assertNoJavaScriptErrors();
+    $page->page()->locator('html')->click(['position' => ['x' => $chip['x'] + 20, 'y' => $chip['y'] + $chip['height'] / 2], 'force' => true]);
+    $page->assertVisible($search)->assertNoJavaScriptErrors();
 });

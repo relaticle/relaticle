@@ -154,6 +154,8 @@ return [
         'empty_state_label' => 'Sélectionnez un enregistrement…',
         'no_results' => 'Aucun enregistrement trouvé',
         'no_options' => 'Aucun enregistrement disponible',
+        'all_chosen' => 'Tout est déjà sélectionné ici.',
+        'search_more' => 'Lancez une recherche pour lier un autre enregistrement.',
         'more_records' => '{1} :count de plus|[2,*] :count de plus',
         'search_label' => 'Rechercher des enregistrements',
         'clear' => 'Effacer la sélection',

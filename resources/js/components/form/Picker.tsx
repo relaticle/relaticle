@@ -1,3 +1,5 @@
+import type { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
+import type { BaseUIEvent } from '@base-ui/react/types';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from 'cn';
@@ -38,14 +40,21 @@ type Props = {
     onOpen?: () => void;
     // Given when the server does the searching. The list then shows the options as they come.
     onSearch?: (query: string) => void;
+    // The options shown still answer the words before these, so Enter takes only one that has the new words.
+    isSearching?: boolean;
 };
 
-export function Picker({ id, label, name, options, chosen, placeholder, searchLabel, isMultiple = false, isOrdered = false, isOneLine = false, canClear = true, disabled, invalid, describedBy, empty, className, trigger, onChange, onOpen, onSearch }: Props) {
+export function Picker({ id, label, name, options, chosen, placeholder, searchLabel, isMultiple = false, isOrdered = false, isOneLine = false, canClear = true, disabled, invalid, describedBy, empty, className, trigger, onChange, onOpen, onSearch, isSearching = false }: Props) {
     const t = useStrings();
     const [isOpen, setIsOpen] = useState(false);
-    const groups = [...new Set(options.map((option) => option.group))];
+    const field = useRef<HTMLDivElement>(null);
+    const searchBox = useRef<HTMLInputElement>(null);
+    const highlighted = useRef<FormOption>(undefined);
+    // A chosen option shows as a chip, so the list offers the rest.
+    const offered = isMultiple ? options.filter((option) => !chosen.some(({ id }) => id === option.id)) : options;
+    const groups = [...new Set(offered.map((option) => option.group))];
     const isGrouped = groups.length > 1 || groups[0] !== undefined;
-    const items = isGrouped ? groups.map((group) => ({ value: group ?? '', items: options.filter((option) => option.group === group) })) : options;
+    const items = isGrouped ? groups.map((group) => ({ value: group ?? '', items: offered.filter((option) => option.group === group) })) : offered;
     const shared = {
         items,
         open: isOpen,
@@ -56,7 +65,17 @@ export function Picker({ id, label, name, options, chosen, placeholder, searchLa
         itemToStringLabel: (option: FormOption) => option.label,
         itemToStringValue: (option: FormOption) => option.id,
         onInputValueChange: onSearch,
-        onOpenChange: (open: boolean) => {
+        onItemHighlighted: (option: FormOption | undefined) => {
+            highlighted.current = option;
+        },
+        onOpenChange: (open: boolean, details: ComboboxPrimitive.Root.ChangeEventDetails) => {
+            // A chip changes what is chosen, so a press on one leaves the list open.
+            if (details.reason === 'outside-press' && field.current?.contains(details.event.target as Node)) {
+                details.cancel();
+
+                return;
+            }
+
             setIsOpen(open);
 
             if (open) {
@@ -67,15 +86,24 @@ export function Picker({ id, label, name, options, chosen, placeholder, searchLa
 
     const hasChips = isMultiple && chosen.length > 0 && !trigger;
 
-    const typed = (event: KeyboardEvent<HTMLInputElement>) => {
-        if (hasChips && event.key === 'Backspace' && !event.repeat && event.currentTarget.value === '') {
+    const focusField = () => {
+        requestAnimationFrame(() => (searchBox.current ?? document.getElementById(id))?.focus({ preventScroll: true }));
+    };
+
+    const typed = (event: BaseUIEvent<KeyboardEvent<HTMLInputElement>>) => {
+        const text = event.currentTarget.value.trim().toLowerCase();
+
+        if (isSearching && event.key === 'Enter' && !(text && highlighted.current?.label.toLowerCase().includes(text))) {
+            event.preventBaseUIHandler();
+            event.preventDefault();
+        } else if (hasChips && event.key === 'Backspace' && !event.repeat && event.currentTarget.value === '') {
             onChange(chosen.slice(0, -1));
         }
     };
 
     const content = (
         <>
-            <div className={cn('relative grid', className)}>
+            <div ref={field} className={cn('relative grid', className)} onMouseDown={(event) => isOpen && event.preventDefault()}>
                 <ComboboxTrigger
                     id={id}
                     aria-invalid={invalid || undefined}
@@ -86,13 +114,20 @@ export function Picker({ id, label, name, options, chosen, placeholder, searchLa
                 >
                     {trigger ?? <Chosen options={chosen} isMultiple={isMultiple} placeholder={placeholder} className={canClear ? 'mr-6 max-sm:mr-10' : ''} />}
                 </ComboboxTrigger>
-                {hasChips && <Chips id={id} options={chosen} isOrdered={isOrdered} isOneLine={isOneLine} disabled={disabled} className={canClear ? 'mr-15 max-sm:mr-18' : 'mr-9'} onChange={onChange} />}
-                {canClear && chosen.length > 0 && !disabled && <ClearButton onClear={() => onChange([])} />}
+                {hasChips && <Chips id={id} options={chosen} isOrdered={isOrdered} isOneLine={isOneLine} disabled={disabled} className={canClear ? 'mr-15 max-sm:mr-18' : 'mr-9'} onChange={onChange} onFocusField={focusField} />}
+                {canClear && chosen.length > 0 && !disabled && (
+                    <ClearButton
+                        onClear={() => {
+                            onChange([]);
+                            focusField();
+                        }}
+                    />
+                )}
             </div>
             <ComboboxContent aria-label={label}>
                 <SheetBar title={label} onClose={() => setIsOpen(false)} />
-                <ComboboxInput showTrigger={false} placeholder={searchLabel} aria-label={searchLabel} className="max-sm:h-12! max-sm:[&_input]:text-base" onKeyDown={typed} />
-                <ComboboxEmpty>{empty ?? t('form.no_results')}</ComboboxEmpty>
+                <ComboboxInput ref={searchBox} showTrigger={false} placeholder={searchLabel} aria-label={searchLabel} className="max-sm:h-12! max-sm:[&_input]:text-base" onKeyDown={typed} />
+                <ComboboxEmpty>{empty ?? t(options.length > offered.length && offered.length === 0 ? 'form.all_chosen' : 'form.no_results')}</ComboboxEmpty>
                 <ComboboxList aria-label={label} className="max-sm:max-h-[60dvh]">
                     {isGrouped
                         ? (group: { value: string; items: FormOption[] }) => (
@@ -143,10 +178,10 @@ function Chosen({ options, isMultiple, placeholder, className }: ChosenProps) {
     );
 }
 
-type ChipsProps = { id: string; options: FormOption[]; isOrdered: boolean; isOneLine: boolean; disabled?: boolean; className: string; onChange: (options: FormOption[]) => void };
+type ChipsProps = { id: string; options: FormOption[]; isOrdered: boolean; isOneLine: boolean; disabled?: boolean; className: string; onChange: (options: FormOption[]) => void; onFocusField: () => void };
 
 // A chip holds a link and buttons of its own, so the chips lie over the trigger and let every other click through.
-function Chips({ id, options, isOrdered, isOneLine, disabled, className, onChange }: ChipsProps) {
+function Chips({ id, options, isOrdered, isOneLine, disabled, className, onChange, onFocusField }: ChipsProps) {
     const t = useStrings();
     const list = useRef<HTMLUListElement>(null);
     const [fitting, setFitting] = useState(options.length);
@@ -173,7 +208,7 @@ function Chips({ id, options, isOrdered, isOneLine, disabled, className, onChang
 
     const showAll = () => {
         setIsWhole(true);
-        focusSoon(`#${CSS.escape(id)}`);
+        onFocusField();
     };
 
     const move = (index: number, by: 1 | -1) => {
@@ -186,7 +221,7 @@ function Chips({ id, options, isOrdered, isOneLine, disabled, className, onChang
 
     const remove = ({ id: gone }: FormOption) => {
         onChange(options.filter((option) => option.id !== gone));
-        focusSoon(`#${CSS.escape(id)}`);
+        onFocusField();
     };
 
     return (

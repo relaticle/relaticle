@@ -5,141 +5,175 @@ declare(strict_types=1);
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\People;
-use App\Models\User;
+use App\Web\Records\Controllers\RecordFormController;
+use Pest\Browser\Api\AwaitableWebpage;
 
-it('links, unlinks and saves records from the keyboard without leaving the search box', function (): void {
+mutates(RecordFormController::class);
+
+const RELATIONS = '#field-relations';
+
+const RELATION_SEARCH = 'input[role=combobox]:focus';
+
+const LINKED_RELATIONS = "[...document.querySelectorAll('".RELATIONS." ~ div li a')].map((chip) => chip.innerText.trim())";
+
+beforeEach(function (): void {
     $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Northwind Traders']);
-    People::factory()->recycle([$user, $workspace])->create(['name' => 'Nora Hale', 'company_id' => $company->id]);
-    $note = Note::factory()->recycle([$user, $workspace])->create(['title' => 'Kickoff call']);
-
-    $search = '.fi-linked-records-search input';
-    $options = "[...document.querySelectorAll('.fi-linked-records [role=option]')].map((option) => option.innerText.replace(/\\s+/g, ' ').trim()).join('|')";
-    $chips = "[...document.querySelectorAll('.fi-linked-records-chips > a')].map((chip) => chip.innerText.trim()).join('|')";
-
-    $page = visitAs($user, "/app/{$workspace->slug}/notes?tableAction=edit&tableActionRecord={$note->getKey()}", 1440, 900)
-        ->waitForText('Relations')
-        ->click('.fi-linked-records-trigger')
-        ->assertScript("document.activeElement === document.querySelector('{$search}')", true)
-        ->assertScript($options, 'Northwind Traders|Nora Hale Northwind Traders')
-        ->type($search, 'north')
-        ->assertScript($options, 'Northwind Traders')
-        ->keys($search, 'Enter')
-        ->assertScript($chips, 'Northwind Traders')
-        ->assertScript("document.querySelector('{$search}').value", '')
-        ->assertScript($options, 'Nora Hale Northwind Traders')
-        ->keys($search, 'ArrowDown')
-        ->keys($search, 'Enter')
-        ->assertScript($chips, 'Northwind Traders|Nora Hale')
-        ->assertScript("document.querySelector('.fi-linked-records-message').textContent", 'Search to link another record.')
-        ->keys($search, 'Backspace')
-        ->assertScript($chips, 'Northwind Traders')
-        ->keys($search, 'Escape')
-        ->assertScript("document.querySelector('.fi-linked-records-trigger').getAttribute('aria-expanded')", 'false')
-        ->assertScript("document.activeElement === document.querySelector('.fi-linked-records-trigger')", true)
-        ->assertSee('Edit Kickoff call')
-        ->click('Save changes')
-        ->assertScript("document.querySelector('.fi-linked-records') === null", true)
-        ->assertNoJavaScriptErrors();
-
-    expect($note->companies()->pluck('companies.id')->all())->toBe([$company->id])
-        ->and($note->people()->count())->toBe(0);
-
-    $page->navigate("/app/{$workspace->slug}/notes?tableAction=edit&tableActionRecord={$note->getKey()}")
-        ->waitForText('Relations')
-        ->assertScript($chips, 'Northwind Traders');
+    $this->owner = companiesOwner();
+    $this->workspace = $this->owner->currentWorkspace;
+    $this->note = Note::factory()->recycle([$this->owner, $this->workspace])->create(['title' => 'Kickoff call']);
 });
 
-it('keeps the panel open and the search box focused while records are linked and unlinked with the mouse', function (): void {
-    $this->withVite();
+function editNote(Note $note, int $width = 1440, int $height = 900): AwaitableWebpage
+{
+    return visitAs(test()->owner, '/app/'.test()->workspace->slug."/notes?note={$note->getKey()}", $width, $height)
+        ->assertVisible(byRole('dialog', "Edit {$note->title}"))
+        ->assertVisible(RELATIONS);
+}
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    Company::factory()->recycle([$user, $workspace])->create(['name' => 'Northwind Traders', 'updated_at' => now()]);
-    Company::factory()->recycle([$user, $workspace])->create(['name' => 'Harbor Freight', 'updated_at' => now()->subDay()]);
-    $note = Note::factory()->recycle([$user, $workspace])->create(['title' => 'Kickoff call']);
+it('links, unlinks and saves records from the keyboard without leaving the search box', function (): void {
+    $company = seedCompanies($this->owner, ['Northwind Traders'])['Northwind Traders'];
+    People::factory()->recycle([$this->owner, $this->workspace])->create(['name' => 'Nora Hale', 'company_id' => $company->id]);
+    $options = visibleNamesOf('option', 'Relations');
 
-    $search = '.fi-linked-records-search input';
-    $stillOpen = "document.querySelector('.fi-linked-records-panel')._x_isShown && document.activeElement === document.querySelector('{$search}')";
-    $chips = "[...document.querySelectorAll('.fi-linked-records-selected .fi-linked-records-chip')].map((chip) => chip.innerText.trim()).join('|')";
-
-    visitAs($user, "/app/{$workspace->slug}/notes?tableAction=edit&tableActionRecord={$note->getKey()}", 1440, 900)
-        ->waitForText('Relations')
-        ->click('.fi-linked-records-field')
-        ->assertScript("document.querySelectorAll('.fi-linked-records [role=option]').length", 2)
-        ->click('[role=option]:has-text("Northwind Traders")')
-        ->assertScript($chips, 'Northwind Traders')
-        ->assertScript($stillOpen, true)
-        ->click('[role=option]:has-text("Harbor Freight")')
-        ->assertScript($chips, 'Northwind Traders|Harbor Freight')
-        ->assertScript($stillOpen, true)
-        ->click('[aria-label="Remove Northwind Traders"]')
-        ->assertScript($chips, 'Harbor Freight')
-        ->assertScript($stillOpen, true)
-        ->click('.fi-linked-records-group-label')
-        ->assertScript($stillOpen, true)
-        ->keys($search, 'Tab')
-        ->assertScript("document.querySelector('.fi-linked-records-panel')._x_isShown", false)
-        ->assertScript("document.querySelector('.fi-linked-records').contains(document.activeElement)", false)
-        ->click('.fi-linked-records-field')
-        ->assertScript($stillOpen, true)
-        ->click('.fi-linked-records-field')
-        ->assertScript("document.querySelector('.fi-linked-records-panel')._x_isShown", false)
+    editNote($this->note)
+        ->click(RELATIONS)
+        ->assertVisible(RELATION_SEARCH)
+        ->assertScript($options, ['Northwind Traders', 'Nora Hale Northwind Traders'])
+        ->typeSlowly(RELATION_SEARCH, 'north', 10)
+        ->assertScript($options, ['Northwind Traders'])
+        ->keys(RELATION_SEARCH, 'Enter')
+        ->assertScript(LINKED_RELATIONS, ['Northwind Traders'])
+        ->assertValue(RELATION_SEARCH, '')
+        ->typeSlowly(RELATION_SEARCH, 'nora', 10)
+        ->assertScript($options, ['Nora Hale Northwind Traders'])
+        ->keys(RELATION_SEARCH, 'Enter')
+        ->assertScript(LINKED_RELATIONS, ['Northwind Traders', 'Nora Hale'])
+        ->keys(RELATION_SEARCH, 'Backspace')
+        ->assertScript(LINKED_RELATIONS, ['Northwind Traders'])
+        ->keys(RELATION_SEARCH, 'Escape')
+        ->assertScript($options, [])
+        ->assertVisible(RELATIONS.':focus')
+        ->assertVisible(byRole('dialog', 'Edit Kickoff call'))
+        ->click(byRole('button', 'Save changes'))
+        ->assertSee('Saved')
+        ->assertMissing(byRole('dialog', 'Edit Kickoff call'))
         ->assertNoJavaScriptErrors();
+
+    expect($this->note->companies()->pluck('companies.id')->all())->toBe([$company->id])
+        ->and($this->note->people()->count())->toBe(0);
+
+    editNote($this->note)->assertScript(LINKED_RELATIONS, ['Northwind Traders']);
+});
+
+it('keeps the list open and the search box focused while records are linked and unlinked with the mouse', function (): void {
+    seedCompanies($this->owner, ['Northwind Traders', 'Harbor Freight', 'Copperline Studio']);
+    $option = fn (string $name): string => inRole('listbox', 'Relations', byRole('option', $name));
+    $options = visibleNamesOf('option', 'Relations').'.length';
+
+    editNote($this->note)
+        ->click(RELATIONS)
+        ->click($option('Northwind Traders'))
+        ->assertScript(LINKED_RELATIONS, ['Northwind Traders'])
+        ->assertVisible(RELATION_SEARCH)
+        ->click($option('Harbor Freight'))
+        ->assertScript(LINKED_RELATIONS, ['Northwind Traders', 'Harbor Freight'])
+        ->assertVisible(RELATION_SEARCH)
+        ->click(inRole('listbox', 'Relations', 'text="Companies"'))
+        ->assertVisible(RELATION_SEARCH)
+        ->keys(RELATION_SEARCH, 'Tab')
+        ->assertScript($options, 0)
+        ->assertMissing(RELATION_SEARCH)
+        ->click(RELATIONS)
+        ->assertVisible(RELATION_SEARCH)
+        ->click(RELATIONS)
+        ->assertScript($options, 0)
+        ->click(byRole('button', 'Remove Harbor Freight'))
+        ->assertScript(LINKED_RELATIONS, ['Northwind Traders'])
+        ->assertVisible(RELATIONS.':focus')
+        ->assertScript($options, 0)
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps the list open and the search box focused while a linked record is removed from its chip', function (): void {
+    seedCompanies($this->owner, ['Northwind Traders', 'Harbor Freight']);
+
+    editNote($this->note)
+        ->click(RELATIONS)
+        ->click(inRole('listbox', 'Relations', byRole('option', 'Northwind Traders')))
+        ->assertScript(LINKED_RELATIONS, ['Northwind Traders'])
+        ->click(byRole('button', 'Remove Northwind Traders'))
+        ->assertScript(LINKED_RELATIONS, [])
+        ->assertAttribute(RELATIONS, 'aria-expanded', 'true')
+        ->assertVisible(RELATION_SEARCH)
+        ->assertNoJavaScriptErrors();
+});
+
+it('offers only the records that are not linked yet', function (): void {
+    $company = seedCompanies($this->owner, ['Northwind Traders'])['Northwind Traders'];
+    People::factory()->recycle([$this->owner, $this->workspace])->create(['name' => 'Nora Hale', 'company_id' => $company->id]);
+
+    editNote($this->note)
+        ->click(RELATIONS)
+        ->click(inRole('listbox', 'Relations', byRole('option', 'Northwind Traders')))
+        ->assertScript(LINKED_RELATIONS, ['Northwind Traders'])
+        ->assertScript(visibleNamesOf('option', 'Relations'), ['Nora Hale Northwind Traders'])
+        ->keys(RELATION_SEARCH, ['ArrowDown', 'Enter'])
+        ->assertScript(LINKED_RELATIONS, ['Northwind Traders', 'Nora Hale'])
+        ->assertSee('Search to link another record.')
+        ->typeSlowly(RELATION_SEARCH, 'nora', 10)
+        ->assertSee('Everything here is already chosen.')
+        ->assertNoJavaScriptErrors();
+});
+
+it('links nothing from the old list when Enter comes before the search answers', function (): void {
+    $company = seedCompanies($this->owner, ['Northwind Traders'])['Northwind Traders'];
+    People::factory()->recycle([$this->owner, $this->workspace])->create(['name' => 'Nora Hale', 'company_id' => $company->id]);
+
+    $page = editNote($this->note)
+        ->click(RELATIONS)
+        ->assertScript(visibleNamesOf('option', 'Relations'), ['Northwind Traders', 'Nora Hale Northwind Traders'])
+        ->typeSlowly(RELATION_SEARCH, 'nora', 10)
+        ->keys(RELATION_SEARCH, 'Enter')
+        ->wait(0.7)
+        ->assertNoJavaScriptErrors();
+
+    expect($page->script(LINKED_RELATIONS))->not->toContain('Northwind Traders');
 });
 
 it('keeps the closed field on one row, counts what does not fit and links each chip to its record', function (): void {
-    $this->withVite();
+    $companies = seedCompanies($this->owner, array_map(fn (int $number): string => "Consolidated Holdings Group {$number}", range(1, 14)));
+    $this->note->companies()->attach($companies);
+    $addresses = json_encode(array_map(fn (Company $company): string => url("/app/{$this->workspace->slug}/companies/{$company->getKey()}"), $companies));
 
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-    $note = Note::factory()->recycle([$user, $workspace])->create(['title' => 'Quarterly review']);
-    $companies = Company::factory()
-        ->count(14)
-        ->recycle([$user, $workspace])
-        ->sequence(fn ($sequence): array => ['name' => "Consolidated Holdings Group {$sequence->index}"])
-        ->create();
-    $note->companies()->attach($companies);
+    $layout = "(() => {
+        const field = document.querySelector('".RELATIONS."');
+        const list = field.parentElement.querySelector('ul').getBoundingClientRect();
+        const chips = [...field.parentElement.querySelectorAll('li')];
+        const shown = chips.filter((chip) => chip.checkVisibility({ visibilityProperty: true })).map((chip) => chip.getBoundingClientRect());
 
-    $layout = <<<'JS'
-        (() => {
-            const field = document.querySelector('.fi-linked-records-field');
-            const chips = [...document.querySelectorAll('.fi-linked-records-chips > a')];
-            const shown = chips.filter((chip) => getComputedStyle(chip).visibility !== 'hidden');
-            const row = document.querySelector('.fi-linked-records-chips').getBoundingClientRect();
+        return {
+            matchesInputs: field.offsetHeight === document.querySelector('#field-title').offsetHeight,
+            total: chips.length,
+            oneRow: new Set(shown.map(({ top }) => Math.round(top))).size === 1,
+            insideField: shown.every(({ right, width }) => right <= list.right + 1 && width > 40),
+            opensRecord: chips.every((chip) => { const link = chip.querySelector('a'); return link.href === {$addresses}[link.textContent.trim()] && link.target === '_blank'; }),
+            shown: shown.length,
+            counted: Number([...field.parentElement.querySelectorAll('button')].find((button) => button.innerText.startsWith('+')).innerText.slice(1)),
+        };
+    })()";
 
-            return {
-                matchesInputs: field.offsetHeight === document.querySelector('.fi-modal input[id$="title"]').offsetHeight,
-                total: chips.length,
-                shown: shown.length,
-                counter: document.querySelector('.fi-linked-records-count').textContent,
-                oneRow: new Set(shown.map((chip) => Math.round(chip.getBoundingClientRect().top))).size === 1,
-                insideField: shown.every((chip) => chip.getBoundingClientRect().right <= row.right + 1 && chip.getBoundingClientRect().width > 40),
-                opensRecord: shown.every((chip) => /\/companies\/[0-9a-z]{26}$/.test(chip.href) && chip.target === '_blank'),
-            };
-        })();
-    JS;
-
-    $page = visitAs($user, "/app/{$workspace->slug}/notes?tableAction=edit&tableActionRecord={$note->getKey()}", 1440, 900)
-        ->waitForText('Relations')
-        ->assertScript("document.querySelector('.fi-linked-records-count').textContent.startsWith('+')", true)
-        ->assertNoJavaScriptErrors();
-
+    $page = editNote($this->note)->assertVisible('internal:role=button[name=/^Show \d+ more$/]');
     $desktop = $page->script($layout);
 
-    expect($desktop)->toMatchArray(['matchesInputs' => true, 'total' => 14, 'oneRow' => true, 'insideField' => true, 'opensRecord' => true])
-        ->and($desktop['shown'])->toBeGreaterThan(1)->toBeLessThan(14)
-        ->and($desktop['counter'])->toBe('+'.(14 - $desktop['shown']));
-
-    $page->resize(390, 844)
-        ->assertScript("document.querySelector('.fi-linked-records-count').textContent !== '{$desktop['counter']}'", true);
-
+    $page->resize(390, 844)->wait(0.5);
     $phone = $page->script($layout);
 
-    expect($phone)->toMatchArray(['matchesInputs' => true, 'oneRow' => true, 'insideField' => true])
-        ->and($phone['shown'])->toBeLessThan($desktop['shown'])
-        ->and($phone['counter'])->toBe('+'.(14 - $phone['shown']));
+    foreach ([$desktop, $phone] as $size) {
+        expect($size)->toMatchArray(['matchesInputs' => true, 'total' => 14, 'oneRow' => true, 'insideField' => true, 'opensRecord' => true])
+            ->and($size['counted'])->toBe(14 - $size['shown']);
+    }
+
+    expect($desktop['shown'])->toBeGreaterThan(1)->toBeLessThan(14)
+        ->and($phone['shown'])->toBeGreaterThan(0)->toBeLessThan($desktop['shown']);
+    $page->assertNoJavaScriptErrors();
 });

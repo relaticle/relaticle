@@ -90,6 +90,7 @@ export function AttachDialog({ optionsUrl, types, title, submit, lackedBy, onAtt
                     }}
                     onOpen={() => search('', 0)}
                     onSearch={search}
+                    isSearching={status === 'loading'}
                 />
                 {isMissing && <FieldError id={`${id}-error`}>{t('ui.attach_required')}</FieldError>}
             </Field>

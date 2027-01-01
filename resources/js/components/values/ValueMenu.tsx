@@ -12,7 +12,7 @@ import { useWindowEvent } from '../../lib/window-event';
 import { Confidence, marksOf } from './Confidence';
 import { ValueHistory } from './ValueHistory';
 
-type Opened = { value: HTMLElement; view: 'menu' | 'history' | 'confidence'; x: number; y: number; opener: HTMLElement | null };
+type Opened = { value: HTMLElement; view: 'menu' | 'history' | 'confidence'; x: number; y: number; isFromKeyboard: boolean; opener: HTMLElement | null };
 
 const ACTIVE = 'data-value-menu-active';
 
@@ -29,10 +29,10 @@ export function ValueMenu() {
     const [opened, setOpened] = useState<Opened | null>(null);
     const value = opened?.value ?? null;
 
-    const open = (value: HTMLElement, { x, y }: { x: number; y: number }) => {
+    const open = (value: HTMLElement, { x, y }: { x: number; y: number }, isFromKeyboard = false) => {
         const focused = document.activeElement;
 
-        setOpened({ value, view: 'menu', x, y, opener: focused instanceof HTMLElement && frameOf(value).contains(focused) ? focused : null });
+        setOpened({ value, view: 'menu', x, y, isFromKeyboard, opener: focused instanceof HTMLElement && frameOf(value).contains(focused) ? focused : null });
     };
 
     const close = (returnsFocus = false) => {
@@ -72,7 +72,7 @@ export function ValueMenu() {
             const isFromKeyboard = event.clientX === 0 && event.clientY === 0;
 
             event.preventDefault();
-            open(value, isFromKeyboard ? { x: left, y: bottom } : { x: event.clientX, y: event.clientY });
+            open(value, isFromKeyboard ? { x: left, y: bottom } : { x: event.clientX, y: event.clientY }, isFromKeyboard);
         };
 
         window.addEventListener('contextmenu', asked);
@@ -108,7 +108,7 @@ const ratedAt = (value: HTMLElement) => value.closest('[data-confidence]');
 
 type MenuProps = { opened: Opened; listUrl: string; onShow: (view: Opened['view']) => void; onClose: (returnsFocus?: boolean) => void };
 
-function Menu({ opened: { value, x, y }, listUrl, onShow, onClose }: MenuProps) {
+function Menu({ opened: { value, x, y, isFromKeyboard }, listUrl, onShow, onClose }: MenuProps) {
     const t = useStrings();
     const { valueFill, valueMenuCopy, valueMenuLocked } = value.dataset;
     const isLocked = valueMenuLocked !== undefined;
@@ -134,7 +134,21 @@ function Menu({ opened: { value, x, y }, listUrl, onShow, onClose }: MenuProps) 
 
     return (
         <DropdownMenu open modal={false} onOpenChange={(_isOpen, { reason }) => reason !== 'item-press' && onClose(reason === 'escape-key' || reason === 'focus-out')}>
-            <DropdownMenuContent anchor={point(x, y)} isFloating sideOffset={0} data-value-menu-root="" aria-label={t('value_menu.label')} className="w-56">
+            <DropdownMenuContent
+                anchor={point(x, y)}
+                isFloating
+                sideOffset={0}
+                // At the edge of the window the menu slides along its value. Under a pointer it turns to the other side.
+                collisionAvoidance={isFromKeyboard ? { align: 'shift' } : undefined}
+                data-value-menu-root=""
+                aria-label={t('value_menu.label')}
+                className="w-56"
+                onFocus={({ target, currentTarget, relatedTarget }) => {
+                    if (isFromKeyboard && target === currentTarget && !currentTarget.contains(relatedTarget)) {
+                        target.querySelector<HTMLElement>('[role=menuitem]')?.focus();
+                    }
+                }}
+            >
                 <DropdownMenuGroup>
                     <DropdownMenuItem onClick={pick(copy)}>
                         <Copy />

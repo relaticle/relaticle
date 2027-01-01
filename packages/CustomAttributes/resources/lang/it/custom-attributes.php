@@ -154,6 +154,8 @@ return [
         'empty_state_label' => 'Seleziona record…',
         'no_results' => 'Nessun record trovato',
         'no_options' => 'Nessun record disponibile',
+        'all_chosen' => 'Qui è già tutto selezionato.',
+        'search_more' => 'Cerca per collegare un altro record.',
         'more_records' => '{1} altro :count|[2,*] altri :count',
         'search_label' => 'Cerca record',
         'clear' => 'Cancella la selezione',

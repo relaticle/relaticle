@@ -154,6 +154,8 @@ return [
         'empty_state_label' => 'Seleccionar registro…',
         'no_results' => 'No se encontraron registros',
         'no_options' => 'No hay registros disponibles',
+        'all_chosen' => 'Aquí ya está todo seleccionado.',
+        'search_more' => 'Busque para vincular otro registro.',
         'more_records' => '{1} :count más|[2,*] :count más',
         'search_label' => 'Buscar registros',
         'clear' => 'Borrar selección',

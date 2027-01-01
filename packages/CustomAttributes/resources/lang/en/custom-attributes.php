@@ -154,6 +154,8 @@ return [
         'empty_state_label' => 'Select record…',
         'no_results' => 'No records found',
         'no_options' => 'No records available',
+        'all_chosen' => 'Everything here is already chosen.',
+        'search_more' => 'Search to link another record.',
         'more_records' => '{1} :count more|[2,*] :count more',
         'search_label' => 'Search records',
         'clear' => 'Clear selection',
