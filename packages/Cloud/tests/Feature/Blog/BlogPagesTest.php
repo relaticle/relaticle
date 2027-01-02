@@ -158,6 +158,18 @@ describe('Blog pages', function (): void {
             ->and($html)->toContain('<meta property="og:type" content="article" />');
     });
 
+    it('never reports a modified time earlier than the publication time', function (string $publishedAt, string $updatedAt, string $modifiedTime): void {
+        $this->travelTo('2026-12-31 12:00:00');
+        $post = Post::factory()->published()->create(['published_at' => $publishedAt, 'updated_at' => $updatedAt]);
+
+        $this->get("/blog/{$post->slug}")
+            ->assertStatus(200)
+            ->assertSee('<meta property="article:modified_time" content="'.$modifiedTime.'" />', false);
+    })->with([
+        'scheduled after its last edit' => ['2026-12-31 09:00:00', '2026-12-06 10:29:12', '2026-12-31T09:00:00+00:00'],
+        'edited after publication' => ['2026-12-06 09:00:00', '2026-12-28 11:07:05', '2026-12-28T11:07:05+00:00'],
+    ]);
+
     it('lets the panel SEO fields override the post title and excerpt', function (): void {
         $post = Post::factory()->published()->create([
             'title' => 'Original Title',

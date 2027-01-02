@@ -27,7 +27,7 @@
             <meta property="article:published_time" content="{{ $post->published_at->toIso8601String() }}" />
         @endif
         @if($post->updated_at)
-            <meta property="article:modified_time" content="{{ $post->updated_at->toIso8601String() }}" />
+            <meta property="article:modified_time" content="{{ max($post->published_at, $post->updated_at)->toIso8601String() }}" />
         @endif
         @if($post->author)
             <meta property="article:author" content="{{ $post->author->name }}" />
