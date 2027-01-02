@@ -284,6 +284,7 @@ return [
             ],
             'update' => [
                 'label' => 'Aggiornare i record',
+                'denied' => 'Il tuo ruolo può vedere i record ma non modificarli. Un amministratore del workspace può cambiarlo.',
             ],
             'delete' => [
                 'label' => 'Eliminare e ripristinare i record',

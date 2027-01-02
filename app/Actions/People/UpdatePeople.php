@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\People;
 
+use App\Data\SeenValue;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
@@ -17,7 +18,7 @@ final readonly class UpdatePeople
     /**
      * @param  array<string, mixed>  $data
      */
-    public function execute(User $user, People $people, array $data): People
+    public function execute(User $user, People $people, array $data, ?SeenValue $seen = null): People
     {
         abort_unless($user->can('update', $people), 403);
 
@@ -25,12 +26,11 @@ final readonly class UpdatePeople
             'company_id' => Company::class,
         ]);
 
-        $attributes = Arr::only($data, ['name', 'company_id', 'custom_attributes']);
+        return DB::transaction(function () use ($people, $data, $seen): People {
+            $people->refreshForUpdate();
+            $seen?->assertHeldBy($people);
 
-        $attributes = CustomAttributeMerger::merge($people, $attributes);
-
-        return DB::transaction(function () use ($people, $attributes): People {
-            $people->update($attributes);
+            $people->update(CustomAttributeMerger::merge($people, Arr::only($data, ['name', 'company_id', 'custom_attributes'])));
 
             return $people->refresh()->load('customAttributeValues.customAttribute.options');
         });

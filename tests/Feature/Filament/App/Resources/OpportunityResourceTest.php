@@ -101,9 +101,9 @@ it('shows only the selected options of a `:dataset` attribute as badges on the r
     $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])->html();
 
     expect($html)->toMatch($type === 'multi-select'
-        ? '/<span class="fi-badge fi-size-sm fi-color" style="[^"]+">\s*Enterprise\s*</'
-        : '/<span class="fi-badge fi-size-sm">\s*Enterprise\s*</')
-        ->toMatch('/<span class="fi-badge fi-size-sm">\s*SMB\s*</')
+        ? '/style="[^"]+"\s+class="fi-color fi-badge fi-size-sm[^"]*" data-value="Enterprise"/'
+        : '/class="fi-badge fi-size-sm[^"]*" data-value="Enterprise"/')
+        ->toMatch('/class="fi-badge fi-size-sm[^"]*" data-value="SMB"/')
         ->not->toContain('Mid-market')
         ->not->toContain('fi-checkbox-input');
 })->with(['multi-select', 'checkbox-list']);

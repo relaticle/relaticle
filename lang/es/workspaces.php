@@ -289,7 +289,7 @@ return [
         'records' => [
             'view' => ['label' => 'Ver registros'],
             'create' => ['label' => 'Crear registros'],
-            'update' => ['label' => 'Actualizar registros'],
+            'update' => ['label' => 'Actualizar registros', 'denied' => 'Tu rol puede ver los registros, pero no editarlos. Un administrador del espacio de trabajo puede cambiarlo.'],
             'delete' => ['label' => 'Eliminar y restaurar registros'],
             'force_delete' => ['label' => 'Eliminar registros de forma permanente'],
         ],

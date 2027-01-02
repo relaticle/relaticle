@@ -83,7 +83,7 @@ final readonly class RecordOverview
         return [
             Group::make([
                 self::phoneNextTask($openTasks->first()),
-                RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, $openTasks), $canUpdate),
+                RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, $openTasks, $canUpdate), $canUpdate),
                 self::activity($tabs['activity']['key'] ?? null),
                 Livewire::make(RelatedPreview::class, [...self::deferOnPageLoad(), 'tabs' => $tabs, 'pageClass' => $pageClass])
                     ->key('relatedPreview'),
@@ -157,7 +157,7 @@ final readonly class RecordOverview
      * @param  Collection<int, OpenTask>  $openTasks
      * @return array<int, Entry>
      */
-    private static function highlightEntries(Company|People|Opportunity $record, array $nativeEntries, array $names, Collection $openTasks): array
+    private static function highlightEntries(Company|People|Opportunity $record, array $nativeEntries, array $names, Collection $openTasks, bool $canUpdate): array
     {
         $entries = RecordDetails::entries($record, $nativeEntries);
 
@@ -165,7 +165,7 @@ final readonly class RecordOverview
             ->map(fn (string $name): ?Entry => match ($name) {
                 self::NEXT_TASK => self::nextTaskEntry($openTasks->first()),
                 self::LAST_INTERACTION => self::lastInteractionEntry()->state(CommunicationIntelligenceInfolist::lastInteractionAt($record)),
-                self::STAGE_PROGRESS => $record instanceof Opportunity ? self::stageEntry($record) : null,
+                self::STAGE_PROGRESS => $record instanceof Opportunity ? self::stageEntry($record, $canUpdate) : null,
                 default => self::withRecordState($entries->get($name), $record),
             })
             ->filter()
@@ -221,7 +221,7 @@ final readonly class RecordOverview
             ->placeholder(__('filament/record-page.overview.no_interaction'));
     }
 
-    private static function stageEntry(Opportunity $record): ?Entry
+    private static function stageEntry(Opportunity $record, bool $canUpdate): ?Entry
     {
         $field = CustomAttribute::query()
             ->forEntity(Opportunity::class)
@@ -235,12 +235,17 @@ final readonly class RecordOverview
 
         $current = (string) $record->getCustomAttributeValue($field);
         $colorsEnabled = $field->settings->enable_option_colors ?? false;
+        $key = 'custom_attributes.'.OpportunityField::STAGE->value;
+        $editable = $canUpdate ? EditableField::resolve($record, $key, []) : null;
 
         return ViewEntry::make(self::STAGE_PROGRESS)
             ->label($field->name)
             ->beforeLabel(Icon::make('lucide-chart-no-axes-column'))
             ->view('filament.app.record-overview-stage', [
+                'field' => $editable?->key,
+                'seen' => $editable?->seen($record),
                 'stages' => $field->options->map(fn (CustomAttributeOption $option): array => [
+                    'id' => (string) $option->getKey(),
                     'name' => (string) $option->getAttribute('name'),
                     'color' => $colorsEnabled ? ($option->settings->color ?? null) : null,
                     'current' => (string) $option->getKey() === $current,

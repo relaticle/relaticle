@@ -6,6 +6,7 @@ namespace App\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 
 /**
@@ -28,7 +29,7 @@ final readonly class CustomAttributeMerger
             return $attributes;
         }
 
-        if (! method_exists($model, 'customAttributeValues')) {
+        if (! $model instanceof HasCustomAttributes) {
             return $attributes;
         }
 
@@ -41,7 +42,9 @@ final readonly class CustomAttributeMerger
             /** @phpstan-ignore notIdentical.alwaysTrue (orphaned values can exist when a custom attribute is deleted) */
             ->filter(fn (CustomAttributeValue $v): bool => $v->customAttribute !== null)
             ->mapWithKeys(fn (CustomAttributeValue $v): array => [
-                $v->customAttribute->code => self::normalizeValue($v->getValue()),
+                $v->customAttribute->code => $v->customAttribute->settings->encrypted
+                    ? $model->getCustomAttributeValue($v->customAttribute)
+                    : self::normalizeValue($v->getValue()),
             ])
             ->all();
 

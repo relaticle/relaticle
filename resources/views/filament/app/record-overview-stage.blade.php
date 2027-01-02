@@ -21,7 +21,16 @@
                         'fi-current' => $currentIndex === $index,
                     ])
                     style="--stage-color: {{ $stage['color'] ?? 'var(--color-gray-400)' }}"
-                ><span class="sr-only">{{ $stage['name'] }}</span></li>
+                >
+                    @if ($field)
+                        <button type="button" class="fi-record-stage-button max-sm:hidden" x-on:click="$wire.saveFieldValue(@js($field), @js($stage['id']), @js($seen))">
+                            <span class="sr-only">{{ $stage['name'] }}</span>
+                        </button>
+                        <span class="sr-only sm:hidden">{{ $stage['name'] }}</span>
+                    @else
+                        <span class="sr-only">{{ $stage['name'] }}</span>
+                    @endif
+                </li>
             @endforeach
         </ol>
     </div>

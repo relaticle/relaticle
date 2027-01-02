@@ -107,6 +107,10 @@ final class ViewOpportunity extends ViewRecord
 
     private function moveToStage(string $optionId, bool $canUndo): void
     {
+        if ($this->refusesDeletedRecord()) {
+            return;
+        }
+
         $stage = $this->stageField();
         $option = $stage?->options->first(fn (CustomAttributeOption $option): bool => (string) $option->getKey() === $optionId);
 

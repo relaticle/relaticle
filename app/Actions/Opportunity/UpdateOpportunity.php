@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Opportunity;
 
+use App\Data\SeenValue;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -18,7 +19,7 @@ final readonly class UpdateOpportunity
     /**
      * @param  array<string, mixed>  $data
      */
-    public function execute(User $user, Opportunity $opportunity, array $data): Opportunity
+    public function execute(User $user, Opportunity $opportunity, array $data, ?SeenValue $seen = null): Opportunity
     {
         abort_unless($user->can('update', $opportunity), 403);
 
@@ -27,12 +28,11 @@ final readonly class UpdateOpportunity
             'contact_id' => People::class,
         ]);
 
-        $attributes = Arr::only($data, ['name', 'company_id', 'contact_id', 'custom_attributes']);
+        return DB::transaction(function () use ($opportunity, $data, $seen): Opportunity {
+            $opportunity->refreshForUpdate();
+            $seen?->assertHeldBy($opportunity);
 
-        $attributes = CustomAttributeMerger::merge($opportunity, $attributes);
-
-        return DB::transaction(function () use ($opportunity, $attributes): Opportunity {
-            $opportunity->update($attributes);
+            $opportunity->update(CustomAttributeMerger::merge($opportunity, Arr::only($data, ['name', 'company_id', 'contact_id', 'custom_attributes'])));
 
             return $opportunity->refresh()->load('customAttributeValues.customAttribute.options');
         });

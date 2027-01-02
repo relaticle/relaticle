@@ -289,7 +289,7 @@ return [
         'records' => [
             'view' => ['label' => 'View records'],
             'create' => ['label' => 'Create records'],
-            'update' => ['label' => 'Update records'],
+            'update' => ['label' => 'Update records', 'denied' => 'Your role can view records but not edit them. A workspace admin can change it.'],
             'delete' => ['label' => 'Delete and restore records'],
             'force_delete' => ['label' => 'Delete records permanently'],
         ],
