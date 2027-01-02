@@ -9,6 +9,7 @@ use App\Models\People;
 use App\Models\User;
 use App\Policies\Concerns\ChecksWorkspaceCapability;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Auth\Access\Response;
 
 final readonly class PeoplePolicy
 {
@@ -30,9 +31,9 @@ final readonly class PeoplePolicy
         return $this->allowsInCurrentWorkspace($user, WorkspaceCapability::RecordsCreate);
     }
 
-    public function update(User $user, People $people): bool
+    public function update(User $user, People $people): Response
     {
-        return $user->hasWorkspaceCapability($people->workspace_id, WorkspaceCapability::RecordsUpdate);
+        return $this->allowsRecordUpdate($user, $people->workspace_id);
     }
 
     public function delete(User $user, People $people): bool

@@ -1,4 +1,4 @@
-import { ArrowRightLeft, ClipboardCheck, Ellipsis, FileText, Mail, Phone, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
+import { ArrowRightLeft, ClipboardCheck, Ellipsis, FileText, Lock, Mail, Phone, Sparkles, SquarePen, Star, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
@@ -6,8 +6,7 @@ import { Sheet, SheetContent, SheetFooter } from '@/components/ui/sheet';
 import { openAutofill } from '../../lib/autofill';
 import { openComposer } from '../../lib/composer';
 import { openForm } from '../../lib/record-form';
-import { request } from '../../lib/http';
-import { tellRelatedChanged } from '../../lib/related';
+import { fieldUrl, saveField } from '../../lib/record-field';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellProblem } from '../../lib/toast';
@@ -17,6 +16,7 @@ import { MoveTo, type Place } from '../MoveTo';
 import { SheetBar } from '../SheetBar';
 import { RecordChip, RecordTile } from '../table/RecordChip';
 import { askToRestore } from './changes';
+import { EditableLine } from './EditableLine';
 import { DetailValue, Line } from './Entry';
 import { Section, Skeleton, sectionLook } from './layout';
 import { RecordMenu, useFavorite } from './RecordMenu';
@@ -183,20 +183,24 @@ function QuickActions({ page }: { page: RecordPage }) {
 function Move({ page: { record, highlights } }: { page: RecordPage }) {
     const t = useStrings();
     const [isOpen, setIsOpen] = useState(false);
-    const stages = highlights.flatMap((highlight) => (typeof highlight === 'string' ? [] : (highlight.cell.steps ?? [])));
+    const bar = highlights.find((highlight) => typeof highlight !== 'string' && highlight.cell.steps);
+    const { cell, field, seen } = typeof bar === 'object' ? bar : {};
+    const stages = cell?.steps ?? [];
     const current = stages.find((stage) => stage.current);
 
-    if (stages.length === 0) {
+    if (stages.length === 0 || !field || !seen) {
         return null;
     }
 
-    const move = async (to: Place, from?: Place) => {
+    const move = async (to: Place, held: string, from?: Place) => {
         setIsOpen(false);
 
         try {
-            await request(`${record.url}/stage`, { method: 'PUT', body: { stage: to.id } });
-            tellRelatedChanged();
-            showToast({ status: 'success', title: t('move_to.moved', { column: to.label }), action: from && { label: t('ui.undo'), run: () => void move(from) } });
+            const now = await saveField(fieldUrl(record.url, field), to.id, held);
+
+            if (now !== null) {
+                showToast({ status: 'success', title: t('move_to.moved', { column: to.label }), action: from && { label: t('ui.undo'), run: () => void move(from, now) } });
+            }
         } catch (failure) {
             tellProblem(failure);
         }
@@ -208,7 +212,7 @@ function Move({ page: { record, highlights } }: { page: RecordPage }) {
                 <ArrowRightLeft />
                 <Word>{t('record.phone.move')}</Word>
             </Button>
-            {isOpen && <MoveTo places={stages} current={current?.id ?? null} onPick={(stage) => void move(stage, current)} onClose={() => setIsOpen(false)} />}
+            {isOpen && <MoveTo places={stages} current={current?.id ?? null} onPick={(stage) => void move(stage, seen, current)} onClose={() => setIsOpen(false)} />}
         </>
     );
 }
@@ -256,17 +260,35 @@ function DetailsSheet({ page: { record, can }, sheet: { isOpen, close }, childre
 
 function Sections({ page, isInSheet, onReadCommunication }: { page: RecordPage; isInSheet: boolean; onReadCommunication: () => void }) {
     const t = useStrings();
-    const { details, recordInfo, hasEmail, communication } = page;
+    const { can, lock, details, recordInfo, hasEmail, communication } = page;
     const lines = (all: Detail[]) => (
         <dl className="grid gap-3">
             {all.map((detail) => (
                 <Line key={detail.name} label={detail.label} icon={detail.icon}>
-                    <DetailValue detail={detail} palettes={details.palettes} />
+                    <DetailValue detail={detail} palettes={details.palettes} isFolded={!isInSheet} />
                 </Line>
             ))}
         </dl>
     );
-    const fields = <Details fields={details.fields} lines={lines} />;
+    // On a phone the whole form opens, because a thumb needs more room than one line.
+    const editors = (all: Detail[]) => (
+        <dl className="grid gap-3">
+            {all.map((detail) => (
+                <EditableLine key={detail.name} detail={detail} palettes={details.palettes} page={page} />
+            ))}
+        </dl>
+    );
+    const fields = (
+        <>
+            {lock && (
+                <p className="mb-3 flex items-start gap-2 text-sm text-muted-foreground">
+                    <Lock className="mt-0.5 size-4 shrink-0" />
+                    {lock}
+                </p>
+            )}
+            <Details fields={details.fields} lines={can.update && !isInSheet ? editors : lines} />
+        </>
+    );
 
     return (
         <>

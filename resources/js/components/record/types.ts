@@ -8,7 +8,13 @@ export type DetailCell = Omit<Cell, 'badges'> & {
     badges?: { label: string; color: string | null; tone?: Tone }[];
 };
 
-export type Detail = { name: string; label: string; icon: string; kind: Column['kind']; cell: DetailCell };
+export type Detail = { name: string; label: string; icon: string; kind: Column['kind']; cell: DetailCell } & {
+    // The field its editor changes. A detail without one is only read.
+    field?: string;
+    isLocked?: boolean;
+    // What the member sees, for a value that is saved without an editor.
+    seen?: string;
+};
 export type Due = { label: string; tone: string };
 export type Person = { name: string; image: string | null };
 export type NextTask = { id: string; title: string; due: Due | null; assignee: string | null; canTick: boolean };
@@ -67,6 +73,8 @@ export type RecordTab = { key: string; name: string; label: string; icon: string
 export type RecordPage = {
     record: { id: string; entity: FormRequest['entity']; name: string; kind: string; image: string | null; shape: string; deleted: boolean; url: string; phoneLine: string | null; call: string | null };
     can: { update: boolean; delete: boolean; restore: boolean; createNote: boolean; createTask: boolean; linkMeetings: boolean; autofill: boolean };
+    // Why the member may only read this record.
+    lock: string | null;
     compose: { settingsUrl: string | null } | null;
     favorite: { isStarred: boolean; folder: string | null; folders: { id: string; name: string }[] };
     details: { fields: Detail[]; palettes: Palettes };

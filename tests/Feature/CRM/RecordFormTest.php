@@ -248,7 +248,7 @@ it('opens the form of a deleted task to read, and refuses to save it', function 
     $form = $this->getJson($url)->assertOk()->assertJsonPath('text.heading', 'View Send the quote')->assertJsonMissingPath('text.submit');
     expect(array_unique(array_column($form->json('fields'), 'readOnly')))->toBe([true]);
 
-    $this->putJson($url, ['title' => 'Changed', 'assignee_ids' => [], 'relations' => []])->assertNotFound();
+    $this->putJson($url, ['title' => 'Changed', 'assignee_ids' => [], 'relations' => []])->assertJsonValidationErrors(['record' => __('filament/record-page.inline_edit.deleted')]);
 });
 
 it('opens the form of a task to a viewer to read only', function (): void {

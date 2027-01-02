@@ -14,7 +14,7 @@ const SEARCH_THRESHOLD = 8;
 
 const optionsOf = (field: { options?: FormOption[] }) => field.options ?? [];
 
-export function SelectControl({ id, field, value, error, onChange }: ControlProps<string | null>) {
+export function SelectControl({ id, field, value, error, onChange, onShut }: ControlProps<string | null>) {
     const t = useStrings();
     const [isOpen, setIsOpen] = useState(false);
     const options = optionsOf(field);
@@ -22,7 +22,7 @@ export function SelectControl({ id, field, value, error, onChange }: ControlProp
     const placeholder = field.placeholder ?? t('form.choose');
     const describedBy = error && `${id}-error`;
 
-    if (options.length > SEARCH_THRESHOLD || field.type === 'members') {
+    if (options.length > SEARCH_THRESHOLD || field.type === 'members' || onShut) {
         return (
             <Picker
                 id={id}
@@ -35,6 +35,7 @@ export function SelectControl({ id, field, value, error, onChange }: ControlProp
                 invalid={error !== undefined}
                 describedBy={describedBy}
                 onChange={([option]) => onChange(option?.id ?? null)}
+                onShut={onShut}
             />
         );
     }
@@ -59,7 +60,7 @@ export function SelectControl({ id, field, value, error, onChange }: ControlProp
     );
 }
 
-export function MultiSelectControl({ id, field, value, error, onChange }: ControlProps<string[]>) {
+export function MultiSelectControl({ id, field, value, error, onChange, onShut }: ControlProps<string[]>) {
     const t = useStrings();
 
     return (
@@ -76,6 +77,7 @@ export function MultiSelectControl({ id, field, value, error, onChange }: Contro
             invalid={error !== undefined}
             describedBy={error && `${id}-error`}
             onChange={(chosen) => onChange(chosen.map((option) => option.id))}
+            onShut={onShut}
         />
     );
 }

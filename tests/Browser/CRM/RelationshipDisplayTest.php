@@ -63,19 +63,18 @@ it('lists linked records on the record page like a one-way record attribute, wit
     $look = fn (string $attribute): string => "(() => { const link = [...document.querySelectorAll('dt')].find((term) => term.checkVisibility() && term.innerText.trim() === '{$attribute}').nextElementSibling.querySelector('a'); const style = getComputedStyle(link); return [link.innerText.trim(), style.color, style.fontSize, style.textDecorationLine].join(' '); })()";
 
     $page = openCompanyRecord($this->owner, $this->globex)
-        ->assertScript(termValues('Contacts'), ['Nora Hale Ivan Petrov Lena Ortiz'])
+        ->assertScript(termValues('Contacts'), ['Nora Hale +2 more'])
         ->assertPresent('dd a[title^="Linked by"]:has-text("Ivan Petrov")')
         ->assertNoJavaScriptErrors();
 
     expect($page->script($look('Contacts')))->toBe($page->script($look('Partners')));
 });
 
-it('shows an empty relationship on the record page with the placeholder every other attribute shows', function (): void {
-    $page = openCompanyRecord($this->owner, $this->acme)
-        ->assertScript(termValues('Contacts'), [__('filament/record-page.empty')])
+it('offers to fill an empty relationship on the record page as it does every other empty attribute', function (): void {
+    openCompanyRecord($this->owner, $this->acme)
+        ->assertScript(termValues('Contacts'), ['Add Contacts'])
+        ->assertScript(termValues('LinkedIn'), ['Add LinkedIn', __('filament/record-page.empty')])
         ->assertNoJavaScriptErrors();
-
-    expect($page->script(termValues('LinkedIn')))->each->toBe(__('filament/record-page.empty'));
 });
 
 it('draws a linked record in a relationship cell like the native company link, in light and dark', function (): void {

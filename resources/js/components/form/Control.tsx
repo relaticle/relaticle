@@ -30,9 +30,9 @@ export type FormContext = {
     onUploading: (change: 1 | -1) => void;
 };
 
-type Props = { id: string; field: FormField; value: unknown; errors: Record<string, string>; context: FormContext; isLabelHidden?: boolean; onChange: (value: unknown) => void };
+type Props = { id: string; field: FormField; value: unknown; errors: Record<string, string>; context: FormContext; isLabelHidden?: boolean; onChange: (value: unknown) => void; onShut?: ControlProps<unknown>['onShut'] };
 
-export function FormControl({ id, field, value, errors, context, isLabelHidden = false, onChange }: Props) {
+export function FormControl({ id, field, value, errors, context, isLabelHidden = false, onChange, onShut }: Props) {
     const error = errorOf(errors, field.name);
     const isSwitch = SWITCHES.includes(field.type);
 
@@ -49,7 +49,7 @@ export function FormControl({ id, field, value, errors, context, isLabelHidden =
                         )}
                     </span>
                 </FieldLabel>
-                {draw({ id, field, error, errors, value, onChange }, context)}
+                {draw({ id, field, error, errors, value, onChange, onShut }, context)}
             </div>
             {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
         </Field>

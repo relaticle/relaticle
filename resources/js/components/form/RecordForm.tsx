@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEven
 import { Button } from '@/components/ui/button';
 import { SheetClose, SheetFooter } from '@/components/ui/sheet';
 import { Refused, request } from '../../lib/http';
+import { answerOf } from '../../lib/record-field';
 import { FORM_REQUESTED, type Card, type FormEntity, type FormRequest } from '../../lib/record-form';
 import { useStrings } from '../../lib/strings';
 import { showToast, tellFailure, tellProblem } from '../../lib/toast';
@@ -221,10 +222,9 @@ function answers(fields: FormField[], values: FormValues, confirmed: string[]) {
 
     fields
         .filter((field) => !field.readOnly)
-        .forEach(({ name, asksBeforeMoving }) => {
-            const value = values[name] ?? null;
-            const moved = asksBeforeMoving && Array.isArray(value) ? confirmed.filter((id) => value.includes(id)) : [];
-            const sent = moved.length > 0 ? { ids: value, confirmed: moved } : value;
+        .forEach((field) => {
+            const { name } = field;
+            const sent = answerOf(field, values[name], confirmed);
 
             if (name.startsWith(ATTRIBUTE)) {
                 attributes[name.slice(ATTRIBUTE.length)] = sent;

@@ -1,10 +1,11 @@
 import type { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
 import type { BaseUIEvent } from '@base-ui/react/types';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxTrigger } from '@/components/ui/combobox';
+import { useFitting } from '../../lib/fitting';
 import { focusSoon } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
@@ -38,15 +39,17 @@ type Props = {
     trigger?: ReactNode;
     onChange: (chosen: FormOption[]) => void;
     onOpen?: () => void;
+    // The list opens at once, and this hears when it closes.
+    onShut?: (isCancelled: boolean) => void;
     // Given when the server does the searching. The list then shows the options as they come.
     onSearch?: (query: string) => void;
     // The options shown still answer the words before these, so Enter takes only one that has the new words.
     isSearching?: boolean;
 };
 
-export function Picker({ id, label, name, options, chosen, placeholder, searchLabel, isMultiple = false, isOrdered = false, isOneLine = false, canClear = true, disabled, invalid, describedBy, empty, className, trigger, onChange, onOpen, onSearch, isSearching = false }: Props) {
+export function Picker({ id, label, name, options, chosen, placeholder, searchLabel, isMultiple = false, isOrdered = false, isOneLine = false, canClear = true, disabled, invalid, describedBy, empty, className, trigger, onChange, onOpen, onShut, onSearch, isSearching = false }: Props) {
     const t = useStrings();
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(onShut !== undefined);
     const field = useRef<HTMLDivElement>(null);
     const searchBox = useRef<HTMLInputElement>(null);
     const highlighted = useRef<FormOption>(undefined);
@@ -80,9 +83,20 @@ export function Picker({ id, label, name, options, chosen, placeholder, searchLa
 
             if (open) {
                 onOpen?.();
+            } else if (onShut) {
+                // The option that closed the list may be chosen only after this.
+                setTimeout(() => onShut(details.reason === 'escape-key'));
             }
         },
     };
+
+    const startOpen = useEffectEvent(() => {
+        if (isOpen) {
+            onOpen?.();
+        }
+    });
+
+    useEffect(() => startOpen(), []);
 
     const hasChips = isMultiple && chosen.length > 0 && !trigger;
 
@@ -183,28 +197,9 @@ type ChipsProps = { id: string; options: FormOption[]; isOrdered: boolean; isOne
 // A chip holds a link and buttons of its own, so the chips lie over the trigger and let every other click through.
 function Chips({ id, options, isOrdered, isOneLine, disabled, className, onChange, onFocusField }: ChipsProps) {
     const t = useStrings();
-    const list = useRef<HTMLUListElement>(null);
-    const [fitting, setFitting] = useState(options.length);
     const [isWhole, setIsWhole] = useState(!isOneLine);
+    const { list, fitting } = useFitting(options, isWhole);
     const hidden = isWhole ? 0 : Math.max(0, options.length - fitting);
-
-    useLayoutEffect(() => {
-        if (isWhole) {
-            return;
-        }
-
-        const measure = () => {
-            const tops = Array.from(list.current!.children, (chip) => (chip as HTMLElement).offsetTop);
-
-            setFitting(tops.filter((top) => top === tops[0]).length);
-        };
-        const observer = new ResizeObserver(measure);
-
-        measure();
-        observer.observe(list.current!);
-
-        return () => observer.disconnect();
-    }, [isWhole, options]);
 
     const showAll = () => {
         setIsWhole(true);

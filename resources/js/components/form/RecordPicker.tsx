@@ -17,13 +17,15 @@ type Props = ControlProps<string[]> & {
 };
 type Question = { text: string; chosen: FormOption[]; id: string };
 
-export function RecordPicker({ id, field, value, error, urls, record, onChange, onConfirm, onCreate }: Props) {
+export function RecordPicker({ id, field, value, error, urls, record, onChange, onShut, onConfirm, onCreate }: Props) {
     const t = useStrings();
     const { found, status, search } = useRecordSearch(urls.options, field.targets ?? []);
     const [chosen, setChosen] = useState(() => (field.options ?? []).filter((option) => value.includes(option.id)));
     const [question, setQuestion] = useState<Question | null>(null);
     const [query, setQuery] = useState('');
     const move = useRef<HTMLButtonElement>(null);
+    const isAsking = useRef(false);
+    const isShut = useRef(false);
 
     const isListed = ({ id }: Pick<FormOption, 'id'>) => chosen.some((option) => option.id === id);
 
@@ -35,10 +37,21 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
         onChange([...next.map((option) => option.id), ...unseen]);
     };
 
+    // The list may close while it is still asked whether a record may move.
+    const answered = () => {
+        isAsking.current = false;
+
+        if (isShut.current) {
+            isShut.current = false;
+            onShut?.(false);
+        }
+    };
+
     const pick = async (next: FormOption[]) => {
         const added = next.find((option) => !value.includes(option.id));
 
         if (added && field.asksBeforeMoving) {
+            isAsking.current = true;
             const query = new URLSearchParams({ target: added.id, ...(record ? { record } : {}) });
             const { conflict } = await request<{ conflict: string | null }>(`${urls.conflicts}/${field.asksBeforeMoving}?${query}`).catch(() => ({ conflict: null }));
 
@@ -50,6 +63,7 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
         }
 
         choose(next);
+        answered();
     };
 
     const options = query === '' ? [...chosen, ...found.filter((option) => !isListed(option))] : found;
@@ -77,6 +91,16 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
                     describedBy={error && `${id}-error`}
                     className="min-w-0 flex-1"
                     onChange={(next) => void pick(next)}
+                    onShut={
+                        onShut &&
+                        ((isCancelled) => {
+                            if (isAsking.current) {
+                                isShut.current = true;
+                            } else {
+                                onShut(isCancelled);
+                            }
+                        })
+                    }
                     onOpen={() => {
                         setQuery('');
                         search('', 0);
@@ -92,7 +116,15 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
                     </Button>
                 )}
             </div>
-            <AlertDialog open={question !== null} onOpenChange={(open) => !open && setQuestion(null)}>
+            <AlertDialog
+                open={question !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setQuestion(null);
+                        answered();
+                    }
+                }}
+            >
                 <AlertDialogContent initialFocus={move}>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('form.move_title')}</AlertDialogTitle>
@@ -107,6 +139,7 @@ export function RecordPicker({ id, field, value, error, urls, record, onChange, 
                                     onConfirm(question.id);
                                     choose(question.chosen);
                                     setQuestion(null);
+                                    answered();
                                 }
                             }}
                         >

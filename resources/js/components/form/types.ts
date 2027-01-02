@@ -45,4 +45,6 @@ export type ControlProps<Value> = {
     error?: string;
     errors: Record<string, string>;
     onChange: (value: Value) => void;
+    // Given where the value is edited in place. The list then opens at once, and this hears when it closes.
+    onShut?: (isCancelled: boolean) => void;
 };

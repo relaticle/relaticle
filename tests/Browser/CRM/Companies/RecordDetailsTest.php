@@ -71,13 +71,13 @@ it('shows each kind of value in full and clears one from its value menu without 
         ->assertScript(termValues('Stage'), ['Customer'])
         ->assertScript(termValues('Markets'), ['Retail Energy'])
         ->assertScript(termValues('Founded'), ['Mar 15, 2020'])
-        ->assertScript(termValues('LinkedIn'), [emptyValue(), emptyValue()])
+        ->assertScript(termValues('LinkedIn'), ['Add LinkedIn', emptyValue()])
         ->assertScript(termValues('Partners'), ['Nora Hale'])
         ->assertAttribute(byRole('link', 'Nora Hale'), 'href', url("/app/{$this->slug}/people/{$nora->getKey()}"))
         ->rightClick('internal:role=definition >> internal:text="Customer"s')
         ->assertScript(visibleMenus(), [['Copy', 'Paste', 'View edit history', 'Clear value']])
         ->click(byRole('menuitem', 'Clear value'))
-        ->assertScript(termValues('Stage'), [emptyValue()])
+        ->assertScript(termValues('Stage'), ['Add Stage'])
         ->assertScript('performance.getEntriesByType("navigation").length', 1)
         ->assertNoJavaScriptErrors();
 

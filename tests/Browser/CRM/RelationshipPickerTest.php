@@ -220,3 +220,21 @@ it('draws no chip for a linked record that was deleted and keeps its link throug
         ->toEqualCanonicalizing([$lena->getKey(), $ivan->getKey(), $gone->getKey()])
         ->and(Company::query()->whereKey($this->acme->getKey())->sole()->getCustomAttributeValue($this->contacts)[0])->toBe($lena->getKey());
 });
+
+it('asks before it moves a record when the link is edited where it stands, and saves only after the answer', function (string $answer, string $holder): void {
+    $row = inlineRow('custom_attributes.contacts');
+
+    $page = openCompanyRecord($this->owner, $this->acme)
+        ->click("{$row} >> ".byRole('button', 'Add Contacts'))
+        ->click(byRole('option', 'Nora Hale'))
+        ->click(inRole('alertdialog', 'Move this record?', byRole('button', $answer)))
+        ->assertMissing(byRole('alertdialog', 'Move this record?'))
+        ->click('main h2 >> internal:text="Highlights"s')
+        ->assertMissing("{$row} >> [data-slot=combobox-trigger]")
+        ->assertNoJavaScriptErrors();
+
+    expect(collect(employerOf($this->nora))->first())->toBe($this->{$holder}->getKey());
+})->with([
+    'moved' => ['Move it here', 'acme'],
+    'kept' => ['Leave it where it is', 'globex'],
+]);

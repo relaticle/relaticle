@@ -18,6 +18,7 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Relaticle\Enrichment\EnrichedEdit;
 
 /**
@@ -34,15 +35,27 @@ final readonly class UpdateRecord
         private EnrichedEdit $enriched,
     ) {}
 
-    public function execute(User $user, Model $record, RecordInput $input): Model
+    public function execute(User $user, Company|People|Opportunity|Task|Note $record, RecordInput $input): Model
     {
-        return DB::transaction(fn (): Model => match (true) {
+        abort_unless($user->can('update', $record), 403);
+
+        return DB::transaction(function () use ($user, $record, $input): Model {
+            $record->refreshForUpdate();
+
+            throw_if($record->trashed(), ValidationException::withMessages(['record' => __('filament/record-page.inline_edit.deleted')]));
+
+            return $this->updated($user, $record, $input);
+        });
+    }
+
+    private function updated(User $user, Company|People|Opportunity|Task|Note $record, RecordInput $input): Model
+    {
+        return match (true) {
             $record instanceof Company => $this->company->execute($user, $record, $this->enriched->resolve($record, $input->values, $input->originals)),
             $record instanceof People => $this->people->execute($user, $record, $this->enriched->resolve($record, $input->values, $input->originals)),
             $record instanceof Opportunity => $this->opportunity->execute($user, $record, $input->values),
             $record instanceof Task => $this->task->execute($user, $record, $input->values),
             $record instanceof Note => $this->note->execute($user, $record, $input->values),
-            default => abort(404),
-        });
+        };
     }
 }

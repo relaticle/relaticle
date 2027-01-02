@@ -13,6 +13,7 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\CustomAttributeRelationship;
 use App\Models\Note;
+use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
@@ -92,6 +93,43 @@ final readonly class RecordForm
             'field' => $field,
             'value' => $attribute instanceof CustomAttribute ? $this->shaped($attribute, $this->dated($attribute, $value), $workspace, $user->effectiveTimezone()) : $value,
             'countries' => $attribute instanceof CustomAttribute && $this->takesPhones($attribute) ? $this->countries() : [],
+        ];
+    }
+
+    /**
+     * What a member may edit where the record shows it: a built-in column or a custom attribute.
+     */
+    public function editable(RecordPage $records, Workspace $workspace, string $name): string|CustomAttribute|null
+    {
+        if (in_array($name, $records->editableColumns(), true)) {
+            return $name;
+        }
+
+        return $this->shown($workspace, $records->entity())
+            ->first(static fn (CustomAttribute $attribute): bool => $attribute->getFieldName() === $name && ! $attribute->settings->read_only);
+    }
+
+    /**
+     * One control of the form, holding what the record holds.
+     *
+     * @return array{field: FormField, value: mixed, countries: list<array{code: string, label: string, calling: string}>}
+     */
+    public function editor(RecordPage $records, Company|People|Opportunity $record, string|CustomAttribute $field, Workspace $workspace, User $user): array
+    {
+        if ($field instanceof CustomAttribute) {
+            return [
+                'field' => $this->attributeFields(collect([$field]), $record)[0],
+                'value' => $this->value($field, $record, $workspace, $user->effectiveTimezone()),
+                'countries' => $this->takesPhones($field) ? $this->countries() : [],
+            ];
+        }
+
+        $fields = $this->fields($records->entity(), $records->linkedTypes(), $workspace, $user, $this->attributes->forEntity($workspace, $records->entity()->value)->take(0), $record);
+
+        return [
+            'field' => array_find($fields, static fn (array $shown): bool => $shown['name'] === $field) ?? abort(404),
+            'value' => $record->getAttribute($field),
+            'countries' => [],
         ];
     }
 
