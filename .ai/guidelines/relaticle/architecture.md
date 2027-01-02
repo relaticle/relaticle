@@ -1,5 +1,8 @@
 # Architecture
 
+Before you edit any file, open `.ai/rules/index.md` and read every rule file whose globs match
+its path. The rules for chat, UI, tests and custom attributes live only there.
+
 Relaticle is a modular monolith: the CRM core lives in `app/`, and self-contained
 subsystems live in `packages/<Name>/` with the `Relaticle\<Name>` namespace
 (autoloaded from `packages/<Name>/src` via the root composer.json). Packages have
