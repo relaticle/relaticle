@@ -32,7 +32,7 @@ Any path match in the diff forces **Impact = 5**, regardless of the anchor. Run 
 |---|---|
 | `app/Policies/**` | Authorization logic |
 | `Gate::define`, `->authorize(`, `Auth::user()` | Authorization wiring |
-| `BelongsToTeamCreator`, `tenant_id`, `team_id`, `belongsToTeam(` | Multi-tenant boundary |
+| `WorkspaceScope`, `CurrentWorkspace`, `BelongsToWorkspaceCreator`, `HasWorkspace`, `tenant_id`, `workspace_id`, `hasWorkspaceCapability(` | Multi-tenant boundary |
 | Global scope additions/removals | Tenant scoping |
 | `app/Models/{Company,People,Opportunity,Task,Note}.php` | The 5 custom-attributes-bearing models, exposed on every surface |
 | `database/migrations/**` with `drop`, `dropColumn`, `dropIfExists` | Destructive schema |

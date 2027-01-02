@@ -89,7 +89,7 @@ After each change, while iterating:
    baseline and run on four processes. `-- --plan` lists them and runs nothing. When it
    refuses, or names a file it cannot place, run `php artisan test --compact <paths>`
    over the test files you touched and the tests that exercise the classes you changed
-   (`grep -rl 'ClassName' tests`). The Running the suite section of `testing.md` has
+   (`grep -rl 'ClassName' tests`). The Running the suite section of `.ai/rules/testing.md` has
    both forms
 
 Once, before pushing:

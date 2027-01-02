@@ -95,15 +95,16 @@ Print the matrix as a table at the top of the report (one row per cell). Each ce
 Verify the dev environment is reachable:
 
 ```bash
-agent-browser open https://calm-lemur.test
+APP_URL=$(php artisan tinker --execute 'echo config("app.url");')   # every checkout has its own host
+agent-browser open "$APP_URL"
 agent-browser get title
 ```
 
-If unreachable, exit the skill with `BLOCKED: dev server unreachable at https://calm-lemur.test`. Suggest: check Herd status, run `herd start`, verify `.env` `APP_URL`.
+If unreachable, exit the skill with `BLOCKED: dev server unreachable at <APP_URL>`. Suggest: check Herd status, run `herd start`, verify `.env` `APP_URL`.
 
-If two teams aren't present (required by the multi-tenant checklist when applicable), seed a second team. See the setup section of `references/multi-tenant-checklist.md`.
+If two workspaces aren't present (required by the multi-tenant checklist when applicable), create a second workspace. See the setup section of `references/multi-tenant-checklist.md`.
 
-Gather login-link URLs for every persona in the matrix. Cache them in `.context/testing/state/login-urls.json`.
+Pick a seeded login for every persona in the matrix. `database/seeders/Personas/PersonaCatalog.php` lists them, and `references/surfaces.md` shows how to sign in.
 
 ### 6. EXECUTE
 
@@ -160,7 +161,7 @@ Per finding, by severity:
 
 **Auto-fix guardrails (hard rules):**
 
-- Never modifies: `app/Policies/**`, `app/Models/Concerns/BelongsToTeam*`, `database/migrations/**`, anything under `Auth\`/`Sanctum\`/`Fortify\`, anything under `packages/CustomAttributes/**`.
+- Never modifies: `app/Policies/**`, `app/Models/Scopes/**`, `app/Models/Concerns/BelongsToWorkspaceCreator.php`, `app/Models/Concerns/HasWorkspace*.php`, `app/Support/CurrentWorkspace.php`, `app/Support/Workspaces/**`, `app/Http/Middleware/**`, `database/migrations/**`, `app/Actions/Auth/**`, `app/Actions/Fortify/**`, `app/Filament/Pages/Auth/**`, any other path with an `Auth`, `Sanctum`, `Passport` or `Fortify` segment, `packages/CustomAttributes/**`.
 - Per-attempt diff cap: 30 changed lines.
 - Risk-tier permission ceiling overrides severity policy. At smoke tier, even High findings become "report only."
 

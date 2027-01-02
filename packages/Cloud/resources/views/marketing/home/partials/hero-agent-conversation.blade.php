@@ -13,7 +13,7 @@
      Those partials are Alpine-driven; this file is their rendered shape frozen
      as markup. When one of them changes, this file changes with it -- a hero
      tab that mirrors a version of the product we no longer ship is a bug
-     (.ai/guidelines/relaticle/ui.md: mockups mirror the real app UI 1:1). --}}
+     (.ai/rules/ui.md: mockups mirror the real app UI 1:1). --}}
 
 @php
     // Same paths chat.js feeds to _block-records-table / _block-record-card via

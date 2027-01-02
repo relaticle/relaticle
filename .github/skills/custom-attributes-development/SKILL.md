@@ -11,7 +11,7 @@ migrations to publish and no `make:*` stubs. Config is `config/custom-attributes
 the view and lang namespace is `custom-attributes::`, and the tables keep their
 `custom_attribute*` names. Users see the word "custom attribute". Code keeps "custom attribute".
 
-Read `.ai/relaticle/custom-attributes.md` (compiled into AGENTS.md) first. It holds the
+Read `.ai/rules/custom-attributes.md` first. It holds the
 rules this skill does not repeat: tenant context, clearing values, retiring a type.
 
 ## When to Use This Skill

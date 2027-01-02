@@ -17,7 +17,7 @@ if (($argv[1] ?? null) === '--over-budget') {
     arsort($over);
 
     foreach ($over as $class => $seconds) {
-        echo sprintf("::error::%s ran %ds in one process, past its lane. Split the file (.ai/guidelines/relaticle/testing.md).\n", $class, $seconds);
+        echo sprintf("::error::%s ran %ds in one process, past its lane. Split the file (.ai/rules/testing.md).\n", $class, $seconds);
     }
 
     exit($over === [] ? 0 : 1);

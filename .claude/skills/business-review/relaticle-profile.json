@@ -18,11 +18,11 @@
   },
   "is_multi_tenant": true,
   "has_financial_ops": true,
-  "credentials_hint": "manuk.minasyan1@gmail.com / password (LocalSeeder)",
+  "credentials_hint": "owner@relaticle.test / password (LocalSeeder, listed in PersonaCatalog)",
   "role_credentials": [
-    { "role": "team-owner", "login": "manuk.minasyan1@gmail.com", "password": "password", "source": "database/seeders/LocalSeeder.php" },
+    { "role": "team-owner", "login": "owner@relaticle.test", "password": "password", "source": "database/seeders/Personas/PersonaCatalog.php" },
     { "role": "sysadmin", "login": "sysadmin@relaticle.com", "password": "password", "source": "database/seeders/SystemAdministratorSeeder.php" },
-    { "role": "team-member", "login": null, "source": "create via factory + team invite when a member-scope journey needs it" },
+    { "role": "team-member", "login": "member@relaticle.test", "password": "password", "source": "database/seeders/Personas/PersonaCatalog.php" },
     { "role": "api-consumer", "login": null, "source": "create a Sanctum token via the app UI or factory during setup" }
   ],
   "doc_sources": ["CLAUDE.md", ".ai/guidelines/relaticle/core.md", "README.md"],

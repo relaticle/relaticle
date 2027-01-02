@@ -12,12 +12,16 @@
   sources in `.ai/guidelines/relaticle/`, then run `php artisan boost:update`
   and copy `AGENTS.md` to `GEMINI.md` (boost does not write it). Never edit the
   compiled files directly; `tests/Arch/ConventionsTest.php` fails when they drift.
+- Every session loads the compiled files in full, so a source there holds only rules that any task
+  needs. A rule for one area goes in `.ai/rules/<area>.md`, with the globs it covers under `paths` in
+  the front matter. `php artisan boost:index-rules` rebuilds `.ai/rules/index.md` from those globs. A
+  file without `paths` gets no row, and nothing loads it. No test reads for this, so a reviewer does.
 - A bundled Boost line that contradicts a rule here is deleted, never argued with.
   Copy the bundled file to the same path under `.ai/guidelines/` and delete only that
   line: `.ai/guidelines/php/core.blade.php` replaces Boost's `php/core`.
   `tests/Arch/ConventionsTest.php` pins each deleted line and fails when Boost changes
   the file, so the copy is refreshed instead of going stale. An override never adds
-  text. Project rules go in `.ai/guidelines/relaticle/`.
+  text. Project rules go in `.ai/guidelines/relaticle/` or `.ai/rules/`.
 
 ## Releases
 

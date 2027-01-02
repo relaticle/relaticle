@@ -15,9 +15,9 @@ Each persona maps to a specific bug class. Each charter must justify which perso
 
 ## Default User
 
-**Profile:** Logged-in admin of own team. Normal data volumes. Default browser.
+**Profile:** Logged-in admin of own workspace. Normal data volumes. Default browser.
 
-**Login:** `agent-browser open <login-link-url-for-default-admin>`. The dev-mode `spatie/laravel-login-link` exposes a click-to-login URL on the login page; follow that URL directly to bypass the login form.
+**Login:** `owner@relaticle.test`, through its button on the login page (`references/surfaces.md`).
 
 **Behavior:** Walks the happy path. Click. Navigate. Submit. Read.
 
@@ -29,9 +29,9 @@ Each persona maps to a specific bug class. Each charter must justify which perso
 
 ## First-Time User
 
-**Profile:** Brand-new team, fresh signup. Empty CRM (zero Companies, People, Opportunities, Tasks, Notes). Follows the onboarding flow.
+**Profile:** Brand-new workspace, fresh signup. Empty CRM (zero Companies, People, Opportunities, Tasks, Notes). Follows the onboarding flow.
 
-**Login:** Create a fresh user via `php artisan tinker --execute 'App\Models\User::factory()->create();'`, then open their team's URL via login-link. Or use the test seeder if available.
+**Login:** `fresh@relaticle.test` opens the first-run wizard, and `empty@relaticle.test` has a workspace with no records.
 
 **Behavior:** Sees onboarding, creates first record, expects gentle empty states.
 
@@ -104,9 +104,9 @@ Each persona maps to a specific bug class. Each charter must justify which perso
 
 ## Cross-Tenant Spy
 
-**Profile:** Logged in as Team A admin. Aware of Team B's existence. Probes for isolation gaps.
+**Profile:** Logged in as Workspace A admin. Aware of Workspace B's existence. Probes for isolation gaps.
 
-**Setup:** Two teams must exist in the dev DB. The dev seeder should create them; if not, create a second team via `php artisan tinker --execute 'App\Models\Team::factory()->create();'` and assign at least one record to it.
+**Setup:** Two workspaces must exist in the dev DB, each with a record. The setup section of `references/multi-tenant-checklist.md` creates the second.
 
 **Behavior:** See `references/multi-tenant-checklist.md` for the 5-check protocol. This persona's entire job is the checklist.
 
@@ -123,7 +123,7 @@ Each persona maps to a specific bug class. Each charter must justify which perso
 **Behavior:**
 - Paste payloads from `references/data-nasties.md` into every text input on the diff: `<script>alert(1)</script>`, `' OR '1'='1`, path traversal, etc.
 - For API/MCP changes: send out-of-spec values (negative IDs, oversize strings, type mismatches). Tamper with bearer tokens.
-- For mass-assignment-prone forms: try to POST `is_admin=1`, `team_id=<other-team>`, `tenant_id=<other-team>`.
+- For mass-assignment-prone forms: try to POST `is_admin=1`, `workspace_id=<other-workspace>`, `tenant_id=<other-workspace>`.
 
 **Bug class hunted:** XSS (executed payload), SQL injection, mass-assignment (unintended fields persisted), IDOR (`/companies/<other-id>` returns 200), token-tampering bypass.
 

@@ -104,7 +104,7 @@ Least-used features. Where bugs hide because nobody looks.
 2. API tokens page (create, revoke, regenerate).
 3. Scribe API docs page (does it render after the diff?).
 4. System administrator panel, if the `/sysadmin/*` routes are accessible.
-5. Profile / EditTeam pages.
+5. EditProfile / EditWorkspace pages.
 
 **Bug class hunted:** Forgotten admin features, broken doc generation, sysadmin surface regressions.
 

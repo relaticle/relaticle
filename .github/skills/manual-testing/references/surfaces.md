@@ -6,18 +6,19 @@ Concrete how-to for exercising each front door. All UI work goes through `agent-
 
 ## Filament UI
 
-**Login:** Use the dev login-link. The app's login page renders `<x-login-link email="manuk.minasyan1@gmail.com" />` in `@env('local')`. The rendered link target is the URL the skill follows.
+**Login:** Local login pages list every seeded persona as a button labelled by its email. Click one to sign in with no password. No buttons means the personas are not seeded: run `php artisan db:seed --class=LocalSeeder`.
 
 ```bash
-# Get the login-link URL (locally, in the dev server)
-agent-browser open https://calm-lemur.test/app/login
-agent-browser get html '.fi-login-link' | grep -oE 'href="[^"]+"' | sed 's/href="//;s/"$//'
+APP_URL=$(php artisan tinker --execute 'echo config("app.url");')
+APP_PANEL_URL=$(php artisan tinker --execute 'echo url()->getAppUrl();')
+agent-browser open "$APP_PANEL_URL/login"
+agent-browser eval '[...document.querySelectorAll("button[type=submit]")].find(b => b.innerText.trim() === "owner@relaticle.test").click()'
 ```
 
 **Drive a page:**
 
 ```bash
-agent-browser open <login-link-url>
+agent-browser open "$APP_PANEL_URL/<workspace-slug>/companies"
 agent-browser snapshot -i           # capture interactive elements as @e1, @e2, ...
 agent-browser click @e3             # operate by ref, never raw selectors
 agent-browser fill @e5 "Acme Corp"
@@ -67,7 +68,7 @@ agent-browser eval "JSON.stringify(window.Livewire.all().map(c => ({id: c.id, na
 
 ```bash
 php artisan tinker --execute "
-  \$user = App\Models\User::factory()->create();
+  \$user = App\Models\User::firstWhere('email', 'owner@relaticle.test');
   \$token = \$user->createToken('manual-testing')->plainTextToken;
   echo \$token;
 "
@@ -76,10 +77,11 @@ php artisan tinker --execute "
 **Drive an endpoint:**
 
 ```bash
+APP_URL=$(php artisan tinker --execute 'echo config("app.url");')
 curl -sS -H "Authorization: Bearer $TOKEN" \
      -H "Accept: application/json" \
      -H "Content-Type: application/json" \
-     -X GET https://calm-lemur.test/api/v1/companies | jq .
+     -X GET "$APP_URL/api/v1/companies" | jq .
 ```
 
 **Per cell, capture:**
@@ -104,7 +106,7 @@ For the manual testing skill's purposes, exercise the changed MCP tool by callin
 Tools to exercise per entity (each entity has all 5):
 
 - `List<Resource>Tool`
-- `Show<Resource>Tool`
+- `Get<Resource>Tool`
 - `Create<Resource>Tool`
 - `Update<Resource>Tool`
 - `Delete<Resource>Tool`
