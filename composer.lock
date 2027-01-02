@@ -8007,16 +8007,16 @@
         },
         {
             "name": "php-http/discovery",
-            "version": "1.22.0",
+            "version": "1.22.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/discovery.git",
-                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce"
+                "reference": "f6ea5201bf87dbde06df0aa86a7f5ee9fab3c1f1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/discovery/zipball/8fdd81fe05de32d28b33391771124a6080f6b8ce",
-                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce",
+                "url": "https://api.github.com/repos/php-http/discovery/zipball/f6ea5201bf87dbde06df0aa86a7f5ee9fab3c1f1",
+                "reference": "f6ea5201bf87dbde06df0aa86a7f5ee9fab3c1f1",
                 "shasum": ""
             },
             "require": {
@@ -8077,10 +8077,10 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/discovery/issues",
-                "source": "https://github.com/php-http/discovery/tree/1.22.0"
+                "source": "https://github.com/php-http/discovery/tree/1.22.1"
             },
-            "time": "2026-12-22T15:19:57+00:00",
-            "published-time": "2026-12-22T15:21:17+00:00"
+            "time": "2027-01-02T09:53:35+00:00",
+            "published-time": "2027-01-02T09:54:05+00:00"
         },
         {
             "name": "phpdocumentor/reflection-common",
