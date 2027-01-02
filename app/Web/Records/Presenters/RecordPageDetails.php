@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Web\Records\Presenters;
 
+use App\Domain\Records\Data\SeenValue;
 use App\Domain\Records\Data\TableColumn;
 use App\Domain\Records\Enums\CellKind;
 use App\Domain\Records\Support\RecordColumns;
@@ -21,11 +22,13 @@ use App\Support\IconPath;
 use App\Web\Records\Enums\RecordPage;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Relaticle\CustomAttributes\Data\FieldTypeData;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Services\Relationships\MissingRelationshipDefinitions;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
 /**
- * @phpstan-type Detail array{name: string, label: string, icon: string, kind: string, cell: array<string, mixed>}
+ * @phpstan-type Detail array{name: string, label: string, icon: string, kind: string, cell: array<string, mixed>, field?: string, isLocked?: bool, seen?: string}
  */
 final readonly class RecordPageDetails
 {
@@ -45,13 +48,31 @@ final readonly class RecordPageDetails
         $columns = $this->shown($records, $workspace);
 
         return [
-            'fields' => array_values($columns->map(function (TableColumn $column) use ($record, $zone): array {
+            'fields' => array_values($columns->map(function (TableColumn $column) use ($records, $record, $zone): array {
                 ['kind' => $kind, 'cell' => $cell] = $this->cells->detail($record, $column, $zone);
 
-                return $this->line($column->name, $column->label, $column->icon, $kind, $cell);
+                return [...$this->line($column->name, $column->label, $column->icon, $kind, $cell), ...$this->editing($records, $column)];
             })->all()),
             'palettes' => (object) $this->cells->palettes(array_values($columns->all())),
         ];
+    }
+
+    /**
+     * The field an editor opens, or that nobody edits this one by hand.
+     *
+     * @return array{field?: string, isLocked?: bool}
+     */
+    private function editing(RecordPage $records, TableColumn $column): array
+    {
+        if (! $column->attribute instanceof CustomAttribute) {
+            return ['field' => $records->editableColumns()[$column->name]];
+        }
+
+        if (! CustomAttributesType::getFieldType($column->attribute->type) instanceof FieldTypeData) {
+            return [];
+        }
+
+        return $column->attribute->settings->read_only ? ['isLocked' => true] : ['field' => $column->name];
     }
 
     /**
@@ -86,7 +107,7 @@ final readonly class RecordPageDetails
 
         $current = (string) $record->getCustomAttributeValue($stage);
 
-        return $this->line(RecordSummary::STAGE_PROGRESS, $stage->name, 'lucide-chart-no-axes-column', CellKind::Progress, [
+        $line = $this->line(RecordSummary::STAGE_PROGRESS, $stage->name, 'lucide-chart-no-axes-column', CellKind::Progress, [
             'steps' => $stage->options->map(static fn (CustomAttributeOption $option): array => [
                 'id' => (string) $option->getKey(),
                 'label' => (string) $option->name,
@@ -94,6 +115,8 @@ final readonly class RecordPageDetails
                 'current' => (string) $option->getKey() === $current,
             ])->values()->all(),
         ]);
+
+        return $stage->settings->read_only ? $line : [...$line, 'field' => $stage->getFieldName(), 'seen' => SeenValue::of($record, $stage)->fingerprint];
     }
 
     /**

@@ -24,6 +24,7 @@ use App\Support\Words;
 use App\Web\Records\Enums\RecordPage;
 use App\Web\Records\Enums\RecordTab;
 use Filament\Models\Contracts\HasAvatar;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\ActivityLog\Timeline\TimelineEntry;
@@ -111,15 +112,29 @@ final readonly class RecordPageProps
      */
     public function can(User $user, Workspace $workspace, Company|People|Opportunity $record): array
     {
+        $canUpdate = ! $record->trashed() && $user->can('update', $record);
+
         return [
-            'update' => $user->can('update', $record),
+            'update' => $canUpdate,
             'delete' => ! $record->trashed() && $user->can('delete', $record),
             'restore' => $record->trashed() && $user->can('restore', $record),
             'createNote' => $user->can('create', Note::class),
             'createTask' => $user->can('create', Task::class),
             'linkMeetings' => $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::RecordsUpdate),
-            'autofill' => $user->can('update', $record) && $this->autofill->attributes($workspace, $record->getMorphClass())->isNotEmpty(),
+            'autofill' => $canUpdate && $this->autofill->attributes($workspace, $record->getMorphClass())->isNotEmpty(),
         ];
+    }
+
+    /**
+     * Why the member may only read this record, or null when they may edit it.
+     */
+    public function lock(User $user, Company|People|Opportunity $record): ?string
+    {
+        if ($record->trashed()) {
+            return __('filament/record-page.inline_edit.deleted');
+        }
+
+        return Gate::forUser($user)->inspect('update', $record)->message();
     }
 
     /**

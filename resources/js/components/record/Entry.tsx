@@ -1,5 +1,5 @@
 import { CircleCheck, CircleX } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { useStrings } from '../../lib/strings';
 import { PathIcon } from '../PathIcon';
@@ -7,6 +7,7 @@ import { ToneBadge } from '../ToneBadge';
 import { CopyableLink, ValueBadge } from '../table/CellValue';
 import { RecordChip } from '../table/RecordChip';
 import type { Cell, Palettes, RecordValue } from '../table/types';
+import { FoldedList, FoldedText } from './Folded';
 import type { Detail } from './types';
 
 type EntryProps = { label: string; icon: string; className?: string; children: ReactNode };
@@ -46,7 +47,18 @@ export function Highlight({ label, icon, className, children }: EntryProps) {
     );
 }
 
-export function DetailValue({ detail: { kind, cell }, palettes = {}, placeholder }: { detail: Detail; palettes?: Palettes; placeholder?: string }) {
+export const isEmpty = ({ kind, cell }: Detail) => kind !== 'checkbox' && !cell.text && !cell.html && !cell.color && ![cell.links, cell.records, cell.badges].some((values) => values?.length);
+
+type ValueProps = {
+    detail: Detail;
+    palettes?: Palettes;
+    placeholder?: string;
+    // Keeps to one line, with the rest behind a button.
+    isFolded?: boolean;
+    onStage?: (stage: string) => Promise<void>;
+};
+
+export function DetailValue({ detail: { kind, cell }, palettes = {}, placeholder, isFolded = false, onStage }: ValueProps) {
     const t = useStrings();
     const empty = <span className="text-sm font-normal text-gray-500 dark:text-gray-400">{cell.placeholder ?? placeholder ?? t('record.empty')}</span>;
 
@@ -60,30 +72,31 @@ export function DetailValue({ detail: { kind, cell }, palettes = {}, placeholder
     }
 
     if (kind === 'links') {
-        return (
-            <div {...cell.marks} className="flex flex-wrap gap-x-3 gap-y-1">
-                {cell.links?.map((link) => <CopyableLink key={link.href} link={link} isInCell={false} />) ?? empty}
-            </div>
+        return cell.links ? (
+            <FoldedList items={cell.links} isFolded={isFolded} marks={cell.marks} className="gap-x-3 gap-y-1" nameOf={(link) => link.label} draw={(link) => <CopyableLink link={link} isInCell={false} />} />
+        ) : (
+            <div {...cell.marks}>{empty}</div>
         );
     }
 
     if (kind === 'records') {
-        return <div className="flex flex-wrap gap-x-4 gap-y-2">{cell.records?.map((record) => <LinkedRecord key={record.id} record={record} />) ?? empty}</div>;
+        return cell.records ? <FoldedList items={cell.records} isFolded={isFolded} className="gap-x-4 gap-y-2" nameOf={(record) => record.name} draw={(record) => <LinkedRecord record={record} />} /> : empty;
     }
 
     if (kind === 'progress') {
-        return <Progress steps={cell.steps ?? []} empty={empty} />;
+        return <Progress steps={cell.steps ?? []} empty={empty} onPick={onStage} />;
     }
 
     if (cell.badges) {
         return (
-            <ul {...cell.marks} className="flex flex-wrap gap-x-1.5 gap-y-1">
-                {cell.badges.map((badge) => (
-                    <li key={badge.label} className="max-w-full">
-                        {badge.tone ? <ToneBadge tone={badge.tone}>{badge.label}</ToneBadge> : <ValueBadge label={badge.label} palette={badge.color ? palettes[badge.color] : undefined} />}
-                    </li>
-                ))}
-            </ul>
+            <FoldedList
+                items={cell.badges}
+                isFolded={isFolded}
+                marks={cell.marks}
+                className="gap-x-1.5 gap-y-1"
+                nameOf={(badge) => badge.label}
+                draw={(badge) => (badge.tone ? <ToneBadge tone={badge.tone}>{badge.label}</ToneBadge> : <ValueBadge label={badge.label} palette={badge.color ? palettes[badge.color] : undefined} />)}
+            />
         );
     }
 
@@ -96,25 +109,40 @@ export function DetailValue({ detail: { kind, cell }, palettes = {}, placeholder
     }
 
     if (cell.html) {
-        return <div {...cell.marks} className="wrap-break-word [&_a]:hover:underline [&_a]:focus-visible:underline" dangerouslySetInnerHTML={{ __html: cell.html }} />;
+        const html = <div {...cell.marks} className="wrap-break-word [&_a]:hover:underline [&_a]:focus-visible:underline" dangerouslySetInnerHTML={{ __html: cell.html }} />;
+
+        return isFolded ? <FoldedText>{html}</FoldedText> : html;
     }
 
     if (!cell.text) {
         return <div {...cell.marks}>{empty}</div>;
     }
 
-    return (
+    const text = (
         <div {...cell.marks} className="wrap-break-word" title={cell.title}>
             {kind === 'member' ? <RecordChip name={cell.text} image={cell.image} size="md" /> : cell.text}
         </div>
     );
+
+    return isFolded && kind !== 'member' ? <FoldedText>{text}</FoldedText> : text;
 }
 
-// Where the record stands among the stages: its name, and one bar per stage.
-function Progress({ steps, empty }: { steps: NonNullable<Cell['steps']>; empty: ReactNode }) {
+type ProgressProps = { steps: NonNullable<Cell['steps']>; empty: ReactNode; onPick?: (stage: string) => Promise<void> };
+
+// Where the record stands among the stages: its name, and one bar per stage. A bar moves the record when the member may.
+function Progress({ steps, empty, onPick }: ProgressProps) {
     const t = useStrings();
-    const at = steps.findIndex((step) => step.current);
+    const [picked, setPicked] = useState<string | null>(null);
+    const at = steps.findIndex((step) => (picked === null ? step.current : step.id === picked));
     const current = steps[at]?.label;
+
+    const pick = async (stage: string) => {
+        if (picked === null && stage !== steps[at]?.id) {
+            setPicked(stage);
+            await onPick?.(stage);
+            setPicked(null);
+        }
+    };
 
     return (
         <div className="flex flex-col gap-2">
@@ -122,16 +150,28 @@ function Progress({ steps, empty }: { steps: NonNullable<Cell['steps']>; empty: 
             <ol className="-my-1 flex gap-1" aria-label={current ?? t('record.empty')}>
                 {steps.map((step, index) => (
                     <li
-                        key={step.label}
+                        key={step.id}
                         title={step.label}
                         className={cn(
                             "relative h-3 flex-1 cursor-default before:absolute before:inset-x-0 before:top-1 before:h-1 before:rounded-full before:bg-(--stage-color) before:opacity-20 before:content-['']",
                             index < at && 'before:opacity-45',
                             index === at && 'before:opacity-100',
+                            onPick && index !== at && 'hover:before:opacity-70',
                         )}
                         style={{ '--stage-color': step.color ?? 'var(--color-gray-400)' } as CSSProperties}
                     >
-                        <span className="sr-only">{step.label}</span>
+                        {onPick ? (
+                            <button
+                                type="button"
+                                tabIndex={0}
+                                aria-label={step.label}
+                                aria-current={index === at ? 'step' : undefined}
+                                className="absolute inset-x-0 -inset-y-1 cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring aria-current:cursor-default tablet:-inset-y-4"
+                                onClick={() => void pick(step.id)}
+                            />
+                        ) : (
+                            <span className="sr-only">{step.label}</span>
+                        )}
                     </li>
                 ))}
             </ol>

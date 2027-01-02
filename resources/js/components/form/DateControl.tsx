@@ -1,5 +1,5 @@
 import { CalendarDays } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,9 +12,10 @@ import type { ControlProps } from './types';
 
 type Props = ControlProps<string | null> & { hasTime: boolean; earliest?: string };
 
-export function DateControl({ id, field, value, error, hasTime, earliest, onChange }: Props) {
+export function DateControl({ id, field, value, error, hasTime, earliest, onChange, onShut }: Props) {
     const isPhone = useIsPhone();
-    const [isOpen, setIsOpen] = useState(false);
+    const [isOpen, setIsOpen] = useState(onShut !== undefined);
+    const box = useRef<HTMLDivElement>(null);
     const language = document.documentElement.lang;
     const written = (date: Date) => [new Intl.DateTimeFormat(language || undefined, { dateStyle: 'medium' }).format(date), hasTime && toTime(date)].filter(Boolean).join(' ');
     const time = value?.split('T')[1];
@@ -43,8 +44,24 @@ export function DateControl({ id, field, value, error, hasTime, earliest, onChan
     }
 
     return (
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
-            <div className="relative">
+        <Popover
+            open={isOpen}
+            onOpenChange={(open, details) => {
+                // The button that clears the date stands beside the calendar.
+                if (onShut && details.reason === 'outside-press' && box.current?.contains(details.event.target as Node)) {
+                    details.cancel();
+
+                    return;
+                }
+
+                setIsOpen(open);
+
+                if (!open) {
+                    onShut?.(details.reason === 'escape-key');
+                }
+            }}
+        >
+            <div ref={box} className="relative" onMouseDown={(event) => onShut && isOpen && event.preventDefault()}>
                 <PopoverTrigger id={id} aria-labelledby={`${id}-label ${id}`} disabled={field.readOnly} render={<Button variant="outline" className={look} />} {...described}>
                     {face}
                 </PopoverTrigger>

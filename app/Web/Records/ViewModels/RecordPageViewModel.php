@@ -43,6 +43,7 @@ final readonly class RecordPageViewModel implements ProvidesInertiaProperties
         return [
             'record' => fn (): array => $this->page->record($this->records, $this->record, $this->workspace),
             'can' => fn (): array => $this->page->can($this->user, $this->workspace, $this->record),
+            'lock' => fn (): ?string => $this->page->lock($this->user, $this->record),
             'compose' => fn (): ?array => $this->page->compose($this->user, $this->workspace, $this->record),
             'emailStart' => fn (): ?array => $hasEmail ? $this->page->emailStart($this->record) : null,
             'favorite' => fn (): array => $this->page->favorite($this->user, $this->record),

@@ -100,6 +100,21 @@ enum RecordPage: string
     }
 
     /**
+     * The column behind each built-in detail a member may edit in place.
+     *
+     * @return array<string, string>
+     */
+    public function editableColumns(): array
+    {
+        return match ($this) {
+            self::Companies => ['accountOwner.name' => 'account_owner_id'],
+            self::People => ['company.name' => 'company_id'],
+            self::Opportunities => ['company.name' => 'company_id', 'contact.name' => 'contact_id'],
+            self::Tasks, self::Notes => [],
+        };
+    }
+
+    /**
      * @return list<string>
      */
     public function highlights(): array

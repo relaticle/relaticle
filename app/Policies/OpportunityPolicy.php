@@ -9,6 +9,7 @@ use App\Models\Opportunity;
 use App\Models\User;
 use App\Policies\Concerns\ChecksWorkspaceCapability;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Auth\Access\Response;
 
 final readonly class OpportunityPolicy
 {
@@ -30,9 +31,9 @@ final readonly class OpportunityPolicy
         return $this->allowsInCurrentWorkspace($user, WorkspaceCapability::RecordsCreate);
     }
 
-    public function update(User $user, Opportunity $opportunity): bool
+    public function update(User $user, Opportunity $opportunity): Response
     {
-        return $user->hasWorkspaceCapability($opportunity->workspace_id, WorkspaceCapability::RecordsUpdate);
+        return $this->allowsRecordUpdate($user, $opportunity->workspace_id);
     }
 
     public function delete(User $user, Opportunity $opportunity): bool

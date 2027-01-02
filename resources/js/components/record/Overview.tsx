@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button';
 import { openForm } from '../../lib/record-form';
 import { completeTask, tickUrl } from '../../lib/related';
 import { useIsPhone } from '../../lib/screen';
+import { fieldUrl, saveField } from '../../lib/record-field';
 import { useStrings } from '../../lib/strings';
-import { tellFailure } from '../../lib/toast';
+import { tellFailure, tellProblem } from '../../lib/toast';
 import { PathIcon } from '../PathIcon';
 import { DetailValue, Highlight } from './Entry';
 import { cardLook, Skeleton } from './layout';
 import { Timeline } from './Timeline';
-import type { ActivityEntry, Due, NextTask, Person, RecordPage, RelatedItem, RelatedSection } from './types';
+import type { ActivityEntry, Detail, Due, NextTask, Person, RecordPage, RelatedItem, RelatedSection } from './types';
 
 const NEXT_TASK = 'next_task';
 const ACTIVITY_TAB = '0';
@@ -20,16 +21,16 @@ const openTask = (id: string) => openForm({ entity: 'task', record: id });
 
 export type OverviewPage = Pick<RecordPage, 'record' | 'can' | 'details' | 'highlights' | 'nextTask' | 'activity' | 'related' | 'hasEmail'>;
 
-type Props = { page: OverviewPage; onTab: (key: string) => void; onAllDetails?: () => void };
+type Props = { page: OverviewPage; onTab: (key: string) => void; onAllDetails?: () => void; canMove?: boolean };
 
-export function Overview({ page, onTab, onAllDetails }: Props) {
+export function Overview({ page, onTab, onAllDetails, canMove = false }: Props) {
     const { nextTask, activity, related, hasEmail } = page;
     const t = useStrings();
 
     return (
         <div className="flex flex-col gap-6 pt-5 pb-6 sm:px-6 sm:pb-8">
             {nextTask && <PhoneNextTask key={nextTask.id} task={nextTask} record={page.record} />}
-            <Highlights page={page} onAllDetails={onAllDetails} />
+            <Highlights page={page} onAllDetails={onAllDetails} canMove={canMove} />
             <Block heading={t('record.overview.activity')} isMain end={<ViewAll onClick={() => onTab(ACTIVITY_TAB)} />}>
                 {activity ? <Activity entries={activity} /> : <Skeleton rows={3} inCard />}
             </Block>
@@ -131,11 +132,19 @@ function PhoneNextTask({ task, record }: { task: NextTask; record: RecordPage['r
     );
 }
 
-function Highlights({ page, onAllDetails }: Pick<Props, 'page' | 'onAllDetails'>) {
+function Highlights({ page, onAllDetails, canMove }: Pick<Props, 'page' | 'onAllDetails' | 'canMove'>) {
     const t = useStrings();
     const isPhone = useIsPhone();
-    const { highlights, details, nextTask, can } = page;
+    const { record, highlights, details, nextTask, can } = page;
     const shown = highlights.map((highlight) => (typeof highlight === 'string' ? details.fields.find((detail) => detail.name === highlight) : highlight)).filter((detail) => detail !== undefined);
+
+    // A bar is too thin for a thumb, so a phone moves the record with a button of its own.
+    const mover = ({ field, seen }: Detail) =>
+        canMove && can.update && !isPhone && field && seen
+            ? async (stage: string) => {
+                  await saveField(fieldUrl(record.url, field), stage, seen).catch(tellProblem);
+              }
+            : undefined;
 
     return (
         <Block heading={t(isPhone ? 'record.sections.details' : 'record.overview.highlights')} isMain>
@@ -148,7 +157,7 @@ function Highlights({ page, onAllDetails }: Pick<Props, 'page' | 'onAllDetails'>
                             </Highlight>
                         ) : (
                             <Highlight key={detail.name} label={detail.label} icon={detail.icon}>
-                                <DetailValue detail={detail} palettes={details.palettes} placeholder={detail.name === 'last_interaction_at' ? t('record.overview.no_interaction') : undefined} />
+                                <DetailValue detail={detail} palettes={details.palettes} placeholder={detail.name === 'last_interaction_at' ? t('record.overview.no_interaction') : undefined} onStage={mover(detail)} />
                             </Highlight>
                         ),
                     )}

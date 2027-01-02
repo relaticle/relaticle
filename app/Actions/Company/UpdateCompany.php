@@ -22,12 +22,9 @@ final readonly class UpdateCompany
 
         TenantFkValidator::assertUserInWorkspace($user, $data, ['account_owner_id']);
 
-        $attributes = Arr::only($data, ['name', 'account_owner_id', 'custom_attributes']);
-
-        $attributes = CustomAttributeMerger::merge($company, $attributes);
-
-        return DB::transaction(function () use ($company, $attributes): Company {
-            $company->update($attributes);
+        return DB::transaction(function () use ($company, $data): Company {
+            $company->refreshForUpdate();
+            $company->update(CustomAttributeMerger::merge($company, Arr::only($data, ['name', 'account_owner_id', 'custom_attributes'])));
 
             return $company->refresh()->load('customAttributeValues.customAttribute.options');
         });

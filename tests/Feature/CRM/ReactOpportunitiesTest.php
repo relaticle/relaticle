@@ -164,28 +164,28 @@ it('offers no email to the ticked opportunities and answers none', function (): 
 
 it('moves an opportunity to another stage and keeps its other values', function (): void {
     $opportunity = ($this->inStage)('Qualification');
-    $steps = collect($this->get("{$this->url}/{$opportunity->id}")->inertiaProps('highlights'))->firstWhere('kind', 'progress')['cell']['steps'];
+    $bar = collect($this->get("{$this->url}/{$opportunity->id}")->inertiaProps('highlights'))->firstWhere('kind', 'progress');
     $proposal = (string) $this->stage->options->firstWhere('name', 'Proposal/Price Quote')->getKey();
-    expect(collect($steps)->firstWhere('label', 'Proposal/Price Quote')['id'])->toBe($proposal);
+    expect(collect($bar['cell']['steps'])->firstWhere('label', 'Proposal/Price Quote')['id'])->toBe($proposal);
 
-    $this->putJson("{$this->url}/{$opportunity->id}/stage", ['stage' => $proposal])->assertOk();
+    $this->putJson("{$this->url}/{$opportunity->id}/fields/{$bar['field']}", ['value' => $proposal, 'seen' => $bar['seen']])->assertOk();
 
     expect(($this->stored)($opportunity, 'stage'))->toBe($proposal)
         ->and((float) ($this->stored)($opportunity, 'amount'))->toBe(56000.0);
 });
 
-it('refuses a stage that is not one of its own, a member who may only read, and a record type without stages', function (): void {
+it('refuses a stage that is not one of its own, and a member who may only read', function (): void {
     $opportunity = ($this->inStage)('Qualification');
     $before = ($this->stored)($opportunity, 'stage');
     $foreignStage = (string) WorkspaceCustomAttribute::byCode(($this->foreign)()->id, 'opportunity', 'stage')->options()->withoutGlobalScopes()->first()->getKey();
-    $company = Company::factory()->for($this->workspace)->create();
     $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $another = (string) $this->stage->options->firstWhere('name', 'Closed Won')->getKey();
+    $url = "{$this->url}/{$opportunity->id}/fields/custom_attributes.stage";
+    $seen = $this->getJson($url)->json('seen');
 
-    $this->putJson("{$this->url}/{$opportunity->id}/stage", ['stage' => $foreignStage])->assertJsonValidationErrors('stage');
-    $this->putJson(route('app.companies.index', $this->workspace)."/{$company->id}/stage", ['stage' => $another])->assertNotFound();
-    $this->actingAs($viewer)->putJson("{$this->url}/{$opportunity->id}/stage", ['stage' => $another])->assertForbidden();
+    $this->putJson($url, ['value' => $foreignStage, 'seen' => $seen])->assertJsonValidationErrors('custom_attributes.stage');
+    $this->actingAs($viewer)->putJson($url, ['value' => $another, 'seen' => $seen])->assertForbidden();
 
     expect(($this->stored)($opportunity, 'stage'))->toBe($before);
 });

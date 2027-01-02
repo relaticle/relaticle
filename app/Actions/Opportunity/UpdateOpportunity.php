@@ -28,12 +28,9 @@ final readonly class UpdateOpportunity
             'contact_id' => People::class,
         ], static fn (string $column): bool => ($data[$column] ?? null) !== $opportunity->getAttribute($column), ARRAY_FILTER_USE_KEY));
 
-        $attributes = Arr::only($data, ['name', 'company_id', 'contact_id', 'custom_attributes']);
-
-        $attributes = CustomAttributeMerger::merge($opportunity, $attributes);
-
-        return DB::transaction(function () use ($opportunity, $attributes): Opportunity {
-            $opportunity->update($attributes);
+        return DB::transaction(function () use ($opportunity, $data): Opportunity {
+            $opportunity->refreshForUpdate();
+            $opportunity->update(CustomAttributeMerger::merge($opportunity, Arr::only($data, ['name', 'company_id', 'contact_id', 'custom_attributes'])));
 
             return $opportunity->refresh()->load('customAttributeValues.customAttribute.options');
         });

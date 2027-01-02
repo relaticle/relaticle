@@ -21,7 +21,7 @@ import { useStrings } from '../../lib/strings';
 import { VALUE_WRITTEN } from '../../lib/values';
 import { useWindowEvent } from '../../lib/window-event';
 
-const LIVE = ['record', 'can', 'favorite', 'details', 'highlights', 'recordInfo', 'nextTask', 'tabs', 'lateBadges', 'activity', 'related'];
+const LIVE = ['record', 'can', 'lock', 'favorite', 'details', 'highlights', 'recordInfo', 'nextTask', 'tabs', 'lateBadges', 'activity', 'related'];
 
 export default function Show() {
     const t = useStrings();
@@ -87,7 +87,7 @@ export default function Show() {
                         lateBadges={page.lateBadges}
                         open={open}
                         onOpen={show}
-                        overview={<Overview page={page} onTab={show} onAllDetails={() => setIsSheetOpen(true)} />}
+                        overview={<Overview page={page} onTab={show} onAllDetails={() => setIsSheetOpen(true)} canMove />}
                     />
                 </div>
             </div>

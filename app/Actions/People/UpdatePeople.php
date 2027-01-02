@@ -28,12 +28,9 @@ final readonly class UpdatePeople
             ]);
         }
 
-        $attributes = Arr::only($data, ['name', 'company_id', 'custom_attributes']);
-
-        $attributes = CustomAttributeMerger::merge($people, $attributes);
-
-        return DB::transaction(function () use ($people, $attributes): People {
-            $people->update($attributes);
+        return DB::transaction(function () use ($people, $data): People {
+            $people->refreshForUpdate();
+            $people->update(CustomAttributeMerger::merge($people, Arr::only($data, ['name', 'company_id', 'custom_attributes'])));
 
             return $people->refresh()->load('customAttributeValues.customAttribute.options');
         });

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Check, Clipboard, Folder, FolderInput, FolderOutput, MessagesSquare, SquarePen, Star, StarOff, Trash } from 'lucide-react';
+import { Check, Clipboard, Folder, FolderInput, FolderOutput, MessagesSquare, RotateCcw, SquarePen, Star, StarOff, Trash } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import {
     DropdownMenu,
@@ -18,7 +18,7 @@ import { openForm } from '../../lib/record-form';
 import { useIsPhone } from '../../lib/screen';
 import { useStrings } from '../../lib/strings';
 import { SheetBar } from '../SheetBar';
-import { askToDelete } from './changes';
+import { askToDelete, askToRestore } from './changes';
 import type { RecordPage } from './types';
 
 const saving = { only: ['favorite', 'favorites'], preserveScroll: true, preserveState: true };
@@ -75,6 +75,15 @@ export function RecordMenu({ page, trigger }: { page: RecordPage; trigger: React
                         {t('record.actions.copy_record_id')}
                     </DropdownMenuItem>
                 </DropdownMenuGroup>
+                {can.restore && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => askToRestore(page, t)}>
+                            <RotateCcw />
+                            {t('ui.restore')}
+                        </DropdownMenuItem>
+                    </>
+                )}
                 {can.delete && (
                     <>
                         <DropdownMenuSeparator />
