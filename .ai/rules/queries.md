@@ -88,7 +88,8 @@ for a scope written as a query class.
   lists for a user the policy denies ("refuses the list to a user with an unverified email on
   the api, mcp and chat").
 - `paginate()` returns a page. `get()`, `find()`, `recent()` and `search()` return results. The
-  builder behind `paginate()` is `for()`, which only another query class calls.
+  builder behind `paginate()` is `for()`, which only another query class and
+  `Relaticle\Sequences\Data\Trigger::passes()` call.
 
 The five list queries (`CompaniesQuery`, `PeopleQuery`, `OpportunitiesQuery`, `TasksQuery` and
 `NotesQuery`) implement `App\Queries\Contracts\EntityQuery` and use
@@ -173,13 +174,18 @@ the REST guide. Update those by hand.
   `FilterTree::REPLACED` names the tree form of each retired one.
   `tests/Feature/Chat/ListToolFilterTest.php` and `tests/Feature/Mcp/McpReadToolsTest.php` are
   the gate ("rejects an argument a list tool does not take instead of listing every record").
-- **A caller that wants more than a page.** Call `ListsEntity::for()` from a query class, as
-  `OpportunityAggregatesQuery` does to total every match. No test reads for a call from a
-  transport, so a reviewer does. The builder is authorized and workspace-bound already. Refine
-  it with `where`, `whereHas` and joins on a unique key only, and put any `or` inside a
-  `where(fn ...)` group. A top-level `orWhere` escapes the workspace bound, because the list
-  query removes the ambient `WorkspaceScope` and bounds itself with one `whereBelongsTo`.
-  Never call `withTrashed()` or `withoutGlobalScopes()` on it. Never rebuild the allowlists in the caller:
+- **A caller that wants more than a page.** Call `ListsEntity::for()`, which `EntityQuery`
+  declares, from a query class. `OpportunityAggregatesQuery` totals every match that way. No test
+  reads for a call from a transport, so a reviewer does. `Relaticle\Sequences\Data\Trigger::passes()`
+  is the one caller outside a query class: it asks whether one record passes the filter of a
+  sequence trigger. `tests/Feature/Sequences/TriggersTest.php` fails when that read reaches another
+  workspace or skips the policy ("refuses a filter that is not valid for the record type and never
+  reads another workspace through it"). A new caller adds its own test. The builder is authorized
+  and workspace-bound already. Refine it with `where`, `whereHas` and joins on a unique key only,
+  and put any `or` inside a `where(fn ...)` group. A top-level `orWhere` escapes the workspace
+  bound, because the list query removes the ambient `WorkspaceScope` and bounds itself with one
+  `whereBelongsTo`. Never call `withTrashed()` or `withoutGlobalScopes()` on it. Never rebuild the
+  allowlists in the caller:
   `tests/Arch/ArchTest.php` fails a Spatie query built outside a query layer ("builds a list
   query only in a query layer").
 

@@ -9,6 +9,7 @@ use App\Enums\Notifications\NotificationReason;
 use App\Enums\Notifications\NotificationType;
 use App\Mail\TaskAssignedMail;
 use App\Models\Notification as NotificationRow;
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -46,6 +47,13 @@ final class TaskAssignedNotification extends InboxNotification
     public function preference(): NotificationType
     {
         return NotificationType::TaskAssigned;
+    }
+
+    public function shouldSend(User $notifiable, string $channel): bool
+    {
+        return parent::shouldSend($notifiable, $channel)
+            && Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->task->workspace_id)
+                ->whereKey($this->task->getKey())->actionable($notifiable)->exists();
     }
 
     /** @return array<string, mixed> */

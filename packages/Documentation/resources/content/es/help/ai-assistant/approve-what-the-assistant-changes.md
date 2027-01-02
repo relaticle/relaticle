@@ -2,9 +2,9 @@
 title: Aprobar los cambios que propone Rela
 description: Rela prepara cada creación, actualización o eliminación como una tarjeta, y nada se guarda hasta que usted la aprueba. Puede editar un valor o excluirlo antes.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
-source: 2ce5a38517f1
+source: b34da8bb0a4d
 ---
 
 Rela, el asistente de IA integrado, nunca escribe en su CRM por su cuenta: cada creación, actualización o eliminación que prepara espera en una tarjeta en lugar del cuadro de mensaje. Nada se guarda hasta que usted hace clic en **Aprobar**, y antes puede editar un valor o excluirlo.
@@ -42,6 +42,8 @@ Si la edición llega mientras la tarjeta está abierta, su primer clic muestra e
 Un correo se aprueba por separado. Su tarjeta muestra todos los destinatarios y el mensaje completo, y su botón dice **Enviar correo electrónico**. Un plan lo muestra como "Luego enviar correo electrónico" y nunca lo envía con los demás pasos: después de aprobar el plan, el correo tiene la tarjeta para él solo. Consulte [Use su correo con un asistente de IA](/es/help/email-and-calendar/use-your-email-with-an-ai-assistant).
 
 Invitar a alguien a su espacio de trabajo también le envía un correo, por eso una invitación tiene su propio botón **Enviar invitación**.
+
+Inscribir a personas en una [secuencia](/es/help/sequences/enroll-people-in-a-sequence) que envía correo sola también se aprueba por separado.
 
 ## Después de decidir
 

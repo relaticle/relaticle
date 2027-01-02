@@ -2,9 +2,9 @@
 title: Exporte sus registros a CSV o Excel
 description: Exporte empresas, personas, oportunidades, tareas o notas desde su lista. El archivo sigue sus filtros y llega en CSV y Excel a su bandeja de entrada.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/import/update-existing-records, help/import/prepare-your-csv, help/records/restore-deleted-records]
-source: 02ea5511cd95
+source: 7a297c25e3b4
 ---
 
 Una exportación descarga los registros de una lista como archivo CSV y archivo Excel, con las columnas que elija y solo los registros que muestran sus filtros. Abra la lista, haga clic en **Importar / Exportar**, en la exportación de esa lista, como **Exportar empresas**, y en **Exportar**, y descargue el archivo desde su bandeja de entrada cuando esté listo.
@@ -22,6 +22,8 @@ Una exportación descarga los registros de una lista como archivo CSV y archivo 
 ::::
 
 Para exportar solo algunos registros, marque sus filas en la lista (en **Oportunidades** elija primero **Lista completa de oportunidades** en el selector de vistas, y en **Notas** elija **Lista completa de notas**) y haga clic en **Exportar empresas** (o la exportación de esa lista) en la barra que aparece abajo.
+
+Las personas de una secuencia de seguimiento tienen su propia exportación. Consulte [Vea los resultados de una secuencia](/es/help/sequences/see-the-results-of-a-sequence#exporte-la-lista).
 
 ## Qué contiene el archivo
 

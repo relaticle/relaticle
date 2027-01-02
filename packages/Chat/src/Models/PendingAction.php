@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
+use Relaticle\Chat\Support\ProposalPayload;
 
 /**
  * @property string $id
@@ -102,7 +103,18 @@ final class PendingAction extends Model
 
     public function needsOwnApproval(): bool
     {
-        return $this->entity_type->needsOwnApproval();
+        return $this->entity_type->needsOwnApproval() || $this->sendsAlone();
+    }
+
+    public function approvesFromKeyboard(): bool
+    {
+        return $this->entity_type->approvesFromKeyboard() && ! $this->sendsAlone();
+    }
+
+    // An enrollment is an ordinary write until its sequence sends email that nobody approves again.
+    private function sendsAlone(): bool
+    {
+        return array_any(ProposalPayload::from($this)->items(), static fn (array $item): bool => ($item['display']['sends_alone'] ?? false) === true);
     }
 
     public function isEmailSend(): bool

@@ -38,6 +38,8 @@ Open **Inbox** > **Requests**. Click the request summary to see the details and 
 - **Full email and attachments**: Click **Review email** to read the message without sharing it. To grant access, click **Share email and attachments** above the message.
 - To refuse either request, click **Deny**.
 
+A request to **send** from your mailbox comes from a sequence, and it appears in the same list. See [Allow a mailbox](/help/sequences/let-steps-run-without-a-person#allow-a-mailbox).
+
 The request email has the same **Review email** button. For a subject request, the message opens with **Share subject** above it.
 
 To take back access, open **Sharing** on the email, remove the teammate under **Share with specific teammates** and click **Save**.

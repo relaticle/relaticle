@@ -2,9 +2,9 @@
 title: Mit Unternehmenseinträgen arbeiten
 description: Ein Unternehmenseintrag enthält Unternehmen, Verantwortlichen und Domains. Seine Seite bündelt verknüpfte Personen, Aufgaben, Notizen und Änderungen.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
-source: 87d5f876d68e
+source: 4e77b8a3cd6b
 ---
 
 Ein Unternehmenseintrag erfasst ein Unternehmen, an das Sie verkaufen oder mit dem Sie arbeiten: seinen Verantwortlichen, standardmäßig bis zu {{ fact:records.max_domains }} Domains, sein LinkedIn sowie jede verknüpfte Person, Aufgabe und Notiz. Um seine Details zu ändern, öffnen Sie es über **Unternehmen** in der Seitenleiste und klicken Sie auf **Bearbeiten**.
@@ -36,7 +36,7 @@ Jedes benutzerdefinierte Attribut, das Ihr Arbeitsbereich für Unternehmen anleg
 
 ## Die Eintragsseite
 
-Links stehen **Details**, **Eintragsinfo** (wer das Unternehmen wann angelegt hat) und bei aktiver E-Mail- und Kalendersynchronisierung **Kommunikationsanalyse**. Darüber liegen **Bearbeiten** und die Schaltfläche **Aktionen** (drei Punkte) mit **Seiten-URL kopieren**, **Eintrags-ID kopieren** und **Eintrag löschen**. Unter dem Namen fügen zwei Symbolschaltflächen eine verknüpfte Notiz oder Aufgabe hinzu. Bei aktiver E-Mail steht **E-Mail verfassen** daneben.
+Links stehen **Details**, **Eintragsinfo** (wer das Unternehmen wann angelegt hat) und bei aktiver E-Mail- und Kalendersynchronisierung **Kommunikationsanalyse**. Darüber liegen **Bearbeiten** und die Schaltfläche **Aktionen** (drei Punkte) mit **Seiten-URL kopieren**, **Eintrags-ID kopieren** und **Eintrag löschen**. Unter dem Namen fügen zwei Symbolschaltflächen eine verknüpfte Notiz oder Aufgabe hinzu. Bei aktiver E-Mail steht **E-Mail verfassen** daneben. Enthält Ihr Tarif [Sequenzen](/de/help/sequences/enroll-people-in-a-sequence), finden Sie dort auch **In Sequenz aufnehmen**.
 
 | Tab | Was er zeigt |
 |---|---|

@@ -49,6 +49,12 @@ trait ListsEntity
         return [];
     }
 
+    /** @return list<string> the model scopes that decide which records the list holds */
+    protected static function scopes(): array
+    {
+        return [];
+    }
+
     /** @return QueryBuilder<Model> */
     public function for(User $user, ListQuery $list): QueryBuilder
     {
@@ -60,7 +66,7 @@ trait ListsEntity
         FilterTree::validate($list->filter, $entity);
 
         $builder = QueryBuilder::for($model, $list->toRequest());
-        $builder->scopes('withCustomAttributeValues');
+        $builder->scopes(['withCustomAttributeValues', ...static::scopes()]);
         $builder->withoutGlobalScope(WorkspaceScope::class)->whereBelongsTo($user->currentWorkspace);
 
         return $builder

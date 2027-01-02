@@ -2,7 +2,7 @@
 title: Create and assign a task
 description: A task holds one follow-up and can carry a status, priority, due date and assignees. Click New task on Tasks, or on the Tasks tab of a record.
 order: 1
-updated: "2026-12-11"
+updated: "2026-12-25"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
 ---
 
@@ -59,6 +59,7 @@ Open **Settings** from your avatar menu, then **Notifications**.
 | Title | Required |
 | **Status** and **Priority** | System attributes: you can rename and add their options under **Custom attributes**, but not delete them or change their type |
 | **Done** | A status marks a task complete because it sits in the **Completed** section of **Status**, so you can rename Done freely. **Home** and the daily digest treat tasks in **Completed** and **Cancelled** as finished. **Status** keeps at least one completed status: the board, the settings page and Rela, the built-in AI assistant, refuse to delete the last one or move it out of **Completed** |
+| Tasks from a [sequence](/help/sequences/work-through-the-steps) | Marking one done logs its step. When the sequence ends or moves on without it, the task leaves your lists. It isn't deleted |
 | Images in **Description** | PNG, JPEG, GIF or WebP, up to {{ fact:editor.max_image_size }} each |
 | **Home** panel | Shows up to {{ fact:tasks.home_max_items }} tasks. **View all** lists the rest |
 | Assignment notice | Only members newly added to a task get one, and only if **Task Assignments** is on for them. Nobody is notified as a due date approaches, except through the digest |

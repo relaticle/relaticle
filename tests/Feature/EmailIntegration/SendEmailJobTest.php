@@ -9,8 +9,13 @@ use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
+use Carbon\CarbonInterface;
+use Google\Http\REST;
 use Google\Service\Exception as GoogleServiceException;
+use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Contracts\Queue\Job as QueueJob;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -50,7 +55,7 @@ beforeEach(function (): void {
     ]));
 });
 
-it('records exception class and message on the email when the job fails', function (): void {
+it('records why the job failed, in plain words when the provider refused the mailbox', function (Throwable $failure, string $reason): void {
     $email = Email::create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -62,14 +67,24 @@ it('records exception class and message on the email when the job fails', functi
         'creation_source' => EmailCreationSource::COMPOSE,
     ]);
 
-    $exception = new RuntimeException('boom');
-
-    (new SendEmailJob($email->getKey()))->failed($exception);
+    (new SendEmailJob($email->getKey()))->failed($failure);
 
     expect($email->fresh())
         ->status->toBe(EmailStatus::FAILED)
-        ->last_error->toBe('RuntimeException: boom');
-});
+        ->last_error->toBe($reason);
+})->with([
+    'another failure' => [fn (): Throwable => new RuntimeException('boom'), 'RuntimeException: boom'],
+    'lost access' => [fn (): Throwable => new RuntimeException('invalid_grant: missing refresh token for account 01'), 'The mailbox needs reconnecting before this email can be sent.'],
+    'a refusal by Google' => [
+        fn (): Throwable => rescue(fn (): never => REST::decodeHttpResponse(new PsrResponse(400, [], '{"error":{"code":400,"message":"Invalid To header","errors":[{"message":"Invalid To header","domain":"global","reason":"invalidArgument"}]}}')), fn (Throwable $refusal): Throwable => $refusal, false),
+        'Invalid To header',
+    ],
+    'a refusal by Microsoft' => [
+        fn (): Throwable => new RequestException(new Response(new PsrResponse(400, [], '{"error":{"code":"ErrorInvalidRecipients","message":"At least one recipient is not valid."}}'))),
+        'At least one recipient is not valid.',
+    ],
+    'an answer without a sentence' => [fn (): Throwable => new GoogleServiceException('Bad Gateway', 502, null, null), 'Bad Gateway'],
+]);
 
 it('tells the sender when a send fails', function (): void {
     Notification::fake();
@@ -468,7 +483,7 @@ it('completes the batch when a later step fails after the provider already accep
             ];
         }
 
-        public function findSentMessage(string $rfcMessageId): ?array
+        public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
         {
             return null;
         }
@@ -613,7 +628,7 @@ it('retries linking after a post-send crash without double-counting the batch or
             ];
         }
 
-        public function findSentMessage(string $rfcMessageId): ?array
+        public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
         {
             return null;
         }
@@ -796,7 +811,7 @@ it('does not deliver the same email twice when a second attempt overlaps the fir
             ];
         }
 
-        public function findSentMessage(string $rfcMessageId): ?array
+        public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
         {
             return null;
         }

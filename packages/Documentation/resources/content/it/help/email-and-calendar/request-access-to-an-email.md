@@ -2,9 +2,9 @@
 title: Richiedi a un collega l'accesso a un'email
 description: Chiedi a un collega di condividere l'oggetto o l'email completa con gli allegati. Controlla lo stato della richiesta e leggi la risposta nelle notifiche.
 order: 7
-updated: "2026-12-14"
+updated: "2026-12-25"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: ea5ef07870a9
+source: b1dea3b57976
 ---
 
 Puoi chiedere a un collega di condividere l'oggetto o il messaggio completo. Se accetta, solo tu ottieni l'accesso e solo per quella singola email.
@@ -38,6 +38,8 @@ Apri **Notifiche** > **Richieste**. Clicca sul riepilogo della richiesta per ved
 - **Solo oggetto**: clicca **Condividi l'oggetto** per condividerlo subito.
 - **Email completa e allegati**: clicca **Esamina l'email** per leggere il messaggio senza condividerlo. Per concedere l'accesso, clicca **Condividi l'email e gli allegati** sopra il messaggio.
 - Per respingere la richiesta in entrambi i casi, clicca **Rifiuta**.
+
+Una richiesta di **inviare** dalla tua casella arriva da una sequenza e compare nello stesso elenco. Vedi [Consenti una casella](/it/help/sequences/let-steps-run-without-a-person#consenti-una-casella).
 
 L'email di notifica ha lo stesso pulsante **Esamina l'email**. Se il collega chiede solo l'oggetto, sopra il messaggio compare **Condividi l'oggetto**.
 

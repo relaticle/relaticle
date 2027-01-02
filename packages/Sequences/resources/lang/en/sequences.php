@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Sequences',
+    'new' => 'New sequence',
+    'rename' => 'Rename sequence',
+    'name' => 'Name',
+    'sequence_name' => 'Sequence name',
+    'draft' => 'Draft',
+    'cancel' => 'Cancel',
+    'saved' => 'Draft saved',
+    'conflict' => 'Someone else saved this draft. Review the current name before replacing it.',
+    'current_name' => 'Current name: :name',
+    'retry' => 'Save my name',
+    'empty' => 'No sequences yet',
+    'plural_label' => 'sequences',
+    'search' => 'Search sequences',
+    'cards' => 'Cards',
+    'table' => 'Table',
+    'created_at' => 'Creation date',
+    'asc' => 'Ascending',
+    'desc' => 'Descending',
+    'created_by' => 'Created by',
+    'is' => 'is',
+    'search_authors' => 'Search authors',
+    'no_authors' => 'No matching authors',
+    'former_member' => 'Former member',
+    'clear_author' => 'Remove author filter',
+    'status' => 'Status',
+    'runs' => 'In progress',
+    'open_runs' => '{0} None in progress|[1,*] :count in progress',
+    'undecided' => '{1} :count needs a decision|[2,*] :count need a decision',
+    'step_count' => '{0} No steps yet|{1} :count step|[2,*] :count steps',
+];

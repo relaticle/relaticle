@@ -2,9 +2,9 @@
 title: Rinomina, crea o elimina uno spazio di lavoro
 description: Il proprietario rinomina uno spazio di lavoro e lo elimina, con un periodo per annullare. Crea spazio di lavoro ne apre un altro con i suoi record.
 order: 2
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
-source: 41ee3d5dbf69
+source: 363f1b7bb71d
 ---
 
 Il proprietario rinomina uno spazio di lavoro in **Impostazioni dello spazio di lavoro**, **Generale**, e lo elimina da lì con {{ fact:deletion.grace_days }} giorni per annullare, tranne uno spazio personale o con un piano fatturato da Relaticle. **Crea spazio di lavoro**, nel menu sotto il suo nome, ne apre un altro, fino a {{ fact:workspaces.max_owned }} di cui sei proprietario.
@@ -24,6 +24,8 @@ Il proprietario rinomina uno spazio di lavoro in **Impostazioni dello spazio di 
 ![La sezione Nome dello spazio di lavoro con i campi del nome e dello slug, il prefisso URL dello slug e il suggerimento sul formato](/help-assets/workspace/rename-or-delete-your-workspace-1.png)
 
 Lo slug è la parte di ogni URL dello spazio di lavoro dopo il dominio. I vecchi link e i segnalibri smettono di funzionare quando lo cambi, quindi condividi il nuovo indirizzo.
+
+Quando il tuo piano include le sequenze, proprietari e amministratori trovano in questa scheda anche **Indirizzo postale**. Compare sotto ogni email che una [sequenza](/it/help/sequences/let-steps-run-without-a-person#che-cosa-contiene-ogni-email) invia.
 
 ## Crea un altro spazio di lavoro
 

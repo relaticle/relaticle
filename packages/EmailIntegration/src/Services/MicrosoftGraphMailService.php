@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Services;
 
+use Carbon\CarbonInterface;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use JsonException;
+use Relaticle\EmailIntegration\Data\DeliveryReport;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Data\MailBackfillPage;
 use Relaticle\EmailIntegration\Data\MailDeltaResult;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Exceptions\MailHistoryExpired;
+use Relaticle\EmailIntegration\Exceptions\MailMessageUnresolved;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceInterface;
 use Relaticle\EmailIntegration\Services\Factories\MicrosoftGraphClientFactory;
@@ -26,6 +30,9 @@ final class MicrosoftGraphMailService implements MailServiceInterface
 {
     /** Well-known folders whose mail never syncs. Their subfolders are skipped with them. */
     private const array EXCLUDED_FOLDERS = ['junkemail', 'deleteditems', 'outbox', 'conversationhistory', 'clutter', 'syncissues'];
+
+    // Graph refuses a standard header by name and has no property for List-Unsubscribe-Post.
+    private const string LIST_UNSUBSCRIBE_PROPERTY_ID = 'String 0x1045';
 
     private const array BULK_PRECEDENCE = ['bulk', 'junk'];
 
@@ -145,6 +152,10 @@ final class MicrosoftGraphMailService implements MailServiceInterface
 
         $bodyHtml = (($message['body']['contentType'] ?? '') === 'html') ? (string) ($message['body']['content'] ?? '') : null;
         $bodyText = (($message['body']['contentType'] ?? '') === 'text') ? (string) ($message['body']['content'] ?? '') : null;
+        $automatic = $isOutbound ? null : FetchedEmailData::automaticFrom(
+            array_change_key_case(array_column($message['internetMessageHeaders'] ?? [], 'value', 'name')),
+            (string) ($message['from']['emailAddress']['address'] ?? ''),
+        );
 
         return new FetchedEmailData(
             providerMessageId: (string) $message['id'],
@@ -164,7 +175,22 @@ final class MicrosoftGraphMailService implements MailServiceInterface
             attachments: $this->mapInboundAttachments($message['attachments'] ?? []),
             reconciliationMessageId: $this->reconciliationMessageId($message),
             isBulkMail: ! $isOutbound && $this->hasBulkMailHeaders($message),
+            automatic: $automatic,
+            report: $automatic === FetchedEmailData::AUTOMATIC_REPORT ? $this->deliveryReport((string) $message['id']) : null,
         );
+    }
+
+    // Graph exposes the RFC 3464 status part only in the MIME content. A report that cannot be read, also after
+    // a throttled, failed or timed-out request, stays a report without a status, which the run owner is asked about.
+    private function deliveryReport(string $providerMessageId): ?DeliveryReport
+    {
+        try {
+            $response = $this->clientFactory->make($this->account)->get('/me/messages/'.rawurlencode($providerMessageId).'/$value');
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        return $response->successful() ? DeliveryReport::fromMime($response->body()) : null;
     }
 
     /**
@@ -216,7 +242,8 @@ final class MicrosoftGraphMailService implements MailServiceInterface
 
             $immutableId = $this->translateToImmutableId($providerMessageId);
 
-            throw_if($immutableId === null || $immutableId === $providerMessageId, $exception);
+            throw_if($immutableId === null, MailMessageUnresolved::forMessage((string) $this->account->getKey(), $exception));
+            throw_if($immutableId === $providerMessageId, $exception);
 
             return $callback($immutableId);
         }
@@ -374,6 +401,7 @@ final class MicrosoftGraphMailService implements MailServiceInterface
      *     in_reply_to?: string,
      *     thread_id?: string,
      *     rfc_message_id?: string,
+     *     unsubscribe_url?: string,
      *     attachments?: array<int, array{filename: string, mime_type: string, content: string, is_inline?: bool, content_id?: ?string}>,
      * } $data
      * @return array{provider_message_id: string, thread_id: string, rfc_message_id: string}
@@ -416,6 +444,7 @@ final class MicrosoftGraphMailService implements MailServiceInterface
      *     cc?: array<int, array{email: string, name: ?string}>,
      *     bcc?: array<int, array{email: string, name: ?string}>,
      *     rfc_message_id?: string,
+     *     unsubscribe_url?: string,
      *     attachments?: array<int, array{filename: string, mime_type: string, content: string, is_inline?: bool, content_id?: ?string}>,
      * } $data
      * @return array<string, mixed>
@@ -455,10 +484,17 @@ final class MicrosoftGraphMailService implements MailServiceInterface
         }
 
         if (isset($data['rfc_message_id'])) {
-            $message['singleValueExtendedProperties'] = [[
+            $message['singleValueExtendedProperties'][] = [
                 'id' => self::RECONCILIATION_PROPERTY_ID,
                 'value' => $data['rfc_message_id'],
-            ]];
+            ];
+        }
+
+        if (isset($data['unsubscribe_url'])) {
+            $message['singleValueExtendedProperties'][] = [
+                'id' => self::LIST_UNSUBSCRIBE_PROPERTY_ID,
+                'value' => "<{$data['unsubscribe_url']}>",
+            ];
         }
 
         return $message;
@@ -518,7 +554,7 @@ final class MicrosoftGraphMailService implements MailServiceInterface
         return str_replace("'", "''", $value);
     }
 
-    public function findSentMessage(string $rfcMessageId): ?array
+    public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
     {
         $escaped = $this->escapeODataString($rfcMessageId);
 

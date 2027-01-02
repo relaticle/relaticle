@@ -9,6 +9,7 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
+use Relaticle\Sequences\Actions\SaveSequence;
 
 mutates(AppServiceProvider::class);
 
@@ -41,12 +42,16 @@ it('fits every main screen on the narrowest phone', function (): void {
     Note::factory()->recycle($owned)->create();
 
     $this->actingAs($user);
+    $sequence = resolve(SaveSequence::class)->execute($user, null, ['name' => 'Internationale Handelsgesellschaft', 'steps' => [
+        ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Angebot verschicken'],
+    ]], 0);
     $page = $this->visit("/app/{$workspace->slug}", ['viewport' => ['width' => 320, 'height' => 568], 'hasTouch' => true, 'isMobile' => true]);
     $faults = [];
 
     foreach ([
         '', 'records', 'search', 'chats', 'companies', 'people', 'opportunities', 'opportunities/board', 'tasks', 'tasks/board', 'notes',
         "companies/{$company->getKey()}", "people/{$person->getKey()}", 'settings/all', 'settings/profile', 'workspace/members', 'workspace/custom-attributes', 'workspace/activity', 'workspace/email', 'workspace/email/privacy', 'settings/notifications', 'settings/appearance',
+        'sequences', "sequences/{$sequence->getKey()}", "sequences/{$sequence->getKey()}?tab=recipients", "sequences/{$sequence->getKey()}?tab=settings",
     ] as $path) {
         $page->navigate(rtrim("/app/{$workspace->slug}/{$path}", '/'))->wait(0.4);
         $faults[$path === '' ? 'home' : $path] = $page->script(PHONE_SCREEN_FAULTS);

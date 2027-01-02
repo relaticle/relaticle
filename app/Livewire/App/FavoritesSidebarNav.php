@@ -27,6 +27,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Livewire;
+use Relaticle\Sequences\Models\Sequence;
 
 final class FavoritesSidebarNav extends BaseLivewireComponent
 {
@@ -37,7 +38,7 @@ final class FavoritesSidebarNav extends BaseLivewireComponent
     {
         $record = $this->ownedFavorites()->find($favoriteId)?->record()->withTrashed()->first();
 
-        if (! $record instanceof Company && ! $record instanceof People && ! $record instanceof Opportunity) {
+        if (! $record instanceof Company && ! $record instanceof People && ! $record instanceof Opportunity && ! $record instanceof Sequence) {
             return;
         }
 

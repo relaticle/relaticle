@@ -436,7 +436,7 @@
     }
 
     .chat-field-label {
-        @apply w-24 shrink-0 truncate py-1.5 text-xs leading-5 text-gray-500 sm:w-32;
+        @apply w-24 shrink-0 break-words py-1.5 text-xs leading-5 text-gray-500 sm:w-32;
     }
 
     .dark .chat-field-label {
@@ -457,6 +457,48 @@
 
     .dark .chat-field-value {
         @apply text-white;
+    }
+
+    /* A rewritten text needs the whole row: beside its label it would show a few words a line. */
+    .chat-field-rewrite {
+        @apply flex-col gap-0;
+
+        & > .chat-field-label {
+            @apply w-full pb-0;
+        }
+
+        & > * {
+            @apply max-w-full;
+        }
+    }
+
+    .chat-paragraph {
+        @apply block whitespace-pre-wrap;
+
+        & + & {
+            @apply mt-2;
+        }
+    }
+
+    /* The steps of a sequence, one a line. Small print under a step says when, who and what if overdue. */
+    .chat-steps {
+        @apply min-w-0 list-decimal space-y-1.5 ps-5 marker:text-xs marker:text-gray-400;
+
+        & > li {
+            @apply break-words;
+        }
+
+        & small {
+            @apply block text-xs leading-5 text-gray-500;
+        }
+    }
+
+    .dark .chat-steps {
+        @apply marker:text-gray-500;
+
+        & small {
+            @apply text-gray-400;
+        }
     }
 
     .chat-value-old {

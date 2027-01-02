@@ -251,7 +251,7 @@ function seedReceiptMessages(string $messagesJson): string
                 status,
                 operation,
                 entity_type: entityType,
-                display: { summary, fields: extra.fields ?? [], items: extra.items },
+                display: { summary, fields: extra.fields ?? [], items: extra.items, done: extra.done, confirm: extra.confirm },
                 itemResults: extra.itemResults ?? {},
                 record: extra.record ?? null,
                 outcome: extra.outcome ?? null,
@@ -393,6 +393,9 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
                 ]),
                 message('m9', [step('pa-11', 'approved', 'company', 'create', 'Create company "Tom $& Jerry"', { outcome: 'applied', record: { label: 'Tom $& Jerry', url: '/companies/2' }, fields: [{ label: 'Name', value: 'Tom $& Jerry' }] })]),
                 message('m10', [step('pa-12', 'approved', 'task', 'create', 'Create 2 tasks', { outcome: 'applied', items: items('task', ['Tom $& Jerry', 'Ben']), itemResults: { 0: { status: 'approved', record: { url: '/tasks/3' } }, 1: { status: 'approved', record: { url: '/tasks/4' } } } })]),
+                message('m11', [step('pa-13', 'approved', 'sequence_run_updates', 'create', 'Update enrollment "Grace Kim"', { outcome: 'applied', done: 'Contact made:', confirm: 'Contact made', record: { type: 'people', label: 'Grace Kim', url: '/people/1' }, fields: [{ label: 'Sequence', value: 'Yearly plan renewal' }] })]),
+                message('m12', [step('pa-14', 'approved', 'sequence_run_updates', 'create', 'Update 2 enrollments', { outcome: 'applied', items: items('enrollment', ['Lee Park', 'Tom Reed']).map((item) => ({ ...item, done: 'Stopped:' })) })]),
+                message('m13', [step('pa-15', 'rejected', 'sequence_run_updates', 'create', 'Update enrollment "Ava Martin"', { outcome: 'discarded', done: 'Paused:', confirm: 'Pause', record: { type: 'people', label: 'Ava Martin', url: '/people/2' } })]),
             ];
         })()
     JS));
@@ -410,6 +413,9 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
         'Updated | Call Acme | Companies Acme',
         'Created | Tom $& Jerry',
         'Created 2 tasks | Tom $& Jerry, Ben',
+        'Contact made: | Grace Kim | Yearly plan renewal',
+        'Stopped: | Lee Park, Tom Reed',
+        'Discarded | enrollment Ava Martin | Pause',
     ]);
 
     expect($page->script("Array.from(document.querySelectorAll('[data-proposal-record-link]'), (link) => link.title).filter((title) => title.includes('Tom'))"))->toBe(['View Tom $& Jerry', 'View Tom $& Jerry']);

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
+use App\Enums\WorkspaceRole;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Livewire\App\FavoritesSidebarNav;
@@ -16,6 +17,9 @@ use App\Support\CanonicalRecordUrl;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Enums\SequenceAccess;
+use Relaticle\Sequences\Models\Sequence;
 
 mutates(FavoritesSidebarNav::class, FavoritesQuery::class);
 
@@ -39,6 +43,36 @@ it('lists favorites with their name and entity label', function (): void {
         ->assertSeeHtml('href="'.e($urls->buildOrFail(CrmEntity::Company, $company->getKey(), $this->workspace)).'"')
         ->assertSeeHtml('href="'.e($urls->buildOrFail(CrmEntity::People, $person->getKey(), $this->workspace)).'"');
 });
+
+it('lists a starred sequence until it is removed', function (): void {
+    $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up'], 0);
+    favoriteFor($this->user, $this->workspace, $sequence, 1);
+
+    Livewire::test(FavoritesSidebarNav::class)
+        ->assertSee('Renewal follow-up')
+        ->assertSeeHtml('/sequences/'.$sequence->id)
+        ->call('removeFavorite', Favorite::query()->sole()->id)
+        ->assertDontSee('Renewal follow-up');
+
+    expect(Favorite::query()->exists())->toBeFalse();
+});
+
+it('drops a starred sequence that is :dataset', function (Closure $change): void {
+    $colleague = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
+    $this->workspace->users()->attach($colleague, ['role' => WorkspaceRole::Member->value]);
+    $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up'], 0);
+    favoriteFor($colleague, $this->workspace, $sequence, 1);
+    $this->actingAs($colleague);
+    $sidebar = Livewire::test(FavoritesSidebarNav::class)->assertSee('Renewal follow-up');
+
+    $change($sequence);
+
+    $sidebar->dispatch('refresh-favorites')->assertDontSee('Renewal follow-up');
+})->with([
+    'hidden from its reader' => [fn (Sequence $sequence) => $sequence->update(['access' => SequenceAccess::None])],
+    'archived' => [fn (Sequence $sequence) => $sequence->update(['archived_at' => now()])],
+    'deleted' => [fn (Sequence $sequence) => $sequence->delete()],
+]);
 
 it('marks a company favorite with its logo and names the type for screen readers', function (): void {
     config(['services.brandfetch.client_id' => 'test-client']);

@@ -2,9 +2,9 @@
 title: Gestisci membri e ruoli
 description: Proprietari e amministratori invitano persone, cambiano ruoli e rimuovono membri nella scheda Membri. Tutti tranne il proprietario hanno un ruolo.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
-source: 26d8ab44cdc2
+source: 259e5e6069e6
 ---
 
 Proprietari e amministratori invitano persone, cambiano ruoli e rimuovono membri nella scheda **Membri** di **Impostazioni dello spazio di lavoro**, invitando fino a {{ fact:members.max_invites }} indirizzi email alla volta. Solo il proprietario può nominare qualcuno amministratore, cambiare il ruolo di un amministratore o rimuovere un altro amministratore.
@@ -29,7 +29,7 @@ Un invito compare subito in cima all'elenco **Membri**, segnato come **Invito in
 
 ## Cambia un ruolo o rimuovi qualcuno
 
-Il menu alla fine della riga di un membro offre **Cambia ruolo**, che lo sposta tra Amministratore, Membro e Visualizzatore, e **Rimuovi**, che gli toglie l'accesso. I record che ha creato restano nello spazio di lavoro. Cerca nell'elenco per nome o indirizzo email per trovare qualcuno in un elenco lungo.
+Il menu alla fine della riga di un membro offre **Cambia ruolo**, che lo sposta tra Amministratore, Membro e Visualizzatore, e **Rimuovi**, che gli toglie l'accesso. I record che ha creato restano nello spazio di lavoro. Le persone di cui è responsabile in una [sequenza](/it/help/sequences/work-through-the-steps) vanno in pausa finché qualcuno non le riassegna o le interrompe. Cerca nell'elenco per nome o indirizzo email per trovare qualcuno in un elenco lungo.
 
 Un amministratore può spostare membri e visualizzatori tra questi due ruoli e rimuoverli. Solo il proprietario nomina qualcuno Amministratore, cambia il ruolo di un amministratore o rimuove un altro amministratore.
 

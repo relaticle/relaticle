@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Relaticle\Sequences\Models\Sequence;
 use Throwable;
 
 final readonly class ChatContextService
@@ -26,7 +27,16 @@ final readonly class ChatContextService
         'opportunities' => ['type' => 'opportunity', 'class' => Opportunity::class],
         'tasks' => ['type' => 'task', 'class' => Task::class],
         'notes' => ['type' => 'note', 'class' => Note::class],
+        'sequences' => ['type' => 'sequence', 'class' => Sequence::class],
     ];
+
+    /**
+     * @return class-string<Model>|null
+     */
+    public static function modelFor(string $type): ?string
+    {
+        return array_column(self::ENTITY_MAP, 'class', 'type')[$type] ?? null;
+    }
 
     /**
      * Resolve CRM record context from an explicit URL.
@@ -75,7 +85,7 @@ final readonly class ChatContextService
 
             // Task and Note records open as Filament modals on index routes, so the id
             // rides in the query string rather than as a route parameter.
-            $recordId = $this->extractRecordId($route->parameter('record'))
+            $recordId = $this->extractRecordId($route->parameter('record') ?? $route->parameter('sequenceId'))
                 ?? $this->extractRecordId($request->query('task', $request->query('tableActionRecord')));
 
             if ($recordId === null) {

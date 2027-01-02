@@ -2,9 +2,9 @@
 title: KI-Agenten mit dem MCP-Server verbinden
 description: Mit dem MCP-Server von Relaticle lesen und ändern KI-Agenten die Einträge eines Arbeitsbereichs. Sie melden sich per Zustimmungsbildschirm oder Token an.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
-source: 4abdabea92fa
+source: 6f3f5898fbb3
 ---
 
 Über den MCP-Server von Relaticle unter `{{ fact:mcp.url }}` sucht, erstellt, aktualisiert und löscht ein KI-Agent die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Claude, ChatGPT und Claude Code können sich auf dem Zustimmungsbildschirm von Relaticle anmelden, und ein Client, der einen Header senden kann, verbindet sich mit einem persönlichen Zugriffstoken.
@@ -66,4 +66,4 @@ Eine selbst gehostete Installation stellt den MCP-Server unter `/mcp` auf ihrer 
 | Anfragen | {{ fact:mcp.limits }} MCP-Tool-Anfragen pro Minute und Benutzer. Bei Relaticle Cloud erhöhen Tarife mit höheren API-Limits das Limit um denselben Faktor |
 | Limits der REST-API | Gelten nicht. Der MCP-Server hat sein eigenes Limit |
 | Meetings | Über MCP nicht verfügbar |
-| KI-Credits | Werden nie verbraucht. Credits gelten nur für Rela |
+| KI-Credits | Tool-Aufrufe verbrauchen keine. Ein [KI-Text in einer Sequenz](/de/help/sequences/create-a-sequence#ki-einen-teil-der-e-mail-schreiben-lassen) verbraucht 1 Credit, wenn sein Schritt fällig ist, auch wenn ein Tool die Person aufgenommen hat |

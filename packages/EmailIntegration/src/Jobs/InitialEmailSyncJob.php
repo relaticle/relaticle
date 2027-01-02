@@ -92,10 +92,9 @@ final class InitialEmailSyncJob implements ShouldBeUnique, ShouldQueue
         }
 
         $mailboxHistoryImport->markEmailListingStarted($account);
-        $service = $mailFactory->make($account);
 
         try {
-            $page = $service->initialBackfill($this->pass->daysBack(), $this->pageToken);
+            $page = $mailFactory->make($account)->initialBackfill($this->pass->daysBack(), $this->pageToken);
         } catch (Throwable $exception) {
             $mailboxHistoryImport->markEmailListingFinished($account);
 
@@ -237,6 +236,11 @@ final class InitialEmailSyncJob implements ShouldBeUnique, ShouldQueue
             ->count();
 
         $account->update(['initial_sync_imported' => $imported]);
+
+        // The mark lives in the cache: each page puts it again, so a cleared cache cannot end a running import.
+        if ($historyImportBatchId !== null) {
+            resolve(MailboxHistoryImportService::class)->markHistoryListingPending($historyImportBatchId);
+        }
 
         if ($nextPageToken !== null && $nextPageToken !== '') {
             dispatch(new self($account, $nextPageToken, $historyCursor, $historyImportBatchId)->forPass($pass));

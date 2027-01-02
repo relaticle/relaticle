@@ -6,8 +6,10 @@ namespace Relaticle\EmailIntegration\Jobs;
 
 use App\Enums\WorkspaceCapability;
 use App\Queries\Tokens\LiveAgentCredentialsQuery;
+use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
@@ -18,7 +20,9 @@ use Illuminate\Support\Facades\Log;
 use Relaticle\EmailIntegration\Actions\LinkEmailAction;
 use Relaticle\EmailIntegration\Actions\MarkEmailsSendFailedAction;
 use Relaticle\EmailIntegration\Actions\SyncEmailBatchCountersAction;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Jobs\Concerns\DetectsAuthErrors;
 use Relaticle\EmailIntegration\Jobs\Concerns\ReleasesOnProviderRateLimit;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
@@ -30,6 +34,7 @@ use Throwable;
 #[Tries(3)]
 final class SendEmailJob implements ShouldQueue
 {
+    use DetectsAuthErrors;
     use Queueable;
     use ReleasesOnProviderRateLimit;
 
@@ -96,6 +101,10 @@ final class SendEmailJob implements ShouldQueue
             $this->syncBatchCounters($email->batch_id);
         }
 
+        if ($email->status !== EmailStatus::SENT) {
+            return;
+        }
+
         $linkEmailAction->execute($email);
 
         $this->syncBatchCounters($email->batch_id);
@@ -103,7 +112,7 @@ final class SendEmailJob implements ShouldQueue
 
     private function claimedEmail(): ?Email
     {
-        return DB::transaction(function (): ?Email {
+        return resolve(LinkedMail::class)->handoff($this->emailId, fn (): ?Email => DB::transaction(function (): ?Email {
             /** @var Email|null $lockedEmail */
             $lockedEmail = Email::query()->withoutGlobalScope(ActiveAccountScope::class)->lockForUpdate()->find($this->emailId);
 
@@ -145,7 +154,7 @@ final class SendEmailJob implements ShouldQueue
             ]);
 
             return $lockedEmail;
-        });
+        }));
     }
 
     private function agentRefusal(Email $email): ?string
@@ -187,7 +196,13 @@ final class SendEmailJob implements ShouldQueue
 
         resolve(MarkEmailsSendFailedAction::class)->execute(
             collect([$email]),
-            $exception::class.': '.$exception->getMessage(),
+            match (true) {
+                $this->isAuthError($exception) => __('filament/notifications/email-send-failed.reasons.mailbox_needs_reconnect'),
+                // Google and Microsoft answer with JSON that holds one sentence for the sender.
+                $exception instanceof GoogleServiceException => $exception->getErrors()[0]['message'] ?? $exception->getMessage(),
+                $exception instanceof RequestException => $exception->response->json('error.message') ?? $exception->getMessage(),
+                default => $exception::class.': '.$exception->getMessage(),
+            },
         );
     }
 

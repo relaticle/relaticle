@@ -53,6 +53,7 @@ final readonly class RecordChipRenderer implements NodeRendererInterface
         $records = array_filter(ProposalEntity::cases(), static fn (ProposalEntity $entity): bool => $entity->isRecord());
 
         return [
+            ProposalEntity::Sequence->value => ProposalEntity::Sequence->iconPath(),
             ...array_combine(array_column($records, 'value'), array_map(static fn (ProposalEntity $entity): string => $entity->iconPath(), $records)),
             ...self::chipIcons(),
         ];

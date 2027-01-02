@@ -131,6 +131,19 @@
                     </h2>
 
                     <div class="ms-auto flex items-center gap-1">
+                        @if ($unreadCount)
+                            <button
+                                type="button"
+                                x-show="tab === 'notifications'"
+                                x-on:click="markAllRead()"
+                                class="fi-inbox-icon-btn"
+                                aria-label="{{ __('notifications.panel.mark_all_read') }}"
+                                title="{{ __('notifications.panel.mark_all_read') }}"
+                            >
+                                <x-filament::icon icon="lucide-check-check" class="size-4" />
+                            </button>
+                        @endif
+
                         @if ($settingsUrl)
                             <a
                                 {{ \Filament\Support\generate_href_html($settingsUrl) }}
@@ -155,7 +168,7 @@
                     </div>
                 </div>
 
-                <div class="mt-2 flex items-end justify-between gap-3 px-4">
+                <div class="mt-2 flex px-4">
                     <div
                         role="tablist"
                         aria-label="{{ __('notifications.panel.tabs.label') }}"
@@ -184,17 +197,6 @@
                             </button>
                         @endforeach
                     </div>
-
-                    @if ($unreadCount)
-                        <button
-                            type="button"
-                            x-show="tab === 'notifications'"
-                            x-on:click="markAllRead()"
-                            class="mb-2 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
-                        >
-                            {{ __('notifications.panel.mark_all_read') }}
-                        </button>
-                    @endif
                 </div>
             </div>
 

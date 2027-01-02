@@ -42,7 +42,7 @@
         $dearestReplyCost = max(1, (int) ceil($dearestEntry['credit_multiplier'] + 1.0));
 
         $creditFaqAnswer = __(
-            'Credit cost is not flat. It depends on the model and on how much work a reply does. Each assistant reply costs its model\'s credit multiplier (:multipliers), plus 0.5 credits for every tool call the assistant makes while answering, such as searching, creating, or updating a record. The total rounds up to the next whole credit, with a 1-credit minimum. The reply the assistant writes after you decide a proposal counts too. A simple reply from :cheapestModel with no tool calls costs 1 credit; a reply from :dearestModel that makes two tool calls costs :dearestCost. Using the REST API or the MCP server directly, outside the built-in chat, never touches your credit balance.',
+            'Credit cost is not flat. It depends on the model and on how much work a reply does. Each assistant reply costs its model\'s credit multiplier (:multipliers), plus 0.5 credits for every tool call the assistant makes while answering, such as searching, creating, or updating a record. The total rounds up to the next whole credit, with a 1-credit minimum. The reply the assistant writes after you decide a proposal counts too. A simple reply from :cheapestModel with no tool calls costs 1 credit; a reply from :dearestModel that makes two tool calls costs :dearestCost. An AI-written text in a sequence email costs 1 credit for each person. Using the REST API or the MCP server directly, outside the built-in chat, never touches your credit balance.',
             [
                 'multipliers' => $creditMultiplierList,
                 'cheapestModel' => $cheapestModel,
@@ -104,7 +104,7 @@
                 ]
             );
             $planLimitAnswer = __(
-                'CRM data itself is never capped. Every plan supports unlimited users, companies, people, opportunities, tasks, and notes. The only metered resource is :name, the AI assistant: Cloud Pro\'s :credits credits and Cloud Scale\'s :scaleCredits reset every month from your subscription start, and a trial\'s credits never refill. Once they are used up, :name declines new chat requests until the next reset. You can buy a prepaid credit pack instead of waiting. Nothing else in the CRM is affected.',
+                'CRM data itself is never capped. Every plan supports unlimited users, companies, people, opportunities, tasks, and notes. The only metered resource is AI: Cloud Pro\'s :credits credits and Cloud Scale\'s :scaleCredits reset every month from your subscription start, and a trial\'s credits never refill. Once they are used up, :name declines new chat requests until the next reset, and a sequence step with an AI-written text stays on hold. You can buy a prepaid credit pack instead of waiting. Nothing else in the CRM is affected.',
                 ['credits' => $proCredits, 'scaleCredits' => $scaleCredits, 'name' => config('chat.assistant_name')]
             );
         } else {

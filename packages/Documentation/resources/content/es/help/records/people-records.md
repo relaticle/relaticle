@@ -2,9 +2,9 @@
 title: Trabaje con registros de personas
 description: Un registro de persona guarda los correos, el teléfono, el cargo y la empresa de alguien con quien trabaja, y su página reúne sus tareas, notas y cambios.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
-source: 3004dae22051
+source: 07f33d56abb1
 ---
 
 Un registro de persona contiene información sobre alguien con quien trabaja: hasta {{ fact:records.max_emails }} correos de forma predeterminada, un teléfono, el cargo, LinkedIn y su empresa. Haga clic en **Personas** en la barra lateral y en un nombre para abrir su página, donde **Editar** cambia sus detalles y las pestañas contienen sus tareas, notas e historial.
@@ -37,7 +37,7 @@ Cada atributo personalizado que su espacio de trabajo agrega para personas apare
 
 ## La página del registro
 
-La página tiene el mismo encabezado que una empresa: **Editar**, el botón **Acciones** (tres puntos) con **Copiar URL de la página**, **Copiar ID del registro** y **Eliminar registro**, y botones de icono que agregan una nota o una tarea vinculada. Sus pestañas son **Resumen**, **Actividad**, **Tareas** y **Notas**, más **Correos electrónicos** y **Reuniones** cuando la sincronización de correo y calendario está activa. Una persona no tiene pestaña **Personas**. Abra su empresa para ver a sus colegas.
+La página tiene el mismo encabezado que una empresa: **Editar**, el botón **Acciones** (tres puntos) con **Copiar URL de la página**, **Copiar ID del registro** y **Eliminar registro**, y botones de icono que agregan una nota o una tarea vinculada. Cuando su plan incluye [secuencias](/es/help/sequences/enroll-people-in-a-sequence), ahí está también **Inscribir en una secuencia**. Sus pestañas son **Resumen**, **Actividad**, **Tareas** y **Notas**, más **Correos electrónicos** y **Reuniones** cuando la sincronización de correo y calendario está activa. Una persona no tiene pestaña **Personas**. Abra su empresa para ver a sus colegas.
 
 ## Límites y lo que no puede hacer
 

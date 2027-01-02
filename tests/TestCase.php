@@ -20,6 +20,8 @@ use Illuminate\Support\Sleep;
 use Knuckles\Scribe\ScribeServiceProvider;
 use Laravel\Pennant\Feature;
 use Livewire\Features\SupportDisablingBackButtonCache\SupportDisablingBackButtonCache;
+use Pest\Arch\Repositories\ObjectsRepository;
+use ReflectionProperty;
 use Spatie\Activitylog\Actions\LogActivityAction;
 
 abstract class TestCase extends BaseTestCase
@@ -52,6 +54,10 @@ abstract class TestCase extends BaseTestCase
         // Livewire sets this static at every component boot and only a finished response clears
         // it, so a test whose component throws stamps no-cache headers on the next test's response.
         SupportDisablingBackButtonCache::$disableBackButtonCache = false;
+
+        // Pest keeps every class ArchTest parsed in this static, over 1 GB, so the worker that ran
+        // it crossed the 2 GB limit in a later test.
+        new ReflectionProperty(ObjectsRepository::class, 'instance')->setValue(null, null);
 
         return parent::createApplication();
     }

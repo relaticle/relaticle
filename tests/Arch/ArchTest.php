@@ -281,6 +281,7 @@ $packageServiceLayers = [
     'Relaticle\Enrichment\Actions',
     'Relaticle\ImportWizard\Support',
     'Relaticle\OnboardSeed\Support',
+    'Relaticle\Sequences\Actions',
     'Relaticle\SystemAdmin\Actions',
 ];
 
@@ -359,6 +360,15 @@ arch('enrichment stays below the assistant')
     ->not
     ->toUse('Relaticle\Chat');
 
+arch('sequence execution stays independent of CRM operations, delivery and transports')
+    ->expect('Relaticle\Sequences\Execution')
+    ->not
+    ->toUse([
+        'App', 'Relaticle\EmailIntegration', 'Relaticle\Chat', 'Relaticle\Enrichment', 'Filament', 'Livewire',
+        'Relaticle\Sequences\Actions', 'Relaticle\Sequences\Filament', 'Relaticle\Sequences\Livewire',
+        'Relaticle\Sequences\Http', 'Relaticle\Sequences\Policies',
+    ]);
+
 foreach ([
     'App',
     'Relaticle\Chat',
@@ -368,6 +378,7 @@ foreach ([
     'Relaticle\Enrichment',
     'Relaticle\ImportWizard',
     'Relaticle\OnboardSeed',
+    'Relaticle\Sequences',
     'Relaticle\SystemAdmin',
 ] as $coreLayer) {
     arch("{$coreLayer} stays free of the cloud package")
@@ -385,6 +396,7 @@ foreach ([
     'Relaticle\Enrichment',
     'Relaticle\ImportWizard',
     'Relaticle\OnboardSeed',
+    'Relaticle\Sequences',
     'Relaticle\SystemAdmin',
 ] as $shippedLayer) {
     arch("{$shippedLayer} never reaches the Claude Code test gateway")

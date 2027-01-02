@@ -2,9 +2,9 @@
 title: Cree y asigne una tarea
 description: Una tarea guarda un seguimiento y admite estado, prioridad, vencimiento y asignados. Pulse Crear tarea en Tareas o en la pestaña Tareas de un registro.
 order: 1
-updated: "2026-12-11"
+updated: "2026-12-25"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 26be405d7409
+source: 2e77cbf16e09
 ---
 
 Haga clic en **Crear tarea** en **Tareas** o en la pestaña **Tareas** de un registro, escriba un **Título**, elija uno o más **Asignados** y haga clic en **Crear**. Cada miembro que agregue recibe un aviso en la aplicación, salvo que lo haya desactivado o se haya agregado a sí mismo.
@@ -60,6 +60,7 @@ Abra **Configuración** desde el menú de su avatar y luego **Notificaciones**.
 | Título | Obligatorio |
 | **Estado** y **Prioridad** | Atributos del sistema: puede renombrar y agregar sus opciones en **Atributos personalizados**, pero no eliminarlos ni cambiar su tipo |
 | **Hecha** | Un estado marca una tarea como completada porque está en la sección **Completado** de **Estado**, así que puede renombrar Hecha libremente. **Inicio** y el resumen diario tratan como terminadas las tareas en **Completado** y **Cancelado**. **Estado** conserva al menos un estado completado: el tablero, la página de configuración y Rela, el asistente de IA integrado, no dejan eliminar el último ni sacarlo de **Completado** |
+| Tareas de una [secuencia](/es/help/sequences/work-through-the-steps) | Al marcar una como hecha se registra su paso. Cuando la secuencia termina o sigue sin ella, la tarea sale de sus listas. No se elimina |
 | Imágenes en **Descripción** | PNG, JPEG, GIF o WebP, de hasta {{ fact:editor.max_image_size }} cada una |
 | Panel de **Inicio** | Muestra hasta {{ fact:tasks.home_max_items }} tareas. **Ver todas** lista el resto |
 | Aviso de asignación | Solo lo reciben los miembros recién agregados a una tarea, y solo si tienen activada **Asignaciones de tareas**. Nadie recibe aviso cuando se acerca una fecha de vencimiento, salvo por el resumen |

@@ -2,9 +2,9 @@
 title: Approuver les modifications proposées par Rela
 description: Rela prépare chaque modification sous forme de carte, et rien n'est enregistré avant votre approbation. Modifiez ou excluez une valeur avant.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
-source: 2ce5a38517f1
+source: b34da8bb0a4d
 ---
 
 Rela, l'assistant IA intégré, n'écrit jamais seul dans votre CRM : chaque création, mise à jour ou suppression qu'il prépare attend sur une carte à la place de la zone de message. Rien n'est enregistré avant que vous cliquiez sur **Approuver**, et d'ici là vous pouvez modifier une valeur ou l'exclure.
@@ -42,6 +42,8 @@ Si la modification arrive pendant que la carte est ouverte, votre premier clic a
 Un e-mail s'approuve à part. Sa carte affiche tous les destinataires et le message entier, et son bouton affiche **Envoyer l'e-mail**. Un plan le présente comme « Ensuite, envoyer l'e-mail » et ne l'envoie jamais avec les autres étapes : une fois le plan approuvé, l'e-mail a la carte pour lui seul. Voir [Utiliser vos e-mails avec un assistant IA](/fr/help/email-and-calendar/use-your-email-with-an-ai-assistant).
 
 Inviter quelqu'un dans votre espace de travail lui envoie aussi un e-mail, c'est pourquoi une invitation garde son propre bouton **Envoyer l'invitation**.
+
+Inscrire des personnes à une [séquence](/fr/help/sequences/enroll-people-in-a-sequence) qui envoie des e-mails d'elle-même s'approuve aussi à part.
 
 ## Après votre décision
 

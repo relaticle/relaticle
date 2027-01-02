@@ -21,18 +21,21 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use App\Models\User;
 use App\Support\RecentRecords;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
 use Filament\Infolists\Components\Entry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
@@ -40,6 +43,7 @@ use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Enums\Width;
+use Filament\Support\Livewire\Partials\PartialsComponentHook;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Facades\Gate;
@@ -49,6 +53,8 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
 use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
+use Relaticle\Sequences\Filament\Actions\EnrollRecordsAction;
+use Relaticle\Sequences\Queries\RunProgressQuery;
 
 /**
  * @mixin ViewRecord
@@ -95,6 +101,10 @@ trait HasRecordPageLayout
             return $schema->components([$this->quickActions()]);
         }
 
+        $user = Filament::auth()->user();
+        $ids = $user instanceof User ? resolve(RunProgressQuery::class)->forRecord($user, $this->crmRecord()) : [];
+        $hidden = $user instanceof User ? resolve(RunProgressQuery::class)->hiddenOn($user, $this->crmRecord()) : [];
+
         return $schema->columns(1)->components([
             View::make('filament.app.phone-record-header')
                 ->viewData(fn (): array => ['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg'), 'line' => array_filter($this->phoneRecordLine(), filled(...))]),
@@ -111,6 +121,7 @@ trait HasRecordPageLayout
                 ->verticallyAlignCenter()
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
+            View::make('sequences::components.record-runs')->visible($ids !== [] || $hidden !== [])->viewData(['ids' => $ids, 'hidden' => $hidden, 'recordId' => $this->crmRecord()->getKey()]),
             Group::make([
                 View::make('filament.app.phone-record-details-bar'),
                 RecordDetails::section($this->crmRecord(), static::nativeDetailEntries()),
@@ -258,6 +269,22 @@ trait HasRecordPageLayout
         $this->dispatch(RecordOverview::REFRESH_EVENT);
     }
 
+    // A full render would drop the run panel, with its message and focus, as soon as its run or reminder ends.
+    #[On('step-updated')]
+    public function refreshOverviewAfterStep(): void
+    {
+        $highlights = $this->getSchema('content')?->getComponent(static fn (mixed $component): bool => $component instanceof Section
+            && str_ends_with((string) $component->getKey(), RecordOverview::HIGHLIGHTS_KEY));
+
+        if ($highlights instanceof Section) {
+            $highlights->partiallyRender();
+        } else {
+            resolve(PartialsComponentHook::class)->skipPartialRender($this);
+        }
+
+        $this->dispatch(RecordOverview::REFRESH_EVENT);
+    }
+
     #[On('favorites-updated')]
     public function refreshFavoriteActions(): void
     {
@@ -269,6 +296,8 @@ trait HasRecordPageLayout
         return Actions::make([
             ...($this->isEmbedded ? [] : $this->phoneQuickActions()),
             ComposeEmailAction::make()->size(Size::Small)->extraAttributes(['data-phone-label' => __('filament/record-page.phone.email')]),
+            EnrollRecordsAction::make()->button()->hiddenLabel()->tooltip(__('sequences::enroll.heading'))->size(Size::Small)
+                ->extraAttributes(['data-phone-label' => __('sequences::progress.submit')], merge: true),
             $this->quickCreateAction(CreateAction::make('createNote'), __('filament/record-page.actions.new_note'))
                 ->extraAttributes(['data-phone-label' => __('filament/record-page.phone.note')])
                 ->model(Note::class)

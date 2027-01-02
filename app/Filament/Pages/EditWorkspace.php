@@ -16,6 +16,7 @@ use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Relaticle\Sequences\Livewire\PostalAddress;
 
 final class EditWorkspace extends EditTenantProfile
 {
@@ -39,6 +40,9 @@ final class EditWorkspace extends EditTenantProfile
                 ->data(['workspace' => $tenant]),
             Livewire::make(WorkspaceAssistantSettings::class)
                 ->visible(Gate::check('update', $tenant))
+                ->data(['workspace' => $tenant]),
+            Livewire::make(PostalAddress::class)
+                ->visible(PostalAddress::isOfferedIn($tenant))
                 ->data(['workspace' => $tenant]),
             Livewire::make(DeleteWorkspace::class)
                 ->visible(fn (): bool => $tenant->isPersonalWorkspace() === false)

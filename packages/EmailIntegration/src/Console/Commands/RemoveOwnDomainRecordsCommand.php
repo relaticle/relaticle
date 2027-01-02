@@ -9,6 +9,7 @@ use App\Models\ActivityLog\Activity;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\Pivots\Taskable;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use Illuminate\Console\Attributes\Description;
@@ -107,7 +108,7 @@ final class RemoveOwnDomainRecordsCommand extends Command
     private function isUntouched(People|Company $record): bool
     {
         return $record->notes()->doesntExist()
-            && $record->tasks()->doesntExist()
+            && Taskable::query()->where('taskable_type', $record->getMorphClass())->where('taskable_id', $record->getKey())->doesntExist()
             && Activity::query()
                 ->forSubject($record)
                 ->where(fn (Builder $query): Builder => $query

@@ -98,7 +98,7 @@ final class SearchCrmTool implements Tool
                 ->limit($limit + 1)
                 ->get(['id', 'name', 'company_id', 'created_at'])
                 ->toArray(),
-            'tasks' => Task::query()
+            'tasks' => Task::query()->listed()
                 ->whereBelongsTo($workspace)
                 ->where(function (Builder $q) use ($query, $phonePattern, $tenantId): void {
                     $q->where('title', 'ilike', "%{$query}%");

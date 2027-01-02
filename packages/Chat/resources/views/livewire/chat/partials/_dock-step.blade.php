@@ -173,7 +173,7 @@
 
         @if (! $isOut)
             @if ($step['isBatch'])
-                <div class="pb-2 pe-4 ps-[3.125rem]">
+                <div @class(['me-4 ms-[3.125rem] pb-2', 'mt-1 border-t border-[var(--border-subtle)]' => $step['sharedRows'] !== []])>
                     @foreach ($showsGroups ? $itemGroups : ['' => $step['items']] as $group => $groupItems)
                         @if ($group !== '')
                             <p class="pb-0.5 pt-1.5 text-xs font-medium text-gray-500 dark:text-gray-400" data-proposal-batch-group>
@@ -200,7 +200,7 @@
                                                     'text-gray-900 dark:text-white' => ! $rowOut,
                                                     'text-gray-400 line-through dark:text-gray-500' => $rowOut,
                                                 ])
-                                            >{{ $item['label'] }}</span>
+                                            >@if ($item['verb'] !== null)<span @class(['font-normal', 'text-gray-500 dark:text-gray-400' => ! $rowOut])>{{ $item['verb'] }}</span> @endif{{ $item['label'] }}</span>
 
                                             @if ($showsValues)
                                                 <div class="min-w-0 max-w-full text-sm">
@@ -257,7 +257,7 @@
                     @endforeach
                 </div>
             @elseif ($isPlan)
-                <div class="pb-2.5 pe-3 ps-[3.125rem] text-sm">
+                <div class="pb-2.5 pe-4 ps-[3.125rem] text-sm">
                     @include('chat::livewire.chat.partials._dock-line-values', [
                         'fields' => $step['planRows'],
                         'stepId' => $stepId,
@@ -272,7 +272,7 @@
                     ])
                 </div>
             @elseif ($step['singleRows'] !== [])
-                <div class="pb-2 pe-2 ps-[3.125rem]">
+                <div class="pb-2 pe-2 ps-[3.125rem] [&_.chat-field:not(:has(>button))]:pe-2">
                     @foreach ($step['singleRows'] as $row)
                         <div data-proposal-field-row>
                             @include('chat::livewire.chat.partials._dock-field', [

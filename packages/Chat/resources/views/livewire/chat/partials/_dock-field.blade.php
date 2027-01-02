@@ -11,8 +11,10 @@
     $isExcluded = $isExcluded ?? false;
     $clamp = $clamp ?? true;
     $refLinks = $refLinks ?? [];
+    $texts = [(string) ($row['old'] ?? ''), (string) ($row['new'] ?? '')];
+    $isRewrite = $clamp && ! in_array('', $texts, true) && mb_strlen(implode('', $texts)) > 96;
 @endphp
-<div class="chat-field group/field">
+<div @class(['chat-field group/field', 'chat-field-rewrite' => $isRewrite])>
     <span @class(['chat-field-label', 'line-through opacity-60' => $isExcluded])>
         <x-chat::attribute-icon :name="$row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? null" class="chat-field-icon" />{{ $row['label'] ?? '' }}
     </span>

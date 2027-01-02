@@ -7,6 +7,7 @@ use App\Models\Note;
 use App\Models\Task;
 use App\Models\User;
 use Relaticle\Chat\Services\ChatContextService;
+use Relaticle\Sequences\Actions\SaveSequence;
 
 mutates(ChatContextService::class);
 
@@ -31,6 +32,20 @@ it('resolves a record from a view-page url', function (): void {
     expect($context['record_type'])->toBe('company')
         ->and($context['record_id'])->toBe((string) $company->getKey())
         ->and($context['record_name'])->toBe('Acme');
+});
+
+it('resolves the sequence that is open in the editor, only for its own workspace', function (): void {
+    $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up'], 0);
+    $url = recordUrl($this->workspace->slug, 'sequences', $sequence->id);
+
+    expect(resolve(ChatContextService::class)->getContextForUrl($url))->toMatchArray([
+        'record_type' => 'sequence', 'record_id' => $sequence->id, 'record_name' => 'Renewal follow-up',
+    ]);
+
+    $stranger = User::factory()->withPersonalWorkspace()->create();
+    $this->actingAs($stranger);
+
+    expect(resolve(ChatContextService::class)->getContextForUrl(recordUrl($stranger->currentWorkspace->slug, 'sequences', $sequence->id))['record_type'])->toBeNull();
 });
 
 it('returns empty context for a list page with no record', function (): void {

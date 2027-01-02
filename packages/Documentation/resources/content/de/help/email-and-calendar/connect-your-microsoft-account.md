@@ -2,9 +2,9 @@
 title: Ihr Microsoft-Postfach verbinden
 description: Klicken Sie in den Einstellungen des Arbeitsbereichs unter E-Mail und Kalender auf Mit Microsoft verbinden. Outlook-Mails und Kalender erscheinen an Einträgen.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: 634f46d9591b
+source: 6789dd7b101e
 ---
 
 Öffnen Sie **Einstellungen des Arbeitsbereichs**, dann **E-Mail und Kalender**, und klicken Sie auf **Mit Microsoft verbinden**. Melden Sie sich bei Microsoft an und akzeptieren Sie den aufgelisteten Zugriff, und Relaticle importiert das Outlook- oder Microsoft-365-Postfach und seinen Kalender im Hintergrund.
@@ -48,6 +48,7 @@ Manche Organisationen lassen nur Administratoren eine neue App freigeben. Bitten
 | Postfächer pro Arbeitsbereich | Ihr Tarif kann sie begrenzen. An der Grenze weichen die Schaltflächen dem Hinweis „Postfachlimit erreicht“ und der Schaltfläche **Upgraden** |
 | Gesendete Anhänge | Jede Datei unter {{ fact:email.microsoft_max_attachment_size }}, und die Summe wird kleiner, je länger die Nachricht ist. Eine größere E-Mail wird beim Senden abgelehnt |
 | Senden | **Sendelimit pro Stunde** und **Sendelimit pro Tag** je Postfach. Leer gelassen gelten {{ fact:email.default_hourly_limit }} pro Stunde und {{ fact:email.default_daily_limit }} pro Tag |
+| Senden aus Sequenzen | Eine [Sequenz](/de/help/sequences/let-steps-run-without-a-person#wann-e-mails-hinausgehen) zum Nachfassen nutzt höchstens drei Viertel eines Limits, das Sie eingeben. So bleibt Platz für E-Mails, die Sie selbst schreiben |
 | Ihr Postfach | Relaticle ändert, verschiebt oder löscht nie Nachrichten bei Microsoft. In Ihrem Kalender ändert es nur Ihre eigene Antwort auf eine Einladung |
 | Ein Arbeitsbereich | Das Postfach gehört zu dem Arbeitsbereich, in dem Sie es verbunden haben. Um es in einem anderen Arbeitsbereich zu nutzen, verbinden Sie es auch dort |
 | **Postfach trennen** | Beendet die Synchronisierung und löscht den gespeicherten Zugriff. Microsoft führt Relaticle weiter unter den freigegebenen Apps, also entfernen Sie es in den Einstellungen Ihres Microsoft-Kontos, um die Freigabe zu beenden |

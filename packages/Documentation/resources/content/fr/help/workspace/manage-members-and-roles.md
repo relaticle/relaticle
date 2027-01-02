@@ -2,9 +2,9 @@
 title: Gérer les membres et les rôles
 description: Propriétaire et administrateurs gèrent invitations, rôles et retraits dans l'onglet Membres. Hors propriétaire, chacun est Administrateur, Membre ou Lecteur.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
-source: 26d8ab44cdc2
+source: 259e5e6069e6
 ---
 
 Le propriétaire et les administrateurs invitent des membres, changent les rôles et retirent des membres dans l'onglet **Membres** des **Paramètres de l'espace de travail**, avec jusqu'à {{ fact:members.max_invites }} adresses e-mail à la fois. Seul le propriétaire peut nommer quelqu'un administrateur, changer le rôle d'un administrateur ou retirer un autre administrateur.
@@ -29,7 +29,7 @@ Une invitation apparaît aussitôt en haut de la liste **Membres**, marquée **I
 
 ## Changer un rôle ou retirer quelqu'un
 
-Le menu au bout de la ligne d'un membre propose **Changer le rôle**, qui le fait passer entre Administrateur, Membre et Lecteur, et **Retirer**, qui lui retire l'accès. Les enregistrements qu'il a créés restent dans l'espace de travail. Recherchez dans la liste par nom ou adresse e-mail pour trouver quelqu'un rapidement.
+Le menu au bout de la ligne d'un membre propose **Changer le rôle**, qui le fait passer entre Administrateur, Membre et Lecteur, et **Retirer**, qui lui retire l'accès. Les enregistrements qu'il a créés restent dans l'espace de travail. Les personnes dont il est responsable dans une [séquence](/fr/help/sequences/work-through-the-steps) sont mises en pause jusqu'à ce que quelqu'un les réattribue ou les arrête. Recherchez dans la liste par nom ou adresse e-mail pour trouver quelqu'un rapidement.
 
 Un administrateur peut faire passer les membres et les lecteurs d'un de ces deux rôles à l'autre et les retirer. Seul le propriétaire nomme quelqu'un administrateur, change le rôle d'un administrateur ou retire un autre administrateur.
 

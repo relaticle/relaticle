@@ -905,6 +905,11 @@ it('picks the model for the setup workspace, not the owner\'s current workspace'
         {
             return $this->inner->allowsAutofill($workspace);
         }
+
+        public function allowsSequences(Workspace $workspace): bool
+        {
+            return $this->inner->allowsSequences($workspace);
+        }
     });
     $user = User::factory()->create();
     $workspace = setupWorkspaceWithGreeting($user);

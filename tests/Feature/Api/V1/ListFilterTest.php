@@ -160,7 +160,7 @@ it('reads both bounds of a custom attribute range from one value row', function 
 
     expect($found)->toBe([$ids['2026-01-01T09:00:00Z']])
         ->and($statements)->not->toBeEmpty()
-        ->and($statements->every(fn (string $sql): bool => substr_count($sql, 'exists (') === 1))->toBeTrue();
+        ->and($statements->every(fn (string $sql): bool => substr_count($sql, 'from "custom_attribute_values"') === 1))->toBeTrue();
 });
 
 it('filters creation_source with $in and $not_in', function (): void {
@@ -278,7 +278,7 @@ it('takes one creation_source value for $eq and rejects a list', function (strin
 it('refuses a creation_source no record is created from', function (string $source): void {
     $this->getJson('/api/v1/companies?'.http_build_query(['filter' => ['creation_source' => ['$eq' => $source]]]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['filter.creation_source.$eq' => "creation_source \$eq: {$source} is not one of: web, sample, import, api, mcp, chat, mailbox, system."]);
+        ->assertJsonValidationErrors(['filter.creation_source.$eq' => "creation_source \$eq: {$source} is not one of: web, sample, import, api, mcp, chat, mailbox, system, sequence."]);
 })->with(['ai', 'enrichment']);
 
 it('rejects a relation id that is not a ULID', function (): void {

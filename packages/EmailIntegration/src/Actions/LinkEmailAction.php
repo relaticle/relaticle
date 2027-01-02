@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Actions;
 
+use App\Enums\CreationSource;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Workspace;
+use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -87,12 +89,22 @@ final readonly class LinkEmailAction
 
             $applyMetricsForPrelinkedRecords = $locked->linked_at === null;
 
-            $this->link($email, $applyMetricsForPrelinkedRecords);
+            CurrentSource::during(
+                CreationSource::MAILBOX,
+                fn () => $this->link($email, $applyMetricsForPrelinkedRecords),
+                happenedAt: $email->sent_at,
+                history: $locked->linked_at !== null || $this->predatesConnection($email),
+            );
 
             if ($locked->linked_at === null) {
                 $locked->updateQuietly(['linked_at' => now()]);
             }
         });
+    }
+
+    private function predatesConnection(Email $email): bool
+    {
+        return $email->sent_at === null || ($email->connectedAccount?->connectedAfter($email->sent_at) ?? true);
     }
 
     private function link(Email $email, bool $applyMetricsForPrelinkedRecords): void

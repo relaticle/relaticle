@@ -58,4 +58,9 @@ final readonly class SelfHostedEntitlements implements Entitlements
     {
         return true;
     }
+
+    public function allowsSequences(Workspace $workspace): bool
+    {
+        return true;
+    }
 }

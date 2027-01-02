@@ -2,9 +2,9 @@
 title: Connecter votre boîte mail Google
 description: Cliquez sur Connecter une boîte mail Google sous E-mail et agenda, dans les paramètres, et Gmail et votre agenda Google apparaissent sur vos enregistrements.
 order: 1
-updated: "2026-12-22"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: ce44f0f31e9a
+source: 7e76453318db
 ---
 
 Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**, et cliquez sur **Connecter une boîte mail Google**. Accordez les autorisations indiquées par Google, et Relaticle importe cette boîte mail et son agenda en arrière-plan pendant que vous continuez à travailler.
@@ -47,6 +47,7 @@ Si la ligne affiche **Reconnexion nécessaire**, Google n'accepte plus l'accès 
 |---|---|
 | Boîtes mail par espace de travail | Votre offre peut les limiter. À la limite, les boutons laissent place à « Limite de boîtes mail atteinte » et à un bouton **Mettre à niveau** |
 | Envoi | **Limite d'envoi par heure** et **Limite d'envoi par jour** par boîte mail. Laissées vides, elles valent {{ fact:email.default_hourly_limit }} par heure et {{ fact:email.default_daily_limit }} par jour |
+| Envoi depuis les séquences | Une [séquence](/fr/help/sequences/let-steps-run-without-a-person#quand-les-e-mails-partent) de relance utilise au plus les trois quarts d'une limite que vous saisissez. Il reste ainsi de la place pour les e-mails que vous écrivez vous-même |
 | Votre boîte mail | Relaticle ne modifie, n'étiquette ni ne supprime jamais de messages chez Google. Dans votre agenda, il ne modifie que votre propre réponse à une invitation |
 | Un espace de travail | La boîte mail appartient à l'espace de travail où vous l'avez connectée. Pour l'utiliser dans un autre, connectez-la aussi là-bas |
 | **Déconnecter la boîte mail** | Arrête la synchronisation, supprime l'accès que Relaticle conservait et retire les signatures et la liste de blocage de la boîte mail. Relaticle demande aussi à Google de révoquer son autorisation, sauf si le même compte Google reste connecté dans un autre espace de travail |

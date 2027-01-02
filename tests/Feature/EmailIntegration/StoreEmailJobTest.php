@@ -16,6 +16,7 @@ use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Exceptions\MailMessageUnresolved;
 use Relaticle\EmailIntegration\Jobs\Concerns\ReleasesOnProviderRateLimit;
 use Relaticle\EmailIntegration\Jobs\StoreEmailJob;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -395,3 +396,42 @@ it('releases using the Retry-After header from Microsoft Graph', function (): vo
 
     runStoreEmailJobWithQueue($account, 'msg-graph', $factory, $queueJob);
 });
+
+it('opens a known gap for a failed item, keeps it through other mail and closes it once the item is stored', function (): void {
+    $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['sync_inbox' => true, 'sync_sent' => true]));
+    $store = function (string $id) use ($account): void {
+        $service = Mockery::mock(MailServiceInterface::class);
+        $service->shouldReceive('fetchMessage')->once()->andReturn(inboundFetchedEmail($id));
+        $factory = Mockery::mock(MailServiceFactoryInterface::class);
+        $factory->shouldReceive('make')->once()->andReturn($service);
+        runStoreEmailJobWithQueue($account->refresh(), $id, $factory, Mockery::mock(QueueJob::class));
+    };
+
+    (new StoreEmailJob($account, 'msg-lost'))->failed(new RuntimeException('Unparseable message'));
+    (new StoreEmailJob($account->refresh(), 'msg-lost-too'))->failed(new RuntimeException('Unparseable message'));
+    $store('msg-other');
+
+    $account->refresh();
+    expect([$account->inbound_gap_reason, $account->inbound_gap_items])->toBe(['failed_items', ['msg-lost', 'msg-lost-too']]);
+
+    $store('msg-lost');
+    expect([$account->refresh()->inbound_gap_reason, $account->inbound_gap_items])->toBe(['failed_items', ['msg-lost-too']]);
+
+    $store('msg-lost-too');
+    expect([$account->refresh()->inbound_gap_reason, $account->inbound_gap_at, $account->inbound_gap_items])->toBe([null, null, null]);
+});
+
+it('records a known gap when a message id cannot be resolved and none when the message is gone', function (Throwable $exception, ?string $gap): void {
+    $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create());
+    $service = Mockery::mock(MailServiceInterface::class);
+    $service->shouldReceive('fetchMessage')->once()->andThrow($exception);
+    $factory = Mockery::mock(MailServiceFactoryInterface::class);
+    $factory->shouldReceive('make')->once()->andReturn($service);
+
+    runStoreEmailJobWithQueue($account, 'msg-moved', $factory, Mockery::mock(QueueJob::class));
+
+    expect([$account->refresh()->inbound_gap_reason, $account->inbound_gap_items])->toBe([$gap, $gap === null ? null : ['msg-moved']]);
+})->with([
+    'an id Graph could not translate' => [fn (): MailMessageUnresolved => MailMessageUnresolved::forMessage('account', new RuntimeException('Not found', 404)), 'unresolved_items'],
+    'a deleted message' => [fn (): GoogleServiceException => new GoogleServiceException('Requested entity was not found.', 404), null],
+]);

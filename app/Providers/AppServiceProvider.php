@@ -873,6 +873,7 @@ final class AppServiceProvider extends ServiceProvider
             Js::make('board-stage-order', resource_path('js/filament/board-stage-order.js')),
             Js::make('board-confetti', resource_path('js/filament/board-confetti.js')),
             Js::make('filter-bar', resource_path('js/filament/filter-bar.js')),
+            Js::make('dropdown-room', resource_path('js/filament/dropdown-room.js')),
             Js::make('sheet-backdrop', resource_path('js/filament/sheet-backdrop.js')),
             Js::make('phone-typing', resource_path('js/filament/phone-typing.js')),
             Js::make('phone-dates', resource_path('js/filament/phone-dates.js')),

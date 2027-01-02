@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Task\CreateTask;
 use App\Data\DigestRecord;
 use App\Data\DigestTaskItem;
 use App\Data\TaskDigest;
@@ -13,6 +14,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Facades\Filament;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -237,10 +239,33 @@ it('links the digest to the task list narrowed to the tasks assigned to the memb
         ->assertCanNotSeeTableRecords([$theirs]);
 });
 
+it('sends a digest that was queued before the mail carried its local date', function (): void {
+    $this->travelTo(Date::parse('2026-11-18 08:00:00', 'UTC'));
+    $user = User::factory()->withPersonalWorkspace()->create(['timezone' => 'UTC']);
+    $this->actingAs($user);
+    Filament::setTenant($user->currentWorkspace);
+    resolve(CreateTask::class)->execute($user, ['title' => 'Call client', 'assignee_ids' => [$user->id],
+        'custom_attributes' => ['due_date' => '2026-11-17 09:00:00']]);
+    $payload = Arr::except(
+        (new TaskDigestMail($user, digestWorkspace($user), new TaskDigest([], [])))->to($user)->__serialize(),
+        "\0".TaskDigestMail::class."\0localDate",
+    );
+    $queued = (new ReflectionClass(TaskDigestMail::class))->newInstanceWithoutConstructor();
+    $queued->__unserialize($payload);
+
+    $queued->send(Mail::mailer('array'));
+
+    expect(Mail::mailer('array')->getSymfonyTransport()->messages())->toHaveCount(1);
+});
+
 it('writes the digest dates in the language of the recipient', function (): void {
     $this->travelTo(Date::parse('2026-11-18 08:00:00', 'UTC'));
 
     $user = User::factory()->withPersonalWorkspace()->create(['timezone' => 'UTC', 'locale' => 'de']);
+    $this->actingAs($user);
+    Filament::setTenant($user->currentWorkspace);
+    resolve(CreateTask::class)->execute($user, ['title' => 'Call client', 'assignee_ids' => [$user->id],
+        'custom_attributes' => ['due_date' => '2026-11-17 09:00:00']]);
     $digest = new TaskDigest(
         overdue: [new DigestTaskItem('Call client', Date::parse('2026-11-17 09:00:00', 'UTC'), 'https://app.test/tasks?a')],
         upcoming: [],

@@ -31,7 +31,7 @@ use Livewire\Attributes\On;
 
 final class AppDatabaseNotifications extends DatabaseNotifications
 {
-    /** @var array<string, array{outcome: string, title: string, body: ?string, avatar: ?string, created_at: string}> */
+    /** @var array<string, array{outcome: string, label: string, title: string, body: ?string, avatar: ?string, created_at: string}> */
     #[Locked]
     public array $decidedRequests = [];
 
@@ -168,10 +168,11 @@ final class AppDatabaseNotifications extends DatabaseNotifications
 
         $recorded = $decided ? $outcome : RequestOutcome::AlreadyDecided;
 
-        $this->announcement = $recorded->announcement($request->title);
+        $this->announcement = $recorded->announcement($request);
 
         $this->decidedRequests[$id] = [
             'outcome' => $recorded->value,
+            'label' => $recorded->label($request),
             'title' => $request->title,
             'body' => $request->body,
             'avatar' => $request->requester instanceof User ? filament()->getUserAvatarUrl($request->requester) : null,
@@ -276,7 +277,8 @@ final class AppDatabaseNotifications extends DatabaseNotifications
      *     detail: string,
      *     primaryLabel: ?string,
      *     reviewEvent: ?string,
-     *     outcome: ?RequestOutcome
+     *     outcome: ?RequestOutcome,
+     *     outcomeLabel: ?string
      * }>
      */
     private function requestRows(Collection $pending): array
@@ -294,6 +296,7 @@ final class AppDatabaseNotifications extends DatabaseNotifications
                 'primaryLabel' => $request->primaryLabel,
                 'reviewEvent' => $request->reviewEvent,
                 'outcome' => null,
+                'outcomeLabel' => null,
             ]);
 
         $decided = collect($this->decidedRequests)
@@ -310,6 +313,7 @@ final class AppDatabaseNotifications extends DatabaseNotifications
                 'primaryLabel' => null,
                 'reviewEvent' => null,
                 'outcome' => RequestOutcome::tryFrom($row['outcome']),
+                'outcomeLabel' => $row['label'],
             ]);
 
         return $rows->concat($decided)->sortByDesc('createdAt')->values()->all();

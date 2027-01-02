@@ -3,11 +3,17 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Filament\Facades\Filament;
+use Relaticle\EmailIntegration\Actions\LinkEmailAction;
+use Relaticle\EmailIntegration\Actions\StoreEmailAction;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Data\MailBackfillPage;
 use Relaticle\EmailIntegration\Data\MailDeltaResult;
+use Relaticle\EmailIntegration\Enums\EmailDirection;
+use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Jobs\SendEmailJob;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
@@ -24,6 +30,8 @@ mutates(EmailSendingService::class);
 final class FakeMailService implements MailServiceInterface
 {
     public int $sendCount = 0;
+
+    public ?Closure $whileSending = null;
 
     /**
      * @param  array{provider_message_id: string, thread_id: string, rfc_message_id: string}|null  $findResult
@@ -49,6 +57,10 @@ final class FakeMailService implements MailServiceInterface
     {
         $this->sendCount++;
 
+        if ($this->whileSending instanceof Closure) {
+            ($this->whileSending)($data);
+        }
+
         return [
             'provider_message_id' => 'sent-123',
             'thread_id' => 'thread-123',
@@ -56,7 +68,7 @@ final class FakeMailService implements MailServiceInterface
         ];
     }
 
-    public function findSentMessage(string $rfcMessageId): ?array
+    public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
     {
         return $this->findResult;
     }
@@ -160,4 +172,21 @@ it('dispatches on retry when the provider has no record of the message', functio
     expect($fake->sendCount)->toBe(1)
         ->and($sent->status)->toBe(EmailStatus::SENT)
         ->and($sent->provider_message_id)->toBe('sent-123');
+});
+
+it('sends once when the mailbox sync reads the sent copy before the send is saved', function (): void {
+    $fake = new FakeMailService;
+    bindFakeMailService($fake);
+    $email = makeOutboundEmail(attempts: 0);
+    $fake->whileSending = fn (array $data): Email => resolve(StoreEmailAction::class)->execute($this->account, new FetchedEmailData(
+        providerMessageId: 'sent-123', rfcMessageId: '<replaced@mail.gmail.com>', threadId: 'thread-123', inReplyTo: null, subject: 'Hi', snippet: 'hi', sentAt: now(),
+        direction: EmailDirection::OUTBOUND, folder: EmailFolder::Sent, hasAttachments: false, isRead: true, bodyText: 'hi', bodyHtml: '<p>hi</p>',
+        participants: [['email_address' => 'recipient@partner.com', 'name' => null, 'role' => 'to']], attachments: [], reconciliationMessageId: $data['rfc_message_id'],
+    ));
+
+    new SendEmailJob($email->getKey())->handle(resolve(EmailSendingService::class), resolve(LinkEmailAction::class));
+
+    expect($fake->sendCount)->toBe(1)
+        ->and(Email::query()->sole()->is($email))->toBeTrue()
+        ->and($email->refresh())->status->toBe(EmailStatus::SENT)->provider_message_id->toBe('sent-123');
 });

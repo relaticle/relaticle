@@ -181,11 +181,15 @@
                         {{-- One block per record of a batch, like the pending card's rows: its name, a link once it exists, over its own values. --}}
                         <template x-for="(item, itemIdx) in batchItems(action)" :key="itemIdx">
                             <div
-                                class="flex min-w-0 flex-col gap-0.5"
+                                class="flex min-w-0 flex-col gap-0.5 has-[p]:pt-1.5"
                                 data-proposal-item
                                 :data-left-out="isSkipped(action, itemIdx) ? 'true' : 'false'"
                             >
                                 <div class="flex min-w-0 items-baseline gap-2 text-sm font-medium text-gray-900 dark:text-white">
+                                    <template x-if="item.done && !isSkipped(action, itemIdx)">
+                                        <span class="shrink-0 font-normal text-gray-500 dark:text-gray-400" x-text="item.done"></span>
+                                    </template>
+
                                     <template x-if="itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx)">
                                         <a
                                             class="min-w-0 truncate hover:underline"

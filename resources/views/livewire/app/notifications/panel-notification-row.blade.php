@@ -56,11 +56,11 @@
                 class="size-8 shrink-0 rounded-full object-cover"
             />
         @else
-            <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-white/10">
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400">
                 {{
                     \Filament\Support\generate_icon_html(
                         $icon ?? 'lucide-bell',
-                        attributes: (new FilamentComponentAttributeBag)->color(IconComponent::class, $presented->getIconColor() ?? 'gray')->class(['size-4']),
+                        attributes: (new FilamentComponentAttributeBag)->color(IconComponent::class, $presented->getIconColor() ?? 'gray')->class(['fi-inbox-row-icon']),
                         size: IconSize::Medium,
                     )
                 }}
@@ -69,7 +69,7 @@
 
         <span class="min-w-0 flex-1 wrap-anywhere">
             <span @class([
-                'block text-sm text-gray-950 dark:text-white',
+                'block text-sm text-balance text-gray-950 dark:text-white',
                 'font-semibold' => $unread,
                 'font-medium' => ! $unread,
             ])>
@@ -82,7 +82,7 @@
                 </span>
             @endif
 
-            <span class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-gray-400">
+            <span class="fi-inbox-row-meta">
                 <time datetime="{{ $row->created_at?->toIso8601String() }}">{{ $presented->getDate() }}</time>
 
                 @if ($showsHint)
@@ -99,7 +99,7 @@
     </{{ $control }}>
 
     @if ($barActions->isNotEmpty())
-        <div class="fi-ac flex flex-wrap gap-3 pb-3 ps-15 pe-4">
+        <div class="fi-ac fi-inbox-row-actions">
             @foreach ($barActions as $action)
                 {{ $action }}
             @endforeach

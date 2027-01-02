@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Override;
 use Relaticle\ImportWizard\Filament\Pages\ImportNotes;
+use Relaticle\Sequences\Filament\Actions\EnrollRecordsAction;
 
 final class NoteResource extends Resource
 {
@@ -85,11 +86,12 @@ final class NoteResource extends Resource
             ])
             ->recordActions([
                 RowActions::withoutMenu([
-                    EditAction::make(),
+                    EditAction::make()->extraModalFooterActions([EnrollRecordsAction::make()]),
                 ]),
             ])
             ->toolbarActions([
                 BulkBar::make([
+                    EnrollRecordsAction::forSelection(),
                     ExportBulkAction::make()
                         ->authorize('exportAny', Note::class)
                         ->exporter(NoteExporter::class),

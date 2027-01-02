@@ -29,6 +29,7 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\EmailIntegration\Actions\DeleteEmailDraftAction;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Filament\Actions\ConnectMailboxAction;
@@ -112,16 +113,7 @@ final class DraftsTable extends Component implements HasActions, HasSchemas, Has
                         ->icon('lucide-trash')
                         ->color('danger')
                         ->requiresConfirmation()
-                        ->action(function (Email $record): void {
-                            resolve(DeleteEmailDraftAction::class)->execute($this->authUser(), (string) $record->getKey());
-
-                            $this->dispatch('drafts:changed');
-
-                            Notification::make()
-                                ->success()
-                                ->title(__('filament/pages/email-inbox.drafts.notifications.deleted'))
-                                ->send();
-                        }),
+                        ->action(fn (Email $record) => $this->deleteDraft($record)),
                 ]),
             ])
             ->toolbarActions([
@@ -132,26 +124,7 @@ final class DraftsTable extends Component implements HasActions, HasSchemas, Has
                         ->color('danger')
                         ->requiresConfirmation()
                         ->deselectRecordsAfterCompletion()
-                        ->action(function (Collection $records): void {
-                            $user = $this->authUser();
-
-                            // Per record through the action, which re-checks ownership
-                            // and clears each draft's stored attachments. A bulk delete
-                            // must not become a shortcut around either.
-                            $records->each(fn (Email $draft) => resolve(DeleteEmailDraftAction::class)
-                                ->executeIfExists($user, (string) $draft->getKey()));
-
-                            $this->dispatch('drafts:changed');
-
-                            Notification::make()
-                                ->success()
-                                ->title(trans_choice(
-                                    'filament/pages/email-inbox.drafts.notifications.bulk_deleted',
-                                    $records->count(),
-                                    ['count' => $records->count()],
-                                ))
-                                ->send();
-                        }),
+                        ->action(fn (Collection $records) => $this->deleteDrafts($records)),
                 ]),
             ]);
     }
@@ -166,6 +139,52 @@ final class DraftsTable extends Component implements HasActions, HasSchemas, Has
     public function render(): View
     {
         return view('email-integration::livewire.table');
+    }
+
+    private function deleteDraft(Email $draft): void
+    {
+        if ($this->notifiesLinked($draft)) {
+            return;
+        }
+
+        resolve(DeleteEmailDraftAction::class)->execute($this->authUser(), (string) $draft->getKey());
+        $this->dispatch('drafts:changed');
+
+        Notification::make()->success()->title(__('filament/pages/email-inbox.drafts.notifications.deleted'))->send();
+    }
+
+    /** @param  Collection<int, Email>  $drafts */
+    private function deleteDrafts(Collection $drafts): void
+    {
+        $user = $this->authUser();
+        $own = $drafts->reject(fn (Email $draft): bool => $this->notifiesLinked($draft));
+
+        // Per record through the action, which re-checks ownership and clears each draft's stored attachments.
+        $own->each(fn (Email $draft) => resolve(DeleteEmailDraftAction::class)->executeIfExists($user, (string) $draft->getKey()));
+        $this->dispatch('drafts:changed');
+
+        if ($own->isNotEmpty()) {
+            Notification::make()->success()
+                ->title(trans_choice('filament/pages/email-inbox.drafts.notifications.bulk_deleted', $own->count(), ['count' => $own->count()]))
+                ->send();
+        }
+    }
+
+    private function notifiesLinked(Email $draft): bool
+    {
+        $url = resolve(LinkedMail::class)->reviewUrl($draft);
+
+        if ($url === null) {
+            return false;
+        }
+
+        Notification::make()->warning()
+            ->title(__('filament/emails/composer.linked.title'))
+            ->body(__('filament/emails/composer.linked.body'))
+            ->actions([Action::make('review')->label(__('filament/emails/composer.linked.open'))->url($url)])
+            ->send();
+
+        return true;
     }
 
     private function composeEmailAction(): Action

@@ -2,9 +2,9 @@
 title: Connecter votre boîte mail Microsoft
 description: Cliquez sur Connecter une boîte mail Microsoft sous E-mail et agenda, dans les paramètres, et Outlook et votre agenda apparaissent sur vos enregistrements.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: 634f46d9591b
+source: 6789dd7b101e
 ---
 
 Ouvrez **Paramètres de l'espace de travail**, puis **E-mail et agenda**, et cliquez sur **Connecter une boîte mail Microsoft**. Connectez-vous chez Microsoft et acceptez l'accès qu'il liste, et Relaticle importe cette boîte mail Outlook ou Microsoft 365 et son agenda en arrière-plan.
@@ -48,6 +48,7 @@ Certaines organisations ne laissent qu'un administrateur approuver une nouvelle 
 | Boîtes mail par espace de travail | Votre offre peut les limiter. À la limite, les boutons laissent place à « Limite de boîtes mail atteinte » et à un bouton **Mettre à niveau** |
 | Pièces jointes envoyées | Chaque fichier doit faire moins de {{ fact:email.microsoft_max_attachment_size }}, et le total permis diminue à mesure que le message s'allonge. Un e-mail plus lourd est refusé à l'envoi |
 | Envoi | **Limite d'envoi par heure** et **Limite d'envoi par jour** par boîte mail. Laissées vides, elles valent {{ fact:email.default_hourly_limit }} par heure et {{ fact:email.default_daily_limit }} par jour |
+| Envoi depuis les séquences | Une [séquence](/fr/help/sequences/let-steps-run-without-a-person#quand-les-e-mails-partent) de relance utilise au plus les trois quarts d'une limite que vous saisissez. Il reste ainsi de la place pour les e-mails que vous écrivez vous-même |
 | Votre boîte mail | Relaticle ne modifie, ne déplace ni ne supprime jamais de messages chez Microsoft. Dans votre agenda, il ne modifie que votre propre réponse à une invitation |
 | Un espace de travail | La boîte mail appartient à l'espace de travail où vous l'avez connectée. Pour l'utiliser dans un autre, connectez-la aussi là-bas |
 | **Déconnecter la boîte mail** | Arrête la synchronisation et supprime l'accès que Relaticle conservait. Microsoft liste toujours Relaticle parmi les applications que vous avez approuvées, alors retirez-la dans les paramètres de votre compte Microsoft pour mettre fin à cette approbation |

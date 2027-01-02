@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Override;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\ImportWizard\Filament\Pages\ImportOpportunities;
+use Relaticle\Sequences\Filament\Actions\EnrollRecordsAction;
 
 final class OpportunityResource extends Resource
 {
@@ -126,6 +127,7 @@ final class OpportunityResource extends Resource
             ])
             ->toolbarActions([
                 BulkBar::make([
+                    EnrollRecordsAction::forSelection(),
                     ExportBulkAction::make()
                         ->authorize('exportAny', Opportunity::class)
                         ->exporter(OpportunityExporter::class),

@@ -28,14 +28,19 @@
                 {{-- The side panel names the record only while one is open, and the page can change under it. --}}
                 @php
                     $recordGreeting = __('Ask about this record, or anything else in your CRM.');
+                    $sequenceGreeting = __('Ask for a change to this sequence, or anything else in your CRM.');
                     $generalGreeting = __("Ask about a deal, a person, or what's overdue.");
                     $isSidePanel = ($context ?? 'conversation') === 'side-panel';
                 @endphp
                 <p
                     class="mt-1 text-balance text-sm text-gray-500 dark:text-gray-400"
                     data-chat-empty-greeting
-                    @if ($isSidePanel) x-text="pageContext ? @js($recordGreeting) : @js($generalGreeting)" @endif
-                >{{ $isSidePanel && filled($pageContextType) && filled($pageContextId) ? $recordGreeting : $generalGreeting }}</p>
+                    @if ($isSidePanel) x-text="pageContext ? (pageContext.type === 'sequence' ? @js($sequenceGreeting) : @js($recordGreeting)) : @js($generalGreeting)" @endif
+                >{{ match (true) {
+                    ! $isSidePanel || blank($pageContextType) || blank($pageContextId) => $generalGreeting,
+                    $pageContextType === 'sequence' => $sequenceGreeting,
+                    default => $recordGreeting,
+                } }}</p>
             </div>
         </div>
     </template>

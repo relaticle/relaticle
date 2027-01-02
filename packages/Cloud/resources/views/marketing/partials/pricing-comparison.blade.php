@@ -23,7 +23,7 @@
     $emailActive = \Laravel\Pennant\Feature::active(\App\Features\EmailIntegration::class);
 
     $rows = [
-        [__(':name, the AI assistant', ['name' => config('chat.assistant_name')]), __('Each reply uses credits, depending on the model and the work it does'), [$credits(Plan::Pro), $credits(Plan::Scale), $agreed]],
+        [__(':name, the AI assistant', ['name' => config('chat.assistant_name')]), __('Each reply uses credits, depending on the model and the work it does. An AI-written text in a sequence uses 1 credit for each person'), [$credits(Plan::Pro), $credits(Plan::Scale), $agreed]],
         ...($emailActive ? [
             [__('Connected mailboxes'), __('Gmail and Outlook accounts that sync email and meetings'), [__('Up to :count', ['count' => Plan::Pro->connectedMailboxes()]), __('Up to :count', ['count' => Plan::Scale->connectedMailboxes()]), $agreed]],
         ] : []),

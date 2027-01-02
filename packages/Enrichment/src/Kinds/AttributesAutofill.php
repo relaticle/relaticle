@@ -6,6 +6,7 @@ namespace Relaticle\Enrichment\Kinds;
 
 use App\Contracts\AiCredits;
 use App\Contracts\Entitlements;
+use App\Enums\AiCreditUse;
 use App\Enums\CreationSource;
 use App\Enums\CustomAttributeType;
 use App\Models\Company;
@@ -194,7 +195,7 @@ final readonly class AttributesAutofill
         $answer = $response instanceof StructuredAgentResponse ? $response->structured : [];
         if (AutofillType::charges(CustomAttributeType::from($attribute->type), $answer['value'] ?? null)) {
             $usage = $response->usage;
-            $this->credits->charge($workspace, $actor, $this->price($workspace, $attribute), $response->meta->model ?: $this->model(), $usage->uncachedInputTokens(), $usage->outputTokens, $this->countSearches($response), $this->chargeKey($row));
+            $this->credits->charge($workspace, $actor, AiCreditUse::Autofill, $this->price($workspace, $attribute), $response->meta->model ?: $this->model(), $usage->uncachedInputTokens(), $usage->outputTokens, $this->countSearches($response), $this->chargeKey($row));
         } else {
             $this->credits->release($workspace, $this->chargeKey($row));
         }

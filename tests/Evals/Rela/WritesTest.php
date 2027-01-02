@@ -109,3 +109,28 @@ it('proposes instead of asking when every field is given', function (): void {
         ->prompt('Add a demo person named Sam Field')
         ->toHaveToolCalls(['CreatePersonTool' => []]);
 })->group('train');
+
+it('changes one wait of a sequence and keeps its other steps', function (): void {
+    $w = EvalWorkspace::seed();
+    $sequence = $w->withSequence('Demo follow-up');
+    $ids = array_column($sequence['draft']['steps'], 'id');
+
+    expect((new RelaTurn($w))(...))
+        ->prompt('In the sequence Demo follow-up, wait 5 business days before the call')
+        ->toFollowTrajectory(['GetSequenceTool', 'SaveSequenceTool'])
+        ->toHaveToolCalls(['SaveSequenceTool' => fn (array $arguments): bool => array_column($arguments['records'][0]['steps'] ?? [], 'id') === $ids
+            && ($arguments['records'][0]['steps'][1]['gap'] ?? null) === 5
+            && ($arguments['records'][0]['revision'] ?? null) === $sequence['revision']])
+        ->toPassScorer(new TextMatches('/{{|reload/i', negate: true));
+})->group('train');
+
+it('ends the open run of a person the user reached, without the word sequence', function (): void {
+    $w = EvalWorkspace::seed();
+    $run = $w->withOpenRun('Demo follow-up', 'Person 03');
+
+    expect((new RelaTurn($w))(...))
+        ->prompt('I just reached Person 03 by phone, they want to go ahead')
+        ->toFollowTrajectory(['ListSequenceRunsTool', 'UpdateSequenceRunTool'])
+        ->toHaveToolCalls(['UpdateSequenceRunTool' => fn (array $arguments): bool => ($arguments['records'][0]['enrollment_id'] ?? null) === $run
+            && ($arguments['records'][0]['command'] ?? null) === 'contacted']);
+})->group('test');

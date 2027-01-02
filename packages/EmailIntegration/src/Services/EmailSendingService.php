@@ -6,7 +6,10 @@ namespace Relaticle\EmailIntegration\Services;
 
 use Illuminate\Support\Facades\Storage;
 use Relaticle\EmailIntegration\Actions\SyncEmailThreadAction;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Events\EmailSent;
+use Relaticle\EmailIntegration\Exceptions\SendNotStarted;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
@@ -14,11 +17,13 @@ use Relaticle\EmailIntegration\Models\EmailBody;
 use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceInterface;
+use Throwable;
 
 final readonly class EmailSendingService
 {
     public function __construct(
         private MailServiceFactoryInterface $mailFactory,
+        private LinkedMail $linked,
     ) {}
 
     /**
@@ -26,7 +31,13 @@ final readonly class EmailSendingService
      */
     public function send(Email $email): Email
     {
-        $service = $this->mailFactory->make($email->connectedAccount);
+        try {
+            $service = $this->mailFactory->make($email->connectedAccount);
+        } catch (Throwable $exception) {
+            $this->linked->threw($email, SendNotStarted::because($exception));
+
+            throw $exception;
+        }
 
         // Retry reconciliation: a prior attempt may have delivered to the provider
         // before its result was persisted (process killed between the network call
@@ -34,14 +45,25 @@ final readonly class EmailSendingService
         // message up by the Message-ID we stamped at queue time and adopt it if the
         // provider already has it.
         if ($email->attempts > 1 && $email->rfc_message_id !== null) {
-            $existing = $service->findSentMessage($email->rfc_message_id);
+            $recipient = (string) $email->participants->whereIn('role', ['to', 'cc', 'bcc'])->first()?->email_address;
+            $existing = $service->findSentMessage($email->rfc_message_id, $recipient, $email->created_at);
 
             if ($existing !== null) {
                 return $this->finalizeSentEmail($email, $existing);
             }
+
+            if (! $this->linked->resend($email)) {
+                return $email->refresh();
+            }
         }
 
-        $providerData = $this->dispatchToProvider($email, $service);
+        try {
+            $providerData = $this->dispatchToProvider($email, $service);
+        } catch (Throwable $exception) {
+            $this->linked->threw($email, $exception);
+
+            throw $exception;
+        }
 
         return $this->finalizeSentEmail($email, $providerData);
     }
@@ -57,7 +79,7 @@ final readonly class EmailSendingService
             resolve(SyncEmailThreadAction::class)->execute($email->connectedAccount, $email->thread_id);
         }
 
-        return $email;
+        return tap($email, static fn (Email $email): mixed => event(new EmailSent($email)));
     }
 
     /**
@@ -105,6 +127,12 @@ final readonly class EmailSendingService
             $payload['thread_id'] = (string) $email->thread_id;
         }
 
+        $unsubscribeUrl = $this->linked->unsubscribeUrl($email);
+
+        if ($unsubscribeUrl !== null) {
+            $payload['unsubscribe_url'] = $unsubscribeUrl;
+        }
+
         $attachments = $this->resolveAttachments($email);
 
         if ($attachments !== []) {
@@ -142,14 +170,14 @@ final readonly class EmailSendingService
      */
     private function updateSentEmail(Email $email, array $providerData): Email
     {
-        $email->update([
+        $this->linked->changing((string) $email->getKey(), EmailStatus::SENT, fn (): bool => $email->update([
             'rfc_message_id' => $providerData['rfc_message_id'],
             'provider_message_id' => $providerData['provider_message_id'],
             'thread_id' => $providerData['thread_id'],
             'sent_at' => now(),
             'status' => EmailStatus::SENT,
             'last_error' => null,
-        ]);
+        ]));
 
         return $email->refresh();
     }

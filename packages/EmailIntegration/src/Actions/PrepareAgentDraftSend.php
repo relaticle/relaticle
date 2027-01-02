@@ -24,6 +24,7 @@ final readonly class PrepareAgentDraftSend
         private ForwardAttachmentCopyService $attachments,
         private CheckAgentDraftSend $checkSend,
         private ComposeAgentDraft $compose,
+        private RefuseLinkedMail $refuseLinked,
     ) {}
 
     /**
@@ -56,6 +57,7 @@ final readonly class PrepareAgentDraftSend
 
         // Callers delete the draft in the same transaction, so a second send of it finds nothing.
         $draft = $this->lockedDraft($user, $draftId);
+        $this->refuseLinked->execute($draft);
         $recipients = $this->recipients($draft);
 
         $this->checkSend->execute($user, $draft);

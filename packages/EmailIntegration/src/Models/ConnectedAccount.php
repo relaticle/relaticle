@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Bus;
 use Relaticle\EmailIntegration\Data\MailboxHistoryImportSummary;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
@@ -62,6 +63,13 @@ use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
  * @property string|null $history_import_batch_id
  * @property string|null $history_import_notified_batch_id
  * @property EmailPrivacyTier|null $sharing_tier
+ * @property CarbonInterface|null $inbound_covered_at
+ * @property string|null $inbound_gap_reason
+ * @property CarbonInterface|null $inbound_gap_at
+ * @property list<string>|null $inbound_gap_items
+ * @property string|null $inbound_checked_by
+ * @property CarbonInterface|null $inbound_checked_at
+ * @property list<string>|null $inbound_checked_items
  */
 #[Fillable([
     'workspace_id',
@@ -94,6 +102,13 @@ use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
     'sync_sent',
     'daily_send_limit',
     'hourly_send_limit',
+    'inbound_covered_at',
+    'inbound_gap_reason',
+    'inbound_gap_at',
+    'inbound_gap_items',
+    'inbound_checked_by',
+    'inbound_checked_at',
+    'inbound_checked_items',
 ])]
 #[UseFactory(ConnectedAccountFactory::class)]
 final class ConnectedAccount extends Model
@@ -471,6 +486,18 @@ final class ConnectedAccount extends Model
             && $summary->failedJobs > 0;
     }
 
+    public function connectedAfter(CarbonInterface $moment): bool
+    {
+        if ($moment->lessThan($this->created_at)) {
+            return true;
+        }
+
+        // A mailbox that is connected again keeps its row, and only its new history import tells when.
+        $importedAt = filled($this->history_import_batch_id) ? Bus::findBatch($this->history_import_batch_id)?->createdAt : null;
+
+        return $importedAt !== null && $moment->lessThan($importedAt);
+    }
+
     public function isImportingCalendarHistory(): bool
     {
         if (! $this->isActive() || ! $this->hasCalendar() || $this->calendar_sync_cursor !== null) {
@@ -735,6 +762,11 @@ final class ConnectedAccount extends Model
             'calendar_push_verification_token' => 'encrypted',
             'daily_send_limit' => 'integer',
             'hourly_send_limit' => 'integer',
+            'inbound_covered_at' => 'datetime',
+            'inbound_gap_at' => 'datetime',
+            'inbound_gap_items' => 'array',
+            'inbound_checked_at' => 'datetime',
+            'inbound_checked_items' => 'array',
         ];
     }
 }

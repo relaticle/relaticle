@@ -19,6 +19,7 @@ final readonly class InboxRequest
         public ?CarbonImmutable $expiresAt,
         public string $detail,
         public ?string $primaryLabel,
+        public string $approvedLabel,
         public ?string $reviewEvent,
     ) {}
 }

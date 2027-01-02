@@ -2,9 +2,9 @@
 title: Collega il tuo account Google
 description: In Impostazioni dello spazio di lavoro, Email e calendario, clicca Collega account Google e Gmail e Google Calendar si sincronizzano sui tuoi record.
 order: 1
-updated: "2026-12-22"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: ce44f0f31e9a
+source: 7e76453318db
 ---
 
 Apri **Impostazioni dello spazio di lavoro**, poi **Email e calendario**, e clicca **Collega account Google**. Concedi l'accesso che Google elenca, e Relaticle importa quella casella di posta e il suo calendario in background mentre continui a lavorare.
@@ -47,6 +47,7 @@ Se la riga mostra **Da ricollegare**, Google non accetta più l'accesso salvato.
 |---|---|
 | Caselle di posta per spazio di lavoro | Il tuo piano può limitarle. Al limite, i pulsanti lasciano il posto a "Limite di caselle di posta raggiunto" e a un pulsante **Aggiorna piano** |
 | Invio | **Limite di invio orario** e **Limite di invio giornaliero** per account. Se li lasci vuoti, valgono {{ fact:email.default_hourly_limit }} all'ora e {{ fact:email.default_daily_limit }} al giorno |
+| Invio dalle sequenze | Una [sequenza](/it/help/sequences/let-steps-run-without-a-person#quando-partono-le-email) di follow-up usa al massimo tre quarti di un limite che inserisci tu, così resta spazio per le email che scrivi personalmente |
 | La tua casella di posta | Relaticle non modifica, etichetta né elimina mai i messaggi su Google. Nel tuo calendario cambia solo la tua risposta a un invito |
 | Un solo spazio di lavoro | L'account appartiene allo spazio di lavoro in cui l'hai collegato. Per usarlo in un altro spazio di lavoro, collegalo anche lì |
 | **Disconnetti account** | Ferma la sincronizzazione, elimina l'accesso che Relaticle aveva e rimuove le firme dell'account e il suo elenco dei bloccati della casella. Relaticle chiede anche a Google di revocare l'autorizzazione, a meno che lo stesso account Google non sia ancora collegato in un altro spazio di lavoro |

@@ -180,6 +180,7 @@ final class AggregateCrmTool implements Tool
 
         $rows = Task::query()
             ->whereBelongsTo($workspace)
+            ->listed()
             ->leftJoin('custom_attribute_values as cfv', function (JoinClause $join) use ($tenantId, $field): void {
                 $join->on('cfv.entity_id', '=', 'tasks.id')
                     ->where('cfv.entity_type', 'task')

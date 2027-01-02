@@ -77,7 +77,7 @@ final readonly class ShowcaseMail
         $addresses = $this->addressBook($members);
 
         foreach (['marcus' => EmailProvider::GMAIL, 'sofia' => EmailProvider::AZURE] as $owner => $provider) {
-            $account = $this->connect($workspace, $members[$owner], $provider);
+            $account = self::connect($workspace, $members[$owner], $provider);
 
             foreach (self::MAIL[$owner] as $i => $mail) {
                 $this->store($account, $owner, $i, $mail, $addresses);
@@ -106,7 +106,7 @@ final readonly class ShowcaseMail
         return $book;
     }
 
-    private function connect(Workspace $workspace, User $user, EmailProvider $provider): ConnectedAccount
+    public static function connect(Workspace $workspace, User $user, EmailProvider $provider): ConnectedAccount
     {
         return ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::query()->create([
             'workspace_id' => $workspace->getKey(),

@@ -63,6 +63,8 @@ final readonly class RecordOverview
 
     public const string REFRESH_EVENT = 'record-overview-refresh';
 
+    public const string HIGHLIGHTS_KEY = 'recordHighlights';
+
     private const int LISTED_ITEMS = 3;
 
     private const int LISTED_OPPORTUNITIES = 5;
@@ -83,7 +85,7 @@ final readonly class RecordOverview
         return [
             Group::make([
                 self::phoneNextTask($openTasks->first()),
-                RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, $openTasks), $canUpdate),
+                RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, $openTasks), $canUpdate)->key(self::HIGHLIGHTS_KEY),
                 self::activity($tabs['activity']['key'] ?? null),
                 Livewire::make(RelatedPreview::class, [...self::deferOnPageLoad(), 'tabs' => $tabs, 'pageClass' => $pageClass])
                     ->key('relatedPreview'),
@@ -420,6 +422,7 @@ final readonly class RecordOverview
         $terminalOptionIds = $statusField instanceof CustomAttribute ? $statusField->terminalOptionIds() : [];
 
         $openTasks = $record->tasks()
+            ->actionable()
             ->when($statusField instanceof CustomAttribute && $terminalOptionIds !== [], fn (Builder $tasks): Builder => $tasks->whereDoesntHave(
                 'customAttributeValues',
                 fn (Builder $value): Builder => $value->whereBelongsTo($statusField)->whereIn('string_value', $terminalOptionIds),

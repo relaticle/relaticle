@@ -2,7 +2,7 @@
 title: Connect Claude or ChatGPT to Relaticle
 description: Add Relaticle to Claude or ChatGPT, approve one workspace on the consent screen, and your assistant can read and change your CRM records.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
 ---
 
@@ -53,6 +53,6 @@ Revoking cuts the assistant's access at once. Emails it queued that have not gon
 | Workspaces | One per connector. To switch, revoke it and connect again |
 | Paused workspaces | Can't be picked on the consent screen until the workspace is subscribed again |
 | Review before writing | None in Relaticle. Changes apply directly, so rely on your assistant's own confirmation prompts |
-| AI credits | Never spent. Credits are only for Rela, the built-in AI assistant |
+| AI credits | Your assistant spends none. An [AI text in a sequence](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email) uses 1 credit, even when your assistant enrolled the person |
 | Staying signed in | Access renews in the background. You see the consent screen again only after you revoke and reconnect, or after {{ fact:mcp.refresh_token_days }} days without use |
 | Other AI tools | Any client of the MCP server can use the same URL, with a personal access token if it lacks this sign-in flow. See [Add Relaticle to Claude Code](/developers/mcp/claude-code), [Add Relaticle to Cursor](/developers/mcp/cursor), [Add Relaticle to VS Code](/developers/mcp/vs-code) and [Add Relaticle to any MCP client with a token](/developers/mcp/any-mcp-client). The [MCP server guide](/developers/mcp) covers self-hosted installs |

@@ -13,6 +13,7 @@
         'help/custom-attributes' => 'lucide-sliders-horizontal',
         'help/records' => 'lucide-rows-3',
         'help/tasks-and-notes' => 'lucide-list-checks',
+        'help/sequences' => 'lucide-send-horizontal',
         'help/workspace' => 'lucide-users',
         'docs/self-hosting' => 'lucide-server',
         'docs/rest-api' => 'lucide-braces',

@@ -2,7 +2,7 @@
 @media (width < 40rem) {
     /* Label over value, so a long label and two 44px buttons both fit beside a value on a 320px screen. */
     .chat-block-elevated .chat-field {
-        @apply grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-0;
+        @apply grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-0;
     }
 
     .chat-block-elevated .chat-field-label {
@@ -49,6 +49,15 @@
 
     [data-record-field-row] .chat-field {
         @apply min-h-11 items-center;
+
+        /* A list of steps needs the whole row, like a label over its value on a pending card. */
+        &:has(.chat-steps) {
+            @apply flex-col items-stretch gap-0;
+
+            & > .chat-field-label {
+                @apply w-auto pb-0;
+            }
+        }
     }
 
     .chat-block td {

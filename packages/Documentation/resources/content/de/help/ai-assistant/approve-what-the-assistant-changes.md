@@ -2,9 +2,9 @@
 title: Von Rela vorgeschlagene Änderungen genehmigen
 description: Rela entwirft jede Änderung als Karte, und nichts wird gespeichert, bevor Sie genehmigen. Werte lassen sich vorher ändern oder weglassen.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
-source: 2ce5a38517f1
+source: b34da8bb0a4d
 ---
 
 Rela, der integrierte KI-Assistent, schreibt nie von sich aus in Ihr CRM: Jedes Erstellen, Aktualisieren oder Löschen, das Rela entwirft, wartet auf einer Karte anstelle des Nachrichtenfelds. Nichts wird gespeichert, bevor Sie auf **Genehmigen** klicken, und vorher können Sie einen Wert ändern oder weglassen.
@@ -42,6 +42,8 @@ Kommt die Änderung, während die Karte offen ist, zeigt Ihr erster Klick die Ä
 Eine E-Mail wird einzeln genehmigt. Ihre Karte zeigt alle Empfänger und die ganze Nachricht, und ihre Schaltfläche heißt **E-Mail senden**. Ein Plan führt sie als „Dann E-Mail senden“ und sendet sie nie mit den anderen Schritten: Nachdem Sie den Plan genehmigt haben, bekommt die E-Mail die Karte für sich. Siehe [E-Mails mit einem KI-Assistenten nutzen](/de/help/email-and-calendar/use-your-email-with-an-ai-assistant).
 
 Eine Einladung in Ihren Arbeitsbereich verschickt ebenfalls eine E-Mail, daher hat sie ihre eigene Schaltfläche **Einladung senden**.
+
+Auch das Aufnehmen von Personen in eine [Sequenz](/de/help/sequences/enroll-people-in-a-sequence), die selbst E-Mails sendet, genehmigen Sie getrennt.
 
 ## Nach Ihrer Entscheidung
 

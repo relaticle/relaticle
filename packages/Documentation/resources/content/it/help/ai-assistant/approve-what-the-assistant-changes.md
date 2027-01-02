@@ -2,9 +2,9 @@
 title: Approva le modifiche proposte da Rela
 description: Rela prepara ogni creazione, modifica o eliminazione come scheda, e nulla viene salvato finché non approvi. Prima puoi cambiare o escludere un valore.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
-source: 2ce5a38517f1
+source: b34da8bb0a4d
 ---
 
 Rela, l'assistente IA integrato, non scrive mai nel tuo CRM di propria iniziativa: ogni creazione, aggiornamento o eliminazione che prepara resta in attesa su una scheda al posto della casella del messaggio. Nulla viene salvato finché non fai clic su **Approva**, e prima puoi modificare un valore o escluderlo.
@@ -42,6 +42,8 @@ Se la modifica arriva mentre la scheda è aperta, il tuo primo clic mostra la mo
 Un'email si approva da sola. La sua scheda mostra tutti i destinatari e l'intero messaggio, e il suo pulsante dice **Invia email**. Un piano la elenca come "Poi invia l'email" e non la invia mai insieme agli altri passaggi: dopo che hai approvato il piano, l'email ha la scheda tutta per sé. Vedi [Usa la tua email con un assistente IA](/it/help/email-and-calendar/use-your-email-with-an-ai-assistant).
 
 Anche invitare qualcuno nel tuo spazio di lavoro gli invia un'email, quindi un invito ha il proprio pulsante **Invia invito**.
+
+Anche iscrivere persone a una [sequenza](/it/help/sequences/enroll-people-in-a-sequence) che invia email da sola si approva a parte.
 
 ## Dopo la tua decisione
 

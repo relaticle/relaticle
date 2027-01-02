@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Actions;
 
 use Illuminate\Support\Facades\DB;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Models\Email;
 use RuntimeException;
@@ -13,11 +14,12 @@ final readonly class CancelQueuedEmailAction
 {
     public function __construct(
         private SyncEmailBatchCountersAction $syncEmailBatchCounters,
+        private LinkedMail $linked,
     ) {}
 
     public function execute(Email $email): Email
     {
-        return DB::transaction(function () use ($email): Email {
+        return $this->linked->changing((string) $email->getKey(), EmailStatus::CANCELLED, fn (): Email => DB::transaction(function () use ($email): Email {
             /** @var Email $lockedEmail */
             $lockedEmail = Email::query()->lockForUpdate()->findOrFail($email->getKey());
 
@@ -38,6 +40,6 @@ final readonly class CancelQueuedEmailAction
             $this->syncEmailBatchCounters->execute($lockedEmail->batch_id);
 
             return $lockedEmail->refresh();
-        });
+        }));
     }
 }

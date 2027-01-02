@@ -125,6 +125,50 @@ it('archives a notification from its hover control and moves focus to the next r
         ->and($user->notifications()->whereNull('archived_at')->count())->toBe(1);
 });
 
+it('keeps the buttons of a phone row on its time line, and every button finger-sized with nothing on top', function (int $width, int $height): void {
+    $this->withVite();
+
+    [$user, $workspace] = notifiedOwner('Send the renewal quote', 'Book the kickoff call with the facilities team');
+    $this->actingAs($user);
+
+    $this->visit("/app/{$workspace->slug}", ['viewport' => ['width' => $width, 'height' => $height], 'hasTouch' => true])
+        ->assertScript('!! (window.Alpine && window.Livewire)', true)
+        ->wait(1)
+        ->click('.fi-phone-inbox-btn')
+        ->assertVisible(INBOX_PANEL)
+        ->wait(0.5)
+        ->assertScript(<<<'JS'
+            (() => {
+                const box = (e) => e.getBoundingClientRect();
+                const faults = [];
+                const text = document.createRange();
+                for (const row of document.querySelectorAll('.fi-inbox-panel li[data-inbox-key]')) {
+                    const time = box(row.querySelector('time'));
+                    text.selectNodeContents(row.querySelector('time').parentElement);
+                    const buttons = [...row.querySelectorAll('.fi-inbox-row-controls button')].filter((e) => e.checkVisibility());
+                    if (buttons.length !== 2) faults.push(`${buttons.length} buttons`);
+                    for (const button of buttons) {
+                        const { left, top, width, height, bottom } = box(button);
+                        if (width < 44 || height < 44) faults.push(`${width}x${height}`);
+                        if (top > time.bottom || bottom < time.top) faults.push('not on the time line');
+                        if (left < text.getBoundingClientRect().right) faults.push('over the time');
+                        if (! button.contains(document.elementFromPoint(left + width / 2, top + height / 2))) faults.push('covered');
+                    }
+                }
+                for (const button of document.querySelectorAll('.fi-inbox-header .fi-inbox-icon-btn')) {
+                    const { left, top, width, height } = box(button);
+                    if (width < 44 || height < 44 || ! button.contains(document.elementFromPoint(left + width / 2, top + height / 2))) faults.push(button.ariaLabel);
+                }
+
+                return faults.join(', ');
+            })()
+            JS, '')
+        ->click(INBOX_PANEL.' li[data-inbox-key]:has-text("Book the kickoff call") button[aria-label="Archive"]')
+        ->wait(1)
+        ->assertDontSeeIn(INBOX_PANEL, 'Book the kickoff call')
+        ->assertNoJavaScriptErrors();
+})->with([[393, 852], [320, 568]]);
+
 it('falls back to the active tab when the last notification is archived', function (): void {
     $this->withVite();
 
@@ -148,9 +192,9 @@ it('moves focus to the active tab after marking all notifications as read', func
     [$user, $workspace] = notifiedOwner('Send the renewal quote');
 
     openInbox($user, $workspace)
-        ->click(INBOX_PANEL.' button:has-text("Mark all as read")')
+        ->click(INBOX_PANEL.' button[aria-label="Mark all as read"]')
         ->wait(1)
-        ->assertMissing(INBOX_PANEL.' button:has-text("Mark all as read")')
+        ->assertMissing(INBOX_PANEL.' button[aria-label="Mark all as read"]')
         ->assertScript('document.activeElement?.getAttribute("role") === "tab" && document.activeElement?.getAttribute("aria-selected") === "true"', true)
         ->assertNoJavaScriptErrors();
 

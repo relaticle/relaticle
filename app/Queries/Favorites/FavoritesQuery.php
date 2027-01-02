@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
+use Relaticle\Sequences\Models\Sequence;
 
 final readonly class FavoritesQuery
 {
@@ -22,7 +23,7 @@ final readonly class FavoritesQuery
         return Favorite::query()
             ->ownedBy($user, $workspaceId)
             ->whereNull('parent_id')
-            ->with(['record' => $this->withAvatars(...), 'children.record' => $this->withAvatars(...)])
+            ->with(['record' => $this->withDetails(...), 'children.record' => $this->withDetails(...)])
             ->orderBy('position')
             ->orderBy('id')
             ->get()
@@ -37,13 +38,15 @@ final readonly class FavoritesQuery
     /**
      * @param  MorphTo<Model, Favorite>  $record
      */
-    private function withAvatars(MorphTo $record): void
+    private function withDetails(MorphTo $record): void
     {
-        $record->morphWith([Company::class => ['media', 'domainValue'], People::class => ['media']]);
+        $record->morphWith([Company::class => ['media', 'domainValue'], People::class => ['media'], Sequence::class => ['members']]);
     }
 
     private function isVisible(User $user, Favorite $favorite): bool
     {
-        return $favorite->record !== null && $user->can('view', $favorite->record);
+        $record = $favorite->record;
+
+        return $record !== null && (! $record instanceof Sequence || $record->archived_at === null) && $user->can('view', $record);
     }
 }

@@ -1,11 +1,16 @@
+@use('Relaticle\Sequences\Filament\Pages\EditSequence')
+@use('Relaticle\Sequences\Filament\Pages\Sequences')
+
 @php
     $entity = \App\Enums\CrmEntity::tryFromModel($favorite->record);
-    $name = $favorite->record->{$entity->titleColumn()};
-    $url = app(\App\Support\CanonicalRecordUrl::class)->build($entity, $favorite->record_id, $workspace);
+    $name = $entity ? $favorite->record->{$entity->titleColumn()} : $favorite->record->name;
+    $url = $entity
+        ? app(\App\Support\CanonicalRecordUrl::class)->build($entity, $favorite->record_id, $workspace)
+        : EditSequence::getUrl(['sequenceId' => $favorite->record_id], panel: 'app', tenant: $workspace);
     $isActive = $url !== null && $currentUrl === $url;
     $logo = $favorite->record instanceof \Filament\Models\Contracts\HasAvatar ? $favorite->record->getFilamentAvatarUrl() : null;
-    $accessibleName = $name.', '.$entity->label();
-    $icon = \Filament\Support\generate_icon_html($entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
+    $accessibleName = $name.', '.($entity?->label() ?? __('sequences::enroll.sequence'));
+    $icon = \Filament\Support\generate_icon_html($entity?->icon() ?? Sequences::getNavigationIcon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
 @endphp
 
 <li

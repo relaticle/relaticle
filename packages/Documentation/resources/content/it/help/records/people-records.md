@@ -2,9 +2,9 @@
 title: Lavorare con i record delle persone
 description: Un record persona conserva email, telefono, qualifica e azienda di chi lavora con te. La sua pagina raccoglie le sue attività, note e modifiche.
 order: 2
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
-source: 3004dae22051
+source: 07f33d56abb1
 ---
 
 Un record persona contiene qualcuno con cui lavori: fino a {{ fact:records.max_emails }} indirizzi email per impostazione predefinita, un telefono, la qualifica, LinkedIn e la sua azienda. Fai clic su **Persone** nella barra laterale e poi su un nome per aprirne la pagina, dove **Modifica** cambia i dettagli e le schede contengono attività, note e cronologia.
@@ -37,7 +37,7 @@ Anche ogni attributo personalizzato che il tuo spazio di lavoro aggiunge per le 
 
 ## La pagina del record
 
-La pagina ha la stessa intestazione di un'azienda: **Modifica**, il pulsante **Azioni** (tre puntini) con **Copia l'URL della pagina**, **Copia l'ID del record** ed **Elimina record**, e i pulsanti a icona che aggiungono una nota o un'attività collegata. Le sue schede sono **Panoramica**, **Cronologia**, **Attività** e **Note**, più **Email** e **Riunioni** quando la sincronizzazione di email e calendario è attiva. Una persona non ha una scheda **Persone**: per i colleghi, apri la sua azienda.
+La pagina ha la stessa intestazione di un'azienda: **Modifica**, il pulsante **Azioni** (tre puntini) con **Copia l'URL della pagina**, **Copia l'ID del record** ed **Elimina record**, e i pulsanti a icona che aggiungono una nota o un'attività collegata. Se il tuo piano include le [sequenze](/it/help/sequences/enroll-people-in-a-sequence), lì trovi anche **Iscrivi alla sequenza**. Le sue schede sono **Panoramica**, **Cronologia**, **Attività** e **Note**, più **Email** e **Riunioni** quando la sincronizzazione di email e calendario è attiva. Una persona non ha una scheda **Persone**: per i colleghi, apri la sua azienda.
 
 ## Limiti e cosa non è possibile
 

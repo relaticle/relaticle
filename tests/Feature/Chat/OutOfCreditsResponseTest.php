@@ -290,6 +290,11 @@ it('offers no billing link when a metered turn runs out of credits while billing
         {
             return false;
         }
+
+        public function allowsSequences(Workspace $workspace): bool
+        {
+            return false;
+        }
     });
 
     $user = User::factory()->withPersonalWorkspace()->create();

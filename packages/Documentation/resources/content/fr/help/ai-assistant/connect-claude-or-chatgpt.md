@@ -2,9 +2,9 @@
 title: Connecter Claude ou ChatGPT à Relaticle
 description: Ajoutez Relaticle à Claude ou ChatGPT, autorisez un espace de travail sur l'écran de consentement, et votre assistant peut lire et modifier vos enregistrements.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
-source: db2687ef5f16
+source: '231473800076'
 ---
 
 Ajoutez Relaticle à Claude comme connecteur personnalisé à l'adresse `{{ fact:mcp.url }}`, ou ajoutez-le à ChatGPT, puis autorisez un espace de travail sur l'écran de consentement de Relaticle. Le connecteur agit en votre nom dans cet espace de travail et modifie les enregistrements directement, sans carte d'approbation, et il ne consomme jamais de crédits IA.
@@ -54,6 +54,6 @@ La révocation coupe l'accès de l'assistant immédiatement. Les e-mails qu'il a
 | Espaces de travail | Un par connecteur. Pour changer, révoquez-le et reconnectez-le |
 | Espaces de travail en pause | Impossible de les choisir sur l'écran de consentement tant que l'espace de travail n'a pas repris un abonnement |
 | Vérification avant écriture | Aucune dans Relaticle. Les modifications s'appliquent directement, fiez-vous donc aux confirmations de votre assistant |
-| Crédits IA | Jamais consommés. Les crédits sont réservés à Rela, l'assistant IA intégré |
+| Crédits IA | Votre assistant n'en consomme aucun. Un [texte IA dans une séquence](/fr/help/sequences/create-a-sequence#laisser-lia-écrire-une-partie-de-le-mail) en utilise 1, même quand c'est votre assistant qui a inscrit la personne |
 | Rester connecté | L'accès se renouvelle en arrière-plan. Vous ne revoyez l'écran de consentement qu'après avoir révoqué l'accès puis rétabli la connexion, ou après {{ fact:mcp.refresh_token_days }} jours sans utilisation |
 | Autres outils d'IA | Tout client du MCP server peut utiliser la même URL, avec un jeton d'accès personnel s'il n'a pas ce parcours de connexion. Voir [Ajouter Relaticle à Claude Code](/fr/developers/mcp/claude-code), [Ajouter Relaticle à Cursor](/fr/developers/mcp/cursor), [Ajouter Relaticle à VS Code](/fr/developers/mcp/vs-code) et [Ajouter Relaticle à un client MCP avec un jeton](/fr/developers/mcp/any-mcp-client). Le [guide du MCP server](/fr/developers/mcp) couvre les installations auto-hébergées |

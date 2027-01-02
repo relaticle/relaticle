@@ -2,7 +2,7 @@
 title: Connect your Microsoft account
 description: Click Connect Microsoft account under Workspace Settings, then Email and Calendar, and your Outlook mail and calendar sync onto your records.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
 ---
 
@@ -47,6 +47,7 @@ Some organizations let only an administrator approve a new app. Ask your Microso
 | Mailboxes per workspace | Your plan can cap them. At the cap, the buttons give way to "Mailbox limit reached" and an **Upgrade** button |
 | Attachments you send | Each file under {{ fact:email.microsoft_max_attachment_size }}, and a smaller total the longer the message is. A larger email is refused when you send it |
 | Sending | **Hourly send limit** and **Daily send limit** per account. Left blank, they are {{ fact:email.default_hourly_limit }} an hour and {{ fact:email.default_daily_limit }} a day |
+| Sending from sequences | A follow-up [sequence](/help/sequences/let-steps-run-without-a-person#when-email-goes-out) uses at most three quarters of a limit you type, so there is room for email you write yourself |
 | Your mailbox | Relaticle never changes, moves or deletes messages at Microsoft. On your calendar it changes only your own answer to an invitation |
 | One workspace | The account belongs to the workspace you connected it in. To use it in another workspace, connect it there too |
 | **Disconnect account** | Stops syncing and deletes the access Relaticle held. Microsoft still lists Relaticle among the apps you approved, so remove it in your Microsoft account settings to end that approval |

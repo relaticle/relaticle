@@ -2,9 +2,9 @@
 title: Créer et assigner une tâche
 description: Une tâche suit une relance avec statut, priorité, échéance et assignés. Cliquez sur Créer dans Tâches ou dans l'onglet Tâches d'un enregistrement.
 order: 1
-updated: "2026-12-11"
+updated: "2026-12-25"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 26be405d7409
+source: 2e77cbf16e09
 ---
 
 Cliquez sur **Créer** dans **Tâches** ou dans l'onglet **Tâches** d'un enregistrement, saisissez un **Titre**, choisissez un ou plusieurs **Assignés** et cliquez sur **Créer**. Chaque membre que vous ajoutez reçoit une notification dans l'application, sauf s'il l'a désactivée ou s'est ajouté lui-même.
@@ -60,6 +60,7 @@ Ouvrez **Paramètres** depuis le menu de votre avatar, puis **Notifications**.
 | Titre | Obligatoire |
 | **Statut** et **Priorité** | Attributs système : vous pouvez renommer et ajouter leurs options dans **Attributs personnalisés**, mais pas les supprimer ni changer leur type |
 | **Terminé** | Un statut marque une tâche comme terminée parce qu'il se trouve dans la section **Terminé** de **Statut**. Vous pouvez donc renommer Terminé librement. **Accueil** et le résumé quotidien traitent les tâches dans **Terminé** et **Annulé** comme finies. **Statut** garde au moins un statut terminé : le board, la page des paramètres et Rela, l'assistant IA intégré, refusent de supprimer le dernier ou de le sortir de **Terminé** |
+| Tâches d'une [séquence](/fr/help/sequences/work-through-the-steps) | En marquer une comme terminée enregistre son étape comme faite. Quand la séquence se termine ou avance sans elle, la tâche quitte vos listes. Elle n'est pas supprimée |
 | Images dans **Description** | PNG, JPEG, GIF ou WebP, jusqu'à {{ fact:editor.max_image_size }} chacune |
 | Panneau d'**Accueil** | Affiche jusqu'à {{ fact:tasks.home_max_items }} tâches. **Tout voir** liste le reste |
 | Avis d'assignation | Seuls les membres nouvellement ajoutés à une tâche en reçoivent un, et seulement si **Assignations de tâches** est activé pour eux. Personne n'est prévenu à l'approche d'une échéance, sauf par le résumé |

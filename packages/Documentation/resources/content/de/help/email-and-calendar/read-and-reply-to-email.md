@@ -2,9 +2,9 @@
 title: E-Mails an einem Eintrag lesen und beantworten
 description: Lesen Sie im Tab E-Mails eines Unternehmens, einer Person oder Verkaufschance die sichtbaren E-Mails. Antworten Sie, leiten Sie weiter oder schreiben Sie neu.
 order: 3
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
-source: f6bf8ac1fb15
+source: 8f213fc99d1e
 ---
 
 Öffnen Sie ein Unternehmen, eine Person oder eine Verkaufschance und klicken Sie auf den Tab **E-Mails**, um die synchronisierten Unterhaltungen zu lesen, soweit die Freigabestufe jedes Postfachs es erlaubt. Öffnen Sie eine E-Mail und klicken Sie auf **Antworten**, **Allen antworten** oder **Weiterleiten**, oder schreiben Sie mit **E-Mail verfassen** oben im Eintrag eine neue.
@@ -45,7 +45,7 @@ Klicken Sie im Editor auf **Signatur**, dann auf **Neue Signatur**. Füllen Sie 
 **E-Mails** in der Seitenleiste hat drei Tabs für Ihre eigenen ausgehenden E-Mails:
 
 - **Entwürfe**: Nachrichten, die Sie vor dem Senden geschlossen haben. **Weiterschreiben** öffnet eine wieder.
-- **Postausgang**: E-Mails, die auf den Versand warten, unter **Eingeplant**, **Terminiert**, **Wird gesendet**, **Fehlgeschlagen** und **In den letzten 24 Stunden gesendet**. **Abbrechen** stoppt eine eingeplante E-Mail, **Neu terminieren** ändert ihre Zeit unter **Senden um**, und **Wiederholen** sendet eine fehlgeschlagene erneut.
+- **Postausgang**: E-Mails, die auf den Versand warten, unter **Eingeplant**, **Terminiert**, **Wird gesendet**, **Fehlgeschlagen** und **In den letzten 24 Stunden gesendet**. **Abbrechen** stoppt eine eingeplante E-Mail, **Neu terminieren** ändert ihre Zeit unter **Senden um**, und **Wiederholen** sendet eine fehlgeschlagene erneut. E-Mails, die eine [Sequenz](/de/help/sequences/let-steps-run-without-a-person) aus Ihrem Postfach sendet, warten ebenfalls hier. Brechen Sie eine davon ab, pausiert die Sequenz für diese Person.
 - **Vorlagen**: gespeicherte Nachrichten zum Wiederverwenden.
 
 Zeigt der Editor „Relaticle kann von diesem Postfach noch nicht senden.“, wurde das Postfach ohne Sendezugriff verbunden. Klicken Sie auf **Berechtigung erteilen** und erlauben Sie es bei Google oder Microsoft.

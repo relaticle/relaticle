@@ -2,9 +2,9 @@
 title: Zugriff auf eine E-Mail eines Mitglieds anfragen
 description: Bitten Sie ein Mitglied, den Betreff oder die ganze E-Mail mit Anhängen zu teilen. Die Antwort finden Sie in den Benachrichtigungen.
 order: 7
-updated: "2026-12-14"
+updated: "2026-12-25"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: ea5ef07870a9
+source: b1dea3b57976
 ---
 
 Sie können ein Mitglied bitten, den Betreff oder die ganze Nachricht zu teilen. Stimmt das Mitglied zu, erhalten nur Sie Zugriff und nur auf diese eine E-Mail.
@@ -38,6 +38,8 @@ Unter **Posteingang** > **Anfragen** > **Gesendete Anfragen** finden Sie Ihre bi
 - **Nur Betreff**: Mit **Betreff teilen** geben Sie den Betreff sofort frei.
 - **Vollständige E-Mail mit Anhängen**: Mit **E-Mail prüfen** lesen Sie die Nachricht, ohne sie zu teilen. Zur Freigabe klicken Sie über der Nachricht auf **E-Mail und Anhänge teilen**.
 - Um die Anfrage abzulehnen, klicken Sie auf **Ablehnen**.
+
+Eine Anfrage, aus Ihrem Postfach zu **senden**, kommt von einer Sequenz und erscheint in derselben Liste. Siehe [Ein Postfach erlauben](/de/help/sequences/let-steps-run-without-a-person#ein-postfach-erlauben).
 
 Die Benachrichtigungs-E-Mail enthält dieselbe Schaltfläche **E-Mail prüfen**. Geht es nur um den Betreff, steht über der Nachricht **Betreff teilen**.
 
