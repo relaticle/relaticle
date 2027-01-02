@@ -5,6 +5,15 @@
     & .fi-icon {
         @apply size-3.5;
     }
+
+    /* The tile is wider than the 16px icons of the rows around it, so its label stays in line with theirs. */
+    .fi-sidebar-item & {
+        @apply -mx-0.5;
+    }
+
+    .fi-favorites-inline & {
+        @apply mx-0;
+    }
 }
 
 .fi-view-tile-success {

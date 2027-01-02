@@ -205,9 +205,8 @@ final readonly class RecordReferenceResolver
     private function savedViewUrl(User $user, string $type, string $recordId, Workspace $workspace): ?string
     {
         $view = $this->ownSavedView($user, $type, $recordId, $workspace);
-        $index = $view instanceof SavedView ? $this->indexUrlFor($view->entity->value, $workspace) : null;
 
-        return $index === null ? null : $index.'?'.http_build_query(['view' => $view->getKey()]);
+        return $view instanceof SavedView ? resolve(CanonicalRecordUrl::class)->savedView($view, $workspace) : null;
     }
 
     private function ownSavedView(User $user, string $type, string $recordId, Workspace $workspace): ?SavedView

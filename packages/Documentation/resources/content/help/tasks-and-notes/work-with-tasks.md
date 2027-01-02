@@ -2,7 +2,7 @@
 title: Create and assign a task
 description: A task holds one follow-up and can carry a status, priority, due date and assignees. Click New task on Tasks, or on the Tasks tab of a record.
 order: 1
-updated: "2026-12-11"
+updated: "2026-12-26"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
 ---
 
@@ -43,7 +43,7 @@ Click a task's title in the list to open it, change what you need and click **Sa
 
 - **Home** has a **Tasks** panel with up to {{ fact:tasks.home_max_items }} of your open tasks, the soonest due first. **View all** opens the list filtered to the tasks assigned to you.
 - On **Tasks**, click **Filter**, choose **Assignees** and **is any of**, then pick a member. **Group** gathers the rows by **Status** or **Priority**.
-- **Global search** in the sidebar finds a task by its title. A record's **Tasks** tab has its own **Search**.
+- **Search** in the sidebar finds a task by its title or its description. A record's **Tasks** tab has its own **Search**.
 
 ## Notifications
 
@@ -64,4 +64,4 @@ Open **Settings** from your avatar menu, then **Notifications**.
 | Assignment notice | Only members newly added to a task get one, and only if **Task Assignments** is on for them. Nobody is notified as a due date approaches, except through the digest |
 | Daily digest | Sent only to members who signed in during the last {{ fact:tasks.digest_active_days }} days |
 | Links | A task links to companies, people and opportunities. There are no subtasks and no repeating tasks |
-| List search | The **Tasks** list has no search box. Use **Global search** or **Filter** |
+| List search | The **Tasks** list has no search box. Use **Search** in the sidebar or **Filter** |

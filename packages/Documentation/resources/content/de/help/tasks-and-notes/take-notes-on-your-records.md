@@ -2,9 +2,9 @@
 title: Notizen zu Ihren Einträgen anlegen
 description: Meeting-Notizen oder Hintergrund als formatierter Text, verknüpft mit Unternehmen, Personen und Verkaufschancen. Anlegen unter Notizen oder im Tab Notizen.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-26"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records, help/records/restore-deleted-records]
-source: 71a13a4540b6
+source: e895c42a7f0b
 ---
 
 Um eine Notiz zu einem Unternehmen, einer Person oder einer Verkaufschance anzulegen, öffnen Sie den Tab **Notizen** des Eintrags und klicken auf **Erstellen**. Geben Sie einen **Titel** mit bis zu {{ fact:notes.max_title_length }} Zeichen ein, schreiben Sie in **Inhalt** und klicken Sie auf **Erstellen**, um die Notiz an diesem Eintrag zu speichern.
@@ -31,7 +31,7 @@ Im Tab **Notizen** eines Unternehmens oder einer Verkaufschance verknüpft **Ver
 - **Notizen** in der Seitenleiste öffnet die **Karten**, die neuesten zuerst und gruppiert als „Heute erstellt“, „Diese Woche erstellt“ und so weiter. **Suche** findet dort Notiztitel, und **Filter** grenzt die Karten ein.
 - Wählen Sie im Ansichtswechsler **Alle Notizen** für eine Tabelle mit **Titel**, **Verknüpfungen**, **Erstellt von** und **Erstellt am**.
 - Der Tab **Notizen** jedes Eintrags listet die verknüpften Notizen, mit einer eigenen **Suche**.
-- Die **Globale Suche** in der Seitenleiste findet eine Notiz über ihren Titel.
+- Die **Suche** in der Seitenleiste findet eine Notiz über ihren Titel oder ihren Text.
 
 ## Grenzen und was nicht geht
 
@@ -42,6 +42,6 @@ Im Tab **Notizen** eines Unternehmens oder einer Verkaufschance verknüpft **Ver
 | Checklisten | Nur die **Beschreibung** einer Aufgabe hat sie. Nutzen Sie in einer Notiz eine Aufzählung |
 | Bilder in **Inhalt** | PNG, JPEG, GIF oder WebP, jeweils bis zu {{ fact:editor.max_image_size }} |
 | Wer eine Notiz sieht | Alle im Arbeitsbereich, die Einträge sehen dürfen. Private Notizen gibt es nicht |
-| Suche | **Suche** in den **Karten** und die **Globale Suche** finden Titel, nicht den Text in **Inhalt** |
+| Suche | **Suche** in den **Karten** findet nur Titel. Die **Suche** in der Seitenleiste liest auch den Text in **Inhalt** |
 | Tab einer Person | Kein **Verknüpfen** und kein **Trennen**. Bearbeiten Sie stattdessen die **Verknüpfungen** der Notiz |
 | Löschen | Entfernt die Notiz von allen Einträgen. Sie wandert zu **Gelöschte Einträge**, siehe [Einen gelöschten Eintrag wiederherstellen](/de/help/records/restore-deleted-records) |

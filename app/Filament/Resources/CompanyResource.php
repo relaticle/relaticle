@@ -7,7 +7,6 @@ namespace App\Filament\Resources;
 use App\Enums\CrmEntity;
 use App\Filament\Actions\PreviewRecordAction;
 use App\Filament\Components\Forms\WorkspaceMemberSelect;
-use App\Filament\Components\RecordChip;
 use App\Filament\Components\Tables\EmptyListDescription;
 use App\Filament\Components\Tables\FilteredEmptyState;
 use App\Filament\Components\Tables\RecordChipColumn;
@@ -32,9 +31,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
@@ -192,16 +189,6 @@ final class CompanyResource extends Resource
     public static function getGloballySearchableAttributes(): array
     {
         return ['name'];
-    }
-
-    public static function getGlobalSearchResultTitle(Model $record): Htmlable
-    {
-        return RecordChip::forRecord($record);
-    }
-
-    public static function getGlobalSearchEloquentQuery(): Builder
-    {
-        return parent::getGlobalSearchEloquentQuery()->with(['media', 'domainValue']);
     }
 
     public static function getEloquentQuery(): Builder

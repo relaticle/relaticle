@@ -43,26 +43,12 @@
             </a>
 
             <div aria-live="polite">
-                @forelse ($groups as $group => $results)
+                @forelse ($groups as $group => $records)
                     <section wire:key="group-{{ $group }}">
                         <h2 class="fi-phone-section-heading">{{ \Illuminate\Support\Str::ucfirst($group) }}</h2>
                         <ul class="fi-phone-list">
-                            @foreach ($results as $result)
-                                @if ($record = $foundRecords->get($result->url))
-                                    <li wire:key="result-{{ $result->url }}">@include('filament.app.phone-record-row', ['record' => $record, 'isGrouped' => true])</li>
-                                    @continue
-                                @endif
-                                @php($entity = resolve(\App\Support\CanonicalRecordUrl::class)->parse($result->url)['entity'] ?? null)
-                                <li wire:key="result-{{ $result->url }}">
-                                    <a {{ \Filament\Support\generate_href_html($result->url) }} class="fi-phone-row">
-                                        <span class="fi-phone-row-body">
-                                            {{ $result->title instanceof \Illuminate\Contracts\Support\Htmlable ? $result->title : new \App\Filament\Components\RecordChip($result->title, iconPath: $entity?->iconPath(), size: 'md') }}
-                                            @if ($result->details !== [])
-                                                <span class="fi-phone-row-detail">{{ collect($result->details)->filter()->implode(' · ') }}</span>
-                                            @endif
-                                        </span>
-                                    </a>
-                                </li>
+                            @foreach ($records as $record)
+                                <li wire:key="result-{{ $record->getKey() }}">@include('filament.app.phone-record-row', ['record' => $record, 'isGrouped' => true])</li>
                             @endforeach
                         </ul>
                     </section>

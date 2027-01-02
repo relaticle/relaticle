@@ -2,9 +2,9 @@
 title: Créer et assigner une tâche
 description: Une tâche suit une relance avec statut, priorité, échéance et assignés. Cliquez sur Créer dans Tâches ou dans l'onglet Tâches d'un enregistrement.
 order: 1
-updated: "2026-12-11"
+updated: "2026-12-26"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 26be405d7409
+source: 6915cce38b49
 ---
 
 Cliquez sur **Créer** dans **Tâches** ou dans l'onglet **Tâches** d'un enregistrement, saisissez un **Titre**, choisissez un ou plusieurs **Assignés** et cliquez sur **Créer**. Chaque membre que vous ajoutez reçoit une notification dans l'application, sauf s'il l'a désactivée ou s'est ajouté lui-même.
@@ -44,7 +44,7 @@ Cliquez sur le titre d'une tâche dans la liste pour l'ouvrir, changez ce qu'il 
 
 - **Accueil** contient un panneau **Tâches** avec jusqu'à {{ fact:tasks.home_max_items }} de vos tâches ouvertes, la plus proche de son échéance en premier. **Tout voir** ouvre la liste filtrée sur les tâches qui vous sont assignées.
 - Dans **Tâches**, cliquez sur **Filtrer**, choisissez **Assignés** et **est l'un de**, puis un membre. **Grouper** rassemble les lignes par **Statut** ou **Priorité**.
-- La **Recherche globale** de la barre latérale trouve une tâche par son titre. L'onglet **Tâches** d'un enregistrement a son propre champ **Rechercher**.
+- **Recherche** dans la barre latérale trouve une tâche par son titre ou sa description. L'onglet **Tâches** d'un enregistrement a son propre champ **Rechercher**.
 
 ## Notifications
 
@@ -65,4 +65,4 @@ Ouvrez **Paramètres** depuis le menu de votre avatar, puis **Notifications**.
 | Avis d'assignation | Seuls les membres nouvellement ajoutés à une tâche en reçoivent un, et seulement si **Assignations de tâches** est activé pour eux. Personne n'est prévenu à l'approche d'une échéance, sauf par le résumé |
 | Résumé quotidien | Envoyé seulement aux membres qui se sont connectés au cours des {{ fact:tasks.digest_active_days }} derniers jours |
 | Liens | Une tâche se lie à des entreprises, des personnes et des opportunités. Il n'y a ni sous-tâches ni tâches récurrentes |
-| Recherche dans la liste | La liste **Tâches** n'a pas de champ de recherche. Utilisez la **Recherche globale** ou **Filtrer** |
+| Recherche dans la liste | La liste **Tâches** n'a pas de champ de recherche. Utilisez **Recherche** dans la barre latérale ou **Filtrer** |

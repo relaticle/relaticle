@@ -15,14 +15,6 @@
             if (sidePanel && getComputedStyle(sidePanel).display !== 'none') return;
             if (document.querySelector('.fi-modal-open')) return;
 
-            if (e.key === 'n') {
-                e.preventDefault();
-                window.Livewire?.navigate
-                    ? window.Livewire.navigate(@js(\App\Filament\Pages\Dashboard::getUrl()))
-                    : (window.location = @js(\App\Filament\Pages\Dashboard::getUrl()));
-                return;
-            }
-
             if (e.key !== 'j' && e.key !== 'k') return;
 
             const chats = $el.querySelectorAll('a[wire\\:navigate]');

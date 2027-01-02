@@ -2,9 +2,9 @@
 title: Crea e assegna un'attività
 description: Un'attività contiene un prossimo passo e può avere stato, priorità, scadenza e assegnatari. Fai clic su Nuovo in Attività o nel tab Attività di un record.
 order: 1
-updated: "2026-12-11"
+updated: "2026-12-26"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 26be405d7409
+source: 6915cce38b49
 ---
 
 Fai clic su **Nuovo** in **Attività** o nel tab **Attività** di un record, inserisci un **Titolo**, scegli uno o più **Assegnatari** e fai clic su **Salva**. Ogni membro che aggiungi riceve una notifica nell'app, a meno che non l'abbia disattivata o non si sia aggiunto da solo.
@@ -44,7 +44,7 @@ Fai clic sul titolo di un'attività nell'elenco per aprirla, cambia quello che t
 
 - **Home** ha un riquadro **Attività** con fino a {{ fact:tasks.home_max_items }} delle tue attività aperte, quelle con la scadenza più vicina in cima. **Vedi tutte** apre l'elenco filtrato sulle attività assegnate a te.
 - In **Attività**, fai clic su **Filtra**, scegli **Assegnatari** e **è tra**, poi scegli un membro. **Raggruppa** riunisce le righe per **Stato** o **Priorità**.
-- **Ricerca globale** nella barra laterale trova un'attività dal suo titolo. Il tab **Attività** di un record ha un proprio **Cerca**.
+- **Cerca** nella barra laterale trova un'attività dal suo titolo o dalla sua descrizione. Il tab **Attività** di un record ha un proprio **Cerca**.
 
 ## Notifiche
 
@@ -65,4 +65,4 @@ Apri **Impostazioni** dal menu del tuo avatar, poi **Notifiche**.
 | Avviso di assegnazione | Lo ricevono solo i membri appena aggiunti a un'attività, e solo se per loro **Attività assegnate** è attivo. Nessuno riceve un avviso quando una scadenza si avvicina, tranne tramite il riepilogo |
 | Riepilogo giornaliero | Inviato solo ai membri che hanno effettuato l'accesso negli ultimi {{ fact:tasks.digest_active_days }} giorni |
 | Collegamenti | Un'attività si collega ad aziende, persone e opportunità. Non esistono sottoattività né attività ricorrenti |
-| Ricerca nell'elenco | L'elenco **Attività** non ha una casella di ricerca. Usa **Ricerca globale** o **Filtra** |
+| Ricerca nell'elenco | L'elenco **Attività** non ha una casella di ricerca. Usa **Cerca** nella barra laterale o **Filtra** |

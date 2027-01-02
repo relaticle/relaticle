@@ -10,6 +10,7 @@ use App\Enums\BoardCardSize;
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
 use App\Filament\Resources\NoteResource\Pages\NotesCards;
+use App\Models\Favorite;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
@@ -37,8 +38,6 @@ use Relaticle\Flowforge\Contracts\HasBoard;
  */
 trait HasViewSwitcher
 {
-    private const array VIEW_TONES = ['list' => 'success', 'board' => 'orange', 'cards' => 'info'];
-
     /** @var array<string, list<string>> */
     private array $viewOrderCache = [];
 
@@ -115,10 +114,14 @@ trait HasViewSwitcher
         $entries = $this->viewSwitcherEntries($pages);
         $current = collect($entries)->firstWhere('active', true) ?? $entries[0];
         $this->activeViewName = $current['label'];
+        $activeView = $this->viewSwitcherSavedViews()->find($current['key']);
 
         return new HtmlString(view('filament.app.view-switcher', [
             'canApply' => in_array(ManagesSavedViews::class, class_uses_recursive($this), true),
             'activeName' => $current['label'],
+            'activeViewId' => (string) $activeView?->getKey(),
+            'isFavorite' => $activeView instanceof SavedView && Favorite::ownedFor($this->viewSwitcherUser(), $activeView) instanceof Favorite,
+            'pageLabel' => static::getResource()::getNavigationLabel(),
             'activeTone' => $current['tone'],
             'activeIcon' => $current['icon'],
             'entries' => $entries,
@@ -353,6 +356,15 @@ trait HasViewSwitcher
         };
     }
 
+    private function viewSwitcherTone(string $kind): string
+    {
+        return match ($kind) {
+            'list' => SavedViewType::Table->tone(),
+            'board' => SavedViewType::Board->tone(),
+            default => 'info',
+        };
+    }
+
     private function builtInEntryAction(bool $canApply, string $kind): ?string
     {
         return match (true) {
@@ -394,7 +406,7 @@ trait HasViewSwitcher
                 'action' => $this->builtInEntryAction($canApply, $kind),
                 'label' => $page['label'],
                 'icon' => $this->viewSwitcherIcon($kind),
-                'tone' => self::VIEW_TONES[$kind],
+                'tone' => $this->viewSwitcherTone($kind),
                 'url' => $this->viewSwitcherEntryUrl($kind, $page),
                 'active' => $page['active'] && (! in_array($kind, ['list', 'board'], true) || $activeId === null || ! $views->contains('id', $activeId)),
                 'createdLabel' => null,
@@ -416,7 +428,7 @@ trait HasViewSwitcher
                 'action' => $canApply && $pages[$layout]['active'] ? "applySavedView('{$view->getKey()}')" : null,
                 'label' => $view->name,
                 'icon' => $this->viewSwitcherIcon($layout),
-                'tone' => self::VIEW_TONES[$layout],
+                'tone' => $view->type->tone(),
                 'url' => static::getResource()::getUrl($pages[$layout]['name'], ['view' => $view->getKey()]),
                 'active' => $view->getKey() === $activeId,
                 'createdLabel' => __('filament/panel.tables.views.created_on', ['date' => $date]),

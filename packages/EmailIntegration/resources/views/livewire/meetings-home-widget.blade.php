@@ -3,7 +3,7 @@
     $mailboxSyncing = $mailboxConnected && $this->isMailboxSyncing();
 @endphp
 
-<div class="mt-14 max-sm:mt-3" data-testid="meetings-home">
+<div id="meetings" class="mt-14 scroll-mt-20 rounded-xl max-sm:mt-3" data-testid="meetings-home">
     <div class="mb-3 flex items-center justify-between gap-3 max-sm:mb-1">
         <h2 class="fi-home-heading flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
             <x-filament::icon icon="lucide-calendar" class="size-4 shrink-0 text-gray-400 max-sm:hidden dark:text-gray-500" />

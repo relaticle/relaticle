@@ -73,7 +73,26 @@ enum CrmEntity: string
         return (new $model)->getTable();
     }
 
-    /** The column holding the record's human-readable name. */
+    /**
+     * What a row that names a record draws: its picture and its company.
+     *
+     * @return list<string>
+     */
+    public function rowRelations(): array
+    {
+        return match ($this) {
+            self::Company => ['media', 'domainValue'],
+            self::People => ['media', 'company'],
+            self::Opportunity => ['company'],
+            self::Task, self::Note => [],
+        };
+    }
+
+    /**
+     * The column holding the record's human-readable name.
+     *
+     * @return literal-string
+     */
     public function titleColumn(): string
     {
         return match ($this) {

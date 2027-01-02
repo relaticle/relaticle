@@ -2,7 +2,7 @@
 title: Take notes on your records
 description: A note keeps meeting minutes or background in rich text, linked to companies, people and opportunities. Add one from Notes or from a record's Notes tab.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-26"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records, help/records/restore-deleted-records]
 ---
 
@@ -30,7 +30,7 @@ On a company's or an opportunity's **Notes** tab, **Attach** links a note that a
 - **Notes** in the sidebar opens on **Cards**, newest first and grouped as "Created today", "Created this week" and so on. **Search** there matches note titles, and **Filter** narrows the cards.
 - Choose **All notes** in the view switcher for a table with **Title**, **Relations**, **Created By** and **Created At**.
 - Each record's **Notes** tab lists the notes on it, with its own **Search**.
-- **Global search** in the sidebar finds a note by its title.
+- **Search** in the sidebar finds a note by its title or its text.
 
 ## Limits and what it can't do
 
@@ -41,6 +41,6 @@ On a company's or an opportunity's **Notes** tab, **Attach** links a note that a
 | Checklists | Only a task's **Description** has them. Use a bulleted list in a note |
 | Images in **Body** | PNG, JPEG, GIF or WebP, up to {{ fact:editor.max_image_size }} each |
 | Who sees a note | Everyone in the workspace who can see records. There are no private notes |
-| Search | **Search** on **Cards** and **Global search** match titles, not the text in **Body** |
+| Search | **Search** on **Cards** matches titles only. **Search** in the sidebar also reads the text in **Body** |
 | A person's tab | No **Attach** or **Detach**. Edit the note's **Relations** instead |
 | Delete | Removes the note from every record. It moves to **Deleted records**, see [Restore a deleted record](/help/records/restore-deleted-records) |

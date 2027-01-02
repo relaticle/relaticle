@@ -125,7 +125,7 @@ it('keeps the drawer search reachable with the getting started checklist on a ta
     $page->resize(768, 1024)
         ->navigate("/app/{$workspace->slug}/companies")
         ->click('.fi-topbar-open-sidebar-btn')
-        ->assertScript("(() => { const search = document.querySelector('.fi-sidebar-search input').getBoundingClientRect(); return document.elementFromPoint(search.x + search.width / 2, search.y + search.height / 2).closest('.fi-sidebar-search') !== null; })()", true)
+        ->assertScript("(() => { const search = document.querySelector('.fi-sidebar-search button').getBoundingClientRect(); return document.elementFromPoint(search.x + search.width / 2, search.y + search.height / 2).closest('.fi-sidebar-search') !== null; })()", true)
         ->assertNoJavaScriptErrors();
 });
 

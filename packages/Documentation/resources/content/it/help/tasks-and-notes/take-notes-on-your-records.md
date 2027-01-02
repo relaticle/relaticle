@@ -2,9 +2,9 @@
 title: Prendi note sui tuoi record
 description: Una nota conserva verbali o contesto in testo formattato, collegata ad aziende, persone e opportunità. Aggiungila da Note o dal tab Note di un record.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-26"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records, help/records/restore-deleted-records]
-source: 71a13a4540b6
+source: e895c42a7f0b
 ---
 
 Per prendere una nota su un'azienda, una persona o un'opportunità, apri il suo tab **Note** e fai clic su **Nuovo**. Inserisci un **Titolo** di massimo {{ fact:notes.max_title_length }} caratteri, scrivi in **Testo** e fai clic su **Salva** per salvare la nota su quel record.
@@ -31,7 +31,7 @@ Nel tab **Note** di un'azienda o di un'opportunità, **Collega** aggiunge una no
 - **Note** nella barra laterale si apre su **Schede**, con le più recenti in cima, raggruppate in "Create oggi", "Create questa settimana" e così via. **Cerca** lì trova i titoli delle note, e **Filtra** restringe le schede.
 - Scegli **Tutte le note** nel selettore delle viste per una tabella con **Titolo**, **Relazioni**, **Creato da** e **Creato il**.
 - Il tab **Note** di ogni record elenca le note collegate, con un proprio **Cerca**.
-- **Ricerca globale** nella barra laterale trova una nota dal suo titolo.
+- **Cerca** nella barra laterale trova una nota dal suo titolo o dal suo testo.
 
 ## Limiti e cosa non è possibile
 
@@ -42,6 +42,6 @@ Nel tab **Note** di un'azienda o di un'opportunità, **Collega** aggiunge una no
 | Checklist | Solo la **Descrizione** di un'attività le ha. In una nota usa un elenco puntato |
 | Immagini in **Testo** | PNG, JPEG, GIF o WebP, fino a {{ fact:editor.max_image_size }} ciascuna |
 | Chi vede una nota | Tutti nello spazio di lavoro che possono vedere i record. Non esistono note private |
-| Ricerca | **Cerca** in **Schede** e **Ricerca globale** trovano i titoli, non il testo in **Testo** |
+| Ricerca | **Cerca** in **Schede** trova solo i titoli. **Cerca** nella barra laterale legge anche il testo in **Testo** |
 | Tab di una persona | Niente **Collega** né **Scollega**. Modifica invece le **Relazioni** della nota |
 | Eliminazione | Rimuove la nota da tutti i record. Finisce in **Record eliminati**, vedi [Ripristina un record eliminato](/it/help/records/restore-deleted-records) |

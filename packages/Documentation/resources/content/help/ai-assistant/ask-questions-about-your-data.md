@@ -31,7 +31,7 @@ When you open the chat from a record's page, a chip above the message box names 
 
 ## Manage your conversations
 
-Every chat is saved and gets a title from its first exchange. In the sidebar's **Chats** group, a row's menu offers **Rename chat** and **Delete chat**, and **All chats** opens a searchable list. Click **New chat** or press `n` to start another.
+Every chat is saved and gets a title from its first exchange. In the sidebar's **Chats** group, a row's menu offers **Rename chat** and **Delete chat**, and **All chats** opens a searchable list. Click **New chat** to start another.
 
 Under each answer you can copy it, regenerate it, or rate it with a thumbs up or down. Hover a message you sent and click **Edit message** to change it: the conversation continues from there.
 

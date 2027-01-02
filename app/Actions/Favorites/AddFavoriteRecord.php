@@ -9,13 +9,15 @@ use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\SavedView;
 use App\Models\User;
 
 final readonly class AddFavoriteRecord
 {
-    public function execute(User $user, Company|People|Opportunity $record, ?Favorite $folder = null): Favorite
+    public function execute(User $user, Company|People|Opportunity|SavedView $record, ?Favorite $folder = null): Favorite
     {
-        abort_unless($user->can('view', $record) && ! $record->trashed(), 403);
+        abort_unless($user->can('view', $record), 403);
+        abort_if(! $record instanceof SavedView && $record->trashed(), 403);
         abort_if($folder instanceof Favorite && (! $folder->isFolder() || ! $folder->isOwnedBy($user, $record->workspace_id)), 403);
 
         $keys = [

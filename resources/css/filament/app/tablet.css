@@ -8,7 +8,7 @@
     .fi-body.fi-panel-app {
         --topbar-height: 3.5rem;
 
-        & :is(.fi-btn, .fi-tabs-item, .fi-sidebar-item-btn, .fi-dropdown-list-item, .fi-filter-ghost, .fi-filter-chip, .fi-select-input-btn, .fi-settings-back-link, .fi-ac-link-action, .ff-add-row, .chat-composer-button, .chat-button) {
+        & :is(.fi-btn, .fi-tabs-item, .fi-sidebar-item-btn, .fi-dropdown-list-item, .fi-filter-ghost, .fi-filter-chip, .fi-select-input-btn, .fi-settings-back-link, .fi-ac-link-action, .ff-add-row, .chat-composer-button, .chat-button, .fi-sidebar-search-btn, .command-menu-hint:is(button)) {
             min-height: 2.75rem;
         }
 

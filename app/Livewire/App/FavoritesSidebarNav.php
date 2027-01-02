@@ -14,6 +14,7 @@ use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\SavedView;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Favorites\FavoritesQuery;
@@ -37,7 +38,7 @@ final class FavoritesSidebarNav extends BaseLivewireComponent
     {
         $record = $this->ownedFavorites()->find($favoriteId)?->record()->withTrashed()->first();
 
-        if (! $record instanceof Company && ! $record instanceof People && ! $record instanceof Opportunity) {
+        if (! $record instanceof Company && ! $record instanceof People && ! $record instanceof Opportunity && ! $record instanceof SavedView) {
             return;
         }
 
@@ -114,6 +115,7 @@ final class FavoritesSidebarNav extends BaseLivewireComponent
     }
 
     #[On('refresh-favorites')]
+    #[On('ai-write-completed')]
     public function refreshFavorites(): void {}
 
     private function changed(): void

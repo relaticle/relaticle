@@ -108,7 +108,7 @@ final class Favorite extends Model
         return $name;
     }
 
-    public static function ownedFor(User $user, Company|People|Opportunity $record): ?self
+    public static function ownedFor(User $user, Company|People|Opportunity|SavedView $record): ?self
     {
         self::$ownedFor ??= new WeakMap;
         $byUser = self::$ownedFor[$record] ?? [];

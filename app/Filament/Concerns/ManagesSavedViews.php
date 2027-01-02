@@ -166,6 +166,7 @@ trait ManagesSavedViews
                 ));
 
                 $this->visibleSavedViews = null;
+                $this->dispatch('refresh-favorites');
 
                 Notification::make()->success()->title(__('filament/panel.tables.views.renamed', ['name' => e($view->name)]))->send();
             });
@@ -191,6 +192,7 @@ trait ManagesSavedViews
                 }
 
                 $this->forgetSavedView($view->getKey());
+                $this->dispatch('refresh-favorites');
 
                 Notification::make()->success()->title(__('filament/panel.tables.views.deleted', ['name' => e($view->name)]))->send();
             });
