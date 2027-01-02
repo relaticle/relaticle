@@ -152,6 +152,22 @@ test('accepting from the card joins the workspace', function (): void {
     expect(WorkspaceInvitation::query()->whereKey($invitation->id)->exists())->toBeFalse();
 });
 
+test('accepting from the card shows the workspace name as plain text', function (): void {
+    $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
+    $workspace->update(['name' => '<b>Acme</b>']);
+    $invitation = $workspace->workspaceInvitations()->create([
+        'email' => 'later@example.test',
+        'role' => 'member',
+        'expires_at' => now()->addDays(5),
+    ]);
+
+    $this->actingAs(User::factory()->create(['email' => 'later@example.test']));
+
+    livewire(PendingInvitationsForUser::class)
+        ->call('accept', $invitation->id)
+        ->assertNotified(__('workspaces.accept.joined', ['workspace' => '&lt;b&gt;Acme&lt;/b&gt;']));
+});
+
 test('the emailed link for an invitation accepted from the card lands in the workspace', function (): void {
     $workspace = User::factory()->withWorkspace()->create()->currentWorkspace;
     $invitation = $workspace->workspaceInvitations()->make(['email' => 'later@example.test', 'role' => 'member']);

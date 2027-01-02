@@ -70,8 +70,8 @@ final class TaskAssignedNotification extends InboxNotification
         return FilamentNotification::make((string) $row->getKey())
             ->title($actorName === null
                 ? __('notifications.events.task_assigned.title_without_actor')
-                : __('notifications.events.task_assigned.title', ['actor' => $actorName]))
-            ->body((string) data_get($row->data, 'task_title'))
+                : __('notifications.events.task_assigned.title', ['actor' => e($actorName)]))
+            ->body(e((string) data_get($row->data, 'task_title')))
             ->icon('lucide-circle-check')
             ->iconColor('primary')
             ->actions($url === null ? [] : [

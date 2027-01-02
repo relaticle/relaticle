@@ -72,6 +72,19 @@ test('accepting an invitation lands the user in the app panel with a visible con
         ->assertSee(__('workspaces.accept.joined', ['workspace' => $this->workspace->name]));
 });
 
+test('joining through the emailed link shows the workspace name as plain text', function (): void {
+    $name = '<b>Acme</b>';
+    $this->workspace->update(['name' => $name]);
+    $raw = rawTokenFor($this->workspace->workspaceInvitations()->make(['email' => $this->user->email, 'role' => 'member']));
+
+    $redirect = $this->actingAs($this->user)->post(route('workspace-invitations.token.join', ['token' => $raw]));
+
+    $this->get($redirect->headers->get('Location'))
+        ->assertOk()
+        ->assertSee(__('workspaces.accept.joined', ['workspace' => $name]))
+        ->assertDontSee($name, escape: false);
+});
+
 test('the accept page names the account that will join', function (): void {
     $invitation = WorkspaceInvitation::factory()->create([
         'workspace_id' => $this->workspace->id,

@@ -14,6 +14,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
@@ -1784,7 +1785,7 @@ it('keeps an undownloadable forwarded attachment on a saved draft', function ():
 
     EmailAttachment::factory()->create([
         'email_id' => $inbound->getKey(),
-        'filename' => 'contract.pdf',
+        'filename' => 'contract <v2>.pdf',
         'storage_path' => null,
         'provider_attachment_id' => 'provider-att-1',
         'size' => 18,
@@ -1806,13 +1807,18 @@ it('keeps an undownloadable forwarded attachment on a saved draft', function ():
         ->set('to', ['forward-to@example.com'])
         ->set('bodyHtml', '<p>Passing this on</p>')
         ->call('close')
-        ->assertNotified(__('filament/emails/composer.notifications.attachment_unavailable.title'));
+        ->assertNotified(
+            Notification::make()
+                ->warning()
+                ->title(__('filament/emails/composer.notifications.attachment_unavailable.title'))
+                ->body(__('filament/emails/composer.notifications.attachment_unavailable.body', ['files' => 'contract &lt;v2&gt;.pdf'])),
+        );
 
     $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
     $draftAttachment = $draft->attachments->sole();
 
     expect($draft->has_attachments)->toBeTrue()
-        ->and($draftAttachment->filename)->toBe('contract.pdf')
+        ->and($draftAttachment->filename)->toBe('contract <v2>.pdf')
         ->and($draftAttachment->storage_path)->toBeNull()
         ->and($draftAttachment->provider_attachment_id)->toBe('provider-att-1');
 });

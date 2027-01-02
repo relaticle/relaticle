@@ -393,7 +393,7 @@ trait HasBoardStageOrder
         try {
             resolve(SetCustomAttributeOptions::class)->execute($this->viewSwitcherUser(), $field, ['options' => $options, 'replacements' => [$optionId => null], 'removed' => [$optionId]], capsClears: false);
         } catch (ValidationException $exception) {
-            Notification::make()->danger()->title($this->stageWriteFailure($exception))->send();
+            Notification::make()->danger()->title(e($this->stageWriteFailure($exception)))->send();
 
             return;
         }

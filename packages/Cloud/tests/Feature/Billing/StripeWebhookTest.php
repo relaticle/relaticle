@@ -1067,7 +1067,7 @@ it('notifies the workspace owner when a renewal charge fails', function (): void
 
     $notification = PaymentFailedNotification::present($workspace->owner->notifications()->sole());
 
-    expect($notification->getTitle())->toContain($workspace->name)
+    expect($notification->getTitle())->toContain(e($workspace->name))
         ->and($notification->getBody())->toBe(__('cloud::billing.payment_failed.notification_body'))
         ->and($notification->getActions()[0]->getUrl())->toBe(Billing::getUrl(panel: 'app', tenant: $workspace));
 });
@@ -2222,7 +2222,7 @@ it('tells the owner once when a managed invoice becomes overdue', function (): v
         ->and($row->data)->toMatchArray(['workspace_id' => $workspace->getKey(), 'plan' => 'enterprise'])
         ->and($notification->getTitle())->toBe(__('cloud::billing.managed.overdue_title', ['plan' => 'Enterprise']))
         ->and($notification->getBody())->toContain('Pay it from '.__('cloud::billing.manage.button').'.')
-        ->and($notification->getBody())->toContain($workspace->name)
+        ->and($notification->getBody())->toContain(e($workspace->name))
         ->and($notification->getActions()[0]->getUrl())->toBe(Billing::getUrl(panel: 'app', tenant: $workspace));
 });
 

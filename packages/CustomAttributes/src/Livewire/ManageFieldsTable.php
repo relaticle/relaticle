@@ -147,7 +147,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
         try {
             $write($field);
         } catch (ValidationException $exception) {
-            Notification::make()->danger()->title(Arr::first(Arr::flatten($exception->errors())))->send();
+            Notification::make()->danger()->title(e(Arr::first(Arr::flatten($exception->errors()))))->send();
 
             return false;
         }

@@ -139,7 +139,7 @@ final class AppPanelProvider extends PanelProvider
 
             foreach ($exception->errors() as $attribute => $messages) {
                 if (str_starts_with($attribute, 'custom_attributes.')) {
-                    Notification::make()->title($messages[0])->danger()->send();
+                    Notification::make()->title(e($messages[0]))->danger()->send();
 
                     break;
                 }

@@ -58,6 +58,14 @@ becomes a link. Mail lines that carry names or subjects go through
 `Relaticle\EmailIntegration\Support\MarkdownText::escape()`, and the plain-text mail layout strips
 those escapes again. `EmailSharedNotificationTest` fails on a rendered link or a visible backslash.
 
+## Escape user text in titles and bodies
+
+Filament prints a notice's title and body as HTML, in the bell panel and in every toast. Its
+sanitizer removes scripts and keeps `style` and `class`, so a link in a task title could cover the
+whole page. Wrap a name, title or file name in `e()` where it enters the text, and only once.
+`NotificationInboxTest` ("shows a task title and the name of who assigned it as plain text") fails
+for the assigned-task row. No test reads the other notices, so a reviewer does.
+
 ## Two traps in the panel view
 
 - `@js` inside a Blade component tag's attributes is not compiled: `<x-filament::button
